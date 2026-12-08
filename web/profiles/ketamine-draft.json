@@ -1164,9 +1164,9 @@
     "arrive": 1.5,
     "effects": [
       {
-        "effect": "geometry",
+        "effect": "corridor",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
         "params": {
           "amount": [
             [
@@ -1174,82 +1174,16 @@
               0
             ],
             [
-              0.3,
+              0.45,
               0
             ],
             [
               0.6,
-              0.7
+              0.85
             ],
             [
               1,
-              1
-            ]
-          ],
-          "neon": [
-            [
-              0,
-              0
-            ],
-            [
-              0.3,
-              0
-            ],
-            [
-              0.4,
-              1
-            ]
-          ],
-          "form": [
-            [
-              0,
-              1
-            ]
-          ],
-          "folds": [
-            [
-              0,
-              6
-            ]
-          ],
-          "scale": [
-            [
-              0,
-              1.6
-            ]
-          ],
-          "inward": [
-            [
-              0,
-              -0.4
-            ]
-          ],
-          "turn": [
-            [
-              0,
-              0
-            ]
-          ],
-          "hue": [
-            [
-              0,
-              0
-            ]
-          ],
-          "glow": [
-            [
-              0,
-              0.35
-            ],
-            [
-              1,
-              0.55
-            ]
-          ],
-          "y": [
-            [
-              0,
-              0.42
+              0.85
             ]
           ]
         }
@@ -1257,7 +1191,7 @@
       {
         "effect": "scenery-slicing",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
         "params": {
           "shift": [
             [
@@ -1306,7 +1240,7 @@
       {
         "effect": "colour-suppression",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
         "params": {
           "greyness": [
             [
@@ -1323,7 +1257,7 @@
       {
         "effect": "brightness-alteration",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
         "params": {
           "warmth": [
             [
@@ -1340,7 +1274,7 @@
       {
         "effect": "visual-noise",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
         "params": {
           "amount": [
             [

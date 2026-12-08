@@ -30,7 +30,9 @@ What is built:
 - **Closed eyes** (FX-47, `docs/PROFILES.md`, "Closed eyes"). A profile's `closed` list is what is drawn behind the
   eyelids, by the page only. It is seen while the profile's own `blinks` hold the view shut and while a visitor presses
   "Close your eyes" (the `E` key). Each of the five drafts has a list and closes its eyes for a few seconds now and
-  then from part-way up its slider (guessed, from a second model's descriptions of eyes-closed clips, reply 041).
+  then from part-way up its slider (guessed, from a second model's descriptions of eyes-closed clips, reply 041). Behind the
+  ketamine draft's lids is a dark hall of stone seen down its length (`corridor`, FX-64, a page prototype; guessed,
+  from a second model's design, reply 044).
 - **The camera, and hearing the room** (WB-33, AU-20, `web/README.md`, "The camera"). The page draws a replication of
   the room a visitor sits in from the device's camera, with no file. A tick box under it asks for the microphone, which
   is heard on the device to move the picture and is never played, kept or sent.
