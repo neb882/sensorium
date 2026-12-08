@@ -188,13 +188,16 @@ pageTest('the changed sound keeps in step with a 1920 by 1080 video drawn at 128
 // ---- Auto (WB-51) ----
 
 const playing = (page) => page.evaluate(() => document.getElementById('play').dataset.playing === 'true');
-/** Pauses, and waits for the draw the pause asks for, which is at the cap in force by then. */
+/**
+ * Pauses, and waits for the draw the pause asks for, which is at the cap in force by then. On CI's runner a draw at 1280 by
+ * 720 took over 9 seconds, in which the page answers nothing: the click and the waits are given 90 seconds.
+ */
 async function pause(page) {
   const count = await draws(page);
   if (!(await playing(page))) return; // it ended, and its end was drawn
-  await page.locator('#play').click();
-  await page.waitForFunction(() => document.getElementById('play').dataset.playing !== 'true');
-  await drawnAfter(page, count);
+  await page.locator('#play').click({ timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('play').dataset.playing !== 'true', null, { timeout: 90000 });
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count, { timeout: 90000 });
 }
 /** The LSD draft from the list at `intensity`. */
 async function lsd(page, intensity) {
