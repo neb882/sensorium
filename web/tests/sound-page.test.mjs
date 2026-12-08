@@ -184,15 +184,32 @@ pageTest('playing, the track keeps in step with the video: on play, after a move
  * is made, and within `within` seconds of that it is the one that came in (`soundState().heard`), at a place no more than 1.5
  * seconds ahead of the video, and the track is in step with the video. [The crossfade fix of 2026-12-03 asked for the new track
  * 8.75 seconds ahead, so that on a short clip it never came in at all.]
+ *
+ * `loops` is the clip's length in seconds, for a clip that loops. Near the end of such a clip the page waits for the loop by
+ * its own rule (`bringIn`), and a slow runner's retries can take a change there (HK-23). So the wait is widened by the time
+ * left to the loop, and a track that came in after the loop (`heard.at` below the video's time when the track was made) is
+ * held to have been heard within `within` seconds of the loop; any other within `within` seconds of the track being made.
  */
 async function changeWhilePlaying(page, what, change, { within = 2, loops = 0 } = {}) {
   const before = await soundState(page);
   const newer = before.made?.serial ?? 0;
   const timeBefore = before.videoTime;
   await change();
-  await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made && s.made.serial > n; }, newer, { timeout: 30000, polling: 25 });
-  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard && s.made && s.heard.serial === s.made.serial; }, null, { timeout: within * 1000, polling: 25 })
-    .catch(async () => { throw new Error(`${what}: the track made last was not heard within ${within} seconds: ${JSON.stringify(await soundState(page))}`); });
+  // The video's time when the new track is made, read in the same look as the serial (a bare number can be 0, which is falsy).
+  const made = await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made && s.made.serial > n ? { at: s.videoTime } : null; }, newer, { timeout: 30000, polling: 25 });
+  const madeAt = (await made.jsonValue()).at;
+  const wait = loops ? within + Math.max(0, loops - madeAt) + 0.05 : within;
+  const seen = await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard && s.made && s.heard.serial === s.made.serial ? { at: s.heard.at, videoTime: s.videoTime } : null; }, null, { timeout: wait * 1000, polling: 25 })
+    .catch(async () => { throw new Error(`${what}: the track made last (at ${madeAt} seconds of the video) was not heard within ${wait.toFixed(2)} seconds: ${JSON.stringify(await soundState(page))}`); });
+  const heard = await seen.jsonValue();
+  if (loops && heard.at < madeAt) {
+    // It came in after the loop: heard within `within` seconds of the loop.
+    assert.ok(heard.videoTime <= within + 0.05, `${what}: the track made at ${madeAt} seconds came in after the loop at ${heard.at}, but was heard only at ${heard.videoTime} seconds of the video`);
+  } else {
+    let since = heard.videoTime - madeAt;
+    if (loops) since = ((since % loops) + loops) % loops;
+    assert.ok(since <= within + 0.05, `${what}: the track made at ${madeAt} seconds of the video was heard only ${since} seconds later, at ${heard.videoTime}`);
+  }
   const state = await soundState(page);
   assert.ok(state.playing, `${what}: the track plays`);
   let apart = Math.abs(state.position - state.videoTime);
