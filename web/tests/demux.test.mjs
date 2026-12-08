@@ -139,6 +139,19 @@ test('a WebM whose Segment and Clusters have unknown sizes, with no Cues: every 
   sameAsProbe(file, track);
 });
 
+test('round 2: an MP4 of H.264 with B-frames and no edit list (-use_editlist 0) keeps its times, its first frame at 0.083 as ffprobe has it; one with negative composition offsets (-movflags negative_cts_offsets, a signed ctts) as ffprobe has it', async () => {
+  const plain = make('no-edit.mp4', [...PATTERN, '-c:v', 'libx264', '-bf', '2', '-use_editlist', '0']);
+  const track = await read(plain);
+  sameAsProbe(plain, track);
+  assert.equal(track.frames.length, 48);
+  assert.ok(Math.abs(Math.min(...track.frames.map((f) => f.time)) - 2 / 24) < 1e-6, 'the first frame is at 0.0833, not moved to 0');
+  const negative = make('negative-cts.mp4', [...PATTERN, '-c:v', 'libx264', '-bf', '2', '-movflags', 'negative_cts_offsets']);
+  const bytes = fs.readFileSync(negative);
+  assert.equal(bytes[bytes.indexOf('ctts') + 4], 1, 'the ctts box is of version 1');
+  const t = await read(negative);
+  sameAsProbe(negative, t);
+});
+
 test('an MP4 cut with -ss 0.35 -c copy: its edit list leaves frames before the cut, which are outside it as ffprobe\'s D says, and the first frame inside is at 0', async () => {
   const long = make('long.mp4', [...PATTERN, '-c:v', 'libx264', '-bf', '2']);
   const cut = make('cut.mp4', ['-ss', '0.35', '-i', long, '-c', 'copy']);
@@ -185,4 +198,13 @@ test('a fragmented MP4 (-movflags frag_keyframe+empty_moov), a file of another c
   const avi = make('clip.avi', [...PATTERN, '-c:v', 'mpeg4']);
   await assert.rejects(read(avi), Unreadable);
   await assert.rejects(readContainer(new Blob([new Uint8Array(64)])), Unreadable);
+});
+
+test('round 2: an MP4 of 130,000 frames (16 by 16, 1000 a second) is read whole; a WebM read with a signal already aborted is refused, as Stop ends a long walk', async () => {
+  const many = make('many.mp4', ['-f', 'lavfi', '-i', 'color=c=gray:size=16x16:rate=1000', '-t', '130', '-c:v', 'libx264', '-preset', 'ultrafast', '-bf', '0', '-g', '100000']);
+  const track = await read(many);
+  assert.equal(track.frames.length, 130000);
+  const webm = make('stopped.webm', [...PATTERN, '-c:v', 'libvpx']);
+  await assert.rejects(readContainer(new Blob([fs.readFileSync(webm)]), AbortSignal.abort()), (error) => error instanceof Unreadable && /stopped/.test(error.message));
+  assert.equal((await readContainer(new Blob([fs.readFileSync(webm)]), new AbortController().signal)).frames.length, 48);
 });

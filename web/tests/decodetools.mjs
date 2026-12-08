@@ -33,10 +33,13 @@ export function probePackets(file) {
  * Saves `bytes` (a video file named `name`) by calling `saveVideo` in the page with `reader`, through `profile` at `intensity`,
  * at the clip's size ({ width, height, duration }). Resolves with { error, reader, frames: [{ seconds, rgb (base64 of RGB) }],
  * waits, took, count } or, where `keep` is true, also `bytes`, the saved file. Where `hideAt` is a number, the page is made
- * hidden (`window.tab.hide()`, save-hidden.test.mjs's fake) once that many frames are drawn.
+ * hidden (`window.tab.hide()`, save-hidden.test.mjs's fake) once that many frames are drawn. Where `stopAt` is a number, the
+ * save is stopped (its signal aborted, as Stop does) once that many frames are drawn; where `stopAfter` is, that many
+ * milliseconds after it starts. The result also has `look`, what the save's look at an untagged track found, and `stopped`,
+ * the milliseconds from the stop to the save's end.
  */
-export async function saveIn(page, bytes, { name = 'input.mp4', type = 'video/mp4', width, height, duration, reader = 'auto', profile, intensity = 0, keep = false, hideAt = null }) {
-  const result = await page.evaluate(async ({ profileData, text, name, type, width, height, duration, reader, intensity, keep, hideAt }) => {
+export async function saveIn(page, bytes, { name = 'input.mp4', type = 'video/mp4', width, height, duration, reader = 'auto', profile, intensity = 0, keep = false, hideAt = null, stopAt = null, stopAfter = null }) {
+  const result = await page.evaluate(async ({ profileData, text, name, type, width, height, duration, reader, intensity, keep, hideAt, stopAt, stopAfter }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const { createRenderer } = await import('./lib/render.js');
     const { parseProfile } = await import('./lib/profile.js');
@@ -53,24 +56,30 @@ export async function saveIn(page, bytes, { name = 'input.mp4', type = 'video/mp
     const frames = [];
     const waits = [];
     const started = performance.now();
+    const controller = new AbortController();
+    let stoppedAt = null;
+    const stop = () => { stoppedAt = performance.now(); controller.abort(); };
+    if (stopAfter !== null) setTimeout(stop, stopAfter);
     const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
     try {
       const saved = await saveVideo({
         source: { file, width, height, duration }, renderer, profile, intensity, overrides: {}, reader,
-        onFrame: (out, seconds) => {
+        onFrame: (out, seconds, index) => {
+          if (index === 0) frames.length = 0; // a save started again keeps the frames of its last pass only
           const rgb = new Uint8Array((out.data.length / 4) * 3);
           for (let i = 0, j = 0; i < out.data.length; i += 4, j += 3) { rgb[j] = out.data[i]; rgb[j + 1] = out.data[i + 1]; rgb[j + 2] = out.data[i + 2]; }
           frames.push({ seconds, rgb: b64(rgb), width: out.width, height: out.height });
         },
-        onProgress: ({ frames: drawn }) => { if (drawn === hideAt) window.tab.hide(); },
+        signal: controller.signal,
+        onProgress: ({ frames: drawn }) => { if (drawn === hideAt) window.tab.hide(); if (drawn === stopAt) stop(); },
         onWait: (now) => waits.push(now),
       });
       const out = keep ? b64(new Uint8Array(await saved.blob.arrayBuffer())) : null;
-      return { error: null, reader: saved.reader, frames, waits, took: performance.now() - started, bytes: out, count: saved.frames };
+      return { error: null, reader: saved.reader, look: saved.look, frames, waits, took: performance.now() - started, bytes: out, count: saved.frames };
     } catch (error) {
-      return { error: String(error?.message ?? error), reader: null, frames, waits, took: performance.now() - started, bytes: null };
+      return { error: String(error?.message ?? error), name: error?.name ?? null, reader: null, frames, waits, took: performance.now() - started, bytes: null, stopped: stoppedAt === null ? null : performance.now() - stoppedAt };
     }
-  }, { profileData: profile, text: bytes.toString('base64'), name, type, width, height, duration, reader, intensity, keep, hideAt });
+  }, { profileData: profile, text: bytes.toString('base64'), name, type, width, height, duration, reader, intensity, keep, hideAt, stopAt, stopAfter });
   return {
     ...result,
     frames: result.frames.map((f) => ({ ...f, rgb: Buffer.from(f.rgb, 'base64') })),

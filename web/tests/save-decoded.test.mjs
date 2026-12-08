@@ -9,7 +9,7 @@ import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT, uv } from './support.mjs';
 import { readFolder } from './tracertools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, frameTimes, meanLevels } from './savetools.mjs';
-import { run, saveIn, levelsOff, probePackets } from './decodetools.mjs';
+import { run, saveIn, levelsOff, probePackets, hasEncoder } from './decodetools.mjs';
 import { readContainer } from '../lib/demux.js';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
@@ -118,29 +118,42 @@ pageTest('check 2: the disc (VP8 in WebM, tagged) and a VP9 MP4 of it, through t
   }
 });
 
-pageTest('check 3: colour. An untagged H.264 clip at 160 by 120 and at 1280 by 720, and one tagged BT.709, saved decoded and played at intensity 0: within 3 levels frame by frame', async (page) => {
+/** A test pattern of `size` for `seconds` in `codec` (ffmpeg's encoder) with `extra` flags, written to `name`. */
+const patternIn = (name, size, seconds, codec, extra = []) => fs.readFileSync(clip(name, ['-f', 'lavfi', '-i', `testsrc2=size=${size}:rate=24`, '-t', String(seconds), '-c:v', codec, '-pix_fmt', 'yuv420p', ...extra]));
+
+pageTest('check 3: colour. Untagged clips (H.264 at 160 by 120 and 1280 by 720, VP9 at 160 by 120 and 1280 by 720, AV1 where this ffmpeg has an encoder), their colour chosen by looking, and one tagged BT.709, saved decoded and played at intensity 0: within 3 levels frame by frame', async (page) => {
+  const av1 = ['libaom-av1', 'libsvtav1'].find(hasEncoder);
   const cases = [
-    ['untagged-120.mp4', '160x120', []],
-    ['untagged-720.mp4', '1280x720', []],
-    ['tagged-709.mp4', '160x120', ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']],
+    ['untagged-120.mp4', '160x120', 'libx264', []],
+    ['untagged-720.mp4', '1280x720', 'libx264', []],
+    ['untagged-vp9-120.webm', '160x120', 'libvpx-vp9', []],
+    ['untagged-vp9-720.webm', '1280x720', 'libvpx-vp9', []],
+    ...(av1 ? [['untagged-av1-720.mp4', '1280x720', av1, av1 === 'libaom-av1' ? ['-cpu-used', '8'] : []]] : []),
+    ['tagged-709.mp4', '160x120', 'libx264', ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']],
   ];
-  for (const [name, size, tags] of cases) {
+  console.log(`# AV1 encoder of this ffmpeg: ${av1 ?? 'none'}`);
+  for (const [name, size, codec, extra] of cases) {
     const [width, height] = size.split('x').map(Number);
-    const bytes = pattern(name, size, 0.25, tags);
-    const { played, decoded } = await bothWays(page, bytes, { name, width, height, duration: 0.25, profile: example, intensity: 0 });
+    const bytes = patternIn(name, size, 0.25, codec, extra);
+    const type = name.endsWith('webm') ? 'video/webm' : 'video/mp4';
+    const { played, decoded } = await bothWays(page, bytes, { name, type, width, height, duration: 0.25, profile: example, intensity: 0 });
     const worst = Math.max(...decoded.frames.map((f, i) => levelsOff(f.rgb, played.frames[i].rgb).mean));
-    console.log(`# ${name}: ${decoded.frames.length} frames, worst ${worst.toFixed(3)} levels on average`);
+    const look = decoded.look ? `chose ${decoded.look.chosen}, its two tries ${decoded.look.distances.map((d) => d.toFixed(3)).join(' and ')} levels from <video>` : 'tagged, nothing chosen';
+    console.log(`# ${name}: ${decoded.frames.length} frames, worst ${worst.toFixed(3)} levels on average; ${look}`);
+    if (!name.startsWith('tagged')) assert.ok(decoded.look, `${name}: an untagged track's colour is chosen by looking`);
     sameFrames(decoded, played, { name, own: false });
   }
 });
 
-pageTest('check 4: frames in order and the edit. An H.264 MP4 with B-frames and one cut with -ss 0.35 -c copy, saved decoded at intensity 0: in time order, each its own, the first at the time <video> shows first and none before it', async (page) => {
+pageTest('check 4: frames in order and the edit. An H.264 MP4 with B-frames, one cut with -ss 0.35 -c copy and one with no edit list, saved decoded at intensity 0: in time order, each its own, the first at the time <video> shows first and none before it', async (page) => {
   const long = pattern('bframes.mp4', '160x120', 2, ['-bf', '2']);
   const cut = fs.readFileSync(clip('cut.mp4', ['-ss', '0.35', '-i', path.join(folder, 'bframes.mp4'), '-c', 'copy']));
   const decodes = await page.evaluate(async () => (await VideoDecoder.isConfigSupported({ codec: 'avc1.64000C', codedWidth: 160, codedHeight: 120 })).supported);
   console.log(`# the test browser's VideoDecoder takes H.264 (avc1.64000C): ${decodes}`);
   assert.equal(decodes, true, 'the test browser decodes H.264: without it this check cannot be made');
-  for (const [name, bytes, duration] of [['bframes.mp4', long, 2], ['cut.mp4', cut, 1.65]]) {
+  // Round 2: B-frames and no edit list, whose first frame <video> shows at 0.083.
+  const plain = pattern('no-edit.mp4', '160x120', 2, ['-bf', '2', '-use_editlist', '0']);
+  for (const [name, bytes, duration] of [['bframes.mp4', long, 2], ['cut.mp4', cut, 1.65], ['no-edit.mp4', plain, 2.08]]) {
     const { played, decoded } = await bothWays(page, bytes, { name, width: 160, height: 120, duration, profile: example, intensity: 0 });
     const first = await page.evaluate(async (text) => {
       const video = document.createElement('video');
@@ -212,6 +225,115 @@ pageTest('check 7: the way back. A decoder that throws on its first frame: the s
   await playedWhole(page, discClip, 'disc.webm', 'video/webm');
   assert.ok(await page.evaluate(() => window.decodeThrew) >= 1, 'the decoder was given a frame and threw');
 }, { init: decodeThrows });
+
+/** An init script: the decoder's `error` callback is called at its 10th `decode`, which is not done; later decodes are counted. */
+function errorAtTenth() {
+  const Original = VideoDecoder;
+  window.decodesAfterError = 0;
+  window.VideoDecoder = class extends Original {
+    constructor(init) {
+      super(init);
+      this.onError = init.error;
+      this.calls = 0;
+    }
+
+    decode(chunk) {
+      this.calls += 1;
+      if (this.calls === 10) { this.onError(new DOMException('a decode error made by the test', 'EncodingError')); return undefined; }
+      if (this.calls > 10) window.decodesAfterError += 1;
+      return super.decode(chunk);
+    }
+  };
+}
+
+/** An init script: `flush` rejects. */
+function flushRejects() {
+  VideoDecoder.prototype.flush = function flush() { return Promise.reject(new Error('a flush that fails, made by the test')); };
+}
+
+/** An init script: `decode` does nothing. */
+function decodeNothing() {
+  VideoDecoder.prototype.decode = function decode() {};
+}
+
+/** An init script: each chunk's timestamp is 7 microseconds later than it was given, so frames come out at times the file has not. */
+function stampsMoved() {
+  const Original = EncodedVideoChunk;
+  window.chunksMade = 0;
+  window.EncodedVideoChunk = class extends Original {
+    constructor(init) { super({ ...init, timestamp: init.timestamp + 7 }); window.chunksMade += 1; }
+  };
+}
+
+/** An init script: the decoder's queue never empties (`decodeQueueSize` stays 99), so the reader waits and is never woken. */
+function queueStays() {
+  Object.defineProperty(VideoDecoder.prototype, 'decodeQueueSize', { configurable: true, get: () => 99 });
+}
+
+/** An init script: `flush` never settles. */
+function flushHangs() {
+  VideoDecoder.prototype.flush = function flush() { return new Promise(() => {}); };
+}
+
+pageTest('check 7, round 2: an error callback at the 10th decode: no frame is fed after it, and the save starts again played and saves the disc whole', async (page) => {
+  await playedWhole(page, discClip, 'disc.webm', 'video/webm');
+  assert.equal(await page.evaluate(() => window.decodesAfterError), 0, 'no frame was fed to the decoder after its error');
+}, { init: errorAtTenth });
+
+pageTest('check 7, round 2: a flush that rejects: the save starts again played and saves the disc whole', async (page) => {
+  await playedWhole(page, discClip, 'disc.webm', 'video/webm');
+}, { init: flushRejects });
+
+pageTest('check 7, round 2: a decode that does nothing (no frame out): the save starts again played and saves the disc whole', async (page) => {
+  await playedWhole(page, discClip, 'disc.webm', 'video/webm');
+}, { init: decodeNothing });
+
+pageTest('check 7, round 2: frames out at times the file has not: the decoded pass ends at the first of them, before every frame is fed, and the save starts again played and saves the disc whole', async (page) => {
+  await playedWhole(page, discClip, 'disc.webm', 'video/webm');
+  const made = await page.evaluate(() => window.chunksMade);
+  console.log(`# frames out at times the file has not: ${made} chunks were made before the save started again played`);
+  assert.ok(made < 48, `${made} of the 48 frames were fed before the decoded pass ended`);
+}, { init: stampsMoved });
+
+for (const [what, init] of [['a decoder whose queue never empties', queueStays], ['a flush that never settles', flushHangs]]) {
+  pageTest(`check 7, round 2: ${what}: Stop at 3 seconds ends the save at once, as a played save's Stop does; with no Stop the save goes on played after 10 quiet seconds and saves the disc whole`, async (page) => {
+    const stopped = await saveIn(page, discClip, { name: 'disc.webm', type: 'video/webm', width: 160, height: 120, duration: 2, profile: example, intensity: 0, stopAfter: 3000 });
+    console.log(`# ${what}: stopped at 3 seconds, the save ended ${stopped.stopped?.toFixed(0)} ms later: ${stopped.error}`);
+    assert.equal(stopped.name, 'Stopped', `the save ends stopped: ${stopped.error}`);
+    assert.ok(stopped.stopped < 1000, `the save ended ${stopped.stopped} ms after Stop`);
+    const saved = await playedWhole(page, discClip, 'disc.webm', 'video/webm');
+    console.log(`# ${what}: with no Stop, the save took ${(saved.took / 1000).toFixed(1)} seconds`);
+  }, { init });
+}
+
+/** An init script: counts the frames a `VideoDecoder` gives out that are not closed (`window.openFrames`) and all it gives. */
+function countFrames() {
+  const Original = VideoDecoder;
+  const open = new Set();
+  window.framesOut = 0;
+  window.openFrames = () => open.size;
+  const close = VideoFrame.prototype.close;
+  VideoFrame.prototype.close = function closed() { open.delete(this); return close.call(this); };
+  window.VideoDecoder = class extends Original {
+    constructor(init) {
+      super({ ...init, output: (frame) => { window.framesOut += 1; open.add(frame); init.output(frame); } });
+    }
+  };
+}
+
+pageTest('round 2: every frame a decoder gives out is closed, after a whole decoded save and after one stopped at its 10th frame', async (page) => {
+  const options = { name: 'disc.webm', type: 'video/webm', width: 160, height: 120, duration: 2, profile: example, intensity: 0, reader: 'decoded' };
+  const whole = await saveIn(page, discClip, options);
+  assert.equal(whole.error, null, whole.error);
+  const afterWhole = await page.evaluate(() => ({ out: window.framesOut, open: window.openFrames() }));
+  const stopped = await saveIn(page, discClip, { ...options, stopAt: 10 });
+  assert.equal(stopped.name, 'Stopped', stopped.error);
+  const afterStop = await page.evaluate(() => ({ out: window.framesOut, open: window.openFrames() }));
+  console.log(`# frames out: ${afterWhole.out} after the whole save, ${afterStop.out - afterWhole.out} in the stopped one; not closed: ${afterWhole.open}, ${afterStop.open}`);
+  assert.ok(afterWhole.out >= 48, `${afterWhole.out} frames out`);
+  assert.equal(afterWhole.open, 0, 'every frame out of the whole save is closed');
+  assert.equal(afterStop.open, 0, 'every frame out of the stopped save is closed');
+}, { init: countFrames });
 
 pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a file this browser\'s MediaRecorder writes read as ffprobe reads it', async (page) => {
   const strings = ['avc1.42E01E', 'avc1.640028', 'avc3.640028', 'vp8', 'vp09.00.10.08', 'vp9', 'av01.0.04M.08', 'hvc1.1.6.L93.B0', 'hev1.1.6.L93.B0'];

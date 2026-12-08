@@ -980,9 +980,14 @@ and `camera.test.mjs` check where it shows.
   tags. Each frame's bytes are read by a slice of the file. The decoder is fed in decode order, at most 4 frames queued, and
   the frames come out in presentation order, each at the time `<video>` gives it; each is drawn at the save's size, turned as
   the file says (the container's angle counts anticlockwise and WebCodecs' clockwise, so the decoder is told `(360 - angle) %
-  360`), and the decoder is told the file's colour tags and, for each it lacks, what `<video>` assumes of an untagged video:
-  BT.601 for VP9 and AV1, and for H.264 and VP8 under 720 coded lines; BT.709 for H.264 and VP8 from 720 lines (measured in
-  the test Chromium, `colourFor`, docs/reports/WB-55.md). A turn between frames, so that "Stop" and the progress are seen, is a
+  360`), and the decoder is told the file's colour tags. A track that does not say its matrix has its colour chosen by
+  looking, once a save, while the tab is in front (the save starts from a click; `pickColour`, round 2): the first frame inside
+  the edit is decoded as BT.601 and as BT.709 and drawn beside the frame a `<video>` of the file shows at that time, at most
+  180 lines high, and the nearer is taken where it is within 3 levels on average; where neither is, or the `<video>`'s frame
+  is not had within 5 seconds, the save is played. [A rule by codec and height measured in Chromium 158 (`colourFor`, which
+  now only orders the two tries) left a VP9 clip 1.4 levels off on CI's Chromium 153.] The decoder's waits end at once on Stop,
+  and 10 seconds with no output and no dequeue, a frame out at a time the file has not, or fewer frames out than the edit
+  holds is a decoder failure, and the save starts again played (round 2). A turn between frames, so that "Stop" and the progress are seen, is a
   `MessageChannel`'s message, which a hidden page does not slow; no timer or animation frame is waited on. `saveVideo`'s
   `reader` is `'auto'` (the default: decoded where `VideoDecoder` and `EncodedVideoChunk` exist, the container is read and
   `isConfigSupported` takes the track, with its turn, and played otherwise), `'played'` or `'decoded'`; the result's `reader`

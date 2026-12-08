@@ -112,10 +112,13 @@ export function avcCodec(prefix, record) {
   return `${prefix}.${hex2(record[1])}${hex2(record[2])}${hex2(record[3])}`;
 }
 
-/** Reads the container of `file` (a File or Blob) and gives its first video track (see the top of this file). */
-export async function readContainer(file) {
+/**
+ * Reads the container of `file` (a File or Blob) and gives its first video track (see the top of this file). `signal` (an
+ * AbortSignal), when given, ends a long walk through a Matroska file with `Unreadable` once it is aborted.
+ */
+export async function readContainer(file, signal = null) {
   const head = await bytesOf(file, 0, 12);
-  if (head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) return readMatroska(file);
+  if (head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) return readMatroska(file, signal);
   if (head.length >= 8 && ['ftyp', 'moov', 'mdat', 'free', 'wide', 'skip'].includes(fourcc(head, 4))) return readIso(file);
   return refuse('its container is neither MP4, MOV, WebM nor Matroska');
 }
@@ -317,13 +320,19 @@ function isoTrack(bytes, view, trak, movieScale) {
     if (segment > 0 && movieScale > 0) length = segment / movieScale;
   }
   // A frame is outside the edit where its time, counted from the edit's start, is before 0 or not before the edit's length,
-  // also where it starts before the edit and ends inside it. The times are then moved, as ffmpeg's reader moves them (its
-  // `mov_fix_index`), so that the first frame inside is at 0 where it is later: Chromium plays a file through ffmpeg's reader.
+  // also where it starts before the edit and ends inside it. Where the file has an edit list, the times are then moved, as
+  // ffmpeg's reader moves them (its `mov_fix_index`), so that the first frame inside is at 0 where it is later: Chromium plays a
+  // file through ffmpeg's reader. A file with none keeps its times (WB-55, round 2: a B-frame MP4 written with no edit list
+  // starts at 0.083 in <video> and in ffprobe).
+  // With negative composition offsets (a signed `ctts`), a frame's decode time is moved back by the most negative offset, as
+  // ffmpeg's reader moves it, so that no frame is presented before it is decoded; its presentation time is not moved.
+  let shift = 0;
+  for (const off of offsets) if (off < shift) shift = off;
   const frames = [];
   for (let i = 0; i < n; i++) {
     const time = (decode[i] + offsets[i] - start) / scale;
     frames.push({
-      decode: (decode[i] - start) / scale,
+      decode: (decode[i] + shift - start) / scale,
       time,
       duration: durations[i] / scale,
       key: keys[i],
@@ -332,9 +341,10 @@ function isoTrack(bytes, view, trak, movieScale) {
       size: sizes[i],
     });
   }
-  const first = Math.min(...frames.filter((f) => !f.outside).map((f) => f.time));
+  let first = Infinity; // a loop, not Math.min(...): a long video has more frames than a call takes arguments
+  for (const frame of frames) if (!frame.outside && frame.time < first) first = frame.time;
   if (!Number.isFinite(first)) refuse('no frame of its video track lies inside its edit');
-  if (first > 0) for (const frame of frames) { frame.time -= first; frame.decode -= first; }
+  if (elst && first > 0) for (const frame of frames) { frame.time -= first; frame.decode -= first; }
   if (vp9) {
     const first = frames.find((f) => f.key) ?? refuse('its VP9 track has no key frame');
     return { container: 'mp4', codedWidth, codedHeight, rotation, flip, description: null, frames, vp9First: first, colour, codec: null };
@@ -392,7 +402,7 @@ const float = (bytes) => {
   return bytes.length === 4 ? view.getFloat32(0) : bytes.length === 8 ? view.getFloat64(0) : 0;
 };
 
-async function readMatroska(file) {
+async function readMatroska(file, signal) {
   const read = windowed(file);
   /** The element header at `at`: { id, size (UNKNOWN for unknown), start (of its data), end }. */
   const header = async (at) => {
@@ -433,6 +443,7 @@ async function readMatroska(file) {
   let track = null;
   const frames = [];
   for (let at = segment.start; at < segmentEnd;) {
+    if (signal?.aborted) refuse('the save was stopped');
     const element = await header(at);
     if (element.id === ID.Info) {
       for (const c of await children(element)) {
@@ -446,7 +457,7 @@ async function readMatroska(file) {
       }
     } else if (element.id === ID.Cluster) {
       if (!track) refuse('a Cluster comes before the track list');
-      at = await matroskaCluster(element, header, read, data, track, scale, frames, segmentEnd);
+      at = await matroskaCluster(element, header, read, data, track, scale, frames, segmentEnd, signal);
       continue;
     }
     if (element.size === UNKNOWN) refuse('an element of unknown size that is not a Cluster');
@@ -532,7 +543,7 @@ async function matroskaTrack(entry, children, data) {
  * Reads the blocks of one Cluster into `frames` and gives where the next element starts. A Cluster of unknown size (as a
  * `MediaRecorder` writes it) ends at the next element of the Segment's level or at the file's end.
  */
-async function matroskaCluster(cluster, header, read, data, track, scale, frames, segmentEnd) {
+async function matroskaCluster(cluster, header, read, data, track, scale, frames, segmentEnd, signal) {
   const end = cluster.size === UNKNOWN ? segmentEnd : Math.min(cluster.end, segmentEnd);
   let base = 0;
   let at = cluster.start;
@@ -557,6 +568,7 @@ async function matroskaCluster(cluster, header, read, data, track, scale, frames
     });
   };
   while (at < end) {
+    if (signal?.aborted) refuse('the save was stopped');
     const element = await header(at);
     if (cluster.size === UNKNOWN && SEGMENT_LEVEL.has(element.id)) return at;
     if (element.size === UNKNOWN) refuse('an element inside a Cluster has no size');
