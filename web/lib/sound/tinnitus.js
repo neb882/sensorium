@@ -131,95 +131,123 @@ export function crackleSound(seed, size, rate, channels, read) {
 }
 
 /**
+ * The tinnitus of `seed` cut in place (AU-21): `make(a, b, room, out)` adds the drone, the whine and the crackle of samples
+ * `a` to `b` into `out` (one Float64Array of `b - a` samples for each channel). `room.level[i]` is the input's level at
+ * sample `a + i` (`clipLevel`, or the room's, `stream.js`), and `room.held`, where given, the held cap that the whine and the
+ * crackle are held to half of: one number for the whole clip, or one for each sample. The calls come in order, each from
+ * the last one's `b`. The strengths' slew and every phase advance at every sample whatever the values, and the clicks run
+ * open-ended, each made whole at its start, so that over any pieces the samples are those of one call over the whole.
+ * `channels` is 2 for two ears and 1 otherwise.
+ */
+export function maker(values, { rate, seed, channels }) {
+  if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
+  const two = channels === 2;
+  const step = SLEW / rate;
+  const read = (t) => values.at('rate', Math.max(0, Math.trunc(t * rate)));
+  let sDrone = 0.0, sWhine = 0.0, sCrackle = 0.0; // the slewed strengths, from 0
+  let p = 0.0, q = 0.0, r = 0.0, w = 0.0; // the phases
+  let next = { j: 0, t: 0.0 }; // the clock of the clicks: the last click's time, and the next click's number
+  const live = []; // the clicks made and not yet over: { start, sound, left, right }
+  return {
+    make(a, b, room, out) {
+      // The clicks that start before `b`, as `clicks` and `crackleSound` make them.
+      for (;;) {
+        const t = next.t + -Math.log(1.0 - u(next.j, 0, seed, CLICK)) / read(next.t);
+        if (t >= b / rate) break;
+        const j = next.j;
+        const length = SHORTEST_CLICK + (LONGEST_CLICK - SHORTEST_CLICK) * u(j, 1, seed, CLICK);
+        const size = 10.0 ** (-SIZE_SPAN * u(j, 2, seed, CLICK));
+        const side = 2.0 * u(j, 3, seed, CLICK) - 1.0;
+        next = { j: j + 1, t };
+        const shapedClick = shaped(seed, j, Math.max(2, pyRound(length * rate)), rate);
+        const energy = npSum(shapedClick.map((v) => v * v)) / rate;
+        if (energy <= 0.0) continue;
+        const scale = size / Math.sqrt(read(t) * SIZE_SQUARED * energy);
+        const angle = (side + 1.0) * Math.PI / 4.0;
+        live.push({ start: pyRound(t * rate), sound: shapedClick.map((v) => v * scale), left: Math.sqrt(2.0) * Math.cos(angle), right: Math.sqrt(2.0) * Math.sin(angle) });
+      }
+      const length = b - a;
+      const crackleBus = Array.from({ length: two ? 2 : 1 }, () => new Float64Array(length));
+      for (const one of live) {
+        const from = Math.max(a, one.start), to = Math.min(b, one.start + one.sound.length);
+        for (let n = from; n < to; n++) {
+          const v = one.sound[n - one.start];
+          if (two) {
+            crackleBus[0][n - a] += one.left * v;
+            crackleBus[1][n - a] += one.right * v;
+          } else {
+            crackleBus[0][n - a] += v;
+          }
+        }
+      }
+      for (let i = live.length - 1; i >= 0; i--) if (live[i].start + live[i].sound.length <= b) live.splice(i, 1);
+      const drone = values.one('drone', a, b);
+      const whine = values.one('whine', a, b);
+      const crackle = values.one('crackle', a, b);
+      const clickRate = values.one('rate', a, b);
+      const hum = values.one('hum', a, b);
+      const beat = values.one('beat', a, b);
+      const edge = values.one('edge', a, b);
+      const trill = values.one('trill', a, b);
+      const pitch = values.one('pitch', a, b);
+      const wobble = values.one('wobble', a, b);
+      const held = room.held ?? null;
+      for (let i = 0; i < length; i++) {
+        sDrone = slewStep(sDrone, drone[i], step);
+        sWhine = slewStep(sWhine, whine[i], step);
+        sCrackle = slewStep(sCrackle, crackle[i], step);
+        const level = UNDER * Math.max(room.level[i], QUIET_LEVEL);
+        // The hold on the high parts.
+        let hold = 1.0;
+        const cap = held === null ? null : typeof held === 'number' ? held : held[i];
+        if (cap !== null && Number.isFinite(cap)) {
+          const most = HIGH_HOLD * cap;
+          const fill = Math.sqrt(Math.max(1.0, 1.0 / (WINDOW * clickRate[i] * SIZE_SQUARED)));
+          const fc = fill * sCrackle;
+          const high = level * Math.sqrt(sWhine * sWhine + fc * fc);
+          if (high > most) hold = most / high;
+        }
+        let added = 0.0;
+        // The drone, worked out only where it sounds; its phases advance all the same.
+        const upper = hum[i] + beat[i];
+        if (sDrone !== 0) {
+          let d = 0.0, energy = 0.0;
+          const mostK = Math.floor(TOP / hum[i]) + 1;
+          for (let k = 1; k <= mostK; k++) {
+            const a1 = droneWeight(hum[i], edge[i], k);
+            const a2 = droneWeight(upper, edge[i], k);
+            if (a1 === 0 && a2 === 0) continue;
+            d += a1 * Math.sin(k * p) + a2 * Math.cos(k * q);
+            energy += a1 * a1 + a2 * a2;
+          }
+          added += sDrone * level * d / Math.sqrt(energy / 2.0);
+        }
+        p += 2.0 * Math.PI * hum[i] / rate;
+        q += 2.0 * Math.PI * upper / rate;
+        // The whine.
+        const f = pitch[i] * 2.0 ** (wobble[i] / 1200.0 * Math.sin(r));
+        r += 2.0 * Math.PI * trill[i] / rate;
+        added += hold * sWhine * level * Math.sqrt(2.0) * Math.sin(w);
+        w += 2.0 * Math.PI * f / rate;
+        for (const x of out) x[i] += added;
+        const gain = hold * sCrackle * level;
+        for (let c = 0; c < out.length; c++) out[c][i] += crackleBus[two ? c : 0][i] * gain;
+      }
+    },
+  };
+}
+
+/**
  * The sound with the drone, the whine and the crackle added: one new Float64Array for each channel. `sound` is never
  * written into. `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at
  * one sample. `seed` is the effect's own number, a whole number below 2**32; `caps` the guard's caps of this render, or
  * nothing; `source` the clip's sound before the profile's first sound effect, or nothing, where `sound` stands for it.
- * `render.js` does not call this for an entry that is off.
+ * `render.js` does not call this for an entry that is off. It is `maker` over the whole clip in one call (AU-21).
  */
 export function apply(sound, values, { rate, seed, caps = null, source = null }) {
-  if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
-  const size = sound[0].length;
-  const channels = sound.length;
-  // The level of the input, before the profile's first sound effect (AU-07b); the sound handed in when run alone.
-  const clipped = clipLevel(source ?? sound, rate);
-  const level = clipped.map((v) => UNDER * Math.max(v, QUIET_LEVEL));
-  const drone = slewed(values.one('drone', 0, size), rate);
-  const whine = slewed(values.one('whine', 0, size), rate);
-  const crackle = slewed(values.one('crackle', 0, size), rate);
-  const clickRate = values.one('rate', 0, size);
-  // The hold on the high parts.
-  const hold = new Float64Array(size).fill(1.0);
-  if (caps && Number.isFinite(caps.heldCap)) {
-    const most = HIGH_HOLD * caps.heldCap;
-    for (let n = 0; n < size; n++) {
-      const fill = Math.sqrt(Math.max(1.0, 1.0 / (WINDOW * clickRate[n] * SIZE_SQUARED)));
-      const fc = fill * crackle[n];
-      const high = level[n] * Math.sqrt(whine[n] * whine[n] + fc * fc);
-      if (high > most) hold[n] = most / high;
-    }
-  }
   const out = sound.map((x) => Float64Array.from(x));
-  const hasDrone = drone.some((v) => v !== 0);
-  const hasWhine = whine.some((v) => v !== 0);
-  let p = 0.0, q = 0.0, r = 0.0, w = 0.0;
-  for (let start = 0; start < size; start += CHUNK) {
-    const stop = Math.min(start + CHUNK, size);
-    const length = stop - start;
-    const added = new Float64Array(length);
-    if (hasDrone) {
-      const hum = values.one('hum', start, stop);
-      const beat = values.one('beat', start, stop);
-      const edge = values.one('edge', start, stop);
-      const upper = hum.map((v, i) => v + beat[i]);
-      const phaseP = new Float64Array(length);
-      const phaseQ = new Float64Array(length);
-      for (let i = 0; i < length; i++) {
-        phaseP[i] = p;
-        p += 2.0 * Math.PI * hum[i] / rate;
-        phaseQ[i] = q;
-        q += 2.0 * Math.PI * upper[i] / rate;
-      }
-      const d = new Float64Array(length);
-      const energy = new Float64Array(length);
-      const mostK = Math.floor(TOP / hum.reduce((a, v) => Math.min(a, v), Infinity)) + 1;
-      const a1 = new Float64Array(length);
-      const a2 = new Float64Array(length);
-      for (let k = 1; k <= mostK; k++) {
-        let any = false;
-        for (let i = 0; i < length; i++) {
-          a1[i] = droneWeight(hum[i], edge[i], k);
-          a2[i] = droneWeight(upper[i], edge[i], k);
-          if (a1[i] !== 0 || a2[i] !== 0) any = true;
-        }
-        if (!any) continue;
-        for (let i = 0; i < length; i++) {
-          d[i] += a1[i] * Math.sin(k * phaseP[i]) + a2[i] * Math.cos(k * phaseQ[i]);
-          energy[i] += a1[i] * a1[i] + a2[i] * a2[i];
-        }
-      }
-      for (let i = 0, n = start; i < length; i++, n++) added[i] += drone[n] * level[n] * d[i] / Math.sqrt(energy[i] / 2.0);
-    }
-    if (hasWhine) {
-      const trill = values.one('trill', start, stop);
-      const pitch = values.one('pitch', start, stop);
-      const wobble = values.one('wobble', start, stop);
-      for (let i = 0, n = start; i < length; i++, n++) {
-        const f = pitch[i] * 2.0 ** (wobble[i] / 1200.0 * Math.sin(r));
-        r += 2.0 * Math.PI * trill[i] / rate;
-        added[i] += hold[n] * whine[n] * level[n] * Math.sqrt(2.0) * Math.sin(w);
-        w += 2.0 * Math.PI * f / rate;
-      }
-    }
-    for (const x of out) for (let i = 0, n = start; i < length; i++, n++) x[n] += added[i];
-  }
-  if (crackle.some((v) => v !== 0)) {
-    const read = (t) => clickRate[Math.min(size - 1, Math.max(0, Math.trunc(t * rate)))];
-    const c = crackleSound(seed, size, rate, channels, read);
-    for (let n = 0; n < size; n++) {
-      const gain = hold[n] * crackle[n] * level[n];
-      for (let ch = 0; ch < channels; ch++) out[ch][n] += c[c.length === 2 ? ch : 0][n] * gain;
-    }
-  }
+  // The level of the input, before the profile's first sound effect (AU-07b); the sound handed in when run alone.
+  const level = clipLevel(source ?? sound, rate);
+  maker(values, { rate, seed, channels: sound.length }).make(0, sound[0].length, { level, held: caps ? caps.heldCap : null }, out);
   return out;
 }
