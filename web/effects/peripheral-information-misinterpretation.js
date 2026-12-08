@@ -408,8 +408,9 @@ export function legTurn(shape, t, height, side) {
 }
 
 /** For the tests: the misreading drawn in the last frame, { number, start, x, y, s, kind, envelope, sharpness (FX-67, its
- *  window's `sharpnessOf`, null without `sharp`), body (FX-69, a spider's `bodyOf`, null for a figure) }, or null. */
-export const seen = { drawn: null, timing: null };
+ *  window's `sharpnessOf`, null without `sharp`), body (FX-69, a spider's `bodyOf`, null for a figure) }, or null; and `decided` (HK-22), the misreading decided in the last
+ *  frame, { number, found } (`found` true where a window was found), or null where the frame decided none. */
+export const seen = { drawn: null, timing: null, decided: null };
 
 const FRAGMENT = `
 uniform sampler2D uImage;
@@ -600,6 +601,7 @@ export default {
       apply({ input, output, values, info, width, height }) {
         moved = movedOf(info);
         seen.drawn = null;
+        seen.decided = null;
         const still = info?.repeat === undefined;
         if (!still) see(info);
         const seconds = info?.seconds ?? 0;
@@ -623,6 +625,7 @@ export default {
           const placing = { ground: values.ground ?? 0, margin: values.margin ?? 0, shape: shapeOf(seed, number, values.legs), thick: values.thick ?? 1, sharp, steps: sharp > 0 ? stepsOfInput(input, width, height, grid.step) : null };
           current = { number, window: windowOf(grid, number, seed, width, height, values.clear, near, placing), at: moved, falling: null };
           if (!still) kept = current;
+          seen.decided = { number, found: current.window !== null };
         }
         const w = current.window;
         if (!w) {

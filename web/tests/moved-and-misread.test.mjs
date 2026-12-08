@@ -21,13 +21,18 @@
 //    side (the shortest a leg is drawn) and MARGIN of the height from every border: with the draft of FX-65 it was 30
 //    pixels from the left border with a side of 60.
 // 3. Not over smoke (FX-67). The draft's dimming, its dark edge and the misreading, in the draft's order and at its values,
-//    over an even wall at level 150 with nothing on it, 41 seconds at 24 frames a second at intensity 1, with the seeds of
-//    versions 0 and 1 and two made sets: no misreading is drawn (`seen.drawn` stays null on every frame). With the draft of
-//    FX-65 the reader of FX-67 saw 8 to 11 drawn, all at the side borders over the edge's smoke, and these runs drew 6 or 7
-//    each. Over the same wall with
-//    one dark box with a sharp edge outside the clear middle, each run draws a misreading, and every one drawn has its
-//    window's middle on the box. The same at 1280 by 720 (the box scaled), versions 0 and seeds 3, 5, 7, where the edge is
-//    read from a copy of the frame 360 lines high (FX-67's second round).
+//    over an even wall at level 150 with nothing on it, at intensity 1, with the seeds of versions 0 and 1 and two made sets:
+//    every misreading decided in 41 seconds finds no window (`seen.decided.found` false, `seen.drawn` null). With the draft
+//    of FX-65 the reader of FX-67 saw 8 to 11 drawn, all at the side borders over the edge's smoke, and these runs drew 6 or
+//    7 each. Over the same wall with one dark box with a sharp edge outside the clear middle, each run draws a misreading,
+//    every one drawn has its window's middle on the box, and the next two decisions find no window (the one drawn before
+//    keeps them off it). The same at 1280 by 720 (the box scaled), versions 0 and seeds 3, 5, 7, where the edge is read from
+//    a copy of the frame 360 lines high (FX-67's second round). HK-22: the frames drawn are chosen from the schedule
+//    (`startsOf`), not all 41 seconds at 24 frames a second (984 a run, about 500 seconds here and 1,560 on CI): over the
+//    wall the frame of 24 a second that decides each misreading and the one before it, since nothing is kept from frame to
+//    frame where no window is found; over the box every fifth frame from 0 and the deciding frames, to the third decision,
+//    so that no gap passes the follow's MAX_GAP and the misreading drawn before is kept as in play. Each decision falls on
+//    the frame it falls on at every frame (measured, HK-22).
 // 4. A spider with a body (FX-69). A spider's shape has a dark body of two round parts at its legs' middle (`bodyOf`,
 //    `seen.drawn.body`). Over the scene of 2 with `legs` 1, the box is found and then taken out of the frame (the wall's
 //    150 in its place) from the frame after the first frame drawn, so that the window, kept, stands on plain wall: at least
@@ -248,16 +253,26 @@ for (const legs of [0, 1]) {
   });
 }
 
-test('not over smoke: over an even wall the draft draws no misreading for 41 seconds; over a dark box it draws one on the box', async () => {
+test('not over smoke: over an even wall the draft decides every misreading of 41 seconds and finds no window; over a dark box it draws one on the box', async () => {
   const list = inOrder(['brightness-alteration', 'dark-edge', 'peripheral-information-misinterpretation']);
   assert.equal(list.length, 3);
+  const NAME = 'peripheral-information-misinterpretation';
+  const place = list.findIndex((e) => e.effect === NAME);
+  // HK-22: the frames are chosen from the schedule, so the values it reads are taken from the entry and the module's
+  // defaults: `every` at intensity 1 with no spread, and `hold` and `snap` left at their defaults.
+  const every = list[place].params.every;
+  assert.ok(Array.isArray(every) && every.at(-1)[0] === 1, 'the entry\'s `every` is a plain curve to intensity 1');
+  assert.ok(!('hold' in list[place].params) && !('snap' in list[place].params), 'the entry leaves `hold` and `snap` at their defaults');
   // FX-67, second round: at 720 lines too, where the edge is read from a copy 360 lines high.
   for (const [H, runs] of [[360, [{ version: 0 }, { version: 1 }, { seeds: [3, 5, 7] }, { seeds: [11, 13, 17] }]], [720, [{ version: 0 }, { seeds: [3, 5, 7] }]]]) {
   const W = Math.round((H * 16) / 9);
   const BOX = [40, 150, 100, 210].map((v) => (v * H) / 360); // x0, y0, x1, y1: outside the clear middle
   for (const box of [false, true]) {
-    const got = await session.page.evaluate(async ({ profile, box, BOX, runs, W, H }) => {
+    const got = await session.page.evaluate(async ({ profile, box, BOX, runs, W, H, NAME, place, every, FRAMES, STRIDE, BOX_DECISIONS }) => {
       const tools = await import('./effects/peripheral-information-misinterpretation.js');
+      const { versionSeed } = await import('./lib/seed.js');
+      const param = (name) => tools.default.params.find((p) => p.name === name).default;
+      const values = { every, hold: param('hold'), snap: param('snap') };
       const data = new Uint8ClampedArray(W * H * 4);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         let v = 150;
@@ -270,28 +285,56 @@ test('not over smoke: over an even wall the draft draws no misreading for 41 sec
       const image = new ImageData(data, W, H);
       const result = [];
       for (const run of runs) {
+        // The frame of 24 a second on which each misreading is decided: the first after its start where it shows.
+        const seed = run.seeds?.[place] ?? versionSeed(run.version ?? 0, place, NAME);
+        const deciding = [];
+        for (const s of tools.startsOf(seed, values, FRAMES / 24)) {
+          let i = Math.floor(s * 24) + 1;
+          while (tools.envelopeOf(i / 24 - s, values.hold, values.snap) <= 0) i++;
+          if (i < FRAMES) deciding.push(i);
+        }
+        // Over the wall, each deciding frame and the one before it (nothing carries between frames: no window is kept).
+        // Over the box, every STRIDE-th frame from 0 and the deciding frames, to the third decision, so that `before`
+        // is kept as play keeps it (no gap over MAX_GAP).
+        let frames;
+        if (!box) frames = deciding.flatMap((i) => [i - 1, i]);
+        else {
+          const last = deciding[BOX_DECISIONS - 1];
+          const set = new Set(deciding.slice(0, BOX_DECISIONS));
+          for (let i = 0; i <= last; i += STRIDE) set.add(i);
+          frames = [...set].sort((a, b) => a - b);
+        }
         const clip = window.sensorium.clip(profile, { allowFlicker: true, ...run });
         const drawn = new Map();
+        const decided = [];
         try {
-          for (let i = 0; i < 24 * 41; i++) {
+          for (const i of frames) {
             clip.frame(image, 1, {}, { seconds: i / 24 });
             const d = tools.seen.drawn;
-            if (d && !drawn.has(d.number)) drawn.set(d.number, { number: d.number, kind: d.kind, x: d.x, y: d.y, s: d.s });
+            if (d && !drawn.has(d.number)) drawn.set(d.number, { number: d.number, kind: d.kind, x: d.x, y: d.y, s: d.s, frame: i });
+            if (tools.seen.decided) decided.push({ frame: i, ...tools.seen.decided });
           }
         } finally {
           clip.dispose();
         }
-        result.push([...drawn.values()]);
+        result.push({ deciding, frames: frames.length, decided, drawn: [...drawn.values()] });
       }
       return result;
-    }, { profile: profileOf(list), box, BOX, runs, W, H });
-    got.forEach((drawn, r) => console.log(`# ${H} lines, ${box ? 'a dark box' : 'an even wall'}, run ${JSON.stringify(runs[r])}: ${drawn.length} drawn ${drawn.map((d) => `${d.number} ${d.kind} at ${d.x.toFixed(0)}, ${d.y.toFixed(0)} side ${d.s}`).join('; ')}`));
-    if (!box) {
-      for (const [r, drawn] of got.entries()) assert.deepEqual(drawn, [], `over an even wall, run ${JSON.stringify(runs[r])} drew ${drawn.length}`);
-    } else {
-      for (const [r, drawn] of got.entries()) {
-        assert.ok(drawn.length >= 1, `over a dark box, run ${JSON.stringify(runs[r])} drew none`);
-        for (const d of drawn) assert.ok(d.x >= BOX[0] && d.x < BOX[2] && d.y >= BOX[1] && d.y < BOX[3], `a misreading's middle ${d.x}, ${d.y} is off the box`);
+    }, { profile: profileOf(list), box, BOX, runs, W, H, NAME, place, every: every.at(-1)[1], FRAMES: 24 * 41, STRIDE: 5, BOX_DECISIONS: 3 });
+    for (const [r, { deciding, frames, decided, drawn }] of got.entries()) {
+      const where = `${H} lines, ${box ? 'a dark box' : 'an even wall'}, run ${JSON.stringify(runs[r])}`;
+      console.log(`# ${where}: ${frames} frames; decided ${decided.map((d) => `${d.number} at ${d.frame} ${d.found ? 'found' : 'none'}`).join(', ')}; ${drawn.length} drawn ${drawn.map((d) => `${d.number} ${d.kind} at ${d.x.toFixed(0)}, ${d.y.toFixed(0)} side ${d.s} from ${d.frame}`).join('; ')}`);
+      const want = box ? deciding.slice(0, 3) : deciding;
+      // Every decision is read, on the frame chosen for it, in order from the first.
+      assert.deepEqual(decided.map((d) => [d.number, d.frame]), want.map((i, n) => [n, i]), `${where}: the decisions read`);
+      if (!box) {
+        assert.ok(deciding.length >= 9, `${where}: ${deciding.length} decisions in 41 seconds`);
+        assert.deepEqual(decided.filter((d) => d.found), [], `${where}: a window was found`);
+        assert.deepEqual(drawn, [], `${where} drew ${drawn.length}`);
+      } else {
+        assert.deepEqual(decided.map((d) => d.found), [true, false, false], `${where}: the first decision finds the box and the next two, kept off it by the one before, find none`);
+        assert.ok(drawn.length >= 1, `${where} drew none`);
+        for (const d of drawn) assert.ok(d.x >= BOX[0] && d.x < BOX[2] && d.y >= BOX[1] && d.y < BOX[3], `${where}: a misreading's middle ${d.x}, ${d.y} is off the box`);
       }
     }
   }
