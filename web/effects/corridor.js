@@ -243,7 +243,7 @@ export default {
     { name: 'fog', low: 0.2, high: 1.5, default: 0.75, does: 'How thick the fog is: more hides the far end sooner.' },
     { name: 'roll', low: 0, high: 12, default: 3.5, does: 'How far the view sways, in degrees of roll (one sway every 23 seconds), with a pitch of half as much (every 31 seconds).', steady: true },
     { name: 'tint', low: 0, high: 0.4, default: 0.14, does: 'How far the stone and the fog lean from grey toward teal.' },
-    { name: 'light', low: 0.05, high: 0.4, default: 0.2, does: 'How bright the soft light from the far end is.' },
+    { name: 'light', low: 0.05, high: 0.4, default: 0.15, does: 'How bright the soft light from the far end is.' },
   ],
   create(gpu, { seed = 0 } = {}) {
     const copy = gpu.program('corridor/copy', COPY);

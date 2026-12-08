@@ -35,7 +35,7 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true, force: true });
 });
 
-const DEFAULTS = { amount: 0, speed: 0.18, scale: 1.2, carve: 0.55, fog: 0.75, roll: 3.5, tint: 0.14, light: 0.2 };
+const DEFAULTS = { amount: 0, speed: 0.18, scale: 1.2, carve: 0.55, fog: 0.75, roll: 3.5, tint: 0.14, light: 0.15 };
 
 /** A profile of the corridor alone: amount climbs from 0 to `amount`, the rest are held. */
 function corridorProfile(values) {
@@ -149,9 +149,9 @@ test('at amount 1 the hall is dark and nearly colourless, over black and over a 
   }
 });
 
-// Measured on the test browser on 2026-12-07 with seed 7 at 320 by 180, at the defaults: frame 0 against the frame 4
-// seconds on differs by 0.044 on average (the block changes of frames in a row: median 0.032, largest 0.072). The test asks for more than half of it.
-const MEASURED = 0.044;
+// Measured on the test browser on 2026-12-08 with seed 7 at 320 by 180, at the defaults: frame 0 against the frame 4
+// seconds on differs by 0.038 on average (the block changes of frames in a row: median 0.028, largest 0.064). The test asks for more than half of it.
+const MEASURED = 0.038;
 
 test('the corridor moves and does not jump: no pair of frames in a row changes a block far more than the usual pair', async () => {
   const times = framesOver(10);
