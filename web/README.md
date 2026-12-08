@@ -821,7 +821,13 @@ and on the test video.
   of the settings near the end of the course waits for the wrap (`bringIn`), as it does on the test video (WB-53).
 - **When the settings change.** The profile, the intensity, a sound slider or the tick box makes the track again in the worker.
   The old track plays until the new one is ready. The new one then comes in at a place 0.75 seconds ahead of the video (at
-  the place itself while the video is paused), with a crossfade of 50 milliseconds. What is heard there, the old track, the
+  the place itself while the video is paused), with a crossfade of 50 milliseconds. On a slow device it comes in further
+  ahead (WB-56): the page measures how long each switch takes while the video plays, from the ask to the track ready to
+  play, and where the last one took over 0.24 seconds the next ask is `1.5 * took - 0.24` seconds further ahead, up to 3
+  seconds in all (all guessed), and on a clip that loops up to the clip's end less 1.15 seconds. Where a switch still comes
+  too late at the longest lead, or 8 tries go by, the new track starts where the video is, as after a move of the position
+  (the old fades out over 5 milliseconds and then the new fades in); each track was guarded whole, and a window across the
+  join holds the end of one and the start of the other, as at a move. What is heard there, the old track, the
   two mixed and the new one, goes through the guard as one sound (`lib/sound/compose.js`). [Two tracks, each under the caps,
   can be over them mixed: the loud part of one beside the loud part of the other.] It is held in two parts. The guard is worked
   over 0.5 seconds before the crossfade and 1 second after it (the level step, the peak step and the high band's 0.4-second
@@ -906,7 +912,8 @@ and on the test video.
   workers, and `requestVideoFrameCallback` for the picture as before. The browser starts sound only after a visitor's press:
   the Play button resumes the `AudioContext`.
 - **The test hook.** `window.sensorium.soundState()` says where the sound stands (`state`, `mode`, `position`, `videoTime`,
-  `muted`, `playing`, `rate`, what the worker said of the last track made, and `asked` and `done`: how many times the sound
+  `muted`, `playing`, `rate`, `fallbacks` (how many tracks came in where the video was because no switch came in time, WB-56),
+  what the worker said of the last track made, and `asked` and `done`: how many times the sound
   has been asked for, and the newest of those asks that has come in, so that a test waits for the track it asked for), and `window.sensorium.soundTrack(which)`
   gives a copy of the last track made (`'made'`), of the sound the effects start from (`'input'`: the video's own sound,
   levelled while "Level the sound" is ticked) or of the video's own sound as decoded (`'own'`), as base64 of 32-bit floats.

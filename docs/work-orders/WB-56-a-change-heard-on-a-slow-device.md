@@ -1,6 +1,6 @@
 # WB-56: a change of the sound heard on a slow device
 
-> **Status 2026-12-08:** written by the main session from HK-23's report; read by a reader (eight findings, written in, with the failure made in a scratch copy and the rule tried there); a builder started on `wb-56` at 18:22.
+> **Status 2026-12-08:** written by the main session from HK-23's report; read by a reader (eight findings, written in, with the failure made in a scratch copy and the rule tried there); a builder started on `wb-56` at 18:22; built (463407d, CI run 48136184317 passed, `docs/reports/WB-56.md`) and merged into the session branch at 19:22.
 > **2026-12-08:** for a builder on the page. Page tests. One round. A small report: `docs/reports/WB-56.md`.
 
 **Branch:** `wb-56`, from the commit this order is on.

@@ -1,6 +1,6 @@
 # FX-71: writing laid on the ground where there is no wall
 
-> **Status 2026-12-08:** written by the main session at 18:57 from a sweep of the five drafts over the forest picture; read by a reader (the forest's page is placed by the wall rule, not DR-11's no-wall branch; check 3 could not fail on `night`; the marks needed a mask fixed outside the change; written in) and rewritten at 19:04; a builder started on `fx-71` at 19:05.
+> **Status 2026-12-08:** written by the main session at 18:57 from a sweep of the five drafts over the forest picture; read by a reader (the forest's page is placed by the wall rule, not DR-11's no-wall branch; check 3 could not fail on `night`; the marks needed a mask fixed outside the change; written in) and rewritten at 19:04; a builder started on `fx-71` at 19:05. Round 1 (7597417) stopped on two questions: in the whole draft the placer reads the frame after the effects before it, where the forest costs 0.44 to 0.47 and is a wall; and check 2 could not be met at seed 7 with the marks at today's share. Round 2 below, written at 19:27.
 > **2026-12-08:** for a builder. Page only. Page tests, one round and a look. A short report with its sheet:
 > `docs/reports/FX-71.md`.
 
@@ -97,3 +97,37 @@ figures, the new ones and every break.
 projections in `web/README.md` and `web/prototypes.json` if its text says how a page is drawn, and the report. Nothing
 else. Run `npm test` for `projections.test.mjs` and the quick Python tests before each commit, push to `fx-71`, and read
 the CI run on your head.
+
+## Round 2 (19:27): the main session's answers to round 1
+
+Round 1's report (`docs/reports/FX-71.md`, 7597417) asked two things. These are the answers. Everything above stands
+where this section does not change it.
+
+1. **The place is found on the picture before the effects.** A wall is in the room, not in what the effects make of
+   it, so the place should not depend on which effects run before `projections`. In `web/lib/render.js`, `chain`
+   gives each effect's `apply` and `observe` the frame as it came in, `source`, beside `input` (a field added; no other
+   change to `chain`). `projections`' `place` reads `source` where it is given and `input` where it is not, so a test
+   that calls the effect alone is unchanged. The place is still found once, from the frame it is first drawn on.
+2. **The marks of a page with no wall are drawn more solid.** On a wall the page is translucent so that the scene shows
+   through the paper. With no paper the scene shows between the marks, so the marks need not be faint. On a page with
+   no wall the marks are mixed by `min(2 * solid share, 0.95)` (guessed), then times the edge fade and each page's
+   cover as now, so that the edge fade and the cross-fade are kept whole. A page on a wall is unchanged.
+3. **Check 2 is replaced.** A share of today's change is the wrong bar: today's change at a mark is mostly the page
+   under it. The new check 2, **the marks stand out from the ground**: on the forest and the moss, at both seeds, take
+   the marks' cores (the mask's pixels whose cover is 0.5 or more) and a ring of the output's pixels 2 to 4 pixels
+   outside the mask (the full mask, cover 2 levels or more) and inside the drawn quad. The mean light of the output over
+   the cores differs from its mean over the ring by at least 12 levels (guessed). Give today's ratio too, as a figure
+   and not a bar. Check 1 keeps the full mask.
+4. **The whole draft is checked, as well as `projections` alone.** A new check 8: the deliriant draft at 1, at 2 s, at
+   the draft's seed, over the forest. The place of item 0 is the place `projections` alone finds over the forest, and it
+   has no wall. Break (d): `place` reads `input` again; check 8 fails. Say what you measure of the place (mean cost,
+   seam, wall) in the whole draft, before and after.
+5. **The room.** In the whole draft, the room's place may move now that it is found on the picture before the
+   effects. It must still be a wall, and `projections` alone over the room must give the same bytes as before. Say
+   whether the whole draft's place moved, and show it on the sheet.
+6. **The look.** The sheet again, before (5d863e5) and after: the forest's page should now be its marks alone. Say
+   whether the marks can be made out at 640 by 360, on the forest and on the moss.
+
+The bounds take `web/lib/render.js` (`chain` only) and a test of it where a test of the render loop belongs
+(`docs/TESTS.md` names the file). Push to `fx-71` and read the CI run on your head.
+
