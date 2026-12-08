@@ -481,7 +481,7 @@ function noteTiming(timing, repeat) {
   const rate = span > 0 ? `${((fresh.length - 1) / span).toFixed(2)} new frames drawn a second` : 'fewer than two new frames drawn';
   const line = $('timing');
   line.hidden = false;
-  line.textContent = `A frame, in milliseconds: reading the video ${mean('grab').toFixed(1)}, the draw ${mean('draw').toFixed(1)}, the flash count ${mean('count').toFixed(1)}, the read-back ${mean('read').toFixed(1)}. ${rate} over the last ${TIMING_WINDOW / 1000} seconds, at ${canvas.width} by ${canvas.height}.`;
+  line.textContent = `A frame, in milliseconds: reading the video ${mean('grab').toFixed(1)}, the draw ${mean('draw').toFixed(1)}, the follow ${mean('follow').toFixed(1)}, the flash count ${mean('count').toFixed(1)}, the read-back ${mean('read').toFixed(1)}. ${rate} over the last ${TIMING_WINDOW / 1000} seconds, at ${canvas.width} by ${canvas.height}.`;
 }
 
 // ---- the flash guard's words ----

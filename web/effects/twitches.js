@@ -12,7 +12,8 @@
 // apparitions.js), takes CANDIDATES places from the hash in the middle of the frame and keeps the one with the largest
 // change of light between its cell and the cells next to it (`placeOf`). The place and the direction of the jump are kept
 // for the rest of the event, so a redraw (`repeat` true) uses them; a seek into the middle of an event can give another
-// place. The place follows the camera as the places of apparitions do (lib/follow.js).
+// place. The place follows the camera as the places of apparitions do: by the session's one follow, `info.moved`
+// (lib/follow.js, WB-52).
 //
 // What: for `hold` seconds a patch `size` of the height across, with a soft edge (full to 0.6 of its radius, falling to
 // nothing at the radius), shows the picture as read from a point `amount * far` of the height away in the event's
@@ -25,7 +26,7 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
-import { createFollow } from '../lib/follow.js';
+import { movedOf } from '../lib/follow.js';
 import { Schedule } from './blinks.js';
 import { coarseLightOf } from './apparitions.js';
 
@@ -119,6 +120,8 @@ void main() {
 
 export default {
   name: 'twitches',
+  // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
+  follows: true,
   prototype,
   index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Twitches',
@@ -140,17 +143,16 @@ export default {
     const copy = gpu.program('twitches/copy', COPY);
     const coarseLight = coarseLightOf(gpu);
     const schedule = new Schedule(seed);
-    const follow = createFollow(gpu);
-    let moved = { x: 0, y: 0 }; // the follow's answer of the last frame
+    let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
     let kept = null; // { number, place, at } of the event last drawn
 
     return {
-      /** For a frame where the effect is off: the follow still sees it. */
+      /** For a frame where the effect is off: the scene's move is still kept. */
       observe({ input, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
       },
       apply({ input, output, values, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
         seen.drawn = null;
         let event = null;
         if (info.repeat !== undefined && values.amount > 0) {

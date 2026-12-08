@@ -341,9 +341,10 @@ export class Session {
    * own. Without it, or at 1, the pass is not run and nothing drawn differs.
    * With `show` false (WB-27, saving a video) the visible canvas is neither resized nor drawn on: the frame is only read back.
    * With `read` false (WB-29, a video's live play) the whole frame is not read back and `data` is null: what was drawn is on
-   * the visible canvas, and the blocks are read back as before. With `timing` (an object) its `draw`, `count` and `read` are
-   * set to the milliseconds of this frame's draw (the upload and the effects, waited for by a read of one pixel), its block
-   * means and its read-back.
+   * the visible canvas, and the blocks are read back as before. With `timing` (an object) its `draw`, `follow`, `count` and
+   * `read` are set to the milliseconds of this frame's draw (the upload and the effects, waited for by a read of one pixel),
+   * the follow's small picture and its read-back (WB-52; 0 for a session with no follow; not in `draw`), its block means and
+   * its read-back.
    * With `dark` above 0 (WB-40, the darkness of a come-down by way of black, `courseDark` of lib/profile.js) the finished frame,
    * after the guard's blend, is clamped to 0 to 1 and multiplied by 1 - dark, as the Python's `render` does: in what is shown,
    * read back and counted. With every effect off it is still drawn. At 0, the default, nothing drawn differs.
@@ -365,7 +366,7 @@ export class Session {
    * The result also has `w`, this frame's eye weight (0 with `open`), for the settle of FX-51 (lib/settle.js, `createEyes`).
    *
    * FX-55: a session one of whose effects says `follows` or `dims`, or asked with `follow` true, keeps one follow of the run
-   * (lib/follow.js), made at the first frame that needs it, and feeds it every new frame's input before the early return of a
+   * (lib/follow.js; since WB-52 the run's only one, since the effects that stick to the scene take `info.moved`), made at the first frame that needs it, and feeds it every new frame's input before the early return of a
    * frame whose effects are all off, so that its total is right when an effect comes on. Each effect of the list gets
    * `info.moved = { x, y, speed }` (the scene's move since the run's first frame, in pixels, and its speed over about half a
    * second, in frame heights a second); the result has `moved = { x, y, speed, cut }`, the early return included, with `cut`
@@ -403,8 +404,11 @@ export class Session {
       this.motion = createMotion();
     }
     let moved = STILL;
+    let followed = 0; // WB-52: the milliseconds of the follow's read of this frame, kept out of the draw's
     if (this.follow) {
+      const start = timing ? performance.now() : 0;
       const total = this.follow.at(source, width, height, info);
+      if (timing) followed = performance.now() - start;
       moved = this.motion.see({ ...total, cut: info.repeat === true ? false : this.follow.step.cut }, info, height);
     }
     // FX-62: how shut the lids are (`shut`, 0 to 1) and the number of the blink (`spell`, or null), for every effect.
@@ -420,7 +424,7 @@ export class Session {
       this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info: effectInfo, width, height }));
       if (show) gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
       gpu.release(source);
-      if (timing) Object.assign(timing, { draw: performance.now() - began - counted, count: counted, read: 0 });
+      if (timing) Object.assign(timing, { draw: performance.now() - began - counted - followed, follow: followed, count: counted, read: 0 });
       // The output is the input's pixels, so its blocks are the input's.
       const copy = read ? opaqueCopy(image) : { width, height, data: null };
       return { ...copy, w, moved: { ...moved }, ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
@@ -467,7 +471,7 @@ export class Session {
     gpu.release(source);
     const out = { width, height, w, moved: { ...moved }, data: bytes && new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
     if (blocks) out.blocks = { input: inputBlocks, output: outputBlocks };
-    if (timing) Object.assign(timing, { draw: drawn - began - counted, count: counted, read: readTime });
+    if (timing) Object.assign(timing, { draw: drawn - began - counted - followed, follow: followed, count: counted, read: readTime });
     return out;
   }
 
