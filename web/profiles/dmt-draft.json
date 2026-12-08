@@ -2033,7 +2033,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Recede the natural scene smoothly (quieting 0.42 max, light muffling at 2000 Hz) so the peak holds weight instead of collapsing. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Recede the natural scene smoothly (quieting 0.42 max, light muffling at 2000 Hz) so the peak holds weight instead of collapsing. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it. AU-23 (2026-12-08): The muffling follows the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it.",
       "params": {
         "quieting": [
           [
@@ -2057,24 +2057,30 @@
             0.42
           ]
         ],
-        "muffling": [
-          [
-            0,
-            0
+        "muffling": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.35,
+              0
+            ],
+            [
+              0.65,
+              0.28
+            ],
+            [
+              1,
+              0.42
+            ]
           ],
-          [
-            0.35,
-            0
-          ],
-          [
-            0.65,
-            0.28
-          ],
-          [
-            1,
-            0.42
-          ]
-        ],
+          "places": {
+            "chamber": 1.6,
+            "being": 0.6
+          }
+        },
         "cutoff": [
           [
             0,
@@ -2086,7 +2092,7 @@
     {
       "effect": "pulse",
       "standing": "guessed",
-      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Pulsing accelerates from 2 to 28 beats a second into the breakthrough threshold, then eases depth at the top so the vast room and 118 Hz drone carry the peak. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Pulsing accelerates from 2 to 28 beats a second into the breakthrough threshold, then eases depth at the top so the vast room and 118 Hz drone carry the peak. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it. AU-23 (2026-12-08): The pace follows the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it. 28 a second at the top is a buzz; 2.8 in the chamber is a slow throb and 7 in the hall a beat; the being keeps the buzz.",
       "params": {
         "pulse": {
           "curve": [
@@ -2117,32 +2123,38 @@
           ],
           "spread": 0.2
         },
-        "pace": [
-          [
-            0,
-            2.0
+        "pace": {
+          "curve": [
+            [
+              0,
+              2.0
+            ],
+            [
+              0.25,
+              2.0
+            ],
+            [
+              0.44,
+              6.0
+            ],
+            [
+              0.6,
+              18.0
+            ],
+            [
+              0.72,
+              28.0
+            ],
+            [
+              1,
+              28.0
+            ]
           ],
-          [
-            0.25,
-            2.0
-          ],
-          [
-            0.44,
-            6.0
-          ],
-          [
-            0.6,
-            18.0
-          ],
-          [
-            0.72,
-            28.0
-          ],
-          [
-            1,
-            28.0
-          ]
-        ],
+          "places": {
+            "chamber": 0.1,
+            "hall": 0.25
+          }
+        },
         "wah": [
           [
             0,
@@ -2170,7 +2182,7 @@
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Smoother rising whine peaking at threshold (0.48) and stepping back at breakthrough (0.78 to 1.0) as in video 1 (04:02); rich 118 Hz drone (edge 0.75); crackle limited to a brief threshold rush (0 at peak 1.0). Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Smoother rising whine peaking at threshold (0.48) and stepping back at breakthrough (0.78 to 1.0) as in video 1 (04:02); rich 118 Hz drone (edge 0.75); crackle limited to a brief threshold rush (0 at peak 1.0). Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it. AU-23 (2026-12-08): The drone, the crackle and the whine follow the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it. The crackle's curve is 0.06 from 0.84 (was falling to 0 at 1), so that a place has something to raise.",
       "params": {
         "whine": {
           "curve": [
@@ -2203,7 +2215,12 @@
               0.08
             ]
           ],
-          "spread": 0.1
+          "spread": 0.1,
+          "places": {
+            "being": 2,
+            "flare": 2.5,
+            "hall": 0.5
+          }
         },
         "pitch": [
           [
@@ -2235,28 +2252,35 @@
             7.0
           ]
         ],
-        "drone": [
-          [
-            0,
-            0
+        "drone": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.35,
+              0
+            ],
+            [
+              0.52,
+              0.48
+            ],
+            [
+              0.68,
+              0.95
+            ],
+            [
+              1,
+              1.0
+            ]
           ],
-          [
-            0.35,
-            0
-          ],
-          [
-            0.52,
-            0.48
-          ],
-          [
-            0.68,
-            0.95
-          ],
-          [
-            1,
-            1.0
-          ]
-        ],
+          "places": {
+            "hall": 0.8,
+            "being": 0.5,
+            "black": 0.3
+          }
+        },
         "hum": [
           [
             0,
@@ -2283,28 +2307,42 @@
             1.4
           ]
         ],
-        "crackle": [
-          [
-            0,
-            0
+        "crackle": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.44,
+              0
+            ],
+            [
+              0.6,
+              0.28
+            ],
+            [
+              0.78,
+              0.08
+            ],
+            [
+              0.84,
+              0.06
+            ],
+            [
+              1,
+              0.06
+            ]
           ],
-          [
-            0.44,
-            0
-          ],
-          [
-            0.6,
-            0.28
-          ],
-          [
-            0.78,
-            0.08
-          ],
-          [
-            1,
-            0.0
-          ]
-        ],
+          "places": {
+            "wheel": 0,
+            "hall": 0,
+            "being": 4,
+            "being-over-hall": 2,
+            "chamber": 2,
+            "flare": 3
+          }
+        },
         "rate": [
           [
             0,
@@ -2324,30 +2362,38 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Vast bright room at the top with keep 1.0 so the peak remains luminous and full-level. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Vast bright room at the top with keep 1.0 so the peak remains luminous and full-level. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it. AU-23 (2026-12-08): The room follows the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it.",
       "params": {
-        "room": [
-          [
-            0,
-            0
+        "room": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              0
+            ],
+            [
+              0.62,
+              0.22
+            ],
+            [
+              0.82,
+              0.42
+            ],
+            [
+              1,
+              0.5
+            ]
           ],
-          [
-            0.45,
-            0
-          ],
-          [
-            0.62,
-            0.22
-          ],
-          [
-            0.82,
-            0.42
-          ],
-          [
-            1,
-            0.5
-          ]
-        ],
+          "places": {
+            "chamber": 1.6,
+            "hall": 1.4,
+            "being": 0.7,
+            "black": 1.5
+          }
+        },
         "decay": [
           [
             0,
@@ -2371,38 +2417,49 @@
     {
       "effect": "static",
       "standing": "guessed",
-      "source": "AU-22 (2026-12-07): a rush of noise that climbs into the passage to the top and goes at the break, after the clips that show a way into the top (a whine or a roar rises 8 to 12 dB into the passage, docs/REFERENCES.md, 'Clips that show a way into the top of DMT'; described by a second model) and reply 044's design 4 (a proposal). Held, not in bursts. None below 0.5, 0.3 at 0.62 and 0.5 at 0.76, then gone by 0.84 as the top settles; its band climbs from 300 to 600 Hz at 0.5 up to 1500 to 3000 Hz at 0.78. At most 0.5: the loudness guard's step for held high tones took 0.1 to 1.2 dB at 0.5 over three real clips (the main session's measure). It is listed last, so the seeds of the entries before it are unchanged. Every figure guessed; nobody has listened to it in this draft.",
+      "source": "AU-22 (2026-12-07): a rush of noise that climbs into the passage to the top and goes at the break, after the clips that show a way into the top (a whine or a roar rises 8 to 12 dB into the passage, docs/REFERENCES.md, 'Clips that show a way into the top of DMT'; described by a second model) and reply 044's design 4 (a proposal). Held, not in bursts. None below 0.5, 0.3 at 0.62 and 0.5 at 0.76, then gone by 0.84 as the top settles; its band climbs from 300 to 600 Hz at 0.5 up to 1500 to 3000 Hz at 0.78. At most 0.5: the loudness guard's step for held high tones took 0.1 to 1.2 dB at 0.5 over three real clips (the main session's measure). It is listed last, so the seeds of the entries before it are unchanged. Every figure guessed; nobody has listened to it in this draft. AU-23 (2026-12-08): The amount follows the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it. From 0.84 its curve is 0.12 (was 0) and every place's factor is 0, so that it is silent between changes and under a flare reaches 0.36 (0.12 times 3, as the factor 4 adds 3 at the flare's whole cover).",
       "params": {
-        "amount": [
-          [
-            0,
-            0
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              0.62,
+              0.3
+            ],
+            [
+              0.76,
+              0.5
+            ],
+            [
+              0.8,
+              0.15
+            ],
+            [
+              0.84,
+              0.12
+            ],
+            [
+              1,
+              0.12
+            ]
           ],
-          [
-            0.5,
-            0
-          ],
-          [
-            0.62,
-            0.3
-          ],
-          [
-            0.76,
-            0.5
-          ],
-          [
-            0.8,
-            0.15
-          ],
-          [
-            0.84,
-            0
-          ],
-          [
-            1,
-            0
-          ]
-        ],
+          "places": {
+            "wheel": 0,
+            "being": 0,
+            "hall": 0,
+            "being-over-hall": 0,
+            "chamber": 0,
+            "flare": 4,
+            "dissolve": 3
+          }
+        },
         "low": [
           [
             0,

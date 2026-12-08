@@ -1,6 +1,6 @@
 # FX-72: the scene turns and zooms, and the figures in the room go with it
 
-> **Status 2026-12-08:** written by the main session at 19:56, step 3 of the owner's picks of 2026-12-06 (`docs/PLAN.md`); read and rewritten at 20:04; a builder on `fx-72` from 20:05; round 1 stopped (57df373: checks 2 and 6 fail by small biases); round 2 written at 21:56, below.
+> **Status 2026-12-08:** written by the main session at 19:56, step 3 of the owner's picks of 2026-12-06 (`docs/PLAN.md`); read and rewritten at 20:04; a builder on `fx-72` from 20:05; round 1 stopped (57df373: checks 2 and 6 fail by small biases); round 2 written at 21:56; round 2 stopped at its precondition (52cf19b); the adviser asked at 22:29; round 3 written at 23:06, below.
 > **2026-12-08:** for a builder. Page only. Page tests, one round and a look. A short report with its sheet:
 > `docs/reports/FX-72.md`.
 
@@ -168,3 +168,87 @@ The report's evidence is good: the solver's answer fits the pictures better than
 Start from the patch: `git apply docs/reports/FX-72/work-in-progress.patch` on `fx-72`. Merge the session branch into
 `fx-72` if you like (it has moved since 0047728, by page tests and documents only). Commit the code once the touched tests
 pass, and delete the patch file in that commit. The bounds are as before.
+
+## Round 3 (23:06): each frame against a kept key frame
+
+Round 2 stopped at its own precondition (`docs/reports/FX-72.md`, 52cf19b). A pure pan of the room read as a turn of up to
+0.0366 degree a step, so a dead band of 0.01 could not tell a pan from a slow turn. The main session asked the adviser, who
+built the design below in a scratch copy of 0047728 with the patch and ran this order's page tests on it. Its figures are
+in the table under item 6. Round 2's dead band (its item 1) and its windows drawn at 4 times (its item 2) are dropped.
+Round 2's item 3 (finish what round 1 left) and item 4 (the time) stand.
+
+1. **The design.** Stop composing a step onto the last total each frame. Find each frame's turn, zoom and shift directly
+   against a kept key frame, started from the last frame's answer, and take a new key only when the overlap falls. The
+   follow keeps the key's small picture, `K` (the total at the key, in pixels), `rel` (the map from the key to the last
+   frame, in small pixels) and the last small picture.
+   1. Run the coarse whole-shift search between the last frame and now, as today. A cut keeps the total and makes now the
+      key.
+   2. Run the patch's six-unknown refinement from the key to now. Start it at `rel`'s a and b, and at `rel`'s shift plus
+      the coarse shift. Keep `REFINE` at 12, and loosen its early stop ten times (shift 1e-3, a and b 1e-5).
+   3. Accept the answer only if all of these hold (all figures guessed):
+      - the pixels counted are at least 0.35 of the inside;
+      - the step it implies (the answer after the inverse of `rel`) is within `MOST_TURN` and `ZOOMS`;
+      - its fit is at most max(2 times the step's fit, 0.03). A fit is the mean of min(|difference|, `HELD`) over the
+        softened pair at the map found. The step's fit is the same for the last frame to now at the coarse shift.
+   4. If it is accepted, `rel` is the answer, and the total is `rel` in pixels after `K`.
+   5. If not, compose the patch's `stepBetween` step onto the total and make now the key.
+   6. Take a new key (key = now, `K` = the total, `rel` = no move) when the share counted is under 0.6, `rel`'s turn is
+      over 0.2 radian, or its zoom leaves 0.8 to 1.25 (guessed).
+   7. A first frame, or a frame that is not the next, takes a step of 0 and becomes the key. `follow.step` is the total
+      after the inverse of the total before.
+   8. The core is a pure `createTrack()` that Node can run, exported from `web/lib/follow.js`, with `createFollow` as its
+      shell over the graphics card's small pictures.
+2. **The prototype.** `docs/reports/FX-72/keyed-prototype.patch` is the adviser's `web/lib/follow.js`, as a diff against
+   that file with `work-in-progress.patch` applied. Apply the work-in-progress patch first, then this one. It is a
+   scratch: it carries switches for the ways it tried (`followOptions`, `followLog`, and `createTrack`'s `mode`, `band`,
+   `sig`, `hint`, `predict`, `guard` and the rest). Keep only the way above, which is `mode: 'key'`, `guard: 'fit'`,
+   `fit: 2`, `fitFloor: 0.03` and `tol: 10`. Take out every other switch and the log, and write the comments in the
+   file's own way. Delete both patch files in the commit that lands the code.
+3. **The checks change.**
+   - Check 1 stands as it is.
+   - Check 2 is tightened: the total turn within 0.2 degree, the zoom within 0.001 and the middle's move within 1 pixel.
+     Draw the windows as rounds 1 and 2 did, with the canvas's own resampling.
+   - Check 3 is tightened: the total turn under 0.1 degree, and the middle's move within 2 pixels of the truth (the
+     adviser measured 0.4).
+   - Check 6's bound for the misreading stays 2 pixels.
+   - Three new checks, in Node through `createTrack`, on small pictures made as check 1 makes them:
+     - a slow turn: the forest turned 0.005 degree a step for 300 steps is followed to within 0.1 degree of 1.5 degrees;
+     - the room panned (6, 2) for 96 frames: the total within 3 pixels of the truth;
+     - the guard: the room panned (12, 5) and back for 300 frames keeps the total zoom within 0.98 to 1.02.
+4. **The breaks change.** Round 1's break (c), the steps added in place of composed, stays for the fallback. Add:
+   - a new key every frame: check 2 fails (the adviser saw round 1's figures come back, the zoom off by 0.008 and the
+     middle by 2.5 pixels);
+   - the guard of item 1.3 taken out: the guard's check fails (the adviser saw the zoom reach 0.79);
+   - the shader's turn flipped: check 5 fails (round 2's item 3).
+5. **What it costs, for `web/README.md`'s limits and the comment in `follow.js`.** Say it plainly; these are the
+   adviser's figures, to be measured again:
+   - A fast turn on a scene with little in it is followed worse: at 2 degrees a step on the room over 12 frames, keyed is
+     5.7 pixels and 0.74 degree off, against 3.0 and 0.29 composed.
+   - The total depends on which frames were keys.
+   - One turn, zoom and shift against a key up to 40 percent of a frame away cannot express a real pan's perspective or
+     parallax. No camera footage was measured.
+   - The coarse search misreads some steps of the room's (12, 5) pan (y as -4 or -5 small pixels for -1, on seven steps).
+     Today's follow is 171 pixels off there, and keyed is no worse (148 against 154 composed). That is today's fault and
+     is not this order's to mend; the main session will order it.
+6. **What the adviser measured** (in the page with the patch's tests, and in Node), for the report to set its own beside:
+
+   | Check | Round 1 | Keyed | Truth or bound |
+   |---|---|---|---|
+   | 2: total zoom after 60 frames | 1.1170 | 1.1251 | 1.1251 |
+   | 2: the middle's move off by | 2.63 px | 0.02 px | 3 |
+   | 3: largest turn on the 300-frame pan | 0.199 degree | 0.013 degree | under 1 |
+   | 6: misreading on the (6, 2) pan | 2.006 px (today 0.87) | 0.22 px | 2 |
+   | Room panned (6, 2) for 96 frames, Node | 33 px composed (today 46) | 1.0 px | |
+   | Median time a frame on pans (6, 2), (12, 5), (8, 3) | 27.0, 26.3, 32.8 ms (today 18.4, 21.1, 21.3) | 18.5, 18.1, 25.1 ms | |
+
+   All of `follow.test.mjs` (23 tests), `one-follow.test.mjs` (11), `apparitions.test.mjs` and `stick.test.mjs` (43)
+   passed on the prototype.
+7. **The time.** If the follow is over 30 ms a frame on the (8, 3) pan on your machine, cap the refinement at 6 steps and
+   give the figures both ways (the adviser expects the room's worst to go from about 1.0 to 1.5 pixels).
+8. **After the merge** the main session plays a real hand-held clip there and back, where the total should come back to
+   no move. If keyed comes back no better than composed, or the guard fires on most frames, the order is narrowed then.
+   You do not need a camera clip.
+
+Merge the session branch into `fx-72` before you start (it has moved since 0047728 by AU-23 and documents; none of it
+touches the follow). The bounds are as before. Commit the code once the touched tests pass, push to `fx-72`, and read the
+CI run on your head.

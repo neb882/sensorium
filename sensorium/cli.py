@@ -375,13 +375,16 @@ def _check(args) -> int:
     for path in args.profiles:
         profile = load_profile(path)
         sound = f", {len(profile.sound)} sound effects" if profile.sound else ""
-        # What only the page draws: its prototypes, what is seen behind the eyelids (FX-47) with the closed list's prototypes, and
-        # a view that builds at rest (FX-51, `settle`).
+        # What only the page draws: its prototypes, what is seen behind the eyelids (FX-47) with the closed list's prototypes,
+        # a view that builds at rest (FX-51, `settle`) and sound that follows the places at the top (AU-23, `places`).
         only = list(dict.fromkeys(profile.prototypes))
         if profile.closed is not None:
             only += ["closed eyes", *(name for name in dict.fromkeys(profile.closed.prototypes) if name not in only)]
         if profile.settle is not None:
             only.append("settle")
+        # AU-23: a sound parameter that follows the places at the top, which only the page's geometry draws.
+        if any(use.places for use in profile.sound):
+            only.append("places")
         page_only = f", page only: {', '.join(only)}" if only else ""
         print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects{sound}{page_only})")
         # PF-02: a profile with choices or spreads has other versions, which only the page draws.

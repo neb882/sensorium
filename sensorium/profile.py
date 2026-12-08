@@ -107,6 +107,9 @@ class EffectUse:
     curves: dict[str, Curve]
     waves: dict[str, tuple[Wave, ...]] = field(default_factory=dict)
     hears: dict[str, tuple[Hears, ...]] = field(default_factory=dict)
+    # AU-23: a sound parameter's factor for each place at the DMT draft's top and each kind of change. Only the page follows the
+    # places (they are a page-only effect's schedule), so the Python checks it and does not use it in a render.
+    places: dict[str, dict[str, float]] = field(default_factory=dict)
 
     def values(
         self, intensity: float, seconds: float = 0.0, hold: float | None = None, heard: dict[str, float] | None = None
@@ -496,13 +499,51 @@ def _hears(raw, where: str, param, problems: list[str], noun: str = "picture") -
     return tuple(h for h in hears if h is not None)
 
 
+# AU-23: the names a sound parameter's `places` may give a factor to: the places of `geometry`'s stays at the top (its
+# `WHOS`, web/effects/geometry.js, with spaces made `-`) and its kinds of change (`CHANGES`). The page's loader holds the
+# same list (`PLACE_NAMES`), and `tests/test_profile.py` holds the two to geometry's.
+PLACE_NAMES = ("wheel", "being", "hall", "being-over-hall", "chamber", "flare", "black", "dissolve")
+# The largest factor (guessed).
+MAX_PLACE_FACTOR = 4.0
+
+
+def _shown(value) -> str:
+    """A value in a refusal of `places`, as the page's loader writes it: JSON, with a whole float written as a whole number."""
+    if isinstance(value, float) and math.isfinite(value) and value.is_integer():
+        return str(int(value))
+    try:
+        return json.dumps(value)
+    except (TypeError, ValueError):
+        return repr(value)
+
+
+def _places(raw, where: str, problems: list[str], noun: str = "picture") -> dict[str, float]:
+    """AU-23: a sound parameter's `places`, an object of a factor from 0 to 4 for each place or change it names."""
+    if noun != "sound":
+        problems.append(f"{where}: places is for a parameter of a sound entry")
+        return {}
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: places is an object of a factor for each place or change it names")
+        return {}
+    out = {}
+    for name, factor in raw.items():
+        if name not in PLACE_NAMES:
+            problems.append(f"{where}: {_shown(name)} is not a place or a change; the names are {', '.join(PLACE_NAMES)}")
+            continue
+        if not (_number(factor) and 0 <= factor <= MAX_PLACE_FACTOR):
+            problems.append(f"{where}: the factor for {_shown(name)} is a number from 0 to {_shown(MAX_PLACE_FACTOR)}, not {_shown(factor)}")
+            continue
+        out[name] = float(factor)
+    return out
+
+
 def _param(
     raw, where: str, param, problems: list[str], noun: str = "picture"
-) -> tuple[Curve | None, tuple[Wave, ...], tuple[Hears, ...]]:
-    """A parameter's entry: a curve, or an object of a curve with waves, hears or both."""
+) -> tuple[Curve | None, tuple[Wave, ...], tuple[Hears, ...], dict[str, float]]:
+    """A parameter's entry: a curve, or an object of a curve with waves, hears, places (AU-23, a sound parameter's) or more."""
     if not isinstance(raw, dict):
-        return _curve(raw, where, param, problems, noun), (), ()
-    for key in sorted(set(raw) - {"curve", "waves", "hears", "spread"}):
+        return _curve(raw, where, param, problems, noun), (), (), {}
+    for key in sorted(set(raw) - {"curve", "waves", "hears", "spread", "places"}):
         problems.append(f"{where}: unknown key {key!r}")
     # PF-02: how far the curve may be scaled from one version to the next. Only the page draws other versions, so it is checked
     # here and the curve is drawn as written.
@@ -513,7 +554,8 @@ def _param(
     curve = _curve(raw["curve"], f"{where}.curve", param, problems, noun) if "curve" in raw else None
     waves = _waves(raw["waves"], f"{where}.waves", param, problems, noun) if "waves" in raw else ()
     hears = _hears(raw["hears"], f"{where}.hears", param, problems, noun) if "hears" in raw else ()
-    return curve, waves, hears
+    places = _places(raw["places"], f"{where}.places", problems, noun) if "places" in raw else {}
+    return curve, waves, hears, places
 
 
 # A prototype's parameter, as far as the Python knows it: any number. Its range and its strength are the page's to check.
@@ -548,7 +590,7 @@ def _entries(
         if not (isinstance(raw.get("source"), str) and raw["source"].strip()):
             problems.append(f"{where}: source must say where the figures come from")
         params = {} if prototype else {p.name: p for p in effect.params}
-        curves, waves, hears = {}, {}, {}
+        curves, waves, hears, places = {}, {}, {}, {}
         raw_params = raw.get("params")
         if not isinstance(raw_params, dict):
             problems.append(f"{where}: params must be an object")
@@ -564,7 +606,7 @@ def _entries(
                 continue
             else:
                 param = params[key]
-            curve, these, heard = _param(raw_curve, f"{where}.{key}", param, problems, noun)
+            curve, these, heard, factors = _param(raw_curve, f"{where}.{key}", param, problems, noun)
             if prototype:
                 continue
             if curve is not None:
@@ -573,10 +615,12 @@ def _entries(
                     waves[key] = these
                 if heard:
                     hears[key] = heard
+                if factors:
+                    places[key] = factors
         if prototype:
             prototypes.append(raw["effect"])
             continue
-        uses.append(EffectUse(effect, raw.get("standing", ""), raw.get("source", ""), curves, waves, hears))
+        uses.append(EffectUse(effect, raw.get("standing", ""), raw.get("source", ""), curves, waves, hears, places))
     return uses
 
 
