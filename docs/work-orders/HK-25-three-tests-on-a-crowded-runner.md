@@ -1,6 +1,6 @@
 # HK-25: three page tests that failed the deploy of bdec320 on a crowded runner
 
-> **Status 2026-12-08:** written by the main session at 20:32, from the failed deploy run 48147497168; read, and revised at 20:44 from the reader's findings; a builder started at 20:45; test 1's second failure added at 21:11.
+> **Status 2026-12-08:** built (edc5a3d, CI passed, run 48165137896); report and diff read; merged into the session branch at 21:54 (20e68db). All three were faults of the tests; no page file changed.
 > **2026-12-08:** for a builder. Page tests, one round. A short report: `docs/reports/HK-25.md`.
 
 **Branch:** `hk-25`, from the commit this order is on.
