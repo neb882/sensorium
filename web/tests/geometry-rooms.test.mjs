@@ -12,6 +12,7 @@ import { serve, launch, openPage, readPng, ROOT } from './support.mjs';
 import { ready, samePixels, pictureArgs } from './pagetools.mjs';
 import { placesOf, staysOf, stayCountOf, worldOf, lookOf } from '../effects/geometry.js';
 import { placesOf as placesBefore } from './geometry-rooms-before.mjs';
+import { versionSeed } from '../lib/seed.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/dmt-draft.json'), 'utf8'));
 const BEFORE_FILE = path.join(ROOT, 'web/tests/geometry-rooms-before.mjs');
@@ -243,13 +244,66 @@ async function chamberFrame(seed, pillars, extra = 0) {
   return drawGeometry(TOP, sinceTop + 10, seed, { sinceTop, topLasts: LASTS, pillars });
 }
 
-test('FX-63: depth: the ring 0.8 to 0.9 of the half-height from the centre is over twice as bright in linear light as the ring 0.25 to 0.3', async () => {
+/** A ring's pixels, r from `low` to `high` of the half-height from the centre. */
+const ring = (pixels, low, high) => pixels.filter((p) => p.r >= low && p.r <= high);
+
+/** The ridges' contrast in a ring: the standard deviation of its linear light over its mean. */
+function contrastOf(list) {
+  const values = list.map((p) => p.linear);
+  const m = mean(values);
+  return Math.sqrt(mean(values.map((v) => (v - m) ** 2))) / m;
+}
+
+test('FX-66: depth: the ring 0.8 to 0.9 of the half-height from the centre is four times as bright in linear light as the ring 0.25 to 0.3 or more, and the inner ring\'s contrast is under 0.7 of the outer\'s', async () => {
   for (const seed of chamberSeeds(3)) {
     const pixels = pixelsOf(await chamberFrame(seed, false));
-    const near = mean(pixels.filter((p) => p.r >= 0.8 && p.r <= 0.9).map((p) => p.linear));
-    const far = mean(pixels.filter((p) => p.r >= 0.25 && p.r <= 0.3).map((p) => p.linear));
-    console.log(`seed ${seed} (${worldOf(seed).name}): near ${near.toFixed(4)}, far ${far.toFixed(4)}, ${(near / far).toFixed(2)} times`);
-    assert.ok(near > 2 * far, `seed ${seed}: the near ring's ${near.toFixed(4)} against the far ring's ${far.toFixed(4)}`);
+    const [outer, inner] = [ring(pixels, 0.8, 0.9), ring(pixels, 0.25, 0.3)];
+    const near = mean(outer.map((p) => p.linear));
+    const far = mean(inner.map((p) => p.linear));
+    const [nearContrast, farContrast] = [contrastOf(outer), contrastOf(inner)];
+    console.log(`seed ${seed} (${worldOf(seed).name}): near ${near.toFixed(4)}, far ${far.toFixed(4)}, ${(near / far).toFixed(2)} times; contrast near ${nearContrast.toFixed(3)}, far ${farContrast.toFixed(3)}`);
+    assert.ok(near >= 4 * far, `seed ${seed}: the near ring's ${near.toFixed(4)} against the far ring's ${far.toFixed(4)}`);
+    assert.ok(farContrast < 0.7 * nearContrast, `seed ${seed}: the far ring's contrast ${farContrast.toFixed(3)} against the near ring's ${nearContrast.toFixed(3)}`);
+  }
+});
+
+/** The DMT draft with `rooms` at 1 in both lists, made here and never kept as a profile. */
+function draftWithRooms() {
+  const copy = structuredClone(DRAFT);
+  for (const list of [copy.effects, copy.closed?.effects ?? []]) for (const use of list) if (use.effect === 'geometry') use.params.rooms = [[0, 1]];
+  return copy;
+}
+
+test('FX-66: in the DMT draft as drawn at 1, with rooms 1, the walls beside the eye are no more than a quarter as bright in linear light as at the frame\'s outside', async () => {
+  const profile = draftWithRooms();
+  const index = profile.effects.findIndex((use) => use.effect === 'geometry');
+  // A version and a stay that is a chamber with no pillars, at a hold of LASTS seconds at the top.
+  let found = null;
+  for (let version = 0; !found && version < 20; version++) {
+    const seed = versionSeed(version, index, 'geometry');
+    const lengths = staysOf(seed, 1, stayCountOf(14, LASTS, worldOf(seed)), LASTS);
+    const list = placesOf(seed, 1, lengths.length, 1);
+    let start = 0;
+    for (let n = 0; n < list.length; n++) {
+      if (list[n].who === CHAMBER && !list[n].pillars) {
+        found = { version, seed, start, length: lengths[n] };
+        break;
+      }
+      start += lengths[n];
+    }
+  }
+  assert.ok(found, 'no chamber stay with no pillars in versions 0 to 19');
+  // Three moments, each past the change into the stay (its cover lasts at most 1.2 seconds) and before its end. A still is
+  // drawn with its eyes open (blinks.js).
+  for (const share of [0.3, 0.55, 0.8]) {
+    const sinceTop = found.start + share * found.length;
+    const out = await drawWith(NOW, profile, 1, { seconds: sinceTop + 10, sinceTop, topLasts: LASTS, version: found.version });
+    const pixels = pixelsOf(out);
+    const [outer, inner] = [ring(pixels, 0.8, 0.9), ring(pixels, 0.25, 0.3)];
+    const near = mean(outer.map((p) => p.linear));
+    const far = mean(inner.map((p) => p.linear));
+    console.log(`version ${found.version} (${worldOf(found.seed).name}), ${sinceTop.toFixed(1)} s into the top: outer ${mean(outer.map((p) => p.lum)).toFixed(1)} levels, ${near.toFixed(4)} linear; inner ${mean(inner.map((p) => p.lum)).toFixed(1)} levels, ${far.toFixed(4)} linear; ${(near / far).toFixed(2)} times`);
+    assert.ok(far <= near / 4, `version ${found.version} at ${sinceTop.toFixed(1)} s: the inner ring's ${far.toFixed(4)} against the outer ring's ${near.toFixed(4)}`);
   }
 });
 
@@ -265,20 +319,26 @@ test('FX-63: the eye: its rim (0.17 to 0.19 of the half-height) is brighter than
   }
 });
 
-test('FX-63: the pillars: at the same stay and seconds they change the columns by over 20 levels and leave the eye\'s disc within 2', async () => {
+test('FX-66: the pillars recede: along the row through the centre the near columns (0.8 to 1.2 of the half-height out) are twice as wide as the far ones (0.25 to 0.4) and brighter, on both sides, and the eye\'s disc is within 2 levels', async () => {
   for (const seed of chamberSeeds(3)) {
     const [with_, without] = [await chamberFrame(seed, true, 1.3), await chamberFrame(seed, false, 1.3)];
     const pixels = pixelsOf(with_);
-    const w = with_.width / with_.height;
-    const cx = Math.min(0.95, 0.85 * w);
-    const column = pixels.filter((p) => Math.abs(Math.abs(p.ux) - cx) < 0.15);
-    let columns = 0;
-    for (const p of column) for (let c = 0; c < 3; c++) columns += Math.abs(with_.rgb[p.k + c] - without.rgb[p.k + c]);
-    columns /= 3 * column.length;
+    const differs = (p) => [0, 1, 2].some((c) => Math.abs(with_.rgb[p.k + c] - without.rgb[p.k + c]) > 8);
+    // The row through the centre: the frame's height is even, so the row just under it (y from 0 to one pixel down).
+    const unit = with_.height / 2;
+    const row = pixels.filter((p) => p.uy > 0 && p.uy < 1 / unit && differs(p));
+    for (const side of [-1, 1]) {
+      const near = row.filter((p) => side * p.ux >= 0.8 && side * p.ux <= 1.2);
+      const far = row.filter((p) => side * p.ux >= 0.25 && side * p.ux <= 0.4);
+      const [nearLight, farLight] = [mean(near.map((p) => p.linear)), mean(far.map((p) => p.linear))];
+      console.log(`seed ${seed}, ${side < 0 ? 'left' : 'right'}: ${near.length} column pixels from 0.8 to 1.2, ${far.length} from 0.25 to 0.4; their light ${nearLight.toFixed(4)} and ${farLight.toFixed(4)}`);
+      assert.ok(far.length > 0, `seed ${seed}: no column from 0.25 to 0.4 on the ${side < 0 ? 'left' : 'right'}`);
+      assert.ok(near.length >= 2 * far.length, `seed ${seed}, ${side < 0 ? 'left' : 'right'}: ${near.length} near column pixels against ${far.length} far`);
+      assert.ok(nearLight > farLight, `seed ${seed}, ${side < 0 ? 'left' : 'right'}: the near columns' light ${nearLight.toFixed(4)} against the far ones' ${farLight.toFixed(4)}`);
+    }
     let eye = 0;
     for (const p of pixels.filter((q) => q.r < 0.19)) for (let c = 0; c < 3; c++) eye = Math.max(eye, Math.abs(with_.rgb[p.k + c] - without.rgb[p.k + c]));
-    console.log(`seed ${seed}: the columns differ by ${columns.toFixed(1)} levels on average; the eye's disc by ${eye} at most`);
-    assert.ok(columns > 20, `seed ${seed}: the columns differ by only ${columns.toFixed(1)} levels`);
+    console.log(`seed ${seed}: the eye's disc differs by ${eye} levels at most`);
     assert.ok(eye <= 2, `seed ${seed}: the eye's disc differs by ${eye} levels`);
   }
 });

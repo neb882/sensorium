@@ -144,7 +144,7 @@
     {
       "effect": "object-alteration",
       "standing": "guessed",
-      "source": "Reply 044's design 2B (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-62: after the draft's own blinks hold the view fully shut, a thing in the scene hangs crooked, is stretched or squeezed, or has moved, and while the eyes are open nothing moves. Built to the Effect Index's entry for object alteration. Added 2026-12-08 by the main session from the order's first values, before `projections`, so that it bends the room's own things and not the pages and figures drawn after it: placed before `apparitions` at first, it bent the page of writing on the wall (a mid-list insert: the entries after it take other seeds). No rating.",
+      "source": "Reply 044's design 2B (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-62: after the draft's own blinks hold the view fully shut, a thing in the scene hangs crooked, is stretched or squeezed, or has moved, and while the eyes are open nothing moves. Built to the Effect Index's entry for object alteration. Added 2026-12-08 by the main session from the order's first values, before `projections`, so that it bends the room's own things and not the pages and figures drawn after it: placed before `apparitions` at first, it bent the page of writing on the wall (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see a thing moved in a clip of the draft at 1 (reply 057, part B): `tilt` 12, `stretch` 0.2 and `shift` 0.05 (were the module's 6, 0.08 and 0.03; each at the module's stop), each drawn between 0.75 and the whole (`least`; was a third), squares from 0.16 to 0.3 of the height on a side (`smallest` and `largest`; were 0.08 and 0.22), no thing kept from one blink to the next (`keep` 0; was 0.5, and a kept one could have been carried out of the frame by the camera's move), and `whole` 1, so that a thing set apart from the wall on all four sides (a framed picture, a door's panel) is chosen over a line that runs through the square (the foot of a wall). The entry keeps its place. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -162,6 +162,54 @@
           [
             1,
             1
+          ]
+        ],
+        "tilt": [
+          [
+            0,
+            12
+          ]
+        ],
+        "stretch": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "shift": [
+          [
+            0,
+            0.05
+          ]
+        ],
+        "least": [
+          [
+            0,
+            0.75
+          ]
+        ],
+        "largest": [
+          [
+            0,
+            0.3
+          ]
+        ],
+        "whole": [
+          [
+            0,
+            1
+          ]
+        ],
+        "smallest": [
+          [
+            0,
+            0.16
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            0
           ]
         ]
       }
@@ -392,41 +440,6 @@
       }
     },
     {
-      "effect": "peripheral-information-misinterpretation",
-      "standing": "guessed",
-      "source": "Reply 044's design 2A (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-61: now and then a dark thing at the edge of the view is taken for a head and shoulders behind it or a spider's legs from it, and goes when the camera brings it to the middle. Built to the Effect Index's entry for peripheral information misinterpretation. Added 2026-12-08 by the main session from the order's first values, before `apparitions` (a mid-list insert: the entries after it take other seeds). No rating.",
-      "params": {
-        "amount": [
-          [
-            0,
-            0
-          ],
-          [
-            0.35,
-            0
-          ],
-          [
-            0.6,
-            0.5
-          ],
-          [
-            1,
-            0.8
-          ]
-        ],
-        "every": [
-          [
-            0,
-            14
-          ],
-          [
-            1,
-            7
-          ]
-        ]
-      }
-    },
-    {
       "effect": "apparitions",
       "standing": "guessed",
       "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it.",
@@ -642,6 +655,59 @@
           [
             0,
             0.6
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "peripheral-information-misinterpretation",
+      "standing": "guessed",
+      "source": "Reply 044's design 2A (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-61: now and then a dark thing at the edge of the view is taken for a head and shoulders behind it or a spider's legs from it, and goes when the camera brings it to the middle. Built to the Effect Index's entry for peripheral information misinterpretation. Added 2026-12-08 by the main session from the order's first values, before `apparitions` (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see the spider's legs at the draft's own brightness and saw the head and shoulders on the top border (reply 057, part B): a dark thing is misread only where the ground the shape grows into is at least 0.02 in linear light as the effect reads it (`ground`; the walls of a dim room drawn by the draft read about 0.04, its doors and floor about 0.01), no part of a shape reaches within 0.03 of the height of the top or bottom border (`margin`), and a spider's legs are 2.5 times as thick (`thick`). The entry moves to just after `dark-edge` (it stood before `apparitions`): drawn before the dark edge, its shapes stood in the edge's near-black and could not be made out in a clip of the dim room, and after it the ground it reads is the light the viewer sees. The move gives `apparitions`, `dark-edge` and this entry other seeds. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            0.6,
+            0.5
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "every": [
+          [
+            0,
+            14
+          ],
+          [
+            1,
+            7
+          ]
+        ],
+        "ground": [
+          [
+            0,
+            0.02
+          ]
+        ],
+        "margin": [
+          [
+            0,
+            0.03
+          ]
+        ],
+        "thick": [
+          [
+            0,
+            2.5
           ]
         ]
       }

@@ -1,6 +1,6 @@
 # FX-66: a chamber that falls away
 
-> **Status 2026-12-08:** written by the main session from the second model's look at the published page (reply 057, part B). Read by a reader on 2026-12-08; its six findings are written in. Not started.
+> **Status 2026-12-08:** written by the main session from the second model's look at the published page (reply 057, part B). Read by a reader on 2026-12-08; its six findings are written in. Built by a builder on `fx-66` in two rounds and merged into the session branch on 2026-12-08 (`docs/reports/FX-66.md`); round 2 gave the columns level tops and feet. A floor and a ceiling were left out.
 > **2026-12-08:** for a builder on the page. Page tests. One round and a look: the sheets below are the main check. A small report file with the sheets: `docs/reports/FX-66.md`.
 
 **Branch:** `fx-66`, from the commit this order is on.

@@ -744,9 +744,16 @@ async function hearRoom(page) {
 
 /** Ticks the box and waits for the player's first sample that is not 0: the seconds from the tick, as the page counts them. */
 async function playRoom(page) {
+  // The page keeps the last play's figures until a new stream starts, and a start waits on the worker: on a box ticked again
+  // the first sound waited for is one that is not the last play's, and it is read in the same look (on CI's runner,
+  // 2026-12-08, the wait passed on the old figure and the read after it found the new play's null).
+  const old = (await cameraState(page)).playing?.first ?? null;
   await page.locator('#play-room').check();
-  await page.waitForFunction(() => window.sensorium.cameraState().playing?.first != null, null, { timeout: 10000 });
-  return (await cameraState(page)).playing.first;
+  const got = await page.waitForFunction((was) => {
+    const first = window.sensorium.cameraState().playing?.first;
+    return first != null && first !== was ? first : false;
+  }, old, { timeout: 10000 });
+  return got.jsonValue();
 }
 
 test('in a browser: the box plays the deliriant draft\'s sounds through a player with no input within 4 seconds of the tick, and every way out stops them within 0.1 seconds', { timeout: 300000 }, async () => {
@@ -834,7 +841,7 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     assert.equal(await page.locator('#play-room').isChecked(), false, 'a devicechange unticks the box');
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
     console.log(`# silent after intensity 0: ${zeroed.toFixed(3)} s, after the box off: ${boxOff.toFixed(3)} s (audio clock)`);
-    console.log(`# from the tick to the first sound: ${first.toFixed(3)}, ${again.toFixed(3)} and ${third.toFixed(3)} s; the longest block made in the worker: ${typeof timings.longest === 'number' ? `${timings.longest.toFixed(1)} ms` : 'not told yet'}; fresh starts after falling behind: ${timings.restarts}`);
+    console.log(`# from the tick to the first sound: ${first.toFixed(3)}, ${again.toFixed(3)} and ${third.toFixed(3)} s; the longest block made in the worker: ${timings.longest.toFixed(1)} ms; fresh starts after falling behind: ${timings.restarts}`);
   } finally {
     await page.close();
   }
