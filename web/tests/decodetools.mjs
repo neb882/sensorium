@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 
 /** Runs ffmpeg (or ffprobe, as `tool`) with `args`, and throws with its words where it fails. */
 export function run(tool, args) {
-  const done = spawnSync(tool, ['-hide_banner', '-nostdin', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const done = spawnSync(tool, ['-hide_banner', ...(tool === 'ffmpeg' ? ['-nostdin'] : []), ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (done.status !== 0) throw new Error(`${tool} ${args.join(' ')} failed: ${done.stderr}`);
   return done.stdout;
 }
