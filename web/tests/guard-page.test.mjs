@@ -443,7 +443,51 @@ pageTest('a video that flashes by itself, with no effect acting: the page says t
   assert.equal(seen.videoShown, true, 'the note shows');
   assert.match(seen.videoWords, /video itself flashes/);
   assert.equal(seen.guardShown, false, 'and the guard says nothing of its own');
+  // One more loop, played on from the pause (HK-24, round 2): the guard acts, when it does, on the draw that first sets the
+  // note, and `d` moves only from the next frame, so the paused read alone cannot see it soften.
+  const loop = await playOneLoop(page);
+  const stretch = (await traced(page)).slice(loop.from, loop.to);
+  assert.ok(stretch.length >= 3, `the loop was traced in ${stretch.length} draws`);
+  assert.ok(stretch.every((r) => r.damp === 1 && !r.note), `nothing is softened in the loop after the pause: ${JSON.stringify(stretch.filter((r) => r.damp !== 1 || r.note).slice(0, 2))}`);
 });
+
+/**
+ * Plays on from a pause until the clip's own time has run one whole loop from where it was paused (`currentTime`, counted
+ * across the wrap), and pauses in the same task as the draw that completes it. Bounded by 3 loops of the clip in wall
+ * time from Play, as `playUntilSeen` is; past the bound, or with fewer than 3 draws traced, it fails with the draws counted
+ * and the guard's figures. Returns the trace's indexes of the stretch: [from, to).
+ */
+async function playOneLoop(page) {
+  await page.evaluate(() => {
+    const video = window.__videos[0];
+    const canvas = document.getElementById('picture');
+    window.__loop = { from: window.__trace.length, to: null, run: 0, last: video.currentTime };
+    // Made after `traceDraws`'s observer, so it runs after that draw's record is pushed.
+    const watch = new MutationObserver(() => {
+      const loop = window.__loop;
+      let step = video.currentTime - loop.last;
+      if (step < 0) step += video.duration; // the clip wrapped
+      loop.run += step;
+      loop.last = video.currentTime;
+      if (loop.run < video.duration) return;
+      watch.disconnect();
+      loop.to = window.__trace.length;
+      document.getElementById('play').click(); // pause
+    });
+    watch.observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+    window.__playedAt = performance.now();
+  });
+  await play(page);
+  const LOOPS = 3;
+  await waitFor(page, (loops) => window.__loop.to !== null || (performance.now() - window.__playedAt) / 1000 >= loops * window.__videos[0].duration, LOOPS, 60000);
+  const loop = await page.evaluate(() => ({ ...window.__loop, drawn: window.__trace.length, seconds: (performance.now() - window.__playedAt) / 1000, figures: (window.__figures ?? []).slice(-12) }));
+  if (loop.to === null || loop.to - loop.from < 3) {
+    assert.fail(`the loop after the pause was not traced in ${LOOPS} loops of the clip (${loop.seconds.toFixed(2)} s of wall time, ${loop.run.toFixed(2)} s of the clip run): ${loop.drawn - loop.from} draws; the guard's last figures (the output's and the input's worst area): ${JSON.stringify(loop.figures)}`);
+  }
+  console.log(`# the loop after the pause: ${loop.to - loop.from} draws, ${loop.seconds.toFixed(2)} s of wall time`);
+  await page.waitForTimeout(400); // the redraw that the pause asks for has been made
+  return loop;
+}
 
 pageTest('a video that flashes by itself through the flashing effect: the guard still acts, and its words do not say the effects made it', async (page) => {
   await loadClip(page, flashing);
