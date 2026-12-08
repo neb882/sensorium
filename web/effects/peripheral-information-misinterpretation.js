@@ -102,7 +102,7 @@ export function ellipseAt(x, y, width, height, clear) {
  * by `height`: { x, y, s, mean, ring, score } (its middle and side in pixels), or null where none qualifies. `before` is the
  * middle of the misreading drawn before it in this clip ({ x, y } in pixels), or null.
  */
-export function windowOf(grid, n, seed, width, height, clear, before = null) {
+export function windowOf(grid, n, seed, width, height, clear, before = null, { ground = 0, margin = 0, shape = null, thick = 1 } = {}) {
   const { w, h, step, lum } = grid;
   const kMin = Math.max(1, Math.ceil((SMALLEST * height) / step - 1e-9));
   const kMax = Math.floor((LARGEST * height) / step + 1e-9);
@@ -132,6 +132,21 @@ export function windowOf(grid, n, seed, width, height, clear, before = null) {
         const x = (i + k / 2) * step;
         const y = (j + k / 2) * step;
         if (before && Math.hypot(x - before.x, y - before.y) <= AWAY * height) continue;
+        // FX-65: no part of the shape, its reach counted, within `margin` of the height of the top or bottom border.
+        if (margin > 0 && shape) {
+          const [up, down] = reachOf(shape, k * step, height, thick);
+          if (y - up < margin * height || y + down > height - margin * height) continue;
+        }
+        // FX-65: the ground the shape grows into is at least `ground` (linear light): the cells it reaches, the window left out.
+        if (ground > 0 && shape) {
+          const g = groundOf(shape, i, j, k);
+          const gi0 = Math.max(g[0], 0), gj0 = Math.max(g[1], 0), gi1 = Math.min(g[2], w), gj1 = Math.min(g[3], h);
+          const inner = Math.max(0, Math.min(i + k, gi1) - Math.max(i, gi0)) * Math.max(0, Math.min(j + k, gj1) - Math.max(j, gj0));
+          const area = Math.max(0, gi1 - gi0) * Math.max(0, gj1 - gj0) - inner;
+          if (area <= 0) continue;
+          const own = inner > 0 ? box(sum, Math.max(i, gi0), Math.max(j, gj0), Math.min(i + k, gi1), Math.min(j + k, gj1)) : 0;
+          if ((box(sum, gi0, gj0, gi1, gj1) - own) / area < ground) continue;
+        }
         found.push({ x, y, s: k * step, mean, ring, score });
       }
     }
@@ -142,6 +157,31 @@ export function windowOf(grid, n, seed, width, height, clear, before = null) {
   const largest = Math.max(...band.map((f) => f.s));
   const near = band.filter((f) => f.s === largest);
   return near[Math.min(Math.floor(hashOf(seed, n, 0) * near.length), near.length - 1)];
+}
+
+/**
+ * How far shape `shape` (`shapeOf`) reaches above and below its window's middle, in pixels, for a window of side `s` in a
+ * frame `height` high whose legs are `thick` times today's (FX-65): its outline, its soft edge and its one move counted.
+ * A figure's head stands 0.3 of the side above the window's top and is 0.155 / 0.85 of the side high either side of its
+ * middle; its body fades out by the window's middle. A spider's legs reach their longest `reach` of the side from the middle.
+ */
+export function reachOf(shape, s, height, thick = 1) {
+  const moved = MOVE * height;
+  if (shape.kind === 'figure') return [0.5 * s + 0.3 * s + (0.155 / 0.85) * s + 0.5 * moved + 0.02 * height, 0];
+  const longest = Math.max(...shape.legs.map((l) => l.reach));
+  const out = longest * s + 0.006 * height * thick + 0.008 * height + moved;
+  return [out, out];
+}
+
+/**
+ * The cells (i0, j0, i1, j1, ends left out) of the ground that shape `shape` grows into from the window of k by k cells at
+ * (i, j): for a figure, the cells above the window up to its head's top, as wide as the window; for a spider, the square its
+ * longest leg reaches round the middle (FX-65). The caller leaves the window's own cells out.
+ */
+export function groundOf(shape, i, j, k) {
+  if (shape.kind === 'figure') return [i, j - Math.ceil(0.5 * k), i + k, j];
+  const grow = Math.ceil((Math.max(...shape.legs.map((l) => l.reach)) - 0.5) * k);
+  return [i - grow, j - grow, i + k + grow, j + k + grow];
 }
 
 /**
@@ -295,6 +335,9 @@ export default {
     { name: 'hold', low: 0.5, high: 4, default: 1.8, does: 'How long a misreading holds once it has come, in seconds.', steady: true },
     { name: 'snap', low: 0.08, high: 0.5, default: 0.2, does: 'How quickly a misreading turns back into what it is, in seconds.', steady: true },
     { name: 'legs', low: 0, high: 1, default: 0.4, does: 'The share of misreadings that are a spider; the rest are a head and shoulders.', steady: true },
+    { name: 'ground', low: 0, high: 0.2, default: 0, does: 'The least light (linear) of the ground a shape grows into, the window left out: a dark thing on ground darker than this is not misread. 0 asks for none (FX-65).', steady: true },
+    { name: 'margin', low: 0, high: 0.1, default: 0, does: 'How near the top or bottom border a shape may reach, a part of the height. 0 asks for none (FX-65).', steady: true },
+    { name: 'thick', low: 1, high: 4, default: 1, does: 'How thick a spider\'s legs are, times their width at 1 (0.006 of the height at the body, 0.003 at the tip) (FX-65).', steady: true },
   ],
   create(gpu, { seed = 0 } = {}) {
     const draw = gpu.program('peripheral-information-misinterpretation/draw', FRAGMENT);
@@ -347,7 +390,8 @@ export default {
           if (!still && kept && kept.window) before = { x: kept.window.x + moved.x - kept.at.x, y: kept.window.y + moved.y - kept.at.y };
           const grid = coarseLight(input, width, height);
           const near = still || !before ? null : before;
-          current = { number, window: windowOf(grid, number, seed, width, height, values.clear, near), at: moved, falling: null };
+          const placing = { ground: values.ground ?? 0, margin: values.margin ?? 0, shape: shapeOf(seed, number, values.legs), thick: values.thick ?? 1 };
+          current = { number, window: windowOf(grid, number, seed, width, height, values.clear, near, placing), at: moved, falling: null };
           if (!still) kept = current;
         }
         const w = current.window;
@@ -395,7 +439,7 @@ export default {
             uStrength: DARKEST * values.amount * envelope,
             uSoft: 0.01 * height,
             uLegSoft: 0.004 * height,
-            uLegWidth: [0.006 * height, 0.003 * height],
+            uLegWidth: [0.006 * height * (values.thick ?? 1), 0.003 * height * (values.thick ?? 1)],
             uLegCount: shape.legs.length,
             ...legs,
           },

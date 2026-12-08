@@ -64,10 +64,10 @@ const hashOf = (seed, s, f) => grainHash(s, f, 0, seed, K) / 2 ** 32;
  * The candidate squares of the coarse light `grid` ({ w, h, step, lum }, linear light, rows from the top) in a frame of
  * `width` by `height`: [{ x, y, h, score }], the middle and half-side in pixels, in order of side, then row, then column.
  */
-export function candidatesOf(grid, width, height) {
+export function candidatesOf(grid, width, height, largest = LARGEST, whole = 0, smallest = SMALLEST) {
   const { w, h, step, lum } = grid;
-  const least = Math.max(FEWEST, Math.round((SMALLEST * height) / step));
-  const most = Math.round((LARGEST * height) / step);
+  const least = Math.max(FEWEST, Math.round((smallest * height) / step));
+  const most = Math.round((largest * height) / step);
   const out = [];
   for (let side = least; side <= most; side++) {
     for (let cy = 0; cy + side <= h && (cy + side) * step <= height; cy++) {
@@ -85,18 +85,29 @@ export function candidatesOf(grid, width, height) {
         // Each border cell against the cell outside it next to it, side by side (a corner cell counts once a side).
         let edge = 0;
         let pairs = 0;
-        const pair = (x, y, ox, oy) => {
+        const sides = [[0, 0], [0, 0], [0, 0], [0, 0]]; // each side's sum and count (FX-65)
+        const pair = (x, y, ox, oy, k) => {
           if (ox < 0 || oy < 0 || ox >= w || oy >= h) return;
-          edge += Math.abs(lum[y * w + x] - lum[oy * w + ox]);
+          const d = Math.abs(lum[y * w + x] - lum[oy * w + ox]);
+          edge += d;
           pairs += 1;
+          sides[k][0] += d;
+          sides[k][1] += 1;
         };
         for (let i = 0; i < side; i++) {
-          pair(cx + i, cy, cx + i, cy - 1);
-          pair(cx + i, cy + side - 1, cx + i, cy + side);
-          pair(cx, cy + i, cx - 1, cy + i);
-          pair(cx + side - 1, cy + i, cx + side, cy + i);
+          pair(cx + i, cy, cx + i, cy - 1, 0);
+          pair(cx + i, cy + side - 1, cx + i, cy + side, 1);
+          pair(cx, cy + i, cx - 1, cy + i, 2);
+          pair(cx + side - 1, cy + i, cx + side, cy + i, 3);
         }
-        const score = (spread + (pairs ? edge / pairs : 0)) / (mean + 0.05);
+        let score = (spread + (pairs ? edge / pairs : 0)) / (mean + 0.05);
+        // FX-65: `whole` moves the score toward the side of least difference alone, so that a thing set apart on all four
+        // sides (a frame on a wall, a door's panel) wins over a line that runs through the square (the foot of a wall), which
+        // has a large spread and two sides of large difference but two of none. 0 is today's score.
+        if (whole > 0) {
+          const least = Math.min(...sides.map(([sum, n]) => (n ? sum / n : 0)));
+          score = (1 - whole) * score + (whole * least) / (mean + 0.05);
+        }
         out.push({ x: (cx + side / 2) * step - 0.5, y: (cy + side / 2) * step - 0.5, h: (side * step) / 2, score });
       }
     }
@@ -128,7 +139,10 @@ export function choose(candidates, count, taken, seed, spell) {
  *  1 down), dx, dy (pixels) }. */
 export function numbersOf(seed, spell, i, values, height) {
   const f = (n) => hashOf(seed, spell, 16 * i + n);
-  const draw = (n) => 1 / 3 + (2 / 3) * f(n);
+  // FX-65: the least draw is `least` (a third by default). A third is kept to today's exact sum, since 1 - 1 / 3 is not 2 / 3.
+  const least = values.least ?? 1 / 3;
+  const span = least === 1 / 3 ? 2 / 3 : 1 - least;
+  const draw = (n) => least + span * f(n);
   const sign = (n) => (f(n) < 0.5 ? -1 : 1);
   const tilt = values.tilt * values.amount * draw(0) * sign(1);
   const stretch = values.stretch * values.amount * draw(2) * sign(3);
@@ -214,6 +228,10 @@ export default {
     { name: 'shift', low: 0, high: 0.05, default: 0.03, does: 'The most a thing moves, a part of the height.' },
     { name: 'patches', low: 1, high: 3, default: 2, does: 'How many things a blink changes, at most (rounded).' },
     { name: 'keep', low: 0, high: 1, default: 0.5, does: 'The share of the things changed at one blink that stay changed after the next.' },
+    { name: 'least', low: 0, high: 1, default: 1 / 3, does: 'The least share of `tilt`, `stretch` and `shift` a thing is given: each is drawn between this and the whole (FX-65).' },
+    { name: 'smallest', low: 0.08, high: 0.3, default: SMALLEST, does: 'The smallest side of a thing changed, a part of the height (FX-65).' },
+    { name: 'largest', low: 0.1, high: 0.3, default: LARGEST, does: 'The largest side of a thing changed, a part of the height (FX-65).' },
+    { name: 'whole', low: 0, high: 1, default: 0, does: 'How much a thing set apart from what is round it on all four sides (a frame on a wall) is preferred over a line through the square (FX-65). 0 scores as before.' },
   ],
   create(gpu, { seed = 0 } = {}) {
     const toLinear = gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT);
@@ -236,7 +254,7 @@ export default {
         });
       }
       const grid = coarseLight(input, width, height);
-      const places = choose(candidatesOf(grid, width, height), count - kept.length, kept, seed, spell);
+      const places = choose(candidatesOf(grid, width, height, values.largest ?? LARGEST, values.whole ?? 0, values.smallest ?? SMALLEST), count - kept.length, kept, seed, spell);
       const fresh = places.map((place, i) => ({ ...place, ...numbersOf(seed, spell, i, values, height), at: now, amount: values.amount }));
       patches = [...kept, ...fresh];
       spellTaken = spell;

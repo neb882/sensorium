@@ -144,7 +144,7 @@
     {
       "effect": "object-alteration",
       "standing": "guessed",
-      "source": "Reply 044's design 2B (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-62: after the draft's own blinks hold the view fully shut, a thing in the scene hangs crooked, is stretched or squeezed, or has moved, and while the eyes are open nothing moves. Built to the Effect Index's entry for object alteration. Added 2026-12-08 by the main session from the order's first values, before `projections`, so that it bends the room's own things and not the pages and figures drawn after it: placed before `apparitions` at first, it bent the page of writing on the wall (a mid-list insert: the entries after it take other seeds). No rating.",
+      "source": "Reply 044's design 2B (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-62: after the draft's own blinks hold the view fully shut, a thing in the scene hangs crooked, is stretched or squeezed, or has moved, and while the eyes are open nothing moves. Built to the Effect Index's entry for object alteration. Added 2026-12-08 by the main session from the order's first values, before `projections`, so that it bends the room's own things and not the pages and figures drawn after it: placed before `apparitions` at first, it bent the page of writing on the wall (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see a thing moved in a clip of the draft at 1 (reply 057, part B): `tilt` 12, `stretch` 0.2 and `shift` 0.05 (were the module's 6, 0.08 and 0.03; each at the module's stop), each drawn between 0.75 and the whole (`least`; was a third), squares from 0.16 to 0.3 of the height on a side (`smallest` and `largest`; were 0.08 and 0.22), no thing kept from one blink to the next (`keep` 0; was 0.5, and a kept one could have been carried out of the frame by the camera's move), and `whole` 1, so that a thing set apart from the wall on all four sides (a framed picture, a door's panel) is chosen over a line that runs through the square (the foot of a wall). The entry keeps its place. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -162,6 +162,54 @@
           [
             1,
             1
+          ]
+        ],
+        "tilt": [
+          [
+            0,
+            12
+          ]
+        ],
+        "stretch": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "shift": [
+          [
+            0,
+            0.05
+          ]
+        ],
+        "least": [
+          [
+            0,
+            0.75
+          ]
+        ],
+        "largest": [
+          [
+            0,
+            0.3
+          ]
+        ],
+        "whole": [
+          [
+            0,
+            1
+          ]
+        ],
+        "smallest": [
+          [
+            0,
+            0.16
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            0
           ]
         ]
       }
@@ -394,7 +442,7 @@
     {
       "effect": "peripheral-information-misinterpretation",
       "standing": "guessed",
-      "source": "Reply 044's design 2A (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-61: now and then a dark thing at the edge of the view is taken for a head and shoulders behind it or a spider's legs from it, and goes when the camera brings it to the middle. Built to the Effect Index's entry for peripheral information misinterpretation. Added 2026-12-08 by the main session from the order's first values, before `apparitions` (a mid-list insert: the entries after it take other seeds). No rating.",
+      "source": "Reply 044's design 2A (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-61: now and then a dark thing at the edge of the view is taken for a head and shoulders behind it or a spider's legs from it, and goes when the camera brings it to the middle. Built to the Effect Index's entry for peripheral information misinterpretation. Added 2026-12-08 by the main session from the order's first values, before `apparitions` (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see the spider's legs at the draft's own brightness and saw the head and shoulders on the top border (reply 057, part B): a dark thing is misread only where the ground the shape grows into is at least 0.02 in linear light as the effect reads it (`ground`; the walls of a dim room drawn by the draft read about 0.04, its doors and floor about 0.01), no part of a shape reaches within 0.03 of the height of the top or bottom border (`margin`), and a spider's legs are 2.5 times as thick (`thick`). The entry keeps its place, before the dark edge. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -422,6 +470,24 @@
           [
             1,
             7
+          ]
+        ],
+        "ground": [
+          [
+            0,
+            0.02
+          ]
+        ],
+        "margin": [
+          [
+            0,
+            0.03
+          ]
+        ],
+        "thick": [
+          [
+            0,
+            2.5
           ]
         ]
       }
