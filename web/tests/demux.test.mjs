@@ -105,6 +105,40 @@ test('a WebM of VP8 (vp8), a WebM of VP9 with no CodecPrivate (vp09.00.10.08, fr
   }
 });
 
+/**
+ * The bytes of a WebM file whose Clusters (children of a Segment of unknown size, as ffmpeg's `-live 1` writes it) are each
+ * written again with a size of unknown length, as a MediaRecorder that cannot seek back writes them.
+ */
+function unknownClusters(bytes) {
+  const vint = (at) => { let length = 1; while (!(bytes[at] & (0x80 >> (length - 1)))) length++; let value = bytes[at] & (0xff >> length); for (let i = 1; i < length; i++) value = value * 256 + bytes[at + i]; return { value, length }; };
+  const segment = bytes.indexOf(Buffer.from([0x18, 0x53, 0x80, 0x67]));
+  const start = segment + 4 + vint(segment + 4).length;
+  const parts = [bytes.subarray(0, start)];
+  let clusters = 0;
+  for (let at = start; at < bytes.length;) {
+    const idLength = vint(at).length;
+    const size = vint(at + idLength);
+    const end = at + idLength + size.length + size.value;
+    if (bytes.readUInt32BE(at) === 0x1f43b675) {
+      parts.push(bytes.subarray(at, at + 4), Buffer.from([0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]), bytes.subarray(at + 4 + size.length, end));
+      clusters += 1;
+    } else parts.push(bytes.subarray(at, end));
+    at = end;
+  }
+  return { bytes: Buffer.concat(parts), clusters };
+}
+
+test('a WebM whose Segment and Clusters have unknown sizes, with no Cues: every frame as ffprobe reads it', async () => {
+  const live = make('live-source.webm', [...PATTERN, '-c:v', 'libvpx', '-live', '1', '-g', '12', '-f', 'webm']);
+  const { bytes, clusters } = unknownClusters(fs.readFileSync(live));
+  assert.ok(clusters >= 2, `${clusters} Clusters`);
+  const file = path.join(folder, 'unknown-clusters.webm');
+  fs.writeFileSync(file, bytes);
+  const track = await read(file);
+  assert.equal(track.frames.length, 48);
+  sameAsProbe(file, track);
+});
+
 test('an MP4 cut with -ss 0.35 -c copy: its edit list leaves frames before the cut, which are outside it as ffprobe\'s D says, and the first frame inside is at 0', async () => {
   const long = make('long.mp4', [...PATTERN, '-c:v', 'libx264', '-bf', '2']);
   const cut = make('cut.mp4', ['-ss', '0.35', '-i', long, '-c', 'copy']);
