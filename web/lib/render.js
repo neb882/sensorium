@@ -203,6 +203,17 @@ export class Session {
   }
 
   /**
+   * How shut the lids are at this frame, for every effect (FX-62): the first active `blinks` of the list's `shutOf`
+   * ({ shut, spell }), whether or not the profile has a `closed` list, and { shut: 0, spell: null } where there is none.
+   */
+  shutInfo(values, info, active) {
+    const i = this.effects.findIndex((effect, k) => effect.name === 'blinks' && active[k]);
+    if (i < 0 || typeof this.instances[i].shutOf !== 'function') return { shut: 0, spell: null };
+    const { shut, spell } = this.instances[i].shutOf(values[i], info);
+    return { shut, spell };
+  }
+
+  /**
    * How far the profile's own blinks hold the view shut at this frame (FX-47): `w_b = c * smooth(e / arrive)`, from the
    * first active `blinks` of the list (its `view`), 0 where there is none or no `closed`. A pure function of the frame.
    */
@@ -360,6 +371,7 @@ export class Session {
    * second, in frame heights a second); the result has `moved = { x, y, speed, cut }`, the early return included, with `cut`
    * the follow's step's. Without a follow both are 0 and `cut` false. A redraw gives the frame before's `moved` and keeps
    * nothing new. The closed list gets the frame's `info` as it was.
+   * FX-62: each effect's info also has `shut` and `spell` (`shutInfo`), the early return's `observe` included.
    */
   frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false, intensity = null, follow = false } = {}) {
     info = checkedInfo(info);
@@ -395,7 +407,8 @@ export class Session {
       const total = this.follow.at(source, width, height, info);
       moved = this.motion.see({ ...total, cut: info.repeat === true ? false : this.follow.step.cut }, info, height);
     }
-    const effectInfo = { ...info, moved: { x: moved.x, y: moved.y, speed: moved.speed } };
+    // FX-62: how shut the lids are (`shut`, 0 to 1) and the number of the blink (`spell`, or null), for every effect.
+    const effectInfo = { ...info, moved: { x: moved.x, y: moved.y, speed: moved.speed }, ...this.shutInfo(values, info, active) };
 
     const p = !open && eyes && eyes.p > 0 ? Math.min(eyes.p, 1) : 0;
     const w = open ? 0 : Math.max(this.blinkWeight(values, info, active), this.buttonWeight(eyes));
