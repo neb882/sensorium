@@ -38,6 +38,7 @@ import geometry from './geometry.js';
 import apparitions from './apparitions.js';
 import longShadows from './long-shadows.js';
 import objectAlteration from './object-alteration.js';
+import peripheralInformationMisinterpretation from './peripheral-information-misinterpretation.js';
 import projections from './projections.js';
 import transformations from './transformations.js';
 import tunnel from './tunnel.js';
@@ -77,6 +78,7 @@ export default [
   geometry,
   longShadows,
   objectAlteration,
+  peripheralInformationMisinterpretation,
   projections,
   transformations,
   tunnel,
