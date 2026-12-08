@@ -1,6 +1,6 @@
 # HK-22: the "not over smoke" test, which takes 26 of a shard's 35 minutes
 
-> **Status 2026-12-08:** written by the main session from FX-68's report and CI run 48097456921; read by a reader (eight findings, written in below: the count of decisions, a check that could not fail, the stride's trap, the box's carried state, the time on CI, the break's wording, the documents).
+> **Status 2026-12-08:** written by the main session from FX-68's report and CI run 48097456921; read by a reader (eight findings, written in below: the count of decisions, a check that could not fail, the stride's trap, the box's carried state, the time on CI, the break's wording, the documents); a builder started on `hk-22` at 16:32.
 > **2026-12-08:** for a builder on the page's tests. One round. A small report file: `docs/reports/HK-22.md`.
 
 ## Why
