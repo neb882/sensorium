@@ -991,9 +991,9 @@ and `camera.test.mjs` check where it shows.
   projection, and HEVC are refused to the played reader. `demux.test.mjs` holds the reader to ffprobe, `save-decoded.test.mjs`
   holds a decoded save to the played save of the same file (frames, times, colour, the edit, the turn) and the way back, and
   `save-hidden.test.mjs` a decoded save that goes on while the page is hidden with its timers slowed. A known limit: a real
-  hidden or covered tab has not been tried, only the page's own fake of one, as for HK-16 below. The test Chromium (158)
-  decodes `avc1.42E01E`, `avc1.640028`, `avc3.640028`, `vp8`, `vp09.00.10.08` and `av01.0.04M.08`, and refuses a bare
-  `vp9`, `hvc1` and `hev1` (`save-decoded.test.mjs`, check 8, here and on CI).
+  hidden or covered tab has not been tried, only the page's own fake of one, as for HK-16 below. CI's test Chromium
+  (153.0.8010.12, run 48102784711) and the builder's (158.0.8127.88) both decode `avc1.42E01E`, `avc1.640028`, `avc3.640028`,
+  `vp8`, `vp09.00.10.08` and `av01.0.04M.08`, and refuse a bare `vp9`, `hvc1` and `hev1` (`save-decoded.test.mjs`, check 8).
 - **Each frame at its own time.** The save does not record the screen. Where the file is not decoded (above), for a chosen video
   it opens a second `<video>` of the same file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
   draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame
