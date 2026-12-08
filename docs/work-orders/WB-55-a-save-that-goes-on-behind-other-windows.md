@@ -1,6 +1,6 @@
 # WB-55: a save that goes on behind other windows, its frames decoded from the file
 
-> **Status 2026-12-08:** written by the main session; read by a reader (ten findings, written in, with what it measured in this container's Chromium 158 and ffmpeg 6.1.1); not started.
+> **Status 2026-12-08:** written by the main session; read by a reader (ten findings, written in, with what it measured in this container's Chromium 158 and ffmpeg 6.1.1); a builder started on `wb-55` at 15:37.
 > **2026-12-08:** for a builder on the page. One round, a second if its checks need one. A report: `docs/reports/WB-55.md`.
 
 **Branch:** `wb-55`, from the commit this order is on.
