@@ -7,6 +7,10 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+13:38 UTC. **CI failed on the session branch's a5feac7 (run 48065792795), in one test: FX-67 and WB-54 wait for HK-18.**
+- Browser shard 3, `web/tests/live-sound.test.mjs:799`: "the first sample that is not 0 came 5.073 s after the tick" (the bound is 4 seconds for the first tick). Every other job passed. Nothing on the branch touches the page's own sounds in headphones (AU-21); the slow start on a slow device was a known limit that nobody had measured.
+- Not run again. HK-18 is written to find where the time goes between the tick and the first sound, mend the cause in the page if it is the page's (the readings for the voices are read only after the tick today), and make the test say where the time went when it fails. The bound stays unless the figures show a right page cannot hold it.
+
 13:14 UTC. **FX-69 ordered and started: a body for the deliriant spider.**
 - From FX-67's "Not done": the misread spider is legs that meet at a point. The reader found that the legs' round hips already cover the middle, so the order's first check would have passed with no body and a body of the first sizes would have hidden under the hips. The order now sizes the body from the legs' width, sets its axis by the spider's own turn and measures the back part's pixels outside the hips.
 - A builder on Opus started on `fx-69` from 8a286eb.
