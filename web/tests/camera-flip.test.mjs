@@ -42,6 +42,8 @@ function spy() {
   window.refuse = () => false;
   window.facing = null;
   const devices = navigator.mediaDevices;
+  window.changes = []; // the times of each `devicechange`, which unticks the headphones' box (AU-21)
+  devices.addEventListener('devicechange', () => window.changes.push(performance.now()));
   const ask = devices.getUserMedia.bind(devices);
   devices.getUserMedia = async (constraints) => {
     window.asked.push(JSON.parse(JSON.stringify(constraints)));
@@ -236,7 +238,12 @@ pageTest('a flip keeps the room\'s box, the headphones\' box, the microphone and
   await cameraOn(page);
   await page.locator('#hear-room').check();
   await page.waitForFunction(() => window.sensorium.cameraState().heard?.samples > 0, null, { timeout: 20000 });
-  await page.locator('#play-room').check();
+  // On CI's runner (2026-12-08) Playwright's `check` of this box timed out after scrolling to it, with the deliriant draft at 1
+  // drawing: the box is pressed in the page, as live-sound.test.mjs presses, once the warm-up is over and no `devicechange`
+  // (which unticks it, AU-21) has come for 2 seconds.
+  await page.waitForFunction(() => performance.now() - (window.changes.at(-1) ?? 0) > 2000 && document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
+  await page.evaluate(() => document.getElementById('play-room').click());
+  assert.equal(await page.locator('#play-room').isChecked(), true, 'the headphones\' box is ticked');
   await page.waitForFunction(() => window.sensorium.cameraState().playing?.first != null, null, { timeout: 20000 });
   const before = await cameraState(page);
   await flip(page);
@@ -255,7 +262,8 @@ pageTest('a flip keeps the room\'s box, the headphones\' box, the microphone and
   const later = await cameraState(page);
   assert.ok(later.seconds >= after.seconds && later.seconds > 3, 'no come-up from 0');
   // No microphone track and no player that the page does not show as on: unticked, both stop.
-  await page.locator('#hear-room').uncheck();
+  await page.evaluate(() => document.getElementById('hear-room').click()); // pressed in the page, as the headphones' box above
+  assert.equal(await page.locator('#hear-room').isChecked(), false);
   assert.deepEqual(await live(page, 'audio'), [], 'unticked, no microphone track');
   assert.equal((await cameraState(page)).playing?.level ?? 0, 0);
   // A press during a flip does nothing: two presses ask for one camera.
