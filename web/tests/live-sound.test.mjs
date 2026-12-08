@@ -708,17 +708,52 @@ const quietAfter = async (page, act) => {
   return quieted(page, act);
 };
 /**
- * Acts in the page, at a level above 0, and gives the seconds of the audio clock from the act to the start of the player's
+ * Acts in the page while the player sounds, and gives the seconds of the audio clock from the act to the start of the player's
  * first silent window after it: when the sound stopped, as the player heard it, whatever the page's own thread is doing.
+ *
+ * The act is made in the same task as a report of the player's (`play-worklet.js`, every 8 quanta, about 21 ms) whose window
+ * sounded and ended at most FRESH seconds before the act. Until HK-17 it was made after a wait for `playing.level > 0` and a
+ * second round trip: on a busy runner the player could run dry between the two (the worker behind; a block took it 845 ms on
+ * CI), its silent window then began before the act, `quietFrom` never changed, and the wait for a silent window after the act
+ * could not pass (CI, 2026-12-08: the sound box off; seen here with a pause of 300 ms between the two and a worker made slow,
+ * the player at the act at level 0, silent from 0.2 s before it). A report older than FRESH is passed over, not taken: the
+ * act waits for a fresh one. The bound of the wait is unchanged: a silent window from at most 0.05 seconds before the act,
+ * which a player that sounded until at most FRESH before it can give, and a way out that stops the sound late, or not at
+ * all, leaves sounding windows after the act and fails as before.
  */
+const FRESH = 0.05; // seconds: the wait's own slack, so that a player sounding at the act can always meet it
 async function silentAfter(page, act) {
-  await page.waitForFunction(() => (window.sensorium.cameraState().playing?.level ?? 0) > 0, null, { timeout: 10000 });
-  const { at, was } = await page.evaluate(`(() => { const s = window.sensorium.cameraState(); const t = s.contextTime; const was = { ...s.playing }; (${act})(); return { at: t, was }; })()`);
+  const acted = await page.evaluate(`new Promise((resolve) => {
+    const players = window.connections.filter((c) => !window.cuts.includes(c.from) && c.to instanceof AudioDestinationNode
+      && c.from instanceof AudioWorkletNode && c.from.numberOfInputs === 0);
+    const player = players[players.length - 1]?.from;
+    if (!player) return resolve({ error: 'no player joined to the speakers' });
+    const span = 8 * 128 / player.context.sampleRate; // one report's window, in seconds
+    const passed = []; // the reports passed over: [level, seconds from the window's end to the look]
+    const hear = ({ data }) => {
+      if (!('level' in data)) return;
+      const s = window.sensorium.cameraState();
+      const late = s.contextTime - (data.from + span);
+      if (!(data.level > 0) || late > FRESH_SECONDS) {
+        if (passed.length < 400) passed.push([data.level, +late.toFixed(3)]);
+        return;
+      }
+      done();
+      const was = { ...s.playing, report: data };
+      (${act})();
+      resolve({ at: s.contextTime, was, late, passed: passed.length });
+    };
+    const timer = setTimeout(() => { done(); resolve({ error: 'no fresh report that sounded in 10 seconds', passed }); }, 10000);
+    const done = () => { clearTimeout(timer); player.port.removeEventListener('message', hear); };
+    player.port.addEventListener('message', hear);
+  })`.replace('FRESH_SECONDS', String(FRESH)));
+  assert.equal(acted.error, undefined, `the act was not made: ${acted.error} (${JSON.stringify(acted.passed)})`);
+  const { at, was } = acted;
   try {
     await page.waitForFunction((t) => { const p = window.sensorium.cameraState().playing; return p.quietFrom !== null && p.quietFrom >= t - 0.05; }, at, { timeout: 10000 });
   } catch (error) {
     const s = await cameraState(page);
-    throw new Error(`no silent window from ${(at - 0.05).toFixed(3)} s on: the act at ${at.toFixed(3)} s of the audio clock, the player then ${JSON.stringify(was)}, now ${JSON.stringify(s.playing)} at ${s.contextTime?.toFixed(3)} s (${error.message})`);
+    throw new Error(`no silent window from ${(at - 0.05).toFixed(3)} s on: the act at ${at.toFixed(3)} s of the audio clock, ${acted.late.toFixed(3)} s after the end of a report that sounded (${acted.passed} passed over), the player then ${JSON.stringify(was)}, now ${JSON.stringify(s.playing)} at ${s.contextTime?.toFixed(3)} s (${error.message})`);
   }
   return (await cameraState(page)).playing.quietFrom - at;
 }
