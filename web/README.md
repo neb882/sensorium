@@ -736,6 +736,17 @@ and on the test video.
   `docs/drafts/` plays, its voices too, and none names `recorded`, which AU-18 removed. Measured largest difference from the Python's
   `render_sound` in `tests/sound.test.mjs`: 8e-15 for `tests/profiles/distortion.json`, 1e-16 for
   `tests/profiles/tinnitus.json`, 2e-14 for the psilocybin-20 draft and 6e-15 for dmt-21.
+- **A sound that follows the places at the top** (AU-23, `docs/PROFILES.md`, "A sound that follows the places at the top").
+  A sound parameter's `places` multiplies its value by a factor for the place the picture's `geometry` shows at the top and
+  adds a part over each change. `lib/sound/render.js` works out the picture's own place schedule at the sound's control
+  times (`placesAt`, with `placeAt` of `effects/geometry.js` and the seed the page gives that `geometry`, which
+  `renderSound`'s `geometrySeed` can replace) and the factor at each (`placeFactor`). The DMT draft's tinnitus, pulse, room,
+  muffling and static follow it (guessed; nobody has listened). Two limits:
+  - The camera's sound does not follow the places yet: there a parameter with `places` takes its `wheel` factor at all
+    times, eased in by the geometry's own `places` (`wheelFactor`, used by `lib/sound/stream.js`). The DMT draft's static
+    and crackle at the top are 0 for the wheel, so they stay silent in the camera.
+  - A sound slider's read-out shows the value before the place's factor. The Matched copy keeps `places` on a parameter
+    moved by hand.
 - **How the track is made.** The chosen file's sound is decoded once with `decodeAudioData`, at the rate of the page's
   `AudioContext` (44,100 in the tests' Chromium), and handed to a worker (`lib/sound/worker.js`, a module worker loaded by a
   relative address). There `lib/sound/render.js` runs the profile's `sound` list over the whole clip in 64-bit numbers, as

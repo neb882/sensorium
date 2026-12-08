@@ -9,7 +9,8 @@
 // and run in straight lines between them, as the Python's are, so that waves and the rise move the sound as they move
 // the picture and a steady parameter holds one value.
 
-import { courseDark, courseHeard, valuesOf } from '../profile.js';
+import { courseDark, courseHeard, courseInfo, valuesOf } from '../profile.js';
+import { WHOS, placeAt } from '../../effects/geometry.js';
 import { caps, checkSound, guard } from './guard.js';
 import * as suppression from './auditory-suppression.js';
 import * as distortion from './auditory-distortion.js';
@@ -49,6 +50,104 @@ export function controlTimes(seconds) {
   return times;
 }
 
+/** AU-23: a place of `geometry`'s (as `placesOf` gives it) by the name a `places` factor is given under: its WHOS, spaces made `-`. */
+export function placeName(place) {
+  return WHOS[place.who].replace(/ /g, '-');
+}
+
+/**
+ * AU-23: where the picture's places at the top are at each control time: for each of `times`, `{ at, q }` or null. `at` is
+ * `placeAt` of the profile's first `geometry` that gives a place there, and `q` that `geometry`'s own `places`, 0 to 1. Its
+ * values are read at the picture's intensity (`courseDark`, as `viewClosed` reads it), with `pictureFixed[index]` as its
+ * sliders set by hand and nothing heard: for `placeAt` with its steady parameters held at the intensity set, as the picture
+ * holds them, and for `q` with them held at the picture's intensity at that time, so that `q` follows the slider over a
+ * come-up and a come-down, and its `info` is `{ seconds, ...courseInfo }`, as the
+ * page's frames have it. Its seed is `geometrySeed` where given, else the page Session's, `versionSeed(version, index,
+ * 'geometry')`. Null where no `geometry` gives a place (its `places` or its `visits` is 0).
+ */
+export function placesAt(effects, intensity, times, { rise = 0, fall = 0, length = 0, comedown = null, comeup = null, pictureFixed = [], version = 0, geometrySeed = null } = {}) {
+  const geometries = [];
+  (effects ?? []).forEach((use, index) => {
+    if (use.effect.name === 'geometry') geometries.push({ use, index, seed: geometrySeed ?? versionSeed(version, index, 'geometry') });
+  });
+  const out = new Array(times.length).fill(null);
+  if (!geometries.length) return out;
+  const span = { rise, fall, length };
+  for (let k = 0; k < times.length; k++) {
+    const t = times[k];
+    const now = courseDark(intensity, t, span, comedown, comeup).intensity;
+    const info = { seconds: t, ...courseInfo(span, t) };
+    for (const { use, index, seed } of geometries) {
+      // The schedule is the picture's own, its steady `places` and `visits` held at the intensity set.
+      const at = placeAt(valuesOf(use, now, pictureFixed[index] ?? {}, t, intensity), info, seed);
+      if (at) {
+        // `q` is read at the picture's intensity at this time, so that a come-up or a come-down eases it with the slider.
+        const q = valuesOf(use, now, pictureFixed[index] ?? {}, t, now).places ?? 0;
+        out[k] = { at, q: Math.min(1, Math.max(0, q)) };
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * AU-23: a parameter's factor from its `places` (a factor for each place or change it names, 1 for the rest) at one control
+ * time of `placesAt` (null: 1). With no change under way it is the place's factor `p`. Over a flare or a fall to black `p` is
+ * that of `placeAt`'s place (it switches half way) and the weight `w` its cover; over a dissolve `p` runs from the place
+ * before to the place after by its mix, and `w` is `4 * mix * (1 - mix)`. The factor is `max(0, p + (c - 1) * w)`, `c` the
+ * change's, eased in by the `geometry`'s own `places`, `q`: `1 + (factor - 1) * q`.
+ */
+export function placeFactor(places, point) {
+  if (!point) return 1;
+  const f = (name) => places[name] ?? 1;
+  const { at, q } = point;
+  let p;
+  let w;
+  let c = 1;
+  if (at.other && at.mix > 0 && at.mix < 1) {
+    // As the picture takes them (geometry.js): `place` is the place before until the middle, then the place after.
+    const [from, to] = at.mix < 0.5 ? [at.place, at.other] : [at.other, at.place];
+    p = f(placeName(from)) * (1 - at.mix) + f(placeName(to)) * at.mix;
+    w = 4 * at.mix * (1 - at.mix);
+    c = f('dissolve');
+  } else {
+    p = f(placeName(at.place));
+    w = at.cover;
+    if (at.kind) c = f(at.kind);
+  }
+  const factor = Math.max(0, p + (c - 1) * w);
+  return 1 + (factor - 1) * q;
+}
+
+/**
+ * AU-23: the camera's factor, which has no place schedule: the `wheel`'s factor (1 where `places` names none) at all times,
+ * eased in by `q`, the profile's first `geometry`'s own `places` at the intensity `now` where its `visits` is above 0 (else 0).
+ */
+export function wheelFactor(places, effects, now, seconds = 0) {
+  for (const use of effects ?? []) {
+    if (use.effect.name !== 'geometry') continue;
+    const values = valuesOf(use, now, {}, seconds, now);
+    if (!((values.places ?? 0) > 0 && (values.visits ?? 0) > 0)) continue;
+    const q = Math.min(1, values.places);
+    return 1 + ((places.wheel ?? 1) - 1) * q;
+  }
+  return 1;
+}
+
+/** AU-23: an entry's values at one time with each parameter's `places` factor applied, held to the parameter's range. */
+export function withPlaces(use, got, factorOf) {
+  if (!use.places) return got;
+  for (const param of use.effect.params) {
+    const places = use.places[param.name];
+    if (!places) continue;
+    const factor = factorOf(places);
+    if (factor === 1) continue;
+    got[param.name] = Math.min(Math.max(got[param.name] * factor, param.low), param.high);
+  }
+  return got;
+}
+
 /**
  * `_at_points`: one entry's values at each control point, as {parameter: Float64Array}. `now` is the intensity the
  * rise and the fall (`course` of profile.js, WB-38; the fall counted back from `length` seconds) give at that time, or, for a
@@ -56,7 +155,7 @@ export function controlTimes(seconds) {
  * With a profile's `settle` (FX-51) that intensity is multiplied by its swell at `t` (`swellFactor` of lib/settle.js, with the
  * `version`'s phases); the Python has no such key.
  */
-export function atPoints(use, intensity, times, rise = 0, fixed = {}, fall = 0, length = 0, comedown = null, comeup = null, settle = null, version = 0) {
+export function atPoints(use, intensity, times, rise = 0, fixed = {}, fall = 0, length = 0, comedown = null, comeup = null, settle = null, version = 0, places = null) {
   const out = {};
   for (const param of use.effect.params) out[param.name] = new Float64Array(times.length);
   for (let k = 0; k < times.length; k++) {
@@ -65,6 +164,8 @@ export function atPoints(use, intensity, times, rise = 0, fixed = {}, fall = 0, 
     // view the sound is drawn ahead of. Without it the factor is 1.
     const now = courseHeard(intensity, t, { rise, fall, length }, comedown, comeup) * swellFactor(settle, t, version);
     const got = valuesOf(use, now, fixed, t, intensity);
+    // AU-23: a parameter with `places` follows the picture's places at the top (`placesAt`, given only where one has them).
+    if (places) withPlaces(use, got, (factors) => placeFactor(factors, places[k]));
     for (const param of use.effect.params) out[param.name][k] = got[param.name];
   }
   return out;
@@ -292,16 +393,24 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, 
  * `orbit` (AU-17) turns a sound of one channel into two, as the Python's does: `samples` then has two channels where `sound`
  * had one, and the caps are still the one channel's.
  *
+ * A parameter's `places` (AU-23) multiplies its value by a factor for the place the picture's `geometry` shows at the top
+ * and adds a part over each change (`placeFactor`), read from that `geometry`'s schedule at the control times (`placesAt`).
+ * `geometrySeed` is the seed the page gave that `geometry` (`versionSeed(version, index, 'geometry')` where none is given,
+ * as a page Session gives it). The Python has no such schedule and ignores the key.
+ *
  * `settle` (FX-51, the profile's own unless given) gives the sound the swell of the picture: the course's intensity at each
  * control point is multiplied by `swellFactor` of lib/settle.js, with the `version`'s phases. The guard is after it, as always.
  * The Python ignores the key, so a profile with a `settle` whose `swell` is above 0 sounds otherwise there.
  */
-export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null } = {}) {
+export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null, geometrySeed = null } = {}) {
   checkArguments(sound, rate, intensity, rise, fall);
   const size = sound[0].length;
   const limits = caps(sound, rate);
   const times = controlTimes(size / rate);
-  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, size / rate, profile.comedown ?? null, profile.comeup ?? null, settle, version) }));
+  // AU-23: the picture's places at the top, worked out only where a sound parameter follows them.
+  const following = (profile.sound ?? []).some((use) => use.places && Object.keys(use.places).length);
+  const places = following ? placesAt(profile.effects, intensity, times, { rise, fall, length: size / rate, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, pictureFixed, version, geometrySeed }) : null;
+  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, size / rate, profile.comedown ?? null, profile.comeup ?? null, settle, version, places) }));
   if (!entries.some(({ use, points }) => !isOffAt(use.effect, points))) {
     return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0, toneGain: 1.0 };
   }

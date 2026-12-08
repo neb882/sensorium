@@ -209,6 +209,48 @@ seconds). The loudness guard is not changed by any of them.
 - `tests/profiles/hears.json` is the test profile: `vividness` of `colour-enhancement` and `amount` of `drifting`
   hearing `onset` and `level`. The tests of FX-56 shape its entries in copies of their own.
 
+## A sound that follows the places at the top
+
+A parameter of an entry in a profile's `sound` list may hold `places` (AU-23): a factor for each place the picture's
+`geometry` shows at the top and for each kind of change between places (FX-49, FX-57, FX-63). It is written beside the
+curve, as `spread` is:
+
+```json
+"drone": { "curve": [[0, 0], [0.52, 0.48], [1, 1.0]], "places": { "hall": 0.8, "being": 0.5, "black": 0.3 } }
+```
+
+- **The names.** The five places are `wheel`, `being`, `hall`, `being-over-hall` and `chamber` (`geometry`'s `WHOS`, with
+  spaces made `-`). The three changes are `flare`, `black` (a fall to black) and `dissolve` (`geometry`'s `CHANGES`). A place
+  or a change that `places` does not name has the factor 1. An empty `places` is allowed and does nothing.
+- **A factor** is a number from 0 to 4 (guessed). The value it gives is held to the parameter's range. It applies to the
+  value however it was set: from the curve with its spread and waves, or by a slider.
+- **How a change adds.** Let `p` be the place's factor and `c` the change's. With no change under way the factor is `p`.
+  Over a flare or a fall to black, `p` is the factor of the place the picture shows (it switches half way, under the whole
+  cover) and the weight `w` is the cover, 0 to 1. Over a dissolve, `p` runs from the place before to the place after by the
+  dissolve's mix, and `w` is `4 * mix * (1 - mix)`. The factor is `max(0, p + (c - 1) * w)`. The change's part is added, not
+  multiplied, so that a change can be heard where its places make no sound: a factor of 0 for every place and 4 for `flare`
+  is a rush under each flare alone.
+- **Easing in.** Where the `geometry`'s own `places` is between 0 and 1, the factor used is `1 + (factor - 1) * q`, `q` being
+  that `places` read at the picture's intensity at that moment. It eases in with the slider and over a come-up or a
+  come-down, with no step where the places begin.
+- **Where the places come from.** The page works out the picture's own place schedule at the sound's control times (every
+  0.01 seconds): the first `geometry` in the `effects` list that gives a place, read at the picture's intensity with its
+  steady parameters held at the intensity set (as the picture holds them), its sliders set by hand, and the seed the page
+  gives it. Where no `geometry` gives a place (its `places` or its `visits` is 0), every factor is 1. Before the hold at the
+  top the place is the wheel. Intensity 0 is the input unchanged: a factor multiplies a value that is already 0, and `q` is 0.
+- **Refused,** with the same words by the page's loader and the Python's: another name (`places: "tunnel" is not a place
+  or a change; the names are wheel, being, hall, being-over-hall, chamber, flare, black, dissolve`), a factor out of range
+  (`places: the factor for "flare" is a number from 0 to 4, not 5`), and `places` on a picture parameter (`places is for a
+  parameter of a sound entry`).
+- **Page only.** The place schedule is a page-only effect's, so only the page follows it. The Python checks the key and
+  does not use it in a render, and `sensorium check` names `places` after `page only:`.
+- **The camera** has no place schedule. There a parameter with `places` takes its `wheel` factor at all times, eased in by
+  `q` as above.
+
+The DMT draft uses it on seven parameters of its `sound` list (guessed, from reply 047 part E.2's eight places read as a
+character for each of our five; nobody has listened to it): the drone, crackle and whine of `tinnitus`, the pace of
+`pulse`, the room of `auditory-distortion`, the muffling of `auditory-suppression` and the amount of `static`.
+
 ## Steady parameters
 
 Some parameters set how fast time runs inside their effect: `period` of `brightness-alteration`, `rate` of

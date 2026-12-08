@@ -68,7 +68,9 @@ export function matchedProfile(raw, parsed, { intensity, overrides = {}, soundOv
         const param = use.effect.params.find((p) => p.name === name);
         const now = entry.params[name];
         const curve = Array.isArray(now) ? now : now?.curve;
-        entry.params[name] = scaledCurve(curve, param, intensity, values[name]);
+        const scaled = scaledCurve(curve, param, intensity, values[name]);
+        // AU-23: a sound parameter's `places` is kept: the slider sets the value before the place's factor.
+        entry.params[name] = now?.places !== undefined && !Array.isArray(now) ? { curve: scaled, places: now.places } : scaled;
       }
       moved += names.length;
       entry.standing = 'matched';

@@ -489,7 +489,8 @@ export class Microphone {
   }
 }
 
-/** What the stream's worker needs of a profile, as a clone: its `sound` list and how it comes up and down. */
+/** What the stream's worker needs of a profile, as a clone: its `sound` list, its picture's `effects` (AU-23) and how it comes up and down. */
 function streamProfile(profile) {
-  return { sound: profile?.sound ?? [], comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null };
+  // AU-23: the picture's effects go too, so that a sound parameter's `places` reads the geometry's own `places` (stream.js).
+  return { sound: profile?.sound ?? [], effects: profile?.effects ?? [], comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null };
 }

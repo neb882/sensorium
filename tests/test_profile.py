@@ -622,3 +622,66 @@ def test_check_counts_the_choices_and_every_spread_and_says_nothing_of_versions_
     plain.write_text(json.dumps(_without_versions(_versions_data())), encoding="utf8")
     assert main(["check", str(plain)]) == 0
     assert "versions" not in capsys.readouterr().out
+
+
+# ---- AU-23: a sound parameter's `places` ----
+
+
+def with_places(places, list_name="sound"):
+    """A profile whose one sound entry's drone (or, with `list_name` "effects", whose picture parameter) holds `places`."""
+    data = profile_data(use("colour-enhancement", vividness=[[0, 0], [1, 1]]))
+    data["sound"] = [
+        {"effect": "tinnitus", "standing": "guessed", "source": "test", "params": {"drone": {"curve": [[0, 0], [1, 0.5]], "places": places}}}
+    ]
+    if list_name == "effects":
+        data["effects"][0]["params"]["vividness"] = {"curve": [[0, 0], [1, 1]], "places": places}
+    return data
+
+
+def test_a_sound_parameter_with_places_loads_and_the_render_does_not_use_it():
+    from sensorium.profile import PLACE_NAMES
+
+    profile = parse_profile(with_places({"hall": 0.8, "being": 0.5, "black": 0.3, "flare": 4, "wheel": 0}))
+    assert profile.sound[0].places == {"drone": {"hall": 0.8, "being": 0.5, "black": 0.3, "flare": 4.0, "wheel": 0.0}}
+    # The values are the curve's alone: only the page follows the places.
+    assert profile.sound[0].values(1.0)["drone"] == 0.5
+    # An empty `places` is allowed and does nothing.
+    assert parse_profile(with_places({})).sound[0].places == {}
+    # The names are geometry's places with spaces made `-`, then its changes (web/effects/geometry.js, WHOS and CHANGES).
+    source = (ROOT / "web/effects/geometry.js").read_text(encoding="utf8")
+    whos = json.loads(source.split("export const WHOS = ")[1].split(";")[0].replace("'", '"'))
+    changes = json.loads(source.split("export const CHANGES = ")[1].split(";")[0].replace("'", '"'))
+    assert PLACE_NAMES == tuple([who.replace(" ", "-") for who in whos] + changes)
+
+
+@pytest.mark.parametrize(
+    ("data", "says"),
+    [
+        (
+            with_places({"tunnel": 2}),
+            'places: "tunnel" is not a place or a change; the names are wheel, being, hall, being-over-hall, chamber, flare, black, dissolve',
+        ),
+        (with_places({"flare": 5}), 'places: the factor for "flare" is a number from 0 to 4, not 5'),
+        (with_places({"flare": -0.5}), 'places: the factor for "flare" is a number from 0 to 4, not -0.5'),
+        (with_places({"flare": True}), 'places: the factor for "flare" is a number from 0 to 4, not true'),
+        (with_places({"hall": 1}, "effects"), "places is for a parameter of a sound entry"),
+    ],
+)
+def test_places_that_do_not_hold_their_shape_are_refused_with_these_words(data, says):
+    with pytest.raises(ProfileError) as caught:
+        parse_profile(data)
+    assert says in str(caught.value)
+
+
+def test_check_names_places_as_page_only_after_the_others(tmp_path, capsys):
+    from sensorium.cli import main
+
+    placed = tmp_path / "made-up.json"
+    placed.write_text(json.dumps(dict(with_places({"hall": 0.8}), settle=SETTLE)), encoding="utf8")
+    assert main(["check", str(placed)]) == 0
+    assert "page only: settle, places)" in capsys.readouterr().out
+    plain = tmp_path / "plain" / "made-up.json"
+    plain.parent.mkdir()
+    plain.write_text(json.dumps(with_places({})), encoding="utf8")
+    assert main(["check", str(plain)]) == 0
+    assert "page only" not in capsys.readouterr().out
