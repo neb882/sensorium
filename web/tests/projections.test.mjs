@@ -17,9 +17,10 @@
 // - DR-11: at the deliriant draft's values on the test video's frame 96 (no wall) the first panel and the drawing are placed
 //   and no two places overlap; on a dark mottle (levels 20 to 30) a pale page's median light is 22 levels over the ground's.
 // - FX-71: at the deliriant draft's values and seed and seed 7, on the forest and the moss a page with no wall changes no
-//   pixel along a band just inside its outline, its marks (a mask from `testing.cover`) change at least 0.6 of what they
-//   did before FX-71, and its ink is pale on the moss at half its light and dark on the lit moss; the room is a wall; the
-//   whole draft at 0 is the forest unchanged.
+//   pixel along a band just inside its outline, its marks' cores (a mask from `testing.cover`) are 12 levels or more from
+//   a ring round them, and its ink is pale on the moss at half its light and dark on the lit moss; the room is a wall; in
+//   the whole draft over the forest the first page is where projections alone puts it, with no wall; the whole draft at 0
+//   is the forest unchanged.
 // No flash test: flashing is warned of, not capped (the owner's word of 2026-12-04).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -533,7 +534,27 @@ function fx71Draw(page, { picture, values, seed, dim = 1 }) {
         if (d >= 0 && d < 0.02 * height) { band += change(k); nBand++; }
       }
     }
+    // Check 2 (round 2): the output's mean light over the marks' cores (cover 0.5 or more) against its mean over a ring of
+    // the pixels 2 to 4 pixels from the full mask, outside it and inside the drawn quad.
+    let cores = 0, nCores = 0, ring = 0, nRing = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const k = 4 * (y * width + x);
+        if (cover.data[k] >= 128) { cores += lum(drawn.data, k); nCores++; continue; }
+        if (cover.data[k] >= 2 || inside(x + 0.5, y + 0.5) < 0) continue;
+        let nearest = Infinity;
+        for (let dy = -4; dy <= 4; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
+            const ax = x + dx, ay = y + dy;
+            if (ax < 0 || ay < 0 || ax >= width || ay >= height || cover.data[4 * (ay * width + ax)] < 2) continue;
+            nearest = Math.min(nearest, Math.hypot(dx, dy));
+          }
+        }
+        if (nearest >= 2 && nearest <= 4) { ring += lum(drawn.data, k); nRing++; }
+      }
+    }
     return {
+      contrast: Math.abs(cores / Math.max(nCores, 1) - ring / Math.max(nRing, 1)), nCores, nRing,
       place: { x0: place.x0, y0: place.y0, x1: place.x1, y1: place.y1, wall: place.wall, cost: place.cost, ground: place.ground },
       band: band / Math.max(nBand, 1), nBand, marks: marks / Math.max(nMarks, 1), nMarks,
       before: before / Math.max(nMarks, 1), after: after / Math.max(nMarks, 1),
@@ -546,19 +567,17 @@ let fx71 = null;
 const fx71Setup = () => (fx71 ??= { pictures: fx71Pictures(), ...draftValues() });
 const fx71Label = (got) => `place (${got.place.x0}, ${got.place.y0}) to (${got.place.x1}, ${got.place.y1}), cost ${got.place.cost.toFixed(3)}, mean light ${got.place.ground.toFixed(4)}, wall ${got.place.wall}`;
 
-// The figures today's code (5d863e5) gave over the same mask: the mean change over the marks, in levels (FX-71's report).
-const MARKS_BEFORE = { forest: { draft: 12.06, 7: 17.11 }, moss: { draft: 16.39, 7: 28.9 } };
 
 for (const name of ['forest', 'moss']) {
-  test(`with no wall (${name}), a page is its marks alone: no outline, and the marks still seen`, async () => {
+  test(`with no wall (${name}), a page is its marks alone: no outline, and the marks stand out from the ground`, async () => {
     const { pictures, values, seed } = fx71Setup();
-    for (const [label, s] of [['draft', seed], ['7', 7]]) {
+    for (const s of [seed, 7]) {
       await fresh(session.page);
       const got = await fx71Draw(session.page, { picture: pictures[name], values, seed: s });
-      console.log(`# ${name}, seed ${s}: ${fx71Label(got)}; the band inside the outline ${got.band.toFixed(3)} levels (${got.nBand} pixels), the marks ${got.marks.toFixed(2)} (${got.nMarks} pixels, ${MARKS_BEFORE[name][label]} before)`);
-      assert.ok(got.nBand > 1000 && got.nMarks > 500, `${name}, seed ${s}: the band or the mask is too small to count`);
+      console.log(`# ${name}, seed ${s}: ${fx71Label(got)}; the band inside the outline ${got.band.toFixed(3)} levels (${got.nBand} pixels); the marks' cores ${got.contrast.toFixed(1)} levels from the ring round them (${got.nCores} and ${got.nRing} pixels); the marks change ${got.marks.toFixed(2)} levels (${got.nMarks} pixels)`);
+      assert.ok(got.nBand > 1000 && got.nCores > 200 && got.nRing > 500, `${name}, seed ${s}: the band, the cores or the ring is too small to count`);
       assert.ok(got.band < 1, `${name}, seed ${s}: the band just inside the outline changes by ${got.band.toFixed(3)} levels`);
-      assert.ok(got.marks >= 0.6 * MARKS_BEFORE[name][label], `${name}, seed ${s}: the marks change by ${got.marks.toFixed(2)}, against ${MARKS_BEFORE[name][label]} before`);
+      assert.ok(got.contrast >= 12, `${name}, seed ${s}: the marks' cores are ${got.contrast.toFixed(1)} levels from the ground round them`);
       assert.equal(got.same, true, `${name}, seed ${s}: two draws differ`);
       assert.equal(got.place.wall, false, `${name}, seed ${s}: the place is taken to be a wall`);
     }
@@ -589,6 +608,31 @@ test('a page on a wall (the room) is placed on a wall and drawn as before, the s
     assert.ok(got.band > 1, `the room, seed ${s}: the page on the wall has no paper (the band changes by ${got.band.toFixed(3)})`);
     assert.equal(got.same, true);
   }
+});
+
+test('in the whole deliriant draft over the forest, the first page is placed where projections alone puts it, with no wall', async () => {
+  const { pictures, values, seed } = fx71Setup();
+  await fresh(session.page);
+  const alone = (await fx71Draw(session.page, { picture: pictures.forest, values, seed })).place;
+  const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'web', 'profiles', 'deliriants-draft.json'), 'utf8'));
+  const whole = await session.page.evaluate(async ({ picture, draft }) => {
+    const { createApi } = await import('./lib/api.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const modules = (await import('./effects/index.js')).default;
+    const kept = [];
+    const wrapped = modules.map((m) => (m.name !== 'projections' ? m : { ...m, create(gpu, o) { const i = m.create(gpu, o); kept.push(i); return i; } }));
+    const effects = await (await fetch('effects.json')).json();
+    const api = createApi({ effects, modules: wrapped, gpu: createGpu(document.createElement('canvas')) }).public;
+    const image = new ImageData(Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0)), picture.width, picture.height);
+    const clip = api.clip(draft, { allowFlicker: true });
+    try { clip.frame(image, 1, {}, { seconds: 2 }); } finally { clip.dispose(); }
+    // The closed eyes' session has an instance of its own that draws nothing here: the one that drew has places.
+    const r = kept.filter((k) => k.places).at(-1).places.panels[0];
+    return { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, wall: r.wall, cost: r.cost, seam: r.seam };
+  }, { picture: pictures.forest, draft });
+  console.log(`# the whole draft over the forest: place (${whole.x0}, ${whole.y0}) to (${whole.x1}, ${whole.y1}), cost ${whole.cost.toFixed(3)}, seam ${whole.seam.toFixed(3)}, wall ${whole.wall}; alone (${alone.x0}, ${alone.y0}) to (${alone.x1}, ${alone.y1})`);
+  assert.deepEqual([whole.x0, whole.y0, whole.x1, whole.y1], [alone.x0, alone.y0, alone.x1, alone.y1], 'the whole draft places the first page elsewhere');
+  assert.equal(whole.wall, false, `the whole draft's first page is on a wall (cost ${whole.cost.toFixed(3)})`);
 });
 
 test('the deliriant draft at intensity 0 is the forest unchanged', async () => {

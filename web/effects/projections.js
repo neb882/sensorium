@@ -48,9 +48,10 @@
 //   strongest pattern on it. Its edge is soft over 0.01 of the height. Outside every panel, drawing and frame,
 //   the pixel is the input's, bit for bit.
 // - With no wall (FX-71). A panel whose place was found by DR-11's branch, or whose cells cost NO_WALL_COST or more on
-//   the mean, draws no paper, cloud, border or filled band: only its marks, mixed into the scene by the same share, each
+//   the mean, draws no paper, cloud, border or filled band: only its marks, mixed into the scene by twice the share (up to 0.95), each
 //   page of a cross-fade by its own cover, in an ink chosen by the place's mean light (DARK_GROUND). Outside the marks the
-//   scene is unchanged, so the page has no outline. Both figures are guessed.
+//   scene is unchanged, so the page has no outline. Places are found on the frame before the effects (`source`). Every
+//   figure is guessed.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
@@ -269,8 +270,9 @@ export function placeItem(seed, item, maps, gw, gh, cell, width, height, taken =
   // its page is then its marks alone. The drawing is lines only already, and keeps `wall` true.
   const cost = meanOf(maps.costs, gw, found.x0, found.y0, found.x1, found.y1);
   const wall = item === 7 || !(found.open || cost >= NO_WALL_COST);
+  const seam = seamOf(maps.lights, gw, found.x0, found.y0, found.x1, found.y1);
   const at = { x0: found.x0, y0: found.y0, x1: found.x1, y1: found.y1, c: found.c };
-  return { place: { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, item, 1, 6), wall, cost }, cells: at };
+  return { place: { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, item, 1, 6), wall, cost, seam }, cells: at };
 }
 
 /** Where the panels, the drawing and the frames go, in pixels (y down from the top), for a frame of `width` by `height`
@@ -766,6 +768,9 @@ void main() {
     colour = mix(pages[0], pages[1], uFade);
     share = uAlpha;
   }
+  // A page with no wall (FX-71, round 2): with no paper the scene shows between the marks, so the marks are mixed by
+  // twice the share, up to 0.95 (guessed).
+  if (uMode == 0 && uWall == 0) share = min(2.0 * share, 0.95);
   share *= edge;
   vec3 scene = srgbToLinear(texel);
   // Light thrown on a wall takes the wall's fine grain: the projection is times the scene's light over its local mean
@@ -880,13 +885,15 @@ export default {
       get moved() {
         return { ...moved };
       },
-      observe({ input, info, width, height }) {
+      // FX-71: places are found on `source`, the frame as it came in before the effects (lib/render.js's `chain`), where
+      // it is given, and on `input` where it is not (the effect called alone).
+      observe({ input, source, info, width, height }) {
         moved = movedOf(info);
-        place(input, width, height);
+        place(source ?? input, width, height);
       },
-      apply({ input, output, values, info, width, height }) {
+      apply({ input, source, output, values, info, width, height }) {
         moved = movedOf(info);
-        place(input, width, height);
+        place(source ?? input, width, height);
         const seconds = info?.seconds ?? 0;
         const wanted = [];
         [0, 1, 2].forEach((i) => {
@@ -900,7 +907,7 @@ export default {
         for (const w of wanted) {
           const rect = drawnRect(w.item);
           if (!rect || (rect.x1 > 0 && rect.x0 < width && rect.y1 > 0 && rect.y0 < height)) continue;
-          map ??= wallMap(input, width, height);
+          map ??= wallMap(source ?? input, width, height);
           const { cost, mean, gw, gh, cell } = map;
           const toCells = (r) => ({ x0: Math.floor(r.x0 / cell), y0: Math.floor(r.y0 / cell), x1: Math.ceil(r.x1 / cell), y1: Math.ceil(r.y1 / cell) });
           const taken = w.item === 8 ? [] : [0, 1, 2, 7].filter((i) => i !== w.item).map(drawnRect).filter(Boolean).map(toCells);
