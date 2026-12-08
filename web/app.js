@@ -1754,6 +1754,10 @@ function show(image, clip, test) {
   }
   $('stage').dataset.playing = String(playing());
   $('test-video-note').hidden = !test;
+  // The preview of a playing video skips frames on a slow device; "Save video" draws every one. Not for the camera,
+  // which is not saved as a video, nor a picture. The size sentence goes where "Drawn at" is offered (not the test video).
+  $('preview-note').hidden = !clip || live;
+  $('preview-size').hidden = !clip || live || test;
   if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
 }

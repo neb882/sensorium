@@ -108,6 +108,7 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
   await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
   assert.equal(await page.locator('#camera').textContent(), 'Stop the camera');
   assert.equal(await page.locator('#save-video').isVisible(), false, 'no video is saved from the camera');
+  assert.equal(await page.locator('#preview-note').isVisible(), false, 'the camera has no note on saving a video');
   for (const id of ['play', 'position', 'time']) assert.equal(await page.locator(`#${id}`).isVisible(), false, `the camera has no #${id}`);
   assert.equal(await page.locator('#camera-note').isVisible(), true);
 

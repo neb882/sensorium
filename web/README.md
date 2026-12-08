@@ -920,6 +920,12 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is a q
 file of the video drawn through what the page draws now: the profile or the single effect, the intensity and the sliders as
 they are when the button is pressed. It is in `lib/save-video.js`, with the file written by `lib/webm.js`.
 
+A line under the picture (`#preview-note`, 2026-12-08, at the owner's report that the preview falls far behind on their
+device) says so to a visitor while a video or the test video is loaded: a playing video is drawn as fast as the device can
+draw it and skips frames on a slow one, and "Save video" draws every frame. Where "Drawn at" is offered (not the test video)
+it adds that a smaller size plays more smoothly. It is not shown for the camera or a picture. `flash-notice-own.test.mjs`
+and `camera.test.mjs` check where it shows.
+
 - **Each frame at its own time.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
   file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
   draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame
