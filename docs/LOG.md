@@ -7,6 +7,10 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+13:14 UTC. **FX-69 ordered and started: a body for the deliriant spider.**
+- From FX-67's "Not done": the misread spider is legs that meet at a point. The reader found that the legs' round hips already cover the middle, so the order's first check would have passed with no body and a body of the first sizes would have hidden under the hips. The order now sizes the body from the legs' width, sets its axis by the spider's own turn and measures the back part's pixels outside the hips.
+- A builder on Opus started on `fx-69` from 8a286eb.
+
 13:09 UTC. **FX-68 ordered and started: a floor for the DMT chamber.**
 - From FX-66's "What still reads flat": no floor under the columns, columns that stand still while the walls travel, and a ring round the eye near black. The order asks for a flat floor with the chamber's pattern in perspective, columns that come nearer at the walls' own speed and pass, and the ring 0.25 to 0.3 at an eighth to a quarter of the outer ring's light (guessed).
 - The reader found eleven things a builder would have guessed. The main session fixed five: a chamber is always walked forward (about half of chamber stays travelled away from the view, by a random sign; the draw is kept so that no version's places move), the columns take their depth from the travel without its wrap, they stand wholly on the floor while the wall breathes, the light falls by each surface's own depth, and no column covers the eye.

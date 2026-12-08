@@ -1,6 +1,6 @@
 # FX-69: a spider with a body
 
-> **Status 2026-12-08:** written by the main session from FX-67's report; read by a reader (nine findings, written in below: the body sized from the legs' width, its axis, a measure that fails today, the twitch, the "before" file and the sheet's versions); not started.
+> **Status 2026-12-08:** written by the main session from FX-67's report; read by a reader (nine findings, written in below: the body sized from the legs' width, its axis, a measure that fails today, the twitch, the "before" file and the sheet's versions); a builder started on `fx-69` at 13:14.
 > **2026-12-08:** for a builder on the page. Page tests. One round and a look. A small report file with its sheet:
 > `docs/reports/FX-69.md`.
 
