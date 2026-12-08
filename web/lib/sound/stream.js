@@ -456,7 +456,8 @@ export class Stream {
 
 /**
  * What the stream's worker does with the listener's measures (AU-21), apart from the worker so that node can test it.
- * `start()` makes a fresh `Stream` with the settings now; `post(message)` sends to the player: `[left, right]` (two
+ * `start(shift)` makes a fresh `Stream` with the settings now, its `offset` raised by `shift`, the seconds of the room heard
+ * before its sample 0, so that its course carries on at the camera's own time (`rate` is the room's); `post(message)` sends to the player: `[left, right]` (two
  * Float32Array) to play, `{ shut }` when the intensity set reaches 0 or the sound box goes off (the player then drops what it
  * holds, with a short fade) or comes back, and `{ flush: true }` when the stream starts afresh. `now()` is the clock the
  * listener stamps its measures with, in milliseconds.
@@ -466,18 +467,21 @@ export class Stream {
  * seconds, which starts a fresh stream (its caps at the floors, the fade-in again), as a profile change does.
  */
 export class StreamFeeder {
-  constructor(start, { post, now = () => Date.now(), settings = null }) {
+  constructor(start, { post, now = () => Date.now(), settings = null, rate = 48000 }) {
     this.start = start;
     this.post = post;
     this.now = now;
-    this.stream = start();
+    this.block = blockLength(rate) / rate; // a block's seconds
+    this.seen = 0; // the room's blocks come so far, those dropped included
+    this.shift = 0; // the seconds of the room before the stream's sample 0, which its course is shifted by
+    this.stream = start(0);
     this.restarts = 0;
     this.shut = settings ? shutBy(settings) : false;
   }
 
-  /** The settings changed: the stream takes them, and the player is told when the sound shuts or opens. */
+  /** The settings changed: the stream takes them, its course at the camera's own time, and the player is told when the sound shuts or opens. */
   set(settings) {
-    this.stream?.set(settings);
+    this.stream?.set({ ...settings, offset: (settings.offset ?? 0) + this.shift });
     const shut = shutBy(settings);
     if (shut !== this.shut) {
       this.shut = shut;
@@ -488,6 +492,8 @@ export class StreamFeeder {
   /** One message of the listener's (`RoomBlocks.feed`'s output, with `stamp`, the listener's clock when it was sent). */
   feed({ count, channels, whole, E, W, peak, stamp = null }) {
     const lag = stamp === null ? 0 : (this.now() - stamp) / 1000;
+    const before = this.seen;
+    this.seen += count;
     if (this.stream && lag > BEHIND) {
       this.stream = null;
       this.restarts += 1;
@@ -495,7 +501,9 @@ export class StreamFeeder {
     }
     if (!this.stream) {
       if (lag > CAUGHT_UP) return;
-      this.stream = this.start();
+      // A fresh stream's sample 0 is this message's first block: its course carries on at the camera's own time.
+      this.shift = before * this.block;
+      this.stream = this.start(this.shift);
     }
     const measures = [];
     for (let k = 0; k < count; k++) {

@@ -27,8 +27,10 @@ function stop() {
   made = null;
 }
 
-function fresh() {
-  return new Stream({ rate: made.rate, profile: made.profile, version: made.version, settings: made.settings, recordings: made.recordings });
+/** A fresh stream, `shift` seconds of the room after the first: its course at the camera's own time. */
+function fresh(shift) {
+  const settings = { ...made.settings, offset: (made.settings.offset ?? 0) + shift };
+  return new Stream({ rate: made.rate, profile: made.profile, version: made.version, settings, recordings: made.recordings });
 }
 
 self.onmessage = ({ data }) => {
@@ -41,7 +43,7 @@ self.onmessage = ({ data }) => {
       if (Array.isArray(message)) ring?.postMessage(message, message.map((x) => x.buffer));
       else ring?.postMessage(message);
     };
-    feeder = new StreamFeeder(fresh, { post, settings: data.settings });
+    feeder = new StreamFeeder(fresh, { post, settings: data.settings, rate: data.rate });
     self.postMessage({ ready: true }); // the page then hands the listener its port
     if (feeder.shut) post({ shut: true });
     room.onmessage = ({ data: measured }) => {

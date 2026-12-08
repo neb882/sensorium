@@ -535,7 +535,7 @@ test('a worker that falls more than a second behind the room starts afresh: the 
   const posted = [];
   let settings = SETTINGS;
   const started = [];
-  const feeder = new StreamFeeder(() => { const one = new Stream({ rate, profile: DELIRIANTS, settings, recordings: readings, record: true }); started.push(one); return one; }, { post: (m) => posted.push(m), now: () => clock, settings });
+  const feeder = new StreamFeeder((shift) => { const one = new Stream({ rate, profile: DELIRIANTS, settings: { ...settings, offset: settings.offset + shift }, recordings: readings, record: true }); started.push(one); return one; }, { post: (m) => posted.push(m), now: () => clock, settings, rate });
   const blockMs = 1000 * blockLength(rate) / rate;
   // On time for the first 6 seconds; then the worker stalls for 1.5 seconds and the measures queued meanwhile come late.
   let sent = 0;
@@ -566,6 +566,53 @@ test('a worker that falls more than a second behind the room starts afresh: the 
   settings = SETTINGS;
   feeder.set(settings);
   assert.deepEqual(posted.filter((m) => !Array.isArray(m) && 'shut' in m), [{ shut: true }, { shut: false }]);
+});
+
+test('after a fresh start the course carries on at the camera\'s own time: the same as a stream that never fell behind, before and after a change of settings', () => {
+  const rate = 48000;
+  const room = rooms(rate, 30).quiet;
+  const blocks = new RoomBlocks(rate);
+  const messages = [];
+  for (let at = 0; at < room.length; at += 128) {
+    const m = blocks.feed([room.subarray(at, at + 128)]);
+    if (m.count) messages.push(m);
+  }
+  // A come-up of 12 seconds, the stream ticked 3 seconds after the camera started, and a stall at 20 seconds.
+  let settings = { ...SETTINGS, rise: 12, offset: 3 };
+  const started = [];
+  let clock = 0;
+  const feeder = new StreamFeeder((shift) => {
+    const one = new Stream({ rate, profile: DELIRIANTS, settings: { ...settings, offset: settings.offset + shift }, recordings: readings });
+    started.push(one);
+    return one;
+  }, { post: () => {}, now: () => clock, settings, rate });
+  const blockMs = 1000 * blockLength(rate) / rate;
+  let sent = 0;
+  for (const m of messages) {
+    const due = sent * blockMs;
+    sent += m.count;
+    clock = due < 20000 ? due : due < 21500 ? 21500 : due;
+    feeder.feed({ ...m, stamp: due });
+  }
+  assert.equal(feeder.restarts, 1);
+  const [never, fresh] = [new Stream({ rate, profile: DELIRIANTS, settings, recordings: readings }), started[1]];
+  const shift = Math.round(feeder.shift * rate);
+  assert.ok(feeder.shift > 21 && feeder.shift < 22, `the fresh stream starts ${feeder.shift} s into the room`);
+  const same = (what) => {
+    for (const seconds of [0, 0.5, 2, 5, 10]) {
+      const n = Math.round(seconds * rate);
+      const [got, want] = [fresh.intensityAt(n), never.intensityAt(n + shift)];
+      assert.ok(Math.abs(got - want) <= 1e-12, `${what}: ${seconds} s after the fresh start the intensity is ${got}, not ${want}`);
+    }
+  };
+  same('the course');
+  assert.equal(fresh.intensityAt(0), 1, 'the camera\'s course is at the top 24 s after the camera started');
+  // A change of settings keeps the shift.
+  settings = { ...SETTINGS, rise: 30, offset: 3 };
+  feeder.set(settings);
+  never.set(settings);
+  same('after a change');
+  assert.ok(fresh.intensityAt(0) < 1, 'and follows the new come-up');
 });
 
 test('the five made sounds are found by name, at their places in the whole list', () => {
@@ -617,6 +664,15 @@ function spyOnConnections() {
   AudioNode.prototype.disconnect = function (...rest) {
     window.cuts.push(this);
     return disconnect.call(this, ...rest);
+  };
+  // While `window.holdSettings` is true, the settings sent to a worker reach it 1.5 seconds late, as a busy worker reads them.
+  const post = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (data, ...rest) {
+    if (window.holdSettings && data?.type === 'settings') {
+      setTimeout(() => post.call(this, data, ...rest), 1500);
+      return undefined;
+    }
+    return post.call(this, data, ...rest);
   };
 }
 
@@ -724,12 +780,16 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
     assert.match(await page.locator('#camera-note').textContent(), /It is never played, kept or sent\./);
 
-    // The intensity set to 0 while the sound plays: what the player holds is dropped, and the level is 0 within 0.1 seconds.
+    // The intensity set to 0 while the sound plays, with the worker reading its settings 1.5 seconds late (busy): the page's
+    // own message to the player drops what it holds, and it is silent within 0.1 seconds by the audio clock.
     const setIntensity = (v) => `() => { const i = document.getElementById('intensity'); i.value = '${v}'; i.dispatchEvent(new Event('input', { bubbles: true })); }`;
+    await page.evaluate(() => { window.holdSettings = true; });
     const zeroed = await silentAfter(page, setIntensity(0));
     assert.ok(zeroed <= 0.1, `at intensity 0 the player fell silent ${zeroed.toFixed(3)} s after (by the audio clock)`);
     await page.waitForTimeout(400);
     assert.equal((await cameraState(page)).playing.level, 0, 'and stays 0 at intensity 0');
+    await page.waitForTimeout(1500); // the held settings have reached the worker
+    await page.evaluate(() => { window.holdSettings = false; });
     await page.evaluate(`(${setIntensity(1)})()`);
     await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
     // The page's sound box off, the same.

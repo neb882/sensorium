@@ -1327,7 +1327,14 @@ WB-33. A replication of the room the visitor sits in, with no file.
   - **Falling behind.** The listener stamps each message with its clock. When the worker reads one more than 1 second after
     it was sent (guessed), the made sound has fallen behind the room: the stream is dropped and the player flushed, the
     messages more than 0.1 seconds old (guessed) are dropped unheard, and the first fresh one starts a fresh stream, its caps
-    at the floors and the fade-in again, as a profile change does (`StreamFeeder`, `lib/sound/stream.js`).
+    at the floors and the fade-in again, as a profile change does (`StreamFeeder`, `lib/sound/stream.js`). The fresh stream's
+    course carries on at the camera's own time: its `offset` is raised by the seconds of the room heard before its first
+    block, so the come-up is not played again.
+  - **Known limits.** (a) The delay is bounded, but not at 1 second: the player's ring holds up to 2 seconds that the worker
+    never sees, so stalls under 1 second each can leave about 2.4 seconds of delay that is not recovered. (b) A slider moved
+    while the box's start still waits (for the microphone, the player's module or the worker's loading) is lost until the
+    next change. (c) If the worker never says it is ready, nothing plays and the box stays ticked. (d) A phrase of the
+    voices made ahead keeps the values read when it was made (above).
   - **Where it is made.** The listener's worklet posts, for each 5 ms block and by channel, the whole energy, the energies of
     the guard's high band and its weight, and the largest sample (`RoomBlocks`, `lib/sound/live.js`), to a worker of its own
     (`lib/sound/stream-worker.js`) over a `MessageChannel`. The worker makes each block's sound (each effect's `maker`, the
