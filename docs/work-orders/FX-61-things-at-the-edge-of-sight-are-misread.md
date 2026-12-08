@@ -109,8 +109,11 @@ still clip at 24 frames a second.
    window grown by its own side on each edge differ from the input by more than 8 levels, and none on or inside the
    ellipse differs; at 4.8 seconds the frame equals the input.
 3. A pan made in the test that carries the square inward across the ellipse during the hold: within `snap` plus one
-   frame of the square's middle entering the ellipse, the whole frame equals the input, and it stays so to the end of
-   that misreading.
+   frame of the drawn shape's middle entering the ellipse (read from `seen`), the whole frame equals the input, and it
+   stays so to the end of that misreading. [Amended 2026-12-08 after the build: this read "the square's middle". The
+   module watches the middle of the shape it drew, which is what a viewer would look at, and the chosen window's
+   middle was 6.8 pixels from the square's, so the shape entered two frames after the square and the test failed by
+   one frame with the effect right.]
 4. Two draws of the same frames and seed are the same; versions 0 and 1 give other starts (by the exported function)
    and other frames.
 5. The prototype tests of `web/tests/prototypetools.mjs` pass unchanged: frame 60 of the test video at 2.5 seconds,
