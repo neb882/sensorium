@@ -7,6 +7,10 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+08:50 UTC. **Order FX-67, and a fault of FX-65 that is live: the deliriant draft misreads the edge's own smoke.**
+- The reader of FX-67 drew the draft's dimming, its dark edge and the misreading over an even wall with nothing on it (levels 150 and 200 of 255, three seeds, 40 seconds): every misreading was drawn, 8 to 11 of them, at the side borders over the smoke. Since FX-65 moved the entry to after `dark-edge` it reads light with the smoke in it, and the smoke passes for a dark thing. The published draft does this now. The main session did not see it in FX-65's sheets, where the two shapes stood at the foot of a wall.
+- **FX-67** (`docs/work-orders/FX-67-a-spider-that-is-seen.md`): a misreading is of a thing with an edge and not of smoke; a spider's reach is held off the side borders; the spider reads as legs. Read by a reader, its seven findings written in. A builder on `fx-67`.
+
 08:40 UTC. **`main` 5307037 is live** (the test mends and records; deploy run 48018212596 passed, the published files equal `main`, the published page opened with no error). Nothing the page serves changed from 134fbd1. No builder is running.
 
 08:17 UTC. **Two more mends to the tests, green in CI on f322164 (run 48014976736).**
