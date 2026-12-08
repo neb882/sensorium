@@ -89,7 +89,13 @@ early hours). The main session has yet to try the drafts on `gm-046`.
     `fall` and a `lag` on each `hears` entry, and the features `middle` and `slow`), set each draft's `hears` by ear and
     eye against reply 042's figures, on copies on `gm-054`, and measure the lags in side-by-side clips.
 
-**The order now:** request 054. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
+18. `055-the-deliriant-smear-on-video-1s-scale.request.md` (2026-12-07): replied.
+19. `056-the-page-on-the-graphics-card-today-and-the-misheard-speech.request.md` (2026-12-08, after the owner asked
+    whether anything was worth your allowance): the page's timing line on the graphics card for the five drafts as
+    they are today, and what is slow where a draft falls behind; then a listen to the deliriant draft's misheard
+    speech. Part A first: a build waits on it.
+
+**The order now:** request 056, part A and then part B. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
 further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the
