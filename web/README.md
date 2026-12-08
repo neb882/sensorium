@@ -975,6 +975,19 @@ and `camera.test.mjs` check where it shows.
   owner met that with a 30-second video through the DMT draft. The first fix took the first frame presented after a move
   and failed on CI's runner; why a frame was late there is not known.] The test video is made frame by frame, 240 frames at `i / 24`
   seconds.
+- **A save waits while the tab is hidden** (HK-16, `TabWait`). A browser calls neither `requestVideoFrameCallback` nor
+  `requestAnimationFrame` for a hidden tab and slows its timers, and a save in a hidden tab stopped with an error, ended
+  short, or crawled (the owner's report of 2026-12-08). Each step of a save that waits on the browser (the wait for the first
+  frame, a move, a play to the next frame, a read of a frame not yet drawn, and the test video's turn between frames) runs
+  while `document.hidden` is false. Where the page turns hidden, the step under way is called off at once: the save's video is
+  paused and the step's timers cleared. Once the page is shown, the step is done again from the start with fresh timers, and a
+  frame presented late from before is passed over as any late frame is. No wait counts hidden time, and no error is raised for
+  it. While it waits the status line says "Saving waits while this tab is in the background. Come back to this tab and it goes
+  on.", and then gives the progress back; "Stop" ends a waiting save as it ends any. The note under "Save video" asks for the
+  tab to be kept in front. The waits (`WAITS`: 15 seconds with no frame, 1 second after a move) can be set by a test only.
+  `save-hidden.test.mjs` checks it with a page that fakes being hidden: it sets its own `document.hidden`, sends
+  `visibilitychange` and holds back the page's two callbacks. A known limit: a real hidden tab does more than the test fakes.
+  It slows timers and may pause a video by itself. The test proves the save's own waiting, not every browser's behaviour.
 - **Drawn as the page draws.** Each frame goes through one `Session` for the whole save, with its own `mediaTime` as
   `seconds`, `index` counting from 0 and `repeat` false, so an effect with memory (tracers) carries it from frame to frame as
   `clip` does. It is drawn off-screen (`Session.frame(..., { show: false })`): the canvas is not touched, and the video on show
