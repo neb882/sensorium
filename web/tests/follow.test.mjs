@@ -50,15 +50,15 @@ function forestSmall() {
 test('stepBetween: two copies of one picture give exactly no step, and so do a flat, a black and a tiny picture', () => {
   const forest = forestSmall();
   const same = stepBetween(forest, { ...forest, lum: Float64Array.from(forest.lum) });
-  assert.deepEqual(same, { x: 0, y: 0, cut: false });
+  assert.deepEqual(same, { x: 0, y: 0, turn: 0, zoom: 1, cut: false });
   assert.ok(Object.is(same.x, 0) && Object.is(same.y, 0), 'a zero is +0');
   const grey = { w: 160, h: 90, lum: new Float64Array(160 * 90).fill(0.2) };
-  assert.deepEqual(stepBetween(grey, { ...grey, lum: Float64Array.from(grey.lum) }), { x: 0, y: 0, cut: false });
+  assert.deepEqual(stepBetween(grey, { ...grey, lum: Float64Array.from(grey.lum) }), { x: 0, y: 0, turn: 0, zoom: 1, cut: false });
   const black = { w: 160, h: 90, lum: new Float64Array(160 * 90) };
   const fromBlack = stepBetween(black, forest);
-  assert.deepEqual(fromBlack, { x: 0, y: 0, cut: false });
+  assert.deepEqual(fromBlack, { x: 0, y: 0, turn: 0, zoom: 1, cut: false });
   const tiny = { w: 15, h: 40, lum: Float64Array.from({ length: 600 }, (_, i) => (i * 37) % 11 / 11) };
-  assert.deepEqual(stepBetween(tiny, { ...tiny, lum: tiny.lum.map((v, i) => tiny.lum[(i + 1) % 600]) }), { x: 0, y: 0, cut: false });
+  assert.deepEqual(stepBetween(tiny, { ...tiny, lum: tiny.lum.map((v, i) => tiny.lum[(i + 1) % 600]) }), { x: 0, y: 0, turn: 0, zoom: 1, cut: false });
 });
 
 test('stepBetween: the same picture at twice the light, or darker by a fifth and less a little, is no move and no cut', () => {
@@ -73,7 +73,7 @@ test('stepBetween: the same picture at twice the light, or darker by a fifth and
 test('stepBetween: another picture (the forest upside down) is a cut, with a step of 0', () => {
   const forest = forestSmall();
   const upside = { ...forest, lum: Float64Array.from(forest.lum).reverse() };
-  assert.deepEqual(stepBetween(forest, upside), { x: 0, y: 0, cut: true });
+  assert.deepEqual(stepBetween(forest, upside), { x: 0, y: 0, turn: 0, zoom: 1, cut: true });
 });
 
 /** Feeds `xs` (the scene's total move across at each frame, in pixels) to a new motion at `fps`, 540 high; returns each answer and `d`. */
@@ -238,8 +238,290 @@ test('a redraw returns the same answer; a frame out of order and one 0.3 seconds
   const { one, two } = got;
   assert.deepEqual(one[2].answer, one[1].answer, 'a redraw returns what the frame before returned');
   assert.ok(Math.abs(one[3].answer.x + 24) <= 1 && Math.abs(one[3].answer.y + 10) <= 1, `after the redraw the next frame is followed from frame 1: ${JSON.stringify(one[3].answer)}`);
-  for (const k of [4, 5, 7]) assert.deepEqual(one[k].step, { x: 0, y: 0, cut: false }, `frame ${k} takes no step`);
+  for (const k of [4, 5, 7]) assert.deepEqual(one[k].step, { x: 0, y: 0, turn: 0, zoom: 1, cut: false }, `frame ${k} takes no step`);
   assert.ok(Math.abs(one[6].step.x + 12) <= 1, `frame 6 follows frame 5: ${JSON.stringify(one[6].step)}`);
   assert.deepEqual(one.map((f) => f.answer), two.map((f) => f.answer), 'two runs of the same frames agree');
   assert.deepEqual(session.problems, []);
+});
+
+// --- FX-72: the follow finds a turn and a zoom ------------------------------------------------------------------------
+// - In Node, `stepBetween` on small pictures of 160 by 90 (640 by 360 at a box of 4, as `forestSmall` makes them), the
+//   second drawn from the first by a known map with bilinear reads and edges held: turns of 0.5, 1 and 2 degrees each way
+//   and zooms of 0.98 and 1.02, each alone and with a shift of 2 small pixels across or down. On the forest and the moss
+//   (docs/images/source.png) the turn is found within 0.1 degree, the zoom within 0.002 and the shift within 0.2 small
+//   pixel; on the room scene of tools/scenes.py, which has less structure, within 0.2 degree, 0.005 and 0.2. Pure shifts of
+//   the forest give today's shift (FX-45's, measured on 2026-12-08 before FX-72) within 0.05 small pixel, a turn under 0.05
+//   degree and a zoom within 0.001 of 1.
+// - `carry` takes a point through a turn of 10 degrees and back within 1e-6 pixel, and between equal totals gives the point.
+// - `createMotion`: a pure turn's speed is the mean length of the four corners' moves, not the length of their mean (0).
+// - Through the page, on `turnedAt` windows of the forest (followtools.mjs): 60 frames, each the last turned 0.5 degree
+//   about its middle, zoomed 0.2 percent and shifted 3 pixels right, give a total within 1.5 degrees, 0.003 and 3 pixels of
+//   the composition of the 60 maps (the steps added in place of composed are much further off); and windows panned 12 and
+//   5 pixels a frame for 300 frames, going back at the larger picture's edges, keep the total zoom within 0.98 to 1.02 and
+//   the turn under 1 degree.
+import { carry, carried, createTrack } from '../lib/follow.js';
+import { uv, tempFolder } from './support.mjs';
+import path from 'node:path';
+
+const DEGREE = Math.PI / 180;
+
+/** A picture's small picture of light, box-averaged over `box` pixels (4, as `forestSmall` makes the forest's). */
+function smallOf(file, box = 4) {
+  const { width, height, rgb } = readPng(file);
+  const lin = (c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+  const w = Math.ceil(width / box);
+  const h = Math.ceil(height / box);
+  const lum = new Float64Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      let n = 0;
+      for (let j = 0; j < box; j++) {
+        for (let i = 0; i < box; i++) {
+          const X = x * box + i;
+          const Y = y * box + j;
+          if (X >= width || Y >= height) continue;
+          const k = 3 * (Y * width + X);
+          sum += 0.2126 * lin(rgb[k]) + 0.7152 * lin(rgb[k + 1]) + 0.0722 * lin(rgb[k + 2]);
+          n++;
+        }
+      }
+      lum[y * w + x] = sum / n;
+    }
+  }
+  return { w, h, lum };
+}
+
+/** `small` drawn by a known map: a point of it at p is at c + zoom * R(turn) * (p - c) + (x, y), c its middle, read
+ *  bilinearly with the edges held. */
+function warped({ w, h, lum }, { turn = 0, zoom = 1, x = 0, y = 0 }) {
+  const cx = (w - 1) / 2;
+  const cy = (h - 1) / 2;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  const out = new Float64Array(w * h);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const u = i - cx - x;
+      const v = j - cy - y;
+      const X = Math.min(Math.max(cx + (c * u + s * v) / zoom, 0), w - 1);
+      const Y = Math.min(Math.max(cy + (-s * u + c * v) / zoom, 0), h - 1);
+      const x0 = Math.min(Math.floor(X), w - 2);
+      const y0 = Math.min(Math.floor(Y), h - 2);
+      const fx = X - x0;
+      const fy = Y - y0;
+      const k = y0 * w + x0;
+      out[j * w + i] = (lum[k] * (1 - fx) + lum[k + 1] * fx) * (1 - fy) + (lum[k + w] * (1 - fx) + lum[k + w + 1] * fx) * fy;
+    }
+  }
+  return { w, h, lum: out };
+}
+
+/** The room scene of tools/scenes.py, made by importing `scenes()` from the file by its path, as a PNG file. */
+function roomFile() {
+  const folder = tempFolder('fx72');
+  const file = path.join(folder, 'room.png');
+  const script = [
+    'import importlib.util, sys',
+    'from PIL import Image',
+    'spec = importlib.util.spec_from_file_location("fx72_scenes", "tools/scenes.py")',
+    'module = importlib.util.module_from_spec(spec)',
+    'spec.loader.exec_module(module)',
+    'Image.fromarray(module.scenes()["room"]).save(sys.argv[1])',
+  ].join('\n');
+  uv(['python', '-c', script, file]);
+  return file;
+}
+
+/** The known maps of check 1: turns of 0.5, 1 and 2 degrees each way and zooms of 0.98 and 1.02, alone and shifted. */
+const MAPS = (() => {
+  const plain = [...[0.5, 1, 2, -0.5, -1, -2].map((d) => ({ turn: d * DEGREE, zoom: 1 })), { turn: 0, zoom: 0.98 }, { turn: 0, zoom: 1.02 }];
+  return plain.flatMap((m) => [m, { ...m, x: 2, y: 0 }, { ...m, x: 0, y: 2 }]);
+})();
+
+for (const [name, fileOf, bound] of [
+  ['the forest', () => FOREST, { turn: 0.1, zoom: 0.002, shift: 0.2 }],
+  ['the moss', () => path.join(path.dirname(FOREST), 'source.png'), { turn: 0.1, zoom: 0.002, shift: 0.2 }],
+  ['the room scene', roomFile, { turn: 0.2, zoom: 0.005, shift: 0.2 }],
+]) {
+  test(`stepBetween finds turns of up to 2 degrees, zooms of 2 percent and shifts on ${name}`, () => {
+    const small = smallOf(fileOf());
+    assert.deepEqual([small.w, small.h], [160, 90]);
+    const worst = { turn: 0, zoom: 0, shift: 0 };
+    for (const truth of MAPS) {
+      const got = stepBetween(small, warped(small, truth));
+      const label = `turn ${(truth.turn / DEGREE).toFixed(1)}, zoom ${truth.zoom}, shift (${truth.x ?? 0}, ${truth.y ?? 0})`;
+      assert.equal(got.cut, false, `${label} is no cut`);
+      const off = { turn: Math.abs(got.turn - truth.turn) / DEGREE, zoom: Math.abs(got.zoom - truth.zoom), shift: Math.hypot(got.x - (truth.x ?? 0), got.y - (truth.y ?? 0)) };
+      for (const key of Object.keys(worst)) worst[key] = Math.max(worst[key], off[key]);
+      assert.ok(off.turn <= bound.turn, `${label}: the turn ${(got.turn / DEGREE).toFixed(3)} degrees`);
+      assert.ok(off.zoom <= bound.zoom, `${label}: the zoom ${got.zoom.toFixed(5)}`);
+      assert.ok(off.shift <= bound.shift, `${label}: the shift (${got.x.toFixed(3)}, ${got.y.toFixed(3)})`);
+    }
+    console.log(`# ${name}: the worst turn off by ${worst.turn.toFixed(3)} degrees, the zoom by ${worst.zoom.toFixed(4)}, the shift by ${worst.shift.toFixed(3)} small pixels`);
+  });
+}
+
+test('stepBetween: pure shifts of the forest give today\'s shift within 0.05 small pixel, no turn and no zoom', () => {
+  const forest = forestSmall();
+  // [x, y] drawn, and today's answer (FX-45's follow, measured on 2026-12-08 before FX-72).
+  const TODAY = [[[1, 0], [1, 0]], [[0, 1], [0, 1]], [[2.5, -1.5], [2.5027, -1.4702]], [[-3.25, 0.75], [-3.2462, 0.7718]], [[0.4, 0.3], [0.4008, 0.3271]], [[2, 2], [2, 2]]];
+  for (const [[x, y], [tx, ty]] of TODAY) {
+    const got = stepBetween(forest, warped(forest, { x, y }));
+    assert.ok(Math.hypot(got.x - tx, got.y - ty) <= 0.05, `(${x}, ${y}): (${got.x}, ${got.y}) against today's (${tx}, ${ty})`);
+    assert.ok(Math.abs(got.turn) < 0.05 * DEGREE, `(${x}, ${y}): a turn of ${got.turn / DEGREE} degrees`);
+    assert.ok(Math.abs(got.zoom - 1) <= 0.001, `(${x}, ${y}): a zoom of ${got.zoom}`);
+  }
+});
+
+test('carry: a point through a turn of 10 degrees and back is where it was, and equal totals leave it where it is', () => {
+  const zero = { x: 0, y: 0, turn: 0, zoom: 1 };
+  const turned = { x: 30, y: -12, turn: 10 * DEGREE, zoom: 1.08 };
+  for (const p of [{ x: 100, y: 50 }, { x: 900, y: 500 }, { x: 480, y: 270 }]) {
+    const there = carry(zero, turned, p, 960, 540);
+    assert.ok(Math.hypot(there.x - p.x, there.y - p.y) > 1, 'the turn moves it');
+    const back = carry(turned, zero, there, 960, 540);
+    assert.ok(Math.hypot(back.x - p.x, back.y - p.y) <= 1e-6, `(${p.x}, ${p.y}) came back to (${back.x}, ${back.y})`);
+    const same = carry(turned, turned, p, 960, 540);
+    assert.ok(Math.hypot(same.x - p.x, same.y - p.y) <= 1e-9, `between equal totals (${p.x}, ${p.y}) went to (${same.x}, ${same.y})`);
+  }
+  // The middle turns on itself; a point to its right goes down (clockwise on the screen, y down).
+  const middle = carry(zero, { ...zero, turn: 90 * DEGREE }, { x: 480, y: 270 }, 960, 540);
+  assert.ok(Math.hypot(middle.x - 480, middle.y - 270) < 1e-9);
+  const right = carry(zero, { ...zero, turn: 90 * DEGREE }, { x: 580, y: 270 }, 960, 540);
+  assert.ok(Math.hypot(right.x - 480, right.y - 370) < 1e-9, `(${right.x}, ${right.y})`);
+  assert.deepEqual(carried(turned, turned), { turn: 0, zoom: 1 });
+  const since = carried(zero, turned);
+  assert.ok(Math.abs(since.turn - 10 * DEGREE) < 1e-12 && Math.abs(since.zoom - 1.08) < 1e-12);
+});
+
+test('createMotion: a pure turn of 0.5 degree a frame is the mean move of the four corners, and equal totals give 0', () => {
+  const motion = createMotion();
+  const W = 960;
+  const H = 540;
+  let last = null;
+  for (let i = 0; i < 24; i++) last = motion.see({ x: 0, y: 0, turn: 0.5 * DEGREE * i, zoom: 1 }, { index: i, seconds: i / 24 }, H, W);
+  // Over the last half second, 12 frames, the frame turned 6 degrees: every corner moved along a chord of that turn.
+  const chord = 2 * Math.sin((6 * DEGREE) / 2) * Math.hypot(W / 2, H / 2);
+  const want = chord / 0.5 / H;
+  assert.ok(Math.abs(last.speed - want) < 1e-9, `the speed is ${last.speed}, not ${want}`);
+  assert.ok(last.speed > LO, 'a turn of 12 degrees a second counts as a move');
+  const still = createMotion();
+  for (let i = 0; i < 24; i++) last = still.see({ x: 5, y: -3, turn: 0.2, zoom: 1.1 }, { index: i, seconds: i / 24 }, H, W);
+  assert.equal(last.speed, 0);
+  assert.ok(Object.is(last.speed, 0));
+});
+
+test('createMotion: a pure shift gives exactly the speed of the shift, with the width given or left out', () => {
+  const xs = Array.from({ length: 30 }, (_, i) => -9 * i);
+  const one = createMotion();
+  const two = createMotion();
+  for (let i = 0; i < 30; i++) {
+    const a = one.see({ x: xs[i], y: 2 * i }, { index: i, seconds: i / 24 }, 540);
+    const b = two.see({ x: xs[i], y: 2 * i, turn: 0, zoom: 1 }, { index: i, seconds: i / 24 }, 540, 1000);
+    const k = Math.max(0, i - 12);
+    const want = i === 0 ? 0 : Math.hypot(xs[i] - xs[k], 2 * i - 2 * k) / ((i - k) / 24) / 540;
+    assert.equal(a.speed, b.speed);
+    assert.ok(Math.abs(a.speed - want) < 1e-12, `frame ${i}: ${a.speed} against ${want}`);
+  }
+});
+
+/** The composition of `n` copies of the map { turn, zoom, x, y } about the middle: { turn, zoom, x, y }, and each frame's. */
+function composed(step, n) {
+  const sa = step.zoom * Math.cos(step.turn);
+  const sb = step.zoom * Math.sin(step.turn);
+  let t = { a: 1, b: 0, x: 0, y: 0 };
+  const frames = [];
+  for (let i = 0; i < n; i++) {
+    frames.push({ turn: Math.atan2(t.b, t.a), zoom: Math.hypot(t.a, t.b), x: t.x, y: t.y });
+    t = { a: sa * t.a - sb * t.b, b: sb * t.a + sa * t.b, x: sa * t.x - sb * t.y + step.x, y: sb * t.x + sa * t.y + step.y };
+  }
+  return frames;
+}
+
+test('a run of 60 frames of the forest, each turned 0.5 degree, zoomed 0.2 percent and shifted 3 pixels: the total is the composition of the steps', async () => {
+  const truths = composed({ turn: 0.5 * DEGREE, zoom: 1.002, x: 3, y: 0 }, 60);
+  const got = await session.page.evaluate((truths) => {
+    const { turnedAt, run } = { ...window.forestWindows, ...window.followCheck };
+    return run(truths.map((m, i) => ({ image: turnedAt(m), index: i, seconds: i / 24 }))).map((f) => ({ answer: f.answer, step: f.step }));
+  }, truths);
+  const truth = truths.at(-1);
+  const total = got.at(-1).answer;
+  const added = got.reduce((sum, f) => ({ x: sum.x + f.step.x, y: sum.y + f.step.y }), { x: 0, y: 0 });
+  const off = Math.hypot(total.x - truth.x, total.y - truth.y);
+  const addedOff = Math.hypot(added.x - truth.x, added.y - truth.y);
+  console.log(`# 60 frames: the truth turn ${(truth.turn / DEGREE).toFixed(2)} degrees, zoom ${truth.zoom.toFixed(4)}, middle (${truth.x.toFixed(1)}, ${truth.y.toFixed(1)}); found ${(total.turn / DEGREE).toFixed(2)}, ${total.zoom.toFixed(4)}, (${total.x.toFixed(1)}, ${total.y.toFixed(1)}), off by ${off.toFixed(2)} pixels; the steps added (${added.x.toFixed(1)}, ${added.y.toFixed(1)}), off by ${addedOff.toFixed(1)}; ${got.filter((f) => f.step.cut).length} cuts`);
+  assert.equal(got.filter((f) => f.step.cut).length, 0, 'no step is a cut');
+  assert.ok(Math.abs(total.turn - truth.turn) <= 0.2 * DEGREE, `the turn ${total.turn / DEGREE} degrees against ${truth.turn / DEGREE}`);
+  assert.ok(Math.abs(total.zoom - truth.zoom) <= 0.001, `the zoom ${total.zoom} against ${truth.zoom}`);
+  assert.ok(off <= 1, `the middle's move (${total.x}, ${total.y}) against (${truth.x}, ${truth.y})`);
+  assert.ok(addedOff > 3, `the steps added would be off by only ${addedOff} pixels`);
+});
+
+test('no drift on a pan: windows panned 12 and 5 pixels a frame for 300 frames keep the zoom within 0.98 to 1.02, the turn under 0.1 degree and the middle within 2 pixels', async () => {
+  const got = await session.page.evaluate(() => {
+    const { windowAt, run } = { ...window.forestWindows, ...window.followCheck };
+    // Back and forth within the larger picture (960 by 540 of 1920 by 1080): 12 pixels a frame across, 5 down.
+    const bounce = (d, most) => { const m = d % (2 * most); return m <= most ? m : 2 * most - m; };
+    const frames = Array.from({ length: 300 }, (_, i) => ({ image: windowAt(bounce(12 * i, 960), bounce(5 * i, 540)), index: i, seconds: i / 24 }));
+    const out = run(frames);
+    // A window at (x, y) moves the scene by (-x, -y) from the first window at (0, 0).
+    const truth = { x: -bounce(12 * 299, 960), y: -bounce(5 * 299, 540) };
+    return { total: out.at(-1).answer, truth, most: Math.max(...out.map((f) => Math.abs(f.answer.turn))), zooms: [Math.min(...out.map((f) => f.answer.zoom)), Math.max(...out.map((f) => f.answer.zoom))], cuts: out.filter((f) => f.step.cut).length };
+  });
+  const off = Math.hypot(got.total.x - got.truth.x, got.total.y - got.truth.y);
+  console.log(`# pan of 300 frames: the total turn ${(got.total.turn / DEGREE).toFixed(3)} degrees (at most ${(got.most / DEGREE).toFixed(3)}), zoom ${got.total.zoom.toFixed(4)} (${got.zooms.map((z) => z.toFixed(4)).join(' to ')}), middle (${got.total.x.toFixed(1)}, ${got.total.y.toFixed(1)}) against (${got.truth.x}, ${got.truth.y}), off by ${off.toFixed(2)} pixels, ${got.cuts} cuts`);
+  assert.ok(got.zooms[0] >= 0.98 && got.zooms[1] <= 1.02, `the zoom went ${got.zooms.join(' to ')}`);
+  assert.ok(got.most < 0.1 * DEGREE, `the turn reached ${got.most / DEGREE} degrees`);
+  assert.ok(off <= 2, `the middle's move (${got.total.x}, ${got.total.y}) against (${got.truth.x}, ${got.truth.y})`);
+});
+
+// --- FX-72, round 3: the keyed follow's core, `createTrack`, in Node -----------------------------------------------------
+// - A slow turn: the forest's small picture turned 0.005 degree a step for 300 steps is followed to within 0.1 degree of
+//   1.5 degrees.
+// - The room scene panned (6, 2) pixels a frame for 96 frames is followed to within 3 pixels of the truth, and panned
+//   (12, 5) pixels a frame and back, out to 400 by 200 pixels, for 300 frames keeps the total zoom within 0.98 to 1.02.
+// The room's pans are made as check 1 makes its pairs: the room's small picture at a box of 4 moved by the pan with
+// bilinear reads and its edges held, a pan of (6, 2) pixels a frame being (1.5, 0.5) small pixels. Made from windows of
+// the room at 1920 by 1080 (a box of 6) instead, the guard does not hold the zoom (docs/reports/FX-72.md, round 3).
+
+let roomSmall = null;
+const roomOf = () => (roomSmall ??= smallOf(roomFile()));
+
+test('createTrack: the forest turned 0.005 degree a step for 300 steps is followed to within 0.1 degree of 1.5 degrees', () => {
+  const forest = forestSmall();
+  const track = createTrack();
+  let total = null;
+  for (let i = 0; i < 300; i++) total = track.at(warped(forest, { turn: 0.005 * DEGREE * i }), 4);
+  const turn = Math.atan2(total.b, total.a) / DEGREE;
+  console.log(`# a slow turn: ${turn.toFixed(4)} degrees after 300 steps of 0.005, zoom ${Math.hypot(total.a, total.b).toFixed(5)}`);
+  assert.ok(Math.abs(turn - 1.495) <= 0.1, `the turn ${turn} degrees`);
+});
+
+test('createTrack: the room panned (6, 2) pixels a frame for 96 frames is within 3 pixels of the truth', () => {
+  const room = roomOf();
+  const track = createTrack();
+  let total = null;
+  for (let i = 0; i < 96; i++) total = track.at(warped(room, { x: -1.5 * i, y: -0.5 * i }), 4);
+  const truth = { x: -6 * 95, y: -2 * 95 };
+  const off = Math.hypot(total.x - truth.x, total.y - truth.y);
+  console.log(`# the room panned (6, 2): (${total.x.toFixed(2)}, ${total.y.toFixed(2)}) against (${truth.x}, ${truth.y}), off by ${off.toFixed(2)} pixels; turn ${(Math.atan2(total.b, total.a) / DEGREE).toFixed(4)} degrees`);
+  assert.ok(off <= 3, `off by ${off} pixels`);
+});
+
+test('createTrack: the room panned (12, 5) pixels a frame and back for 300 frames keeps the zoom within 0.98 to 1.02', () => {
+  const room = roomOf();
+  const bounce = (d, most) => { const m = d % (2 * most); return m <= most ? m : 2 * most - m; };
+  const track = createTrack();
+  let least = 1;
+  let most = 1;
+  let total = null;
+  for (let i = 0; i < 300; i++) {
+    total = track.at(warped(room, { x: -bounce(3 * i, 100), y: -bounce(1.25 * i, 50) }), 4);
+    const zoom = Math.hypot(total.a, total.b);
+    least = Math.min(least, zoom);
+    most = Math.max(most, zoom);
+  }
+  console.log(`# the room panned (12, 5) and back: the zoom ${least.toFixed(4)} to ${most.toFixed(4)}; the total (${total.x.toFixed(1)}, ${total.y.toFixed(1)}), truth (${-4 * bounce(3 * 299, 100)}, ${-4 * bounce(1.25 * 299, 50)})`);
+  assert.ok(least >= 0.98 && most <= 1.02, `the zoom went ${least} to ${most}`);
 });
