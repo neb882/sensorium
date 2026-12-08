@@ -7,6 +7,12 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+12:57 UTC. **FX-67 merged into the session branch (400a142): the deliriant draft no longer misreads the dark edge's own smoke.**
+- Round 2 (e5586fa, 205e840; CI run 48057529256 passed on 205e840). The edge read is made from a copy at most 360 lines high (`READ_LINES`; each pixel the mean of the block it covers). In the test browser, which draws in software, one read at 1920 by 1080 took 20 to 30 ms to read back and 22 to 29 ms to pass over (before: 20 to 27 and 122 to 217); at 1280 by 720 the read-back rose (27 to 65 ms, against 9 to 10) and the pass fell (31 to 48, against 47 to 113); on a graphics card it was not measured. `sharp` read the same at 360, 720 and 1080 lines (0.97 to 0.98 on the box), and the smoke check passes at 1280 by 720 as well.
+- The draft's `every` at the top is 4 seconds (7 before; guessed): over the panned dim room, eight versions of 30 seconds drew 23 misreadings (5 with `every` 7), 17 in open eyes, 3 of them spiders; one version drew none. Every window drawn read 0.60 to 0.77 and none touched a border. No new sheet for this round; round 1's sheet was looked at.
+- The whole Python suite passed on the merge. The browser tests run in CI on the push.
+- **Not done:** the spider is legs on the wall with no body; whether the misreading is now too rare over a visitor's own room was not looked at; `sharp` was set from one room and one even wall.
+
 12:47 UTC. **Main at 4efddff is live: HK-17's mended tests and the orders FX-67, HK-17 and WB-54.** CI run 48053546578 passed on the session branch's 6876687; deploy run 48056970924 passed, the published files equal `main`, and the published page opened with no error. The page itself is unchanged by this merge. WB-54's builder has failed CI twice on its branch (its own flip test could not tick the room's box on the runner; then three draw-size tests that do not use the camera, at the load of a video): it was told to find whether the page moves under the box, and whether the draw-size failures are its own.
 
 11:49 UTC. **HK-17 merged: two camera-sound tests no longer fail on a busy runner. Order WB-54, the camera that faces the room. FX-67 has a second round.**

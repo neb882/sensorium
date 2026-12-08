@@ -1,6 +1,6 @@
 # FX-67: a spider that is seen, and no misreading of the edge's own smoke
 
-> **Status 2026-12-08:** written by the main session from what FX-65 left unmet. Read by a reader on 2026-12-08; its seven findings are written in. Round 1 built on `fx-67` (7d25289) and read; a second round is with the builder (the edge read on a small copy with its cost; `every` 4 at the top).
+> **Status 2026-12-08:** built in two rounds (7d25289, 205e840; CI passed) and merged into the session branch (400a142). Report: `docs/reports/FX-67.md`. Written by the main session from what FX-65 left unmet; read by a reader, its seven findings written in.
 > **2026-12-08:** for a builder on the page. Page tests. One round and a look: the sheet below is the main check. A small report file with the sheet: `docs/reports/FX-67.md`.
 
 **Branch:** `fx-67`, from the commit this order is on.
