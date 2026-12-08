@@ -213,7 +213,7 @@ pageTest('check 7: the way back. A decoder that throws on its first frame: the s
   assert.ok(await page.evaluate(() => window.decodeThrew) >= 1, 'the decoder was given a frame and threw');
 }, { init: decodeThrows });
 
-pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a file this browser's MediaRecorder writes read as ffprobe reads it', async (page) => {
+pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a file this browser\'s MediaRecorder writes read as ffprobe reads it', async (page) => {
   const strings = ['avc1.42E01E', 'avc1.640028', 'avc3.640028', 'vp8', 'vp09.00.10.08', 'vp9', 'av01.0.04M.08', 'hvc1.1.6.L93.B0', 'hev1.1.6.L93.B0'];
   const takes = await page.evaluate(async (list) => {
     const out = {};
