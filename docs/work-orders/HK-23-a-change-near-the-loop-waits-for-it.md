@@ -1,6 +1,6 @@
 # HK-23: the WB-30 test on the test video, which fails when the new track comes in after the loop
 
-> **Status 2026-12-08:** written by the main session from CI run 48108749223 and three earlier failures of the same test; read by a reader (nine findings, written in: the retry path, what `LEAD` does, a repro that fails, where the constants live, what `soundState()` gives, the shared helper's other callers, the second change, the breaks, `docs/TESTS.md`); a builder started on `hk-23` at 17:20.
+> **Status 2026-12-08:** written by the main session from CI run 48108749223 and three earlier failures of the same test; read by a reader (nine findings, written in: the retry path, what `LEAD` does, a repro that fails, where the constants live, what `soundState()` gives, the shared helper's other callers, the second change, the breaks, `docs/TESTS.md`); a builder started on `hk-23` at 17:20; built (`docs/reports/HK-23.md`), CI passed on 97dcf2b (run 48120967574), merged into the session branch at 18:13; `main` after CI.
 > **2026-12-08:** for a builder on the page's tests. One round. A small report file: `docs/reports/HK-23.md`.
 
 ## Why
