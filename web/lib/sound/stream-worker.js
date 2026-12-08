@@ -39,15 +39,26 @@ self.onmessage = ({ data }) => {
     made = { rate: data.rate, profile: data.profile, version: data.version ?? 0, settings: data.settings, recordings: null };
     room = data.room;
     ring = data.ring;
+    // The steps of the start, by this worker's clock on the page's time origin, once each.
+    const steps = new Set();
+    const step = (name) => {
+      if (steps.has(name)) return;
+      steps.add(name);
+      self.postMessage({ step: name, at: performance.timeOrigin + performance.now() });
+    };
+    step('started');
     const post = (message) => {
-      if (Array.isArray(message)) ring?.postMessage(message, message.map((x) => x.buffer));
-      else ring?.postMessage(message);
+      if (Array.isArray(message)) {
+        step('released');
+        ring?.postMessage(message, message.map((x) => x.buffer));
+      } else ring?.postMessage(message);
     };
     feeder = new StreamFeeder(fresh, { post, settings: data.settings, rate: data.rate });
     self.postMessage({ ready: true }); // the page then hands the listener its port
     if (feeder.shut) post({ shut: true });
     room.onmessage = ({ data: measured }) => {
       if (!feeder) return;
+      step('fed');
       feeder.feed(measured);
       const stream = feeder.stream;
       if ((stream && stream.longest > longest) || feeder.restarts > restarts) {
@@ -60,9 +71,11 @@ self.onmessage = ({ data }) => {
     if (made) made.settings = data.settings;
     feeder?.set(data.settings);
   } else if (data.type === 'voices') {
+    self.postMessage({ step: 'voices', at: performance.timeOrigin + performance.now() });
     const list = data.samples ? data.samples.map((x) => Float64Array.from(x)) : null;
     if (made) made.recordings = list;
     feeder?.stream?.useRecordings(list);
+    self.postMessage({ step: 'voices taken', at: performance.timeOrigin + performance.now() });
   } else if (data.type === 'stop') {
     stop();
   }

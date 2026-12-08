@@ -1422,14 +1422,22 @@ WB-33. A replication of the room the visitor sits in, with no file.
     them all at once, and the listener is handed its port only once the worker has loaded, so that its loading is not taken
     for the made sound falling behind (below). A phrase made ahead keeps the values read when it was made, so a slider moved
     meanwhile reaches the voices' next phrases, up to about a second later (a known limit, left as it is). The readings the voices are cut
-    from are read by the page, as for a clip, and handed to the worker. [The order asked the worker to read them; the
-    decoder they need, `OfflineAudioContext`, is not offered to a worker.]
+    from are read by the page, as for a clip, and handed to the worker once a stream, which keeps them over a fresh start and
+    a change of settings. [The order asked the worker to read them; the decoder they need, `OfflineAudioContext`, is not
+    offered to a worker. Until HK-18 they were handed again at every change of settings, about 11 MB each time.]
   - **How it stops.** Unticking the box, the room's box or the camera, and a change of audio devices, stop the sound at once:
     the player's node is ended and disconnected, the worker ended, and what was made dropped. Nothing heard or made is kept.
   - **For the tests**, `cameraState().playing` gives the player's latest output level (`level`, its largest sample over
-    about 20 ms), the seconds from the tick to its first sample that is not 0 (`first`) and the most milliseconds the worker
-    took to make a block (`longest`) and the context's seconds when its output last fell silent (`quietFrom`, null while it
-    sounds), or null before the box was ticked with this microphone; `contextTime` is the microphone's context's clock.
+    about 20 ms), the seconds of the audio clock from the tick to its first sample that is not 0 (`first`, what a listener
+    hears; since HK-18) and the seconds until the page's own thread heard of it (`firstSeen`, later where the page is busy),
+    the most milliseconds the worker took to make a block (`longest`), the fresh starts after falling behind (`restarts`),
+    the context's seconds when its output last fell silent (`quietFrom`, null while it sounds), the times the readings were
+    handed to the worker (`readingsSent`) and each step of the start in seconds from the tick (`steps`: by the page's thread,
+    and the worker's steps by its own clock, with `steps.clock` the audio clock's seconds at each, and the player's first chunk
+    and first sample by the audio clock alone), or null before the box was ticked with this microphone; `contextTime` is the
+    microphone's context's clock. Measured here (HK-18, the deliriant draft at 1): the first sample 1.73 to 1.76 seconds after
+    the tick at rest and 1.77 to 2.46 under load, nearly all of it the designed wait (the first second heard only, the
+    release 82 blocks on, the player's 0.25 seconds).
 - **The buttons on the picture, on a phone.** Below 480 pixels wide, "Hold to compare" and "Full screen" are icons 40 by 40
   pixels, with their words in `aria-label` and `title`. While a video or the camera plays (`#stage` carries `data-playing`) they
   fade to 0.3, and come back to full on a touch on the picture (for 2.5 seconds, `data-active`, as in full screen), on a pointer

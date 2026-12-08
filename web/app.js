@@ -562,12 +562,17 @@ function startPlaying() {
   });
 }
 
-/** The readings for the voices, read once a page and only where the profile can play a voice, to the camera's sounds. */
+/**
+ * The readings for the voices, read once a page and only where the profile can play a voice, to the camera's sounds: once a
+ * stream, since its worker keeps them over a fresh start and a change of settings. [Until HK-18 they were sent again at every
+ * change of settings: four copies of 720,000 samples, about 11 MB, cloned to the worker and widened there each time.]
+ */
 function sendReadings() {
   const microphone = hearingRoom();
-  if (!microphone || !state.playRoom || !usesRecorded(state.profile, streamSettings().fixed)) return;
+  const play = state.playRoom;
+  if (!microphone || !play || play.readingsSent || !usesRecorded(state.profile, streamSettings().fixed)) return;
   if (Array.isArray(state.readings)) {
-    microphone.voices(state.readings.map((x) => x.slice()));
+    play.readingsSent = microphone.voices(state.readings.map((x) => x.slice()));
     return;
   }
   if (state.readings) return; // being read, or could not be read: the voices are left out

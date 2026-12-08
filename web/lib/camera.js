@@ -302,7 +302,7 @@ export class Microphone {
     this.listen = null; // the listener's worklet node
     this.player = null; // AU-21: the player's node, its worker and its ports while the page's sounds play
     this.worker = null;
-    this.playing = null; // { level, first, longest, quietFrom }: the player's latest output level, the seconds from the tick to its first sample that is not 0, the most milliseconds a block took to make, and the context's seconds when its output last fell silent
+    this.playing = null; // { level, first, firstSeen, longest, quietFrom, restarts, steps }: the player's latest output level, the seconds of the audio clock from the tick to its first sample that is not 0 and the seconds the page's own thread took to hear of it, the most milliseconds a block took to make, the context's seconds when its output last fell silent, the fresh starts after falling behind, and each step of the start (`play`)
   }
 
   /** Asks for the microphone and starts hearing it. Resolves true once it is heard, false if stopped first; throws what the browser threw. */
@@ -362,21 +362,33 @@ export class Microphone {
    */
   async play(profile, version, settings) {
     const ticked = performance.now();
+    const clockAtTick = this.context.currentTime; // a suspended context's clock stands still until it runs
+    // Each step of the start, in seconds from the tick: by the page's own thread when it heard of it, and by the audio clock
+    // where the step is the sound thread's (`steps.clock`). The worker's steps are by its own clock, on the same time origin.
+    const steps = { clock: {} };
+    const mark = (name, at = performance.now()) => {
+      if (name in steps) return;
+      steps[name] = Number(((at - ticked) / 1000).toFixed(3));
+      if (this.context.state !== 'closed') steps.clock[name] = Number((this.context.currentTime - clockAtTick).toFixed(3));
+    };
     this.quiet();
     const mine = {};
     this.playingToken = mine;
     const heard = await this.started;
     if (!heard || this.stopped || this.playingToken !== mine) return false;
+    mark('heard');
     await this.context.audioWorklet.addModule(new URL('./sound/play-worklet.js', import.meta.url));
+    mark('module');
     if (this.stopped || this.playingToken !== mine) return false;
-    this.playing = { level: 0, first: null, longest: 0, quietFrom: null, restarts: 0 };
+    this.playing = { level: 0, first: null, firstSeen: null, longest: 0, quietFrom: null, restarts: 0, steps };
     const toWorker = new MessageChannel(); // the listener's measures, to the worker
     const toPlayer = new MessageChannel(); // what the worker made, to the player
     const worker = new Worker(new URL('./sound/stream-worker.js', import.meta.url), { type: 'module' });
     let ready;
     const loaded = new Promise((resolve) => { ready = resolve; });
     worker.onmessage = ({ data }) => {
-      if (data.ready) { ready(); return; }
+      if (data.step) { mark(`worker ${data.step}`, data.at - performance.timeOrigin); return; }
+      if (data.ready) { mark('ready'); ready(); return; }
       if (this.worker !== worker || !this.playing) return;
       this.playing.longest = data.longest;
       this.playing.restarts = data.restarts;
@@ -390,7 +402,14 @@ export class Microphone {
         if (data.level > 0) this.playing.quietFrom = null;
         else if (this.playing.quietFrom === null) this.playing.quietFrom = data.from;
       }
-      if ('first' in data && this.playing.first === null) this.playing.first = (performance.now() - ticked) / 1000;
+      if ('took' in data) steps.clock['player took'] ??= Number((data.took - clockAtTick).toFixed(3));
+      if ('first' in data && this.playing.first === null) {
+        // By the audio clock: what a listener hears. The page's own thread may hear of it much later (`firstSeen`).
+        this.playing.first = data.first - clockAtTick;
+        steps.clock['first sample'] = Number(this.playing.first.toFixed(3));
+        this.playing.firstSeen = (performance.now() - ticked) / 1000;
+        mark('first sample seen');
+      }
     };
     player.port.postMessage({ ring: toPlayer.port2 }, [toPlayer.port2]);
     worker.postMessage({ type: 'start', rate: this.context.sampleRate, profile: streamProfile(profile), version, settings, room: toWorker.port2, ring: toPlayer.port1 }, [toWorker.port2, toPlayer.port1]);
@@ -401,13 +420,16 @@ export class Microphone {
     this.worker = worker;
     // The listener is handed its port once the worker has loaded, so that no measure waits on the worker's loading and
     // counts as the made sound falling behind.
+    mark('worker made');
     await loaded;
     if (this.stopped || this.playingToken !== mine) {
       toWorker.port1.close();
       return false;
     }
     this.listen.port.postMessage({ room: toWorker.port1 }, [toWorker.port1]);
+    mark('listener told');
     if (this.context.state === 'suspended') await this.context.resume();
+    mark('resumed');
     return true;
   }
 
@@ -427,9 +449,12 @@ export class Microphone {
     this.worker?.postMessage({ type: 'settings', settings });
   }
 
-  /** The four readings the voices are cut from, for the sounds playing now (Float32Array each), or null. */
+  /** The four readings the voices are cut from, for the sounds playing now (Float32Array each), or null. True if a worker took them. */
   voices(samples) {
-    this.worker?.postMessage({ type: 'voices', samples });
+    if (!this.worker) return false;
+    if (this.playing) this.playing.readingsSent = (this.playing.readingsSent ?? 0) + 1;
+    this.worker.postMessage({ type: 'voices', samples });
+    return true;
   }
 
   /** The page's own sounds stop at once: the player's node is ended and disconnected, and the worker and what it made dropped. */
