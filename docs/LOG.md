@@ -7,6 +7,10 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+08:17 UTC. **Two more mends to the tests, green in CI on f322164 (run 48014976736).**
+- **The tests' `loadClip` waits for a frame of the chosen video itself** (74eca96, `web/tests/videotools.mjs`). It had counted the draws, chosen the file and waited for one draw more, and a draw of what was on show before could land between the count and the choice: that failed the deploy of 00cb420. Twenty-three test files use it. It now asks at each draw whether the page's video is a new one.
+- **CI failed on 74eca96** (run 48011024246, the second browser shard), not in the helper: AU-21's browser test, which reads each tick's own first sound since 9676065, measured 7.47 s for its third tick on the runner, where a block took the worker 845 ms (5 to 20 ms on the shared machine), against a bound of 4 seconds. The order's check (AU-21, check 6) is the first tick's 4 seconds, and it stays. The second and third ticks had compared the last play's figure until 9676065, so 4 seconds was never asked of them in effect; they are now held to the wait's own 10 seconds (f322164). A written loosening of a wall-clock bound on a shared runner. Not known: whether a slow phone takes as long as the runner did; nobody has measured AU-21 on a device. The run was not run again.
+
 07:24 UTC. **`main` 134fbd1 is live: AU-21, FX-65 and FX-66 are published.**
 - CI passed on 9676065 (run 48003973482), the session branch was merged into `main` at 134fbd1, and the deploy passed (run 48007397687). Sixteen published files equal `main`, among them `effects/geometry.js`, `effects/object-alteration.js`, `effects/peripheral-information-misinterpretation.js`, `lib/camera.js`, `lib/sound/stream.js` and both drafts; the published page opened with no error and has the box "Play the page's sounds in headphones".
 - Nobody has listened to AU-21 yet, and nobody has seen FX-65 or FX-66 on a screen: the sheets are in `docs/reports/FX-65/` and `docs/reports/FX-66/`.
