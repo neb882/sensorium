@@ -1,7 +1,6 @@
 // Helpers for tests that play a video through the page. A test clip is made at test time inside the test
 // browser, by recording a small drawn canvas with the browser's own recorder as WebM. No ffmpeg is used and no
 // clip is committed.
-import { draws } from './uitools.mjs';
 
 /**
  * Records a canvas of `width` by `height` for `seconds`, as WebM, and returns the file's bytes. A square moves
@@ -58,12 +57,31 @@ export function chooseClip(page, buffer, name = 'clip.webm') {
   return page.locator('#picture-file').setInputFiles({ name, mimeType: 'video/webm', buffer });
 }
 
-/** Chooses a clip and waits until its first frame has been drawn. */
+/**
+ * Chooses a clip and waits until a frame of it has been drawn. A draw counted after the choice is not enough: a draw of what
+ * was on show before can land between the count and the choice (a pause's own draw did, on CI's runner, 2026-12-08, and the
+ * canvas was read at the size of the video before). So each draw is asked, as it is counted, whether the page's video is a
+ * new one.
+ */
 export async function loadClip(page, buffer, name) {
-  const before = await draws(page);
+  await page.evaluate(() => {
+    const was = window.sensorium.videoElement();
+    window.__clipDrawn = new Promise((resolve) => {
+      const observer = new MutationObserver(() => {
+        const now = window.sensorium.videoElement();
+        if (!now || now === was) return;
+        observer.disconnect();
+        resolve(true);
+      });
+      observer.observe(document.getElementById('picture'), { attributes: true, attributeFilter: ['data-draws'] });
+    });
+  });
   await chooseClip(page, buffer, name);
   await page.locator('#transport').waitFor({ state: 'visible' });
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before, { timeout: 20000 });
+  await page.evaluate(() => Promise.race([
+    window.__clipDrawn,
+    new Promise((resolve, reject) => { setTimeout(() => reject(new Error('no frame of the chosen video was drawn within 20 seconds')), 20000); }),
+  ]));
 }
 
 /** The page's visible canvas as {width, height, rgba} (base64 decoded) and a short hash of its pixels. */
