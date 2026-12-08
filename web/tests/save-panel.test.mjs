@@ -11,6 +11,7 @@ import { serve, launch, openPage, tempFolder, ROOT } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
 import { makeClip, loadClip } from './videotools.mjs';
 import { findFfmpeg, decodeWebm, saveAndWait, download, frameTimes, missingFrames } from './savetools.mjs';
+import { throttle } from './guardtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
@@ -125,6 +126,7 @@ pageTest('a picture of 800 by 600 is offered at 480 and 360 pixels high: at 480 
 });
 
 pageTest('a video of 640 by 480 saved at 360 pixels high as a smaller file: 480 by 360, with every frame of the save at full size, in fewer bytes; closed while it saves, the button says "Saving" and the panel opens when the save ends', async (page) => {
+  await throttle(page);
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
@@ -149,11 +151,21 @@ pageTest('a video of 640 by 480 saved at 360 pixels high as a smaller file: 480 
 
   await page.locator('#save-size').selectOption('360');
   await page.locator('#save-file').selectOption('smaller');
-  await page.locator('#save-video').click();
-  await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state === 'saving');
-  await page.locator('#save-open').click(); // closed while it saves
-  assert.equal(await page.locator('#saving').isVisible(), false);
-  assert.equal((await page.locator('#save-open').textContent()).trim(), 'Saving');
+  // Save, close the panel while it saves, and read the panel and the button, all in one task of the page's, so that the save
+  // cannot end between the close and the read (HK-25). Read in separate calls, a save of the 1 second clip on CI's loaded
+  // runner ended after the close and before the read, and the panel, opened again by the save's end, was read as open.
+  // `startSave` says 'saving' before its first wait, and the button calls it at once.
+  const during = await page.evaluate(() => {
+    document.getElementById('save-video').click();
+    const state = document.getElementById('save-video-box').dataset.state;
+    document.getElementById('save-open').click(); // closed while it saves
+    const panel = document.getElementById('saving');
+    return { state, hidden: panel.hidden, visible: panel.checkVisibility(), words: document.getElementById('save-open').textContent.trim() };
+  });
+  assert.equal(during.state, 'saving', 'the save had begun when the panel was closed');
+  assert.equal(during.hidden, true, 'closed while it saves, the panel is hidden');
+  assert.equal(during.visible, false, 'and not seen');
+  assert.equal(during.words, 'Saving');
   await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 120000 });
   assert.equal(await page.locator('#saving').isVisible(), true, 'the panel opens when the save ends');
   assert.equal((await page.locator('#save-open').textContent()).trim(), 'Save');
