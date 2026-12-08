@@ -1,9 +1,9 @@
 # HK-24: the test of a video that flashes by itself, on a busy runner
 
-> **Status 2026-12-08:** written by the main session; read by a reader (the cause found to be a note that shows and then flaps off on sparse draws, not one shown late; written in, with its measures under throttling); sent to HK-23's builder at 18:27.
-> **2026-12-08:** for a builder, as a second item of HK-23's. Page tests only. A short report: `docs/reports/HK-24.md`.
+> **Status 2026-12-08:** written by the main session; read by a reader (the cause found to be a note that shows and then flaps off on sparse draws, not one shown late; written in, with its measures under throttling); sent to HK-23's builder at 18:27, which would not take a second order on another session's word; a builder of its own started on `hk-24` at 18:50.
+> **2026-12-08:** for a builder. Page tests only. A short report: `docs/reports/HK-24.md`.
 
-**Branch:** `hk-23`, after merging `origin/ccr-3336c323-o8d9o0` into it.
+**Branch:** `hk-24`, from the session branch's bbfe9f6.
 
 ## Why
 
@@ -70,7 +70,7 @@ was not shown.
    - Say what 60 times does.
 3. **The suites and CI.**
    - The quick Python tests pass.
-   - Push to `hk-23` and read your CI run on the pushed head, its conclusion and its head SHA. Never run a failed job
+   - Push to `hk-24` and read your CI run on the pushed head, its conclusion and its head SHA. Never run a failed job
      again.
    - `docs/TESTS.md`'s row for the file (row 101, one long line for three files) gets a sentence on what changed.
 
