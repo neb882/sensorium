@@ -30,7 +30,10 @@
 // What: by the hash, a spider (share `legs`), else a figure (`shapeOf`), drawn as a shape of coverage 0 to 1 over the window:
 // - a figure: shoulders across the window's width at its top, a neck, and a head of 0.35 of the side across, its middle 0.3
 //   of the side above the shoulders: someone crouched or half behind the thing. The shoulders fade into the thing below.
-// - a spider: 4 to 8 legs from the window's middle, each bent once at a knee, reaching 0.6 to 1.2 of the side, tapering.
+// - a spider: 4 to 8 legs from the window's middle, each bent once at a knee, reaching 0.6 to 1.2 of the side, tapering,
+//   and (FX-69) a body of two round parts in a line along the spider's own vertical, a smaller front up the frame and a
+//   larger back down it, sized from the window's side and the legs' width so that it shows past the legs' hips (`bodyOf`).
+//   It holds still while a leg twitches.
 // It darkens the scene: out = scene * (1 - 0.9 * amount * shape * envelope * mask) in linear light, where mask is 0 on and
 // inside the clear ellipse and rises to 1 over 0.06 / clear of the ellipse's own units outside it. No pixel is moved, and a
 // pixel where the product is 0 keeps the input's own numbers.
@@ -74,6 +77,23 @@ export const MOVE = 0.01;
 export const DARKEST = 0.9;
 /** The most legs a spider has. */
 export const LEGS = 8;
+/** FX-69: a spider's body. The front's radius is the larger of FRONT_SIDE of the window's side and FRONT_HIP of the hip's
+ *  radius (a leg's half-width at the middle), the back's the larger of BACK_SIDE and BACK_HIP; the front's centre is
+ *  FRONT_AT of its radius up the spider's vertical from the middle, the back's BACK_AT_FRONT of the front's radius and
+ *  BACK_AT_BACK of its own down it. No pixel of the body, its soft edge counted, lies farther from the middle than
+ *  BODY_MOST of the side or than `reachOf` counts: where it would, the whole body is drawn smaller to fit. */
+export const FRONT_SIDE = 0.06;
+export const FRONT_HIP = 1.5;
+export const BACK_SIDE = 0.1;
+export const BACK_HIP = 2.4;
+export const FRONT_AT = 0.2;
+export const BACK_AT_FRONT = 0.6;
+export const BACK_AT_BACK = 0.6;
+export const BODY_MOST = 0.4;
+/** A leg's half-width at the middle (the hip's radius) and at the tip, and its soft edge, parts of the height at `thick` 1. */
+export const HIP = 0.006;
+export const TIP = 0.003;
+export const LEG_SOFT = 0.004;
 /** FX-67: the fine and broad distances of `stepsOf`, parts of the height, and the least broad step (levels) that counts. */
 export const FINE = 0.006;
 export const BROAD = 0.03;
@@ -296,8 +316,34 @@ export function reachOf(shape, s, height, thick = 1) {
   const moved = MOVE * height;
   if (shape.kind === 'figure') return [0.5 * s + 0.3 * s + (0.155 / 0.85) * s + 0.5 * moved + 0.02 * height, 0];
   const longest = Math.max(...shape.legs.map((l) => l.reach));
-  const out = longest * s + 0.006 * height * thick + 0.008 * height + moved;
+  const out = longest * s + HIP * height * thick + 0.008 * height + moved;
   return [out, out];
+}
+
+/**
+ * FX-69: a spider's body round its middle (x, y), in a window of side `s` (pixels) in a frame `height` high, its legs
+ * `thick` times today's: { front: { x, y, r }, back: { x, y, r }, scale } in pixels, rows from the top. Its axis is the
+ * spider's own vertical, (-sin turn, cos turn), the front up the frame and the back down it. `scale` is 1, or less where
+ * the body was drawn smaller to stay within BODY_MOST of the side and `reachOf` of the middle. A pure function.
+ */
+export function bodyOf(shape, x, y, s, height, thick = 1) {
+  const hip = HIP * height * thick;
+  const soft = LEG_SOFT * height;
+  const rf = Math.max(FRONT_SIDE * s, FRONT_HIP * hip);
+  const rb = Math.max(BACK_SIDE * s, BACK_HIP * hip);
+  const up = FRONT_AT * rf;
+  const down = BACK_AT_FRONT * rf + BACK_AT_BACK * rb;
+  const extent = Math.max(up + rf, down + rb);
+  const limit = Math.min(BODY_MOST * s, reachOf(shape, s, height, thick)[1]);
+  const scale = extent + soft > limit ? Math.max(0, (limit - soft) / extent) : 1;
+  const turn = shape.turn ?? 0;
+  const ax = -Math.sin(turn);
+  const ay = Math.cos(turn);
+  return {
+    front: { x: x - ax * up * scale, y: y - ay * up * scale, r: rf * scale },
+    back: { x: x + ax * down * scale, y: y + ay * down * scale, r: rb * scale },
+    scale,
+  };
 }
 
 /**
@@ -340,6 +386,7 @@ export function shapeOf(seed, n, legs) {
   return {
     kind,
     legs: list,
+    turn,
     twitch: { at: 0.2 + 0.5 * hashOf(seed, n, 6), leg: Math.min(Math.floor(hashOf(seed, n, 7) * count), count - 1), sign: hashOf(seed, n, 8) < 0.5 ? -1 : 1 },
     head: { at: 0.2 + 0.5 * hashOf(seed, n, 6), dx: Math.cos(headAngle) * (hashOf(seed, n, 9) < 0.5 ? -1 : 1), dy: Math.sin(headAngle) * 0.5 },
   };
@@ -361,7 +408,7 @@ export function legTurn(shape, t, height, side) {
 }
 
 /** For the tests: the misreading drawn in the last frame, { number, start, x, y, s, kind, envelope, sharpness (FX-67, its
- *  window's `sharpnessOf`, null without `sharp`) }, or null. */
+ *  window's `sharpnessOf`, null without `sharp`), body (FX-69, a spider's `bodyOf`, null for a figure) }, or null. */
 export const seen = { drawn: null, timing: null };
 
 const FRAGMENT = `
@@ -377,6 +424,8 @@ uniform float uSoft;      // the figure's soft edge (pixels)
 uniform float uLegSoft;   // a leg's soft edge (pixels)
 uniform vec2 uLegWidth;   // a leg's half-width at the body and at the tip (pixels)
 uniform int uLegCount;
+uniform vec3 uFront;      // FX-69: a spider's body, its front's and back's centres and radii (pixels)
+uniform vec3 uBack;
 ${Array.from({ length: LEGS }, (_, l) => `uniform vec2 uKnee${l};\nuniform vec2 uFoot${l};`).join('\n')}
 out vec4 outColour;
 ${COLOUR_GLSL}
@@ -427,6 +476,8 @@ void main() {
   } else {
     float d = 1e6;
     ${Array.from({ length: LEGS }, (_, l) => `if (uLegCount > ${l}) d = min(d, leg(p, m, uKnee${l}, uFoot${l}));`).join('\n    ')}
+    d = min(d, length(p - uFront.xy) - uFront.z);
+    d = min(d, length(p - uBack.xy) - uBack.z);
     shape = cover(d, uLegSoft);
   }
   float take = uStrength * shape * mask;
@@ -478,7 +529,7 @@ export default {
   index: 'https://effectindex.com/effects/peripheral-information-misinterpretation',
   title: 'Peripheral information misinterpretation',
   summary:
-    'Now and then a dark thing at the edge of the view is taken for something else for a few seconds: a head and shoulders behind it, or a spider\'s legs from it. The scene shows through, nothing is moved, and the middle of the view is never touched; a thing carried toward the middle turns back at once. Drawn by the page\'s own code; every figure is guessed.',
+    'Now and then a dark thing at the edge of the view is taken for something else for a few seconds: a head and shoulders behind it, or a spider on it, a dark body and its legs. The scene shows through, nothing is moved, and the middle of the view is never touched; a thing carried toward the middle turns back at once. Drawn by the page\'s own code; every figure is guessed.',
   flicker: false,
   built_to: 'the Effect Index\'s entry: things at the edge of sight taken for something else until they are looked at',
   params: [
@@ -586,7 +637,9 @@ export default {
           if (current.falling) envelope = Math.min(envelope, current.falling.level * (1 - smooth((seconds - current.falling.from) / values.snap)));
         }
         const shape = w.cap ? capped(shapeOf(seed, number, values.legs), w.cap) : shapeOf(seed, number, values.legs);
-        seen.drawn = { number, start, x, y, s: w.s, kind: shape.kind, envelope, sharpness: w.sharpness };
+        const thick = values.thick ?? 1;
+        const body = shape.kind === 'spider' ? bodyOf(shape, x, y, w.s, height, thick) : null;
+        seen.drawn = { number, start, x, y, s: w.s, kind: shape.kind, envelope, sharpness: w.sharpness, body };
         if (!(envelope > 0)) {
           gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
           return;
@@ -617,9 +670,11 @@ export default {
             uOuter: 1 + 0.06 / values.clear,
             uStrength: DARKEST * values.amount * envelope,
             uSoft: 0.01 * height,
-            uLegSoft: 0.004 * height,
-            uLegWidth: [0.006 * height * (values.thick ?? 1), 0.003 * height * (values.thick ?? 1)],
+            uLegSoft: LEG_SOFT * height,
+            uLegWidth: [HIP * height * thick, TIP * height * thick],
             uLegCount: shape.legs.length,
+            uFront: body ? [body.front.x, body.front.y, body.front.r] : [0, 0, -1],
+            uBack: body ? [body.back.x, body.back.y, body.back.r] : [0, 0, -1],
             ...legs,
           },
           target: output,

@@ -28,6 +28,15 @@
 //    one dark box with a sharp edge outside the clear middle, each run draws a misreading, and every one drawn has its
 //    window's middle on the box. The same at 1280 by 720 (the box scaled), versions 0 and seeds 3, 5, 7, where the edge is
 //    read from a copy of the frame 360 lines high (FX-67's second round).
+// 4. A spider with a body (FX-69). A spider's shape has a dark body of two round parts at its legs' middle (`bodyOf`,
+//    `seen.drawn.body`). Over the scene of 2 with `legs` 1, the box is found and then taken out of the frame (the wall's
+//    150 in its place) from the frame after the first frame drawn, so that the window, kept, stands on plain wall: at least
+//    BODY_DARK of the back part's pixels outside the hips' caps are darkened to at most 0.7 of their linear light at
+//    `amount` 0 (pixels under level 20 there left out). Against the module as it was (peripheral-information-
+//    misinterpretation-before.mjs, held by its hash): a head and shoulders draws the same frames at three times of the hold,
+//    and a spider stands at the same place with the same side and draws the same pixels outside its body (grown by the soft
+//    edge and 2 pixels). The body is the same before, during and after the leg's twitch, and two runs draw the same frame.
+//    Every frame but those of the twitch is taken at a time when no leg twitches.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -35,7 +44,8 @@ import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { ZONE } from '../effects/object-alteration.js';
-import { SHORTEST, stepsOf, sharpnessOf, windowOf, shapeOf } from '../effects/peripheral-information-misinterpretation.js';
+import crypto from 'node:crypto';
+import { SHORTEST, stepsOf, sharpnessOf, windowOf, shapeOf, bodyOf, RISE, HIP, LEG_SOFT, BODY_MOST, reachOf } from '../effects/peripheral-information-misinterpretation.js';
 
 /** The least mean difference over one patch's zone, in levels (guessed). */
 const LEAST_MOVED = 10;
@@ -210,6 +220,10 @@ for (const legs of [0, 1]) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const k = 4 * (y * W + x);
       if (on[k] === off[k] && on[k + 1] === off[k + 1] && on[k + 2] === off[k + 2]) continue;
+      // FX-69: a spider's legs are measured here, its body left out (grown by the soft edge and 2 pixels). The body stands
+      // on the dark box, and its pixels there tipped the medians, which split between box and wall, to 11.2 against 12.4.
+      // The body is measured over plain wall below ('a spider with a body').
+      if (got.drawn?.body && [got.drawn.body.front, got.drawn.body.back].some((c) => Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) <= c.r + 0.004 * H + 2)) continue;
       drawn.push(light(on, k));
       ground.push(light(off, k));
       top = Math.min(top, y);
@@ -369,6 +383,218 @@ test('the edge test is repeatable: the same picture gives the same steps, sharpn
     const placing = () => ({ margin: 0.03, shape: shapeOf(7, n, 0.5), thick: 2.5, sharp, steps: a });
     const first = windowOf(grid, n, 7, W, H, 0.5, null, placing());
     for (let r = 0; r < 3; r++) assert.deepEqual(windowOf(grid, n, 7, W, H, 0.5, null, placing()), first, `misreading ${n}: another window`);
+  }
+});
+
+// ---- FX-69: a spider with a body ----
+
+const BEFORE_FILE = path.join(ROOT, 'web/tests/peripheral-information-misinterpretation-before.mjs');
+// The text of web/effects/peripheral-information-misinterpretation.js at 8a286eb, before FX-69, with its imports of
+// ./blinks.js and ./apparitions.js made ../effects/blinks.js and ../effects/apparitions.js.
+const BEFORE_SHA256 = 'c4aa161451cdf8109c50f7283dd59e0106c0b2476e4bceed323230fe2ce63ac8';
+const NOW = './effects/peripheral-information-misinterpretation.js';
+const THEN = './tests/peripheral-information-misinterpretation-before.mjs';
+/** The least share of the back part's pixels outside the hips' caps that the body darkens (the order's 80 percent). */
+const BODY_DARK = 0.8;
+/** At most this part of its linear light at `amount` 0 is a darkened pixel's. */
+const BODY_RATIO = 0.7;
+
+test('the misreading as it was is the text the hash names', () => {
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(BEFORE_FILE)).digest('hex'), BEFORE_SHA256);
+});
+
+/**
+ * The scene of the misread test (its doorway and box, 640 by 360) drawn through the draft's dimming, dark edge and
+ * misreading (`legs` as given) with `moduleFile` as the misreading, in an API of its own, and the same with `amount` 0. With
+ * `swap` the box is taken out (the wall's 150 in its place) from the frame after the first frame a misreading is drawn.
+ * Returns the seed the misreading took, what was first drawn, and for each frame index of `at` both frames (base64) and
+ * `seen.drawn`. Without `at`, only the first.
+ */
+function misreadScene(page, { moduleFile, legs, swap, at = [], last = 72 }) {
+  const list = withValues(inOrder(['brightness-alteration', 'peripheral-information-misinterpretation', 'dark-edge']), 'peripheral-information-misinterpretation', { legs });
+  const zero = withValues(list, 'peripheral-information-misinterpretation', { amount: 0 });
+  const seeds = [3, 5, 7];
+  const seed = seeds[list.findIndex((e) => e.effect === 'peripheral-information-misinterpretation')];
+  return page.evaluate(async ({ moduleFile, a, b, seeds, swap, at, last }) => {
+    window.fx69apis ??= {};
+    if (!window.fx69apis[moduleFile]) {
+      const { createApi } = await import('./lib/api.js');
+      const { createGpu } = await import('./lib/gpu.js');
+      const own = (await import(moduleFile)).default;
+      const modules = (await import('./effects/index.js')).default.map((m) => (m.name === own.name ? own : m));
+      const effects = await (await fetch('effects.json')).json();
+      window.fx69apis[moduleFile] = createApi({ effects, modules, gpu: createGpu(document.createElement('canvas')) }).public;
+    }
+    const api = window.fx69apis[moduleFile];
+    const { seen } = await import(moduleFile);
+    const W = 640;
+    const H = 360;
+    const make = (box) => {
+      const data = new Uint8ClampedArray(W * H * 4);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        let v = y >= 236 ? 70 : x < 400 ? 150 : 40;
+        if (x >= 520 && x < 590 && y >= 70 && y < 236) v = 6;
+        if (box && x >= 96 && x < 144 && y >= 138 && y < 186) v = 22;
+        v += ((x * 7 + y * 13) % 5) - 2;
+        const i = 4 * (y * W + x);
+        data[i] = data[i + 1] = data[i + 2] = v;
+        data[i + 3] = 255;
+      }
+      return new ImageData(data, W, H);
+    };
+    const boxed = make(true);
+    const plain = make(false);
+    const on = api.clip(a, { allowFlicker: true, seeds });
+    const off = api.clip(b, { allowFlicker: true, seeds });
+    const text = (bytes) => {
+      let s = '';
+      for (let k = 0; k < bytes.length; k += 8192) s += String.fromCharCode(...bytes.subarray(k, k + 8192));
+      return btoa(s);
+    };
+    const copy = (d) => d && JSON.parse(JSON.stringify(d));
+    try {
+      let first = null;
+      const frames = {};
+      for (let i = 0; i <= last; i++) {
+        const image = swap && first ? plain : boxed;
+        const x = on.frame(image, 1, {}, { seconds: i / 24 });
+        const drawn = copy(seen.drawn);
+        if (!first && drawn) first = { ...drawn, index: i };
+        const y = off.frame(image, 1, {}, { seconds: i / 24 });
+        if (at.includes(i)) frames[i] = { drawn, on: text(x.data), off: text(y.data) };
+      }
+      return { first, frames };
+    } finally {
+      on.dispose();
+      off.dispose();
+    }
+  }, { moduleFile, a: profileOf(list), b: profileOf(zero), seeds, swap, at, last }).then((got) => ({ ...got, seed }));
+}
+
+/** Frame indices (24 a second) `held` seconds into the hold of the misreading that started at `start`. */
+const indexAt = (start, held) => Math.round((start + RISE + held) * 24);
+/** Whether a leg of `shape` twitches at frame `i` of a misreading that started at `start` (with a frame either side). */
+const twitching = (shape, start, i) => {
+  const held = i / 24 - start - RISE;
+  return held > shape.twitch.at - 1 / 24 && held < shape.twitch.at + 0.2 + 1 / 24;
+};
+/** `n` frame indices in the hold (the draft's `hold` is the default 1.8) at which no leg twitches. */
+function stillIndices(shape, start, n) {
+  const out = [];
+  for (const held of [0.05, 0.15, 0.95, 1.2, 1.5, 1.7]) {
+    const i = indexAt(start, held);
+    if (!twitching(shape, start, i) && !out.includes(i)) out.push(i);
+  }
+  return out.slice(0, n);
+}
+const linear = (v) => ((v / 255) <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+const linearLight = (bytes, k) => 0.2126 * linear(bytes[k]) + 0.7152 * linear(bytes[k + 1]) + 0.0722 * linear(bytes[k + 2]);
+const levelLight = (bytes, k) => 0.2126 * bytes[k] + 0.7152 * bytes[k + 1] + 0.0722 * bytes[k + 2];
+
+/** Of the back part's pixels farther than the hip's radius and 2 from the middle (`drawn`), lit at least 20 at `amount`
+ *  0: how many, and the share whose linear light is at most BODY_RATIO of their light at `amount` 0. */
+function backDarkened(on, off, drawn, body, thick, W = 640, H = 360) {
+  const hip = HIP * H * thick + 2;
+  let n = 0;
+  let dark = 0;
+  for (let y = Math.floor(body.back.y - body.back.r); y <= Math.ceil(body.back.y + body.back.r); y++) {
+    for (let x = Math.floor(body.back.x - body.back.r); x <= Math.ceil(body.back.x + body.back.r); x++) {
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      // A pixel's middle is half a pixel in from its corner, as the shader has it.
+      if (Math.hypot(x + 0.5 - body.back.x, y + 0.5 - body.back.y) > body.back.r) continue;
+      if (Math.hypot(x + 0.5 - drawn.x, y + 0.5 - drawn.y) <= hip) continue;
+      const k = 4 * (y * W + x);
+      if (levelLight(off, k) < 20) continue;
+      n += 1;
+      if (linearLight(on, k) <= BODY_RATIO * linearLight(off, k)) dark += 1;
+    }
+  }
+  return { n, share: n ? dark / n : 0 };
+}
+
+test('a spider with a body (FX-69): over plain wall the back part is darkened past the hips, as it was not before; two runs draw the same', async () => {
+  const thick = draft.effects.find((e) => e.effect === 'peripheral-information-misinterpretation').params.thick[0][1];
+  const found = await misreadScene(session.page, { moduleFile: NOW, legs: 1, swap: true });
+  assert.equal(found.first?.kind, 'spider');
+  const shape = shapeOf(found.seed, found.first.number, 1);
+  const [i] = stillIndices(shape, found.first.start, 1);
+  const now = await misreadScene(session.page, { moduleFile: NOW, legs: 1, swap: true, at: [i], last: i });
+  const again = await misreadScene(session.page, { moduleFile: NOW, legs: 1, swap: true, at: [i], last: i });
+  const then = await misreadScene(session.page, { moduleFile: THEN, legs: 1, swap: true, at: [i], last: i });
+  const frame = now.frames[i];
+  const d = frame.drawn;
+  assert.ok(d && d.kind === 'spider' && d.envelope === 1, `at frame ${i} the spider is whole: ${JSON.stringify(d)}`);
+  // The window was kept where it was found: taking the box out moved it by less than a hundredth of a pixel (the follow).
+  assert.ok(Math.hypot(d.x - now.first.x, d.y - now.first.y) < 0.01 && d.s === now.first.s, `the spider moved from ${now.first.x}, ${now.first.y} to ${d.x}, ${d.y}`);
+  // The body is `bodyOf` at the drawn place, for the shape of the seed the misreading took.
+  const body = bodyOf(shape, d.x, d.y, d.s, 360, thick);
+  for (const part of ['front', 'back']) for (const key of ['x', 'y', 'r']) assert.ok(Math.abs(d.body[part][key] - body[part][key]) < 1e-9, `the body's ${part} ${key}`);
+  const got = backDarkened(bytesOf(frame.on), bytesOf(frame.off), d, d.body, thick);
+  const was = backDarkened(bytesOf(then.frames[i].on), bytesOf(then.frames[i].off), then.frames[i].drawn, d.body, thick);
+  console.log(`# spider ${d.number} at ${d.x}, ${d.y}, side ${d.s}, frame ${i}; front ${d.body.front.x.toFixed(1)}, ${d.body.front.y.toFixed(1)} r ${d.body.front.r.toFixed(1)}; back ${d.body.back.x.toFixed(1)}, ${d.body.back.y.toFixed(1)} r ${d.body.back.r.toFixed(1)}; scale ${d.body.scale.toFixed(3)}; back past the hips: ${got.n} pixels, ${(100 * got.share).toFixed(1)}% darkened (before FX-69: ${(100 * was.share).toFixed(1)}% of ${was.n})`);
+  assert.ok(got.n >= 50, `${got.n} pixels of the back part past the hips on lit wall`);
+  assert.ok(got.share >= BODY_DARK, `${(100 * got.share).toFixed(1)}% of the back part's pixels past the hips are darkened`);
+  // Its bound: no part farther from the middle than BODY_MOST of the side, its soft edge counted.
+  for (const part of [d.body.front, d.body.back]) {
+    const far = Math.hypot(part.x - d.x, part.y - d.y) + part.r + LEG_SOFT * 360;
+    assert.ok(far <= BODY_MOST * d.s + 1e-9 && far <= reachOf(shape, d.s, 360, thick)[1] + 1e-9, `a part of the body reaches ${far.toFixed(2)} from the middle`);
+  }
+  assert.equal(again.frames[i].on, frame.on, 'two runs of the same version and time drew other frames');
+});
+
+test('a spider with a body (FX-69): the body holds still while a leg twitches', async () => {
+  const found = await misreadScene(session.page, { moduleFile: NOW, legs: 1, swap: true });
+  const shape = shapeOf(found.seed, found.first.number, 1);
+  const start = found.first.start;
+  const at = [indexAt(start, shape.twitch.at - 0.1), indexAt(start, shape.twitch.at + 0.1), indexAt(start, shape.twitch.at + 0.3)];
+  assert.ok(!twitching(shape, start, at[0]) && twitching(shape, start, at[1]) && !twitching(shape, start, at[2]));
+  const got = await misreadScene(session.page, { moduleFile: NOW, legs: 1, swap: true, at, last: at[2] });
+  const bodies = at.map((i) => got.frames[i].drawn.body);
+  console.log(`# frames ${at.join(', ')} (twitch at ${shape.twitch.at.toFixed(2)} s into the hold): ${bodies.map((b) => `${b.back.x.toFixed(2)}, ${b.back.y.toFixed(2)}`).join('; ')}`);
+  assert.ok(bodies[0]);
+  assert.deepEqual(bodies[1], bodies[0], 'the body moved during the twitch');
+  assert.deepEqual(bodies[2], bodies[0], 'the body moved after the twitch');
+  assert.notEqual(got.frames[at[1]].on, got.frames[at[0]].on);
+});
+
+test('a spider with a body (FX-69): a head and shoulders draws the frames it drew before; a spider stands where it stood and draws the same outside its body', async () => {
+  const thick = draft.effects.find((e) => e.effect === 'peripheral-information-misinterpretation').params.thick[0][1];
+  for (const legs of [0, 1]) {
+    const found = await misreadScene(session.page, { moduleFile: THEN, legs, swap: false });
+    assert.equal(found.first?.kind, legs ? 'spider' : 'figure');
+    const shape = shapeOf(found.seed, found.first.number, 1);
+    const at = stillIndices(shape, found.first.start, 3);
+    assert.equal(at.length, 3);
+    const now = await misreadScene(session.page, { moduleFile: NOW, legs, swap: false, at, last: Math.max(...at) });
+    const then = await misreadScene(session.page, { moduleFile: THEN, legs, swap: false, at, last: Math.max(...at) });
+    for (const i of at) {
+      const a = now.frames[i];
+      const b = then.frames[i];
+      assert.ok(a.drawn && b.drawn, `frame ${i}: drawn`);
+      assert.deepEqual([a.drawn.x, a.drawn.y, a.drawn.s], [b.drawn.x, b.drawn.y, b.drawn.s], `frame ${i}: another place`);
+      assert.equal(a.off, b.off, `frame ${i}: the frames at amount 0 differ`);
+      if (!legs) {
+        assert.equal(a.drawn.body, null);
+        assert.equal(a.on, b.on, `frame ${i}: a head and shoulders draws other pixels`);
+        continue;
+      }
+      const x = bytesOf(a.on);
+      const y = bytesOf(b.on);
+      const grow = LEG_SOFT * 360 + 2;
+      let outside = 0;
+      let inside = 0;
+      for (let row = 0; row < 360; row++) for (let col = 0; col < 640; col++) {
+        const k = 4 * (row * 640 + col);
+        if (x[k] === y[k] && x[k + 1] === y[k + 1] && x[k + 2] === y[k + 2]) continue;
+        const p = [col + 0.5, row + 0.5];
+        const near = [a.drawn.body.front, a.drawn.body.back].some((c) => Math.hypot(p[0] - c.x, p[1] - c.y) <= c.r + grow);
+        if (near) inside += 1;
+        else outside += 1;
+      }
+      console.log(`# spider, frame ${i}: ${inside} pixels differ within the body, ${outside} outside it`);
+      assert.equal(outside, 0, `frame ${i}: ${outside} pixels outside the body differ`);
+      assert.ok(inside > 0, `frame ${i}: the body changed nothing`);
+    }
   }
 });
 
