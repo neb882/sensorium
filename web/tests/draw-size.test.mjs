@@ -296,6 +296,10 @@ pageTest('Auto\'s cap goes back on another profile and on another video, and not
   await playUntilStep(page);
   assert.ok((await canvasSize(page))[0] < 1280);
   await loadClip(page, wide, 'wide-again.webm');
+  // The draw `loadClip` waits for can be a late one of the video before, at the stepped size: the pause's own draw may land
+  // after `loadClip` has read its count (seen on CI's runner, 2026-12-08). The new video's frame follows it. A cap that
+  // stayed stepped would never come to 1280, since Auto steps down only, and the wait would fail.
+  await page.waitForFunction(() => document.getElementById('picture').width === 1280, null, { timeout: 20000 });
   assert.deepEqual(await canvasSize(page), [1280, 720], 'another video puts the cap back');
   assert.match(await page.locator('#preview-size').textContent(), /plays more smoothly/);
   // Step again, then a fixed choice and Auto again: back to 1280.
