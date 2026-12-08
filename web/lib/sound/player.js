@@ -15,13 +15,14 @@
 // old one plays on. It then comes in at a place a little ahead of the video, `LEAD` seconds, with a crossfade of
 // `compose.js`, and what is heard there goes through the guard as a whole (`compose.js` says why). A paused video takes
 // the new track at the place it is paused at. The track is kept in step with the video's own time: it starts at the
-// video's time on play, stops on pause and at the end, starts again at the new place after a move of the position (a
-// jump, a loop, the start again after the end), follows the playback rate, and is started again at the video's time
-// whenever it has drifted more than `DRIFT` seconds from it. A start and a stop each fade over `EDGE` seconds, one after
-// the other and never overlapping, so that a jump adds nothing to what is heard.
+// video's time on play, stops on pause and at the end of an element that does not loop, starts again at the new place
+// after a move of the position (a jump, a loop, the start again after the end), follows the playback rate, and is started
+// again at the video's time whenever it has drifted more than `DRIFT` seconds from it. A start and a stop each fade over
+// `EDGE` seconds, one after the other and never overlapping, so that a jump adds nothing to what is heard.
 //
 // What the track follows is a timeline: any <video> element (`videoTimeline`), the page's own or another that plays in its
-// place (`follow`), or the test video (`clipTimeline`), whose sound is a quiet room made in code and which loops.
+// place (`follow`), or the test video (`clipTimeline`), whose sound is a quiet room made in code and which loops. A chosen
+// video's element loops too (WB-53), and its timeline loops with it: the track goes round as the test video's does.
 
 import { AFTER, BEFORE, FADE } from './compose.js';
 import { MOST_CHANNELS } from './render.js';
@@ -43,7 +44,7 @@ export function videoTimeline(video) {
   return {
     element: video,
     own: true, // it has a sound of its own, which plays while nothing plays here
-    loop: false,
+    get loop() { return video.loop; }, // a chosen video loops (WB-53); another element followed may not
     get time() { return video.currentTime; },
     get paused() { return video.paused || video.ended; },
     get rate() { return video.playbackRate; },
@@ -550,17 +551,27 @@ export class SoundPlayer {
     this.source = { node, gain, offset: Math.max(0, offset), when, rate };
   }
 
-  /** Follows the timeline: play, pause, a move, the end, the rate, and drift. */
+  /** How far the track playing is from the timeline's time, in seconds. */
+  apart() {
+    let apart = this.position() - this.timeOn();
+    // A clip that loops: 9.99 seconds and 0.01 are 0.02 apart.
+    if (this.timeline.loop) apart = ((apart + 1.5 * this.buffer.duration) % this.buffer.duration) - this.buffer.duration / 2;
+    return apart;
+  }
+
+  /**
+   * Follows the timeline: play, pause, a move, the end, the rate, and drift. A move or a start that finds the track already
+   * playing at the timeline's rate and in step with it starts nothing: a chosen video's own loop (WB-53) is a seek to its
+   * start, which fires `seeked` and `playing`, and the track, which loops too, is already there.
+   */
   listen() {
     this.listeners = new AbortController();
     const timeline = this.timeline;
-    timeline.listen(this.listeners.signal, () => { if (this.mode === 'web') this.restart(false); }, () => this.stop());
+    const inStep = () => this.source && !timeline.paused && this.source.rate === timeline.rate && Math.abs(this.apart()) <= DRIFT;
+    timeline.listen(this.listeners.signal, () => { if (this.mode === 'web' && !inStep()) this.restart(false); }, () => this.stop());
     this.timer = setInterval(() => {
       if (this.mode !== 'web' || timeline.paused || !this.source) return;
-      let apart = this.position() - this.timeOn();
-      // A clip that loops: 9.99 seconds and 0.01 are 0.02 apart.
-      if (timeline.loop) apart = ((apart + 1.5 * this.buffer.duration) % this.buffer.duration) - this.buffer.duration / 2;
-      if (Math.abs(apart) > DRIFT) this.restart(false);
+      if (Math.abs(this.apart()) > DRIFT) this.restart(false);
     }, LOOK);
   }
 

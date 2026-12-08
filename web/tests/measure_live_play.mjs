@@ -5,7 +5,8 @@
 // (SwiftShader), on a machine other work shares: the figures move from run to run.
 //   node web/tests/measure_live_play.mjs [the page's folder] [label] [lsd-draft or none] [720 or 1080]
 // The page's folder is web/ by default; another (an earlier commit's web/, from `git archive`) measures that page. Where the
-// page has the size choice beside Play (WB-29), the 1080p clip is measured at 1280 (the default) and at Full.
+// page has the size choice beside Play (WB-29), the 1080p clip is measured at 1280 and at Full, and the 720p clip at 1280: a
+// fixed size, which Auto, the default since WB-51, would step down from.
 //
 // The parts: every `readPixels` is made twice, the first waiting for the work the read needs and charged to it, the second the
 // read alone (`gl.finish()` does not wait for SwiftShader's work in Chrome's graphics process; a read does). "draw" is the
@@ -97,7 +98,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080]].filter(([, h]) => !ONL
     const before = await drawsOf(page);
     await chooseClip(page, clip, 'clip.webm');
     await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before, { timeout: 300000 });
-    const sizes = (await page.locator('#draw-size').count()) && height > 720 ? ['1280', '0'] : [null];
+    const sizes = (await page.locator('#draw-size').count()) ? (height > 720 ? ['1280', '0'] : ['1280']) : [null];
     for (const size of sizes) {
       if (size !== null) {
         await page.locator('#draw-size').selectOption(size);

@@ -1,6 +1,6 @@
 # WB-52: one follow a frame
 
-> **Status 2026-12-08:** written by the main session from the second model's timings (reply 056, part A), then read by a reader the same day: its eight findings are written in. Not started.
+> **Status 2026-12-08:** built and on `main` at b2ae8c3 (CI green on 7ee6599). Written by the main session from the second model's timings (reply 056, part A), with a reader's eight findings written in.
 > **2026-12-08:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `wb-52`, from the commit this order is on. No draft file changes.

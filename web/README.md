@@ -265,9 +265,12 @@ of the video it runs over, and that a saved video is one pass. It is the command
   come-up that is a share of a 30-second course would have tripled an old link's climb on the test video.] With both lists
   at None there is no course and nothing changes from before WB-38.
   The page counts the loops from the frames it is shown (`seeLap` in `app.js`): the time of the frame on show going back by
-  more than half the video, with no move by the visitor, is a loop (the test video's own, or a chosen video played on from
-  its end, which stops at its end and does not loop by itself). A move of the position slider, or by the keys, stays in the
-  loop the video is in. A new video starts its course from the start.
+  more than half the video, with no move by the visitor, is a loop. A chosen video loops by itself, as the test video does
+  (WB-53, `video.loop` set in `openVideo`): from the visitor's first press of Play it plays round until they pause it, and
+  the course goes on through its loops and starts again with no press. A paused video does not start by itself; one paused
+  and dragged to its end is drawn with the video's length as its time (`Clip.frameTime`). A move of the position slider, or
+  by the keys, stays in the loop the video is in, a move to the end while it plays included: it wraps at once and counts no
+  loop. A new video starts its course from the start.
 - **The picture.** Each frame is drawn at the intensity of its own time in the course, with the waves read at the frame's own
   time in the video (not the course's) and at that intensity, and the steady parameters at the intensity set
   (`profileValues(..., hold)`), as the Python's `use.values(now, seconds, intensity)` does. A steady parameter that is also
@@ -655,14 +658,38 @@ settings of that moment. A slider moved while it plays changes the next frame dr
     `object-alteration` reads them.
   - In a browser without `requestVideoFrameCallback` the time is `currentTime`, read when the animation frame
     notices that it has moved.
-- **The size it is drawn at** (WB-29). A chosen video is drawn with its longer side capped at 1280 pixels by default, the other
-  side in proportion and rounded: a video of 1920 by 1080 is drawn at 1280 by 720. A choice under Tune's Playback (`#draw-size`) gives
-  Full (the video's own size), 1280 or 640. The frame is made smaller by the browser's own scaling as it is read through the 2D
+- **The size it is drawn at** (WB-29, WB-51). A chosen video is drawn with its longer side capped, the other side in proportion
+  and rounded: a video of 1920 by 1080 is drawn at 1280 by 720 under a cap of 1280. A choice under Tune's Playback (`#draw-size`)
+  gives Auto (the default), Full (the video's own size), 1280 or 640. The three fixed choices are never changed by the page. The frame is made smaller by the browser's own scaling as it is read through the 2D
   canvas (`Clip.limit`, `lib/video.js`), so the effects, the flash count and "Save picture" all work at the drawn size. A new
   size makes a new session, as a clip of another size does. A video already within the cap is drawn at its own size, and the
   test video (512 by 288) has no choice. "Save video" draws at the video's own size, whatever is chosen here, or at the size chosen in the Save panel. In the tests' Chromium,
   which draws WebGL in software, lsd-draft at 1 on a 1920 by 1080 clip drew 0.12 new frames a second before the cap and 0.52
   at 1280 by 720 (`web/tests/measure_live_play.mjs`, on a machine other work shared, 2026-12-03; `docs/reports/WB-29.md`).
+- **Auto** (WB-51, `lib/keepup.js`; every figure guessed). Auto starts at a cap of 1280 and steps down when the play falls
+  behind, to 960, 640 and 480: three steps at most, and never below 480. A rung that would not change the drawn size is not a
+  step, so a video of 800 by 450 goes from its own size to 640 and then 480, and a video within 480 never steps. It only steps
+  down. The cap goes back to 1280 when another video is chosen, when the profile changes, and when Auto is chosen again
+  after another choice; the intensity, "Another version" and an effect shown alone leave it as it is. The camera under
+  Auto is drawn at 1280 and never steps, and the test video has no choice.
+  - **Falling behind** is judged as each new frame of the playing video is about to be drawn, from the frames the video
+    showed by then (`presentedFrames` of `requestVideoFrameCallback`, which `Clip.watch` passes to its callback) against
+    the new frames drawn. A step draws that very frame smaller. Where the browser cannot count the frames shown, they are
+    taken from the video's time at an assumed 30 frames a second, so a video of under 30 frames a second can be judged
+    behind when it is not.
+  - Nothing is judged while the video is paused, after a seek, while the tab is hidden, or in the first second after
+    play starts, a seek ends, the tab is shown or the size changes. The count starts at an anchor: the first new frame
+    after play starts or the tab is shown, or the second after a change of size or a seek (a new size and a seek back make
+    a new session, whose first frame is slow), moved on to the last new frame within that first second.
+  - A judgment is made over 2 to 3 seconds of frames after the anchor. The page steps down when it drew under two in
+    three of the frames shown and under 20 new frames a second. So five in six or more never steps; under half and under
+    10 a second steps as the draw in progress 3 seconds into judged play ends, however slow the draws are; and a video of
+    60 frames a second drawn at 30 does not step. In the tests' Chromium, which draws WebGL in software, the LSD draft at 1
+    on a 1280 by 720 clip stepped to 960 at the end of the first draw after Play, 2.5 seconds in (2026-12-08, on a
+    machine other work shared).
+  - While Auto has stepped down, the note under the picture (`#preview-size`) says the picture is drawn smaller, at the
+    size drawn at (`640 by 360`), so that it keeps up with the video, and that "Save video" draws at the size its own
+    panel gives. Its words change only at a step.
 - **No whole frame is read back** while a video plays (WB-29). `Session.frame(..., { read: false })` draws the frame onto the
   canvas and reads back only the flash count's 576 block means; "Save picture" reads the frame from the canvas when it is
   pressed. A still picture is still read back whole, as `window.sensorium.render` gives its pixels.
@@ -683,7 +710,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   video's frame from the visible canvas.
 - The page listens for `play`, `pause`, `seeked` and `ended` on the clip's `events`: for a chosen video that is the
   `<video>` element itself, and for the test video an object of its own (below), so that nothing that is not a video is
-  called one.
+  called one. Neither ever fires `ended`, since both loop (WB-53): the listener is kept and does no harm.
 
 ## Sound
 
@@ -778,11 +805,16 @@ and on the test video.
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
-  the clip, WB-29), or the test video (`clipTimeline`), whose clock it reads between frames and whose room it loops. It starts on play, stops on pause and at the end, starts again at the new place after a move of
-  the position or a loop, follows the playback rate, and starts again at the video's time whenever it has drifted more than
+  the clip, WB-29), or the test video (`clipTimeline`), whose clock it reads between frames and whose room it loops. A chosen video's element loops (WB-53), and the track loops with it (`videoTimeline`'s `loop` is
+  the element's). It starts on play, stops on pause and at the end of an element that does not loop, starts again at the new
+  place after a move of the position (a move or a start that finds the track already in step at the video's rate, as a
+  chosen video's own loop does, starts nothing), follows the playback rate, and starts again at the video's time whenever it has drifted more than
   30 milliseconds from it (looked at ten times a second). Each start and stop fades over 5 milliseconds, one after the
   other. At a rate other than 1 the pitch moves with the speed, while the element's own sound keeps its pitch (not handled
   yet).
+  At a chosen video's loop the browser pauses the video for a moment while it seeks to the start, so the drift check may
+  start the track again once a loop; the join is a hard cut in the clip's own sound, as it is on the test video; and a change
+  of the settings near the end of the course waits for the wrap (`bringIn`), as it does on the test video (WB-53).
 - **When the settings change.** The profile, the intensity, a sound slider or the tick box makes the track again in the worker.
   The old track plays until the new one is ready. The new one then comes in at a place 0.75 seconds ahead of the video (at
   the place itself while the video is paused), with a crossfade of 50 milliseconds. What is heard there, the old track, the
@@ -913,7 +945,7 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is a q
   again.
 - **The loop.** After frame 239 comes frame 0, and the second goes back. The page takes a second that goes back as playing
   on from the end of a video (`renderClipFrame` in `app.js`): the session is given up, so tracers' memory starts again at
-  frame 0, as after a chosen video plays on from its end.
+  frame 0, as at a chosen video's own loop.
 - **Flashing.** The clip's own flashing, counted by `sensorium flash` over its 240 frames at 24 a second, is 1.5 flashes of
   the worst block in a second (in the second from 0.62 seconds), with no block over the limit and the same over two loops
   back to back. The effects' frames are counted by the guard as a video's are.
@@ -929,7 +961,8 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
 A line under the picture (`#preview-note`, 2026-12-08, at the owner's report that the preview falls far behind on their
 device) says so to a visitor while a video or the test video is loaded: a playing video is drawn as fast as the device can
 draw it and skips frames on a slow one, and "Save video" draws every frame. Where "Drawn at" is offered (not the test video)
-it adds that a smaller size plays more smoothly. It is not shown for the camera or a picture. `flash-notice-own.test.mjs`
+it adds that a smaller size plays more smoothly, or, once Auto has stepped down (WB-51, above, "Video"), the size the picture
+is drawn at so that it keeps up and that "Save video" draws at the size its own panel gives. It is not shown for the camera or a picture. `flash-notice-own.test.mjs`
 and `camera.test.mjs` check where it shows.
 
 - **Each frame at its own time.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
@@ -1121,7 +1154,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
 
 - **What the page remembers.** In this browser's own `localStorage` under `sensorium.settings`, and nowhere else: the
   profile (from the list; a profile from a file is not kept), the intensity, the come-up, the come-down (WB-38), the sound box, the levelling box ("Level the sound") and the size a
-  video is drawn at, with the mark of the course's version, `course: 2` (WB-39, above, "The course"). They are written when the visitor changes them by hand, and put back as the page starts. Never
+  video is drawn at (under the key `drawSize` since WB-51; a `size` kept before Auto is not read), with the mark of the course's version, `course: 2` (WB-39, above, "The course"). They are written when the visitor changes them by hand, and put back as the page starts. Never
   remembered: the box that lets a flashing effect be drawn (`#flash-ok`), which is
   asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
   remembers nothing. A value out of range is passed over without a word. So is a remembered profile name the list does not have (the first ketamine version left the list in HK-07, so a visitor who chose it before has that name): the page opens on the first listed profile, at the remembered intensity, with no message and no error.

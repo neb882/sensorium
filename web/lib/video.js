@@ -1,6 +1,6 @@
 // A video the visitor chose, as the page plays it: one <video> element on an object address made for the file,
 // read one frame at a time through the browser's own decoding and colour handling. Nothing is uploaded: the
-// address names bytes that are already on the device. The sound is the video's own and plays as it is.
+// address names bytes that are already on the device. The sound is the video's own and plays as it is. It loops (WB-53).
 
 export const CANNOT_PLAY = 'This browser could not play this video. Try an MP4 with H.264, or a WebM.';
 
@@ -107,9 +107,15 @@ export class Clip {
   /**
    * The time of the frame on show: the `mediaTime` of the newest frame the browser presented, or, before it has
    * presented one or where the browser cannot say, the video's own time. The video's own time can lie behind or
-   * ahead of the frame on show, so a frame is never labelled with it once the browser has said better.
+   * ahead of the frame on show, so a frame is never labelled with it once the browser has said better. A video paused at
+   * its end (it loops, WB-53, so it is never `ended`: a visitor paused it and dragged it there) is labelled with its length,
+   * as the end of the course is, and not with the last frame presented, which is up to a frame short.
    */
-  get frameTime() { return this.presented ?? this.video.currentTime; }
+  get frameTime() {
+    const video = this.video;
+    if (video.paused && this.duration > 0 && video.currentTime >= this.duration) return this.duration;
+    return this.presented ?? video.currentTime;
+  }
 
   /**
    * Calls `callback()` for each new frame the browser shows, whether the video plays or has been moved, until
@@ -117,7 +123,8 @@ export class Clip {
    * `requestVideoFrameCallback` it is called for each frame the video presents; elsewhere it is called on each
    * animation frame in which the video's time has moved. If a callback takes longer than a frame, the frames
    * that came in the meantime are not called for: the next call is for the newest one, so no queue builds up.
-   * A callback that throws does not end the calls: the next frame is asked for all the same.
+   * A callback that throws does not end the calls: the next frame is asked for all the same. The callback is passed the
+   * count of frames the video has presented (`presentedFrames`), or null where the browser cannot say (WB-51).
    */
   watch(callback) {
     let live = true;
@@ -127,7 +134,7 @@ export class Clip {
         if (!live) return;
         this.presented = meta.mediaTime;
         try {
-          callback();
+          callback(meta.presentedFrames ?? null);
         } finally {
           if (live) video.requestVideoFrameCallback(step);
         }
@@ -141,7 +148,7 @@ export class Clip {
           if (video.currentTime !== seen) {
             seen = video.currentTime;
             this.presented = seen;
-            callback();
+            callback(null);
           }
         } finally {
           if (live) requestAnimationFrame(step);
@@ -178,6 +185,9 @@ export async function openVideo(blob) {
     if (!Number.isFinite(video.duration)) await seek(video, 1e9, 2000);
     await seek(video, 0); // before the first seek, drawing the video gives empty pixels
     await frameReady(video);
+    // It plays round, as the test video does, until the visitor pauses it (WB-53). Set after the seeks above: with it on, the
+    // seek to the end would wrap to the start.
+    video.loop = true;
   } catch {
     video.removeAttribute('src');
     video.load();
