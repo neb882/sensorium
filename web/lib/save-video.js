@@ -44,6 +44,11 @@
 // A frame that the next one follows by less than the display can show (2 ms in the test) may be left out: the browser did not
 // put it on show in play, and no check tells of it (HK-15, a known limit). The frames either side keep their own times.
 // The test video is made frame by frame.
+// A save waits while the page is hidden (HK-16, `TabWait`): a browser calls neither `requestVideoFrameCallback` nor
+// `requestAnimationFrame` for a hidden tab, and slows its timers. Each step of a save that waits on the browser (the wait for the
+// first frame, a move, a play to the next frame, a read of a frame not yet drawn, the test video's turn between frames) runs
+// while the page is shown: where the page turns hidden, the step is called off at once (the save's video paused, its timers
+// cleared), and it is done again from the start, with fresh timers, once the page is shown. No timer counts hidden time.
 import { Session } from './render.js';
 import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
@@ -61,9 +66,11 @@ const RETRIES = 3; // starts again at half the speed after a frame that could no
 const BEFORE = 0.001; // seconds before a frame's time: a move there shows the frame before it
 const WITHIN = 0.0005; // seconds: two frame times this close are one frame's, whatever the rounding
 const TRIES = 3; // a move that shows no frame asked for is made again, from another frame, this many times in all
-const SETTLE = 1000; // milliseconds after a move has ended with no frame taken: none is coming
+const SETTLE = 1000; // milliseconds after a move has ended with no frame taken: none is coming (`waits.settle`)
 const MOST_BACK = 600; // the most frames gone back for after one skip
-const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
+const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames (`waits.stall`)
+/** The waits a save keeps where none are given: only a test gives others (HK-16). */
+export const WAITS = { stall: STALL, settle: SETTLE };
 const GAP = 1.5; // a frame later than the last one given by more than this many times the smallest step given follows a skip (guessed)
 const MOST_SEARCH = 16; // the most moves of the search for one frame gone back for whose move showed another (`searchPlan`)
 const CLOSEST = 0.001; // seconds: a search whose moves either side of the frame are closer than this stops (`searchTarget`)
@@ -256,7 +263,86 @@ export async function chooseVideoCodec(width, height, names = null, smaller = fa
   return null;
 }
 
-const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** A step that waits `ms` milliseconds: { promise, cancel }, for `TabWait.whileShown`. */
+function pause(ms) {
+  let timer;
+  const promise = new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+  return { promise, cancel: () => clearTimeout(timer) };
+}
+
+const HIDDEN = Symbol('hidden');
+
+/**
+ * The wait of one save for its page to be shown (HK-16). `whileShown(start)` runs a step while the page is shown: `start()`
+ * gives { promise, cancel }; where the page turns hidden before the promise settles, `cancel` is called at once, and the step
+ * is started again once the page is shown. `shown()` resolves once the page is shown. While it waits, `onWait(true)` is called
+ * once, and `onWait(false)` once the page is shown again. `signal` ends a wait with `Stopped`.
+ */
+class TabWait {
+  constructor(signal = null, onWait = null) {
+    this.signal = signal;
+    this.onWait = onWait;
+    this.waiting = false;
+    this.waiters = [];
+    this.listener = () => {
+      if (document.hidden || !this.waiting) return;
+      this.waiting = false;
+      this.onWait?.(false);
+      for (const waiter of this.waiters.splice(0)) waiter.resolve();
+    };
+    this.stopper = () => {
+      for (const waiter of this.waiters.splice(0)) waiter.reject(new Stopped());
+    };
+    document.addEventListener('visibilitychange', this.listener);
+    signal?.addEventListener('abort', this.stopper);
+  }
+
+  /** Resolves at once where the page is shown, and otherwise when it is; rejects with `Stopped` where the save is stopped. */
+  shown() {
+    if (!document.hidden) return Promise.resolve();
+    if (this.signal?.aborted) return Promise.reject(new Stopped());
+    if (!this.waiting) {
+      this.waiting = true;
+      this.onWait?.(true);
+    }
+    return new Promise((resolve, reject) => this.waiters.push({ resolve, reject }));
+  }
+
+  /** Calls `then` once where the page turns hidden; returns what takes the call back. */
+  onHide(then) {
+    const listener = () => { if (document.hidden) then(); };
+    document.addEventListener('visibilitychange', listener);
+    return () => document.removeEventListener('visibilitychange', listener);
+  }
+
+  /** The value of `start()`'s promise, started again from the start after each hidden stretch. */
+  async whileShown(start) {
+    for (;;) {
+      await this.shown();
+      if (document.hidden) continue;
+      let step = null;
+      let hid = false;
+      let off;
+      const hidden = new Promise((resolve) => {
+        off = this.onHide(() => { hid = true; step?.cancel(); resolve(HIDDEN); });
+      });
+      step = start();
+      if (hid) step.cancel(); // hidden while the step was being started
+      try {
+        const value = await Promise.race([step.promise, hidden]);
+        if (value !== HIDDEN) return value;
+      } finally {
+        off();
+      }
+    }
+  }
+
+  close() {
+    document.removeEventListener('visibilitychange', this.listener);
+    this.signal?.removeEventListener('abort', this.stopper);
+    this.stopper();
+  }
+}
 
 /**
  * Where to move the video to be shown each frame of `times` (frame times in order): { seconds, to }, with `to` the middle
@@ -327,8 +413,10 @@ export function searchTarget({ seconds, to, shown, lo = null, hi = null, half, l
 
 /** The frames of a chosen video file, one at a time, each read while the video is paused on it. */
 class VideoFrames {
-  constructor(file, width, height, rate) {
+  constructor(file, width, height, rate, tab, waits = WAITS) {
     this.file = file;
+    this.tab = tab; // the wait for the page to be shown (HK-16)
+    this.waits = waits; // { stall, settle } in milliseconds
     this.width = width;
     this.height = height;
     this.rate = rate;
@@ -360,12 +448,15 @@ class VideoFrames {
     this.first = null;
     this.firstTaken = false;
     video.requestVideoFrameCallback((now, metadata) => { if (!this.firstTaken) this.first = metadata; });
+    const signal = this.tab.signal;
     await new Promise((resolve, reject) => {
       video.addEventListener('loadeddata', resolve, { once: true });
       video.addEventListener('error', () => reject(new Error('the video could not be read again for saving')), { once: true });
+      signal?.addEventListener('abort', () => reject(new Stopped()), { once: true });
       video.src = this.url;
     });
-    for (let waited = 0; !this.first && waited < 500; waited += 25) await new Promise((resolve) => setTimeout(resolve, 25));
+    // Half a second of the page shown: a hidden stretch is not counted (HK-16).
+    for (let waited = 0; !this.first && waited < 500; waited += 25) await this.tab.whileShown(() => pause(25));
     this.canvas = document.createElement('canvas');
     this.canvas.width = this.width;
     this.canvas.height = this.height;
@@ -388,7 +479,11 @@ class VideoFrames {
       const image = this.context.getImageData(0, 0, this.width, this.height, { colorSpace: 'srgb' });
       if (image.data[3] !== 0) return image;
       if (tries > 100) throw new Error('a frame of the video could not be read');
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await this.tab.whileShown(() => {
+        let id;
+        const promise = new Promise((resolve) => { id = requestAnimationFrame(resolve); });
+        return { promise, cancel: () => cancelAnimationFrame(id) };
+      });
     }
   }
 
@@ -396,23 +491,35 @@ class VideoFrames {
    * Moves the paused video to `seconds` and resolves with the metadata of the first frame the browser then presents that
    * `wanted(mediaTime)` takes, or with null where the move has ended and no such frame has come within SETTLE (or nothing
    * at all within STALL). Frames that `wanted` refuses are passed over: a frame of an earlier move, or of the play before
-   * it, can be presented late, and on a slow machine was taken for the frame asked for (CI, 2026-12-04).
+   * it, can be presented late, and on a slow machine was taken for the frame asked for (CI, 2026-12-04). A move under way
+   * where the page turns hidden is called off and made again once it is shown (HK-16).
    */
   seek(seconds, wanted) {
+    return this.tab.whileShown(() => this.seekOnce(seconds, wanted));
+  }
+
+  /** One try of `seek`: { promise, cancel }. */
+  seekOnce(seconds, wanted) {
     const video = this.video;
-    return new Promise((resolve) => {
+    let cancel;
+    const promise = new Promise((resolve) => {
       let done = false;
       let settle = null;
-      const finish = (value) => {
-        if (done) return;
+      let timer = null;
+      const end = () => {
         done = true;
         clearTimeout(timer);
         clearTimeout(settle);
         video.removeEventListener('seeked', onSeeked);
+      };
+      const finish = (value) => {
+        if (done) return;
+        end();
         resolve(value);
       };
-      const onSeeked = () => { settle = setTimeout(() => finish(null), SETTLE); };
-      const timer = setTimeout(() => finish(null), STALL);
+      cancel = () => { if (!done) { end(); video.pause(); } };
+      const onSeeked = () => { if (!done) settle = setTimeout(() => finish(null), this.waits.settle); };
+      timer = setTimeout(() => finish(null), this.waits.stall);
       const onFrame = (now, metadata) => {
         if (done) return;
         this.onShow = metadata.mediaTime;
@@ -427,6 +534,7 @@ class VideoFrames {
       video.addEventListener('seeked', onSeeked);
       video.currentTime = seconds;
     });
+    return { promise, cancel };
   }
 
   /**
@@ -479,21 +587,36 @@ class VideoFrames {
     return times;
   }
 
-  /** Plays on until the browser presents a frame, pauses there, and resolves with its metadata, or null at the end. */
+  /**
+   * Plays on until the browser presents a frame, pauses there, and resolves with its metadata, or null at the end. Where the
+   * page turns hidden first, the video is paused at once and played on again once the page is shown (HK-16).
+   */
   play() {
+    return this.tab.whileShown(() => this.playOnce());
+  }
+
+  /** One try of `play`: { promise, cancel }. */
+  playOnce() {
     const video = this.video;
-    return new Promise((resolve, reject) => {
+    let cancel;
+    const promise = new Promise((resolve, reject) => {
       let done = false;
-      const finish = (value, error) => {
-        if (done) return;
+      let timer = null;
+      const end = () => {
         done = true;
         clearTimeout(timer);
         video.removeEventListener('ended', onEnded);
+      };
+      const finish = (value, error) => {
+        if (done) return;
+        end();
         if (error) reject(error); else resolve(value);
       };
+      cancel = () => { if (!done) { end(); video.pause(); } };
       const onEnded = () => finish(null);
-      const timer = setTimeout(() => finish(null, new Error('the video stopped giving frames while it was being saved')), STALL / this.rate);
+      timer = setTimeout(() => finish(null, new Error('the video stopped giving frames while it was being saved')), this.waits.stall / this.rate);
       video.requestVideoFrameCallback((now, metadata) => {
+        if (done) return; // a frame presented late, for a play called off while the page was hidden
         video.pause(); // at once, in the callback that presents the frame: nothing moves on while it is drawn
         this.onShow = metadata.mediaTime;
         finish(metadata);
@@ -503,6 +626,7 @@ class VideoFrames {
       video.playbackRate = this.rate;
       video.play().catch((error) => finish(null, error));
     });
+    return { promise, cancel };
   }
 
   /** Notes `seconds` as the time of the frame given last, the time since the frame before it, and the smallest such time. */
@@ -690,9 +814,10 @@ class VideoFrames {
 
 /** The frames of the page's test video (lib/test-clip.js), made one by one from its photograph. */
 class TestFrames {
-  constructor(photo) {
+  constructor(photo, tab) {
     this.photo = photo;
     this.index = 0;
+    this.tab = tab; // the wait for the page to be shown (HK-16)
   }
 
   async open() {}
@@ -700,7 +825,8 @@ class TestFrames {
   async next() {
     if (this.index >= TEST_FRAMES) return null;
     const i = this.index++;
-    await nextTask(); // a turn for the page between frames, so that "Stop" and the progress are seen
+    // A turn for the page between frames, so that "Stop" and the progress are seen; while the page is hidden, a wait (HK-16).
+    await this.tab.whileShown(() => pause(0));
     return { image: new ImageData(makeFrame(this.photo, i), TEST_WIDTH, TEST_HEIGHT), seconds: i / TEST_FPS };
   }
 
@@ -911,8 +1037,10 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
  * could read) or 'cannot' (it cannot encode Opus); `over` is true when the clip breaks the command line's rule (a quarter
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's).
+ * A save waits while the page is hidden (HK-16): `onWait(waiting)` is called with true once where a wait starts and with false
+ * once where it ends. `waits` ({ stall, settle }, milliseconds; WAITS where not given) is set only by a test.
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0 }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
   // A chosen video is saved at its own size, or `wanted` high where that is lower (`sizeFor`): its frames are made smaller by
@@ -925,16 +1053,21 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
 
   let drawn = null;
   let rate = 1;
-  for (let attempt = 0; ; attempt++) {
-    const frames = test ? new TestFrames(source.photo) : new VideoFrames(source.file, width, height, rate);
-    try {
-      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside, version });
-      break;
-    } catch (error) {
-      if (!(error instanceof Dropped)) throw error;
-      if (attempt >= RETRIES) throw new Error(`The browser kept skipping frames of this video, so it could not be saved whole. What stopped it: ${error.why}.`);
-      rate /= 2;
+  const tab = new TabWait(signal, onWait);
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const frames = test ? new TestFrames(source.photo, tab) : new VideoFrames(source.file, width, height, rate, tab, { ...WAITS, ...waits });
+      try {
+        drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside, version });
+        break;
+      } catch (error) {
+        if (!(error instanceof Dropped)) throw error;
+        if (attempt >= RETRIES) throw new Error(`The browser kept skipping frames of this video, so it could not be saved whole. What stopped it: ${error.why}.`);
+        rate /= 2;
+      }
     }
+  } finally {
+    tab.close();
   }
   if (!drawn.times.length) throw new Error('No frame of the video could be read.');
 
