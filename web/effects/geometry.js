@@ -67,6 +67,12 @@
 // straight-edged lozenges and triangles like cut glass (WHEEL_FORMS). Each is drawn in the same cell, with the same rings,
 // turning, nesting and star, as the same Paint. Stay 0, the wheel before the hold and a stay whose who `places` below 1
 // left undrawn are the pods. At `places` 0 nothing here changes a pixel. Every figure is guessed.
+//
+// A room with depth at the top (FX-63): with `rooms` above 0 a share of the stays after the first is a chamber, a room
+// seen from inside down its length (`chamberAt` in the shader): walls of round tubes coiled as a helix that go away from
+// the viewer, patterned with diamonds and eyes, lit near the frame's edge and dark far in, an eye at the far end, and in
+// half of them two braided pillars standing in front of the walls. Never the first stay and never two in a row. At
+// `rooms` 0 nothing here changes a pixel. Every figure is guessed.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 import { grainHash } from '../lib/hash.js';
@@ -195,7 +201,8 @@ export function turnOf(values, info) {
 /** FX-49: the hash's streams for the places at the top: 4400 whether a stay's who is chosen, 4401 which who, 4402
  *  whether its cells are chosen, 4403 which factor, 4404 the hall's family, 4405 and 4406 the signs of `inward` and
  *  `turn`, 4407 the stay's share of the hold, 4408 the kind of the change into the stay. FX-57: 4409 the run's world
- *  (`worldOf`). FX-60: 4410 the form of a wheel stay's cells (`wheelFormOf`). */
+ *  (`worldOf`). FX-60: 4410 the form of a wheel stay's cells (`wheelFormOf`). FX-63: 4411 whether a stay is a chamber,
+ *  4412 whether a chamber has its pillars. */
 export const PLACE_STREAM = 4400;
 
 /** FX-57: the hash's stream for the world of a run (`worldOf`). */
@@ -251,7 +258,11 @@ export function wheelFormOf(u, world) {
 export const HALL_LEAST_FOLDS = 12;
 
 /** FX-49: who is there in a place: the wheel alone, the being over the wheel, the hall alone, the being over the hall. */
-export const WHOS = ['wheel', 'being', 'hall', 'being over hall'];
+export const WHOS = ['wheel', 'being', 'hall', 'being over hall', 'chamber'];
+
+/** FX-63: is a place's who the hall (alone or under the being), or the chamber. */
+const isHall = (who) => who === 2 || who === 3;
+const CHAMBER = 4;
 
 /** FX-49: the factors on `folds` a place can take (guessed). */
 export const FOLD_FACTORS = [0.75, 1, 1.25, 1.5];
@@ -284,8 +295,10 @@ export function foldsOf(folds, factor) {
  *  wheel alone with the profile's own values below `places` 1; at 1 (FX-57) its who is drawn from the wheel, the being
  *  and the hall, and a stay 0 that is not the wheel draws its factor, family and signs as the others do. After it, with a chance of `places` a stay's who is one of the three
  *  that its neighbour before is not (after a being, the wheel or the hall), otherwise today's turn (the wheel in even stays, the being in odd ones); its
- *  factor is one of the four with a chance of `places`, otherwise 1. Pure. */
-export function placesOf(seed, places, count) {
+ *  factor is one of the four with a chance of `places`, otherwise 1. FX-63: after its who is drawn, a stay from 1 whose
+ *  stay before is not a chamber is a chamber instead with a chance of `rooms` (stream 4411); a chamber has `pillars`
+ *  (stream 4412, half of them). Pure. */
+export function placesOf(seed, places, count, rooms = 0) {
   const at = (n, k) => grainHash(n, 0, 0, seed, PLACE_STREAM + k) / 4294967296;
   // FX-57: at `places` 1 stay 0's who is drawn too, from the wheel, the being and the hall (never the being over the hall);
   // a stay 0 that is not the wheel takes its cells, family and signs from its own draws, as any other stay does.
@@ -304,6 +317,8 @@ export function placesOf(seed, places, count) {
       const others = before % 2 === 1 ? [0, 2] : [0, 1, 2, 3].filter((w) => w !== before);
       who = others[Math.min(others.length - 1, Math.floor(at(n, 1) * others.length))];
     }
+    // FX-63: a chamber, never after a chamber. After one the next is drawn from all four of the others (4 % 2 is 0).
+    if (before !== CHAMBER && at(n, 11) < rooms) who = CHAMBER;
     out.push(drawnPlace(at, n, who, places, formWorld));
   }
   return out;
@@ -316,15 +331,20 @@ const FIRST_PLACE = { who: 0, factor: 1, form: null, inwardSign: 1, turnSign: 1 
  *  the wheel and a `world`, the wheel's form from the world's shares (stream 4410); with none, the pods. */
 function drawnPlace(at, n, who, places, world) {
   const factor = at(n, 2) < places ? FOLD_FACTORS[Math.min(3, Math.floor(at(n, 3) * 4))] : 1;
-  const hall = who >= 2;
-  return {
+  const hall = isHall(who);
+  // FX-63: a chamber draws its signs as a hall does, has no family and no wheel's form, and has or has not its pillars.
+  const chamber = who === CHAMBER;
+  const signed = hall || chamber;
+  const place = {
     who,
     factor,
     form: hall ? Math.min(3, Math.floor(at(n, 4) * 4)) : null,
-    inwardSign: hall && at(n, 5) < 0.5 ? -1 : 1,
-    turnSign: hall && at(n, 6) < 0.5 ? -1 : 1,
-    wheelForm: !hall && world ? wheelFormOf(at(n, 10), world) : 0,
+    inwardSign: signed && at(n, 5) < 0.5 ? -1 : 1,
+    turnSign: signed && at(n, 6) < 0.5 ? -1 : 1,
+    wheelForm: !signed && world ? wheelFormOf(at(n, 10), world) : 0,
   };
+  if (chamber) place.pillars = at(n, 12) < 0.5;
+  return place;
 }
 
 /** FX-49: the lengths of the stays of a hold of `lasts` seconds cut into `count` stays: each share is drawn from
@@ -341,15 +361,18 @@ export function staysOf(seed, places, count, lasts) {
 
 /** FX-49: do two places draw the same thing. FX-60: the wheel's form counts (the place before the hold has none: the pods). */
 const samePlace = (a, b) =>
-  a.who === b.who && a.factor === b.factor && a.form === b.form && a.inwardSign === b.inwardSign && a.turnSign === b.turnSign && (a.wheelForm ?? 0) === (b.wheelForm ?? 0);
+  a.who === b.who && a.factor === b.factor && a.form === b.form && a.inwardSign === b.inwardSign && a.turnSign === b.turnSign && (a.wheelForm ?? 0) === (b.wheelForm ?? 0) && (a.pillars ?? false) === (b.pillars ?? false);
 
-/** FX-49: the profile's values as a stay at `place` draws them: its cells, and in a hall stay its family and signs. */
+/** FX-49: the profile's values as a stay at `place` draws them: its cells, and in a hall stay its family and signs.
+ *  FX-63: a chamber takes its signs as a hall does, but neither the hall's family nor its least folds. */
 export function stayValues(values, place) {
   const out = { ...values, folds: foldsOf(values.folds, place.factor) };
-  if (place.form !== null) {
+  if (isHall(place.who)) {
     // FX-57: a hall has at least HALL_LEAST_FOLDS folds, and at most 16 as foldsOf gives.
     out.folds = Math.min(16, Math.max(HALL_LEAST_FOLDS, out.folds));
     out.form = place.form;
+  }
+  if (isHall(place.who) || place.who === CHAMBER) {
     out.inward = values.inward * place.inwardSign;
     out.turn = values.turn * place.turnSign;
   }
@@ -378,6 +401,7 @@ export function placeAt(values, info, ownSeed) {
   const seed = Number.isInteger(info?.placeSeed) ? info.placeSeed : ownSeed;
   const places = Math.min(1, Math.max(0, values.places ?? 0));
   const visits = values.visits ?? 0;
+  const rooms = values.rooms ?? 0;
   if (!(places > 0) || !(visits > 0)) return null;
   const world = worldOf(seed);
   const since = given(info?.sinceTop) ? info.sinceTop : null;
@@ -390,17 +414,17 @@ export function placeAt(values, info, ownSeed) {
     const clock = since !== null ? since : seconds + 1.5 * (lasts / count);
     if (clock < 0) return plain({ ...FIRST_PLACE }, 0);
     const lengths = staysOf(seed, places, count, lasts);
-    if (clock >= lasts) return plain(placesOf(seed, places, count)[count - 1], count - 1);
+    if (clock >= lasts) return plain(placesOf(seed, places, count, rooms)[count - 1], count - 1);
     number = 0;
     start = 0;
     while (number < count - 1 && clock >= start + lengths[number]) start += lengths[number++];
     length = lengths[number];
-    return coveredAt(seed, places, world, number, clock - start, length);
+    return coveredAt(seed, places, world, number, clock - start, length, rooms);
   }
   const clock = since !== null ? since : seconds + 1.5 * visits;
   if (clock < 0) return plain({ ...FIRST_PLACE }, 0);
   number = Math.floor(clock / visits);
-  return coveredAt(seed, places, world, number, clock - number * visits, visits);
+  return coveredAt(seed, places, world, number, clock - number * visits, visits, rooms);
 }
 
 /** FX-57: the world whose looks a frame takes: the place's world in the open list (a frame whose info carries no place
@@ -426,8 +450,8 @@ export function changeKind(seed, number, world = null) {
 /** FX-49: the place and cover `into` seconds into stay `number`, which lasts `length` seconds. FX-57: stay 0 opens with a
  *  change from the wheel where it is not the wheel; a dissolve's ease is twice a cover's, and over it `other` and `mix`
  *  say what is mixed in. */
-function coveredAt(seed, places, world, number, into, length) {
-  const list = placesOf(seed, places, number + 1);
+function coveredAt(seed, places, world, number, into, length, rooms = 0) {
+  const list = placesOf(seed, places, number + 1, rooms);
   const now = list[number];
   const before = number === 0 ? FIRST_PLACE : list[number - 1];
   const changes = !samePlace(now, before);
@@ -1276,6 +1300,133 @@ vec3 looked(Paint p) {
   return mix(a, b, uLookMix);
 }
 
+// ---- FX-63: a chamber, a room seen from inside down its length. Every figure is guessed. ----
+uniform float uChamber; // how much of the chamber fills the frame (the wheel's own share, wheel)
+uniform float uPillars; // 1 with the two braided pillars, 0 without
+uniform int uCoils;     // how many tubes are wound round the wall, a whole number so that the helix meets itself
+uniform float uHand;    // the helix's way of winding, 1 or -1 (the stay's turnSign)
+uniform float uBreathe; // the walls' breath, in turns
+
+// A look's colour i (0 to 2), mixed across a change of look as looked() mixes them.
+vec3 lookColour(int i) {
+  vec3 a = i == 0 ? uLookA0 : i == 1 ? uLookA1 : uLookA2;
+  vec3 b = i == 0 ? uLookB0 : i == 1 ? uLookB1 : uLookB2;
+  return mix(a, b, uLookMix);
+}
+
+// The chamber at u, a place in units of half the frame's height from the centre (y up, so that the frame's top edge is at
+// 1), px those units to a pixel. In linear light, before uFaceGlow.
+vec3 chamberAt(vec2 u, float px) {
+  float r = length(u);
+  float rr = max(r, 0.02);
+  float a = atan(u.y, u.x);
+  // The coils' turn: the stay's turn in cells round the centre, the whole cells taken round the folds so that the angle
+  // does not jump when the turn wraps.
+  float folds = max(uFolds, 1.0);
+  float at = a + TAU * (mod(uTurnWhole, folds) + uTurn) / folds;
+  // The walls: a tube of radius R about the view's axis, a point of it at depth z showing at r = R / z. R breathes; one
+  // step corrects it for the first z.
+  float z = 1.0 / rr;
+  float R = 1.0 + 0.12 * sin(3.0 * a + 0.9 * z - TAU * uBreathe);
+  z = R / rr;
+  // The coils: n tubes wound as a helix, travelling inward. A tube's number is kept as the travel wraps.
+  float n = float(uCoils);
+  float q = 1.6 * z + uHand * n * at / TAU - uTravel;
+  float tube = floor(q) - uTravelWhole;
+  float v = fract(q) - 0.5;
+  float c = sqrt(max(0.0, 1.0 - 4.0 * v * v));
+  // How far q and the cell coordinate move a pixel, worked out from the maths (fwidth spikes where atan wraps).
+  float qpx = length(vec2(1.6 * R / (rr * rr), n / (TAU * rr))) * px;
+  float s = 8.0 * at / TAU;
+  float spx = 8.0 / (TAU * rr) * px;
+  // Where a tube is narrower than a few pixels its pattern and its shading fade to their means.
+  float shown = 1.0 - smoothstep(0.1, 0.25, qpx);
+  // A cell's own units: across the tube (one tube's width) and along it, in the same units, so that shapes keep theirs.
+  float len = qpx / max(spx, 1e-6);
+  vec2 lp = vec2(v, (fract(s) - 0.5) * len);
+  float eye = mod(floor(s) + tube, 2.0);
+  // The ground between the figures: fine stripes along the tube, read across it alone so that they do not break where
+  // one cell meets the next.
+  vec2 gp = pattern(2.0, vec2(v * 7.0, 0.0), qpx * 7.0);
+  Paint p = Paint(0.35 + 0.3 * gp.x, 0.5 * gp.y, 0.0, 2.0, 1.0);
+  if (eye < 0.5) {
+    // A diamond, filled with dots, with a smaller diamond's outline inside.
+    float dd = lozengeD(lp, 0.36, 0.42 * len);
+    float inside = 1.0 - smoothstep(-qpx, qpx, dd);
+    vec2 dp = pattern(0.0, lp * 8.0, qpx * 8.0);
+    p = over(p, Paint(0.55 + 0.45 * dp.x, dp.y, 0.0, 0.0, 1.0), inside);
+    p.edge = max(aline(abs(dd), qpx, 0.025), inside * aline(abs(lozengeD(lp, 0.18, 0.21 * len)), qpx, 0.015));
+  } else {
+    // An eye: an almond across the tube, its iris in stripes, a dark disc in it.
+    float de = almondY(vec2(lp.y, lp.x), 0.42, min(0.2, 0.42 * len));
+    float inside = 1.0 - smoothstep(-qpx, qpx, de);
+    vec2 ip = pattern(2.0, vec2(atan(lp.y, lp.x) * 3.0, length(lp) * 20.0), qpx * 20.0);
+    p = over(p, Paint(0.5 + 0.4 * ip.x, ip.y, 0.0, 1.0, 1.0), inside);
+    float pupil = inside * (1.0 - smoothstep(0.11 - qpx, 0.11 + qpx, length(lp)));
+    p = over(p, Paint(0.02, 0.0, 0.0, 1.0, 1.0), pupil);
+    p.edge = max(aline(abs(de), qpx, 0.025), inside * aline(abs(length(lp) - 0.11), qpx, 0.012));
+  }
+  p.fill = mix(0.5, p.fill, shown);
+  p.pline *= shown;
+  p.edge *= shown;
+  // Each tube shaded round: dark in the groove, lit along its crest, with a narrow highlight.
+  float shade = mix(0.7, 0.06 + 0.94 * pow(c, 1.3), shown);
+  float highlight = 0.55 * pow(c, 12.0) * shown;
+  vec3 colour = looked(p) * shade + highlight * mix(vec3(1.0), lookColour(0), 0.35);
+  // Depth: lit near the frame's edge, dark far in.
+  colour *= min(1.0, exp(-(z - 1.0) / 2.5));
+  // A faint glow at the far end, round the eye and not in it.
+  colour += lookColour(0) * 0.025 * exp(-pow((r - 0.19) / 0.1, 2.0)) * step(0.19, r);
+  // The far end: an eye, a ring of ribs in the look's third colour that turns at the stay's turn, a white rim, a black pupil.
+  if (r < 0.19 + 2.0 * px) {
+    float ribs = 24.0;
+    float gap = rr * TAU / ribs;
+    float rib = aline(toWhole(at * ribs / TAU) * gap, px, 0.004) * smoothstep(4.0, 9.0, gap / px);
+    float ring = 0.5 + 0.5 * cos(TAU * (r - 0.085) / 0.085 * 1.5);
+    vec3 iris = lookColour(2) * (0.12 + 0.25 * ring + 0.55 * rib);
+    float inIris = smoothstep(0.085 - px, 0.085 + px, r);
+    vec3 eyeColour = iris * inIris;
+    float rim = smoothstep(0.17 - px, 0.17 + px, r);
+    eyeColour = mix(eyeColour, vec3(1.0), rim);
+    colour = mix(colour, eyeColour, 1.0 - smoothstep(0.19 - px, 0.19 + px, r));
+  }
+  // The pillars: two upright columns in front of the walls, shaded round and lit from the centre's side, a braid of two
+  // strands twisting down each, dark on the whole.
+  if (uPillars > 0.5) {
+    float w = uSize.x / uSize.y;
+    float cx = min(0.95, 0.85 * w);
+    const float HALF = 0.22;
+    float xl = (abs(u.x) - cx) / HALF; // -1 at the side toward the centre, 1 at the far side
+    float pl = px / HALF;
+    float inPillar = 1.0 - smoothstep(1.0 - pl, 1.0 + pl, abs(xl));
+    if (inPillar > 0.0) {
+      float nz = sqrt(max(0.0, 1.0 - xl * xl));
+      float lit = max(0.0, -0.6 * xl + 0.8 * nz);
+      vec3 body = lookColour(2) * (0.01 + 0.22 * lit * lit);
+      float t = TAU * (3.0 * u.y + uFlow);
+      float m = 0.6 * sin(t);
+      const float SW = 0.3; // a strand's half-width, of the column's
+      float d1 = abs(xl - m) / SW;
+      float d2 = abs(xl + m) / SW;
+      float s1 = 1.0 - smoothstep(1.0 - pl / SW, 1.0 + pl / SW, d1);
+      float s2 = 1.0 - smoothstep(1.0 - pl / SW, 1.0 + pl / SW, d2);
+      // The strand in front is lit, round across itself; the one behind is dark. They change over at their widest.
+      bool oneFront = cos(t) >= 0.0;
+      float front = oneFront ? s1 : s2;
+      float back = oneFront ? s2 : s1;
+      float fd = oneFront ? d1 : d2;
+      vec3 frontColour = lookColour(0) * (0.03 + 0.5 * lit * lit) * sqrt(max(0.0, 1.0 - fd * fd));
+      vec3 pillar = mix(body, lookColour(1) * 0.012, back * (1.0 - front));
+      pillar = mix(pillar, frontColour, front);
+      pillar *= 1.0 - 0.9 * front * aline(abs(fd - 1.0) * SW, pl, 0.02);
+      // A dark line at the column's sides and round the strand in front.
+      pillar *= 1.0 - 0.8 * aline(1.0 - abs(xl), pl, 0.03);
+      colour = mix(colour, pillar, inPillar);
+    }
+  }
+  return colour;
+}
+
 // FX-49: the frame's colour in linear light under the cover of a change of place, as the bytes written. At uCover 1 it
 // is the flat colour itself; at 0 the colour unchanged.
 vec4 covered(vec3 colour) {
@@ -1393,7 +1544,7 @@ void main() {
   float share = uAmount * mask;
   // FX-43: with fine above 0 a cell is drawn whole, so a pixel where the mask is 0 can still be in a drawn cell.
   bool none = uFine > 0.0 ? uAmount <= 0.0 : share <= 0.0;
-  if (none && uFace <= 0.0 && uWheel <= 0.0 && uBurst <= 0.0 && uCover <= 0.0 && uHall <= 0.0) {
+  if (none && uFace <= 0.0 && uWheel <= 0.0 && uBurst <= 0.0 && uCover <= 0.0 && uHall <= 0.0 && uChamber <= 0.0) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -1506,6 +1657,11 @@ void main() {
     // FX-42: the wheel of nested pods fills the frame.
     linear = intoGamut(mix(linear, looked(wheelPaint(up, uSize.y)) * uFaceGlow, uWheel));
   }
+  if (uChamber > 0.0) {
+    // FX-63: the chamber fills the frame, as the wheel does.
+    float unit = 0.5 * uSize.y;
+    linear = intoGamut(mix(linear, chamberAt(up / unit, 1.0 / unit) * uFaceGlow, uChamber));
+  }
   if (uFace > 0.0) {
     // FX-42: the being fills the frame over the wheel, the same left and right.
     float unit = 0.5 * uSize.y;
@@ -1538,7 +1694,8 @@ void main() {
       vec3 baseLin = none ? srgbToLinear(texel) : before;
       float outer = clamp((dist - rr) / (0.1 * h), 0.0, 1.0);
       float shape = dist < rr ? smoothstep(rr - 0.03 * h, rr, dist) : (1.0 - outer) * (1.0 - outer);
-      float rim = ${RIM_LIGHT.toFixed(4)} * shape * uWheel * min(uIris / 0.05, 1.0);
+      // FX-63: a chamber's rim is lit as the wheel's is (uChamber is the wheel's share in a chamber stay, else 0).
+      float rim = ${RIM_LIGHT.toFixed(4)} * shape * max(uWheel, uChamber) * min(uIris / 0.05, 1.0);
       vec3 opened = intoGamut(mix(baseLin, linear, inner) + rim * vec3(1.0, 0.86, 0.52));
       outColour = covered(opened);
       return;
@@ -1603,6 +1760,7 @@ export default {
     { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
     { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). FX-57: the seed also draws a world for the run (gold, ember, neon, cold or rainbow) that sets the looks, the pace of the stays and the kinds of change: a flare of yellow-white or a fall to black, each a flat field at its middle, where the place switches, or a dissolve, the two places drawn whole and mixed. At 1 the first stay is drawn too (the wheel, the being or the hall), opening with a change from the wheel; a hall has at least 12 folds; and the being shows what is behind it through its dark ground. Below 1 a stay keeps today\'s turn with a chance of one less this, and the first stay is the wheel. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'hall', low: 0, high: 1, default: 0, does: 'FX-50: how far a stay at the top whose wheel is taken away (the hall alone, or the being over it, with `places` above 0) takes the hall\'s own look: its lattice in crisp thin lines on black, a smaller figure inside each cell (a turned hexagon, a diamond, rows of beads or a finer thread with dew, by family), lines that dim toward the far end and fade out there, in the colours and drawings of `restyle`\'s looks. At 0 nothing changes. Every figure is guessed.', steady: true },
+    { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and dark far in, travelling inward and turning as a hall does, breathing; at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers two braided pillars standing in front of the walls. It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
@@ -1679,6 +1837,8 @@ export default {
           uStyleA: look.before.style,
           uStyleB: look.after.style,
           uLookMix: look.mix,
+          // FX-63: the chamber's walls breathe once in 7 seconds.
+          uBreathe: fract(seconds / 7),
         };
         // The uniforms of one place (null with no places: today's turns), under a cover of `cover` in `coverColour`.
         const ofPlace = (place, cover, coverColour) => {
@@ -1687,8 +1847,12 @@ export default {
           // FX-44: the wheel and the being take turns at the top; the flare carries `face`, so nothing flares with no being.
           const turn = place ? { presence: place.who % 2, burst: 0 } : turnOf(values, info);
           const wheelShare = place ? (place.who < 2 ? 1 : 0) : 1;
+          // FX-63: a chamber stay: no wheel, no being, no flare and no hall's own look, the chamber at the wheel's share.
+          const chamber = place?.who === CHAMBER;
           // FX-50: a hall stay's own look, only where the wheel is taken away (the hall alone, or the being over it).
-          const hall = place && wheelShare === 0 ? Math.min(1, Math.max(0, values.hall ?? 0)) : 0;
+          const hall = place && wheelShare === 0 && !chamber ? Math.min(1, Math.max(0, values.hall ?? 0)) : 0;
+          // FX-63: `info.pillars` (a boolean, for tests and sheets) stands over a chamber's own; the page never sets it.
+          const pillars = chamber && (typeof info?.pillars === 'boolean' ? info.pillars : place.pillars);
           return {
             uFolds: Math.round(stay.folds),
             uTravel: fract(speed.inward * seconds),
@@ -1700,6 +1864,11 @@ export default {
             uFace: values.face * turn.presence,
             uBurst: values.face * turn.burst,
             uWheel: (values.wheel ?? 0) * wheelShare,
+            // FX-63: the chamber, its pillars, its coils (a whole number, so the helix meets itself), its way of winding.
+            uChamber: chamber ? values.wheel ?? 0 : 0,
+            uPillars: pillars ? 1 : 0,
+            uCoils: Math.max(2, Math.round(stay.folds / 2)),
+            uHand: chamber ? place.turnSign : 1,
             uCover: cover,
             uHall: hall,
             uCoverColour: coverColour,

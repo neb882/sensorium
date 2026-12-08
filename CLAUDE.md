@@ -25,7 +25,8 @@ What is built:
   being or the hall alone, the cells round the centre and each stay's length, each change under a flare or a fall to
   black. The DMT draft uses it from 0.84 of its slider (guessed), so two versions of the page run through different places.
   A stay with no wheel has a look of its own, crisp figures on black (`hall`), and behind closed eyes the place is the
-  open view's (FX-50, guessed).
+  open view's (FX-50, guessed). A share of the stays may be a chamber seen down its length, coils that dim with depth
+  and an eye at the far end (`rooms`, FX-63); the DMT draft's share is 0.35 (guessed).
 - **Closed eyes** (FX-47, `docs/PROFILES.md`, "Closed eyes"). A profile's `closed` list is what is drawn behind the
   eyelids, by the page only. It is seen while the profile's own `blinks` hold the view shut and while a visitor presses
   "Close your eyes" (the `E` key). Each of the five drafts has a list and closes its eyes for a few seconds now and
