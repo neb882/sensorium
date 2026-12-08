@@ -70,8 +70,8 @@
 //
 // A room with depth at the top (FX-63): with `rooms` above 0 a share of the stays after the first is a chamber, a room
 // seen from inside down its length (`chamberAt` in the shader): walls of round tubes coiled as a helix that go away from
-// the viewer, patterned with diamonds and eyes, lit near the frame's edge and dark far in, an eye at the far end, and in
-// half of them two braided pillars standing in front of the walls. Never the first stay and never two in a row. At
+// the viewer, patterned with diamonds and eyes, lit near the frame's edge and falling into the dark far in, an eye at the
+// far end, and in half of them a row of braided columns down each side that recede toward the far end (FX-66). Never the first stay and never two in a row. At
 // `rooms` 0 nothing here changes a pixel. Every figure is guessed.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
@@ -1302,7 +1302,7 @@ vec3 looked(Paint p) {
 
 // ---- FX-63: a chamber, a room seen from inside down its length. Every figure is guessed. ----
 uniform float uChamber; // how much of the chamber fills the frame (the wheel's own share, wheel)
-uniform float uPillars; // 1 with the two braided pillars, 0 without
+uniform float uPillars; // 1 with the rows of pillars (FX-66; two braided pillars in FX-63), 0 without
 uniform int uCoils;     // how many tubes are wound round the wall, a whole number so that the helix meets itself
 uniform float uHand;    // the helix's way of winding, 1 or -1 (the stay's turnSign)
 uniform float uBreathe; // the walls' breath, in turns
@@ -1373,10 +1373,19 @@ vec3 chamberAt(vec2 u, float px) {
   float shade = mix(0.7, 0.06 + 0.94 * pow(c, 1.3), shown);
   float highlight = 0.55 * pow(c, 12.0) * shown;
   vec3 colour = looked(p) * shade + highlight * mix(vec3(1.0), lookColour(0), 0.35);
-  // Depth: lit near the frame's edge, dark far in.
-  colour *= min(1.0, exp(-(z - 1.0) / 2.5));
-  // A faint glow at the far end, round the eye and not in it.
-  colour += lookColour(0) * 0.025 * exp(-pow((r - 0.19) / 0.1, 2.0)) * step(0.19, r);
+  // FX-66: the ridges, the figures and their colours lose their contrast with depth as well as their light: far in, the
+  // wall goes toward one even colour, a mean of the ground's two stripes, a diamond's fill and an eye's iris, shaded as a
+  // groove and a crest average (guessed).
+  vec3 even = 0.6 * 0.25 * (looked(Paint(0.35, 0.0, 0.0, 2.0, 1.0)) + looked(Paint(0.65, 0.0, 0.0, 2.0, 1.0))
+    + looked(Paint(0.775, 0.0, 0.0, 0.0, 1.0)) + looked(Paint(0.7, 0.0, 0.0, 1.0, 1.0)));
+  colour = mix(even, colour, min(1.0, exp(-(1.0 / rr - 1.0) / 0.9)));
+  // Depth: lit near the frame's edge, falling into the dark far in (FX-66: about a tenth of the light at a third of the
+  // half-height from the centre, where FX-63's fell to about a third; guessed).
+  // The light is taken from the depth before the walls breathe, so that the breath moves the coils and not the light.
+  colour *= min(1.0, 0.03 + 0.97 * exp(-(1.0 / rr - 1.0) / 1.0));
+  // A faint glow at the far end, round the eye and not in it: FX-66 draws it in to a halo at the eye's rim, so that it no
+  // longer lifts the walls beside the eye (guessed).
+  colour += lookColour(0) * 0.025 * exp(-pow((r - 0.19) / 0.03, 2.0)) * step(0.19, r);
   // The far end: an eye, a ring of ribs in the look's third colour that turns at the stay's turn, a white rim, a black pupil.
   if (r < 0.19 + 2.0 * px) {
     float ribs = 24.0;
@@ -1390,20 +1399,32 @@ vec3 chamberAt(vec2 u, float px) {
     eyeColour = mix(eyeColour, vec3(1.0), rim);
     colour = mix(colour, eyeColour, 1.0 - smoothstep(0.19 - px, 0.19 + px, r));
   }
-  // The pillars: two upright columns in front of the walls, shaded round and lit from the centre's side, a braid of two
-  // strands twisting down each, dark on the whole.
+  // The pillars (FX-66): a row of round columns down each side of the room, standing at depths 0.55, 1, 1.45 and 1.9 (the
+  // frame's edge is at depth 1 where the walls meet it), 0.55 to each side of the view's axis and 0.12 in radius, so that
+  // the near ones are wide and the far ones narrow and close together. Each stands between a floor and a ceiling 0.62
+  // either side of the axis, with a level top and foot and a dark line at each, so that the ends of the four step toward
+  // the eye in a line. 0.62 keeps a column's far corners inside the wall as it breathes in to 0.88 (0.8 left them cut on a
+  // slant); it is still cut where it would stand behind the wall, which now takes at most a small nick off a corner. Each is shaded round and lit from the
+  // centre's side, has a braid of two strands twisting down it at its own scale, and dims with its depth as the walls do.
+  // Drawn far to near. Every figure is guessed.
   if (uPillars > 0.5) {
-    float w = uSize.x / uSize.y;
-    float cx = min(0.95, 0.85 * w);
-    const float HALF = 0.22;
-    float xl = (abs(u.x) - cx) / HALF; // -1 at the side toward the centre, 1 at the far side
-    float pl = px / HALF;
-    float inPillar = 1.0 - smoothstep(1.0 - pl, 1.0 + pl, abs(xl));
-    if (inPillar > 0.0) {
+    const float SIDE = 0.55;
+    const float RADIUS = 0.12;
+    const float HEIGHT = 0.62;
+    float wallZ = z; // the depth of the wall this pixel shows
+    for (int k = 3; k >= 0; k--) {
+      float zc = 0.55 + 0.45 * float(k);
+      float xl = (abs(u.x) * zc - SIDE) / RADIUS; // -1 at the side toward the centre, 1 at the far side
+      float pl = px * zc / RADIUS;
+      // A level top and foot (FX-66 round 2): the column stands between a floor and a ceiling HEIGHT either side of the
+      // view's axis, in units of its radius as its sides are.
+      float yl = (HEIGHT - abs(u.y) * zc) / RADIUS; // 0 at the top or foot, above 0 inside
+      float inPillar = (1.0 - smoothstep(1.0 - pl, 1.0 + pl, abs(xl))) * smoothstep(-pl, pl, yl) * smoothstep(-pl, pl, (wallZ - zc) / RADIUS);
+      if (inPillar <= 0.0) continue;
       float nz = sqrt(max(0.0, 1.0 - xl * xl));
       float lit = max(0.0, -0.6 * xl + 0.8 * nz);
-      vec3 body = lookColour(2) * (0.01 + 0.22 * lit * lit);
-      float t = TAU * (3.0 * u.y + uFlow);
+      vec3 body = lookColour(2) * (0.03 + 0.4 * lit * lit);
+      float t = TAU * (1.65 * u.y * zc + uFlow);
       float m = 0.6 * sin(t);
       const float SW = 0.3; // a strand's half-width, of the column's
       float d1 = abs(xl - m) / SW;
@@ -1415,12 +1436,15 @@ vec3 chamberAt(vec2 u, float px) {
       float front = oneFront ? s1 : s2;
       float back = oneFront ? s2 : s1;
       float fd = oneFront ? d1 : d2;
-      vec3 frontColour = lookColour(0) * (0.03 + 0.5 * lit * lit) * sqrt(max(0.0, 1.0 - fd * fd));
+      vec3 frontColour = lookColour(0) * (0.06 + 0.7 * lit * lit) * sqrt(max(0.0, 1.0 - fd * fd));
       vec3 pillar = mix(body, lookColour(1) * 0.012, back * (1.0 - front));
       pillar = mix(pillar, frontColour, front);
       pillar *= 1.0 - 0.9 * front * aline(abs(fd - 1.0) * SW, pl, 0.02);
       // A dark line at the column's sides and round the strand in front.
       pillar *= 1.0 - 0.8 * aline(1.0 - abs(xl), pl, 0.03);
+      pillar *= 1.0 - 0.8 * aline(yl, pl, 0.03);
+      // Depth, as the walls have it.
+      pillar *= min(1.0, 0.03 + 0.97 * exp(-(zc - 1.0) / 1.0));
       colour = mix(colour, pillar, inPillar);
     }
   }
@@ -1760,7 +1784,7 @@ export default {
     { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
     { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). FX-57: the seed also draws a world for the run (gold, ember, neon, cold or rainbow) that sets the looks, the pace of the stays and the kinds of change: a flare of yellow-white or a fall to black, each a flat field at its middle, where the place switches, or a dissolve, the two places drawn whole and mixed. At 1 the first stay is drawn too (the wheel, the being or the hall), opening with a change from the wheel; a hall has at least 12 folds; and the being shows what is behind it through its dark ground. Below 1 a stay keeps today\'s turn with a chance of one less this, and the first stay is the wheel. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'hall', low: 0, high: 1, default: 0, does: 'FX-50: how far a stay at the top whose wheel is taken away (the hall alone, or the being over it, with `places` above 0) takes the hall\'s own look: its lattice in crisp thin lines on black, a smaller figure inside each cell (a turned hexagon, a diamond, rows of beads or a finer thread with dew, by family), lines that dim toward the far end and fade out there, in the colours and drawings of `restyle`\'s looks. At 0 nothing changes. Every figure is guessed.', steady: true },
-    { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and dark far in, travelling inward and turning as a hall does, breathing; at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers two braided pillars standing in front of the walls. It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
+    { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and falling into the dark far in, where the ridges and figures lose their contrast too (FX-66), travelling inward and turning as a hall does, breathing; at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers a row of four braided columns down each side that recede toward the far end (FX-66). It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
