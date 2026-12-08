@@ -1401,19 +1401,25 @@ vec3 chamberAt(vec2 u, float px) {
   }
   // The pillars (FX-66): a row of round columns down each side of the room, standing at depths 0.55, 1, 1.45 and 1.9 (the
   // frame's edge is at depth 1 where the walls meet it), 0.55 to each side of the view's axis and 0.12 in radius, so that
-  // the near ones are wide and the far ones narrow and close together. A column is seen where it stands in front of the
-  // wall behind it, so the far ones are cut short where they meet the vault. Each is shaded round and lit from the
+  // the near ones are wide and the far ones narrow and close together. Each stands between a floor and a ceiling 0.62
+  // either side of the axis, with a level top and foot and a dark line at each, so that the ends of the four step toward
+  // the eye in a line. 0.62 keeps a column's far corners inside the wall as it breathes in to 0.88 (0.8 left them cut on a
+  // slant); it is still cut where it would stand behind the wall, which now takes at most a small nick off a corner. Each is shaded round and lit from the
   // centre's side, has a braid of two strands twisting down it at its own scale, and dims with its depth as the walls do.
   // Drawn far to near. Every figure is guessed.
   if (uPillars > 0.5) {
     const float SIDE = 0.55;
     const float RADIUS = 0.12;
+    const float HEIGHT = 0.62;
     float wallZ = z; // the depth of the wall this pixel shows
     for (int k = 3; k >= 0; k--) {
       float zc = 0.55 + 0.45 * float(k);
       float xl = (abs(u.x) * zc - SIDE) / RADIUS; // -1 at the side toward the centre, 1 at the far side
       float pl = px * zc / RADIUS;
-      float inPillar = (1.0 - smoothstep(1.0 - pl, 1.0 + pl, abs(xl))) * smoothstep(-pl, pl, (wallZ - zc) / RADIUS);
+      // A level top and foot (FX-66 round 2): the column stands between a floor and a ceiling HEIGHT either side of the
+      // view's axis, in units of its radius as its sides are.
+      float yl = (HEIGHT - abs(u.y) * zc) / RADIUS; // 0 at the top or foot, above 0 inside
+      float inPillar = (1.0 - smoothstep(1.0 - pl, 1.0 + pl, abs(xl))) * smoothstep(-pl, pl, yl) * smoothstep(-pl, pl, (wallZ - zc) / RADIUS);
       if (inPillar <= 0.0) continue;
       float nz = sqrt(max(0.0, 1.0 - xl * xl));
       float lit = max(0.0, -0.6 * xl + 0.8 * nz);
@@ -1436,6 +1442,7 @@ vec3 chamberAt(vec2 u, float px) {
       pillar *= 1.0 - 0.9 * front * aline(abs(fd - 1.0) * SW, pl, 0.02);
       // A dark line at the column's sides and round the strand in front.
       pillar *= 1.0 - 0.8 * aline(1.0 - abs(xl), pl, 0.03);
+      pillar *= 1.0 - 0.8 * aline(yl, pl, 0.03);
       // Depth, as the walls have it.
       pillar *= min(1.0, 0.03 + 0.97 * exp(-(zc - 1.0) / 1.0));
       colour = mix(colour, pillar, inPillar);
