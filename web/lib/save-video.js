@@ -58,6 +58,7 @@ import { WebmWriter, chunkBytes, opusHead } from './webm.js';
 import { renderSound, MOST_CHANNELS } from './sound/render.js';
 import { readVoices, usesRecorded } from './sound/voices.js';
 import { level } from './sound/guard.js';
+import { readContainer, frameBytes } from './demux.js';
 import { makeFrame, FPS as TEST_FPS, FRAMES as TEST_FRAMES, WIDTH as TEST_WIDTH, HEIGHT as TEST_HEIGHT } from './test-clip.js';
 
 export const SOUND_RATE = 48000; // Opus's own rate: the sound is decoded at it
@@ -818,6 +819,211 @@ class VideoFrames {
   }
 }
 
+/** The decoder failed: the save starts again from the start with the played reader (WB-55). */
+class DecoderFailed extends Error {
+  constructor(cause) {
+    super(`the browser's decoder failed: ${cause?.message ?? cause}`);
+    this.cause = cause;
+  }
+}
+
+const AHEAD = 4; // compressed frames a decoded reader keeps queued in the decoder at most (its `decodeQueueSize`)
+const HD_LINES = 720; // the fewest coded lines that <video> takes an untagged H.264, VP8 or VP9 video as BT.709 at (`colourFor`)
+const SD = { primaries: 'smpte170m', transfer: 'smpte170m', matrix: 'smpte170m', fullRange: false };
+const HD = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
+
+/**
+ * The colour a decoded reader configures its decoder with (WB-55): the track's tags, and for each tag it does not give, the
+ * one <video> assumes for an untagged video: BT.601's (SMPTE 170M) for VP9 and AV1, and for H.264 and VP8 below HD_LINES coded
+ * lines; BT.709's for H.264 and VP8 from them on; limited range. All four are always given: a decoder told the matrix alone
+ * drew BT.601 where <video> drew BT.709. [Measured in WB-55 in the test Chromium against <video>'s frames of untagged clips
+ * (docs/reports/WB-55.md): H.264 as BT.601 at 160 by 120, 640 by 480, 720 by 576, 720 by 578, 1280 by 600, 960 and 1280 by
+ * 718 and 120 by 160, and as BT.709 at 640 by 720, 1000 by 720, 1280 by 720 and 1920 by 1080, whatever the width; VP8 as
+ * BT.601 at 160 by 120 and 1280 by 718 and as BT.709 at 1280 by 720; VP9 and AV1 as BT.601 at every size tried, up to 1920 by
+ * 1080. A decoder told nothing gives BT.709 at every size.]
+ */
+export function colourFor(track) {
+  const assumed = /^(av01|vp09)/.test(track.codec) || track.codedHeight < HD_LINES ? SD : HD;
+  return { ...assumed, ...(track.colour ?? {}) };
+}
+
+/** The decoder's settings for a track read by lib/demux.js: its codec, size, colour and rotation as WebCodecs counts it. */
+export function decoderConfig(track) {
+  const config = { codec: track.codec, codedWidth: track.codedWidth, codedHeight: track.codedHeight, colorSpace: colourFor(track) };
+  if (track.description && track.codec.startsWith('avc')) config.description = track.description;
+  // The container counts its angle anticlockwise (as ffmpeg's display matrix does) and WebCodecs clockwise.
+  const rotation = (360 - track.rotation) % 360;
+  if (rotation) config.rotation = rotation;
+  if (track.flip) config.flip = true;
+  return config;
+}
+
+/**
+ * The track and decoder settings of `file` where this browser can decode it without playing it (WB-55), or null: where
+ * WebCodecs' decoder is missing, the container is not read (lib/demux.js), or `isConfigSupported` refuses the track or does
+ * not give back its rotation and flip.
+ */
+export async function decodable(file) {
+  if (typeof VideoDecoder !== 'function' || typeof EncodedVideoChunk !== 'function' || !file) return null;
+  let track;
+  try {
+    track = await readContainer(file);
+  } catch {
+    return null;
+  }
+  const config = decoderConfig(track);
+  try {
+    const answer = await VideoDecoder.isConfigSupported(config);
+    if (answer.supported !== true) return null;
+    if ((answer.config?.rotation ?? 0) !== (config.rotation ?? 0) || Boolean(answer.config?.flip) !== Boolean(config.flip)) return null;
+  } catch {
+    return null;
+  }
+  return { track, config };
+}
+
+/** A turn for the page that a hidden page does not slow: a `MessageChannel`'s message (WB-55). */
+function turn() {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
+    channel.port2.postMessage(null);
+  });
+}
+
+/**
+ * The frames of a chosen video file decoded by WebCodecs' `VideoDecoder` from its compressed frames (WB-55), with no <video>:
+ * it goes on while the page is hidden or covered. The decoder is fed in decode order, a few frames ahead (AHEAD), each read
+ * from the file by a slice; the frames outside the file's edit are decoded and dropped; the rest are given in presentation
+ * order at their presentation time, the time <video> gives the same frame. Each is drawn at the save's size, turned as the
+ * file says. A failure of the decoder throws `DecoderFailed`.
+ */
+class DecodedFrames {
+  constructor(file, plan, width, height, signal = null) {
+    this.file = file;
+    this.track = plan.track;
+    this.config = plan.config;
+    this.width = width;
+    this.height = height;
+    this.signal = signal;
+    this.decoder = null;
+    this.fed = 0; // compressed frames handed to the decoder
+    this.flushed = false;
+    this.ready = []; // decoded frames not yet given, in time order: { frame, seconds }
+    this.failure = null;
+    this.wake = null; // resolves the wait of `next` on an output, a dequeue or an error
+    this.last = -Infinity; // the time of the frame given last
+    // Each frame's time by its timestamp in microseconds, and whether it lies outside the edit.
+    this.byStamp = new Map(this.track.frames.map((f) => [Math.round(f.time * 1e6), f]));
+  }
+
+  async open() {
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = this.width;
+    this.canvas.height = this.height;
+    this.context = this.canvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+    const rouse = () => { const wake = this.wake; this.wake = null; wake?.(); };
+    try {
+      this.decoder = new VideoDecoder({
+        output: (frame) => {
+          const own = this.byStamp.get(frame.timestamp);
+          if (!own || own.outside) { frame.close(); rouse(); return; } // outside the edit: decoded and dropped
+          let at = this.ready.length;
+          while (at > 0 && this.ready[at - 1].seconds > own.time) at--;
+          this.ready.splice(at, 0, { frame, seconds: own.time });
+          rouse();
+        },
+        error: (error) => { this.failure = new DecoderFailed(error); rouse(); },
+      });
+      this.decoder.addEventListener?.('dequeue', rouse);
+      this.decoder.configure(this.config);
+    } catch (error) {
+      this.close();
+      throw new DecoderFailed(error);
+    }
+  }
+
+  /** Waits for the decoder's next output, dequeue or error. */
+  settle() {
+    return new Promise((resolve) => { this.wake = resolve; });
+  }
+
+  /** Hands the decoder its next compressed frame. */
+  async feed() {
+    const own = this.track.frames[this.fed++];
+    const data = await frameBytes(this.file, own);
+    if (data.length !== own.size) throw new DecoderFailed(new Error('a frame runs past the end of the file'));
+    try {
+      this.decoder.decode(new EncodedVideoChunk({ type: own.key ? 'key' : 'delta', timestamp: Math.round(own.time * 1e6), duration: Math.round(own.duration * 1e6), data }));
+    } catch (error) {
+      throw new DecoderFailed(error);
+    }
+  }
+
+  /** The next frame, { image, seconds }, or null after the last. */
+  async next() {
+    // A turn between frames, so that "Stop" and the progress are seen; a message is not slowed in a hidden page.
+    await turn();
+    for (;;) {
+      if (this.signal?.aborted) throw new Stopped();
+      if (this.failure) throw this.failure;
+      // A frame is given once nothing fed later can come before it: the decoder gives its frames in presentation order, and
+      // a frame waits only while compressed frames are still to be fed whose time is earlier.
+      if (this.ready.length && (this.flushed || this.ready[0].seconds < this.earliestUnfed())) {
+        const { frame, seconds } = this.ready.shift();
+        try {
+          if (seconds <= this.last) continue;
+          this.last = seconds;
+          return { image: this.draw(frame), seconds };
+        } finally {
+          frame.close();
+        }
+      }
+      if (this.fed < this.track.frames.length) {
+        if (this.decoder.decodeQueueSize >= AHEAD) { await this.settle(); continue; }
+        await this.feed();
+        continue;
+      }
+      if (this.flushed) return null;
+      try {
+        await this.decoder.flush();
+      } catch (error) {
+        if (this.signal?.aborted) throw new Stopped();
+        throw this.failure ?? new DecoderFailed(error);
+      }
+      this.flushed = true;
+    }
+  }
+
+  /** The earliest presentation time of the frames inside the edit not yet fed, Infinity where none is left. */
+  earliestUnfed() {
+    if (this.unfedFrom !== this.fed) {
+      this.unfedFrom = this.fed;
+      let least = Infinity;
+      for (let i = this.fed; i < this.track.frames.length; i++) {
+        const f = this.track.frames[i];
+        if (!f.outside && f.time < least) least = f.time;
+        if (i - this.fed > 64) break; // a decoder holds no more than a few frames back: the next 64 in decode order say enough
+      }
+      this.unfedLeast = least;
+    }
+    return this.unfedLeast;
+  }
+
+  /** A decoded frame drawn at the save's size, turned as the file says, as an ImageData. */
+  draw(frame) {
+    this.context.clearRect(0, 0, this.width, this.height);
+    this.context.drawImage(frame, 0, 0, this.width, this.height);
+    return this.context.getImageData(0, 0, this.width, this.height, { colorSpace: 'srgb' });
+  }
+
+  close() {
+    for (const { frame } of this.ready.splice(0)) frame.close();
+    if (this.decoder && this.decoder.state !== 'closed') this.decoder.close();
+    this.decoder = null;
+  }
+}
+
 /** The frames of the page's test video (lib/test-clip.js), made one by one from its photograph. */
 class TestFrames {
   constructor(photo, tab) {
@@ -1050,7 +1256,8 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
  * A save waits while the page is hidden (HK-16): `onWait(waiting)` is called with true once where a wait starts and with false
  * once where it ends. `waits` ({ stall, settle }, milliseconds; WAITS where not given) is set only by a test.
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS, reader = 'auto' }) {
+  if (!['auto', 'played', 'decoded'].includes(reader)) throw new Error(`no such reader: ${reader}`);
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
   // A chosen video is saved at its own size, or `wanted` high where that is lower (`sizeFor`): its frames are made smaller by
@@ -1061,21 +1268,38 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   const video = await chooseVideoCodec(fileWidth, height, codecs, smaller);
   if (!video) throw new Error(`This browser cannot encode a video of ${fileWidth} by ${height} as AV1, VP9 or VP8, so it cannot be saved here.`);
 
+  // Which reader goes through the frames (WB-55): the decoded one where the browser can decode the file without playing it,
+  // and otherwise, or where asked, the played one.
+  let decoded = null;
+  if (!test && reader !== 'played') {
+    decoded = await decodable(source.file);
+    if (signal?.aborted) throw new Stopped();
+    if (!decoded && reader === 'decoded') throw new Error('This browser cannot decode this video without playing it.');
+  }
+  let used = test ? 'test' : decoded ? 'decoded' : 'played';
+
   let drawn = null;
   let rate = 1;
   const moves = []; // every move of the save's video, { reason, to }, over all its tries (HK-19)
-  let tries = 0; // how many times the frames were gone through: 1, and 1 more for each start again after `Dropped`
+  let tries = 0; // how many times the frames were gone through: 1, and 1 more for each start again
+  let starts = 0; // the starts again at half the speed after `Dropped`
   const tab = new TabWait(signal, onWait);
   try {
-    for (let attempt = 0; ; attempt++) {
-      tries = attempt + 1;
-      const frames = test ? new TestFrames(source.photo, tab) : new VideoFrames(source.file, width, height, rate, tab, { ...WAITS, ...waits }, moves);
+    for (;;) {
+      tries += 1;
+      const frames = test ? new TestFrames(source.photo, tab)
+        : used === 'decoded' ? new DecodedFrames(source.file, decoded, width, height, signal)
+          : new VideoFrames(source.file, width, height, rate, tab, { ...WAITS, ...waits }, moves);
       try {
         drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside, version });
         break;
       } catch (error) {
+        if (signal?.aborted) throw new Stopped();
+        // The decoder failed, before or after frames were drawn: the save starts again from the start, played (WB-55).
+        if (error instanceof DecoderFailed) { used = 'played'; continue; }
         if (!(error instanceof Dropped)) throw error;
-        if (attempt >= RETRIES) throw new Error(`The browser kept skipping frames of this video, so it could not be saved whole. What stopped it: ${error.why}.`);
+        if (starts >= RETRIES) throw new Error(`The browser kept skipping frames of this video, so it could not be saved whole. What stopped it: ${error.why}.`);
+        starts += 1;
         rate /= 2;
       }
     }
@@ -1112,5 +1336,6 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
     flash: { output: { worstArea: output.worstArea, worstBlock: output.worstBlock, worstShare: output.worstShare }, input: drawn.input, over },
     moves,
     tries,
+    reader: used,
   };
 }

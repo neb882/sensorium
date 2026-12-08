@@ -1,0 +1,98 @@
+// Helpers for the tests of a save whose frames are decoded from the file (WB-55): clips made by ffmpeg in the test, and a save
+// called in the page with a reader named, whose drawn frames are handed back as they were drawn, before the page's encoder.
+// No clip is committed; every clip is synthetic (ffmpeg's test patterns or blocks drawn here) and shows no people.
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+
+/** Runs ffmpeg (or ffprobe, as `tool`) with `args`, and throws with its words where it fails. */
+export function run(tool, args) {
+  const done = spawnSync(tool, ['-hide_banner', '-nostdin', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (done.status !== 0) throw new Error(`${tool} ${args.join(' ')} failed: ${done.stderr}`);
+  return done.stdout;
+}
+
+/** Whether this ffmpeg has the encoder `name`. */
+export function hasEncoder(name) {
+  const done = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' });
+  return new RegExp(`\\s${name}\\s`).test(done.stdout ?? '');
+}
+
+/**
+ * The packets of a file's first video stream as ffprobe reads them, in file order: { time, decode, duration, key, discard,
+ * pos, size }, the times in seconds (null where ffprobe gives none).
+ */
+export function probePackets(file) {
+  const out = run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,dts_time,duration_time,flags,pos,size', '-of', 'json', file]);
+  const num = (v) => (v === undefined || v === 'N/A' ? null : Number(v));
+  return JSON.parse(out).packets.map((p) => ({
+    time: num(p.pts_time), decode: num(p.dts_time), duration: num(p.duration_time), key: p.flags.includes('K'), discard: p.flags.includes('D'), pos: num(p.pos), size: num(p.size),
+  }));
+}
+
+/**
+ * Saves `bytes` (a video file named `name`) by calling `saveVideo` in the page with `reader`, through `profile` at `intensity`,
+ * at the clip's size ({ width, height, duration }). Resolves with { error, reader, frames: [{ seconds, rgb (base64 of RGB) }],
+ * waits, took } or, where `keep` is true, also `bytes`, the saved file. `before`, when given, is a function's source run in
+ * the page with the save's `onProgress` figures ({ frames }) after each frame (to hide the page part way, say).
+ */
+export async function saveIn(page, bytes, { name = 'input.mp4', type = 'video/mp4', width, height, duration, reader = 'auto', profile, intensity = 0, keep = false, during = null }) {
+  const result = await page.evaluate(async ({ profileData, text, name, type, width, height, duration, reader, intensity, keep, during }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const { saveVideo } = await import('./lib/save-video.js');
+    const modules = (await import('./effects/index.js')).default;
+    const effects = await (await fetch('effects.json')).json();
+    const soundEffects = await (await fetch('sound-effects.json')).json();
+    const catalogue = [...effects, ...prototypeEntries(modules, effects)];
+    const moduleMap = new Map(modules.map((m) => [m.name, m]));
+    const profile = parseProfile(profileData, catalogue, (n) => moduleMap.has(n), 'example', soundEffects);
+    const renderer = createRenderer(createGpu(document.createElement('canvas')), (n) => moduleMap.get(n));
+    const file = new File([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))], name, { type });
+    const step = during ? new Function('progress', during) : null; // eslint-disable-line no-new-func
+    const frames = [];
+    const waits = [];
+    const started = performance.now();
+    const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
+    try {
+      const saved = await saveVideo({
+        source: { file, width, height, duration }, renderer, profile, intensity, overrides: {}, reader,
+        onFrame: (out, seconds) => {
+          const rgb = new Uint8Array((out.data.length / 4) * 3);
+          for (let i = 0, j = 0; i < out.data.length; i += 4, j += 3) { rgb[j] = out.data[i]; rgb[j + 1] = out.data[i + 1]; rgb[j + 2] = out.data[i + 2]; }
+          frames.push({ seconds, rgb: b64(rgb), width: out.width, height: out.height });
+        },
+        onProgress: (progress) => step?.(progress),
+        onWait: (now) => waits.push(now),
+      });
+      const out = keep ? b64(new Uint8Array(await saved.blob.arrayBuffer())) : null;
+      return { error: null, reader: saved.reader, frames, waits, took: performance.now() - started, bytes: out, count: saved.frames };
+    } catch (error) {
+      return { error: String(error?.message ?? error), reader: null, frames, waits, took: performance.now() - started, bytes: null };
+    }
+  }, { profileData: profile, text: bytes.toString('base64'), name, type, width, height, duration, reader, intensity, keep, during });
+  return {
+    ...result,
+    frames: result.frames.map((f) => ({ ...f, rgb: Buffer.from(f.rgb, 'base64') })),
+    bytes: result.bytes ? Buffer.from(result.bytes, 'base64') : null,
+  };
+}
+
+/** The mean and the largest absolute difference of two RGB frames, in levels. */
+export function levelsOff(a, b) {
+  let sum = 0;
+  let most = 0;
+  for (let i = 0; i < a.length; i++) {
+    const d = Math.abs(a[i] - b[i]);
+    sum += d;
+    if (d > most) most = d;
+  }
+  return { mean: sum / a.length, most };
+}
+
+/** Writes `bytes` to `file` and gives it back. */
+export function written(file, bytes) {
+  fs.writeFileSync(file, bytes);
+  return bytes;
+}
