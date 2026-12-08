@@ -1,6 +1,6 @@
 # HK-21: no long block in the headphones' sounds
 
-> **Status 2026-12-08:** written by the main session after CI run 48090744883 failed on `hk-20` (ba723ae) in `live-sound.test.mjs`; read by a reader (eight findings, written in); not started.
+> **Status 2026-12-08:** written by the main session after CI run 48090744883 failed on `hk-20` (ba723ae) in `live-sound.test.mjs`; read by a reader (eight findings, written in); a builder started on `hk-21` at 15:50.
 > **2026-12-08:** for a builder on the page's sound. One round. A short report: `docs/reports/HK-21.md`.
 
 **Branch:** `hk-21`, from the commit this order is on.
