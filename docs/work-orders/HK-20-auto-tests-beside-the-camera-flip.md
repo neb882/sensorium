@@ -1,6 +1,6 @@
 # HK-20: the Auto tests, timed out since the camera flip's tests joined the suite
 
-> **Status 2026-12-08:** written by the main session after CI run 48080895676 failed on the session branch (04db826); read by a reader (six findings, written in); a builder started on `hk-20` at 15:04.
+> **Status 2026-12-08:** written by the main session after CI run 48080895676 failed on the session branch (04db826); read by a reader (six findings, written in); a builder started on `hk-20` at 15:04; built (`docs/reports/HK-20.md`), its job `auto` passed in run 48101433965, merged into the session branch at 16:41; `main` after CI.
 > **2026-12-08:** for a builder on the page's tests. One round. A short report: `docs/reports/HK-20.md`.
 
 **Branch:** `hk-20`, from the commit this order is on.
