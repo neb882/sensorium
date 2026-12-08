@@ -26,7 +26,8 @@
 //    FX-65 the reader of FX-67 saw 8 to 11 drawn, all at the side borders over the edge's smoke, and these runs drew 6 or 7
 //    each. Over the same wall with
 //    one dark box with a sharp edge outside the clear middle, each run draws a misreading, and every one drawn has its
-//    window's middle on the box.
+//    window's middle on the box. The same at 1280 by 720 (the box scaled), versions 0 and seeds 3, 5, 7, where the edge is
+//    read from a copy of the frame 360 lines high (FX-67's second round).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -236,13 +237,13 @@ for (const legs of [0, 1]) {
 test('not over smoke: over an even wall the draft draws no misreading for 41 seconds; over a dark box it draws one on the box', async () => {
   const list = inOrder(['brightness-alteration', 'dark-edge', 'peripheral-information-misinterpretation']);
   assert.equal(list.length, 3);
-  const BOX = [40, 150, 100, 210]; // x0, y0, x1, y1: outside the clear middle
-  const runs = [{ version: 0 }, { version: 1 }, { seeds: [3, 5, 7] }, { seeds: [11, 13, 17] }];
+  // FX-67, second round: at 720 lines too, where the edge is read from a copy 360 lines high.
+  for (const [H, runs] of [[360, [{ version: 0 }, { version: 1 }, { seeds: [3, 5, 7] }, { seeds: [11, 13, 17] }]], [720, [{ version: 0 }, { seeds: [3, 5, 7] }]]]) {
+  const W = Math.round((H * 16) / 9);
+  const BOX = [40, 150, 100, 210].map((v) => (v * H) / 360); // x0, y0, x1, y1: outside the clear middle
   for (const box of [false, true]) {
-    const got = await session.page.evaluate(async ({ profile, box, BOX, runs }) => {
+    const got = await session.page.evaluate(async ({ profile, box, BOX, runs, W, H }) => {
       const tools = await import('./effects/peripheral-information-misinterpretation.js');
-      const W = 640;
-      const H = 360;
       const data = new Uint8ClampedArray(W * H * 4);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         let v = 150;
@@ -269,8 +270,8 @@ test('not over smoke: over an even wall the draft draws no misreading for 41 sec
         result.push([...drawn.values()]);
       }
       return result;
-    }, { profile: profileOf(list), box, BOX, runs });
-    got.forEach((drawn, r) => console.log(`# ${box ? 'a dark box' : 'an even wall'}, run ${JSON.stringify(runs[r])}: ${drawn.length} drawn ${drawn.map((d) => `${d.number} ${d.kind} at ${d.x.toFixed(0)}, ${d.y.toFixed(0)} side ${d.s}`).join('; ')}`));
+    }, { profile: profileOf(list), box, BOX, runs, W, H });
+    got.forEach((drawn, r) => console.log(`# ${H} lines, ${box ? 'a dark box' : 'an even wall'}, run ${JSON.stringify(runs[r])}: ${drawn.length} drawn ${drawn.map((d) => `${d.number} ${d.kind} at ${d.x.toFixed(0)}, ${d.y.toFixed(0)} side ${d.s}`).join('; ')}`));
     if (!box) {
       for (const [r, drawn] of got.entries()) assert.deepEqual(drawn, [], `over an even wall, run ${JSON.stringify(runs[r])} drew ${drawn.length}`);
     } else {
@@ -279,6 +280,7 @@ test('not over smoke: over an even wall the draft draws no misreading for 41 sec
         for (const d of drawn) assert.ok(d.x >= BOX[0] && d.x < BOX[2] && d.y >= BOX[1] && d.y < BOX[3], `a misreading's middle ${d.x}, ${d.y} is off the box`);
       }
     }
+  }
   }
 });
 

@@ -78,6 +78,8 @@ export const LEGS = 8;
 export const FINE = 0.006;
 export const BROAD = 0.03;
 export const LEAST_STEP = 4;
+/** FX-67: the most lines of the copy the edge read is made from; a larger frame is read from a smaller copy of itself. */
+export const READ_LINES = 360;
 /** FX-67: on how many of the four sides of a window's middle the frame must have an edge. */
 export const SIDES = 3;
 
@@ -219,11 +221,10 @@ export function capOf(shape, x, y, s, width, height, margin, thick = 1) {
  * height to either side of it, across and down, and the difference is a step; the same with boxes BROAD of the height to
  * either side is a broad step. Each cell keeps its greatest step of each of four kinds, lighter to the right, to the
  * left, below and above, fine and broad (`fine` and `broad`, each { right, left, below, above }). A soft ramp, as the edge's
- * smoke has, gives a fine step well under its broad one; an edge gives the two alike.
+ * smoke has, gives a fine step well under its broad one; an edge gives the two alike. `cw` by `ch` cells (by default as
+ * many as `step` makes of the picture): a picture read smaller than the frame keeps the frame's grid, its step scaled.
  */
-export function stepsOf(lum, w, h, step) {
-  const cw = Math.ceil(w / step);
-  const ch = Math.ceil(h / step);
+export function stepsOf(lum, w, h, step, cw = Math.ceil(w / step), ch = Math.ceil(h / step)) {
   const sum = new Float64Array((w + 1) * (h + 1));
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const at = (y + 1) * (w + 1) + x + 1;
@@ -239,7 +240,7 @@ export function stepsOf(lum, w, h, step) {
   const steps = (d) => {
     const most = { right: new Float64Array(cw * ch), left: new Float64Array(cw * ch), below: new Float64Array(cw * ch), above: new Float64Array(cw * ch) };
     for (let y = r; y < h - r; y++) for (let x = r; x < w - r; x++) {
-      const c = Math.floor(y / step) * cw + Math.floor(x / step);
+      const c = Math.min(Math.floor(y / step), ch - 1) * cw + Math.min(Math.floor(x / step), cw - 1);
       if (x - d - r >= 0 && x + d + r < w) {
         const v = meanAt(x + d, y) - meanAt(x - d, y);
         if (v > most.right[c]) most.right[c] = v;
@@ -361,7 +362,7 @@ export function legTurn(shape, t, height, side) {
 
 /** For the tests: the misreading drawn in the last frame, { number, start, x, y, s, kind, envelope, sharpness (FX-67, its
  *  window's `sharpnessOf`, null without `sharp`) }, or null. */
-export const seen = { drawn: null };
+export const seen = { drawn: null, timing: null };
 
 const FRAGMENT = `
 uniform sampler2D uImage;
@@ -437,6 +438,31 @@ void main() {
   outColour = vec4(clamp(linearToSrgb(lin), 0.0, 1.0), 1.0);
 }`;
 
+// FX-67: a smaller copy of the frame, each pixel the mean of the block of the frame it covers (`uScale` frame pixels a
+// pixel, at most SHRINK_MOST across), for the edge read.
+const SHRINK_MOST = 8;
+const SHRINK = `
+uniform sampler2D uImage;
+uniform vec2 uScale;
+out vec4 outColour;
+void main() {
+  ivec2 size = textureSize(uImage, 0);
+  vec2 from = floor((gl_FragCoord.xy - 0.5) * uScale);
+  vec2 to = max(floor((gl_FragCoord.xy + 0.5) * uScale), from + 1.0);
+  vec3 sum = vec3(0.0);
+  float n = 0.0;
+  for (int j = 0; j < ${SHRINK_MOST}; j++) {
+    for (int i = 0; i < ${SHRINK_MOST}; i++) {
+      vec2 at = from + vec2(float(i), float(j));
+      if (at.x < to.x && at.y < to.y) {
+        sum += texelFetch(uImage, clamp(ivec2(at), ivec2(0), size - 1), 0).rgb;
+        n += 1.0;
+      }
+    }
+  }
+  outColour = vec4(sum / max(n, 1.0), 1.0);
+}`;
+
 const COPY = `
 uniform sampler2D uImage;
 out vec4 outColour;
@@ -470,6 +496,7 @@ export default {
   create(gpu, { seed = 0 } = {}) {
     const draw = gpu.program('peripheral-information-misinterpretation/draw', FRAGMENT);
     const copy = gpu.program('peripheral-information-misinterpretation/copy', COPY);
+    const shrink = gpu.program('peripheral-information-misinterpretation/shrink', SHRINK);
     const coarseLight = coarseLightOf(gpu);
     const schedule = new Schedule(seed, K);
     let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
@@ -480,13 +507,24 @@ export default {
     /** FX-67: the steps of the frame's light (`stepsOf`), read from `input` (copied first, since an uploaded picture has no
      *  framebuffer to read). Only on the first frame of a misreading, and only with `sharp` above 0. */
     function stepsOfInput(input, width, height, step) {
-      const copied = gpu.acquire(width, height, 'rgba8');
-      gpu.pass({ program: copy, inputs: { uImage: input }, target: copied });
+      const t0 = performance.now();
+      // A frame over READ_LINES lines is read as a copy READ_LINES high, each pixel the mean of the block it covers, its
+      // shape kept; the grid's step is scaled to match. FINE and BROAD are parts of the height, so the reading is of the
+      // same kind (a frame of READ_LINES lines or fewer is read as it is).
+      const scale = height > READ_LINES ? READ_LINES / height : 1;
+      const w = Math.max(1, Math.round(width * scale));
+      const h = Math.max(1, Math.round(height * scale));
+      const copied = gpu.acquire(w, h, 'rgba8');
+      if (scale === 1) gpu.pass({ program: copy, inputs: { uImage: input }, target: copied });
+      else gpu.pass({ program: shrink, inputs: { uImage: input }, uniforms: { uScale: [width / w, height / h] }, target: copied });
       const bytes = gpu.readback(copied);
       gpu.release(copied);
-      const lum = new Float32Array(width * height);
+      const t1 = performance.now();
+      const lum = new Float32Array(w * h);
       for (let k = 0; k < lum.length; k++) lum[k] = 0.2126 * bytes[4 * k] + 0.7152 * bytes[4 * k + 1] + 0.0722 * bytes[4 * k + 2];
-      return stepsOf(lum, width, height, step);
+      const steps = stepsOf(lum, w, h, step * (h / height), Math.ceil(width / step), Math.ceil(height / step));
+      seen.timing = { read: t1 - t0, pass: performance.now() - t1, width: w, height: h };
+      return steps;
     }
 
     /** Keeps track of whether this frame follows the last; a frame that does not forgets what was drawn. */
