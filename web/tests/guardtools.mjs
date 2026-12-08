@@ -241,3 +241,18 @@ export function installGuarded(page) {
 
 /** The seconds of `frames` frames at `fps` a second, from 0. */
 export const secondsOf = (frames, fps = 30) => Array.from({ length: frames }, (_, i) => i / fps);
+
+/**
+ * Slows the page's processor by `SENSORIUM_CPU_THROTTLE` times (the Chrome DevTools Protocol's
+ * `Emulation.setCPUThrottlingRate`), when that is set, and does nothing when it is not (HK-24). For running the two tests of
+ * a video that flashes by itself as a busy runner would: at 15 to 30 times the page draws 5 to 9 frames a second. Returns
+ * the rate, 1 when it is not set.
+ */
+export async function throttle(page) {
+  const rate = Number(process.env.SENSORIUM_CPU_THROTTLE || 1);
+  if (rate > 1) {
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate });
+  }
+  return rate;
+}

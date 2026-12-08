@@ -8,7 +8,7 @@ import path from 'node:path';
 import { serve, launch, openPage, tempFolder, WEB, ROOT } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, drawnAfter, draws } from './uitools.mjs';
 import { loadClip, notePresented } from './videotools.mjs';
-import { registerSquare, squareProfile, greyClip, exactFlashingClip, traceDraws, traceFigures, traced } from './guardtools.mjs';
+import { registerSquare, squareProfile, greyClip, exactFlashingClip, traceDraws, traceFigures, traced, throttle } from './guardtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
@@ -371,19 +371,78 @@ for (const [name, step] of [['forward', 0.45], ['back and forth', null]]) {
   });
 }
 
+/**
+ * Plays from the start and, at the first traced draw that `when` (a function's source, given the draw's record) holds for,
+ * reads the page in that same task and pauses it there (HK-24): the words of #video-flash-note and whether it shows,
+ * whether #guard-note shows and its words, #picture's `data-damp`, and the number of draws traced so far. Read after a wait
+ * and a pause from here, the note had shown and gone again on a busy runner (CI, 2026-12-08, run 48121300952): the counter
+ * finds the clip's 4 swings a second late and unevenly on a page that draws few frames, and its window of the last second
+ * then holds fewer than 4 for a while. The wait is bounded by 3 loops of the clip, in wall time from Play against
+ * the video's own length, as `playUntilSoftened` counts it. Past the bound it fails, with the draws counted and the guard's
+ * figures (`traceFigures`, called before this): a page that draws under about 5 frames a second cannot count 4 swings in
+ * one second.
+ */
+async function playUntilSeen(page, when) {
+  await page.evaluate((source) => {
+    const holds = new Function('r', `return (${source})(r);`);
+    window.__seen = null;
+    const canvas = document.getElementById('picture');
+    // Made after `traceDraws`'s observer, so it runs after that draw's record is pushed.
+    const watch = new MutationObserver(() => {
+      const r = window.__trace.at(-1);
+      if (!r || !holds(r)) return;
+      watch.disconnect();
+      const note = document.getElementById('video-flash-note');
+      const guard = document.getElementById('guard-note');
+      window.__seen = {
+        drawn: window.__trace.length,
+        videoWords: note.textContent,
+        videoShown: !note.hidden && note.checkVisibility(),
+        guardShown: !guard.hidden && guard.checkVisibility(),
+        guardWords: document.getElementById('guard-words').textContent,
+        damp: canvas.dataset.damp,
+        seconds: (performance.now() - window.__playedAt) / 1000,
+      };
+      document.getElementById('play').click(); // pause
+    });
+    watch.observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+    window.__playedAt = performance.now();
+  }, String(when));
+  await play(page);
+  const LOOPS = 3;
+  await waitFor(page, (loops) => {
+    if (window.__seen) return true;
+    const length = (window.__videos ?? [])[0]?.duration;
+    return Number.isFinite(length) && (performance.now() - window.__playedAt) / 1000 >= loops * length;
+  }, LOOPS, 60000);
+  const seen = await page.evaluate(() => window.__seen);
+  if (!seen) {
+    const at = await page.evaluate(() => ({
+      drawn: window.__trace.length,
+      seconds: (performance.now() - window.__playedAt) / 1000,
+      length: window.__videos[0].duration,
+      figures: (window.__figures ?? []).slice(-12),
+    }));
+    assert.fail(`no draw met the wait in ${LOOPS} loops of the clip (${at.seconds.toFixed(2)} s of wall time, the clip ${at.length} s): ${at.drawn} draws, ${(at.drawn / at.seconds).toFixed(1)} a second; the guard's last figures (the output's and the input's worst area): ${JSON.stringify(at.figures)}`);
+  }
+  console.log(`# seen at draw ${seen.drawn}, ${seen.seconds.toFixed(2)} s of wall time after Play`);
+  await page.waitForTimeout(400); // the redraw that the pause asks for has been made
+  return seen;
+}
+
 pageTest('a video that flashes by itself, with no effect acting: the page says that the video itself flashes, and nothing is softened', async (page) => {
   await loadClip(page, flashing);
   await traceDraws(page);
+  await traceFigures(page);
   assert.equal(await page.locator('#video-flash-note').isVisible(), false);
-  await play(page);
-  await waitFor(page, () => window.__trace.some((r) => r.video), null, 15000);
-  await page.waitForTimeout(800);
-  await pause(page);
-  const trace = await traced(page);
-  assert.ok(trace.every((r) => r.damp === 1 && !r.note), 'nothing is softened');
-  assert.equal(await page.locator('#video-flash-note').isVisible(), true);
-  assert.match(await page.locator('#video-flash-note').textContent(), /video itself flashes/);
-  assert.equal(await page.locator('#guard-note').isVisible(), false);
+  await throttle(page);
+  const seen = await playUntilSeen(page, (r) => r.video);
+  const trace = (await traced(page)).slice(0, seen.drawn);
+  assert.ok(trace.every((r) => r.damp === 1 && !r.note), `nothing is softened up to the pause: ${JSON.stringify(trace.filter((r) => r.damp !== 1 || r.note).slice(0, 3))}`);
+  assert.equal(seen.damp, '1', 'the picture is drawn with d 1 when the note shows');
+  assert.equal(seen.videoShown, true, 'the note shows');
+  assert.match(seen.videoWords, /video itself flashes/);
+  assert.equal(seen.guardShown, false, 'and the guard says nothing of its own');
 });
 
 pageTest('a video that flashes by itself through the flashing effect: the guard still acts, and its words do not say the effects made it', async (page) => {
@@ -396,13 +455,13 @@ pageTest('a video that flashes by itself through the flashing effect: the guard 
   // slow page that draws 10 frames a second it still flashes at every one of them, more than the video's 2 a second.
   await setSlider(page, '#param-0-hz', 15);
   await setSlider(page, '#param-0-drawn', 1);
-  await play(page);
-  await waitFor(page, () => window.__trace.some((r) => r.note && r.video), null, 15000);
-  const words = await page.locator('#guard-words').textContent();
-  assert.match(words, /picture was flashing/);
-  assert.doesNotMatch(words, /effect[s]? (made|caused|add)/i, 'the words do not say the effects made it');
-  assert.equal(await page.locator('#video-flash-note').isVisible(), true);
-  await pause(page);
+  await throttle(page);
+  const seen = await playUntilSeen(page, (r) => r.note && r.video);
+  assert.equal(seen.guardShown, true, 'the guard says it has softened the picture');
+  assert.match(seen.guardWords, /picture was flashing/);
+  assert.doesNotMatch(seen.guardWords, /effect[s]? (made|caused|add)/i, 'the words do not say the effects made it');
+  assert.equal(seen.videoShown, true, 'the note that the video itself flashes shows with them');
+  assert.ok(Number(seen.damp) < 1, `the picture is softened (d ${seen.damp})`);
 });
 
 pageTest('the page\'s video: a clip through the flashing effect, set to flash only in its first 2 seconds, softens while it flashes and is back at d 1 after the window drains and the climb', async (page) => {
