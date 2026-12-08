@@ -1,6 +1,6 @@
 # WB-53: a chosen video plays its whole course
 
-> **Status 2026-12-08:** written by the main session from a worker's diagnosis of the owner's report. Not started.
+> **Status 2026-12-08:** written by the main session from a worker's diagnosis of the owner's report, and written again with its reader's nine findings. Not started.
 > **2026-12-08:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `wb-53`, from the commit this order is on.
@@ -26,40 +26,72 @@ of a chosen video does not always:
 - **A chosen video loops,** as the test video does: when it ends it plays again from the start, by itself, until the
   visitor pauses it. `seeLap` counts the loop, the course moves to its next loop, and after the course's last loop
   the course starts again, as it does for the test video.
-- **The sound follows.** The profile's sound over the video's own sound goes round with the picture: no silence
-  after the first pass, no double start, and no click louder than the guard allows at the join.
-- **A paused video stays paused.** A video the visitor paused does not start by itself. A video dragged to its end
-  with the position slider while paused stays there.
-- **The camera and a picture are untouched,** and so is saving: a saved video is one pass (`passSpan`).
-- **The last frame is its own time.** If a moment is left where the video has ended and is drawn (under reduced
-  motion, or while paused at the end), the picture drawn is labelled with the video's length, not the time of the
-  last frame the page managed to draw.
+- **The way is decided: `video.loop = true`.** Set it in `openVideo` after its own seeks: the seek to 1e9 for a WebM
+  with no length (`video.js` near 178) would wrap with `loop` on. The sound's timeline reads it: `videoTimeline`'s
+  `loop` becomes a getter of `video.loop`, because `follow(video)` is also used for elements that do not loop
+  (`sound-page.test.mjs` near 433). The `ended` listener stays, and does no harm.
+- **The sound follows.** With the timeline's `loop` true the track goes round with no gap and wraps at the course's
+  end, as `lapAt` does. Nothing new is started at a wrap beyond what the test video's sound starts.
+- **A paused video stays paused.** A video the visitor paused does not start by itself. With `loop` on, `ended` no
+  longer fires and `video.ended` stays false, so "at the end" is `paused` with `currentTime` at or past `duration`.
+  A video dragged there while paused stays there, and the picture drawn is labelled with the video's length, not
+  the time of the last frame presented (`frameTime` is up to a frame short). At any other moment the label is
+  unchanged: the `repeat` test (`app.js` near 2010) and `renderClipFrame` (near 392) compare it.
+- **A drag is a jump, not a loop.** A drag to the end while playing wraps at once and counts no loop (`startJump`
+  clears `lapLast`): the course stays in the loop it was in. That is the test video's behaviour, and it is accepted.
+- **Reduced motion.** `onAnswered` (`app.js` near 692) starts only the test video. A chosen video is not started by
+  the page, so it loops from the visitor's first press of Play. Keep that.
+- **The camera and a picture are untouched,** and so is saving: the Save panel makes its own video element and a
+  saved video is one pass (`passSpan`, `loops: 1`).
 
-How is yours to choose: `video.loop = true` with the timeline's `loop` told the truth, or `play()` from the `ended`
-handler. Read how the test video's loop is counted and heard first (`clipTimeline`, `player.js` near 66; `seeLap`),
-and take the way that leaves the fewest special cases. Under reduced motion the page already waits on the first
-frame (WB-39): keep whatever it does there, and say what that is.
+**Accepted, and to say in your last message if you see them.**
+
+- A change of settings near the end of the course waits for the wrap (`bringIn`, `player.js` near 428), as it does
+  for the test video. That is new for a chosen video.
+- The sound's length can differ from the video's by tens of milliseconds, so the track may be restarted once a
+  loop by the drift check (`DRIFT` 0.03).
+- The join is a hard cut in the clip's own sound, as it is for the test video. No test can hear it, and none is
+  asked for.
 
 **Bounds.**
 
-- Intensity 0 is the input unchanged, and the loudness guard holds over the join.
-- Repeatable: the same video, profile, intensity and version give the same pictures on each pass of the same loop of
-  the course.
+- Intensity 0 is the input unchanged. Nothing is added to the sound path: the guard is the one the test video's
+  loop already goes through.
+- No new random number. (Passes need not be the same pixels: the softening's memory and frames skipped on a slow
+  device differ from pass to pass, as they do for the test video.)
 - Nothing changes for a visitor who watches the test video.
 
-**Checks.** Page tests; a new file gets a row in `docs/TESTS.md`.
+**Tests that lean on a chosen video stopping, to rewrite and not to weaken.** All in `web/tests/`.
 
-1. A chosen 8-second clip with the default course (a third, a third) plays, with no press after the first, through
-   the course's loops: the loop the page is in (`courseState()`) goes 0, 1, 2, 3 and then 0 again, and the intensity
-   drawn falls to 0 at the end of the last loop before it climbs again.
-2. A chosen clip of 30 seconds or more (make one in the test; do not commit a large file) reaches the end of its
-   come-down and starts again.
-3. Break check: with your change taken out, check 1 stays in loop 0.
-4. A clip paused by the visitor at any point, and one paused and dragged to its end, does not start by itself over
-   3 seconds.
-5. The sound: over two passes of a clip with sound, the played sound is not silent in the second pass and its
-   loudest moment is within the guard's caps (use what the sound page tests already use to hear the page).
-6. `web/README.md` near 267 to 269 says a chosen video loops, and no sentence is left that says it stops at its end.
+- `video.test.mjs` near 229 to 248 ("a page that cannot keep up..."): it waits for "Play" after the end. Pause the
+  clip after some frames instead and keep what it proves: the last frame drawn is near the video's own time, and
+  nothing is drawn after the pause.
+- `video.test.mjs` near 565 to 569: it asks for a live `ended` listener. The listener stays, so it should pass;
+  say so if it does not.
+- `guard-page.test.mjs` near 135 to 143 (`playUntilSoftened`): its fallback on `v.ended` can never be true now. Give
+  it an end of its own (a count of frames or a time) and mend its comment.
+- `sound-page.test.mjs` near 207 to 223: its comment says the clip plays once, and `changeWhilePlaying` compares
+  `position` with `videoTime`, which a wrap breaks. Keep the change away from the wrap or compare within the length.
 
-**To report in your last message.** Which way you took, and anything in the page that leaned on a chosen video
-stopping at its end (a test, a label, the Save panel, the "Play" button's words).
+**Checks.** Page tests; a new file gets a row in `docs/TESTS.md`. To keep them short a test may jump to a few
+seconds before an end (`startJump` keeps the loop), as long as each wrap itself is played through with no press.
+
+1. A chosen 8-second clip (`web/tests/videotools.mjs` makes clips) with the default course set by the test (the
+   tests' memory holds `course: none`: pass `{ course: null }` or use `chooseRise`): `courseState().loops` is 4, and
+   with no press after the first the loop goes 0, 1, 2, 3 and then 0. Read a trace every frame or so, not a poll
+   every 50 ms. In the last half second of loop 3 `now` is below 0.01 of the set intensity, and in loop 0 it climbs
+   again.
+2. A chosen clip of 30 seconds or more (made in the test, small, never committed) reaches the last half second of
+   its come-down with `now` below 0.01 and starts again in loop 0.
+3. Break check: with `video.loop` left unset, check 1 stays in loop 0.
+4. A clip paused by the visitor part-way, and one paused and dragged to its end, does not start by itself over 3
+   seconds, and the second is drawn with the video's length as its time.
+5. The sound, over a wrap of a clip with sound: after the wrap `soundState().playing` is true and `position` is
+   within 0.05 seconds of `videoTime`, and `AudioBufferSourceNode.prototype.start`, wrapped by the test, is called
+   at most once across the wrap.
+6. `web/README.md`: near 267 to 269 says a chosen video loops; near 684 (the `ended` listener) and near 781 ("stops
+   on pause and at the end") are made true. The comments at `app.js` near 2021 ("the test video never ends") and
+   `player.js` near 18 are made true too.
+
+**To report in your last message.** What else in the page leaned on a chosen video stopping at its end, and how long
+checks 1 and 2 take on your machine.
