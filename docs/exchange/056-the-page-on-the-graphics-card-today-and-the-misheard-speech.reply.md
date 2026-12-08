@@ -1,6 +1,6 @@
 # Reply 056: the page on the graphics card today, and the misheard speech
 
-**Date:** 2026-12-08. **Published page measured:** `https://neb882.github.io/sensorium/?timing` (as served 2026-12-08, `01:00 UTC`). **Status:** Part A complete and pushed first (build waiting on it); Part B (misheard speech) follows next.
+**Date:** 2026-12-08. **Published page measured:** `https://neb882.github.io/sensorium/?timing` (as served 2026-12-08, `01:00 UTC`). **Part B rendered from:** `origin/main` (`49910ec`). **Status:** complete (Parts A and B).
 
 ---
 
@@ -151,4 +151,52 @@ Launched with `--force_low_power_gpu` (no system settings changed). Renderer: `A
    - **Next win across all four drafts (`psilocybin`, `lsd`, `dmt`, `deliriants`):** a single `follow.at()` still costs **`~10` to `12 ms/frame`** on RTX 5070 because its synchronous `gl.readPixels` stalls the D3D11 pipeline. Making that readback asynchronous via a WebGL2 pixel buffer object (PBO, 1-frame-lagged readback) or moving the coarse shift check onto the GPU removes the remaining `~10` to `12 ms` stall and restores `Full` (`1920` by `1080`) on RTX 5070 to `~29` to `30` fps on all five drafts (`environmental-patterning`'s `2` to `5 ms` Gaussian blur at `Full` is secondary once `follow` stops stalling).
 2. **Keep `WB-51` for integrated / weak GPUs:** on the AMD Radeon(TM) Graphics iGPU, even `ketamine-draft` (`0` `follow`s) runs `8.02` fps at `Full` and `14.99` fps at `1280`, and the other four drafts run `1.55` to `3.14` fps at `Full` (`4.61` to `7.34` fps at `1280`). Auto-downscaling (`WB-51`) is genuinely needed for weak/integrated GPUs, while mending `lib/follow.js` fixes discrete-GPU playback without shrinking the picture.
 
-*(Part B: listening to `deliriants-draft`'s `auditory-misinterpretation` over an indoor clip follows next.)*
+---
+
+## Part B: the misheard speech (`auditory-misinterpretation`)
+
+### 1. Clips rendered, flash counts, and loudness figures
+
+- **Input clip:** `out/gm-056/indoor_room_ambient.mp4` (`640` by `360`, `24.000 fps`, `20.00 s`, empty dim indoor hallway video with no people, paired with synthesized ordinary indoor room sound at `48 kHz` stereo: steady `60/120/180/240 Hz` refrigerator/HVAC hum, broadband ventilation airflow spanning `120` to `3500 Hz`, and a faint `1 Hz` wall-clock tick; zero speech in the input; overall RMS `-26.7 dBFS`, peak `-12.4 dBFS`, spectral centroid `555.3 Hz`).
+- **Render settings:** `tools/page_clip.mjs` from `origin/main` (`49910ec`) at intensity `1`, version `0`, `20.00 s` (`480` frames), `360` lines. Output folder: `out/gm-056/`.
+  1. `deliriants-main-100-360p.mp4`: `web/profiles/deliriants-draft.json` as on `main` (`auditory-misinterpretation` `amount = 0.8` at `1.0`, `every = 6.5 s`, `length = 2.2 s`, `bands = 14`).
+  2. `deliriants-no-misinterp-100-360p.mp4`: identical copy with only `sound[1]` (`auditory-misinterpretation`)'s `amount` curve set to `[[0, 0], [1, 0]]`, leaving the entry in its second slot so no other sound entry's seed moved.
+
+| Clip (`out/gm-056/`) | Page flash count | `sensorium flash` worst window / block / share | `sensorium loudness --level` (input raised `+3.77 dB`, level cap `-21.86 dB`, ch cap `-21.71 dB`, peak `-8.84 dB`, high `0.4 s` `-30.50 dB`, `8 s` `-31.55 dB`) |
+|---|---|---|---|
+| `deliriants-main-100-360p.mp4` | `0.50` flashes/s (input `0.50`), share `0.000`, over rule: no | `0.5` (`11.54 s`) / `1.0` (`7.29 s`) / `0.0%` (within limit) | **Within caps:** largest sample `-9.09 dB`, loudest `0.4 s` all `-23.16 dB`, one ch `-22.04 dB`, high `0.4 s` `-30.83 dB`, high `8 s` `-36.39 dB` |
+| `deliriants-no-misinterp-100-360p.mp4` | `0.50` flashes/s (input `0.50`), share `0.000`, over rule: no | `0.5` (`11.54 s`) / `1.0` (`7.29 s`) / `0.0%` (within limit) | **Within caps:** largest sample `-9.09 dB`, loudest `0.4 s` all `-23.16 dB`, one ch `-22.05 dB`, high `0.4 s` `-30.83 dB`, high `8 s` `-36.39 dB` |
+
+### 2. Measured burst timings, levels, and spectrum (`main` minus `no-misinterp`)
+
+Subtracting the two rendered WAV tracks (`diff = main - no_misinterp`) isolates `auditory-misinterpretation` cleanly (`overall RMS = -43.1 dBFS`, `peak = -17.1 dBFS`) into **three `2.25 s` bursts** over the `20 s` clip:
+
+| Burst | Active time (s) | Duration | `diff` RMS (dBFS) | `main` vs `no-misinterp` RMS in burst (dBFS) | `diff` vs `no-misinterp` / vs original room sound | What overlaps it |
+|---|---|---:|---:|---:|---|---|
+| **Burst 1** | `4.50` to `6.75` | `2.25 s` | `-39.6` (peak `-37.6` at `6.50 s`) | `-28.6` vs `-28.3` | `-11.3 dB` / `-11.2 dB` | Active `auditory-hallucination` voices (`-28.3 dBFS`) completely mask it. |
+| **Burst 2** | `10.75` to `13.00` | `2.25 s` | `-39.6` (`-39.5` in `10.75` to `12.00 s` gap; peak `-37.3` at `12.50 s`) | `-40.0` vs `-36.9` in quiet gap (`-31.6` vs `-31.1` full burst) | `-2.6 dB` in gap (`-8.5 dB` full) / `-11.8 dB` vs orig | First `1.25 s` (`10.75` to `12.00 s`) sits in a quiet muffled-room gap; voices re-enter at `12.0 s`. |
+| **Burst 3** | `16.75` to `19.00` | `2.25 s` | `-38.1` (`-37.3` in `17.00` to `18.50 s` gap; peak `-35.2` at `17.50 s`) | `-37.3` vs `-35.5` in quiet gap (`-31.9` vs `-31.3` full burst) | `-1.9 dB` in gap (`-6.8 dB` full) / `-10.5 dB` vs orig | Quiet muffled-room gap across `17.00` to `18.50 s`; voices re-enter at `18.5 s`. |
+
+**Spectral measurement of why the bursts sound dark and quiet:** `auditory-suppression` (`muffling 0.85`, `cutoff 800 Hz`, `quieting 0.35`) runs *before* `auditory-misinterpretation` and collapses the room sound's spectral centroid from `555.3 Hz` (`15.1%` in `1.0` to `3.5 kHz`) down to `181.5 Hz` (`63.2%` in `50` to `300 Hz`, only `1.0%` in `1.0` to `3.5 kHz`). Consequently, `auditory-misinterpretation`'s isolated difference retains `64.2%` to `65.3%` of its energy below `300 Hz` and only `4.0%` to `4.2%` in `1.0` to `3.5 kHz` (centroid `328` to `438 Hz`), while chopping energy out of the room bed drops `main` by `1.8` to `3.1 dB` below `no-misinterp` during the quiet gaps (`-40.0` vs `-36.9 dBFS` in Burst 2; `-37.3` vs `-35.5 dBFS` in Burst 3).
+
+### 3. Listening findings (heard directly on full mixes, `3 s` A/B slices around Bursts 2 and 3, and `+12 dB` isolated difference)
+
+1. **Can any word be understood in the first clip, and at which seconds?**
+   - **From `auditory-misinterpretation`:** no intelligible word at any second. Across all three bursts (`4.50` to `6.75`, `10.75` to `13.00`, `16.75` to `19.00 s`), even when isolated and boosted `+12 dB`, it produces zero recognizable words, only a soft, dark, choppy syllabic flutter (`~3` to `5` soft envelope pulses a second) in the low-mid hum.
+   - **From `auditory-hallucination` (identical in both clips):** the separate wordless voice bursts (`~0.5` to `7.5`, `12.0` to `15.2`, `18.5` to `20.0 s`) produce murmured/whispered speech-cadence fragments (closest to syllable-like babble around `1.0` to `3.0 s` and `18.6` to `19.8 s`), with no clear full words or sentences.
+2. **Does it read as speech heard through a wall, as someone speaking in the room, or as the clip's sound put through a filter?**
+   - In the full unboosted mix, it reads primarily as **the clip's muffled room hum put through a rhythmic low-pass / choppy envelope filter**, and only at the very edge of **extremely faint, thick-wall muffled murmur** during the silent-voice gaps (`10.75` to `12.00 s` and `17.00` to `18.50 s`). It never reads as someone speaking in the room.
+3. **When it is heard, for how long, and how loud against the room's own sound:**
+   - Heard only during the quiet gaps of Burst 2 (`10.75` to `12.00 s`, `~1.25 s` exposed) and Burst 3 (`17.00` to `18.50 s`, `~1.50 s` exposed); Burst 1 (`4.50` to `6.75 s`) and the tails of Bursts 2 and 3 are completely masked by `auditory-hallucination`.
+   - Against the **muffled room bed** (`-35.5` to `-36.9 dBFS`), the difference sits `-1.9` to `-2.6 dB` below the bed (`-0.4 dB` at its single loudest `0.25 s` window at `17.50 s`), while making the room hum audibly dip `1.8` to `3.1 dB` quieter rather than rising above it. Against the **original room sound** (`-26.8` to `-28.4 dBFS`), it sits `10.5` to `11.8 dB` quieter.
+4. **Can `auditory-hallucination` and `auditory-misinterpretation` be told apart by ear?**
+   - **Yes, immediately.** `auditory-hallucination` sits `~10` to `12 dB` louder (`-25` to `-28 dBFS`), stereo-wide, crisp-consonant, and strongly mid-band (`65.3%` in `300` to `1000 Hz`), reading unmistakably as whispered/murmured voices in a reverberant room. `auditory-misinterpretation` sits `10` to `12 dB` quieter, narrow/centered, heavily bass-weighted (`64%` to `65%` below `300 Hz`), and sounds like a brief rhythmic pumping/flutter of the background HVAC hum itself rather than a speaker.
+
+### 4. Proposals in words only (judgment; nothing further drawn)
+
+Because `auditory-misinterpretation` currently reads mostly as a **filtered, dipping hum** rather than recognizable misheard speech, three changes to try in a later pass (all guessed):
+
+1. **Place `auditory-misinterpretation` before `auditory-suppression` (or raise `auditory-suppression`'s `cutoff` at `1.0` from `800 Hz` to `1200` to `1400 Hz`):** `auditory-suppression`'s `800 Hz` low-pass strips `94%` of the `1.0` to `3.5 kHz` band before `auditory-misinterpretation` runs, starving its upper speech-formant bands (F2 and F3). Shaping the room air *before* wall-muffling lets vowel/consonant contours form first and then be warmed by the muffling rather than trying to vocode a `181 Hz` rumble.
+2. **Use `bands: 10` to `12` (slightly wider formant bands than `14`) and `length: 2.6` to `3.0 s`:** slightly wider bands preserve more mid-band energy per syllable (avoiding the `-2` to `-3 dB` bed dip during bursts), and a `2.6` to `3.0 s` phrase gives enough syllable contour for the ear to hear a speech cadence before it dissolves back into hum.
+3. **Keep `every: 6.5` to `8.0 s` and `amount: 0.8` (up to `0.85` at `1.0`):** burst pacing (`2.25 s` every `~6.2 s`) is already natural; fixing the band starvation ahead of it is the main lever.
+
