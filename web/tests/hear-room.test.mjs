@@ -195,7 +195,8 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
     const during = heard.filter((h) => h.t >= rise + 0.5 && h.t <= rise + 1.5);
     const quiet = heard.filter((h) => h.t >= fall + 0.5 && h.t <= fall + 1.5);
     assert.ok(during.length > 10 && during.every((h) => h.level > 0.5), `0.5 to 1.5 s after the edge at ${rise.toFixed(2)} s the level is ${Math.min(...during.map((h) => h.level))} at least`);
-    assert.ok(quiet.length > 10 && quiet.every((h) => h.level < 0.2), `0.5 to 1.5 s after the edge at ${fall.toFixed(2)} s the level is ${Math.max(...quiet.map((h) => h.level))} at most`);
+    const near = (t) => JSON.stringify(heard.filter((h) => Math.abs(h.t - t) <= 0.1).map((h) => [+h.t.toFixed(3), +h.energy.toPrecision(2), +h.level.toFixed(3)]));
+    assert.ok(quiet.length > 10 && quiet.every((h) => h.level < 0.2), `0.5 to 1.5 s after the edge at ${fall.toFixed(2)} s the level is ${Math.max(...quiet.map((h) => h.level))} at most (edges ${JSON.stringify(edges)}; [t, energy, level] round the fall ${near(fall)})`);
     checked += 1;
   }
   assert.ok(checked >= 1, `a rise and the fall after it were checked (edges ${JSON.stringify(edges)})`);

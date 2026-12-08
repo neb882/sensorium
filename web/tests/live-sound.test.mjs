@@ -713,8 +713,13 @@ const quietAfter = async (page, act) => {
  */
 async function silentAfter(page, act) {
   await page.waitForFunction(() => (window.sensorium.cameraState().playing?.level ?? 0) > 0, null, { timeout: 10000 });
-  const at = await page.evaluate(`(() => { const t = window.sensorium.cameraState().contextTime; (${act})(); return t; })()`);
-  await page.waitForFunction((t) => { const p = window.sensorium.cameraState().playing; return p.quietFrom !== null && p.quietFrom >= t - 0.05; }, at, { timeout: 10000 });
+  const { at, was } = await page.evaluate(`(() => { const s = window.sensorium.cameraState(); const t = s.contextTime; const was = { ...s.playing }; (${act})(); return { at: t, was }; })()`);
+  try {
+    await page.waitForFunction((t) => { const p = window.sensorium.cameraState().playing; return p.quietFrom !== null && p.quietFrom >= t - 0.05; }, at, { timeout: 10000 });
+  } catch (error) {
+    const s = await cameraState(page);
+    throw new Error(`no silent window from ${(at - 0.05).toFixed(3)} s on: the act at ${at.toFixed(3)} s of the audio clock, the player then ${JSON.stringify(was)}, now ${JSON.stringify(s.playing)} at ${s.contextTime?.toFixed(3)} s (${error.message})`);
+  }
   return (await cameraState(page)).playing.quietFrom - at;
 }
 
