@@ -144,7 +144,7 @@
     {
       "effect": "projections",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: drawn after the blur and not before it, and solid 0.46 (was 0.35), so that the writing and the drawing can be made out. The second model drew them after the dimming and the loss of colour as well; that was not taken, because a page then showed in full colour in a dim brown room. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: drawn after the blur and not before it, and solid 0.46 (was 0.35), so that the writing and the drawing can be made out. The second model drew them after the dimming and the loss of colour as well; that was not taken, because a page then showed in full colour in a dim brown room. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-08: the row of wire frames (`frames`) is taken out by the main session after the owner asked what the \"shopping cart looking things\" were. They were the second model's reading of one artist's room (\"wire-frame shopping carts/chairs\", reply 002), seen in that artist's videos only (reply 004), and in a visitor's own room they read as carts. The effect keeps the parameter.",
       "params": {
         "panels": [
           [
@@ -189,14 +189,6 @@
           [
             0,
             0
-          ],
-          [
-            0.6,
-            0
-          ],
-          [
-            1,
-            0.8
           ]
         ],
         "solid": [

@@ -43,9 +43,11 @@ function curveAt(written, x) {
   return points.at(-1)[1];
 }
 const entry = (name) => data.effects.find((e) => e.effect === name);
-const STRENGTHS = { 'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects'], projections: ['panels', 'drawing', 'frames'] };
+// 2026-12-08: the row of wire frames (projections' `frames`) was taken out of the draft; it read as shopping carts.
+const STRENGTHS = { 'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects'], projections: ['panels', 'drawing'] };
 
-test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 every kind, every projection, the twitches and the long shadows are on', () => {
+test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 every kind, the pages and the drawing, the twitches and the long shadows are on, and no row of frames', () => {
+  assert.equal(curveAt(entry('projections').params.frames, 1), 0, 'no row of wire frames at 1');
   for (const [name, keys] of Object.entries(STRENGTHS)) {
     const use = entry(name);
     assert.ok(use, `the draft has ${name}`);
