@@ -1410,17 +1410,23 @@ WB-33. A replication of the room the visitor sits in, with no file.
     never sees, so stalls under 1 second each can leave about 2.4 seconds of delay that is not recovered. (b) A slider moved
     while the box's start still waits (for the microphone, the player's module or the worker's loading) is lost until the
     next change. (c) If the worker never says it is ready, nothing plays and the box stays ticked. (d) A phrase of the
-    voices made ahead keeps the values read when it was made (above).
+    voices taken ahead keeps the values read when it was taken (above).
   - **Where it is made.** The listener's worklet posts, for each 5 ms block and by channel, the whole energy, the energies of
     the guard's high band and its weight, and the largest sample (`RoomBlocks`, `lib/sound/live.js`), to a worker of its own
     (`lib/sound/stream-worker.js`) over a `MessageChannel`. The worker makes each block's sound (each effect's `maker`, the
     sound cut in place, which a clip's `apply` calls once over the whole clip) and sends what can be played to a second
     worklet node with no input (`lib/sound/play-worklet.js`), which plays it from a ring; an empty ring is silence. It starts
-    once it holds 0.25 seconds (guessed), so that a block that takes long to make (a phrase of the voices, made whole up to 1
-    second ahead: 150 to 225 ms at worst in node and in Chromium here, and 206.5 ms in Chromium's worker as a reviewer
-    measured it) does not cut the sound. At most one phrase is made ahead a block, so that a stream's start does not make
-    them all at once, and the listener is handed its port only once the worker has loaded, so that its loading is not taken
-    for the made sound falling behind (below). A phrase made ahead keeps the values read when it was made, so a slider moved
+    once it holds 0.25 seconds (guessed), so that a block that takes long to make does not cut the sound. The voices'
+    phrases are taken up to 1 second ahead and made a slice a block (HK-21, `ahead` in `lib/sound/auditory-hallucination.js`):
+    each block does a phrase's work left divided by the blocks left before it is heard, and at least one whisper frame's
+    work, so that each phrase is whole just in time and the samples are those of a phrase made whole. A phrase that starts
+    within the next block is made whole in it, as at a stream's start. Until HK-21 a phrase was made whole in one block: 40 to
+    180 ms in node here (a whisper's frames nearly all of it), 206.5 ms in Chromium's worker as a reviewer measured it, and
+    685 to 845 ms on CI's runner. Measured in node here since (the deliriant draft at 1, 60 seconds of a quiet room): from the
+    stream's second 1 on, the voices' most work in a block is 12.9 whisper frames, 4.1 ms at most, and the longest blocks are
+    the other made sounds' (knocks about 20 ms). The listener is handed its port only once the worker has loaded, so that its
+    loading is not taken for the made sound falling behind (below). A phrase made ahead keeps the values read when it was
+    taken, so a slider moved
     meanwhile reaches the voices' next phrases, up to about a second later (a known limit, left as it is). The readings the voices are cut
     from are read by the page, as for a clip, and handed to the worker once a stream, which keeps them over a fresh start and
     a change of settings. [The order asked the worker to read them; the decoder they need, `OfflineAudioContext`, is not
