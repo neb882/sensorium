@@ -123,7 +123,8 @@ export class Clip {
    * `requestVideoFrameCallback` it is called for each frame the video presents; elsewhere it is called on each
    * animation frame in which the video's time has moved. If a callback takes longer than a frame, the frames
    * that came in the meantime are not called for: the next call is for the newest one, so no queue builds up.
-   * A callback that throws does not end the calls: the next frame is asked for all the same.
+   * A callback that throws does not end the calls: the next frame is asked for all the same. The callback is passed the
+   * count of frames the video has presented (`presentedFrames`), or null where the browser cannot say (WB-51).
    */
   watch(callback) {
     let live = true;
@@ -133,7 +134,7 @@ export class Clip {
         if (!live) return;
         this.presented = meta.mediaTime;
         try {
-          callback();
+          callback(meta.presentedFrames ?? null);
         } finally {
           if (live) video.requestVideoFrameCallback(step);
         }
@@ -147,7 +148,7 @@ export class Clip {
           if (video.currentTime !== seen) {
             seen = video.currentTime;
             this.presented = seen;
-            callback();
+            callback(null);
           }
         } finally {
           if (live) requestAnimationFrame(step);

@@ -354,7 +354,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   await page.locator('#flash-ok').evaluate((box) => { box.checked = true; box.dispatchEvent(new Event('change')); });
   await page.locator('#flash-mode').selectOption('made');
   const text = await stored(page);
-  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['course', 'fall', 'intensity', 'level', 'profile', 'rise', 'size', 'soundOn'], 'only these are kept');
+  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['course', 'drawSize', 'fall', 'intensity', 'level', 'profile', 'rise', 'soundOn'], 'only these are kept (WB-51: the draw size under `drawSize`, and no `size`)');
   assert.equal(JSON.parse(text).course, 2, 'with the mark of the course\'s version (WB-39)');
   assert.ok(!/flash|guard/i.test(text), 'no word of the flashing boxes is kept');
 
@@ -399,8 +399,17 @@ pageTest('AU-16\'s own key is read once into the page\'s one memory and dropped,
   assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.level-sound')), null);
 });
 
+pageTest('a draw size kept under `size`, before Auto, is not read; one kept under `drawSize` is (WB-51)', async (page) => {
+  for (const [kept, wanted] of [[{ size: '640' }, 'auto'], [{ drawSize: '640' }, '640'], [{ size: '0', drawSize: 'auto' }, 'auto']]) {
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEPT, JSON.stringify({ course: 2, ...kept })]);
+    await page.reload();
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    assert.equal(await page.locator('#draw-size').inputValue(), wanted, JSON.stringify(kept));
+  }
+});
+
 pageTest('a remembered state that cannot be read, or names a profile the page does not have, is passed over without a word', async (page) => {
-  for (const bad of ['{', '[1]', '"x"', JSON.stringify({ profile: 'no-such-profile', intensity: 0.3 }), JSON.stringify({ profile: LIST[0], intensity: 9, rise: 'forever', size: '5' })]) {
+  for (const bad of ['{', '[1]', '"x"', JSON.stringify({ profile: 'no-such-profile', intensity: 0.3 }), JSON.stringify({ profile: LIST[0], intensity: 9, rise: 'forever', drawSize: '5' })]) {
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEPT, bad]);
     await page.reload();
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
@@ -408,7 +417,7 @@ pageTest('a remembered state that cannot be read, or names a profile the page do
     // A memory that cannot be read, or has no mark of the course's version (one kept before WB-39), gives the course's defaults.
     assert.equal(await page.locator('#rise').inputValue(), 'third', bad);
     assert.equal(await page.locator('#fall').inputValue(), 'third', bad);
-    assert.equal(await page.locator('#draw-size').inputValue(), '1280', bad);
+    assert.equal(await page.locator('#draw-size').inputValue(), 'auto', bad);
     assert.ok(Number(await page.locator('#intensity').inputValue()) <= 1, bad);
   }
 });
