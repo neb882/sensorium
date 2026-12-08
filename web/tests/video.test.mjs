@@ -12,6 +12,7 @@ import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './suppor
 import { compare, pageRender } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher } from './uitools.mjs';
 import { makeClip, chooseClip, loadClip, canvasPixels, pixelAt, frameOf, registerCounter, counterProfile, notePresented, registerFlashCounter, flashProfile } from './videotools.mjs';
+import { throttle } from './guardtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const MESSAGE = /MP4 with H\.264.*WebM/;
@@ -437,13 +438,20 @@ function assertHanded(frames, what) {
 }
 
 pageTest('times never go back across play, pause, a slider moved while paused and play again, and a redraw is told apart from a new frame', async (page) => {
+  // A clip of 10 seconds, so that neither play reaches its end (HK-25). On a busy runner the page draws 5 to 9 frames a
+  // second and `advance` returns late: the deploy of bdec320 paused the 2 second clip at 1.57 and 1.34 s, the second play
+  // passed 2 s, and the clip began again at frame 0, which is right for a clip that loops (web/README.md, "Video") and not
+  // what this test is about. At 30 times throttling here the first play alone reached 1.98 s.
+  const long = await makeClip(browser, { seconds: 10 });
+  await throttle(page);
   await registerCounter(page);
   await chooseProfile(page, counterProfile(), 'counter.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
   await draws(page); // every draw that is waiting for its frame has been made
   await page.evaluate(() => { window.__frames = []; });
-  await loadClip(page, clip);
+  await loadClip(page, long);
+  const length = await durationOf(page);
   await playButton(page).click();
   await advance(page, 0.3);
   await playButton(page).click(); // pause
@@ -469,6 +477,9 @@ pageTest('times never go back across play, pause, a slider moved while paused an
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
   await draws(page); // every draw that is waiting for its frame has been made
   const all = await framesOf(page);
+  const reached = Math.max(...all.map((f) => f.seconds));
+  console.log(`the plays reached ${reached} s of ${length}, with ${all.filter((f) => !f.repeat).length} new frames drawn`);
+  assert.ok(reached < length - 1, `the plays stayed short of the clip's end, where it would begin again (${reached} s of ${length})`);
   assertHanded(all, 'after playing again');
   assert.ok(all.filter((f) => !f.repeat).length >= 8, 'a good number of new frames were drawn');
   assert.ok(all.some((f) => f.repeat), 'redraws were seen');
