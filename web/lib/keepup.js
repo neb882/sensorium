@@ -3,15 +3,17 @@
 // milliseconds, and has no clock and no page of its own, so that node tests it with no browser.
 //
 // The judgment (every figure guessed, WB-51):
-// - It is fed once a new frame has been drawn, with the count of frames the video has shown by then.
+// - It is fed as a new frame of the playing video is about to be drawn, with the count of frames the video has shown by
+//   then (`presentedFrames`, read at that moment). Each feed after the first marks a draw finished.
 // - Judged play starts SETTLE after play starts, after a seek, after the tab is shown again and after a change of size,
-//   and stops at a pause, a seek and the tab hidden. Only frames drawn in judged play count.
-// - The frames shown and drawn are counted from an anchor, a feed: the later of the first feed after the play started
-//   (so that the slow first frame of a new size is never counted) and the last feed at or before the end of SETTLE (so
-//   that a page drawing fewer than one frame a second is judged at the end of the draw in progress SPAN after it).
-// - A judgment is made at a feed SPAN or more after the anchor, over the feeds of at most the last WINDOW.
-// - It steps down when the page drew under STEP_SHARE of the frames shown and under STEP_RATE new frames a second.
-//   Five in six or more never steps; under half and under 10 a second always does.
+//   and stops at a pause, a seek and the tab hidden.
+// - The frames shown and drawn are counted from an anchor, a feed. After play starts or the tab is shown it is the first
+//   feed after it. After a change of size or a seek it is the second, since a new size and a seek back make a new
+//   session, whose first frame is slow. A feed at or before the end of SETTLE moves the anchor on to it.
+// - A judgment is made at a feed SPAN or more after the anchor, over the feeds of at most the last WINDOW. So a page that
+//   draws fewer than one frame a second is judged as the draw in progress 3 seconds into judged play ends.
+// - It steps down when the page drew under STEP_SHARE of the frames shown and under STEP_RATE new frames a second, and the
+//   frame about to be drawn is drawn smaller. Five in six or more never steps; under half and under 10 a second always does.
 
 export const RUNGS = [1280, 960, 640, 480]; // the caps Auto draws at on the longer side, from its first
 export const SETTLE = 1000; // milliseconds after a start in which nothing is judged
@@ -38,22 +40,23 @@ export function nextCap(width, height, cap) {
 }
 
 /**
- * The judgment of one playing video. Its methods take the time `t` in milliseconds. `frame` is fed once a new frame
- * has been drawn, with `presented` the count of frames the video has shown (`presentedFrames`) or, where the browser
- * cannot say, null and `mediaTime` the video's time in seconds; it answers true when the page has fallen behind.
- * A true answer starts the judgment again, as a change of size does.
+ * The judgment of one playing video. Its methods take the time `t` in milliseconds. `frame` is fed as a new frame is
+ * about to be drawn, with `presented` the count of frames the video has shown (`presentedFrames`) or, where the browser
+ * cannot say, null and `mediaTime` the video's time in seconds; it answers true when the page has fallen behind, and the
+ * frame is then drawn smaller. A true answer starts the judgment again, as a change of size does.
  */
 export function createKeepUp() {
   let playing = false;
   let hidden = false;
   let startedAt = null; // the time of the start of the run judged now, or null when nothing is judged
   let feeds = []; // the feeds of the run since its anchor: { t, shown }
-  let firstSeen = false; // whether the run has had its first feed
+  let skip = 0; // feeds still to pass over before the anchor: 1 for the slow first draw of a new session
 
-  const start = (t) => {
-    feeds = [];
-    firstSeen = false;
+  // `fresh`: a new session, whose first draw is passed over.
+  const start = (t, fresh = true) => {
     startedAt = playing && !hidden ? t : null;
+    skip = fresh ? 1 : 0;
+    feeds = [];
   };
 
   const shownCount = (presented, mediaTime) => (typeof presented === 'number' && Number.isFinite(presented)
@@ -61,11 +64,11 @@ export function createKeepUp() {
     : (Number.isFinite(mediaTime) ? mediaTime * ASSUMED_FPS : null));
 
   return {
-    play(t) { playing = true; start(t); },
+    play(t) { playing = true; start(t, false); },
     pause(t) { playing = false; start(t); },
     seek(t) { start(t); },
     hide(t) { hidden = true; start(t); },
-    show(t) { hidden = false; start(t); },
+    show(t) { hidden = false; start(t, false); },
     resized(t) { start(t); },
     get judging() { return startedAt !== null; },
 
@@ -74,10 +77,8 @@ export function createKeepUp() {
       const shown = shownCount(presented, mediaTime);
       if (shown === null) return false;
       const point = { t, shown };
-      const first = !firstSeen;
-      firstSeen = true;
-      if (first) { feeds = [point]; return false; } // the first frame after a start may be slow: it is the anchor at the earliest
-      if (t <= startedAt + SETTLE) {
+      if (skip > 0) { skip -= 1; return false; } // the start of the slow first draw of a new session
+      if (!feeds.length || t <= startedAt + SETTLE) {
         feeds = [point]; // still in the settle: the anchor moves on to the newest feed at or before its end
         return false;
       }
@@ -92,7 +93,8 @@ export function createKeepUp() {
       const share = seen > 0 ? drawn / seen : 1;
       const rate = drawn / (span / 1000);
       if (share < STEP_SHARE && rate < STEP_RATE) {
-        start(t);
+        start(t); // the caller draws this frame smaller, in a new session: this feed is its slow first draw's start,
+        skip = 0; // so the next is the anchor
         return true;
       }
       return false;

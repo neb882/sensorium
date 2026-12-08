@@ -669,17 +669,21 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   down. The cap goes back to 1280 when another video is chosen, when the profile changes, and when Auto is chosen again
   after another choice; the intensity, "Another version" and an effect shown alone leave it as it is. The camera under
   Auto is drawn at 1280 and never steps, and the test video has no choice.
-  - **Falling behind** is judged at each new frame drawn while the video plays, from the frames the video showed
-    (`presentedFrames` of `requestVideoFrameCallback`, which `Clip.watch` passes to its callback) against the new frames
-    drawn. Where the browser cannot count the frames shown, they are taken from the video's time at an assumed 30 frames
-    a second, so a video of under 30 frames a second can be judged behind when it is not.
+  - **Falling behind** is judged as each new frame of the playing video is about to be drawn, from the frames the video
+    showed by then (`presentedFrames` of `requestVideoFrameCallback`, which `Clip.watch` passes to its callback) against
+    the new frames drawn. A step draws that very frame smaller. Where the browser cannot count the frames shown, they are
+    taken from the video's time at an assumed 30 frames a second, so a video of under 30 frames a second can be judged
+    behind when it is not.
   - Nothing is judged while the video is paused, after a seek, while the tab is hidden, or in the first second after
-    play starts, a seek ends, the tab is shown or the size changes. The count starts at an anchor, the later of the first
-    frame drawn after that start (the first frame of a new size is slow) and the last frame drawn within its first second.
+    play starts, a seek ends, the tab is shown or the size changes. The count starts at an anchor: the first new frame
+    after play starts or the tab is shown, or the second after a change of size or a seek (a new size and a seek back make
+    a new session, whose first frame is slow), moved on to the last new frame within that first second.
   - A judgment is made over 2 to 3 seconds of frames after the anchor. The page steps down when it drew under two in
     three of the frames shown and under 20 new frames a second. So five in six or more never steps; under half and under
-    10 a second steps within about 3 seconds of judged play and the draw in progress, however slow the draws are; and a
-    video of 60 frames a second drawn at 30 does not step.
+    10 a second steps as the draw in progress 3 seconds into judged play ends, however slow the draws are; and a video of
+    60 frames a second drawn at 30 does not step. In the tests' Chromium, which draws WebGL in software, the LSD draft at 1
+    on a 1280 by 720 clip stepped to 960 at the end of the first draw after Play, 2.5 seconds in (2026-12-08, on a
+    machine other work shared).
   - While Auto has stepped down, the note under the picture (`#preview-size`) says the picture is drawn smaller, at the
     size drawn at (`640 by 360`), so that it keeps up with the video, and that "Save video" draws at the size its own
     panel gives. Its words change only at a step.

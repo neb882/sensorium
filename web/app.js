@@ -489,17 +489,19 @@ function showPreviewSize() {
   if ($('preview-size').textContent !== words) $('preview-size').textContent = words; // not the same words each frame to a reader of the screen
 }
 
-/** Tells Auto's judgment that a new frame of `clip` was drawn, and steps down to the next rung when the play has fallen behind. */
+/**
+ * Tells Auto's judgment that a new frame of `clip` is about to be drawn, with the frames the video has shown by now, and steps
+ * down to the next rung when the play has fallen behind: the frame is then drawn smaller.
+ */
 function keepUpWith(clip, presented) {
   const keep = state.keepUp;
   if (!keep || state.clip !== clip || $('draw-size').value !== 'auto') return;
-  const now = performance.now();
-  if (!keep.frame(now, { presented, mediaTime: clip.frameTime })) return;
+  if (!keep.frame(performance.now(), { presented, mediaTime: clip.frameTime })) return;
   const next = nextCap(clip.width, clip.height, state.autoCap);
   if (next === null) return;
   state.autoCap = next;
-  applyDrawSize();
-  scheduleDraw();
+  clip.limit(next); // the judgment has started again by itself, with this frame as the new size's first
+  showPreviewSize();
 }
 
 /** Auto back at its first rung (WB-51): a new video, another profile, or Auto chosen again. */
@@ -2065,13 +2067,13 @@ function watchClip(clip) {
   state.stopWatching = clip.watch((presented) => {
     seeLap(clip.frameTime); // every frame shown counts the course's loops, drawn through the effects or not (WB-38)
     if (clip.paused && state.last !== null && state.last.seconds === clip.frameTime) return;
+    if (!clip.paused) keepUpWith(clip, presented); // Auto judges the play as each new frame is drawn (WB-51)
     try {
       draw(true);
       showPosition();
     } catch (error) {
       holdBack(error.message); // whatever went wrong is on the page, and the next frame is still asked for
     }
-    if (!clip.paused) keepUpWith(clip, presented); // Auto judges the new frames drawn while the video plays (WB-51)
   });
   // Auto's judgment (WB-51) stops at a pause, a seek and a hidden tab, and starts again a second after play goes on.
   const keep = state.keepUp;

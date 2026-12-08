@@ -26,7 +26,7 @@ before(async () => {
   try {
     big = await encodedClip(maker.page, { width: 1920, height: 1080, seconds: 1, fps: 24 });
     bigSound = await soundClip(maker.page, { width: 1920, height: 1080, seconds: 4, fps: 10 });
-    wide = await encodedClip(maker.page, { width: 1280, height: 720, seconds: 40, fps: 10 });
+    wide = await encodedClip(maker.page, { width: 1280, height: 720, seconds: 60, fps: 5 });
   } finally {
     await maker.page.close();
   }
@@ -38,8 +38,8 @@ after(async () => {
 });
 
 /** A test with its own page, closed afterwards, that must end with no console errors. */
-function pageTest(name, body, options) {
-  test(name, { timeout: 180000 }, async () => {
+function pageTest(name, body, options, timeout = 180000) {
+  test(name, { timeout }, async () => {
     const opened = await openAndWait(browser, site, openPage, options);
     try {
       await body(opened.page, opened);
@@ -191,7 +191,8 @@ const playing = (page) => page.evaluate(() => document.getElementById('play').da
 /** Pauses, and waits for the draw the pause asks for, which is at the cap in force by then. */
 async function pause(page) {
   const count = await draws(page);
-  if (await playing(page)) await page.locator('#play').click();
+  if (!(await playing(page))) return; // it ended, and its end was drawn
+  await page.locator('#play').click();
   await page.waitForFunction(() => document.getElementById('play').dataset.playing !== 'true');
   await drawnAfter(page, count);
 }
@@ -203,16 +204,31 @@ async function lsd(page, intensity) {
   await setSlider(page, '#intensity', intensity);
 }
 /**
- * Plays until the canvas is narrower than 1280, pauses, and gives the seconds it took. On a page that draws a frame in a
- * second or two, the pause can come after a second step: the tests read the size after the pause.
+ * Plays until the canvas is narrower than 1280, pauses, and gives the seconds it took and the bound in draws: `narrow`, the
+ * number of the first draw after Play at a smaller size, and `due`, the number of the draw in progress 4 seconds after Play
+ * (3 seconds of judged play after the unjudged first), which the step must come by, so that the draw after it is smaller.
+ * On a page that draws a frame in several seconds, the pause can come after a second step: the tests read the size after it.
  */
 async function playUntilStep(page) {
+  await page.evaluate(() => {
+    const canvas = document.getElementById('picture');
+    window.__drawLog?.observer.disconnect();
+    const log = { play: null, draws: [], observer: new MutationObserver(() => log.draws.push({ at: performance.now(), width: canvas.width })) };
+    window.__drawLog = log;
+    log.observer.observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+    document.getElementById('play').addEventListener('click', () => { log.play = performance.now(); }, { capture: true, once: true });
+  });
   const began = Date.now();
   await page.locator('#play').click();
-  await page.waitForFunction(() => document.getElementById('picture').width < 1280, null, { timeout: 30000 });
+  await page.waitForFunction(() => document.getElementById('picture').width < 1280, null, { timeout: 90000 });
   const took = (Date.now() - began) / 1000;
   await pause(page);
-  return took;
+  const { play, draws: drawn } = await page.evaluate(() => ({ play: window.__drawLog.play, draws: window.__drawLog.draws }));
+  const after = drawn.filter((d) => d.at >= play);
+  const narrow = after.findIndex((d) => d.width < 1280) + 1;
+  const due = after.findIndex((d) => d.at >= play + 4000) + 1;
+  const times = after.slice(0, narrow).map((d) => ((d.at - play) / 1000).toFixed(1)).join(', ');
+  return { took, narrow, due, times };
 }
 
 let stepTook = 10; // the seconds check 2 took, which check 3 plays for twice over; 10 if it has not run
@@ -224,17 +240,18 @@ pageTest('Auto: a 1280 by 720 video through the LSD draft at 1 falls behind and 
   assert.deepEqual(await canvasSize(page), [1280, 720]);
   const before = await page.locator('#preview-size').textContent();
   assert.match(before, /A smaller size under Tune, "Drawn at", plays more smoothly\./, 'before a step the note reads as it did');
-  stepTook = await playUntilStep(page);
+  const step = await playUntilStep(page);
+  stepTook = step.took;
   const [width, height] = await canvasSize(page);
-  console.log(`# stepped down to ${width} by ${height} ${stepTook.toFixed(1)} seconds after Play`);
+  console.log(`# stepped down to ${width} by ${height}; the draws after Play ended at ${step.times} seconds, the first smaller one ${step.narrow}, the one in progress 4 seconds after Play ${step.due}`);
   assert.ok([[960, 540], [640, 360], [480, 270]].some(([w, h]) => w === width && h === height), `drawn at ${width} by ${height}, a rung`);
-  // play started, a second unjudged, 2 to 3 seconds judged, and the draws in progress at about half a frame a second
-  assert.ok(stepTook <= 15, `stepped ${stepTook} seconds after Play`);
+  // a second unjudged after Play, then the step by the draw in progress 3 seconds into judged play: the draw after it is smaller
+  assert.ok(step.due > 0 && step.narrow <= step.due + 1, `the first smaller draw is draw ${step.narrow} after Play, and the step was due by draw ${step.due}`);
   const note = await page.locator('#preview-size').textContent();
   assert.ok(note.includes(`drawn smaller, at ${width} by ${height}, so that it keeps up`), note);
   assert.match(note, /"Save video" draws at the size its own panel gives/, note);
   assert.equal(await page.locator('#preview-size').isVisible(), true);
-});
+}, undefined, 300000);
 
 pageTest('a fixed choice of 1280 holds the same play at 1280 for twice as long as Auto took to step', async (page) => {
   await lsd(page, 1);
@@ -251,7 +268,7 @@ pageTest('a fixed choice of 1280 holds the same play at 1280 for twice as long a
   widths.add((await canvasSize(page))[0]);
   assert.deepEqual([...widths], [1280], `drawn at ${[...widths]} over ${(2 * stepTook).toFixed(1)} seconds`);
   assert.equal(await page.locator('#draw-size').inputValue(), '1280');
-});
+}, undefined, 300000);
 
 pageTest('Auto\'s cap goes back on another profile and on another video, and not on a move of the intensity', async (page) => {
   await lsd(page, 1);
@@ -288,7 +305,7 @@ pageTest('Auto\'s cap goes back on another profile and on another video, and not
   await page.locator('#draw-size').selectOption('auto');
   await drawnAfter(page, count);
   assert.deepEqual(await canvasSize(page), [1280, 720], 'Auto chosen again starts at 1280');
-});
+}, undefined, 400000);
 
 pageTest('intensity 0 under Auto is the video\'s frame at the drawn size, before a step and after one', async (page) => {
   await lsd(page, 0);
@@ -309,4 +326,4 @@ pageTest('intensity 0 under Auto is the video\'s frame at the drawn size, before
   await drawnAfter(page, count);
   assert.deepEqual(await canvasSize(page), stepped, 'the intensity leaves the cap');
   await same(`after a step, at ${stepped.join(' by ')}`);
-}, { init: notePresented });
+}, { init: notePresented }, 300000);

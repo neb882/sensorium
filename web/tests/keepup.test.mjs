@@ -97,27 +97,45 @@ test('nothing is judged while paused or while the tab is hidden, and nothing bef
   assert.equal(hidden.judging, false);
 });
 
-test('the first second of play is not judged: a slow first frame and a stall in it count for nothing', () => {
-  // The first draw takes 3 seconds (a new session), then every frame is drawn.
+test('the first second of play is not judged, nor the first frame of a new size: a stall in the one and a slow other count for nothing', () => {
+  // After a change of size the first draw takes 3 seconds (a new session), then every frame is drawn.
   const keep = createKeepUp();
   keep.play(0);
-  assert.equal(run(keep, { fps: 24, draws: [3000, ...every(1000 / 24, 3000 + 1000 / 24, 30000)] }), null, 'a slow first frame');
-  // Draws are slow for the first second only.
+  keep.resized(0);
+  assert.equal(run(keep, { fps: 24, draws: [40, 3040, ...every(1000 / 24, 3040 + 1000 / 24, 30000)] }), null, 'a slow first frame of a new size');
+  // Draws are slow for the first second of play only.
   const stall = createKeepUp();
   stall.play(0);
   assert.equal(run(stall, { fps: 24, draws: [400, 900, ...every(1000 / 24, 1000, 30000)] }), null, 'slow in the first second');
 });
 
 test('a pause, a seek, a hidden tab and a change of size each start the judgment again, with a second unjudged', () => {
-  for (const [name, act] of [['pause and play', (k, t) => { k.pause(t); k.play(t); }], ['seek', (k, t) => k.seek(t)], ['hide and show', (k, t) => { k.hide(t); k.show(t); }], ['resized', (k, t) => k.resized(t)]]) {
+  for (const [name, act, fresh] of [['pause and play', (k, t) => { k.pause(t); k.play(t); }, false], ['seek', (k, t) => k.seek(t), true], ['hide and show', (k, t) => { k.hide(t); k.show(t); }, false], ['resized', (k, t) => k.resized(t), true]]) {
     const keep = createKeepUp();
     keep.play(0);
     // Slow, but the event comes just before the judgment would step: 9 a second until 2900.
     assert.equal(run(keep, { fps: 24, draws: every(1000 / 9, 1000 / 9, 2900) }), null, `${name}: not yet`);
     act(keep, 2950);
-    // After it, a slow first frame of 2 seconds, then every frame: no step.
-    assert.equal(run(keep, { fps: 24, draws: [4950, ...every(1000 / 24, 4950 + 1000 / 24, 30000)] }), null, `${name}: nothing carried over`);
+    // After it every frame is drawn, after a slow first draw of 2 seconds where the event makes a new session: no step.
+    const first = fresh ? [2990, 4990] : [2990];
+    assert.equal(run(keep, { fps: 24, draws: [...first, ...every(1000 / 24, first.at(-1) + 1000 / 24, 30000)] }), null, `${name}: nothing carried over`);
   }
+});
+
+test('a step starts the judgment again with the frame it draws smaller as the new size\'s first', () => {
+  // 9 a second steps; the frame then drawn smaller takes 2 seconds, and after it every frame is drawn: no second step.
+  const keep = createKeepUp();
+  keep.play(0);
+  const at = run(keep, { fps: 24, draws: every(1000 / 9, 1000 / 9, 20000) });
+  assert.ok(at !== null);
+  assert.equal(run(keep, { fps: 24, draws: [at + 2000, ...every(1000 / 24, at + 2000 + 1000 / 24, at + 30000)] }), null);
+  // Slow at the new size too: a second step, by the draw in progress 3 seconds into its judged play.
+  const again = createKeepUp();
+  again.play(0);
+  const first = run(again, { fps: 24, draws: every(1000 / 9, 1000 / 9, 20000) });
+  const later = every(1000 / 9, first + 1000 / 9, first + 20000);
+  const second = run(again, { fps: 24, draws: later });
+  assert.ok(second !== null && second <= later.find((t) => t >= first + 4000), `stepped again at ${second - first} after the first`);
 });
 
 test('frames shown are counted from the video\'s time where the browser cannot count them', () => {
