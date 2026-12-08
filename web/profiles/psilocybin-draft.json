@@ -9,20 +9,23 @@
       "standing": "guessed",
       "source": "That trails belong here: PsychonautWiki's psilocybin mushrooms page lists tracers (docs/SUBSTANCES.md). A description of video 7 gives 2 to 4 copies that fade within about a second (docs/REFERENCES.md, 'The second batch of videos'); reply 030 found no motion-following trail in video 1, whose copies are offset in place. Video 1's psilocybin state is one locked-off shot with nothing moving, so the earlier drafts had nothing to set trails against and left them out. The strengths are guesses: half gone in 0.2 to 0.35 seconds. Request 030 asks how video 1's trails were made, and video 8 shows them on a handheld walk. Reply 034, section 3, difference 2: three separate copies (FX-20). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: opacity 0.7 (was 0.4), persistence 0.5 (was 0.35). Guessed; nobody has rated it.",
       "params": {
-        "opacity": [
-          [
-            0.05,
-            0
+        "opacity": {
+          "curve": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.5,
+              0.4
+            ],
+            [
+              1,
+              0.7
+            ]
           ],
-          [
-            0.5,
-            0.4
-          ],
-          [
-            1,
-            0.7
-          ]
-        ],
+          "spread": 0.2
+        },
         "persistence": [
           [
             0,
@@ -238,14 +241,18 @@
               "fall": 0.55,
               "lag": 0.34
             }
-          ]
+          ],
+          "spread": 0.25
         },
-        "size": [
-          [
-            0,
-            0.38
-          ]
-        ],
+        "size": {
+          "curve": [
+            [
+              0,
+              0.38
+            ]
+          ],
+          "spread": 0.2
+        },
         "speed": [
           [
             0,
@@ -306,24 +313,27 @@
       "standing": "guessed",
       "source": "The Effect Index lists environmental patterning for psychedelics (docs/EFFECTS.md). The second model described reference video 22, a mushroom replication over a meadow, as rounded embossed coils in the grass's own colours, 0.05 to 0.09 of the height across near the camera and 0.014 to 0.028 far off, with none on the sky, and gave settings to try: depth 0.24, bands 12, radius 0.014, detail 0.45, speed 0.15, tint 0.12, texture 1.0, ceiling 0.72 (docs/exchange/040-how-the-patterning-is-made-in-two-clips.reply.md). Those are used, with depth 0 up to intensity 0.5 and climbing to 0.3 at 1, so that the first half of the slider is as it was. The effect draws fine ridges and not the reference's carved relief and curl, which it cannot draw yet. Added on 2026-12-05 on the owner's word after a clip of these figures (\"take the trial for both\"). Every figure is guessed, and a model's description is not evidence that it looks right. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: texture 0.35 (was 1) and depth 0.45 at 1 (was 0.3), so that the ridges show on dim ground. Its stronger tint was not taken, to keep each colour's own hue. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
-        "depth": [
-          [
-            0,
-            0
+        "depth": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0.04
+            ],
+            [
+              0.65,
+              0.16
+            ],
+            [
+              1,
+              0.45
+            ]
           ],
-          [
-            0.5,
-            0.04
-          ],
-          [
-            0.65,
-            0.16
-          ],
-          [
-            1,
-            0.45
-          ]
-        ],
+          "spread": 0.25
+        },
         "bands": [
           [
             0,
@@ -461,7 +471,8 @@
               "fall": 0.55,
               "lag": 0.34
             }
-          ]
+          ],
+          "spread": 0.2
         },
         "copies": [
           [
@@ -552,7 +563,8 @@
               ],
               "phase": 0.0
             }
-          ]
+          ],
+          "spread": 0.2
         },
         "cell": [
           [
@@ -591,24 +603,27 @@
       "standing": "guessed",
       "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. Reply 034, section 3, difference 2: amount 0.15 at 1, speed 0.1. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.32 (was 0.15). Guessed; nobody has rated it. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): with open eyes a colour keeps its own hue. amount 0.06 at 1 (was 0.32, which turned the moss scene pink and the forest scene's sky green). The closed list is left as it is. Looked at by the main session over the moss, forest and room scenes beside the draft before. Guessed.",
       "params": {
-        "amount": [
-          [
-            0,
-            0
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0.01
+            ],
+            [
+              0.5,
+              0.03
+            ],
+            [
+              1,
+              0.06
+            ]
           ],
-          [
-            0.1,
-            0.01
-          ],
-          [
-            0.5,
-            0.03
-          ],
-          [
-            1,
-            0.06
-          ]
-        ],
+          "spread": 0.3
+        },
         "size": [
           [
             0,
@@ -675,24 +690,27 @@
       "standing": "guessed",
       "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it. DR-08 (2026-12-04): the draft lost some of its warm cast when FX-38b kept colours within what the screen can show (on the moss photograph at 0.5 the mean b* fell from 34.9 to 32.8, and the path turned from orange-brown toward salmon). The main session added `warmth`, the colour of the light, at 0.15 at 0.5 and 0.3 at 1: at 1 the moss's b* is 35.8 (34.9 without it) and the path is orange-brown again. Guessed; nobody has rated it. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): warmth 0.08 at 1 (was 0.16), half the warm cast. Guessed. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops 0.48 at 1 (was 0.3), 0.22 at 0.5 (was 0.18), so that a dark scene lifts. Its warmer light was not taken, to keep each colour's own hue. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
-        "stops": [
-          [
-            0,
-            0
+        "stops": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.08
+            ],
+            [
+              0.5,
+              0.22
+            ],
+            [
+              1,
+              0.48
+            ]
           ],
-          [
-            0.15,
-            0.08
-          ],
-          [
-            0.5,
-            0.22
-          ],
-          [
-            1,
-            0.48
-          ]
-        ],
+          "spread": 0.2
+        },
         "warmth": [
           [
             0,
@@ -818,24 +836,27 @@
       "standing": "guessed",
       "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. AU-11 (2026-12-03): every part follows the sound, falling back toward nothing over 30 ms when a sound changes or stops and building again over 3 seconds (`follow` from 0 at intensity 0.3 to 0.8 at 1, `build` 3, `jump` 8), built to the Effect Index entry's account of distortion that starts over (docs/SOUND.md, 'Distortion starts over'). The figures are the lane's guesses, and nobody has listened to them. psilocybin-22 (2026-12-03): the ring, the waver and the echoes start at intensity 0.2 (were 0.3) and reach about 0.7 of their top at 0.5 (were about 0.3), and the room starts at 0.3 (was 0.5), the figures at 1 unchanged. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. DR-06: `keep` 1, so that the ring, the echoes and the room keep the level (AU-15), and the warmth of the enhancement is not lost under them. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
       "params": {
-        "mix": [
-          [
-            0,
-            0
+        "mix": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              0.25
+            ],
+            [
+              1,
+              0.35
+            ]
           ],
-          [
-            0.2,
-            0
-          ],
-          [
-            0.5,
-            0.25
-          ],
-          [
-            1,
-            0.35
-          ]
-        ],
+          "spread": 0.2
+        },
         "feedback": [
           [
             0,
@@ -1117,7 +1138,8 @@
                 ]
               ]
             }
-          ]
+          ],
+          "spread": 0.25
         },
         "hum": [
           [

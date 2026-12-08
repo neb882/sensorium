@@ -417,8 +417,24 @@ them. A clip of such a draft at a steady intensity opens on the closed picture, 
 
 ## Versions: spreads and choices
 
-Built in PF-02. One draft uses it: the DMT draft has one choice, its way into the top (2026-12-07; shares 0.3, 0.35 and 0.35, guessed): `tunnel` (the draft as written), `a light opens` (no tunnel: the rimmed disc opens in the middle of the flat scene) and `the wheel blooms` (no tunnel, and `iris` 1: the wheel comes through the whole frame at once from about 0.62). Two keys let a profile differ from one version of the page to the next within bounds
-it sets (`web/README.md`, "Versions"). Every figure a draft puts in them will be a guess.
+Built in PF-02. Two keys let a profile differ from one version of the page to the next within bounds it sets (`web/README.md`,
+"Versions"). Every figure a draft puts in them is a guess.
+
+The DMT draft has one choice, its way into the top (2026-12-07; shares 0.3, 0.35 and 0.35, guessed): `tunnel` (the draft as
+written), `a light opens` (no tunnel: the rimmed disc opens in the middle of the flat scene) and `the wheel blooms` (no tunnel,
+and `iris` 1: the wheel comes through the whole frame at once from about 0.62).
+
+Each of the five drafts has spreads (2026-12-07, guessed): 8 to 11 figures a draft, each of a parameter whose curve is 0 at
+intensity 0 or of an effect whose strength is 0 there, so that intensity 0 stays the input in every version. A spread is held
+under the top of its parameter's range, so that it scales the figure both ways.
+
+| Draft | Pictures (`effects`) | Sound |
+| --- | --- | --- |
+| psilocybin | tracers `opacity` 0.2; drifting `amount` 0.25 and `size` 0.2; environmental-patterning `depth` 0.25; stepped-copies `reach` 0.2; symmetrical-texture-repetition `solidity` 0.2; colour-shifting `amount` 0.3; brightness-alteration `stops` 0.2 | auditory-distortion `mix` 0.2; tinnitus `drone` 0.25 |
+| LSD | tracers `opacity` 0.2; environmental-patterning `depth` 0.15; drifting `amount` 0.25 and `size` 0.2; chromatic-aberration `spread` 0.2; symmetrical-texture-repetition `solidity` 0.2; colour-shifting `amount` 0.3 | auditory-distortion `mix` 0.2; orbit `orbit` 0.25 |
+| DMT | environmental-patterning `depth` 0.25; drifting `amount` 0.25; magnification `zoom` 0.25; tracers `opacity` 0.2; chromatic-aberration `spread` 0.2; geometry `turn` 0.25 and `glow` 0.15; tunnel `speed` 0.2 | pulse `pulse` 0.2; tinnitus `whine` 0.1; orbit `orbit` 0.3 |
+| ketamine | perspective-distortion `stretch` 0.15; scenery-slicing `shift` 0.2; stepped-copies `reach` 0.25; visual-disconnection `distance` 0.2; frame-rate-suppression `hold` 0.25; visual-haze `density` 0.2 | auditory-distortion `mix` 0.2; pulse `pulse` 0.3 |
+| Deliriants | visual-haze `density` 0.2; long-shadows `amount` 0.15; apparitions `cross` 0.4, `stir` 0.3 and `scuttle` 0.3; projections `drawing` 0.1; dark-edge `reach` 0.1 | auditory-hallucination `amount` 0.25; knocks `every` 0.3; heartbeat `amount` 0.2 and `rate` 0.07 |
 
 **A spread.** A parameter written as an object may hold `spread`, a number above 0 and at most 0.5:
 

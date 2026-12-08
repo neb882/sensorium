@@ -50,7 +50,8 @@
                 ]
               ]
             }
-          ]
+          ],
+          "spread": 0.15
         },
         "lean": {
           "curve": [
@@ -135,24 +136,27 @@
       "standing": "guessed",
       "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, video 13 (ketamine): 6 to 10 crisp level strips 0.08 to 0.15 of the height tall slide sideways 0.03 to 0.06 of the height against their neighbours (by eye). FX-32: none below intensity 0.25, 0.03 at 0.5 and 0.05 at 1, 8 slices, a cycle of 8 seconds, and a lag of up to 0.1 seconds between slices above 0.5 (kept small: the page holds a frame for each step of lag). The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the slices lost behind the stepped copies: `shift` 0.08 at 1 (was 0.05).",
       "params": {
-        "shift": [
-          [
-            0,
-            0
+        "shift": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.5,
+              0.03
+            ],
+            [
+              1,
+              0.08
+            ]
           ],
-          [
-            0.25,
-            0
-          ],
-          [
-            0.5,
-            0.03
-          ],
-          [
-            1,
-            0.08
-          ]
-        ],
+          "spread": 0.2
+        },
         "slices": [
           [
             0,
@@ -282,7 +286,8 @@
               ],
               "phase": 0.05
             }
-          ]
+          ],
+          "spread": 0.25
         },
         "copies": [
           [
@@ -714,24 +719,27 @@
       "standing": "guessed",
       "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-5.json (density 0.045, lightness 0.45). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.1 (was 0.045). Guessed; nobody has rated it. DR-10 (2026-12-04): the haze arrives from 0.3 to 0.55, with the window, where it arrived between 0.375 and 0.5. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: lightness 0.3 (was 0.45) and density 0.26 at 1 (was 0.36), 0.16 at 0.55 (was 0.22), so that the haze no longer lays a pale grey over a dark scene. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
-        "density": [
-          [
-            0,
-            0
+        "density": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.55,
+              0.16
+            ],
+            [
+              1,
+              0.26
+            ]
           ],
-          [
-            0.3,
-            0
-          ],
-          [
-            0.55,
-            0.16
-          ],
-          [
-            1,
-            0.26
-          ]
-        ],
+          "spread": 0.2
+        },
         "lightness": [
           [
             0,
@@ -794,7 +802,8 @@
                 ]
               ]
             }
-          ]
+          ],
+          "spread": 0.2
         },
         "void": [
           [
@@ -835,24 +844,27 @@
       "standing": "guessed",
       "source": "Frame rate suppression is listed for dissociatives (docs/EFFECTS.md; Effect Index frame-rate-suppression). The hold of an eighth of a second at 1, from intensity 0.5, and the unevenness of 0.5 are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: hold 0.2 (was 0.12). Guessed; nobody has rated it.",
       "params": {
-        "hold": [
-          [
-            0,
-            0
+        "hold": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.5,
+              0.12
+            ],
+            [
+              1,
+              0.2
+            ]
           ],
-          [
-            0.25,
-            0
-          ],
-          [
-            0.5,
-            0.12
-          ],
-          [
-            1,
-            0.2
-          ]
-        ],
+          "spread": 0.25
+        },
         "uneven": [
           [
             0,
@@ -960,20 +972,23 @@
       "standing": "guessed",
       "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) heard no distant room behind the comb, as video 1 has: AU-06's `room` from 0 at intensity 0.3 to 0.45 at 1, `decay` 3.0 seconds, `damping` 0.6. ketamine-32 (AU-15): `keep` 1, the comb's and the room's copies scaled to keep the level of white noise. The main session measured ketamine-31's sound at intensity 1 13.2 dB under its input on a room clip (docs/PLAN.md, item 2). Its muffling and comb are as ketamine-31's. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
       "params": {
-        "mix": [
-          [
-            0,
-            0
+        "mix": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0
+            ],
+            [
+              1,
+              0.6
+            ]
           ],
-          [
-            0.2,
-            0
-          ],
-          [
-            1,
-            0.6
-          ]
-        ],
+          "spread": 0.2
+        },
         "feedback": [
           [
             0,
@@ -1053,24 +1068,27 @@
       "standing": "guessed",
       "source": "docs/SOUND.md, `pulse` (AU-17): a swell in the level every 2.2 to 2.6 seconds in the first reference video's lysergamide and ketamine states (docs/REFERENCES.md, described by a second model). Ketamine's row asks for a slow pulsing, 0.5 to 1.5 a second: 0.8 here, its troughs muffled by the low-pass. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
       "params": {
-        "pulse": [
-          [
-            0,
-            0
+        "pulse": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0.06
+            ],
+            [
+              0.5,
+              0.18
+            ],
+            [
+              1,
+              0.35
+            ]
           ],
-          [
-            0.25,
-            0.06
-          ],
-          [
-            0.5,
-            0.18
-          ],
-          [
-            1,
-            0.35
-          ]
-        ],
+          "spread": 0.3
+        },
         "pace": [
           [
             0,

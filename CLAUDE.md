@@ -55,7 +55,8 @@ What is built:
   scales its curve by a factor a version, and a profile's `choices` take one of several options a version, by share, from
   `versionSeed`; version 0 is the profile as written. The page draws them, the Python checks them and draws the first version.
   The DMT draft takes its way into the top by a choice: the tunnel, a light that opens in the flat scene, or the wheel
-  blooming through the whole frame (shares guessed).
+  blooming through the whole frame (shares guessed). Each of the five drafts scales 8 to 11 of its figures by a spread
+  (0.07 to 0.4, guessed), so that one version drifts, patterns or echoes more than another.
 - **"What am I seeing"** (WB-45): a fold under the picture that lists the effects changing it now, each with our own
   line and a link to its Effect Index entry where it has one.
 - **A save with the original beside it** (WB-46): a tick box in the Save panel puts the original on the left of a saved
@@ -77,7 +78,7 @@ What is built:
     bursts and the DMT draft's rush on the way into the top).
 - **Sound in the page.** The page plays a profile's `sound` list over a chosen video's sound, under the loudness guard,
   with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound"). The page's five
-  drafts use ten of the eleven between them, all but `auditory-misinterpretation`. The page reads the four readings only when a profile's voices or misheard phrases
+  drafts use all eleven between them; the deliriant draft's misheard speech (`auditory-misinterpretation`) since 2026-12-07, guessed. The page reads the four readings only when a profile's voices or misheard phrases
   can be heard (`amount` above 0 somewhere), and with none it leaves every phrase out.
 
 ## Start here
