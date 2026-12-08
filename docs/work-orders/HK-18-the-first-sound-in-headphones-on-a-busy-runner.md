@@ -1,6 +1,6 @@
 # HK-18: the first sound in headphones, late on a busy runner
 
-> **Status 2026-12-08:** written by the main session after CI run 48065792795 failed on the session branch (a5feac7); read by a reader (seven findings, written in below: the first sample is timed on the main thread, the readings do not gate it, the designed wait, a restart the message cannot show, the Bounds); a builder started on `hk-18` at 13:39.
+> **Status 2026-12-08:** written by the main session after CI run 48065792795 failed on the session branch (a5feac7); read by a reader (seven findings, written in below: the first sample is timed on the main thread, the readings do not gate it, the designed wait, a restart the message cannot show, the Bounds); a builder started on `hk-18` at 13:39. Built on `hk-18` (35396a6, report 3d87ac1) and merged into the session branch at 15:11: the first sound is timed by the audio clock, the start's steps are recorded, the readings go once a stream; CI's 5.07 s was not reproduced.
 > **2026-12-08:** for a builder on the page. Page tests. One round. A short report: `docs/reports/HK-18.md`.
 
 **Branch:** `hk-18`, from the commit this order is on.
