@@ -834,7 +834,7 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     assert.equal(await page.locator('#play-room').isChecked(), false, 'a devicechange unticks the box');
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
     console.log(`# silent after intensity 0: ${zeroed.toFixed(3)} s, after the box off: ${boxOff.toFixed(3)} s (audio clock)`);
-    console.log(`# from the tick to the first sound: ${first.toFixed(3)}, ${again.toFixed(3)} and ${third.toFixed(3)} s; the longest block made in the worker: ${timings.longest.toFixed(1)} ms; fresh starts after falling behind: ${timings.restarts}`);
+    console.log(`# from the tick to the first sound: ${first.toFixed(3)}, ${again.toFixed(3)} and ${third.toFixed(3)} s; the longest block made in the worker: ${typeof timings.longest === 'number' ? `${timings.longest.toFixed(1)} ms` : 'not told yet'}; fresh starts after falling behind: ${timings.restarts}`);
   } finally {
     await page.close();
   }
