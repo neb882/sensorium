@@ -7,6 +7,10 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+14:41 UTC. **HK-19 ordered, read and started: the late-clock save test on a busy runner.**
+- CI run 48078838847 on `hk-18` (35396a6) failed in a test HK-18 does not touch: HK-15's save with a clock 5 ms late made 5 moves of its video, the save with its own clock 1, over the bound of 2 more. Both saves kept all 48 frames, each at its own time and picture. Not run again.
+- The reader found that the save moves its video in one place and records no reason, and that a clock the save does not trust cannot make a read-late move, so the 4 extra moves were load's (a skip, a search or a retry). The order has each move's reason recorded in `saveVideo`'s result and the test hold exactly what HK-15 guards: no read-late move in the late save; the count of all moves is printed, not held. A builder on Opus started on `hk-19` from 8408130. HK-18's builder was told the failure is outside its order.
+
 14:23 UTC. **FX-69 merged into the session branch (58aaedb): the deliriant spider has a body.**
 - Built on `fx-69` (39acf36, 81204a6; CI run 48073500950 passed on 81204a6). Two round parts where the legs meet, a front up the spider's own vertical and a larger back down it; the front's radius the larger of 0.06 of the window's side and 1.5 times the hip's, the back's the larger of 0.1 and 2.4 times (guessed). At the draft's `thick` the back shows past the hips at every window size; below a window of 0.109 of the height the front does not.
 - Check 2 (the back part's pixels past the hips darkened to at most 0.7 of their light): 100 percent after, 60.3 percent before. A head and shoulders and every placement are byte for byte the module before (held by its hash). One test changed: the spider's darkness against its ground now measures the legs only, since the body on the dark box tipped its medians (11.2 against 12.4 with the body in).
