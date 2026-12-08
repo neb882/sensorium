@@ -21,7 +21,8 @@
 // edge on three of the four sides of its middle (SIDES). On each side, among the steps of light that are lighter away
 // from the middle, the greatest over its cells of the lesser of a cell's step over FINE of the height and its step over
 // BROAD is at least `sharp` of the side's greatest step over BROAD (`stepsOf`, `sharpnessOf`). The dark edge's smoke is
-// soft and does not pass, nor do the thin lines of a floor in it; a thing in the scene with an edge does. With `margin`
+// soft and does not pass, nor do the thin lines of a floor in it; a thing in the scene with an edge does. With `sharp`
+// above 0 a window whose ring does not lie wholly in the frame is left out as well: the smoke is thickest at the borders. With `margin`
 // above 0 a spider is held off all four borders, not only the top and bottom, its longest legs drawn shorter, to no less
 // than SHORTEST of the
 // side, where that lets it stand (`capOf`); a head and shoulders is held off the top and bottom only, as FX-65 left it.
@@ -163,6 +164,9 @@ export function windowOf(grid, n, seed, width, height, clear, before = null, { g
         }
         // FX-67: the edge of a thing, not the edge's smoke: the sharpest step round the window (`steps`, `stepsOf`) is at
         // least `sharp` of its broad step.
+        // and its ring lies wholly in the frame: the edge's smoke is thickest at the borders, and a thing cut by one shows no
+        // edge on that side.
+        if (sharp > 0 && steps && (i < 1 || j < 1 || i + k + 1 > w || j + k + 1 > h || (i + k + 1) * step > width || (j + k + 1) * step > height)) continue;
         const sharpness = sharp > 0 && steps ? sharpnessOf(steps, i - 1, j - 1, i + k + 1, j + k + 1, i + k / 2, j + k / 2) : null;
         if (sharpness !== null && sharpness < sharp) continue;
         // FX-65: the ground the shape grows into is at least `ground` (linear light): the cells it reaches, the window left out.
@@ -461,7 +465,7 @@ export default {
     { name: 'ground', low: 0, high: 0.2, default: 0, does: 'The least light (linear) of the ground a shape grows into, the window left out: a dark thing on ground darker than this is not misread. 0 asks for none (FX-65).', steady: true },
     { name: 'margin', low: 0, high: 0.1, default: 0, does: 'How near the top or bottom border a shape may reach, a part of the height (FX-65), and a spider any of the four borders, its longest legs drawn shorter, to no less than 0.6 of the window\'s side, where that lets it stand (FX-67). 0 asks for none.', steady: true },
     { name: 'thick', low: 1, high: 4, default: 1, does: 'How thick a spider\'s legs are, times their width at 1 (0.006 of the height at the body, 0.003 at the tip) (FX-65).', steady: true },
-    { name: 'sharp', low: 0, high: 1, default: 0, does: 'How sharp the edge round a dark thing must be for it to be misread, on three of the four sides of the window\'s middle: among the steps of light within the window and its ring on that side that are lighter away from the middle, the greatest, cell by cell, of the lesser of the step over 0.006 of the height and the step over 0.03 of it, as a part of the side\'s greatest step over 0.03 of it. Over an even wall the dark edge\'s smoke stayed under 0.4; a hard edge comes near 1. 0 asks for none (FX-67).', steady: true },
+    { name: 'sharp', low: 0, high: 1, default: 0, does: 'How sharp the edge round a dark thing must be for it to be misread (and, above 0, the window\'s ring lies wholly in the frame), on three of the four sides of the window\'s middle: among the steps of light within the window and its ring on that side that are lighter away from the middle, the greatest, cell by cell, of the lesser of the step over 0.006 of the height and the step over 0.03 of it, as a part of the side\'s greatest step over 0.03 of it. Over an even wall the dark edge\'s smoke stayed under 0.4; a hard edge comes near 1. 0 asks for none (FX-67).', steady: true },
   ],
   create(gpu, { seed = 0 } = {}) {
     const draw = gpu.program('peripheral-information-misinterpretation/draw', FRAGMENT);
