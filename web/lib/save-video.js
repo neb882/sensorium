@@ -413,8 +413,9 @@ export function searchTarget({ seconds, to, shown, lo = null, hi = null, half, l
 
 /** The frames of a chosen video file, one at a time, each read while the video is paused on it. */
 class VideoFrames {
-  constructor(file, width, height, rate, tab, waits = WAITS) {
+  constructor(file, width, height, rate, tab, waits = WAITS, moves = []) {
     this.file = file;
+    this.moves = moves; // every move of the video, { reason, to }, kept by `saveVideo` across its tries (HK-19)
     this.tab = tab; // the wait for the page to be shown (HK-16)
     this.waits = waits; // { stall, settle } in milliseconds
     this.width = width;
@@ -494,12 +495,15 @@ class VideoFrames {
    * it, can be presented late, and on a slow machine was taken for the frame asked for (CI, 2026-12-04). A move under way
    * where the page turns hidden is called off and made again once it is shown (HK-16).
    */
-  seek(seconds, wanted) {
-    return this.tab.whileShown(() => this.seekOnce(seconds, wanted));
+  seek(seconds, wanted, reason) {
+    return this.tab.whileShown(() => this.seekOnce(seconds, wanted, reason));
   }
 
-  /** One try of `seek`: { promise, cancel }. */
-  seekOnce(seconds, wanted) {
+  /**
+   * One try of `seek`: { promise, cancel }. The move is noted in `moves` with its `reason` (HK-19): 'end', 'away', 'skip',
+   * 'search' or 'read-late'.
+   */
+  seekOnce(seconds, wanted, reason) {
     const video = this.video;
     let cancel;
     const promise = new Promise((resolve) => {
@@ -532,6 +536,7 @@ class VideoFrames {
       };
       video.requestVideoFrameCallback(onFrame);
       video.addEventListener('seeked', onSeeked);
+      this.moves.push({ reason, to: seconds });
       video.currentTime = seconds;
     });
     return { promise, cancel };
@@ -540,13 +545,14 @@ class VideoFrames {
   /**
    * `seek`, tried again where it shows nothing: the browser presents no new frame where the frame asked for is the one it
    * already holds (on CI's runner a move back to a frame showed nothing, 2026-12-04), so the video is first moved `away`
-   * (a time on another frame) and then back. Resolves with the frame's metadata, or null after `TRIES` tries.
+   * (a time on another frame) and then back. Resolves with the frame's metadata, or null after `TRIES` tries. `reason` is
+   * what the move to `seconds` is noted as; the moves away are noted as 'away' (HK-19).
    */
-  async find(seconds, wanted, away) {
+  async find(seconds, wanted, away, reason) {
     this.passed = [];
     for (let attempt = 0; attempt < TRIES; attempt++) {
-      if (attempt) await this.seek(away, () => true);
-      const meta = await this.seek(seconds, wanted);
+      if (attempt) await this.seek(away, () => true, 'away');
+      const meta = await this.seek(seconds, wanted, reason);
       if (meta) return meta;
     }
     return null;
@@ -574,7 +580,7 @@ class VideoFrames {
     const times = [shown];
     for (let edge = shown; ;) {
       if (this.last === null && edge - BEFORE <= 0) break; // the first frame of the video
-      const meta = await this.find(Math.max(0, edge - BEFORE), (time) => time < edge, edge + WITHIN);
+      const meta = await this.find(Math.max(0, edge - BEFORE), (time) => time < edge, edge + WITHIN, 'skip');
       if (!meta) {
         if (this.last === null) break; // no frame given yet, and nothing earlier is shown: the first frame
         throw new Dropped(`the frame before ${at(edge)} was not shown when the video was moved back to it (${this.seen()})`);
@@ -657,7 +663,7 @@ class VideoFrames {
       if (next === null) return null;
       ({ to, lo, hi } = next);
       tries += 1;
-      const meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+      const meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE), 'search');
       if (meta) return meta;
     }
   }
@@ -673,8 +679,8 @@ class VideoFrames {
     const wanted = (time) => last === null || time > last;
     const more = last !== null && this.span > 0 && Number.isFinite(this.video.duration) && this.video.duration - last > 1.5 * this.span;
     for (let attempt = 0; attempt < (more ? TRIES : 1); attempt++) {
-      if (attempt) await this.seek(Math.max(0, last - BEFORE), () => true);
-      const meta = await this.seek(this.video.duration, wanted);
+      if (attempt) await this.seek(Math.max(0, last - BEFORE), () => true, 'away');
+      const meta = await this.seek(this.video.duration, wanted, 'end');
       if (meta) return meta;
     }
     return null;
@@ -698,10 +704,10 @@ class VideoFrames {
     }
     for (;;) {
       if (this.back.length) {
-        const { seconds, to } = this.back.shift();
+        const { seconds, to, reason = 'skip' } = this.back.shift();
         // The frame at `seconds` itself, and no other: a late frame of an earlier move is passed over. The move is to the
-        // middle of the frame's span (`targets`).
-        let meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+        // middle of the frame's span (`targets`). A frame read late is noted as such, any other as a skip's (HK-19).
+        let meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE), reason);
         // Another frame shown: the frame is searched for from both sides (HK-13).
         if (!meta) meta = await this.search(seconds, to);
         // No new frame is presented where the frame asked for is the one already on show.
@@ -750,7 +756,7 @@ class VideoFrames {
       if (showing !== null && Math.abs(showing - meta.mediaTime) > WITHIN) {
         this.onShow = showing;
         const times = showing > meta.mediaTime ? [meta.mediaTime, showing] : [meta.mediaTime];
-        this.back = [moveTargets(times, this.last, this.video.duration)[0]];
+        this.back = [{ ...moveTargets(times, this.last, this.video.duration)[0], reason: 'read-late' }];
         continue;
       }
       this.give(meta.mediaTime);
@@ -1032,11 +1038,15 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
  * when given and lower than a chosen video's own, is the height it is saved at (`sizeFor`); `smaller` asks for a smaller
  * file (`SMALLER`); `beside` puts the input's frame on the left of each changed frame (WB-46), so the file, and `width`
  * below, is twice as wide. Resolves
- * with { blob, frames, seconds, fps, width, height, codec, sound, flash: { output, input, over } }: `codec` is the name of
+ * with { blob, frames, seconds, fps, width, height, codec, sound, flash: { output, input, over }, moves, tries }: `codec` is the name of
  * the one used ('AV1', 'VP9' or 'VP8'); `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
  * could read) or 'cannot' (it cannot encode Opus); `over` is true when the clip breaks the command line's rule (a quarter
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
- * more over it, a larger share than the input's).
+ * more over it, a larger share than the input's); `moves` is every move the save made of its video, over all its tries, each
+ * { reason, to } (HK-19): `to` the time moved to, `reason` 'end' (to the end, for a last frame skipped), 'away' (to another
+ * frame before a move is made again), 'skip' (back for a frame skipped), 'search' (HK-13's search for a frame gone back for)
+ * or 'read-late' (back for a frame read late, HK-14). It is empty for the test video. `tries` is how many times the frames
+ * were gone through: 1, and 1 more for each start again at half the speed after a frame that could not be gone back for.
  * A save waits while the page is hidden (HK-16): `onWait(waiting)` is called with true once where a wait starts and with false
  * once where it ends. `waits` ({ stall, settle }, milliseconds; WAITS where not given) is set only by a test.
  */
@@ -1053,10 +1063,13 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
 
   let drawn = null;
   let rate = 1;
+  const moves = []; // every move of the save's video, { reason, to }, over all its tries (HK-19)
+  let tries = 0; // how many times the frames were gone through: 1, and 1 more for each start again after `Dropped`
   const tab = new TabWait(signal, onWait);
   try {
     for (let attempt = 0; ; attempt++) {
-      const frames = test ? new TestFrames(source.photo, tab) : new VideoFrames(source.file, width, height, rate, tab, { ...WAITS, ...waits });
+      tries = attempt + 1;
+      const frames = test ? new TestFrames(source.photo, tab) : new VideoFrames(source.file, width, height, rate, tab, { ...WAITS, ...waits }, moves);
       try {
         drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside, version });
         break;
@@ -1097,5 +1110,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
     codec: video.plan.name,
     sound: sound.chunks ? (sound.changed || 'kept') : sound.reason, // 'changed', 'levelled' (AU-16) or 'kept'
     flash: { output: { worstArea: output.worstArea, worstBlock: output.worstBlock, worstShare: output.worstShare }, input: drawn.input, over },
+    moves,
+    tries,
   };
 }
