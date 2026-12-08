@@ -15,7 +15,7 @@ import {
   BEYOND, FULL, HELD_BLOCKS, HOLD_BLOCKS, QUIET_LEVEL, QUIET_PEAK, TONE_QUIET, TONE_UNDER, WINDOW_BLOCKS,
   blockLength, highBandCoefficients, toneStepRuns,
 } from './guard.js';
-import { BEFORE as LEVEL_BEFORE } from './auditory-hallucination.js';
+import { BEFORE as LEVEL_BEFORE, FRAME_WORK } from './auditory-hallucination.js';
 import { SHARE, peakReach, pyRound } from './modal.js';
 import * as knocks from './knocks.js';
 import * as heartbeat from './heartbeat.js';
@@ -312,7 +312,7 @@ export class Stream {
     this.profile = profile;
     this.settings = settings;
     this.guard = new StreamGuard(rate, 2);
-    this.record = record ? { caps: [], gains: [], took: [] } : null;
+    this.record = record ? { caps: [], gains: [], took: [], work: [] } : null; // work: the voices' work each block, in whisper frames
     this.levelReach = Math.max(1, pyRound(LEVEL_BEFORE / (this.b / rate)));
     this.peakReach = peakReach(rate);
     this.energies = new Series(Math.max(this.levelReach, this.peakReach) + 4);
@@ -400,12 +400,14 @@ export class Stream {
     const references = new Float64Array(this.b).fill(reference);
     const held = this.guard.heldSoFar();
     const out = [new Float64Array(this.b), new Float64Array(this.b)];
+    const workBefore = this.voicesWork();
     for (const { use, values, made } of this.entries) {
       const name = use.effect.name;
       if (name === knocks.name || name === heartbeat.name) made.make(a, b, references, out);
       else if (name === tinnitus.name) made.make(a, b, { level: levels, held }, out);
       else made.make(a, b, levels, out);
-      if (made.ahead) made.ahead(b + Math.round(AHEAD * this.rate), 1); // one phrase a block at most, made ahead
+      // The voices' phrases are taken ahead and made a slice a block, each whole just before it is heard (HK-21).
+      if (made.ahead) made.ahead(b + Math.round(AHEAD * this.rate), { at: b, block: this.b });
       values.forget(a);
     }
     // What is not a number becomes silence before the guard measures it, as guard.js's first step.
@@ -421,7 +423,17 @@ export class Stream {
     this.blocks += 1;
     const took = performance.now() - started;
     this.longest = Math.max(this.longest, took);
-    if (this.record) this.record.took.push(took);
+    if (this.record) {
+      this.record.took.push(took);
+      this.record.work.push((this.voicesWork() - workBefore) / FRAME_WORK);
+    }
+  }
+
+  /** The work the voices have done so far, in the units of `phraseJob` (auditory-hallucination.js). */
+  voicesWork() {
+    let total = 0;
+    for (const { made } of this.entries) total += made.work ?? 0;
+    return total;
   }
 
   /** Plays the oldest made block: the gain ramped as `applyGains` ramps it, the ceiling, the fade-in and the gate. */

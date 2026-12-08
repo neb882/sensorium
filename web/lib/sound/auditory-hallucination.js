@@ -167,14 +167,6 @@ export function turn(seed, voices, k, clock, read) {
   return phrase;
 }
 
-/** The root of the mean square. */
-function level(x, n = x.length) {
-  if (!n) return 0;
-  const squares = new Float64Array(n);
-  for (let i = 0; i < n; i++) squares[i] = x[i] * x[i];
-  return Math.sqrt(npSum(squares) / n);
-}
-
 /** `x / y` of two complex numbers, as NumPy divides them. Returns [real, imaginary]. */
 function divide(ar, ai, br, bi) {
   if (Math.abs(br) >= Math.abs(bi)) {
@@ -185,20 +177,6 @@ function divide(ar, ai, br, bi) {
   const rat = br / bi;
   const scl = 1.0 / (bi + br * rat);
   return [(ar * rat + ai) * scl, (ai * rat - ar) * scl];
-}
-
-/** Two averaging steps in a row, 6 dB down at `corner` Hz, as `wall`. A new array. */
-function wall(x, corner, rate) {
-  const a = 1.0 - Math.exp(-2.0 * Math.PI * corner / rate);
-  const r = 1.0 - a;
-  const out = new Float64Array(x.length);
-  let s1 = 0.0, s2 = 0.0;
-  for (let i = 0; i < x.length; i++) {
-    s1 = r * s1 + a * x[i];
-    s2 = r * s2 + a * s1;
-    out[i] = s2;
-  }
-  return out;
 }
 
 /** 1 inside a phrase, rising from 0 over `EDGE` seconds at its start and falling to 0 over it at its end (`_edges`). */
@@ -259,15 +237,37 @@ export function grains(phrase, voice, seed, recording) {
   return out;
 }
 
-/** A phrase at `FILE_RATE`, as recorded, as `assemble`. `recording` is a reading's samples. */
-export function assemble(phrase, voices, seed, recording) {
-  const voice = voices[phrase.voice];
+// --- a phrase's making in steps (HK-21) ------------------------------------------------------------------------------
+//
+// A phrase is made in steps, so that a stream can spread one phrase's making over the blocks before it is heard: each step
+// yields the work it did, counted in units that do not depend on the machine. A plain pass over the samples counts 1 for
+// each sample it makes, and one frame of the whisper counts `FRAME_WORK`. The steps run in the order one call would run
+// them, on the same numbers, so the samples are the same however the steps are spread. `job.left` is the work a range may
+// still take in the call that runs it (a grain or a frame is one step, whatever is left).
+
+/**
+ * One frame of the whisper, in plain samples' work: measured on the machine of HK-21 (2026-12-08), a whisper frame took
+ * about 320 microseconds and a plain pass 10 to 20 nanoseconds a sample (`docs/reports/HK-21.md`).
+ */
+export const FRAME_WORK = 16000;
+
+/** Runs `steps` to the end and gives what it returns. */
+function drain(steps) {
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** The end of the next range from `at` to at most `end`, as long as the work left in this call (at least one sample). */
+const rangeEnd = (job, at, end) => Math.min(end, at + Math.max(1, job.left));
+
+/** The steps of `assemble` into `out`: one grain a step. */
+function* assembleSteps(phrase, voice, seed, recording, list, out) {
   const f = 2.0 ** (semitones(phrase, voice, seed) / 12.0);
-  const total = pyRound(pySum(phrase.lengths) * FILE_RATE);
-  const out = new Float64Array(total + pyRound(LONGEST_GRAIN * FILE_RATE * 2) + 1);
   const fade = pyRound(FADE * FILE_RATE);
   const rise = Float64Array.from({ length: fade }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * (i + 0.5) / fade));
-  for (const grain of grains(phrase, voice, seed, recording)) {
+  for (const grain of list) {
     const { start, length, size } = grain;
     for (let i = 0; i < size; i++) {
       let x = Math.min(i * f, length - 1);
@@ -280,27 +280,37 @@ export function assemble(phrase, voices, seed, recording) {
       if (i >= size - fade) w = rise[size - 1 - i];
       out[grain.at + i] += value * w;
     }
+    yield size;
   }
+}
+
+/** A phrase at `FILE_RATE`, as recorded, as `assemble`. `recording` is a reading's samples. */
+export function assemble(phrase, voices, seed, recording) {
+  const voice = voices[phrase.voice];
+  const total = pyRound(pySum(phrase.lengths) * FILE_RATE);
+  const out = new Float64Array(total + pyRound(LONGEST_GRAIN * FILE_RATE * 2) + 1);
+  drain(assembleSteps(phrase, voice, seed, recording, grains(phrase, voice, seed, recording), out));
   return out.subarray(0, total);
 }
 
-/** Linear prediction of each row of `frames` (rows of `width`), as `predict`: { a: coefficients with a[0] = 1, error }. */
-function predict(frames, count, width, order) {
+/**
+ * Linear prediction of one frame of `width` samples at a time, as `predict` does each row: `row(frame)` gives
+ * { a: coefficients with a[0] = 1, error }. The buffers are shared from frame to frame, as `predict`'s were.
+ */
+function predictor(width, order) {
   const size = 1 << Math.ceil(Math.log2(2 * width));
-  const a = Array.from({ length: count }, () => new Float64Array(order + 1));
-  const error = new Float64Array(count);
   const re = new Float64Array(size), im = new Float64Array(size);
   const r = new Float64Array(order + 1);
   const terms = new Float64Array(order);
-  for (let m = 0; m < count; m++) {
+  return (frame) => {
     re.fill(0); im.fill(0);
-    re.set(frames.subarray(m * width, (m + 1) * width));
+    re.set(frame);
     fft(re, im);
     for (let k = 0; k < size; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
     fft(re, im, true);
     for (let i = 0; i <= order; i++) r[i] = re[i] / size;
     r[0] = r[0] * (1.0 + 1e-9) + 1e-12;
-    const row = a[m];
+    const row = new Float64Array(order + 1);
     row[0] = 1.0;
     let e = r[0];
     for (let i = 1; i <= order; i++) {
@@ -311,35 +321,40 @@ function predict(frames, count, width, order) {
       row[i] = k;
       e *= 1.0 - k * k;
     }
-    error[m] = e;
-  }
-  return { a, error };
+    return { a: row, error: e };
+  };
 }
 
-/** The phrase made into a whisper, as `whisper`: its spectral shape found by linear prediction, laid on white noise. */
-export function whisper(y, phrase, seed) {
+/** The steps of `whisper`: its hiss by range, then one frame a step, the frames added in order. Returns the whisper. */
+function* whisperSteps(y, phrase, seed, job) {
   const size = y.length;
   const hop = LPC_HOP, width = LPC_FRAME;
   const window = Float64Array.from({ length: width }, (_, n) => 0.5 - 0.5 * Math.cos(2.0 * Math.PI * n / width));
   const count = Math.ceil(size / hop) + 1;
   const padded = new Float64Array(hop + size + width + hop);
   padded.set(y, hop);
-  const frames = new Float64Array(count * width);
-  for (let m = 0; m < count; m++) for (let n = 0; n < width; n++) frames[m * width + n] = padded[m * hop + n] * window[n];
-  const { a, error } = predict(frames, count, width, LPC_ORDER);
   const squares = window.map((w) => w * w);
   const energy = npSum(squares);
   const root3 = Math.sqrt(3.0);
   const hiss = new Float64Array(padded.length);
-  for (let s = 0; s < hiss.length; s++) hiss[s] = root3 * (2.0 * u(s, phrase.voice, phrase.number, seed, NOISE + 2) - 1.0);
+  for (let s = 0; s < hiss.length;) {
+    const end = rangeEnd(job, s, hiss.length);
+    const from = s;
+    for (; s < end; s++) hiss[s] = root3 * (2.0 * u(s, phrase.voice, phrase.number, seed, NOISE + 2) - 1.0);
+    yield end - from;
+  }
+  const predict = predictor(width, LPC_ORDER);
   const out = new Float64Array((count - 1) * hop + LPC_FFT);
+  const frame = new Float64Array(width);
   const noiseFrame = new Float64Array(width);
+  const bins = LPC_FFT / 2 + 1;
   for (let m = 0; m < count; m++) {
+    for (let n = 0; n < width; n++) frame[n] = padded[m * hop + n] * window[n];
+    const { a, error } = predict(frame);
     for (let n = 0; n < width; n++) noiseFrame[n] = hiss[m * hop + n] * window[n];
     const noise = rfft(noiseFrame, LPC_FFT);
-    const shape = rfft(a[m], LPC_FFT);
-    const gain = Math.sqrt(Math.max(error[m], 0.0) / energy);
-    const bins = LPC_FFT / 2 + 1;
+    const shape = rfft(a, LPC_FFT);
+    const gain = Math.sqrt(Math.max(error, 0.0) / energy);
     const sr = new Float64Array(bins), si = new Float64Array(bins);
     for (let k = 0; k < bins; k++) {
       const [qr, qi] = divide(gain, 0.0, shape.re[k], shape.im[k]);
@@ -349,29 +364,119 @@ export function whisper(y, phrase, seed) {
     const piece = irfft(sr, si, LPC_FFT);
     const at = m * hop;
     for (let n = 0; n < LPC_FFT; n++) out[at + n] += piece[n];
+    yield FRAME_WORK;
   }
   return out.subarray(hop, hop + size);
 }
 
-/** One phrase from a recording, alone, at a level of 1 over its length and fading at its ends (`recorded_sound`). */
-export function recordedSound(phrase, voices, seed, rate, recording) {
-  let y = assemble(phrase, voices, seed, recording);
-  if (phrase.whisper) y = whisper(y, phrase, seed);
+/** The phrase made into a whisper, as `whisper`: its spectral shape found by linear prediction, laid on white noise. */
+export function whisper(y, phrase, seed) {
+  return drain(whisperSteps(y, phrase, seed, { left: Infinity }));
+}
+
+/**
+ * The steps of `recordedSound`: the grains, the whisper, then the turn to `rate`, the wall, the squares of the level, the
+ * level's one sum and the divide and the edges, each by range. Returns the phrase.
+ */
+function* soundSteps(phrase, voices, seed, rate, recording, list, job) {
+  const voice = voices[phrase.voice];
+  const total = pyRound(pySum(phrase.lengths) * FILE_RATE);
+  const assembled = new Float64Array(total + pyRound(LONGEST_GRAIN * FILE_RATE * 2) + 1);
+  yield* assembleSteps(phrase, voice, seed, recording, list, assembled);
+  let y = assembled.subarray(0, total);
+  if (phrase.whisper) y = yield* whisperSteps(y, phrase, seed, job);
   const size = Math.max(1, pyRound(pySum(phrase.lengths) * rate));
+  // The turn to `rate`: np.interp of the phrase at the samples' places.
   const sound = new Float64Array(size);
   const last = y.length - 1;
-  for (let n = 0; n < size; n++) {
-    const x = n * (FILE_RATE / rate);
-    if (x >= last) { sound[n] = y[last]; continue; }
-    const j = Math.trunc(x);
-    sound[n] = x === j ? y[j] : (y[j + 1] - y[j]) * (x - j) + y[j];
+  for (let n = 0; n < size;) {
+    const end = rangeEnd(job, n, size);
+    const from = n;
+    for (; n < end; n++) {
+      const x = n * (FILE_RATE / rate);
+      if (x >= last) { sound[n] = y[last]; continue; }
+      const j = Math.trunc(x);
+      sound[n] = x === j ? y[j] : (y[j + 1] - y[j]) * (x - j) + y[j];
+    }
+    yield end - from;
   }
-  const walled = wall(sound, phrase.corner, rate);
-  const l = level(walled);
-  if (l > 0) for (let n = 0; n < size; n++) walled[n] /= l;
-  const total = size / rate;
-  for (let n = 0; n < size; n++) walled[n] *= edge(n / rate, total);
+  // The wall, as `wall`: two averaging steps in a row, 6 dB down at the phrase's corner, their state kept from range to range.
+  const a = 1.0 - Math.exp(-2.0 * Math.PI * phrase.corner / rate);
+  const r = 1.0 - a;
+  const walled = new Float64Array(size);
+  let s1 = 0.0, s2 = 0.0;
+  for (let i = 0; i < size;) {
+    const end = rangeEnd(job, i, size);
+    const from = i;
+    for (; i < end; i++) {
+      s1 = r * s1 + a * sound[i];
+      s2 = r * s2 + a * s1;
+      walled[i] = s2;
+    }
+    yield end - from;
+  }
+  // The level, the root of the mean square: the squares by range, then one sum of them all, since NumPy's pairwise sum
+  // depends on the length.
+  const squares = new Float64Array(size);
+  for (let i = 0; i < size;) {
+    const end = rangeEnd(job, i, size);
+    const from = i;
+    for (; i < end; i++) squares[i] = walled[i] * walled[i];
+    yield end - from;
+  }
+  const l = Math.sqrt(npSum(squares) / size);
+  yield size;
+  // At a level of 1, fading at the ends: each sample divided by the level, then times the edge.
+  const seconds = size / rate;
+  for (let n = 0; n < size;) {
+    const end = rangeEnd(job, n, size);
+    const from = n;
+    for (; n < end; n++) {
+      if (l > 0) walled[n] /= l;
+      walled[n] *= edge(n / rate, seconds);
+    }
+    yield end - from;
+  }
   return walled;
+}
+
+/**
+ * One phrase's making in steps (HK-21): `{ total, spent, result, work(budget) }`. `work(budget)` runs steps until it has done
+ * at least `budget` units of work or the phrase is whole, and gives the work it did; `result` is `undefined` until the phrase
+ * is whole, then the samples `recordedSound` gives. `total` is all its work in the same units, known from the start.
+ */
+export function phraseJob(phrase, voices, seed, rate, recording) {
+  const voice = voices[phrase.voice];
+  const list = grains(phrase, voice, seed, recording);
+  const fileTotal = pyRound(pySum(phrase.lengths) * FILE_RATE);
+  const size = Math.max(1, pyRound(pySum(phrase.lengths) * rate));
+  let total = list.reduce((n, g) => n + g.size, 0) + 5 * size;
+  if (phrase.whisper) total += (Math.ceil(fileTotal / LPC_HOP) + 1) * FRAME_WORK + (LPC_HOP + fileTotal + LPC_FRAME + LPC_HOP);
+  const job = { total, spent: 0, left: 0, result: undefined };
+  const steps = soundSteps(phrase, voices, seed, rate, recording, list, job);
+  job.work = (budget) => {
+    job.left = budget;
+    let did = 0;
+    while (job.result === undefined && (job.left > 0 || job.spent >= job.total)) {
+      const r = steps.next();
+      if (r.done) {
+        job.result = r.value;
+        break;
+      }
+      did += r.value;
+      job.spent += r.value;
+      job.left -= r.value;
+    }
+    return did;
+  };
+  return job;
+}
+
+/** One phrase from a recording, alone, at a level of 1 over its length and fading at its ends (`recorded_sound`). */
+export function recordedSound(phrase, voices, seed, rate, recording) {
+  const job = phraseJob(phrase, voices, seed, rate, recording);
+  job.work(Infinity);
+  return job.result;
 }
 
 /** For each sample, the clip's level over the `BEFORE` seconds up to it (`clip_level`). */
@@ -397,10 +502,16 @@ export function clipLevel(sound, rate) {
  * The voices of `seed` cut in place (AU-21): `make(a, b, level, out)` adds the voices of samples `a` to `b` into `out` (one
  * Float64Array of `b - a` samples for each channel), `level[i]` being the input's level at sample `a + i` (`clipLevel`, or
  * the room's, `stream.js`). The calls come in order, each from the last one's `b`. Each voice's turns run open-ended. A phrase
- * does not depend on the room, only its gain does: `ahead(until, most)` takes the turns that start before sample `until` and
- * makes at most `most` of their phrases whole, the earliest first, so that a stream can make them before their samples are
- * wanted and spread the making over its blocks; `make` takes the turns before `b` and makes those that are not made yet. A phrase's samples are handed out over the calls it spans, and over any pieces the samples are those
- * of one call over the whole. `recordings` is as `apply`'s; without them every phrase is left out.
+ * does not depend on the room, only its gain does, so a stream makes it ahead of its samples. `ahead(until, pace)` takes the
+ * turns that start before sample `until`; with `pace`, `{ at, block }`, it is called once a block of `block` samples, after
+ * the `make` that ended at sample `at`, and it does a slice of each phrase taken and not yet whole (HK-21): the phrase's
+ * work left (`phraseJob`) divided by the calls left before the `make` that needs it, and at least one whisper frame's work
+ * (`FRAME_WORK`), so that each phrase is whole just in time and no block makes a phrase whole at once. `make` takes the turns
+ * before `b` and finishes the phrases that start before `b` from where their making stands. A phrase's samples are handed out
+ * over the calls it spans, and over any pieces, and however its making is spread, the samples are those of one call over the
+ * whole. `recordings` is as `apply`'s; without them every phrase is left out. A phrase's making starts once readings are
+ * there, and keeps the reading it started with. `work` is the work done so far in the units of `phraseJob`; `heard` counts
+ * the phrases made whole, whispers and murmurs.
  */
 export function maker(values, { rate, seed, channels, recordings = null }) {
   if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
@@ -410,36 +521,71 @@ export function maker(values, { rate, seed, channels, recordings = null }) {
   const clocks = voices.map((_, k) => ({ t: u(8, k, 0, seed, TRAIT) * (MEAN_PHRASE + 2.0), number: 0 }));
   let live = []; // the phrases taken and not yet over, in the order `schedule` gives them: by voice, then by turn
   let readings = recordings;
-  // A phrase taken is made whole when it is wanted, or ahead of that by `ahead`; `undefined` until then, null without readings.
-  const makeOne = (one) => {
-    // Left out without the readings: no voice is made in code.
-    one.made = readings ? recordedSound(one.phrase, voices, seed, rate, readings[recordingFor(one.phrase.voice, voices)]) : null;
+  const heard = { whispers: 0, murmurs: 0 };
+  let work = 0;
+  // A phrase taken is `undefined` until it is whole, then its samples, or null where it is left out for want of readings.
+  // Its making (`one.job`) starts with the readings there then.
+  const begin = (one) => {
+    if (one.job) return true;
+    if (!readings) return false;
+    one.job = phraseJob(one.phrase, voices, seed, rate, readings[recordingFor(one.phrase.voice, voices)]);
+    return true;
   };
-  const ahead = (until, most = Infinity) => {
+  const whole = (one) => {
+    one.made = one.job.result;
+    one.job = null;
+    heard[one.phrase.whisper ? 'whispers' : 'murmurs'] += 1;
+  };
+  const finish = (one) => {
+    // Left out without the readings: no voice is made in code.
+    if (!begin(one)) {
+      one.made = null;
+      return;
+    }
+    work += one.job.work(Infinity);
+    whole(one);
+  };
+  const ahead = (until, pace = null) => {
     let added = false;
     clocks.forEach((clock, k) => {
       while (clock.t < until / rate) {
         const phrase = turn(seed, voices, k, clock, read);
         if (!phrase) continue;
         const angle = (phrase.side + 1.0) * Math.PI / 4.0;
-        live.push({ phrase, start: pyRound(phrase.start * rate), made: undefined, total: pySum(phrase.lengths), left: Math.sqrt(2.0) * Math.cos(angle), right: Math.sqrt(2.0) * Math.sin(angle) });
+        live.push({ phrase, start: pyRound(phrase.start * rate), made: undefined, job: null, total: pySum(phrase.lengths), left: Math.sqrt(2.0) * Math.cos(angle), right: Math.sqrt(2.0) * Math.sin(angle) });
         added = true;
       }
     });
     if (added) live.sort((x, y) => x.phrase.voice - y.phrase.voice || x.phrase.number - y.phrase.number);
-    // At most `most` phrases made now, the earliest first, so that a stream spreads the making over its blocks.
+    if (!pace) return;
+    // A slice of each phrase not yet whole, the earliest first: its work left over the calls left before the `make` that
+    // wants it (this one and one after each block until then), at least a whisper frame's work.
     const waiting = live.filter((one) => one.made === undefined).sort((x, y) => x.start - y.start);
-    for (const one of waiting.slice(0, most)) makeOne(one);
+    for (const one of waiting) {
+      if (!begin(one)) continue;
+      const calls = Math.floor((one.start - pace.at) / pace.block) + 1;
+      if (calls <= 1) {
+        finish(one);
+        continue;
+      }
+      work += one.job.work(Math.max(FRAME_WORK, Math.ceil((one.job.total - one.job.spent) / calls)));
+      if (one.job.result !== undefined) whole(one);
+    }
   };
   return {
     ahead,
+    heard,
+    /** The work done so far, in the units of `phraseJob`. */
+    get work() {
+      return work;
+    },
     /** The readings for the phrases made from now on (a stream may be given them after its start). */
     use(list) {
       readings = list;
     },
     make(a, b, level, out) {
-      ahead(b, 0);
-      for (const one of live) if (one.made === undefined && one.start < b) makeOne(one);
+      ahead(b);
+      for (const one of live) if (one.made === undefined && one.start < b) finish(one);
       const length = b - a;
       const bus = Array.from({ length: two ? 2 : 1 }, () => new Float64Array(length));
       const crowd = new Float64Array(length);
