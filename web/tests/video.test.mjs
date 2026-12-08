@@ -234,17 +234,23 @@ pageTest('a page that cannot keep up shows the newest frame and skips the rest: 
   await loadClip(page, clip);
   await page.evaluate(() => { window.__slow = 200; window.__frames = []; }); // each frame takes 0.2 s, against 1/30 s of a frame
   await playButton(page).click();
-  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play' && window.__frames.length > 0, null, { timeout: 30000 });
+  // A chosen video loops (WB-53) and so never stops by itself: it is paused once a few frames have been drawn.
+  await page.waitForFunction(() => window.__frames.length >= 4, null, { timeout: 30000 });
+  await playButton(page).click();
+  await page.waitForTimeout(600); // the draw that the pause asks for has been made, at 0.2 s a frame
+  const played = await page.evaluate(() => window.sensorium.videoElement().currentTime);
   const done = await page.evaluate(() => window.__frames.slice());
   const length = await durationOf(page);
-  assert.ok(done.length < 25, `far fewer frames were drawn (${done.length}) than the clip holds (about ${Math.round(length * 30)})`);
+  assert.ok(done.length < (played + length) * 15, `far fewer frames were drawn (${done.length}) than the clip played (about ${Math.round(played * 30)}, or a loop more)`);
   assert.ok(done.length >= 3);
   const gaps = done.slice(1).map((f, i) => f.seconds - done[i].seconds);
   assert.ok(Math.max(...gaps) > 0.1, 'frames were passed over');
-  assert.ok(done[done.length - 1].seconds > length - 0.6, `it kept up with the clip's time: the last frame drawn was at ${done[done.length - 1].seconds} of ${length}`);
+  let apart = Math.abs(done[done.length - 1].seconds - played);
+  apart = Math.min(apart, length - apart); // across the loop's end, 1.98 and 0.02 are near
+  assert.ok(apart < 0.6, `it kept up with the clip's time: the last frame drawn was at ${done[done.length - 1].seconds}, the video paused at ${played}`);
   const settled = await draws(page);
   await page.waitForTimeout(800);
-  assert.equal(await draws(page), settled, 'once the clip has ended nothing is still being drawn from a queue');
+  assert.equal(await draws(page), settled, 'once the clip is paused nothing is still being drawn from a queue');
 });
 
 pageTest('Save picture saves the frame on show, as a PNG', async (page) => {

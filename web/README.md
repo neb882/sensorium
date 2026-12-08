@@ -265,9 +265,12 @@ of the video it runs over, and that a saved video is one pass. It is the command
   come-up that is a share of a 30-second course would have tripled an old link's climb on the test video.] With both lists
   at None there is no course and nothing changes from before WB-38.
   The page counts the loops from the frames it is shown (`seeLap` in `app.js`): the time of the frame on show going back by
-  more than half the video, with no move by the visitor, is a loop (the test video's own, or a chosen video played on from
-  its end, which stops at its end and does not loop by itself). A move of the position slider, or by the keys, stays in the
-  loop the video is in. A new video starts its course from the start.
+  more than half the video, with no move by the visitor, is a loop. A chosen video loops by itself, as the test video does
+  (WB-53, `video.loop` set in `openVideo`): from the visitor's first press of Play it plays round until they pause it, and
+  the course goes on through its loops and starts again with no press. A paused video does not start by itself; one paused
+  and dragged to its end is drawn with the video's length as its time (`Clip.frameTime`). A move of the position slider, or
+  by the keys, stays in the loop the video is in, a move to the end while it plays included: it wraps at once and counts no
+  loop. A new video starts its course from the start.
 - **The picture.** Each frame is drawn at the intensity of its own time in the course, with the waves read at the frame's own
   time in the video (not the course's) and at that intensity, and the steady parameters at the intensity set
   (`profileValues(..., hold)`), as the Python's `use.values(now, seconds, intensity)` does. A steady parameter that is also
@@ -683,7 +686,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   video's frame from the visible canvas.
 - The page listens for `play`, `pause`, `seeked` and `ended` on the clip's `events`: for a chosen video that is the
   `<video>` element itself, and for the test video an object of its own (below), so that nothing that is not a video is
-  called one.
+  called one. Neither ever fires `ended`, since both loop (WB-53): the listener is kept and does no harm.
 
 ## Sound
 
@@ -778,11 +781,16 @@ and on the test video.
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
-  the clip, WB-29), or the test video (`clipTimeline`), whose clock it reads between frames and whose room it loops. It starts on play, stops on pause and at the end, starts again at the new place after a move of
-  the position or a loop, follows the playback rate, and starts again at the video's time whenever it has drifted more than
+  the clip, WB-29), or the test video (`clipTimeline`), whose clock it reads between frames and whose room it loops. A chosen video's element loops (WB-53), and the track loops with it (`videoTimeline`'s `loop` is
+  the element's). It starts on play, stops on pause and at the end of an element that does not loop, starts again at the new
+  place after a move of the position (a move or a start that finds the track already in step at the video's rate, as a
+  chosen video's own loop does, starts nothing), follows the playback rate, and starts again at the video's time whenever it has drifted more than
   30 milliseconds from it (looked at ten times a second). Each start and stop fades over 5 milliseconds, one after the
   other. At a rate other than 1 the pitch moves with the speed, while the element's own sound keeps its pitch (not handled
   yet).
+  At a chosen video's loop the browser pauses the video for a moment while it seeks to the start, so the drift check may
+  start the track again once a loop; the join is a hard cut in the clip's own sound, as it is on the test video; and a change
+  of the settings near the end of the course waits for the wrap (`bringIn`), as it does on the test video (WB-53).
 - **When the settings change.** The profile, the intensity, a sound slider or the tick box makes the track again in the worker.
   The old track plays until the new one is ready. The new one then comes in at a place 0.75 seconds ahead of the video (at
   the place itself while the video is paused), with a crossfade of 50 milliseconds. What is heard there, the old track, the
@@ -913,7 +921,7 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is a q
   again.
 - **The loop.** After frame 239 comes frame 0, and the second goes back. The page takes a second that goes back as playing
   on from the end of a video (`renderClipFrame` in `app.js`): the session is given up, so tracers' memory starts again at
-  frame 0, as after a chosen video plays on from its end.
+  frame 0, as at a chosen video's own loop.
 - **Flashing.** The clip's own flashing, counted by `sensorium flash` over its 240 frames at 24 a second, is 1.5 flashes of
   the worst block in a second (in the second from 0.62 seconds), with no block over the limit and the same over two loops
   back to back. The effects' frames are counted by the guard as a video's are.
