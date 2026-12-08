@@ -10,7 +10,7 @@
 
 import { courseHeard, valuesOf } from '../profile.js';
 import { versionSeed } from '../seed.js';
-import { StreamValues } from './render.js';
+import { StreamValues, wheelFactor, withPlaces } from './render.js';
 import {
   BEYOND, FULL, HELD_BLOCKS, HOLD_BLOCKS, QUIET_LEVEL, QUIET_PEAK, TONE_QUIET, TONE_UNDER, WINDOW_BLOCKS,
   blockLength, highBandCoefficients, toneStepRuns,
@@ -337,7 +337,10 @@ export class Stream {
     const s = this.settings;
     const seconds = k / 100.0 + (s.offset ?? 0);
     const now = streamIntensity(this.profile, s, seconds);
-    return valuesOf(use, now, s.fixed?.[place] ?? {}, seconds, s.intensity);
+    const got = valuesOf(use, now, s.fixed?.[place] ?? {}, seconds, s.intensity);
+    // AU-23: the camera has no place schedule, so a parameter with `places` takes its `wheel` factor, eased in by the
+    // profile's geometry's own `places` (`wheelFactor`).
+    return withPlaces(use, got, (places) => wheelFactor(places, this.profile.effects, now, seconds));
   }
 
   /** The intensity at stream sample `n`, with the settings now. */
