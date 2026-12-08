@@ -3,7 +3,8 @@
 //   - it has an entry in the page's catalogue, marked `prototype`;
 //   - at intensity 0 the picture comes back as it went in;
 //   - two renders of the same frame, by two clips of one profile, are the same pixels;
-//   - at intensity 1 it changes the picture. (Its flash was counted on the test video until HK-03; that test went when the
+//   - at intensity 1 it changes the picture, or, for an entry with `needsBlinks: true` (an effect that changes nothing
+//     unless the profile's blinks shut the view, FX-62), at intensity 1 with no blinks it is the input. (Its flash was counted on the test video until HK-03; that test went when the
 //     owner lifted the flash cap.)
 // The profile is made from the prototype's own list of parameters: each strength parameter climbs from its default to its
 // top, the others stay at their defaults. The checks run in the page, in an api of its own made from the modules given,
@@ -49,7 +50,7 @@ export function measurePrototype(page, name, modulePath) {
   }, { name, modulePath, fps: FPS });
 }
 
-/** The tests, for a list of `{ name, modulePath }`. */
+/** The tests, for a list of `{ name, modulePath, needsBlinks }`. */
 export function prototypeTests(list) {
   let site, browser, session;
   before(async () => {
@@ -62,14 +63,15 @@ export function prototypeTests(list) {
     await browser?.close();
     await site?.close();
   });
-  for (const { name, modulePath } of list) {
-    test(`prototype ${name}: unchanged at 0, the same twice, changed at 1`, async () => {
+  for (const { name, modulePath, needsBlinks = false } of list) {
+    test(`prototype ${name}: unchanged at 0, the same twice, ${needsBlinks ? 'unchanged at 1 with no blinks' : 'changed at 1'}`, async () => {
       const got = await measurePrototype(session.page, name, modulePath);
       assert.equal(got.error, undefined, got.error);
       assert.equal(got.entry.prototype, true, 'the catalogue marks it a prototype');
       assert.equal(got.unchangedAtZero, 0, 'at intensity 0 the picture is the input');
       assert.ok(got.repeatable, 'two renders of the same frame differ');
-      assert.ok(got.changedAtOne > 2, 'at intensity 1 it changes the picture');
+      if (needsBlinks) assert.equal(got.changedAtOne, 0, 'at intensity 1 with no blinks the picture is the input');
+      else assert.ok(got.changedAtOne > 2, 'at intensity 1 it changes the picture');
     });
   }
   test('no console errors or failed requests while the prototypes were drawn', () => {
