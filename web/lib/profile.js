@@ -173,10 +173,54 @@ function checkHears(raw, where, param, problems, noun = 'picture') {
   return raw.map((item, n) => checkHear(item, `${where}[${n}]`, param, problems, noun)).filter((one) => one !== null);
 }
 
-/** `_param` of the Python: a parameter's entry is a curve, or an object of a curve with waves, hears or both. Returns {curve, waves, hears}. */
+/**
+ * AU-23: the names a sound parameter's `places` may give a factor to: the places of `geometry`'s stays at the top (its `WHOS`,
+ * effects/geometry.js, with spaces made `-`) and its kinds of change (`CHANGES`). The Python's loader holds the same list
+ * (`PLACE_NAMES`), and the page's tests hold this one to geometry's.
+ */
+export const PLACE_NAMES = ['wheel', 'being', 'hall', 'being-over-hall', 'chamber', 'flare', 'black', 'dissolve'];
+
+/** AU-23: the largest factor of a place or a change (guessed). */
+export const MAX_PLACE_FACTOR = 4;
+
+/** A value in a refusal of `places`, as the Python's loader writes it (`_shown`). */
+const shown = (value) => {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+};
+
+/** `_places` of the Python (AU-23): a sound parameter's `places`, an object of a factor from 0 to 4 for each place or change it names. */
+function checkPlaces(raw, where, problems, noun = 'picture') {
+  if (noun !== 'sound') {
+    problems.push(`${where}: places is for a parameter of a sound entry`);
+    return {};
+  }
+  if (!isObject(raw)) {
+    problems.push(`${where}: places is an object of a factor for each place or change it names`);
+    return {};
+  }
+  const out = {};
+  for (const [name, factor] of Object.entries(raw)) {
+    if (!PLACE_NAMES.includes(name)) {
+      problems.push(`${where}: ${shown(name)} is not a place or a change; the names are ${PLACE_NAMES.join(', ')}`);
+      continue;
+    }
+    if (!(isNumber(factor) && factor >= 0 && factor <= MAX_PLACE_FACTOR)) {
+      problems.push(`${where}: the factor for ${shown(name)} is a number from 0 to ${MAX_PLACE_FACTOR}, not ${shown(factor)}`);
+      continue;
+    }
+    out[name] = factor;
+  }
+  return out;
+}
+
+/** `_param` of the Python: a parameter's entry is a curve, or an object of a curve with waves, hears, places (AU-23) or more. Returns {curve, waves, hears, places}. */
 function checkParam(raw, where, param, problems, noun = 'picture') {
-  if (!isObject(raw)) return { curve: checkCurve(raw, where, param, problems, noun), waves: [], hears: [] };
-  for (const key of Object.keys(raw).filter((k) => !['curve', 'waves', 'hears', 'spread'].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
+  if (!isObject(raw)) return { curve: checkCurve(raw, where, param, problems, noun), waves: [], hears: [], places: {} };
+  for (const key of Object.keys(raw).filter((k) => !['curve', 'waves', 'hears', 'spread', 'places'].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
   // PF-02: how far the curve may be scaled from one version to the next. A parsed profile draws the first version, so the
   // spread is only checked here; `versionedWith` applies it.
   if ('spread' in raw && !(isNumber(raw.spread) && raw.spread > 0 && raw.spread <= MAX_SPREAD)) problems.push(`${where}.spread: must be a number above 0 and at most ${MAX_SPREAD}`);
@@ -184,7 +228,8 @@ function checkParam(raw, where, param, problems, noun = 'picture') {
   const curve = 'curve' in raw ? checkCurve(raw.curve, `${where}.curve`, param, problems, noun) : null;
   const waves = 'waves' in raw ? checkWaves(raw.waves, `${where}.waves`, param, problems, noun) : [];
   const hears = 'hears' in raw ? checkHears(raw.hears, `${where}.hears`, param, problems, noun) : [];
-  return { curve, waves, hears };
+  const places = 'places' in raw ? checkPlaces(raw.places, `${where}.places`, problems, noun) : {};
+  return { curve, waves, hears, places };
 }
 
 /**
@@ -234,6 +279,7 @@ function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () 
     const curves = {};
     const waves = {};
     const hears = {};
+    const places = {};
     let rawParams = raw.params;
     if (!isObject(rawParams)) {
       problems.push(`${where}: params must be an object`);
@@ -244,7 +290,7 @@ function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () 
         problems.push(`${where}: no parameter named ${quote(key)}`);
         continue;
       }
-      const { curve, waves: these, hears: heard } = checkParam(rawCurve, `${where}.${key}`, params.get(key), problems, noun);
+      const { curve, waves: these, hears: heard, places: factors } = checkParam(rawCurve, `${where}.${key}`, params.get(key), problems, noun);
       const lacking = lacks[effect.name]?.[key];
       if (lacking && curve && (curve.some(([, y]) => y > 0) || these.some((wave) => wave.depth.some(([, y]) => y > 0)))) {
         problems.push(`${where}.${key}: the page does not play ${lacking} yet, so it cannot play this profile's sound`);
@@ -253,9 +299,10 @@ function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () 
         curves[key] = curve;
         if (these.length) waves[key] = these;
         if (heard.length) hears[key] = heard;
+        if (Object.keys(factors).length) places[key] = factors;
       }
     }
-    uses.push({ effect, standing: raw.standing, source: raw.source, curves, waves, hears });
+    uses.push({ effect, standing: raw.standing, source: raw.source, curves, waves, hears, places });
   });
   return uses;
 }
