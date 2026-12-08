@@ -480,8 +480,7 @@ pageTest('a frame read after the next one is on show (HK-14): the save is told o
 /**
  * HK-15: a browser whose `VideoFrame` times are not the presenting callback's. While `window.lateClock` is true, a `VideoFrame`
  * made from an `HTMLVideoElement` reports a time 5 ms later than its own; one made from any other source (the frames the save
- * encodes) passes through. `window.lateFrames` counts the frames made late. `window.saveMoves` counts the moves of the save's
- * video (`currentTime` set on a <video> outside the page).
+ * encodes) passes through. `window.lateFrames` counts the frames made late.
  */
 function lateClock() {
   const Frame = window.VideoFrame;
@@ -498,38 +497,62 @@ function lateClock() {
       return super.timestamp + this.lateBy;
     }
   };
-  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
-  window.saveMoves = 0;
-  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
-    ...time,
-    set(seconds) {
-      if (!this.isConnected && this instanceof HTMLVideoElement) window.saveMoves += 1;
-      time.set.call(this, seconds);
-    },
-  });
 }
 
-pageTest('a browser whose VideoFrame times are 5 ms later than the presenting callback\'s (HK-15): the save checks the clock once on a paused frame and does not trust it, so it goes back for no frame as read late; both saves of the disc have all 48 frames, each its own at its own time, and the late clock costs at most 2 moves more', async (page) => {
-  await chooseProfile(page, example, 'example.json');
-  await page.locator('#intensity').waitFor({ state: 'visible' });
-  await setSlider(page, '#intensity', 1);
-  await loadClip(page, discClip, 'disc-clock.webm');
+/**
+ * Saves `bytes` through the example profile at intensity 1 by calling `saveVideo` in the page, with the clock late where `late`
+ * is true: { base64, frames, moves, tries, late }, where `moves` is the save's own record of its moves (HK-19) and `late` the
+ * VideoFrames made late during it.
+ */
+function saveInPage(page, bytes, late) {
+  return page.evaluate(async ({ profileData, text, late }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const { saveVideo } = await import('./lib/save-video.js');
+    const modules = (await import('./effects/index.js')).default;
+    const effects = await (await fetch('effects.json')).json();
+    const soundEffects = await (await fetch('sound-effects.json')).json();
+    const catalogue = [...effects, ...prototypeEntries(modules, effects)];
+    const moduleMap = new Map(modules.map((m) => [m.name, m]));
+    const profile = parseProfile(profileData, catalogue, (name) => moduleMap.has(name), 'example', soundEffects);
+    const renderer = createRenderer(createGpu(document.createElement('canvas')), (name) => moduleMap.get(name));
+    const file = new File([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))], 'input.webm', { type: 'video/webm' });
+    window.lateClock = late;
+    const made = window.lateFrames;
+    try {
+      const saved = await saveVideo({ source: { file, width: 160, height: 120, duration: 2 }, renderer, profile, intensity: 1, overrides: {} });
+      const data = new Uint8Array(await saved.blob.arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < data.length; i += 0x8000) binary += String.fromCharCode(...data.subarray(i, i + 0x8000));
+      return { base64: btoa(binary), frames: saved.frames, moves: saved.moves, tries: saved.tries, late: window.lateFrames - made };
+    } finally {
+      window.lateClock = false;
+    }
+  }, { profileData: example, text: bytes.toString('base64'), late });
+}
+
+/** The count of `moves` by reason. */
+function byReason(moves) {
+  const counts = {};
+  for (const { reason } of moves) counts[reason] = (counts[reason] ?? 0) + 1;
+  return counts;
+}
+
+pageTest('a browser whose VideoFrame times are 5 ms later than the presenting callback\'s (HK-15): the save checks the clock once on a paused frame in each try and does not trust it, so it makes no move back for a frame read late (HK-19: by the save\'s own record of its moves); both saves of the disc have all 48 frames, each its own at its own time', async (page) => {
   const times = Array.from({ length: 48 }, (_, i) => msOf(i));
   const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
   const saves = {};
   for (const late of [false, true]) {
-    await page.evaluate((on) => { window.lateClock = on; }, late);
     const name = late ? 'disc-clock-late' : 'disc-clock-own';
-    const moves = await page.evaluate(() => window.saveMoves);
-    const made = await page.evaluate(() => window.lateFrames);
-    const ended = await saveAndWait(page);
-    assert.equal(ended.state, 'done', ended.words);
+    const result = await saveInPage(page, discClip, late);
     const file = path.join(folder, `${name}.webm`);
-    await download(page, file);
+    fs.writeFileSync(file, Buffer.from(result.base64, 'base64'));
     const saved = decodeWebm(ffmpeg, file, path.join(folder, name));
-    saves[name] = { moves: (await page.evaluate(() => window.saveMoves)) - moves, late: (await page.evaluate(() => window.lateFrames)) - made };
-    assert.equal(saved.count, 48, `${name}: the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
-    assert.match(ended.words, /48 frames/);
+    saves[name] = { moves: byReason(result.moves), tries: result.tries, late: result.late };
+    assert.equal(result.frames, 48, `${name}: the save gave ${result.frames} frames of 48`);
+    assert.equal(saved.count, 48, `${name}: the saved file has ${saved.count} frames of 48`);
     assert.equal(missingFrames(times, frameTimes(ffmpeg, file), 0.0015), '', `${name}: the save keeps each frame at its own time`);
     const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
     means.forEach((mean, i) => assert.ok(mean <= 3, `${name}: frame ${i} is ${mean.toFixed(2)} levels off on average`));
@@ -538,10 +561,14 @@ pageTest('a browser whose VideoFrame times are 5 ms later than the presenting ca
       assert.ok(other > means[i] + 1, `${name}: frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i === 10 ? 11 : 10}'s (${other.toFixed(2)})`);
     }
   }
-  console.log(`# moves of the save's video and VideoFrames made late: ${JSON.stringify(saves)}`);
-  assert.equal(saves['disc-clock-own'].late, 0, 'no frame was made late in the first save');
-  assert.ok(saves['disc-clock-late'].late >= 1, 'the second save made a VideoFrame from its video, and its time was late');
-  assert.ok(saves['disc-clock-late'].moves <= saves['disc-clock-own'].moves + 2, `the save with the late clock made ${saves['disc-clock-late'].moves} moves, the save with its own ${saves['disc-clock-own'].moves}`);
+  // Printed, not held: a loaded machine adds moves for skips, searches and retries that have nothing to do with the clock.
+  console.log(`# the saves' moves by reason, tries and VideoFrames made late: ${JSON.stringify(saves)}`);
+  const own = saves['disc-clock-own'];
+  const lateSave = saves['disc-clock-late'];
+  assert.equal(own.late, 0, 'no frame was made late in the first save');
+  assert.ok(lateSave.late >= 1, 'the second save made a VideoFrame from its video, and its time was late');
+  assert.equal(lateSave.moves['read-late'] ?? 0, 0, `the save with the late clock made ${lateSave.moves['read-late']} moves back for a frame read late: it trusted the clock`);
+  assert.ok(lateSave.late <= lateSave.tries, `the second save made ${lateSave.late} VideoFrames late in ${lateSave.tries} tries: the clock is checked once a try, and not trusted, so no frame read during play is made from the video`);
 }, { init: lateClock });
 
 /**
