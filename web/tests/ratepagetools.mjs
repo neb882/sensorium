@@ -157,12 +157,29 @@ export async function beginSitting(page, look, how = 'as-made', total = undefine
   await trialShown(page, total);
 }
 
-/** Waits for a substance's first trial, and holds that every frame of every clip of it was counted first. */
-export async function trialShown(page, total = 2 * 5 * 24) {
-  try {
-    await page.locator('#trial').waitFor({ state: 'visible' });
-  } catch (error) {
-    throw new Error(`no trial was shown; status: ${await page.locator('#status').innerText()}; ${await page.locator('#count-status').innerText()}; ${error.message}`);
+/** How far the count has gone: the value and the top of `#count-progress`. */
+const progressOf = (page) => page.evaluate(() => { const b = document.getElementById('count-progress'); return { value: b.value, max: b.max }; });
+
+/**
+ * Waits for a substance's first trial, and holds that every frame of every clip of it was counted first. The page counts
+ * every frame of the substance's clips before its first trial, which took 18 seconds on the shared machine and passed
+ * 120 on a slow runner (run 47954197856), so the wait is in rounds of `round` milliseconds: it fails when a round ends
+ * with the count no further on than at its start (the count stalled), or after `rounds` rounds.
+ */
+export async function trialShown(page, total = 2 * 5 * 24, { round = LONG, rounds = 8 } = {}) {
+  let before = await progressOf(page);
+  for (let n = 1; ; n++) {
+    try {
+      await page.locator('#trial').waitFor({ state: 'visible', timeout: round });
+      break;
+    } catch (error) {
+      if (error.name !== 'TimeoutError') throw error;
+      const now = await progressOf(page);
+      const words = `status: ${await page.locator('#status').innerText()}; ${await page.locator('#count-status').innerText()}`;
+      if (now.value <= before.value) throw new Error(`no trial was shown: the count stalled at ${now.value} of ${now.max} frames over round ${n} of ${round / 1000} seconds; ${words}`);
+      if (n >= rounds) throw new Error(`no trial was shown: the count was at ${now.value} of ${now.max} frames after ${rounds} rounds of ${round / 1000} seconds; ${words}`);
+      before = now;
+    }
   }
   const bar = await page.evaluate(() => { const b = document.getElementById('count-progress'); return { value: b.value, max: b.max }; });
   assert.deepEqual(bar, { value: total, max: total }, 'every frame of every clip was counted before the first trial');
