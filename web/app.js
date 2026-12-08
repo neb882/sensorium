@@ -3,6 +3,7 @@ import { createGpu, CannotDraw } from './lib/gpu.js';
 import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
+import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
 import { openTestClip } from './lib/test-clip.js';
 import { openCamera, cameraWords, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED } from './lib/camera.js';
 import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
@@ -62,6 +63,8 @@ const state = {
   microphone: null, // the camera's last Microphone (AU-20), heard while "Let the picture hear the room" is ticked; kept, stopped, until the next tick or camera
   microphoneNote: '', // the line the camera's note adds when the microphone stopped by itself or could not be used
   flashMode: null, // the visitor's answer to the flash notice (FL-07): 'made', 'reduce', or null while it is not given
+  autoCap: RUNGS[0], // the cap "Drawn at"'s Auto draws a video at (WB-51): 1280 until the play falls behind, then a smaller rung
+  keepUp: null, // Auto's judgment of the chosen video's play (lib/keepup.js); null for a picture, the camera and the test video
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
@@ -457,6 +460,53 @@ function noteWarm(warming, figures) {
 function showCameraNote() {
   const words = [state.warm?.done ? CAMERA_ON : CAMERA_WARM, hearingRoom() ? MICROPHONE_HEARD : '', state.microphoneNote].filter(Boolean).join(' ');
   if ($('camera-note').textContent !== words) $('camera-note').textContent = words; // not the same words each frame to a reader of the screen
+}
+
+// ---- Auto, the first choice of "Drawn at" (WB-51): a cap that steps down when the play falls behind ----
+
+const PREVIEW_SMALLER = ' A smaller size under Tune, "Drawn at", plays more smoothly.';
+
+/** The cap on the longer side that "Drawn at" gives now: Auto's rung, or the fixed choice's figure (0 for "Full"). */
+function drawCap() {
+  const value = $('draw-size').value;
+  return value === 'auto' ? state.autoCap : Number(value);
+}
+
+/** Draws the video at the cap "Drawn at" gives now. A new size starts a new session, and Auto's judgment starts again. */
+function applyDrawSize() {
+  state.clip?.limit?.(drawCap());
+  state.keepUp?.resized(performance.now());
+  showPreviewSize();
+}
+
+/** The note's last sentence: while Auto has stepped down, the size drawn at and why; before, the pointer to "Drawn at". */
+function showPreviewSize() {
+  const clip = state.clip;
+  const stepped = clip && $('draw-size').value === 'auto' && state.autoCap < RUNGS[0];
+  const words = stepped
+    ? ` The picture is drawn smaller, at ${clip.drawWidth} by ${clip.drawHeight}, so that it keeps up with the video. "Save video" draws at the size its own panel gives.`
+    : PREVIEW_SMALLER;
+  if ($('preview-size').textContent !== words) $('preview-size').textContent = words; // not the same words each frame to a reader of the screen
+}
+
+/** Tells Auto's judgment that a new frame of `clip` was drawn, and steps down to the next rung when the play has fallen behind. */
+function keepUpWith(clip, presented) {
+  const keep = state.keepUp;
+  if (!keep || state.clip !== clip || $('draw-size').value !== 'auto') return;
+  const now = performance.now();
+  if (!keep.frame(now, { presented, mediaTime: clip.frameTime })) return;
+  const next = nextCap(clip.width, clip.height, state.autoCap);
+  if (next === null) return;
+  state.autoCap = next;
+  applyDrawSize();
+  scheduleDraw();
+}
+
+/** Auto back at its first rung (WB-51): a new video, another profile, or Auto chosen again. */
+function resetAuto() {
+  if (state.autoCap === RUNGS[0]) return;
+  state.autoCap = RUNGS[0];
+  if ($('draw-size').value === 'auto') applyDrawSize();
 }
 
 // ---- the timing line (WB-29): with `?timing` in the address, the milliseconds of a video's frame and the frames a second ----
@@ -1208,6 +1258,7 @@ function adopt(profile, name, raw = null, rawName = null, taken = []) {
   $('flash-ok').checked = false;
   $('flash-gate').hidden = !needsFlashBox(current());
   resetGuard();
+  resetAuto(); // another profile puts Auto's cap back (WB-51)
   buildControls();
   scheduleDraw();
   updateSound();
@@ -1243,7 +1294,7 @@ function remember() {
       fall: $('fall').value,
       soundOn: $('sound-on').checked,
       level: $('sound-level').checked,
-      size: $('draw-size').value,
+      drawSize: $('draw-size').value, // under a key of its own since Auto (WB-51): a `size` kept before was never a choice against it
       course: COURSE_MARK, // the come-up and come-down were chosen on a page with the course on by default (WB-39)
     }));
   } catch { /* nothing is kept, and nothing is wrong */ }
@@ -1267,7 +1318,7 @@ const OLD_LEVEL_KEY = 'sensorium.level-sound';
  * The levelling box is on unless it was left unticked.
  */
 function applyRememberedBoxes(memory) {
-  if (memory && typeof memory.size === 'string' && [...$('draw-size').options].some((o) => o.value === memory.size)) $('draw-size').value = memory.size;
+  if (memory && typeof memory.drawSize === 'string' && [...$('draw-size').options].some((o) => o.value === memory.drawSize)) $('draw-size').value = memory.drawSize;
   let level = typeof memory?.level === 'boolean' ? memory.level : null;
   let moved = false;
   try {
@@ -1727,7 +1778,12 @@ function show(image, clip, test) {
   state.clip = clip;
   state.lap = 0; // a new video starts its course from the start (WB-38)
   state.lapLast = null;
-  clip?.limit?.(Number($('draw-size').value)); // a chosen video is drawn at the size picked beside Play (WB-29)
+  // A chosen video is drawn at the size "Drawn at" gives (WB-29). Auto starts each video at its first rung and judges the play
+  // of a chosen video only: the camera stays at that rung, and the test video is within every one (WB-51).
+  state.autoCap = RUNGS[0];
+  state.keepUp = clip && !live && !test ? createKeepUp() : null;
+  if (state.keepUp && document.hidden) state.keepUp.hide(performance.now());
+  clip?.limit?.(drawCap());
   if (clip) watchClip(clip);
   sound.attach(clip).catch(() => {}); // a chosen video's sound is read, the test video's quiet room made; a picture has none
   updateSound();
@@ -1758,6 +1814,7 @@ function show(image, clip, test) {
   // which is not saved as a video, nor a picture. The size sentence goes where "Drawn at" is offered (not the test video).
   $('preview-note').hidden = !clip || live;
   $('preview-size').hidden = !clip || live || test;
+  showPreviewSize();
   if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
 }
@@ -2005,7 +2062,7 @@ function watchClip(clip) {
   // they are. A frame that arrives while one is being drawn is passed over, so that the page shows the newest
   // and no queue builds up. A frame is not drawn again when it is the one drawn last and the video is paused:
   // a slider moved or a pause draws it again by its own request.
-  state.stopWatching = clip.watch(() => {
+  state.stopWatching = clip.watch((presented) => {
     seeLap(clip.frameTime); // every frame shown counts the course's loops, drawn through the effects or not (WB-38)
     if (clip.paused && state.last !== null && state.last.seconds === clip.frameTime) return;
     try {
@@ -2014,14 +2071,20 @@ function watchClip(clip) {
     } catch (error) {
       holdBack(error.message); // whatever went wrong is on the page, and the next frame is still asked for
     }
+    if (!clip.paused) keepUpWith(clip, presented); // Auto judges the new frames drawn while the video plays (WB-51)
   });
-  const settle = () => { showPosition(); scheduleDraw(); };
-  events.addEventListener('play', showPosition, { signal });
+  // Auto's judgment (WB-51) stops at a pause, a seek and a hidden tab, and starts again a second after play goes on.
+  const keep = state.keepUp;
+  const at = () => performance.now();
+  const settle = () => { showPosition(); scheduleDraw(); keep?.pause(at()); };
+  events.addEventListener('play', () => { showPosition(); keep?.play(at()); }, { signal });
   events.addEventListener('pause', settle, { signal });
   events.addEventListener('ended', settle, { signal }); // the test video never ends
+  events.addEventListener('seeking', () => keep?.seek(at()), { signal });
   // A move by the position slider is a jump (`startJump`, from the slider's own event). Playing on from the end is
   // one too, and is told by its first frame's time going back (`renderClipFrame`).
-  events.addEventListener('seeked', () => { showPosition(); landJump(); }, { signal }); // the frame it lands on is drawn when the browser presents it
+  events.addEventListener('seeked', () => { showPosition(); landJump(); keep?.seek(at()); }, { signal }); // the frame it lands on is drawn when the browser presents it
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keep?.hide(at()); else keep?.show(at()); }, { signal });
   showPosition();
 }
 
@@ -2422,8 +2485,10 @@ async function start() {
   // A link pasted into the address of a page already open changes only the part after `#`, and is applied too.
   window.addEventListener('hashchange', () => { applyLink(location.hash); });
   // The size a chosen video is drawn at while it plays (WB-29): a cap on its longer side. A new size starts a new session.
+  // Auto (WB-51) picked again starts at its first rung.
   $('draw-size').addEventListener('change', () => {
-    state.clip?.limit?.(Number($('draw-size').value));
+    if ($('draw-size').value === 'auto') state.autoCap = RUNGS[0];
+    applyDrawSize();
     scheduleDraw();
     remember();
   });

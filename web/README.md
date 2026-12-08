@@ -655,14 +655,34 @@ settings of that moment. A slider moved while it plays changes the next frame dr
     `object-alteration` reads them.
   - In a browser without `requestVideoFrameCallback` the time is `currentTime`, read when the animation frame
     notices that it has moved.
-- **The size it is drawn at** (WB-29). A chosen video is drawn with its longer side capped at 1280 pixels by default, the other
-  side in proportion and rounded: a video of 1920 by 1080 is drawn at 1280 by 720. A choice under Tune's Playback (`#draw-size`) gives
-  Full (the video's own size), 1280 or 640. The frame is made smaller by the browser's own scaling as it is read through the 2D
+- **The size it is drawn at** (WB-29, WB-51). A chosen video is drawn with its longer side capped, the other side in proportion
+  and rounded: a video of 1920 by 1080 is drawn at 1280 by 720 under a cap of 1280. A choice under Tune's Playback (`#draw-size`)
+  gives Auto (the default), Full (the video's own size), 1280 or 640. The three fixed choices are never changed by the page. The frame is made smaller by the browser's own scaling as it is read through the 2D
   canvas (`Clip.limit`, `lib/video.js`), so the effects, the flash count and "Save picture" all work at the drawn size. A new
   size makes a new session, as a clip of another size does. A video already within the cap is drawn at its own size, and the
   test video (512 by 288) has no choice. "Save video" draws at the video's own size, whatever is chosen here, or at the size chosen in the Save panel. In the tests' Chromium,
   which draws WebGL in software, lsd-draft at 1 on a 1920 by 1080 clip drew 0.12 new frames a second before the cap and 0.52
   at 1280 by 720 (`web/tests/measure_live_play.mjs`, on a machine other work shared, 2026-12-03; `docs/reports/WB-29.md`).
+- **Auto** (WB-51, `lib/keepup.js`; every figure guessed). Auto starts at a cap of 1280 and steps down when the play falls
+  behind, to 960, 640 and 480: three steps at most, and never below 480. A rung that would not change the drawn size is not a
+  step, so a video of 800 by 450 goes from its own size to 640 and then 480, and a video within 480 never steps. It only steps
+  down. The cap goes back to 1280 when another video is chosen, when the profile changes, and when Auto is chosen again
+  after another choice; the intensity, "Another version" and an effect shown alone leave it as it is. The camera under
+  Auto is drawn at 1280 and never steps, and the test video has no choice.
+  - **Falling behind** is judged at each new frame drawn while the video plays, from the frames the video showed
+    (`presentedFrames` of `requestVideoFrameCallback`, which `Clip.watch` passes to its callback) against the new frames
+    drawn. Where the browser cannot count the frames shown, they are taken from the video's time at an assumed 30 frames
+    a second, so a video of under 30 frames a second can be judged behind when it is not.
+  - Nothing is judged while the video is paused, after a seek, while the tab is hidden, or in the first second after
+    play starts, a seek ends, the tab is shown or the size changes. The count starts at an anchor, the later of the first
+    frame drawn after that start (the first frame of a new size is slow) and the last frame drawn within its first second.
+  - A judgment is made over 2 to 3 seconds of frames after the anchor. The page steps down when it drew under two in
+    three of the frames shown and under 20 new frames a second. So five in six or more never steps; under half and under
+    10 a second steps within about 3 seconds of judged play and the draw in progress, however slow the draws are; and a
+    video of 60 frames a second drawn at 30 does not step.
+  - While Auto has stepped down, the note under the picture (`#preview-size`) says the picture is drawn smaller, at the
+    size drawn at (`640 by 360`), so that it keeps up with the video, and that "Save video" draws at the size its own
+    panel gives. Its words change only at a step.
 - **No whole frame is read back** while a video plays (WB-29). `Session.frame(..., { read: false })` draws the frame onto the
   canvas and reads back only the flash count's 576 block means; "Save picture" reads the frame from the canvas when it is
   pressed. A still picture is still read back whole, as `window.sensorium.render` gives its pixels.
@@ -928,7 +948,8 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
 A line under the picture (`#preview-note`, 2026-12-08, at the owner's report that the preview falls far behind on their
 device) says so to a visitor while a video or the test video is loaded: a playing video is drawn as fast as the device can
 draw it and skips frames on a slow one, and "Save video" draws every frame. Where "Drawn at" is offered (not the test video)
-it adds that a smaller size plays more smoothly. It is not shown for the camera or a picture. `flash-notice-own.test.mjs`
+it adds that a smaller size plays more smoothly, or, once Auto has stepped down (WB-51, above, "Video"), the size the picture
+is drawn at so that it keeps up and that "Save video" draws at the size its own panel gives. It is not shown for the camera or a picture. `flash-notice-own.test.mjs`
 and `camera.test.mjs` check where it shows.
 
 - **Each frame at its own time.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
@@ -1107,7 +1128,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
 
 - **What the page remembers.** In this browser's own `localStorage` under `sensorium.settings`, and nowhere else: the
   profile (from the list; a profile from a file is not kept), the intensity, the come-up, the come-down (WB-38), the sound box, the levelling box ("Level the sound") and the size a
-  video is drawn at, with the mark of the course's version, `course: 2` (WB-39, above, "The course"). They are written when the visitor changes them by hand, and put back as the page starts. Never
+  video is drawn at (under the key `drawSize` since WB-51; a `size` kept before Auto is not read), with the mark of the course's version, `course: 2` (WB-39, above, "The course"). They are written when the visitor changes them by hand, and put back as the page starts. Never
   remembered: the box that lets a flashing effect be drawn (`#flash-ok`), which is
   asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
   remembers nothing. A value out of range is passed over without a word. So is a remembered profile name the list does not have (the first ketamine version left the list in HK-07, so a visitor who chose it before has that name): the page opens on the first listed profile, at the remembered intensity, with no message and no error.

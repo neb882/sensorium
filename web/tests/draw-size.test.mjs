@@ -1,20 +1,23 @@
 // WB-29, part 1: the live page plays faster. A chosen video is drawn with its longer side capped (1280 by default, or 640,
 // or its own size, from the choice beside Play), the whole frame is not read back as each frame is drawn ("Save picture"
 // reads it from the canvas), and `?timing` in the address shows a line of the milliseconds a frame takes.
+// WB-51: Auto, the default, starts at a cap of 1280 and steps down when the play falls behind: a 1280 by 720 video through the
+// LSD draft at 1, in these tests' software drawing, narrows; with 1280 chosen it holds; the cap goes back on a new video and a
+// new profile and not on a move of the intensity; intensity 0 under Auto is the video's frame at the drawn size.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT, readPng } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uitools.mjs';
-import { loadClip, canvasPixels } from './videotools.mjs';
+import { loadClip, canvasPixels, notePresented, drawnFrame } from './videotools.mjs';
 import { ready, rgbaToRgb } from './pagetools.mjs';
 import { encodedClip } from './playtools.mjs';
 import { soundClip, soundState, soundMark, soundSettled } from './soundtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
-let site, browser, folder, big, bigSound;
+let site, browser, folder, big, bigSound, wide;
 before(async () => {
   folder = tempFolder('draw-size');
   site = await serve();
@@ -23,6 +26,7 @@ before(async () => {
   try {
     big = await encodedClip(maker.page, { width: 1920, height: 1080, seconds: 1, fps: 24 });
     bigSound = await soundClip(maker.page, { width: 1920, height: 1080, seconds: 4, fps: 10 });
+    wide = await encodedClip(maker.page, { width: 1280, height: 720, seconds: 40, fps: 10 });
   } finally {
     await maker.page.close();
   }
@@ -53,8 +57,8 @@ pageTest('a 1920 by 1080 clip is drawn at 1280 by 720 by default, at 640 by 360 
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await loadClip(page, big, 'big.webm');
   assert.equal(await page.locator('#draw-size').isVisible(), true, 'the choice shows with a chosen video');
-  assert.equal(await page.locator('#draw-size').inputValue(), '1280');
-  assert.deepEqual(await canvasSize(page), [1280, 720]);
+  assert.equal(await page.locator('#draw-size').inputValue(), 'auto', 'Auto is the default (WB-51)');
+  assert.deepEqual(await canvasSize(page), [1280, 720], 'Auto starts at a cap of 1280');
   for (const [value, wanted] of [['640', [640, 360]], ['0', [1920, 1080]], ['1280', [1280, 720]]]) {
     const count = await draws(page);
     await page.locator('#draw-size').selectOption(value);
@@ -137,6 +141,7 @@ pageTest('with ?timing in the address a line gives the milliseconds of a frame a
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await loadClip(page, big, 'big.webm');
+  await page.locator('#draw-size').selectOption('1280'); // a fixed size, which Auto would step down from (WB-51)
   await page.locator('#play').click();
   await page.waitForFunction(() => !document.getElementById('timing').hidden, null, { timeout: 20000 });
   await page.waitForTimeout(1200);
@@ -162,6 +167,7 @@ pageTest('the changed sound keeps in step with a 1920 by 1080 video drawn at 128
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
   await soundSettled(page, mark);
   assert.deepEqual(await canvasSize(page), [1280, 720]);
+  await page.locator('#draw-size').selectOption('1280'); // a fixed size, which Auto would step down from (WB-51)
   await page.locator('#play').click();
   await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
   const inStep = async (what) => {
@@ -178,3 +184,129 @@ pageTest('the changed sound keeps in step with a 1920 by 1080 video drawn at 128
   await page.locator('#play').click();
   await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
 });
+
+// ---- Auto (WB-51) ----
+
+const playing = (page) => page.evaluate(() => document.getElementById('play').dataset.playing === 'true');
+/** Pauses, and waits for the draw the pause asks for, which is at the cap in force by then. */
+async function pause(page) {
+  const count = await draws(page);
+  if (await playing(page)) await page.locator('#play').click();
+  await page.waitForFunction(() => document.getElementById('play').dataset.playing !== 'true');
+  await drawnAfter(page, count);
+}
+/** The LSD draft from the list at `intensity`. */
+async function lsd(page, intensity) {
+  await page.locator('#profile-list').selectOption('lsd-draft');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.getElementById('profile-list').value === 'lsd-draft');
+  await setSlider(page, '#intensity', intensity);
+}
+/**
+ * Plays until the canvas is narrower than 1280, pauses, and gives the seconds it took. On a page that draws a frame in a
+ * second or two, the pause can come after a second step: the tests read the size after the pause.
+ */
+async function playUntilStep(page) {
+  const began = Date.now();
+  await page.locator('#play').click();
+  await page.waitForFunction(() => document.getElementById('picture').width < 1280, null, { timeout: 30000 });
+  const took = (Date.now() - began) / 1000;
+  await pause(page);
+  return took;
+}
+
+let stepTook = 10; // the seconds check 2 took, which check 3 plays for twice over; 10 if it has not run
+
+pageTest('Auto: a 1280 by 720 video through the LSD draft at 1 falls behind and is drawn smaller, and the note says so', async (page) => {
+  await lsd(page, 1);
+  await loadClip(page, wide, 'wide.webm');
+  assert.equal(await page.locator('#draw-size').inputValue(), 'auto');
+  assert.deepEqual(await canvasSize(page), [1280, 720]);
+  const before = await page.locator('#preview-size').textContent();
+  assert.match(before, /A smaller size under Tune, "Drawn at", plays more smoothly\./, 'before a step the note reads as it did');
+  stepTook = await playUntilStep(page);
+  const [width, height] = await canvasSize(page);
+  console.log(`# stepped down to ${width} by ${height} ${stepTook.toFixed(1)} seconds after Play`);
+  assert.ok([[960, 540], [640, 360], [480, 270]].some(([w, h]) => w === width && h === height), `drawn at ${width} by ${height}, a rung`);
+  // play started, a second unjudged, 2 to 3 seconds judged, and the draws in progress at about half a frame a second
+  assert.ok(stepTook <= 15, `stepped ${stepTook} seconds after Play`);
+  const note = await page.locator('#preview-size').textContent();
+  assert.ok(note.includes(`drawn smaller, at ${width} by ${height}, so that it keeps up`), note);
+  assert.match(note, /"Save video" draws at the size its own panel gives/, note);
+  assert.equal(await page.locator('#preview-size').isVisible(), true);
+});
+
+pageTest('a fixed choice of 1280 holds the same play at 1280 for twice as long as Auto took to step', async (page) => {
+  await lsd(page, 1);
+  await loadClip(page, wide, 'wide.webm');
+  await page.locator('#draw-size').selectOption('1280');
+  const until = Date.now() + 2 * stepTook * 1000;
+  await page.locator('#play').click();
+  const widths = new Set();
+  while (Date.now() < until) {
+    widths.add((await canvasSize(page))[0]);
+    await page.waitForTimeout(250);
+  }
+  await pause(page);
+  widths.add((await canvasSize(page))[0]);
+  assert.deepEqual([...widths], [1280], `drawn at ${[...widths]} over ${(2 * stepTook).toFixed(1)} seconds`);
+  assert.equal(await page.locator('#draw-size').inputValue(), '1280');
+});
+
+pageTest('Auto\'s cap goes back on another profile and on another video, and not on a move of the intensity', async (page) => {
+  await lsd(page, 1);
+  await loadClip(page, wide, 'wide.webm');
+  await playUntilStep(page);
+  const stepped = await canvasSize(page);
+  assert.ok(stepped[0] < 1280);
+  // The intensity: still stepped.
+  let count = await draws(page);
+  await setSlider(page, '#intensity', 0.6);
+  await drawnAfter(page, count);
+  assert.deepEqual(await canvasSize(page), stepped, 'a move of the intensity leaves the cap');
+  // Another profile: back to 1280.
+  count = await draws(page);
+  await page.locator('#profile-list').selectOption('psilocybin-draft');
+  await drawnAfter(page, count);
+  await page.waitForFunction(() => document.getElementById('picture').width === 1280, null, { timeout: 20000 });
+  assert.deepEqual(await canvasSize(page), [1280, 720], 'another profile puts the cap back');
+  assert.match(await page.locator('#preview-size').textContent(), /plays more smoothly/);
+  // Step again, then another video: back to 1280.
+  await lsd(page, 1);
+  await playUntilStep(page);
+  assert.ok((await canvasSize(page))[0] < 1280);
+  await loadClip(page, wide, 'wide-again.webm');
+  assert.deepEqual(await canvasSize(page), [1280, 720], 'another video puts the cap back');
+  assert.match(await page.locator('#preview-size').textContent(), /plays more smoothly/);
+  // Step again, then a fixed choice and Auto again: back to 1280.
+  await playUntilStep(page);
+  assert.ok((await canvasSize(page))[0] < 1280);
+  count = await draws(page);
+  await page.locator('#draw-size').selectOption('640');
+  await drawnAfter(page, count);
+  count = await draws(page);
+  await page.locator('#draw-size').selectOption('auto');
+  await drawnAfter(page, count);
+  assert.deepEqual(await canvasSize(page), [1280, 720], 'Auto chosen again starts at 1280');
+});
+
+pageTest('intensity 0 under Auto is the video\'s frame at the drawn size, before a step and after one', async (page) => {
+  await lsd(page, 0);
+  await loadClip(page, wide, 'wide.webm');
+  const same = async (what) => {
+    const shown = await canvasPixels(page);
+    const frame = await drawnFrame(page);
+    assert.deepEqual([shown.width, shown.height], [frame.width, frame.height], what);
+    assert.ok(Buffer.from(rgbaToRgb(shown.rgba)).equals(Buffer.from(frame.rgb)), `${what}: the canvas is the frame drawn from`);
+  };
+  assert.deepEqual(await canvasSize(page), [1280, 720]);
+  await same('before a step');
+  await setSlider(page, '#intensity', 1);
+  await playUntilStep(page);
+  const stepped = await canvasSize(page);
+  const count = await draws(page);
+  await setSlider(page, '#intensity', 0);
+  await drawnAfter(page, count);
+  assert.deepEqual(await canvasSize(page), stepped, 'the intensity leaves the cap');
+  await same(`after a step, at ${stepped.join(' by ')}`);
+}, { init: notePresented });
