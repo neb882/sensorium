@@ -182,9 +182,22 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
   }));
   const after = (Date.now() - ticked) / 1000 - 14; // the seconds from the tick to the start of the reading, about
   const loud = (h) => h.energy > 1e-3; // the tone's energy is about 0.03, the silence's about 0
+  // An edge is a change that holds for HOLD seconds of readings. `energy` is one 5 ms block's, so one empty or dropped block
+  // of the test's microphone in the middle of the tone reads as silence for one reading; counted as a fall, it put "0.5 to
+  // 1.5 s after the fall" inside the tone (HK-17: CI's runner, 2026-12-08, a fall at 10.16 s with the level 0.99997 after
+  // it; one empty block put into the page's hearing gives the same message). Until HK-17 every change of one reading was an
+  // edge. A tone that stops, and a level that does not fall after it, still make a fall that holds for 2 seconds.
+  const HOLD = 0.2; // seconds (guessed: ten readings; the tone and the silence each last 2 seconds)
   const edges = [];
+  const blips = []; // changes that did not hold: the times, for the messages
+  let state = loud(heard[0]);
   for (let i = 1; i < heard.length; i++) {
-    if (loud(heard[i]) !== loud(heard[i - 1])) edges.push({ t: heard[i].t, rising: loud(heard[i]) });
+    if (loud(heard[i]) === state) continue;
+    if (heard[heard.length - 1].t < heard[i].t + HOLD) break; // too near the end to tell
+    if (heard.every((h) => h.t < heard[i].t || h.t >= heard[i].t + HOLD || loud(h) !== state)) {
+      state = !state;
+      edges.push({ t: heard[i].t, rising: state });
+    } else blips.push(+heard[i].t.toFixed(3));
   }
   const counted = edges.filter((e) => e.t + after > 4);
   let checked = 0;
@@ -195,10 +208,11 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
     const during = heard.filter((h) => h.t >= rise + 0.5 && h.t <= rise + 1.5);
     const quiet = heard.filter((h) => h.t >= fall + 0.5 && h.t <= fall + 1.5);
     assert.ok(during.length > 10 && during.every((h) => h.level > 0.5), `0.5 to 1.5 s after the edge at ${rise.toFixed(2)} s the level is ${Math.min(...during.map((h) => h.level))} at least`);
-    assert.ok(quiet.length > 10 && quiet.every((h) => h.level < 0.2), `0.5 to 1.5 s after the edge at ${fall.toFixed(2)} s the level is ${Math.max(...quiet.map((h) => h.level))} at most`);
+    const near = (t) => JSON.stringify(heard.filter((h) => Math.abs(h.t - t) <= 0.1).map((h) => [+h.t.toFixed(3), +h.energy.toPrecision(2), +h.level.toFixed(3)]));
+    assert.ok(quiet.length > 10 && quiet.every((h) => h.level < 0.2), `0.5 to 1.5 s after the edge at ${fall.toFixed(2)} s the level is ${Math.max(...quiet.map((h) => h.level))} at most (edges ${JSON.stringify(edges)}; [t, energy, level] round the fall ${near(fall)}; changes that did not hold at ${JSON.stringify(blips)})`);
     checked += 1;
   }
-  assert.ok(checked >= 1, `a rise and the fall after it were checked (edges ${JSON.stringify(edges)})`);
+  assert.ok(checked >= 1, `a rise and the fall after it were checked (edges ${JSON.stringify(edges)}, changes that did not hold at ${JSON.stringify(blips)})`);
 
   // The picture follows it: in the tone, ticked draws other pixels than unticked.
   const loudFrame = await frameWhen(page, IN_TONE);
