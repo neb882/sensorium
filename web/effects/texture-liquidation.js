@@ -6,8 +6,12 @@
 // FLAT, to the power -sharpness, relative to the smoothest sector, and `amount` mixes it into the input. The
 // directions, rings and shares are worked out here in 64-bit and written into the shader as constants. The name,
 // range and default of each parameter are in web/effects.json, not here.
+//
+// FX-70: when `adapt` is above 0 a pass first works out the frame's mean lightness into a 1 by 1 texture (lib/adapt.js),
+// and FLAT is divided by the cube of its gain, so that a dark frame's sectors are told apart as a lit frame's are.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
+import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
 
 const SECTORS = 8;
 const RINGS = 4;
@@ -43,9 +47,12 @@ uniform sampler2D uLinear;
 uniform float uRadius;     // in pixels
 uniform float uSharpness;
 uniform float uAmount;
+uniform sampler2D uMean;   // the frame's mean lightness (r), read only when uAdapt is above 0
+uniform float uAdapt;
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${WARP_GLSL}
+${ADAPT_GLSL}
 const vec2 DIRECTIONS[${ANGLES}] = vec2[${ANGLES}](${directions().map(([c, s]) => `vec2(${number(c)}, ${number(s)})`).join(', ')});
 const float RING_T[${RINGS}] = float[${RINGS}](${rings().map(([t]) => number(t)).join(', ')});
 const float RING_G[${RINGS}] = float[${RINGS}](${rings().map(([, g]) => number(g)).join(', ')});
@@ -89,10 +96,15 @@ void main() {
   vec3 means[${SECTORS}];
   float floored[${SECTORS}];
   float smoothest = 1e30;
+  float flatSpread = ${number(FLAT)};
+  if (uAdapt > 0.0) {
+    float g = adaptGain(texelFetch(uMean, ivec2(0, 0), 0).r, uAdapt);
+    flatSpread = flatSpread / (g * g * g);
+  }
   for (int k = 0; k < ${SECTORS}; k++) {
     means[k] = sums[k] / total[k];
     float spread = sqrt(max(squares[k] / total[k] - dot(means[k], means[k]), 0.0));
-    floored[k] = max(spread, ${number(FLAT)});
+    floored[k] = max(spread, flatSpread);
     smoothest = min(smoothest, floored[k]);
   }
   vec3 mixed = vec3(0.0);
@@ -117,14 +129,23 @@ export default {
     return {
       apply({ input, output, values, width, height }) {
         const linear = gpu.acquire(width, height, 'rgba32f');
+        // FX-70: the mean is worked out only where `adapt` is above 0; otherwise uMean is bound to the input and not read.
+        const adapt = values.adapt ?? 0;
+        const mean = adapt > 0 ? meanLightness(gpu, input, width, height) : null;
         gpu.pass({ program: toLinear, inputs: { uImage: input }, target: linear });
         gpu.pass({
           program,
-          inputs: { uImage: input, uLinear: linear },
-          uniforms: { uRadius: values.radius * span(height, width), uSharpness: values.sharpness, uAmount: values.amount },
+          inputs: { uImage: input, uLinear: linear, uMean: mean ?? input },
+          uniforms: {
+            uRadius: values.radius * span(height, width),
+            uSharpness: values.sharpness,
+            uAmount: values.amount,
+            uAdapt: adapt,
+          },
           target: output,
         });
         gpu.release(linear);
+        if (mean) gpu.release(mean);
       },
       dispose() {},
     };

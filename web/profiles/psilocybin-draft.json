@@ -276,7 +276,7 @@
     {
       "effect": "texture-liquidation",
       "standing": "guessed",
-      "source": "Texture liquidation is the Effect Index's entry for textures that smudge and simplify like a painting (docs/EFFECTS.md). Reply 033 (section 3, difference 3) and reply 032 (videos 13 and 16) found the reference video smoothing fine texture into soft, glossy patches with clean edges, as an oil-paint filter does, where the drafts sharpened it (FX-25). Coming in from intensity 0.3, the radius and the strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.9 (was 0.7). Guessed; nobody has rated it.",
+      "source": "Texture liquidation is the Effect Index's entry for textures that smudge and simplify like a painting (docs/EFFECTS.md). Reply 033 (section 3, difference 3) and reply 032 (videos 13 and 16) found the reference video smoothing fine texture into soft, glossy patches with clean edges, as an oil-paint filter does, where the drafts sharpened it (FX-25). Coming in from intensity 0.3, the radius and the strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.9 (was 0.7). Guessed; nobody has rated it. 2026-12-08 (FX-70): adapt 1 over the whole slider, so that a dark scene's texture and edges are told apart as a lit scene's are and it is not smoothed into a plain blur. A lit scene is unchanged. Guessed.",
       "params": {
         "amount": [
           [
@@ -305,13 +305,19 @@
             0.5,
             0.01
           ]
+        ],
+        "adapt": [
+          [
+            0,
+            1
+          ]
         ]
       }
     },
     {
       "effect": "environmental-patterning",
       "standing": "guessed",
-      "source": "The Effect Index lists environmental patterning for psychedelics (docs/EFFECTS.md). The second model described reference video 22, a mushroom replication over a meadow, as rounded embossed coils in the grass's own colours, 0.05 to 0.09 of the height across near the camera and 0.014 to 0.028 far off, with none on the sky, and gave settings to try: depth 0.24, bands 12, radius 0.014, detail 0.45, speed 0.15, tint 0.12, texture 1.0, ceiling 0.72 (docs/exchange/040-how-the-patterning-is-made-in-two-clips.reply.md). Those are used, with depth 0 up to intensity 0.5 and climbing to 0.3 at 1, so that the first half of the slider is as it was. The effect draws fine ridges and not the reference's carved relief and curl, which it cannot draw yet. Added on 2026-12-05 on the owner's word after a clip of these figures (\"take the trial for both\"). Every figure is guessed, and a model's description is not evidence that it looks right. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: texture 0.35 (was 1) and depth 0.45 at 1 (was 0.3), so that the ridges show on dim ground. Its stronger tint was not taken, to keep each colour's own hue. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "The Effect Index lists environmental patterning for psychedelics (docs/EFFECTS.md). The second model described reference video 22, a mushroom replication over a meadow, as rounded embossed coils in the grass's own colours, 0.05 to 0.09 of the height across near the camera and 0.014 to 0.028 far off, with none on the sky, and gave settings to try: depth 0.24, bands 12, radius 0.014, detail 0.45, speed 0.15, tint 0.12, texture 1.0, ceiling 0.72 (docs/exchange/040-how-the-patterning-is-made-in-two-clips.reply.md). Those are used, with depth 0 up to intensity 0.5 and climbing to 0.3 at 1, so that the first half of the slider is as it was. The effect draws fine ridges and not the reference's carved relief and curl, which it cannot draw yet. Added on 2026-12-05 on the owner's word after a clip of these figures (\"take the trial for both\"). Every figure is guessed, and a model's description is not evidence that it looks right. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: texture 0.35 (was 1) and depth 0.45 at 1 (was 0.3), so that the ridges show on dim ground. Its stronger tint was not taken, to keep each colour's own hue. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-08 (FX-70): adapt 1 over the whole slider, so that the ridges are drawn from the lightness as an eye adapted to a dark scene sees it, and a dark scene (a room in the evening, the night scene) gets ridges as dense as a lit one while the picture stays as dark. A lit scene is unchanged. Guessed.",
       "params": {
         "depth": {
           "curve": [
@@ -374,6 +380,12 @@
           [
             0,
             0.72
+          ]
+        ],
+        "adapt": [
+          [
+            0,
+            1
           ]
         ]
       }
