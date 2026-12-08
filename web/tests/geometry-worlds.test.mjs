@@ -418,11 +418,17 @@ test('FX-57: FX-44\'s turns (face 1, visits 10, no places) draw the pixels they 
 });
 
 test('FX-57: the DMT draft at 0.8 draws the pixels it drew before FX-57, in versions 0 and 4', async () => {
+  // The module of before FX-57 does not know FX-63's `rooms` (in the draft since 2026-12-08), so it draws a copy without
+  // it; the module of now draws the draft as it is (at 0.8 its `places` is 0, so `rooms` can change nothing).
+  const before = structuredClone(DRAFT);
+  for (const list of [before.effects, before.closed?.effects ?? []]) {
+    for (const use of list) if (use.effect === 'geometry') delete use.params.rooms;
+  }
   for (const version of [0, 4]) {
     for (const [seconds, sinceTop] of [[6, 3], [24.6, 14.6], [40, 30]]) {
       const options = { seconds, sinceTop, topLasts: 56, version };
       const now = await drawWith(session.page, pictures.scene, NOW, DRAFT, 0.8, options);
-      const then = await drawWith(session.page, pictures.scene, THEN, DRAFT, 0.8, options);
+      const then = await drawWith(session.page, pictures.scene, THEN, before, 0.8, options);
       samePixels(now, then, `the draft at 0.8 moved at ${JSON.stringify(options)}`);
     }
   }

@@ -25,7 +25,8 @@ What is built:
   being or the hall alone, the cells round the centre and each stay's length, each change under a flare or a fall to
   black. The DMT draft uses it from 0.84 of its slider (guessed), so two versions of the page run through different places.
   A stay with no wheel has a look of its own, crisp figures on black (`hall`), and behind closed eyes the place is the
-  open view's (FX-50, guessed).
+  open view's (FX-50, guessed). A share of the stays may be a chamber seen down its length, coils that dim with depth
+  and an eye at the far end (`rooms`, FX-63); the DMT draft's share is 0.35 (guessed).
 - **Closed eyes** (FX-47, `docs/PROFILES.md`, "Closed eyes"). A profile's `closed` list is what is drawn behind the
   eyelids, by the page only. It is seen while the profile's own `blinks` hold the view shut and while a visitor presses
   "Close your eyes" (the `E` key). Each of the five drafts has a list and closes its eyes for a few seconds now and
@@ -47,6 +48,11 @@ What is built:
 - **Things that move in the deliriant draft** (FX-53, FX-54). The `apparitions` prototype's figures stir where they
   stand, a few walk across the room and small things scuttle (`stir`, `cross`, `scuttle`; guessed, from a second
   model's counts in five works, reply 049). The owner asked for figures that walk.
+- **Things misread and things moved in the deliriant draft** (FX-61, FX-62). Now and then a dark thing at the edge of
+  the view is taken for a head and shoulders or a spider's legs, and it clears when the view brings it to the middle
+  (`peripheral-information-misinterpretation`). After a blink a thing in the room is found bent or moved, and nothing
+  moves while the eyes are open (`object-alteration`). Both are page prototypes (guessed, from a second model's
+  designs, reply 044).
 - **A world for each version of the DMT top** (FX-57). The seed chooses one of five worlds of colour for `geometry`'s
   places (`rainbow`, `ember`, `cold`, `neon`, `gold`), where the first stay is and how places change (guessed).
 - **More than one wheel** (FX-60). A stay that shows the wheel draws its cells as pods, eyes, petals or tiles, chosen by

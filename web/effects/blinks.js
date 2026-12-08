@@ -136,6 +136,18 @@ export default {
         const opening = a >= 0 && a < linger && values.closed > 0 ? { a, c0: values.closed, e0: shut } : {};
         return c > 0 ? { c, e: Math.max(since - close, 0), ...opening } : { c: 0, e: 0, ...opening };
       },
+      /**
+       * How shut the lids hold the view at this frame (FX-62), for every effect of the list (lib/render.js gives it as
+       * `info.shut` and `info.spell`): `shut`, the closedness times the `closed` strength (the `c` that `view` gives, 0 to 1),
+       * and `spell`, the number of the blink the frame is in (the first number `Schedule.event` returns). From the frame's
+       * values and seconds alone. A still picture is open: 0 and null.
+       */
+      shutOf(values, info) {
+        if (info.repeat === undefined) return { shut: 0, spell: null };
+        const { close, shut } = values;
+        const [spell, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), -(close + shut));
+        return { shut: closedness(info.seconds - start, close, shut) * values.closed, spell };
+      },
       apply({ input, output, values, info, height }) {
         let c = 0.0;
         if (info.repeat !== undefined) {

@@ -2,7 +2,7 @@
   "format": 1,
   "name": "deliriants-draft",
   "class": "deliriant",
-  "about": "Deliriants, a working draft, built on Stas Constantine's replications of a deliriant room. The slider is the come-up. Low, a dim, soft, brown room with a dark edge and a low mist on the floor. At the middle, the first things at the edge of sight: small dark insects darting in the dark parts, a pale spider, pages on a wall. At the top, a room full of them: standing shadow figures and small walking figures in the dark corners, spiders, insects, pages of writing that scroll on the walls, a faint line drawing of a head, a row of pale wire frames on the floor, thick smoke at the edges that surges in every 10 seconds, and now and then a jolt of the whole picture. Try the test video or your own video of a dim room. On a video with sound the page changes the sound too: the room's own sound muffled, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, rare knocks and footsteps, a slow heartbeat, all in one dark room, and short bursts of crackling static. The sound is never louder than the video's own loudest moment. The page reads the four readings the first time it needs them. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "about": "Deliriants, a working draft, built on Stas Constantine's replications of a deliriant room. The slider is the come-up. Low, a dim, soft, brown room with a dark edge and a low mist on the floor. At the middle, the first things at the edge of sight: small dark insects darting in the dark parts, a pale spider, pages on a wall. At the top, a room full of them: standing shadow figures and small walking figures in the dark corners, spiders, insects, pages of writing that scroll on the walls, a faint line drawing of a head, thick smoke at the edges that surges in every 10 seconds, and now and then a jolt of the whole picture. Now and then a dark thing at the edge of the view is taken for a head and shoulders or a spider's legs, until the view turns to it. After a blink a thing in the room may be found bent or moved. Try the test video or your own video of a dim room. On a video with sound the page changes the sound too: the room's own sound muffled, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, rare knocks and footsteps, a slow heartbeat, all in one dark room, and short bursts of crackling static. The sound is never louder than the video's own loudest moment. The page reads the four readings the first time it needs them. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
   "effects": [
     {
       "effect": "drifting",
@@ -142,9 +142,34 @@
       }
     },
     {
+      "effect": "object-alteration",
+      "standing": "guessed",
+      "source": "Reply 044's design 2B (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-62: after the draft's own blinks hold the view fully shut, a thing in the scene hangs crooked, is stretched or squeezed, or has moved, and while the eyes are open nothing moves. Built to the Effect Index's entry for object alteration. Added 2026-12-08 by the main session from the order's first values, before `projections`, so that it bends the room's own things and not the pages and figures drawn after it: placed before `apparitions` at first, it bent the page of writing on the wall (a mid-list insert: the entries after it take other seeds). No rating.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.6,
+            0.6
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
       "effect": "projections",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: drawn after the blur and not before it, and solid 0.46 (was 0.35), so that the writing and the drawing can be made out. The second model drew them after the dimming and the loss of colour as well; that was not taken, because a page then showed in full colour in a dim brown room. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: drawn after the blur and not before it, and solid 0.46 (was 0.35), so that the writing and the drawing can be made out. The second model drew them after the dimming and the loss of colour as well; that was not taken, because a page then showed in full colour in a dim brown room. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-08: the row of wire frames (`frames`) is taken out by the main session after the owner asked what the \"shopping cart looking things\" were. They were the second model's reading of one artist's room (\"wire-frame shopping carts/chairs\", reply 002), seen in that artist's videos only (reply 004), and in a visitor's own room they read as carts. The effect keeps the parameter.",
       "params": {
         "panels": [
           [
@@ -189,14 +214,6 @@
           [
             0,
             0
-          ],
-          [
-            0.6,
-            0
-          ],
-          [
-            1,
-            0.8
           ]
         ],
         "solid": [
@@ -370,6 +387,41 @@
           [
             0,
             0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "peripheral-information-misinterpretation",
+      "standing": "guessed",
+      "source": "Reply 044's design 2A (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-61: now and then a dark thing at the edge of the view is taken for a head and shoulders behind it or a spider's legs from it, and goes when the camera brings it to the middle. Built to the Effect Index's entry for peripheral information misinterpretation. Added 2026-12-08 by the main session from the order's first values, before `apparitions` (a mid-list insert: the entries after it take other seeds). No rating.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            0.6,
+            0.5
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "every": [
+          [
+            0,
+            14
+          ],
+          [
+            1,
+            7
           ]
         ]
       }

@@ -29,13 +29,21 @@ listed in `web/effects/index.js` and in `web/prototypes.json`, which is kept sor
    - the candidates are the windows of k by k whole cells, for every whole k from the cells in 0.08 of the height to
      the cells in 0.25 of it (3 to 9 at 36 rows), that lie wholly in the frame and whose every cell's middle lies
      outside the clear ellipse (`clear` of the half-width across and of the half-height down, round the middle);
-   - a window's ring is the one-cell border round it, clipped at the frame's edge; a window qualifies when its mean
-     light is at most 0.8 of its ring's (a fifth darker: the blur flattens a dark thing, so that a black square of 0.12
+   - a window's ring is the one-cell border round it, clipped at the frame's edge; a window's score is `(mean + 0.005)
+     / (ring + 0.005)`, its mean light over its ring's, both in the linear light of `coarseLightOf`; a window qualifies
+     when its score is at most 0.8 (a fifth darker: the blur flattens a dark thing, so that a black square of 0.12
      of the height on mid grey reads at about 0.74);
    - a qualifying window whose middle is within 0.2 of the height of the middle of the misreading drawn before it in
      this clip is left out (a fresh clip, a seek or a still has none before);
-   - the hash chooses among the qualifying windows whose mean is at most 1.1 times the lowest. None qualifies: no
-     misreading this time.
+   - of the qualifying windows whose score is at most 1.1 times the lowest score, those of the largest side are kept,
+     and the hash chooses among them. None qualifies: no misreading this time.
+   [Amended 2026-12-07 after the builder stopped on it. The order first ranked windows by their mean. A window inside
+   a dark thing then won: its ring is nearly as dark as itself, so it scraped under 0.8, and it is the darkest. The
+   shape was drawn on black. Ranked by the score, the window that fits the thing wins, since its ring is on the lighter
+   ground round it. The 0.005 keeps a black region from scoring by its noise. Amended again the same evening: the
+   grid's blur of about two cells makes every window from 3 to 9 cells over the test's square score alike (0.51 to
+   0.58, the builder's probe), so an inner window still won. Of those near the lowest score the largest is kept: the
+   shape then spans the whole dark thing, and the figure's head rises onto the lighter ground above it.]
 3. **What it is taken for.** By the hash, a spider with share `legs`, else a figure, drawn as a shape of coverage 0 to
    1 over the chosen window (its middle `x, y`, its side `s` in pixels):
    - a figure: shoulders across the window's width at its top, rounded at their ends; a neck; a head of diameter 0.35
@@ -101,8 +109,11 @@ still clip at 24 frames a second.
    window grown by its own side on each edge differ from the input by more than 8 levels, and none on or inside the
    ellipse differs; at 4.8 seconds the frame equals the input.
 3. A pan made in the test that carries the square inward across the ellipse during the hold: within `snap` plus one
-   frame of the square's middle entering the ellipse, the whole frame equals the input, and it stays so to the end of
-   that misreading.
+   frame of the drawn shape's middle entering the ellipse (read from `seen`), the whole frame equals the input, and it
+   stays so to the end of that misreading. [Amended 2026-12-08 after the build: this read "the square's middle". The
+   module watches the middle of the shape it drew, which is what a viewer would look at, and the chosen window's
+   middle was 6.8 pixels from the square's, so the shape entered two frames after the square and the test failed by
+   one frame with the effect right.]
 4. Two draws of the same frames and seed are the same; versions 0 and 1 give other starts (by the exported function)
    and other frames.
 5. The prototype tests of `web/tests/prototypetools.mjs` pass unchanged: frame 60 of the test video at 2.5 seconds,
