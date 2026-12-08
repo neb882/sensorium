@@ -18,7 +18,7 @@ on taking anything.
 | `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js`, `auditory-misinterpretation.js`, `auditory-enhancement.js`, `orbit.js`, `pulse.js` and `static.js` (the eleven sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `features.js` (the features of the sound a picture parameter hears, FX-35), `live.js` (the same features of the microphone's sound, worked out live from the past only, AU-20, below, "The camera", and the room's block measures for the page's sounds in headphones, AU-21), `stream.js` (the page's own sounds for the room, made live with a guard of their own, AU-21, below, "The camera"), `worker.js` (the worker that makes the tracks and works out the features), `stream-worker.js` (the worker that makes the page's sounds for the room), `listen-worklet.js` (the module that runs in an AudioWorklet, takes the microphone's sound and posts each block's energies, and the room's measures to `stream-worker.js` while the page's sounds play), `play-worklet.js` (the module, in an AudioWorklet with no input, that plays what `stream-worker.js` made) and `player.js` (the track played in step with the video). The first nineteen use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
 | `prototypes.json` | The names of the page's prototypes, effects the page draws that have no Python effect yet (below, "Prototypes"). A test (`tests/test_prototypes.py`) holds it equal to the modules in `effects/` that export `prototype = true`. |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `camera.js` (the camera, read a frame at a time as a video is, below, "The camera"), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `follow.js` (how far the scene has moved on the screen, summed over a clip: one shift of the whole picture a frame, for the things apparitions and projections put on a wall, FX-45), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `camera.js` (the camera, read a frame at a time as a video is, below, "The camera"), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `follow.js` (how far the scene has moved on the screen, summed over a clip: one shift of the whole picture a frame, for the things apparitions and projections put on a wall, FX-45), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded), `demux.js` (the reader of a video file's container: the compressed frames of its first video track, for a save that decodes them, WB-55) and `webm.js` (the page's own WebM writer). |
 | `rate.html`, `rate.css`, `rate.js`, `lib/sitting.js`, `rate/` | The rating page, its count of every clip before one is shown, and its set and parity frame (below, "The rating page"). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds the page's five working drafts, tuned in place and with no numbered copy (HK-02), and `index.json`. The first ketamine version, which does not change, is `tests/profiles/ketamine.json` since HK-07: not in the list, but drawn by the page through the file chooser in the tests that hold the page to the Python render. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
@@ -969,8 +969,39 @@ it adds that a smaller size plays more smoothly, or, once Auto has stepped down 
 is drawn at so that it keeps up and that "Save video" draws at the size its own panel gives. It is not shown for the camera or a picture. `flash-notice-own.test.mjs`
 and `camera.test.mjs` check where it shows.
 
-- **Each frame at its own time.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
-  file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
+- **Frames decoded from the file** (WB-55, `DecodedFrames`). Where the browser can, a chosen video's frames are decoded from
+  the file by WebCodecs' `VideoDecoder`, with no `<video>`, so a save goes on while the tab is hidden or covered (the owner's
+  report of 2026-12-08: the save stopped unless the tab was in front). `lib/demux.js`, our own reader with no library, lists the
+  first video track's compressed frames: of an MP4 or MOV (`moov` and its sample tables; an edit list of one entry at rate 1 is
+  applied as ffmpeg's reader, and so Chromium, applies it, the frames before and after the edit decoded and dropped; an empty
+  edit, more entries, another rate or a fragmented file is refused) and of a WebM or Matroska file (Segments and Clusters of
+  unknown size walked to the end; laced frames refused). It gives the codec string (H.264 from `avcC`, AV1 from `av1C`, VP9
+  from `vpcC` or else the first key frame's header at level 1.0, VP8), the coded size, the turn of the picture and its colour
+  tags. Each frame's bytes are read by a slice of the file. The decoder is fed in decode order, at most 4 frames queued, and
+  the frames come out in presentation order, each at the time `<video>` gives it; each is drawn at the save's size, turned as
+  the file says (the container's angle counts anticlockwise and WebCodecs' clockwise, so the decoder is told `(360 - angle) %
+  360`), and the decoder is told the file's colour tags. A track that does not say its matrix has its colour chosen by
+  looking, once a save, while the tab is in front (the save starts from a click; `pickColour`, round 2): the first frame inside
+  the edit is decoded as BT.601 and as BT.709 and drawn beside the frame a `<video>` of the file shows at that time, at most
+  180 lines high, and the nearer is taken where it is within 3 levels on average; where neither is, or the `<video>`'s frame
+  is not had within 5 seconds, the save is played. [A rule by codec and height measured in Chromium 158 (`colourFor`, which
+  now only orders the two tries) did not hold on CI's Chromium 153, which draws untagged VP9 and AV1 as BT.709 where 158 draws
+  them as BT.601 (docs/reports/WB-55.md, round 2).] The decoder's waits end at once on Stop,
+  and 10 seconds with no output and no dequeue, a frame out at a time the file has not, or fewer frames out than the edit
+  holds is a decoder failure, and the save starts again played (round 2). A turn between frames, so that "Stop" and the progress are seen, is a
+  `MessageChannel`'s message, which a hidden page does not slow; no timer or animation frame is waited on. `saveVideo`'s
+  `reader` is `'auto'` (the default: decoded where `VideoDecoder` and `EncodedVideoChunk` exist, the container is read and
+  `isConfigSupported` takes the track, with its turn, and played otherwise), `'played'` or `'decoded'`; the result's `reader`
+  says which made the file (`'test'` for the test video). A decoder that fails, before or after frames were drawn, starts the
+  save again from the start with the played reader. A picture mirrored or scaled by an MP4's track matrix, a Matroska
+  projection, and HEVC are refused to the played reader. `demux.test.mjs` holds the reader to ffprobe, `save-decoded.test.mjs`
+  holds a decoded save to the played save of the same file (frames, times, colour, the edit, the turn) and the way back, and
+  `save-hidden.test.mjs` a decoded save that goes on while the page is hidden with its timers slowed. A known limit: a real
+  hidden or covered tab has not been tried, only the page's own fake of one, as for HK-16 below. CI's test Chromium
+  (153.0.8010.12, run 48102784711) and the builder's (158.0.8127.88) both decode `avc1.42E01E`, `avc1.640028`, `avc3.640028`,
+  `vp8`, `vp09.00.10.08` and `av01.0.04M.08`, and refuse a bare `vp9`, `hvc1` and `hev1` (`save-decoded.test.mjs`, check 8).
+- **Each frame at its own time.** The save does not record the screen. Where the file is not decoded (above), for a chosen video
+  it opens a second `<video>` of the same file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
   draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame
   presented as the video loads, before it plays, is taken first. If the browser skips a frame all the same
   (`getVideoPlaybackQuality().droppedVideoFrames` rises, `presentedFrames` steps by more than one, or the frame comes later
@@ -1013,7 +1044,7 @@ and `camera.test.mjs` check where it shows.
   owner met that with a 30-second video through the DMT draft. The first fix took the first frame presented after a move
   and failed on CI's runner; why a frame was late there is not known.] The test video is made frame by frame, 240 frames at `i / 24`
   seconds.
-- **A save waits while the tab is hidden** (HK-16, `TabWait`). A browser calls neither `requestVideoFrameCallback` nor
+- **A played save waits while the tab is hidden** (HK-16, `TabWait`). A decoded save (above) never waits. A browser calls neither `requestVideoFrameCallback` nor
   `requestAnimationFrame` for a hidden tab and slows its timers, and a save in a hidden tab stopped with an error, ended
   short, or crawled (the owner's report of 2026-12-08). Each step of a save that waits on the browser (the wait for the first
   frame, a move, a play to the next frame, a read of a frame not yet drawn, and the test video's turn between frames) runs
@@ -1021,8 +1052,9 @@ and `camera.test.mjs` check where it shows.
   paused and the step's timers cleared. Once the page is shown, the step is done again from the start with fresh timers, and a
   frame presented late from before is passed over as any late frame is. No wait counts hidden time, and no error is raised for
   it. While it waits the status line says "Saving waits while this tab is in the background. Come back to this tab and it goes
-  on.", and then gives the progress back; "Stop" ends a waiting save as it ends any. The note under "Save video" asks for the
-  tab to be kept in front. The waits (`WAITS`: 15 seconds with no frame, 1 second after a move) can be set by a test only.
+  on.", and then gives the progress back; "Stop" ends a waiting save as it ends any. The note under "Save video" says that a
+  video saves behind other windows where the browser can decode it without playing it, and that the save waits while the tab
+  is in the background where it cannot (WB-55). The waits (`WAITS`: 15 seconds with no frame, 1 second after a move) can be set by a test only.
   `save-hidden.test.mjs` checks it with a page that fakes being hidden: it sets its own `document.hidden`, sends
   `visibilitychange` and holds back the page's two callbacks. A known limit: a real hidden tab does more than the test fakes.
   It slows timers and may pause a video by itself. The test proves the save's own waiting, not every browser's behaviour.
