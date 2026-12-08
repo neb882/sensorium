@@ -181,6 +181,63 @@ export class SampleValues {
   }
 }
 
+/**
+ * An entry's values open-ended (AU-21), for a stream that has no length: `one(name, start, stop)` and `at(name, n)` as
+ * `SampleValues` gives them, from control points 0.01 seconds apart run in straight lines between, with no last point.
+ * `pointAt(k)` gives every parameter's value at point `k` ({parameter: number}); a point is worked out when a sample first
+ * needs it, the next one ahead of the samples between, and kept. Over the samples of a clip, with the clip's points, the
+ * values are `SampleValues`'s. `forget(n)` drops the points no sample from `n` on needs, and `redo(n)` the points after
+ * sample `n`, which are worked out again from `pointAt` when next needed (the settings changed).
+ */
+export class StreamValues {
+  constructor(pointAt, rate) {
+    this.pointAt = pointAt;
+    this.rate = rate;
+    this.points = new Map();
+  }
+
+  point(k) {
+    let got = this.points.get(k);
+    if (!got) {
+      got = this.pointAt(k);
+      this.points.set(k, got);
+    }
+    return got;
+  }
+
+  /** A parameter's value at sample `n`, as `interpolateSamples` reads the points `k / 100` seconds apart. */
+  value(name, n) {
+    const x = n / this.rate;
+    let j = Math.floor(x * 100);
+    while ((j + 1) / 100.0 <= x) j += 1;
+    while (j > 0 && j / 100.0 > x) j -= 1;
+    const here = this.point(j)[name];
+    if (x === j / 100.0) return here;
+    const there = this.point(j + 1)[name];
+    return ((there - here) / ((j + 1) / 100.0 - j / 100.0)) * (x - j / 100.0) + here;
+  }
+
+  one(name, start, stop) {
+    const out = new Float64Array(stop - start);
+    for (let n = start; n < stop; n++) out[n - start] = this.value(name, n);
+    return out;
+  }
+
+  at(name, n) {
+    return this.value(name, n);
+  }
+
+  forget(n) {
+    const keep = Math.floor((n / this.rate) * 100) - 1;
+    for (const k of this.points.keys()) if (k < keep) this.points.delete(k);
+  }
+
+  redo(n) {
+    const after = (n / this.rate) * 100;
+    for (const k of this.points.keys()) if (k > after) this.points.delete(k);
+  }
+}
+
 function checkArguments(sound, rate, intensity, rise, fall = 0) {
   if (!(typeof intensity === 'number' && intensity >= 0 && intensity <= 1)) throw new Error(`intensity runs from 0 to 1, not ${intensity}`);
   if (!(typeof rise === 'number' && rise >= 0 && rise < Infinity)) throw new Error(`rise is a number of seconds from 0 up, not ${rise}`);

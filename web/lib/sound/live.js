@@ -8,7 +8,7 @@
 // own second block, the percentiles are those of the last 30 seconds worked out once a second, and the first second is 0.
 // The 30 seconds, the once a second and the first second at 0 are guessed.
 
-import { blockLength, meanOverChannels } from './guard.js';
+import { blockLength, highBandCoefficients, meanOverChannels, toneStepRuns, weightCoefficients } from './guard.js';
 import {
   BEFORE, FALL, FEATURES, FLOOR, HIGH_CORNER, HIGH_PERCENTILE, LEAST_RANGE, LOW_PERCENTILE, MIDDLE_CORNER, ONSET_DB, SMOOTH, SPAN,
   hearsKey, highCoefficients, lowCoefficients, percentile, slowSpan,
@@ -102,6 +102,69 @@ export class BlockEnergies {
     this.filled = (this.filled + n) % b;
     const out = {};
     BANDS.forEach((band, i) => { out[band] = meanOverChannels(per[i]); });
+    return out;
+  }
+}
+
+/**
+ * The room's measures for the page's own sounds in headphones (AU-21): for each 5 ms block (`blockLength`) of a sound fed in
+ * pieces of any length, by channel, the whole energy, the energy of the guard's high band `E` (1250 Hz) and of its weight `W`
+ * (500 Hz), and the largest sample size: `blockEnergies`, `bandEnergies` and the peaks of guard.js, worked out from the past
+ * only, each filter's state carried from one piece to the next from silence. `E` and `W` are 0 where the tone step cannot run
+ * (`toneStepRuns`). Only whole blocks are given; the samples of a block not yet whole wait for the next piece. `feed` gives
+ * `{ count, channels, whole, E, W, peak }`, each a Float64Array of `count * channels`, block by block and channel by channel
+ * within a block. `BlockEnergies` above, for the features, is left as it is.
+ */
+export class RoomBlocks {
+  constructor(rate) {
+    this.rate = rate;
+    this.size = blockLength(rate);
+    this.tone = toneStepRuns(rate);
+    this.highC = highBandCoefficients(rate);
+    this.weightC = weightCoefficients(rate);
+    this.channels = [];
+    this.filled = 0;
+  }
+
+  /** Feeds a piece: `channels` a list of channels of equal length, or none for `length` samples of silence (as `BlockEnergies`). */
+  feed(channels, length = 0) {
+    const n = channels.length ? channels[0].length : length;
+    const count = Math.max(channels.length, this.channels.length, 1);
+    while (this.channels.length < count) this.channels.push({ whole: 0.0, E: 0.0, W: 0.0, peak: 0.0, e: [0.0, 0.0, 0.0, 0.0], w: [0.0, 0.0, 0.0, 0.0] });
+    const width = this.channels.length;
+    const done = Math.floor((this.filled + n) / this.size);
+    const out = { count: done, channels: width };
+    for (const key of ['whole', 'E', 'W', 'peak']) out[key] = new Float64Array(done * width);
+    const b = this.size;
+    for (let c = 0; c < width; c++) {
+      const st = this.channels[c];
+      const x = channels[c] ?? null;
+      let filled = this.filled;
+      let block = 0;
+      for (let i = 0; i < n; i++) {
+        const v = x ? x[i] : 0.0;
+        st.whole += v * v;
+        if (Math.abs(v) > st.peak) st.peak = Math.abs(v);
+        if (this.tone) {
+          const e = step(this.highC, st.e, v);
+          st.E += e * e;
+          const w = step(this.weightC, st.w, v);
+          st.W += w * w;
+        }
+        filled += 1;
+        if (filled === b) {
+          const at = block * width + c;
+          out.whole[at] = st.whole / b;
+          out.E[at] = st.E / b;
+          out.W[at] = st.W / b;
+          out.peak[at] = st.peak;
+          st.whole = 0.0; st.E = 0.0; st.W = 0.0; st.peak = 0.0;
+          filled = 0;
+          block += 1;
+        }
+      }
+    }
+    this.filled = (this.filled + n) % b;
     return out;
   }
 }

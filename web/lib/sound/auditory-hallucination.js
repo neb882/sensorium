@@ -115,44 +115,56 @@ export function schedule(seed, seconds, read) {
   const voices = traits(seed);
   const out = [];
   voices.forEach((voice, k) => {
-    let t = u(8, k, 0, seed, TRAIT) * (MEAN_PHRASE + 2.0);
-    let number = 0;
-    while (t < seconds) {
-      const length = between(1.0, 4.0, u(0, k, number, seed, TURN));
-      const count = Math.max(2, pyRound(length * voice.pace * between(0.85, 1.15, u(1, k, number, seed, TURN))));
-      const lengths = Float64Array.from({ length: count }, (_, i) => between(0.7, 1.3, u(i + 4, k, number, seed, TURN)) / voice.pace);
-      const pauseDraw = -0.5 * (Math.log1p(-u(2, k, number, seed, TURN)) + Math.log1p(-u(3, k, number, seed, TURN)));
-      const many = Math.min(MOST, Math.max(1, pyRound(read('voices', t))));
-      const talk = read('talk', t);
-      const heard = k < many && talk > 0.0;
-      let pause;
-      if (talk > 0.0) {
-        const share = 1.0 - (1.0 - Math.min(talk, 1.0)) ** (1.0 / many);
-        pause = SHORTEST_PAUSE + pauseDraw * MEAN_PHRASE * (1.0 - share) / Math.max(share, 1e-9);
-      } else {
-        pause = 1.0;
-      }
-      if (heard) {
-        const ranks = voices.slice(0, many).map((v) => v.rank).sort((a, b) => a - b);
-        const whispering = pyRound(read('whisper', t) * many);
-        const swing = read('vary', t) * (2.0 * u(0, k, number, seed, NEAR) - 1.0);
-        const near = clip(read('near', t) + voice.nearer + swing, 0.0, 1.0);
-        out.push({
-          voice: k,
-          number,
-          start: t,
-          lengths,
-          whisper: ranks.indexOf(voice.rank) < whispering,
-          corner: 500.0 * 16.0 ** near,
-          side: voice.side * read('spread', t),
-          deep: read('deep', t),
-        });
-      }
-      t += npSum(lengths) + pause;
-      number += 1;
+    const clock = { t: u(8, k, 0, seed, TRAIT) * (MEAN_PHRASE + 2.0), number: 0 };
+    while (clock.t < seconds) {
+      const phrase = turn(seed, voices, k, clock, read);
+      if (phrase) out.push(phrase);
     }
   });
   return out;
+}
+
+/**
+ * Voice `k`'s turn at `clock.t` (`{ t, number }`, its time and the number of the turn): the phrase heard then, or null where
+ * the voice is silent. `clock` is moved on to the next turn. `schedule` is these turns from the start, voice by voice.
+ */
+export function turn(seed, voices, k, clock, read) {
+  const voice = voices[k];
+  const { t, number } = clock;
+  const length = between(1.0, 4.0, u(0, k, number, seed, TURN));
+  const count = Math.max(2, pyRound(length * voice.pace * between(0.85, 1.15, u(1, k, number, seed, TURN))));
+  const lengths = Float64Array.from({ length: count }, (_, i) => between(0.7, 1.3, u(i + 4, k, number, seed, TURN)) / voice.pace);
+  const pauseDraw = -0.5 * (Math.log1p(-u(2, k, number, seed, TURN)) + Math.log1p(-u(3, k, number, seed, TURN)));
+  const many = Math.min(MOST, Math.max(1, pyRound(read('voices', t))));
+  const talk = read('talk', t);
+  const heard = k < many && talk > 0.0;
+  let pause;
+  if (talk > 0.0) {
+    const share = 1.0 - (1.0 - Math.min(talk, 1.0)) ** (1.0 / many);
+    pause = SHORTEST_PAUSE + pauseDraw * MEAN_PHRASE * (1.0 - share) / Math.max(share, 1e-9);
+  } else {
+    pause = 1.0;
+  }
+  let phrase = null;
+  if (heard) {
+    const ranks = voices.slice(0, many).map((v) => v.rank).sort((a, b) => a - b);
+    const whispering = pyRound(read('whisper', t) * many);
+    const swing = read('vary', t) * (2.0 * u(0, k, number, seed, NEAR) - 1.0);
+    const near = clip(read('near', t) + voice.nearer + swing, 0.0, 1.0);
+    phrase = {
+      voice: k,
+      number,
+      start: t,
+      lengths,
+      whisper: ranks.indexOf(voice.rank) < whispering,
+      corner: 500.0 * 16.0 ** near,
+      side: voice.side * read('spread', t),
+      deep: read('deep', t),
+    };
+  }
+  clock.t = t + (npSum(lengths) + pause);
+  clock.number = number + 1;
+  return phrase;
 }
 
 /** The root of the mean square. */
@@ -382,51 +394,87 @@ export function clipLevel(sound, rate) {
 }
 
 /**
+ * The voices of `seed` cut in place (AU-21): `make(a, b, level, out)` adds the voices of samples `a` to `b` into `out` (one
+ * Float64Array of `b - a` samples for each channel), `level[i]` being the input's level at sample `a + i` (`clipLevel`, or
+ * the room's, `stream.js`). The calls come in order, each from the last one's `b`. Each voice's turns run open-ended. A phrase
+ * does not depend on the room, only its gain does: `ahead(until)` takes the turns that start before sample `until` and makes
+ * their phrases whole, so that a stream can make them before their samples are wanted, and `make` takes those before `b`
+ * that `ahead` has not. A phrase's samples are handed out over the calls it spans, and over any pieces the samples are those
+ * of one call over the whole. `recordings` is as `apply`'s; without them every phrase is left out.
+ */
+export function maker(values, { rate, seed, channels, recordings = null }) {
+  if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
+  const read = (key, t) => values.at(key, Math.max(0, Math.trunc(t * rate)));
+  const two = channels === 2;
+  const voices = traits(seed);
+  const clocks = voices.map((_, k) => ({ t: u(8, k, 0, seed, TRAIT) * (MEAN_PHRASE + 2.0), number: 0 }));
+  let live = []; // the phrases taken and not yet over, in the order `schedule` gives them: by voice, then by turn
+  let readings = recordings;
+  const ahead = (until) => {
+    let added = false;
+    clocks.forEach((clock, k) => {
+      while (clock.t < until / rate) {
+        const phrase = turn(seed, voices, k, clock, read);
+        if (!phrase) continue;
+        const start = pyRound(phrase.start * rate);
+        // Left out without the readings: no voice is made in code.
+        const made = readings ? recordedSound(phrase, voices, seed, rate, readings[recordingFor(phrase.voice, voices)]) : null;
+        const angle = (phrase.side + 1.0) * Math.PI / 4.0;
+        live.push({ phrase, start, made, total: pySum(phrase.lengths), left: Math.sqrt(2.0) * Math.cos(angle), right: Math.sqrt(2.0) * Math.sin(angle) });
+        added = true;
+      }
+    });
+    if (added) live.sort((x, y) => x.phrase.voice - y.phrase.voice || x.phrase.number - y.phrase.number);
+  };
+  return {
+    ahead,
+    /** The readings for the phrases taken from now on (a stream may be given them after its start). */
+    use(list) {
+      readings = list;
+    },
+    make(a, b, level, out) {
+      ahead(b);
+      const length = b - a;
+      const bus = Array.from({ length: two ? 2 : 1 }, () => new Float64Array(length));
+      const crowd = new Float64Array(length);
+      for (const one of live) {
+        if (!one.made) continue;
+        const from = Math.max(a, one.start), to = Math.min(b, one.start + one.made.length);
+        for (let n = from; n < to; n++) {
+          const i = n - one.start;
+          const e = edge(i / rate, one.total);
+          crowd[n - a] += e * e;
+          if (two) {
+            bus[0][n - a] += one.left * one.made[i];
+            bus[1][n - a] += one.right * one.made[i];
+          } else {
+            bus[0][n - a] += one.made[i];
+          }
+        }
+      }
+      live = live.filter((one) => one.made && one.start + one.made.length > b);
+      const amount = values.one('amount', a, b);
+      for (let i = 0; i < length; i++) {
+        const gain = amount[i] * Math.max(level[i], QUIET_LEVEL) / Math.sqrt(Math.max(crowd[i], 1.0));
+        for (let c = 0; c < out.length; c++) out[c][i] += bus[two ? c : 0][i] * gain;
+      }
+    },
+  };
+}
+
+/**
  * The sound with the voices added: one new Float64Array for each channel. `sound` is never written into.
  * `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at one sample.
  * `seed` is the effect's own number, a whole number below 2**32. `render.js` does not call this for an entry that is off.
  * `recordings` is the four readings of `RECORDINGS`, in that order, each a Float64Array at `FILE_RATE` (`voices.js`), or
  * null or absent where they could not be read: every phrase is then left out, and the sound comes back as it was.
  * `source` is the clip's sound before the profile's first sound effect (`render.js` hands it to every effect): the voices
- * take their level from it, so a profile that muffles the room first does not muffle the voices (AU-19). Absent, `sound` is read.
+ * take their level from it, so a profile that muffles the room first does not muffle the voices (AU-19). Absent, `sound` is
+ * read. It is `maker` over the whole clip in one call (AU-21).
  */
 export function apply(sound, values, { rate, seed, recordings = null, source = null }) {
-  if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
-  const size = sound[0].length;
-  const channels = sound.length;
-  const read = (key, t) => values.at(key, Math.min(size - 1, Math.max(0, Math.trunc(t * rate))));
-  const voices = traits(seed);
-  const bus = Array.from({ length: channels === 2 ? 2 : 1 }, () => new Float64Array(size));
-  const crowd = new Float64Array(size);
-  for (const phrase of schedule(seed, size / rate, read)) {
-    const start = pyRound(phrase.start * rate);
-    if (start >= size) continue;
-    if (!recordings) continue; // left out: no voice is made in code
-    const made = recordedSound(phrase, voices, seed, rate, recordings[recordingFor(phrase.voice, voices)]);
-    const length = Math.min(made.length, size - start);
-    const total = pySum(phrase.lengths);
-    for (let i = 0; i < length; i++) {
-      const e = edge(i / rate, total);
-      crowd[start + i] += e * e;
-    }
-    if (bus.length === 2) {
-      const angle = (phrase.side + 1.0) * Math.PI / 4.0;
-      const left = Math.sqrt(2.0) * Math.cos(angle), right = Math.sqrt(2.0) * Math.sin(angle);
-      for (let i = 0; i < length; i++) {
-        bus[0][start + i] += left * made[i];
-        bus[1][start + i] += right * made[i];
-      }
-    } else {
-      for (let i = 0; i < length; i++) bus[0][start + i] += made[i];
-    }
-  }
-  // The level of the input, before the profile's first sound effect (AU-19, as the Python): the sound handed in when run alone.
-  const clipped = clipLevel(source ?? sound, rate);
-  const amount = values.one('amount', 0, size);
   const out = sound.map((x) => Float64Array.from(x));
-  for (let n = 0; n < size; n++) {
-    const gain = amount[n] * Math.max(clipped[n], QUIET_LEVEL) / Math.sqrt(Math.max(crowd[n], 1.0));
-    for (let c = 0; c < channels; c++) out[c][n] += bus[bus.length === 2 ? c : 0][n] * gain;
-  }
+  // The level of the input, before the profile's first sound effect (AU-19, as the Python): the sound handed in when run alone.
+  maker(values, { rate, seed, channels: sound.length, recordings }).make(0, sound[0].length, clipLevel(source ?? sound, rate), out);
   return out;
 }

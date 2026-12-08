@@ -45,36 +45,75 @@ function divide(ar, ai, br, bi) {
  * `t = 2 * pi * centre / rate` and `A = 1 - 2 r cos(t) + r**2`. A new array.
  */
 export function resonate(x, centre, width, rate) {
-  const r = Math.exp(-Math.PI * width / rate);
-  const t = 2.0 * Math.PI * centre / rate;
-  const c = Math.cos(t), s = Math.sin(t);
-  const pr = r * c, pi = r * s;
-  const first = 1.0 - 2.0 * r * c + r * r;
-  const [kr, ki] = divide(2.0 * first * pr, 2.0 * first * pi, pr - pr, pi - -pi);
-  const n = x.length;
-  const out = new Float64Array(n);
-  let zr = 0.0, zi = 0.0;
-  for (let i = 0; i < n; i++) {
-    const nr = pr * zr - pi * zi + x[i];
-    zi = pr * zi + pi * zr;
-    zr = nr;
-    out[i] = kr * zr - ki * zi;
-  }
+  const one = new Resonator(centre, width, rate);
+  const out = new Float64Array(x.length);
+  for (let i = 0; i < x.length; i++) out[i] = one.step(x[i]);
   return out;
+}
+
+/**
+ * `resonate` one sample at a time (AU-21): the same recurrence and the same arithmetic, with its state carried from one
+ * call to the next, from silence, so that a sound fed in pieces gives the samples of the whole.
+ */
+export class Resonator {
+  constructor(centre, width, rate) {
+    const r = Math.exp(-Math.PI * width / rate);
+    const t = 2.0 * Math.PI * centre / rate;
+    const c = Math.cos(t), s = Math.sin(t);
+    this.pr = r * c;
+    this.pi = r * s;
+    const first = 1.0 - 2.0 * r * c + r * r;
+    [this.kr, this.ki] = divide(2.0 * first * this.pr, 2.0 * first * this.pi, this.pr - this.pr, this.pi - -this.pi);
+    this.zr = 0.0;
+    this.zi = 0.0;
+  }
+
+  step(x) {
+    const nr = this.pr * this.zr - this.pi * this.zi + x;
+    this.zi = this.pr * this.zi + this.pi * this.zr;
+    this.zr = nr;
+    return this.kr * this.zr - this.ki * this.zi;
+  }
 }
 
 /** Two averaging steps in a row, 6 dB down at `corner` Hz, as `wall`. A new array. */
 export function wall(x, corner, rate) {
-  const a = 1.0 - Math.exp(-2.0 * Math.PI * corner / rate);
-  const r = 1.0 - a;
+  const one = new Wall(corner, rate);
   const out = new Float64Array(x.length);
-  let s1 = 0.0, s2 = 0.0;
-  for (let i = 0; i < x.length; i++) {
-    s1 = r * s1 + a * x[i];
-    s2 = r * s2 + a * s1;
-    out[i] = s2;
-  }
+  for (let i = 0; i < x.length; i++) out[i] = one.step(x[i]);
   return out;
+}
+
+/** `wall` one sample at a time (AU-21), its two states carried from one call to the next, from silence. */
+export class Wall {
+  constructor(corner, rate) {
+    this.a = 1.0 - Math.exp(-2.0 * Math.PI * corner / rate);
+    this.r = 1.0 - this.a;
+    this.s1 = 0.0;
+    this.s2 = 0.0;
+  }
+
+  step(x) {
+    this.s1 = this.r * this.s1 + this.a * x;
+    this.s2 = this.r * this.s2 + this.a * this.s1;
+    return this.s2;
+  }
+}
+
+/**
+ * `ring` one sample at a time (AU-21): each resonance `[frequency, fall, weight]` fed `weight / frequency` of the sample,
+ * and their outputs added in order, as `ring` adds them.
+ */
+export class Ring {
+  constructor(modes, rate) {
+    this.parts = modes.map(([frequency, fall, weight]) => ({ by: weight / frequency, one: new Resonator(frequency, width(fall), rate) }));
+  }
+
+  step(x) {
+    let out = 0.0;
+    for (const { by, one } of this.parts) out += one.step(x * by);
+    return out;
+  }
 }
 
 /** The width in Hz of a resonance whose sound falls by 60 dB in `fall` seconds. */
@@ -140,6 +179,9 @@ export function clipPeak(sound, rate) {
   for (let n = 0; n < size; n++) full[n] = out[(n / b) | 0];
   return full;
 }
+
+/** The blocks `clipPeak` takes its largest over: those of the `BEFORE` seconds up to a sample, by the guard's blocks. */
+export const peakReach = (rate) => Math.max(1, pyRound(BEFORE / (blockLength(rate) / rate)));
 
 /** For each sample, an event's largest sample at `amount` 1: `SHARE` of the larger of `clipPeak` and `QUIET_PEAK`. */
 export function reference(sound, rate) {

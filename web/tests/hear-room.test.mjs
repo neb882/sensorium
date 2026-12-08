@@ -206,18 +206,24 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
   assert.notEqual(loudFrame.hash, deaf.hash, 'in the tone, ticked draws other pixels than unticked');
   assert.ok(loudFrame.slider > 0.9, `in the tone vividness is ${loudFrame.slider}`);
 
-  // No sound plays: the page's player is not attached, and the one path to the speakers runs through a gain of 0.
+  // No sound of the microphone plays: the page's player is not attached, and the only nodes joined to the speakers are AU-20's
+  // gain of 0 and, while "Play the page's sounds in headphones" is ticked (AU-21), its player, which has no input. Unticked,
+  // as here, the one path to the speakers runs through the gain of 0.
   assert.equal(await page.evaluate(() => window.sensorium.soundState().state), 'none');
   const paths = await page.evaluate(() => {
-    const kind = (node) => node.constructor.name;
+    const kind = (node) => (node instanceof AudioWorkletNode && node.numberOfInputs === 0 ? 'player' : node.constructor.name);
     const into = window.connections.filter((c) => c.to instanceof AudioDestinationNode);
     return {
       into: into.map((c) => [kind(c.from), c.from instanceof GainNode ? c.from.gain.value : null]),
       all: window.connections.map((c) => [kind(c.from), kind(c.to)]),
       gains: window.connections.filter((c) => c.from instanceof GainNode).map((c) => c.from.gain.value),
+      ticked: document.getElementById('play-room').checked,
     };
   });
-  assert.deepEqual(paths.into, [['GainNode', 0]], `the only way to the speakers is a gain of 0 (${JSON.stringify(paths)})`);
+  assert.ok(paths.into.every(([from, gain]) => (from === 'GainNode' && gain === 0) || from === 'player'), `only the gain of 0 and the player reach the speakers (${JSON.stringify(paths)})`);
+  assert.ok(paths.all.every(([, to]) => to !== 'player'), 'the player has no input');
+  assert.equal(paths.ticked, false);
+  assert.deepEqual(paths.into, [['GainNode', 0]], `unticked, the only way to the speakers is a gain of 0 (${JSON.stringify(paths)})`);
   assert.deepEqual(paths.all, [['MediaStreamAudioSourceNode', 'AudioWorkletNode'], ['AudioWorkletNode', 'GainNode'], ['GainNode', 'AudioDestinationNode']]);
   assert.deepEqual(paths.gains, [0]);
 

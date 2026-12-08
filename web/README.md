@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json --output web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `sound-effects.json` | Every sound effect's name, range and default, written by `uv run sensorium effects --sound --json --output web/sound-effects.json` and by nothing else. A test (`tests/sound.test.mjs`) fails when it is not what the command prints now. |
-| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js`, `auditory-misinterpretation.js`, `auditory-enhancement.js`, `orbit.js`, `pulse.js` and `static.js` (the eleven sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `features.js` (the features of the sound a picture parameter hears, FX-35), `live.js` (the same features of the microphone's sound, worked out live from the past only, AU-20, below, "The camera"), `worker.js` (the worker that makes the tracks and works out the features), `listen-worklet.js` (the module that runs in an AudioWorklet, takes the microphone's sound and posts each block's energies) and `player.js` (the track played in step with the video). The first eighteen use no Web Audio node, so that the tests run them in node. |
+| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js`, `auditory-misinterpretation.js`, `auditory-enhancement.js`, `orbit.js`, `pulse.js` and `static.js` (the eleven sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `features.js` (the features of the sound a picture parameter hears, FX-35), `live.js` (the same features of the microphone's sound, worked out live from the past only, AU-20, below, "The camera", and the room's block measures for the page's sounds in headphones, AU-21), `stream.js` (the page's own sounds for the room, made live with a guard of their own, AU-21, below, "The camera"), `worker.js` (the worker that makes the tracks and works out the features), `stream-worker.js` (the worker that makes the page's sounds for the room), `listen-worklet.js` (the module that runs in an AudioWorklet, takes the microphone's sound and posts each block's energies, and the room's measures to `stream-worker.js` while the page's sounds play), `play-worklet.js` (the module, in an AudioWorklet with no input, that plays what `stream-worker.js` made) and `player.js` (the track played in step with the video). The first nineteen use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
 | `prototypes.json` | The names of the page's prototypes, effects the page draws that have no Python effect yet (below, "Prototypes"). A test (`tests/test_prototypes.py`) holds it equal to the modules in `effects/` that export `prototype = true`. |
 | `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `camera.js` (the camera, read a frame at a time as a video is, below, "The camera"), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `follow.js` (how far the scene has moved on the screen, summed over a clip: one shift of the whole picture a frame, for the things apparitions and projections put on a wall, FX-45), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
@@ -686,6 +686,10 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
 `profiles/` have the `sound` lists of the drafts in `docs/drafts/` they copy, so their sound is heard on any video with sound
 and on the test video.
 
+- **The camera.** The camera has no sound to change. In camera mode a box plays the profile's made sounds alone (`knocks`,
+  `heartbeat`, `tinnitus`, `static` and the voices) in headphones, at levels that follow the room the microphone hears, under a
+  guard of its own (AU-21, below, "The camera"). Each of the five is cut in place (its `maker`), and a clip's `apply` calls it
+  once over the whole clip.
 - **What it plays.** Every sound effect of `sound-effects.json` (AU-06b): `auditory-suppression`, `auditory-distortion` in its
   four parts (a wavering pitch, a swept comb, echoes and a distant room, `lib/sound/auditory-distortion.js`, whose parts
   can follow the sound since AU-11: they fall back toward nothing over 30 ms when the sound changes or stops and build again,
@@ -1255,7 +1259,9 @@ WB-33. A replication of the room the visitor sits in, with no file.
   - **Nothing is played.** The graph is the microphone's source, then an `AudioWorkletNode` of `lib/sound/listen-worklet.js`,
     then a `GainNode` whose gain is 0 and never changes, then the speakers. The worklet writes nothing to its output; the path
     through the gain of 0 keeps it pulled in a browser that might not pull it otherwise. The page's sound player is not
-    attached for the camera. With no sound out, the microphone cannot hear the page, and no loudness guard is needed.
+    attached for the camera. With no sound out, the microphone cannot hear the page, and no loudness guard is needed. The
+    page's own sounds in headphones (below) add a second node to the speakers, a player with no input; the microphone's sound
+    is still never played.
   - **What is heard.** The worklet mixes the channels and posts each 5 ms block's energies, in the four bands of the features
     (`BlockEnergies`, `lib/sound/live.js`). The page works out the six features from them live, from the past only
     (`LiveHearing`), with the differences from a clip's that `docs/PROFILES.md`, "Hearing the sound", gives, and an entry that
@@ -1277,6 +1283,55 @@ WB-33. A replication of the room the visitor sits in, with no file.
     the state `'ended'` after it ends until the box is ticked again or the next camera starts; `heard` gives the latest sample
     of each feature, the latest block's energy of the whole sound (`energy`) and the samples worked out (`samples`), or null
     while the box is unticked; and `listening` gives the microphone's `AudioContext`'s state, or null.
+- **The page's sounds in headphones** (AU-21). While "Let the picture hear the room" is ticked, a second box shows: "Play
+  the page's sounds in headphones", with one line under it: "Only with headphones on. Through speakers the microphone would
+  hear them." Ticking it is the visitor's statement that they wear headphones; nothing plays without it. It is unticked at the
+  start, when the room's box is unticked, when the camera stops and when the device's audio devices change (`devicechange`):
+  the sound then stops at once. The room's own sound is not played (that waits for AU-21b, after a measurement on a real
+  device): played back it can howl through speakers.
+  - **What plays.** The made sounds of the profile's `sound` list only: `knocks`, `heartbeat`, `tinnitus`, `static` and the
+    voices of `auditory-hallucination`, each as it makes its sound in a clip, summed, in two channels. The others
+    (`auditory-suppression`, `auditory-distortion`, `auditory-enhancement`, `orbit`, `pulse` and
+    `auditory-misinterpretation`) change a clip's own sound, and there is no clip here: they are left out. A profile with none
+    of the five plays nothing, and the line under the box then says "This profile makes no sound of its own". Each takes the
+    seed a clip gives it, `versionSeed(version, place, name)` with `place` its index in the whole `sound` list (in the
+    deliriant draft: knocks 2, heartbeat 4, tinnitus 5, the voices 6, static 8). Its values are the profile's at the camera's
+    intensity, through the camera's course (its come-up, `courseHeard`), with the sound sliders, the version, `comeup` and
+    `comedown` as a clip's sound takes them; the page's sound box turns it off as it turns a clip's off. `settle`'s swell does
+    not apply to it. The values are worked out at control points 0.01 seconds apart, as a clip's, open-ended
+    (`StreamValues`, `lib/sound/render.js`).
+  - **How loud.** Each sound takes its level from the room as the microphone hears it, from the past only: `knocks` and
+    `heartbeat` from its largest sample over the 3 seconds before (as `clipPeak`), the voices, `static` and `tinnitus` from its
+    level over the 3 seconds before (as `clipLevel`), each over its floor. `tinnitus` holds its whine and crackle to half of the
+    held cap as heard so far. [The order asked for the held cap of the sample's block, which is known only 80 blocks later;
+    the cap heard so far is never over it.] Sound that leaks from headphones into the microphone raises the made sounds'
+    levels, and only the top of the guard below bounds that.
+  - **The guard on a stream** (`StreamGuard`, `lib/sound/stream.js`). The caps of block j are the guard's own (`caps` of
+    `lib/sound/guard.js`) of the room's blocks 0 to j + 80, with 8 seconds of silence before the start, raised to the floors
+    and lowered to a top: a level of -20 dB of full scale, a sample of -6 dB and a high band of -32 dB (guessed). They only grow,
+    and go back to the floors at each tick of the box. The level, peak and tone gains are worked out from the made sound with
+    the guard's rules and 80 blocks of look-ahead; the gain played is the smallest of the three, ramped from block to block as
+    `applyGains` ramps. The tone gain holds each 0.4-second window of the high band 0.1 dB under the held cap (guessed), so
+    that the 8-second window, a mean of 20 of them, follows. A gain reads, for a window ending at block k, the caps of block
+    k or before, so that what is played up to any block is at or under that block's caps. A block is played once the 82
+    blocks after it are made: the made sound answers the room and the sliders about 0.41 seconds late. The clip's last step,
+    one constant over the whole clip, has no place in a stream and is left out.
+  - **The start and intensity 0.** After a tick the first second is heard only; then the made sound fades in over 2 seconds
+    (guessed). After the guard a played sample is 0 where the intensity at its moment is 0 or the sound box is off.
+  - **Where it is made.** The listener's worklet posts, for each 5 ms block and by channel, the whole energy, the energies of
+    the guard's high band and its weight, and the largest sample (`RoomBlocks`, `lib/sound/live.js`), to a worker of its own
+    (`lib/sound/stream-worker.js`) over a `MessageChannel`. The worker makes each block's sound (each effect's `maker`, the
+    sound cut in place, which a clip's `apply` calls once over the whole clip) and sends what can be played to a second
+    worklet node with no input (`lib/sound/play-worklet.js`), which plays it from a ring; an empty ring is silence. It starts
+    once it holds 0.25 seconds (guessed), so that a block that takes long to make (a phrase of the voices, made whole up to 1
+    second ahead, 150 to 165 ms at worst in node and in Chromium) does not cut the sound. The readings the voices are cut
+    from are read by the page, as for a clip, and handed to the worker. [The order asked the worker to read them; the
+    decoder they need, `OfflineAudioContext`, is not offered to a worker.]
+  - **How it stops.** Unticking the box, the room's box or the camera, and a change of audio devices, stop the sound at once:
+    the player's node is ended and disconnected, the worker ended, and what was made dropped. Nothing heard or made is kept.
+  - **For the tests**, `cameraState().playing` gives the player's latest output level (`level`, its largest sample over
+    about 20 ms), the seconds from the tick to its first sample that is not 0 (`first`) and the most milliseconds the worker
+    took to make a block (`longest`), or null before the box was ticked with this microphone.
 - **The buttons on the picture, on a phone.** Below 480 pixels wide, "Hold to compare" and "Full screen" are icons 40 by 40
   pixels, with their words in `aria-label` and `title`. While a video or the camera plays (`#stage` carries `data-playing`) they
   fade to 0.3, and come back to full on a touch on the picture (for 2.5 seconds, `data-active`, as in full screen), on a pointer
