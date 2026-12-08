@@ -1,7 +1,6 @@
 # WB-51: a preview that keeps up with the video
 
-> **Status 2026-12-08:** written by the main session after a look at the play loop, then read by a reader the same day:
-> its eight findings are written in. Not started.
+> **Status 2026-12-08:** built and merged into the session branch (c6576aa; CI green on 3eef566). A known limit since WB-53: a video whose loop is shorter than about three of the page's draws is never judged.
 > **2026-12-08:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `wb-51`, from the commit this order is on.

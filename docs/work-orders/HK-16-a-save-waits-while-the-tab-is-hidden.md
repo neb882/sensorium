@@ -1,6 +1,6 @@
 # HK-16: a save waits while the tab is hidden
 
-> **Status 2026-12-08:** built and merged into the session branch (b91853d; CI green on 74bb46f). Not tried in a real hidden tab. Written by the main session after the owner's report, with a reader's eight findings written in.
+> **Status 2026-12-08:** built and on `main` at b2ae8c3 (CI green on 74bb46f). Not tried in a real hidden tab. Written by the main session after the owner's report, with a reader's eight findings written in.
 > **2026-12-08:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `hk-16`, from the commit this order is on.

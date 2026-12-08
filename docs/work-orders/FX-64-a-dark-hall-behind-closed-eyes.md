@@ -1,6 +1,6 @@
 # FX-64: a dark hall behind closed eyes
 
-> **Status 2026-12-07:** Ready. Written by the main session from reply 044's design 3 and read by `sn-reader`, whose
+> **Status 2026-12-08:** built and on `main` at b2ae8c3, with `corridor` in the ketamine draft's `closed` list (guessed). Written by the main session from reply 044's design 3 and read by `sn-reader`, whose
 > findings are written in. Branch `fx-64`, from the session branch (the main session names the commit when it starts
 > the builder). For a builder on the page. Page tests. One round and a look: the sheets below are the main check. A
 > report file is not needed: the last message is the record.
