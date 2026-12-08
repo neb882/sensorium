@@ -1,13 +1,19 @@
 """Patterns on surfaces: ridges drawn from the frame itself. Sized to what a person would see."""
 
+import importlib.util
+import json
+
 import numpy as np
+import pytest
 from PIL import Image
 
 from conftest import INFO, ROOT, make
 from sensorium import flash
+from sensorium.adapt import KEY, MAX_GAIN, gain
 from sensorium.colour import LUMINANCE, srgb_to_linear
 from sensorium.effects import FrameInfo, get_effect
 from sensorium.io import read_image
+from sensorium.profile import parse_profile
 
 EFFECT = get_effect("environmental-patterning")
 
@@ -132,3 +138,73 @@ def test_ceiling_takes_the_ridges_off_the_brightest_parts():
     low = lightness <= 0.65
     assert np.array_equal(out[low], patterned(frame, 0.6)[low])
     assert np.abs(out - frame)[low].max() > 0.05
+
+
+# --- FX-70: patterns that show at night ----------------------------------------------------------------------------
+# The scenes are tools/scenes.py's own, made by importing `scenes()` from the file by its path (tools/ is not a package).
+
+
+def scenes():
+    spec = importlib.util.spec_from_file_location("fx70_scenes", ROOT / "tools" / "scenes.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.scenes()
+
+
+def draft_values(draft):
+    """The patterning's figures in a draft at intensity 1 (version 0), with `speed` 0."""
+    profile = parse_profile(json.loads((ROOT / "web" / "profiles" / f"{draft}-draft.json").read_text(encoding="utf-8")))
+    values = next(use for use in profile.effects if use.effect.name == "environmental-patterning").values(1.0)
+    return {**values, "speed": 0.0}
+
+
+def drawn(levels, values, adapt):
+    frame = levels.astype(np.float64) / 255.0
+    return frame, make(EFFECT, frame.shape[1], frame.shape[0]).apply(frame, {**values, "adapt": adapt}, INFO)
+
+
+def change(levels, frame, out):
+    """The order's "change": per pixel the mean over the channels of |out - in| / max(in, 0.002) in linear light,
+    averaged over the pixels whose mean 8-bit level is 5 or more."""
+    before, after = srgb_to_linear(frame), srgb_to_linear(out)
+    each = (np.abs(after - before) / np.maximum(before, 0.002)).mean(axis=-1)
+    return each[levels.mean(axis=-1) >= 5].mean()
+
+
+@pytest.mark.parametrize("draft", ["psilocybin", "lsd"])
+def test_a_night_scene_with_adapt_keeps_its_ridges(draft):
+    # Measured (FX-70): psilocybin 0.1546 on night over 0.1320 on moss (1.17), 0.0006 with adapt 0; LSD 0.2135 over
+    # 0.1776 (1.20), 0.0009 with adapt 0.
+    found = scenes()
+    values = draft_values(draft)
+    on_moss = change(found["moss"], *drawn(found["moss"], values, 1.0))
+    at_night = change(found["night"], *drawn(found["night"], values, 1.0))
+    print(draft, "change on moss", on_moss, "on night with adapt 1", at_night)
+    assert at_night >= 0.8 * on_moss
+
+
+@pytest.mark.parametrize("scene", ["moss", "forest"])
+def test_adapt_leaves_a_lit_scene_as_it_was(scene):
+    # Their mean lightness is at or above KEY (moss 0.4047, forest 0.486), so the gain is exactly 1. Forest catches a
+    # gain let fall under 1, moss a KEY above its mean.
+    levels = scenes()[scene]
+    for draft in ("psilocybin", "lsd"):
+        values = draft_values(draft)
+        assert np.array_equal(drawn(levels, values, 1.0)[1], drawn(levels, values, 0.0)[1]), draft
+
+
+def test_a_black_frame_with_adapt_stays_black():
+    black = np.zeros((90, 160, 3))
+    out = make(EFFECT, 160, 90).apply(black, {**draft_values("psilocybin"), "adapt": 1.0}, INFO)
+    assert np.isfinite(out).all() and np.array_equal(out, black)
+
+
+def test_adapt_draws_the_same_pixels_twice():
+    levels = scenes()["night"]
+    values = draft_values("lsd")
+    assert np.array_equal(drawn(levels, values, 1.0)[1], drawn(levels, values, 1.0)[1])
+
+
+def test_the_gain_is_1_for_a_lit_frame_and_at_most_4():
+    assert gain(0.5, 1.0) == 1.0 and gain(KEY, 1.0) == 1.0
+    assert gain(0.0, 1.0) == MAX_GAIN and gain(0.2, 1.0) == 2.0 and gain(0.2, 0.5) == 1.5 and gain(0.0, 0.0) == 1.0

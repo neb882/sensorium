@@ -1,6 +1,6 @@
 # FX-70: patterns that show at night
 
-> **Status 2026-12-08:** written by the main session; read by a reader (four faults and nine smaller points, written in, with figures it measured in the Python over the five scenes); a builder started on `fx-70` at 17:46.
+> **Status 2026-12-08:** written by the main session; read by a reader (four faults and nine smaller points, written in, with figures it measured in the Python over the five scenes); a builder started on `fx-70` at 17:46; built (dc5c6e5, CI run 48126093333 passed, `docs/reports/FX-70.md`), its sheets looked at, and merged into the session branch at 18:52.
 > **2026-12-08:** for a builder, in the Python and the page. Python tests, page tests, one round and a look. A report
 > file with its sheet: `docs/reports/FX-70.md`.
 

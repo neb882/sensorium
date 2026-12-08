@@ -13,7 +13,9 @@
 //
 // One track plays at a time, from the place the video is at. When the settings change, the new track is made while the
 // old one plays on. It then comes in at a place a little ahead of the video, `LEAD` seconds, with a crossfade of
-// `compose.js`, and what is heard there goes through the guard as a whole (`compose.js` says why). A paused video takes
+// `compose.js`, and what is heard there goes through the guard as a whole (`compose.js` says why). On a device whose
+// switches are slow the lead grows with the time the last one took, and where no switch comes in time the track comes in
+// where the video is, as after a move of the position (`bringIn`, `fallBack`; WB-56). A paused video takes
 // the new track at the place it is paused at. The track is kept in step with the video's own time: it starts at the
 // video's time on play, stops on pause and at the end of an element that does not loop, starts again at the new place
 // after a move of the position (a jump, a loop, the start again after the end), follows the playback rate, and is started
@@ -32,6 +34,11 @@ import { FEATURES } from './features.js';
 // How far ahead of the video's time a new track comes in, in seconds: the guard's stretch before the crossfade, and time to
 // make that stretch and hand it over. Guessed.
 export const LEAD = BEFORE + 0.25;
+// The time a switch may take, from the ask to the buffer, before an answer at `LEAD` comes too late (WB-56): `LEAD` less the
+// guard's stretch of about 0.5 seconds and `EDGE`. A switch measured slower than this asks further ahead next time. Guessed.
+export const SLACK = 0.24;
+// The longest lead a switch asks at, in seconds (WB-56). Guessed.
+export const MOST_LEAD = 3;
 // The drift that starts the track again at the video's time, in seconds. Guessed.
 export const DRIFT = 0.03;
 // The fade at a start or a stop, in seconds.
@@ -105,6 +112,8 @@ export class SoundPlayer {
     this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
     this.features = null; // the features of the sound the effects start from (FX-35, features.js), for the picture to follow; null until worked out
     this.heard = null; // the last track that came in (committed): {serial, at}, `at` in seconds of the clip. For the tests
+    this.took = null; // how long the last switch asked ahead while playing took, in seconds, from the ask to the buffer (WB-56)
+    this.fallbacks = 0; // how many tracks came in by the fallback (`fallBack`, WB-56), since the page opened. For the tests
     this.voices = 'unread'; // the readings the voices are cut from (voices.js): 'unread', 'reading', 'ready' or 'failed', once a page
     this.voicesWhy = ''; // why they could not be read
     this.busy = null; // a promise while the worker makes a track or a change
@@ -239,6 +248,7 @@ export class SoundPlayer {
     this.mode = 'element';
     this.made = null;
     this.heard = null;
+    this.took = null;
     this.features = null;
     this.levelling = 1;
     this.levelled = false;
@@ -419,27 +429,36 @@ export class SoundPlayer {
       if (this.mode === 'web') this.restart(false); else this.toWeb();
       return;
     }
+    let last = null; // the last answer in hand, with its buffer: what a fallback commits
     for (let attempt = 0; attempt < 8; attempt++) {
       const timeline = this.timeline;
       const paused = timeline.paused;
-      const seconds = this.timeOn() + (paused ? 0 : LEAD);
+      const end = this.trackLength / this.rate;
+      const { lead, capped } = this.lead(timeline, end);
+      const seconds = this.timeOn() + (paused ? 0 : lead);
       // A clip that loops: a change too near the end, where the stretch the guard needs would pass it, waits for the loop
       // (for a course over several loops, WB-38, the end of the course).
-      const end = this.trackLength / this.rate;
       if (timeline.loop && !paused && seconds + FADE + AFTER > end) {
         await wait((end - this.timeOn()) / timeline.rate + 0.05);
         if (this.clip !== clip) return;
         continue;
       }
       const at = Math.round(Math.min(this.trackLength, seconds * this.rate));
+      const asked = performance.now();
       const answer = await this.ask({ type: 'switch', at });
       if (this.clip !== clip) return;
       // A track can have two channels where the video's sound has one (`orbit`, AU-17).
       const buffer = this.context.createBuffer(answer.samples.length, answer.samples[0].length, this.rate);
       answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
+      // How long the switch took, from the ask to the buffer (WB-56): learned only from a try that asked ahead while playing.
+      if (!paused) this.took = (performance.now() - asked) / 1000;
+      last = { buffer, at };
       // The new track may take over anywhere before its stretch starts: up to there it is the old one, sample for sample.
       const latest = answer.from / this.rate - EDGE;
-      if (!this.timeline.paused && this.position() > latest) continue; // too late: ask again further on
+      if (!this.timeline.paused && this.position() > latest) {
+        if (capped) break; // too late at the longest lead: asking again at the same lead is no use, so fall back
+        continue; // too late: ask again further on
+      }
       await this.ask({ type: 'commit' });
       if (this.clip !== clip) return;
       this.heard = { serial: this.made.serial, at: at / this.rate };
@@ -453,6 +472,51 @@ export class SoundPlayer {
       if (this.mode === 'web' && this.source) this.restart(true); else this.toWeb();
       return;
     }
+    await this.fallBack(clip, last);
+  }
+
+  /**
+   * The lead a switch asks at while the video plays (WB-56): `LEAD`, and more where the last switch measured took longer than
+   * the slack `LEAD` leaves (`SLACK`): `1.5 * took - SLACK` more. At most `MOST_LEAD` seconds, and on a clip that loops at
+   * most `end - FADE - AFTER - 0.1`, so that some place of the clip can take it; never less than `LEAD`, so that a device
+   * whose switches are quick asks exactly as before. `capped` is true when the lead is at its cap.
+   */
+  lead(timeline, end) {
+    const extra = this.took !== null && this.took > SLACK ? 1.5 * this.took - SLACK : 0;
+    let most = MOST_LEAD;
+    if (timeline.loop) most = Math.min(most, end - FADE - AFTER - 0.1);
+    most = Math.max(LEAD, most);
+    const lead = Math.min(LEAD + extra, most);
+    return { lead, capped: lead >= most };
+  }
+
+  /**
+   * No switch came in time (WB-56): too late at the longest lead, or 8 tries gone. The last answer is committed (asked for
+   * whole where there is none) and starts where the video then is, as after a move of the position: the old track fades out
+   * over `EDGE` and then the new one fades in, never overlapping. [Each track was guarded whole, and no window mixes the
+   * two; a window across the join holds the end of one and the start of the other, as at a seek or a `whole` switch.]
+   */
+  async fallBack(clip, last) {
+    let buffer = last?.buffer;
+    let at = last ? last.at : null;
+    if (!buffer) {
+      const answer = await this.ask({ type: 'switch', at: 0, whole: true });
+      if (this.clip !== clip) return;
+      buffer = this.context.createBuffer(answer.samples.length, answer.samples[0].length, this.rate);
+      answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
+    }
+    await this.ask({ type: 'commit' });
+    if (this.clip !== clip) return;
+    this.fallbacks += 1;
+    this.trackLength = buffer.length;
+    this.heard = { serial: this.made.serial, at: at === null ? this.timeline.time : at / this.rate };
+    if (this.comparing) {
+      this.kept = buffer;
+      if (this.mode !== 'web') { this.buffer = this.start; this.toWeb(); }
+      return;
+    }
+    this.buffer = buffer;
+    if (this.mode === 'web') this.restart(false); else this.toWeb();
   }
 
   /**

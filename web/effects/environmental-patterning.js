@@ -2,7 +2,8 @@
 // lines of the picture's own lightness (the cube root of luminance), smoothed. The name, range and default of
 // `depth`, `bands`, `radius`, `detail`, `speed`, `tint`, `texture` and `ceiling` are in web/effects.json, not here.
 //
-// The passes: the lightness (and the picture in linear light) into 32-bit textures; the lightness blurred down and
+// The passes: when `adapt` is above 0 (FX-70), first the frame's mean lightness, worked out on the card into a 1 by 1
+// texture (lib/adapt.js); then the lightness, multiplied by the gain of that mean when `adapt` is above 0 (and the picture in linear light) into 32-bit textures; the lightness blurred down and
 // then across with the standard deviation `radius` times the fitted height (`span` of nystagmus.js), with the blur
 // program of visual acuity suppression, whose kernel and repeated border are those of the Python's `blur_plane`;
 // when `detail` is above 0, that blur blurred again, down and across, with `sqrt(15)` times the standard deviation;
@@ -22,6 +23,7 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 import { ACROSS_1, ACROSS_2 } from './colour-shifting.js';
 import { span } from './nystagmus.js';
+import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
 
 // The constants of environmental_patterning.py.
 const BROADER = 4.0;
@@ -39,15 +41,22 @@ const float = (x) => {
 };
 const vec3 = (v) => `vec3(${v.map(float).join(', ')})`;
 
-// The picture in linear light (rgb) with its luminance's cube root (a), the lightness. The cube root of 0 is 0.
+// The picture in linear light (rgb) with its luminance's cube root (a), the lightness. The cube root of 0 is 0. When
+// uAdapt is above 0 the lightness is multiplied by the gain of the frame's mean lightness (r of uMean), and the light
+// (rgb) is not.
 const LIGHTNESS = `
 uniform sampler2D uImage;
+uniform sampler2D uMean;
+uniform float uAdapt;
 out vec4 outColour;
 ${COLOUR_GLSL}
+${ADAPT_GLSL}
 void main() {
   vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb);
   float luminance = dot(linear, LUMINANCE);
-  outColour = vec4(linear, luminance > 0.0 ? pow(luminance, 1.0 / 3.0) : 0.0);
+  float lightness = luminance > 0.0 ? pow(luminance, 1.0 / 3.0) : 0.0;
+  if (uAdapt > 0.0) lightness *= adaptGain(texelFetch(uMean, ivec2(0, 0), 0).r, uAdapt);
+  outColour = vec4(linear, lightness);
 }`;
 
 // The lightness alone, in all three channels, for the blur program, which blurs rgb.
@@ -161,7 +170,11 @@ export default {
         const plane = gpu.acquire(width, height, 'rgba32f');
         const spare = gpu.acquire(width, height, 'rgba32f');
         const near = gpu.acquire(width, height, 'rgba32f');
-        gpu.pass({ program: lightnessProgram, inputs: { uImage: input }, target: image });
+        // FX-70: the mean is worked out only where `adapt` is above 0; otherwise uMean is bound to the input and not read.
+        const adapt = values.adapt ?? 0;
+        const mean = adapt > 0 ? meanLightness(gpu, input, width, height) : null;
+        gpu.pass({ program: lightnessProgram, inputs: { uImage: input, uMean: mean ?? input }, uniforms: { uAdapt: adapt }, target: image });
+        if (mean) gpu.release(mean);
         gpu.pass({ program: spread, inputs: { uImage: image }, target: plane });
         blurPlane(plane, spare, near, sigma);
         // The fine texture, before the plane is taken for the broader blur: `fine` ends holding the blurred square.

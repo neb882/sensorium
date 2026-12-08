@@ -1,12 +1,15 @@
 """Texture liquidation: the numbers behind its one-line summary (FX-25). Sized to what a person would see
 (docs/PIPELINE.md, "Working fast")."""
 
+import importlib.util
+import json
+
 import numpy as np
 import pytest
 from PIL import Image
 
 from conftest import INFO, ROOT, make
-from sensorium.colour import srgb_to_linear
+from sensorium.colour import LUMINANCE, srgb_to_linear
 from sensorium.effects import get_effect
 from sensorium.effects.texture_liquidation import mirrored_pad, read
 from sensorium.flash import measure
@@ -106,3 +109,64 @@ def test_new_grain_on_a_still_does_not_make_pixels_jump():
     after = np.percentile(np.abs(np.diff(np.array(outs), axis=0)), 99) * 255.0
     print("the 99th percentile of a pixel's change from frame to frame, in levels:", before, "before,", after, "after")
     assert after <= before, (before, after)
+
+
+# --- FX-70: edges kept at night -------------------------------------------------------------------------------------
+# The scenes are tools/scenes.py's own, made by importing `scenes()` from the file by its path (tools/ is not a package).
+# The figures are the psilocybin draft's at intensity 1: amount 0.75, radius 0.01, sharpness at its default 8.
+DRAFT = {"amount": 0.75, "radius": 0.01, "sharpness": 8.0}
+
+
+def scenes():
+    spec = importlib.util.spec_from_file_location("fx70_scenes", ROOT / "tools" / "scenes.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.scenes()
+
+
+def adapted(levels, adapt):
+    frame = levels.astype(np.float64) / 255.0
+    return frame, make(EFFECT, frame.shape[1], frame.shape[0]).apply(frame, {**DRAFT, "adapt": adapt}, INFO)
+
+
+def kept(frame, out):
+    """The order's "kept": the mean of `hypot` of `np.gradient` of the output's lightness over the same of the input's."""
+
+    def edges(picture):
+        down, along = np.gradient(np.cbrt(srgb_to_linear(picture) @ LUMINANCE))
+        return np.hypot(down, along).mean()
+
+    return edges(out) / edges(frame)
+
+
+def test_the_psilocybin_drafts_figures_are_these():
+    profile = parse_profile(json.loads((ROOT / "web/profiles/psilocybin-draft.json").read_text(encoding="utf-8")))
+    values = next(use for use in profile.effects if use.effect.name == "texture-liquidation").values(1.0)
+    assert {key: values[key] for key in DRAFT} == DRAFT
+
+
+def test_a_night_scene_with_adapt_keeps_its_edges_as_a_lit_one_does():
+    # Measured (FX-70): kept 0.6675 on moss, 0.6340 on night with adapt 1 (5.0 percent under) and 0.4923 with adapt 0
+    # (26.2 percent under).
+    found = scenes()
+    on_moss = kept(*adapted(found["moss"], 1.0))
+    at_night = kept(*adapted(found["night"], 1.0))
+    print("kept on moss", on_moss, "on night with adapt 1", at_night)
+    assert abs(at_night - on_moss) <= 0.15 * on_moss
+
+
+@pytest.mark.parametrize("scene", ["moss", "forest"])
+def test_adapt_leaves_a_lit_scene_as_it_was(scene):
+    levels = scenes()[scene]
+    assert np.array_equal(adapted(levels, 1.0)[1], adapted(levels, 0.0)[1])
+
+
+def test_a_black_frame_with_adapt_stays_black():
+    black = np.zeros((54, 96, 3))
+    out = make(EFFECT, 96, 54).apply(black, {**DRAFT, "adapt": 1.0}, INFO)
+    assert np.isfinite(out).all() and np.array_equal(out, black)
+
+
+def test_adapt_draws_the_same_pixels_twice():
+    levels = scenes()["night"]
+    assert np.array_equal(adapted(levels, 1.0)[1], adapted(levels, 1.0)[1])

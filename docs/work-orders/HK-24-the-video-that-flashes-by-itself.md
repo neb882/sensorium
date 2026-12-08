@@ -1,9 +1,9 @@
 # HK-24: the test of a video that flashes by itself, on a busy runner
 
-> **Status 2026-12-08:** written by the main session; read by a reader (the cause found to be a note that shows and then flaps off on sparse draws, not one shown late; written in, with its measures under throttling); sent to HK-23's builder at 18:27.
-> **2026-12-08:** for a builder, as a second item of HK-23's. Page tests only. A short report: `docs/reports/HK-24.md`.
+> **Status 2026-12-08:** written by the main session; read by a reader (the cause found to be a note that shows and then flaps off on sparse draws, not one shown late; written in, with its measures under throttling); sent to HK-23's builder at 18:27, which would not take a second order on another session's word; a builder of its own started on `hk-24` at 18:50. Round 1 (181a737, CI passed) stopped on break (b), which the mended test no longer catches; round 2 below, written at 19:35.
+> **2026-12-08:** for a builder. Page tests only. A short report: `docs/reports/HK-24.md`.
 
-**Branch:** `hk-23`, after merging `origin/ccr-3336c323-o8d9o0` into it.
+**Branch:** `hk-24`, from the session branch's bbfe9f6.
 
 ## Why
 
@@ -70,7 +70,7 @@ was not shown.
    - Say what 60 times does.
 3. **The suites and CI.**
    - The quick Python tests pass.
-   - Push to `hk-23` and read your CI run on the pushed head, its conclusion and its head SHA. Never run a failed job
+   - Push to `hk-24` and read your CI run on the pushed head, its conclusion and its head SHA. Never run a failed job
      again.
    - `docs/TESTS.md`'s row for the file (row 101, one long line for three files) gets a sentence on what changed.
 
@@ -78,3 +78,22 @@ was not shown.
 
 `web/tests/guard-page.test.mjs`, `docs/TESTS.md` and the report `docs/reports/HK-24.md`. A throttle helper may go into
 `web/tests/guardtools.mjs` if both tests use it. Nothing else.
+
+## Round 2 (19:35): the main session's answer to round 1
+
+Round 1 (181a737, CI run 48137576947 passed) mends the race and holds under 15 and 30 times throttling, but break (b)
+no longer fails: the guard acts on the draw that first sets `videoFlash`, and `damp` moves only from the next frame, so
+a pause on that draw always reads `damp` 1. A test that cannot see the guard soften is not a guard test, so the catch
+comes back, by the builder's first choice, made robust:
+
+1. **One more loop after the paused read.** After the read and the pause, click `#play` again and trace the draws until
+   the clip's own time has run one whole loop from where it was paused (counted by `currentTime` across the wrap, not
+   by wall time), with the same wall-time bound as the first wait (3 loops of the clip). Every draw in that stretch has
+   `damp` 1 and no note of the guard's own, and the stretch holds at least 3 traced draws. Past the bound, or with
+   fewer draws, the test fails and gives the draws counted and `traceFigures`, as the first wait does.
+2. **Both mended tests** take it.
+3. **Checks again:** break (a) fails at a bound, break (b) fails on `damp` in the new stretch (paste the line); both
+   tests pass three times at rest and three times at 15 and 30 times throttling; say what 60 times does. Then the
+   report `docs/reports/HK-24.md` and the `docs/TESTS.md` sentence, as the order asks. Push to `hk-24` and read the CI
+   run on your head.
+

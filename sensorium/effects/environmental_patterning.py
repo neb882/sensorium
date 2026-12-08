@@ -32,6 +32,12 @@ inside textured surfaces such as each stone of a wall
 - `ceiling` fades the ridges out by a smooth step over the 0.1 of lightness above it, so the brightest parts of a
   frame keep none. At 1 nothing changes.
 
+Dark scenes (FX-70). `adapt` lets a dark frame keep its ridges. At `adapt` above 0 the frame's mean lightness gives a
+gain (`sensorium.adapt`, never under 1, exactly 1 for a frame whose mean is 0.40 or more), and the lightness the effect
+reads is multiplied by it before every blur. The ridges' spacing, the dark cut, the slope's cut, the fine texture and the
+ceiling then all see the adapted lightness, so a dark scene gets ridges as dense as a lit one. The light the ridges and
+the tint change is not multiplied: the picture stays as dark as it was. At 0 nothing changes. Guessed.
+
 Not built yet: patterns of other kinds (cells, scales, weaves), and ridges that keep their place on a surface
 when the light on it changes.
 """
@@ -40,6 +46,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from sensorium import adapt as adaptation
 from sensorium.colour import LUMINANCE, linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
 from sensorium.effects.colour_shifting import ACROSS_1, ACROSS_2
@@ -194,6 +201,16 @@ class EnvironmentalPatterning(Effect):
             "The lightness above which the ridges fade out, over the next 0.1, so the brightest parts of the "
             "picture (a pale sky, white) keep none. At 1 nothing fades. It changes nothing while depth is 0.",
         ),
+        Param(
+            "adapt",
+            0.0,
+            1.0,
+            0.0,
+            "How much a dark frame is seen as a lit one, as an eye adapts: the lightness the ridges are drawn from is "
+            "multiplied by a gain from the frame's mean lightness (1 for a lit frame, up to 4 for a black one), so a "
+            "dark scene gets ridges as dense as a lit one, and the picture stays as dark. At 0 nothing changes. It "
+            "changes nothing while depth is 0.",
+        ),
     )
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
@@ -206,6 +223,9 @@ class EnvironmentalPatterning(Effect):
         linear = srgb_to_linear(frame)
         luminance = linear @ LUMINANCE
         lightness = np.cbrt(luminance)
+        adapt = values.get("adapt", 0.0)
+        if adapt > 0.0:
+            lightness = lightness * adaptation.gain(adaptation.mean_lightness(linear), adapt)
         sigma = values["radius"] * reach
         wave, allowed, phase = ridges(lightness, sigma, reach, values["bands"], values["detail"], values["speed"] * seconds)
         texture, ceiling = values["texture"], values["ceiling"]
