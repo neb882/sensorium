@@ -1285,6 +1285,30 @@ WB-33. A replication of the room the visitor sits in, with no file.
   The button then reads "Stop the camera". Stop ends every track of the camera (the browser's sign that the camera is on goes)
   and goes back to what was on show before: the picture, the chosen video (read again from its file) or the test video. A
   camera that stops by itself (unplugged) does the same, with a line that says so.
+- **Which camera** (WB-54). The first start of the camera in a visit wishes for the camera that faces away from the visitor
+  (`facingMode: { ideal: 'environment' }`, as a wish and not a demand): a phone gives its back camera, and a device with one
+  camera, or a laptop whose camera says nothing of where it faces, gives the camera it has. A later start in the same visit
+  wishes for the camera last used: its side where its track said one (`facingMode: { ideal: ... }`), else its id
+  (`deviceId: { ideal: ... }`). Chromium's made-up cameras give the first camera for a wished-for id, so on such a device the
+  wish may not be met. Which camera was last used is held in a variable of the page alone: nothing about the camera is kept
+  across visits.
+- **"Flip camera"** (WB-54). While the camera runs and the device lists more than one camera (`enumerateDevices`, read once
+  the camera is allowed, and again at a `devicechange`), a button with the picture's own buttons (`#flip-camera`, beside
+  "Hold to compare") changes to the other camera. With one camera it is hidden. Where the track says which way it faces the
+  other way is demanded (`facingMode: { exact: ... }`); where it says nothing, the next camera in the list by its id
+  (`deviceId: { exact: ... }`), round to the first after the last; both with the same wish for 1280 by 720. The old camera is
+  stopped first (a phone may refuse a second camera while the first is open), then the other is asked for, and meanwhile the
+  picture keeps its last frame. A press during a flip does nothing, and a stop, a chosen file or the test video during a flip
+  wins: the camera the flip then gets is stopped at once. If the other camera cannot be started the page asks for the one it
+  had again and the camera's note says so; if that fails too, the camera stops with a line that says why. After a flip the
+  note says which camera is on: "the back camera" or "the front camera" where the track says, else "the other camera".
+- **What a flip keeps.** A flip is a swap in place, not a stop and a start: the same `CameraClip` takes the new stream in the
+  same `<video>` (`letGo` and `take`), with the same clock. The profile, the intensity, the version and the tune sliders stay;
+  the come-up goes on where it stands; the room's box and the headphones' box stay as they are, with the microphone and the
+  page's sounds running on (their stream is timed from the camera's clock, which does not start again); the effects' session
+  and the settle (FX-51) go on; and the flash guard runs on, not reset. The one case that changes more is a camera of another
+  size: the new size is read and the draw makes a new session at that size, as "Drawn at" does, so the effects' memory and the
+  settle start again; the clock, the come-up, the guard, the microphone and the boxes are kept all the same.
 - **What leaves the device.** Nothing. The camera's picture goes into a `<video>` element that is not in the document, is read
   into the page's own canvases and is drawn on this device. Nothing is recorded, kept or sent: the page has no address to send
   it to (its Content-Security-Policy allows only its own files). The notice at the top of the page says so.
