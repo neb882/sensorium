@@ -15,6 +15,16 @@ import { ready, rgbaToRgb } from './pagetools.mjs';
 import { encodedClip } from './playtools.mjs';
 import { soundClip, soundState, soundMark, soundSettled } from './soundtools.mjs';
 
+/**
+ * Where the Auto tests run (HK-20). They judge the page's speed: a 1280 by 720 frame through the LSD draft at 1 is drawn in
+ * one long task of several seconds in software WebGL, and the page answers nothing until it ends. On CI's runner, beside two
+ * other files that draw as heavily (apparitions and draft-dmt, run 48080895676), that first draw held Playwright's wait for
+ * `#transport` past its 15 seconds, though the page had shown it within a tenth of a second. So CI runs them in a job of
+ * their own: its shards set SENSORIUM_AUTO_TESTS=apart, which skips them, and the job `auto` sets it to `only`, which runs
+ * them and skips the rest of this file. Unset (`npm test`), every test runs.
+ */
+const AUTO = process.env.SENSORIUM_AUTO_TESTS || '';
+
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
 let site, browser, folder, big, bigSound, wide;
@@ -24,9 +34,11 @@ before(async () => {
   browser = await launch();
   const maker = await openPage(browser, site);
   try {
-    big = await encodedClip(maker.page, { width: 1920, height: 1080, seconds: 1, fps: 24 });
-    bigSound = await soundClip(maker.page, { width: 1920, height: 1080, seconds: 4, fps: 10 });
-    wide = await encodedClip(maker.page, { width: 1280, height: 720, seconds: 60, fps: 5 });
+    if (AUTO !== 'only') {
+      big = await encodedClip(maker.page, { width: 1920, height: 1080, seconds: 1, fps: 24 });
+      bigSound = await soundClip(maker.page, { width: 1920, height: 1080, seconds: 4, fps: 10 });
+    }
+    if (AUTO !== 'apart') wide = await encodedClip(maker.page, { width: 1280, height: 720, seconds: 60, fps: 5 });
   } finally {
     await maker.page.close();
   }
@@ -37,9 +49,15 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true, force: true });
 });
 
-/** A test with its own page, closed afterwards, that must end with no console errors. */
-function pageTest(name, body, options, timeout = 180000) {
-  test(name, { timeout }, async () => {
+/**
+ * A test with its own page, closed afterwards, that must end with no console errors. `auto` marks an Auto test (WB-51),
+ * which runs where SENSORIUM_AUTO_TESTS is not `apart`; every other test runs where it is not `only`.
+ */
+function pageTest(name, body, options, timeout = 180000, auto = false) {
+  const skip = auto
+    ? AUTO === 'apart' && 'SENSORIUM_AUTO_TESTS=apart: the Auto tests run in a job of their own'
+    : AUTO === 'only' && 'SENSORIUM_AUTO_TESTS=only: only the Auto tests run';
+  test(name, { timeout, skip }, async () => {
     const opened = await openAndWait(browser, site, openPage, options);
     try {
       await body(opened.page, opened);
@@ -254,7 +272,7 @@ pageTest('Auto: a 1280 by 720 video through the LSD draft at 1 falls behind and 
   assert.ok(note.includes(`drawn smaller, at ${width} by ${height}, so that it keeps up`), note);
   assert.match(note, /"Save video" draws at the size its own panel gives/, note);
   assert.equal(await page.locator('#preview-size').isVisible(), true);
-}, undefined, 300000);
+}, undefined, 300000, true);
 
 pageTest('a fixed choice of 1280 holds the same play at 1280 for twice as long as Auto took to step', async (page) => {
   await lsd(page, 1);
@@ -271,7 +289,7 @@ pageTest('a fixed choice of 1280 holds the same play at 1280 for twice as long a
   widths.add((await canvasSize(page))[0]);
   assert.deepEqual([...widths], [1280], `drawn at ${[...widths]} over ${(2 * stepTook).toFixed(1)} seconds`);
   assert.equal(await page.locator('#draw-size').inputValue(), '1280');
-}, undefined, 300000);
+}, undefined, 300000, true);
 
 pageTest('Auto\'s cap goes back on another profile and on another video, and not on a move of the intensity', async (page) => {
   await lsd(page, 1);
@@ -312,7 +330,7 @@ pageTest('Auto\'s cap goes back on another profile and on another video, and not
   await page.locator('#draw-size').selectOption('auto');
   await drawnAfter(page, count);
   assert.deepEqual(await canvasSize(page), [1280, 720], 'Auto chosen again starts at 1280');
-}, undefined, 400000);
+}, undefined, 400000, true);
 
 pageTest('intensity 0 under Auto is the video\'s frame at the drawn size, before a step and after one', async (page) => {
   await lsd(page, 0);
@@ -333,4 +351,4 @@ pageTest('intensity 0 under Auto is the video\'s frame at the drawn size, before
   await drawnAfter(page, count);
   assert.deepEqual(await canvasSize(page), stepped, 'the intensity leaves the cap');
   await same(`after a step, at ${stepped.join(' by ')}`);
-}, { init: notePresented }, 300000);
+}, { init: notePresented }, 300000, true);
