@@ -1,6 +1,6 @@
 # HK-19: the save with a late clock, on a busy runner
 
-> **Status 2026-12-08:** written by the main session after CI run 48078838847 failed on `hk-18` (35396a6) in a test HK-18 does not touch; read by a reader (seven findings, written in below: the save's one place of moves and its real reasons, the late clock cannot cause the extra moves, how a test reads the reasons, the break check); a builder started on `hk-19` at 14:41.
+> **Status 2026-12-08:** written by the main session after CI run 48078838847 failed on `hk-18` (35396a6) in a test HK-18 does not touch; read by a reader (seven findings, written in below: the save's one place of moves and its real reasons, the late clock cannot cause the extra moves, how a test reads the reasons, the break check); a builder started on `hk-19` at 14:41. Built on `hk-19` (8a6b3b0; CI run 48086755567 passed whole) and merged into the session branch at 15:21.
 > **2026-12-08:** for a builder on the page. Page tests. One round. A short report: `docs/reports/HK-19.md`.
 
 **Branch:** `hk-19`, from the commit this order is on.

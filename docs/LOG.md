@@ -7,6 +7,8 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+15:21 UTC. **HK-19 merged into the session branch.** The save notes every move of its video with its reason (`end`, `away`, `skip`, `search`, `read-late`) and hands them back with its result. HK-15's late-clock test now holds no `read-late` move in the late save, in place of a count of all moves that load could raise; with the clock trusted (the break) it made 47 such moves and failed. CI run 48086755567 on 8a6b3b0 passed whole, shard 2 and the Auto tests included: so the Auto tests' failure (HK-20) comes and goes on the same files.
+
 15:11 UTC. **HK-18 merged into the session branch.** The first sound in headphones is now timed by the audio clock (what a listener hears), and each step of its start is recorded in `cameraState().playing.steps`, so the next slow start says where the time went. The four readings go to the stream's worker once a stream, not about 11 MB at every change of settings. The builder measured the steps at rest and under load: the designed wait is about 1.7 s, and under load the worker's start grows (up to 0.77 s); CI's 5.07 s was not reproduced. CI run 48083875305 on c505cbc: live-sound passed (first sounds 2.64, 2.75 and 2.57 s by the audio clock; the longest block in the worker 685 ms); shard 2 failed only in the three Auto tests, HK-20's.
 
 14:59 UTC. **CI failed on the session branch's 04db826 (run 48080895676) in three Auto tests: HK-20 written.**
