@@ -1,6 +1,6 @@
 # FX-72: the scene turns and zooms, and the figures in the room go with it
 
-> **Status 2026-12-08:** written by the main session at 19:56, step 3 of the owner's picks of 2026-12-06 (`docs/PLAN.md`); read by a reader, who prototyped the six-unknown refinement (tests that compare the follow's whole answer, the room too sparse for a tight bound, four steps too few, a check that could not fail, a shader that draws figures upright, the speed's corners undefined; all written in) and rewritten at 20:04.
+> **Status 2026-12-08:** written by the main session at 19:56, step 3 of the owner's picks of 2026-12-06 (`docs/PLAN.md`); read and rewritten at 20:04; a builder on `fx-72` from 20:05; round 1 stopped (57df373: checks 2 and 6 fail by small biases); round 2 written at 21:56, below.
 > **2026-12-08:** for a builder. Page only. Page tests, one round and a look. A short report with its sheet:
 > `docs/reports/FX-72.md`.
 
@@ -135,3 +135,36 @@ unchanged. Not `projections.js` or any other effect. The main session keeps `doc
 `docs/LOG.md`. FX-71 (merged into the session branch at 1bf7958) changed `chain` and `projections.js`; this order starts
 after it, so there is nothing to rebase. Run `npm test` for the touched test files and the quick Python tests before
 each commit, push to `fx-72`, and read the CI run on your head.
+
+## Round 2 (21:56): the main session's answers to round 1
+
+Round 1 stopped with two checks failing (`docs/reports/FX-72.md`, 57df373): check 6's misreading on a pan, 2.006 px against
+2, and check 2's total zoom, 1.1170 against 1.1251. Both come from small biases in the steps found, which composing adds up.
+The report's evidence is good: the solver's answer fits the pictures better than the truth does. These are the answers.
+
+1. **A pan read as a slow turn (check 6): a dead band on each step's turn.** A step whose turn is smaller than
+   `STILL_TURN` counts as a turn of 0; a larger turn is kept whole, not reduced. `STILL_TURN` is 0.01 degree a step
+   (guessed: about twice the bias measured on pure pans, 0.003 to 0.005 degree). Before setting it, measure the largest
+   turn found a step on every pure pan the tests use (`follow.test.mjs`'s windows, `one-follow.test.mjs`'s pans, and pans
+   of the moss and the room in Node). If any is over 0.007 degree, stop and report the figures instead. The zoom has no
+   dead band. In `web/lib/follow.js`'s comment and in `web/README.md`'s limits, say what it costs: a turn slower than
+   0.01 degree a frame (0.3 degree a second at 30 frames a second) is not followed. Add a test that a pure turn of 0.02
+   degree a step over 300 forest windows is followed (the total within 1 degree of 6 degrees, as check 3 holds a pan to under 1 degree), and give in the report
+   what a turn of 0.005 degree a step comes to (expected: 0).
+2. **A turn read as a slight zoom out (check 2): draw the turned windows as a camera would, and keep the bound.** The
+   windows of check 2 are drawn by the canvas's own resampling at each angle. That blur, which changes with the angle, is
+   not in a camera's frames. Draw each `turnedAt` window at 4 times its size, then average it down by 4 by 4 blocks (a box,
+   in code, not the canvas's own scaling), and measure check 2 again. The bound stays 0.003. If the zoom still misses it,
+   do not stop: give the figures for both ways of drawing, finish the rest, and the main session will judge. Report check 1
+   on the new windows too.
+3. **Finish what round 1 left.** Check 5 (a figure stays by its door on a turning window), check 7 (intensity 0 and
+   repeatability over the turning run), the breaks of check 8, the time of check 9, the sheet of check 10, and the rows of
+   `docs/TESTS.md` and `web/README.md`. For the sign of the shader's turn, which round 1 worked out on paper, add a break
+   that flips it and show that check 5 fails.
+4. **The time.** Round 1 measured the follow at 28 to 35 ms a frame against 23 to 25 today. Report it again with the dead
+   band in place. If it is over 30 ms on the (8, 3) pan, find where the time goes and say so; do not rewrite the solver for
+   speed in this round.
+
+Start from the patch: `git apply docs/reports/FX-72/work-in-progress.patch` on `fx-72`. Merge the session branch into
+`fx-72` if you like (it has moved since 0047728, by page tests and documents only). Commit the code once the touched tests
+pass, and delete the patch file in that commit. The bounds are as before.
