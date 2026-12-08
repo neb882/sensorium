@@ -796,14 +796,17 @@ async function hearRoom(page) {
 const WAIT_PAST = 10;
 async function playRoom(page, bound) {
   // The page keeps the last play's figures until a new stream starts, and a start waits on the worker: on a box ticked again
-  // the first sound waited for is one that is not the last play's, and it is read in the same look (on CI's runner,
-  // 2026-12-08, the wait passed on the old figure and the read after it found the new play's null).
-  const old = (await cameraState(page)).playing?.first ?? null;
+  // the first sound waited for is the new play's, and it is read in the same look (on CI's runner, 2026-12-08, the wait passed
+  // on the old figure and the read after it found the new play's null). The new play is told by its own `steps`, a new object
+  // each play, and not by its figure: the audio clock moves in steps of 128 samples, so two plays' figures can be equal
+  // (HK-21: 1.739, 1.750 and 1.759 s each came twice here, and a tick whose figure was the last one's was waited for until the
+  // wait ran out).
+  await page.evaluate(() => { window.lastPlaySteps = window.sensorium.cameraState().playing?.steps ?? null; });
   await page.locator('#play-room').check();
-  const got = await page.waitForFunction((was) => {
-    const first = window.sensorium.cameraState().playing?.first;
-    return first != null && first !== was ? first : false;
-  }, old, { timeout: (bound + WAIT_PAST) * 1000 });
+  const got = await page.waitForFunction(() => {
+    const playing = window.sensorium.cameraState().playing;
+    return playing && playing.steps !== window.lastPlaySteps && playing.first != null ? playing.first : false;
+  }, null, { timeout: (bound + WAIT_PAST) * 1000 });
   return got.jsonValue();
 }
 
