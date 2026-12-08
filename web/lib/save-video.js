@@ -928,11 +928,18 @@ async function playedFirst(file, time, size, signal) {
   }
 }
 
+/** What `decodedFirst` gives where the decoder's flush did not settle within QUIET (WB-57): it has hung, and is not asked again. */
+const HUNG = Symbol('the decoder hung');
+/** What Stop settles `decodedFirst`'s waits with. */
+const STOP = Symbol('stopped');
+
 /**
- * The first frame inside the edit decoded with `config`, at `size`, or null where the decoder gives none. Frames are fed in
- * decode order from the first until that frame comes out; every frame out is closed.
+ * The first frame inside the edit decoded with `config`, at `size`, or null where the decoder gives none or the save is stopped
+ * (`signal`), or HUNG where its flush has not settled within QUIET. Frames are fed in decode order from the first until that
+ * frame comes out; every frame out is closed. Every wait ends at once on Stop (WB-57).
  */
-async function decodedFirst(file, track, config, time, size) {
+async function decodedFirst(file, track, config, time, size, signal = null) {
+  if (signal?.aborted) return null;
   const stamp = Math.round(time * 1e6);
   let picture = null;
   let failed = false;
@@ -942,22 +949,42 @@ async function decodedFirst(file, track, config, time, size) {
     },
     error: () => { failed = true; },
   });
+  // Stop closes the decoder and settles `stopped`, which every wait below is raced with.
+  let onAbort;
+  const stopped = new Promise((resolve) => {
+    onAbort = () => { if (decoder.state !== 'closed') decoder.close(); resolve(STOP); };
+  });
+  signal?.addEventListener('abort', onAbort, { once: true });
+  let timer;
   try {
     decoder.configure(config);
     // A wait for the decoder to take what it was given, of at most QUIET: none comes from a decoder that has stopped.
     const taken = () => new Promise((resolve) => {
-      const timer = setTimeout(() => resolve(false), QUIET);
-      decoder.addEventListener('dequeue', () => { clearTimeout(timer); resolve(true); }, { once: true });
+      const wait = setTimeout(() => resolve(false), QUIET);
+      decoder.addEventListener('dequeue', () => { clearTimeout(wait); resolve(true); }, { once: true });
     });
     for (const own of track.frames) {
-      if (picture || failed) break;
-      decoder.decode(new EncodedVideoChunk({ type: own.key ? 'key' : 'delta', timestamp: Math.round(own.time * 1e6), data: await frameBytes(file, own) }));
-      while (decoder.decodeQueueSize > AHEAD && !failed) if (!(await taken())) return null;
+      if (picture || failed || signal?.aborted) break;
+      const data = await Promise.race([frameBytes(file, own), stopped]);
+      if (data === STOP) return null;
+      decoder.decode(new EncodedVideoChunk({ type: own.key ? 'key' : 'delta', timestamp: Math.round(own.time * 1e6), data }));
+      while (decoder.decodeQueueSize > AHEAD && !failed) {
+        const took = await Promise.race([taken(), stopped]);
+        if (took !== true) return null;
+      }
     }
-    if (!picture && !failed) await decoder.flush();
+    if (signal?.aborted) return null;
+    if (!picture && !failed) {
+      const quiet = new Promise((resolve) => { timer = setTimeout(() => resolve(HUNG), QUIET); });
+      const flushed = await Promise.race([decoder.flush(), quiet, stopped]);
+      if (flushed === STOP) return null;
+      if (flushed === HUNG) return HUNG;
+    }
   } catch {
     return null;
   } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
     if (decoder.state !== 'closed') decoder.close();
   }
   return picture;
@@ -978,7 +1005,10 @@ export async function pickColour(file, track, signal = null) {
   if (!played) return { colour: null, distances: null };
   const distances = [];
   for (const colour of [first, second]) {
-    const decoded = await decodedFirst(file, track, decoderConfig(track, colour), time, size);
+    if (signal?.aborted) return { colour: null, distances: null };
+    const decoded = await decodedFirst(file, track, decoderConfig(track, colour), time, size, signal);
+    // A decoder that hung once will not answer the second try: the save is played (WB-57).
+    if (decoded === HUNG) return { colour: null, distances: null };
     distances.push(decoded ? levelsApart(decoded, played) : Infinity);
   }
   const best = distances[1] < distances[0] ? 1 : 0;
