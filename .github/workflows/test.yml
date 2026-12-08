@@ -231,8 +231,40 @@ jobs:
         continue-on-error: true
         run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
       - name: Browser tests
-        # `npm test` runs every file in one job; here each shard runs a third of them.
+        # `npm test` runs every file in one job; here each shard runs a third of them. The Auto tests of draw-size skip
+        # here and run in the job `auto` (HK-20).
+        env:
+          SENSORIUM_AUTO_TESTS: apart
         run: node --test --test-shard=${{ matrix.shard }}/3 "web/tests/*.test.mjs"
+
+  auto:
+    # The Auto tests of web/tests/draw-size.test.mjs (WB-51) judge how fast the page draws, so they run alone on a runner
+    # (HK-20). In a shard their first draw at 1280 by 720 through the LSD draft at 1, one long task in software WebGL, ran
+    # beside two files that draw as heavily and held Playwright's 15-second wait for the transport past its end (run
+    # 48080895676). The other tests of the file run in their shard. No Python and no ffmpeg: these tests use neither.
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install the test tool
+        run: npm ci
+      - name: Install the browser
+        timeout-minutes: 5
+        run: npx playwright install chromium
+      - name: Install the browser's system packages
+        timeout-minutes: 5
+        continue-on-error: true
+        run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
+      - name: The Auto tests
+        timeout-minutes: 15
+        env:
+          SENSORIUM_AUTO_TESTS: only
+        run: node --test web/tests/draw-size.test.mjs
 
   rate-count:
     # The rating page's counts (WB-17): every clip of the set counted for flashing in the page and held to the set's
@@ -278,7 +310,7 @@ jobs:
   result:
     # Always runs. This is the job to read: it passes when the quick path passed or everything passed, and fails
     # otherwise. A job that was skipped does not count as passed, and a failed `changes` leaves the others skipped.
-    needs: [changes, quick, test, browser, rate-count]
+    needs: [changes, quick, test, browser, auto, rate-count]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -290,13 +322,14 @@ jobs:
           QUICK: ${{ needs.quick.result }}
           TEST: ${{ needs.test.result }}
           BROWSER: ${{ needs.browser.result }}
+          AUTO: ${{ needs.auto.result }}
           RATE_COUNT: ${{ needs.rate-count.result }}
         run: |
-          echo "changes=$CHANGES (docs_only=$DOCS_ONLY) quick=$QUICK test=$TEST browser=$BROWSER rate-count=$RATE_COUNT"
+          echo "changes=$CHANGES (docs_only=$DOCS_ONLY) quick=$QUICK test=$TEST browser=$BROWSER auto=$AUTO rate-count=$RATE_COUNT"
           [ "$CHANGES" = success ] || { echo "::error::the job that reads the changed paths did not pass"; exit 1; }
           if [ "$DOCS_ONLY" = true ]; then
             [ "$QUICK" = success ] || { echo "::error::the quick path did not pass"; exit 1; }
           else
-            [ "$TEST" = success ] && [ "$BROWSER" = success ] && [ "$RATE_COUNT" = success ] || { echo "::error::the tests, the browser tests or the rating page's counts did not pass"; exit 1; }
+            [ "$TEST" = success ] && [ "$BROWSER" = success ] && [ "$AUTO" = success ] && [ "$RATE_COUNT" = success ] || { echo "::error::the tests, the browser tests, the Auto tests or the rating page's counts did not pass"; exit 1; }
           fi
           echo "Passed."

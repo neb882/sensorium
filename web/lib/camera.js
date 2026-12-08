@@ -39,7 +39,55 @@ export class CameraClip extends Clip {
     this.started = performance.now();
     this.last = null; // the ImageData grab() gave last, which the tests compare the canvas with
     this.onEnded = null; // called when the camera stops by itself (unplugged, or taken by the system)
-    for (const track of stream.getVideoTracks()) track.addEventListener('ended', () => this.onEnded?.());
+    this.listen(stream);
+  }
+
+  /** The stream's picture tracks tell `onEnded` when they end by themselves, while the stream is still this clip's (WB-54). */
+  listen(stream) {
+    for (const track of stream.getVideoTracks()) track.addEventListener('ended', () => { if (this.stream === stream) this.onEnded?.(); });
+  }
+
+  /** The picture's track now, or null between the two cameras of a flip. */
+  get track() { return this.stream?.getVideoTracks()[0] ?? null; }
+
+  /**
+   * The first half of a flip (WB-54): the camera's tracks are ended, and their `ended` no longer reaches `onEnded` (a phone may
+   * end the old track by itself on a flip). The clip, its clock and the frame last read stay: until `take` gives it another
+   * stream, `grab()` gives the frame last read, so the picture keeps its last frame. Returns what asks for this camera again.
+   */
+  letGo() {
+    const track = this.track;
+    const settings = track?.getSettings?.() ?? {};
+    const facing = facingOf(track);
+    const back = settings.deviceId ? { deviceId: { exact: settings.deviceId } } : facing ? { facingMode: { exact: facing } } : {};
+    const old = this.stream;
+    this.stream = null;
+    for (const each of old?.getTracks() ?? []) each.stop();
+    return back;
+  }
+
+  /**
+   * The second half of a flip: the same clip takes `stream` in place of the old one, in the same <video>, with the same clock,
+   * and reads its size again. Resolves once its first frame can be read; throws, with the stream's tracks ended, if none comes
+   * or the clip was let go of meanwhile.
+   */
+  async take(stream) {
+    this.stream = stream;
+    this.listen(stream);
+    const video = this.video;
+    try {
+      if (this.disposed) throw abort();
+      video.srcObject = stream;
+      await video.play();
+      await firstFrame(video, () => this.disposed || this.stream !== stream);
+    } catch (error) {
+      if (this.stream === stream) this.stream = null;
+      for (const track of stream.getTracks()) track.stop();
+      throw error;
+    }
+    this.width = video.videoWidth;
+    this.height = video.videoHeight;
+    remember(this.track);
   }
 
   get duration() { return 0; }
@@ -48,6 +96,7 @@ export class CameraClip extends Clip {
   get frameTime() { return this.presented ?? 0; }
 
   grab() {
+    if (!this.stream && this.last) return this.last; // between the two cameras of a flip: the frame last read
     this.last = super.grab();
     return this.last;
   }
@@ -100,40 +149,119 @@ export class CameraClip extends Clip {
     if (this.disposed) return;
     this.disposed = true;
     this.onEnded = null;
-    for (const track of this.stream.getTracks()) track.stop();
+    for (const track of this.stream?.getTracks() ?? []) track.stop();
     this.video.pause();
     this.video.srcObject = null;
   }
 }
 
-/** Asks for the camera, the picture only, and gives a CameraClip once its first frame can be read. Throws what the browser threw. */
-export async function openCamera() {
+// ---- which camera (WB-54) ----
+
+/** The size every camera is asked for, as a wish. */
+const SIZE = { width: { ideal: 1280 }, height: { ideal: 720 } };
+
+/**
+ * The camera last used in this visit, `{ facing }` where its track said which way it faces, else `{ deviceId }`, or null before
+ * the first. It is held in this variable alone: nothing about the camera is kept across visits.
+ */
+let lastCamera = null;
+
+/** Which way a camera's track faces, 'user' (towards the visitor) or 'environment' (away), or null where it does not say. */
+export function facingOf(track) {
+  const facing = track?.getSettings?.().facingMode;
+  return facing === 'user' || facing === 'environment' ? facing : null;
+}
+
+function remember(track) {
+  const facing = facingOf(track);
+  const deviceId = track?.getSettings?.().deviceId;
+  if (facing) lastCamera = { facing };
+  else if (deviceId) lastCamera = { deviceId };
+}
+
+/** What a start of the camera wishes for: the camera last used in this visit, or, at the first, the one that faces the room. */
+export function startWish() {
+  if (lastCamera?.facing) return { facingMode: { ideal: lastCamera.facing } };
+  if (lastCamera?.deviceId) return { deviceId: { ideal: lastCamera.deviceId } };
+  return { facingMode: { ideal: 'environment' } };
+}
+
+/** The device's cameras, from the browser's list of its devices; a browser tells little of them before a camera is allowed. */
+export async function videoInputs() {
+  if (!navigator.mediaDevices?.enumerateDevices) return [];
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  return devices.filter((device) => device.kind === 'videoinput');
+}
+
+/**
+ * What asks for the other camera than `track`'s: the other way, where the track says which way it faces; else the next of
+ * `inputs` (`videoInputs`) after it, round to the first after the last. Throws NotFoundError where there is no other.
+ */
+export function otherWish(track, inputs) {
+  const facing = facingOf(track);
+  if (facing) return { facingMode: { exact: facing === 'user' ? 'environment' : 'user' } };
+  const id = track?.getSettings?.().deviceId ?? null;
+  const ids = inputs.map((device) => device.deviceId).filter(Boolean);
+  const next = ids[(ids.indexOf(id) + 1) % ids.length];
+  if (!next || next === id) {
+    const error = new Error('no other camera');
+    error.name = 'NotFoundError';
+    throw error;
+  }
+  return { deviceId: { exact: next } };
+}
+
+/** Asks for a camera, the picture only, at the size wished for and with `wish` (`startWish`, `otherWish`). Throws what the browser threw. */
+export async function askCamera(wish) {
   if (!navigator.mediaDevices?.getUserMedia) {
     const error = new Error('no camera');
     error.name = 'NoCamera';
     throw error;
   }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 } } });
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: { ...SIZE, ...wish } });
+}
+
+function abort() {
+  const error = new Error('let go of');
+  error.name = 'AbortError';
+  return error;
+}
+
+/** Waits until `video` has a frame that can be read; throws NotReadableError after CAMERA_WAIT, AbortError once `gone()`. */
+async function firstFrame(video, gone = () => false) {
+  const until = performance.now() + CAMERA_WAIT;
+  while (!video.videoWidth || !video.videoHeight || video.readyState < 2) {
+    if (gone()) throw abort();
+    if (performance.now() > until) {
+      const error = new Error('no frame');
+      error.name = 'NotReadableError';
+      throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+  if (gone()) throw abort();
+}
+
+/**
+ * Asks for the camera, the picture only, and gives a CameraClip once its first frame can be read. Throws what the browser threw.
+ * The first start of a visit wishes for the camera that faces away from the visitor, and a later one for the camera last used
+ * (`startWish`): a wish, so a device with one camera gives the one it has.
+ */
+export async function openCamera() {
+  const stream = await askCamera(startWish());
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
   try {
     video.srcObject = stream;
     await video.play();
-    const until = performance.now() + CAMERA_WAIT;
-    while (!video.videoWidth || !video.videoHeight || video.readyState < 2) {
-      if (performance.now() > until) {
-        const error = new Error('no frame');
-        error.name = 'NotReadableError';
-        throw error;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    }
+    await firstFrame(video);
   } catch (error) {
     for (const track of stream.getTracks()) track.stop();
     video.srcObject = null;
     throw error;
   }
+  remember(stream.getVideoTracks()[0]);
   return new CameraClip(video, stream);
 }
 
@@ -174,7 +302,7 @@ export class Microphone {
     this.listen = null; // the listener's worklet node
     this.player = null; // AU-21: the player's node, its worker and its ports while the page's sounds play
     this.worker = null;
-    this.playing = null; // { level, first, longest, quietFrom }: the player's latest output level, the seconds from the tick to its first sample that is not 0, the most milliseconds a block took to make, and the context's seconds when its output last fell silent
+    this.playing = null; // { level, first, firstSeen, longest, quietFrom, restarts, steps }: the player's latest output level, the seconds of the audio clock from the tick to its first sample that is not 0 and the seconds the page's own thread took to hear of it, the most milliseconds a block took to make, the context's seconds when its output last fell silent, the fresh starts after falling behind, and each step of the start (`play`)
   }
 
   /** Asks for the microphone and starts hearing it. Resolves true once it is heard, false if stopped first; throws what the browser threw. */
@@ -234,21 +362,33 @@ export class Microphone {
    */
   async play(profile, version, settings) {
     const ticked = performance.now();
+    const clockAtTick = this.context.currentTime; // a suspended context's clock stands still until it runs
+    // Each step of the start, in seconds from the tick: by the page's own thread when it heard of it, and by the audio clock
+    // where the step is the sound thread's (`steps.clock`). The worker's steps are by its own clock, on the same time origin.
+    const steps = { clock: {} };
+    const mark = (name, at = performance.now()) => {
+      if (name in steps) return;
+      steps[name] = Number(((at - ticked) / 1000).toFixed(3));
+      if (this.context.state !== 'closed') steps.clock[name] = Number((this.context.currentTime - clockAtTick).toFixed(3));
+    };
     this.quiet();
     const mine = {};
     this.playingToken = mine;
     const heard = await this.started;
     if (!heard || this.stopped || this.playingToken !== mine) return false;
+    mark('heard');
     await this.context.audioWorklet.addModule(new URL('./sound/play-worklet.js', import.meta.url));
+    mark('module');
     if (this.stopped || this.playingToken !== mine) return false;
-    this.playing = { level: 0, first: null, longest: 0, quietFrom: null, restarts: 0 };
+    this.playing = { level: 0, first: null, firstSeen: null, longest: 0, quietFrom: null, restarts: 0, steps };
     const toWorker = new MessageChannel(); // the listener's measures, to the worker
     const toPlayer = new MessageChannel(); // what the worker made, to the player
     const worker = new Worker(new URL('./sound/stream-worker.js', import.meta.url), { type: 'module' });
     let ready;
     const loaded = new Promise((resolve) => { ready = resolve; });
     worker.onmessage = ({ data }) => {
-      if (data.ready) { ready(); return; }
+      if (data.step) { mark(`worker ${data.step}`, data.at - performance.timeOrigin); return; }
+      if (data.ready) { mark('ready'); ready(); return; }
       if (this.worker !== worker || !this.playing) return;
       this.playing.longest = data.longest;
       this.playing.restarts = data.restarts;
@@ -262,7 +402,14 @@ export class Microphone {
         if (data.level > 0) this.playing.quietFrom = null;
         else if (this.playing.quietFrom === null) this.playing.quietFrom = data.from;
       }
-      if ('first' in data && this.playing.first === null) this.playing.first = (performance.now() - ticked) / 1000;
+      if ('took' in data) steps.clock['player took'] ??= Number((data.took - clockAtTick).toFixed(3));
+      if ('first' in data && this.playing.first === null) {
+        // By the audio clock: what a listener hears. The page's own thread may hear of it much later (`firstSeen`).
+        this.playing.first = data.first - clockAtTick;
+        steps.clock['first sample'] = Number(this.playing.first.toFixed(3));
+        this.playing.firstSeen = (performance.now() - ticked) / 1000;
+        mark('first sample seen');
+      }
     };
     player.port.postMessage({ ring: toPlayer.port2 }, [toPlayer.port2]);
     worker.postMessage({ type: 'start', rate: this.context.sampleRate, profile: streamProfile(profile), version, settings, room: toWorker.port2, ring: toPlayer.port1 }, [toWorker.port2, toPlayer.port1]);
@@ -273,13 +420,16 @@ export class Microphone {
     this.worker = worker;
     // The listener is handed its port once the worker has loaded, so that no measure waits on the worker's loading and
     // counts as the made sound falling behind.
+    mark('worker made');
     await loaded;
     if (this.stopped || this.playingToken !== mine) {
       toWorker.port1.close();
       return false;
     }
     this.listen.port.postMessage({ room: toWorker.port1 }, [toWorker.port1]);
+    mark('listener told');
     if (this.context.state === 'suspended') await this.context.resume();
+    mark('resumed');
     return true;
   }
 
@@ -299,9 +449,12 @@ export class Microphone {
     this.worker?.postMessage({ type: 'settings', settings });
   }
 
-  /** The four readings the voices are cut from, for the sounds playing now (Float32Array each), or null. */
+  /** The four readings the voices are cut from, for the sounds playing now (Float32Array each), or null. True if a worker took them. */
   voices(samples) {
-    this.worker?.postMessage({ type: 'voices', samples });
+    if (!this.worker) return false;
+    if (this.playing) this.playing.readingsSent = (this.playing.readingsSent ?? 0) + 1;
+    this.worker.postMessage({ type: 'voices', samples });
+    return true;
   }
 
   /** The page's own sounds stop at once: the player's node is ended and disconnected, and the worker and what it made dropped. */

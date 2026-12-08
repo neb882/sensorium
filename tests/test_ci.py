@@ -42,6 +42,25 @@ def test_the_result_job_judges_the_browser_shards():
     assert re.search(r"needs: \[[^\]]*\bbrowser\b", result) and "needs.browser.result" in result
 
 
+def test_the_auto_tests_run_in_a_job_of_their_own_that_the_result_judges():
+    # HK-20: in run 48080895676 the three Auto tests of draw-size failed in browser shard 2. The page showed the transport
+    # within a tenth of a second, but its first draw at 1280 by 720 through the LSD draft at 1, one long task, ran beside
+    # two files that draw as heavily and held Playwright's 15-second wait past its end. So the shards skip them, and a job
+    # of their own runs them and nothing else beside them; `result` must judge that job, or a failure there would pass.
+    browser = job("browser")
+    assert re.search(r"(?m)^\s+SENSORIUM_AUTO_TESTS: apart$", browser), "the shards do not skip the Auto tests"
+    auto = job("auto")
+    assert re.search(r"(?m)^\s+SENSORIUM_AUTO_TESTS: only$", auto), "the auto job does not ask for the Auto tests alone"
+    assert re.search(r"(?m)^\s+run: node --test web/tests/draw-size\.test\.mjs$", auto), "the auto job does not run draw-size"
+    assert "strategy:" not in auto, "the auto job runs once, on a runner of its own"
+    source = (ROOT / "web/tests/draw-size.test.mjs").read_text(encoding="utf8")
+    assert "process.env.SENSORIUM_AUTO_TESTS" in source and "'apart'" in source and "'only'" in source
+    result = job("result")
+    assert re.search(r"needs: \[[^\]]*\bauto\b", result), "the result job does not wait for the auto job"
+    assert re.search(r"(?m)^\s+AUTO: \$\{\{ needs\.auto\.result \}\}$", result), "the result job does not read the auto job's result"
+    assert '[ "$AUTO" = success ]' in result, "the result job does not fail when the auto job did not pass"
+
+
 def test_the_rating_counts_run_one_job_for_each_set_of_the_list():
     # WB-42: one job counted one set in about 7 minutes; with a set for each substance a job takes one set, named in the
     # environment variable that `sceneTests` in web/tests/ratetools.mjs reads, and the workflow names exactly the sets

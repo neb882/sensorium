@@ -5,7 +5,7 @@ import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
 import { openTestClip } from './lib/test-clip.js';
-import { openCamera, cameraWords, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
+import { openCamera, cameraWords, askCamera, otherWish, videoInputs, facingOf, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
 import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
@@ -64,6 +64,9 @@ const state = {
   cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them, and the microphone's after them (AU-20)
   microphone: null, // the camera's last Microphone (AU-20), heard while "Let the picture hear the room" is ticked; kept, stopped, until the next tick or camera
   microphoneNote: '', // the line the camera's note adds when the microphone stopped by itself or could not be used
+  flipNote: '', // the line the camera's note adds after a flip (WB-54): which camera is on, or why the other could not be
+  flipping: false, // a flip is under way (WB-54): a press of "Flip camera" meanwhile does nothing
+  cameras: [], // the device's cameras, read once the camera runs (WB-54); "Flip camera" shows where there are two or more
   playRoom: null, // AU-21: what the page's own sounds in headphones were started with, {profile, version, offset}, while they play
   readings: null, // the four readings the voices are cut from, once read for the camera's sounds (Float32Array each), 'reading' or 'failed'
   flashMode: null, // the visitor's answer to the flash notice (FL-07): 'made', 'reduce', or null while it is not given
@@ -462,7 +465,7 @@ function noteWarm(warming, figures) {
  * microphone's sound is never played, kept or sent (AU-20), and why the microphone stopped or could not be used, if it did.
  */
 function showCameraNote() {
-  const words = [state.warm?.done ? CAMERA_ON : CAMERA_WARM, hearingRoom() ? MICROPHONE_HEARD : '', state.microphoneNote].filter(Boolean).join(' ');
+  const words = [state.warm?.done ? CAMERA_ON : CAMERA_WARM, state.flipNote, hearingRoom() ? MICROPHONE_HEARD : '', state.microphoneNote].filter(Boolean).join(' ');
   if ($('camera-note').textContent !== words) $('camera-note').textContent = words; // not the same words each frame to a reader of the screen
 }
 
@@ -559,12 +562,17 @@ function startPlaying() {
   });
 }
 
-/** The readings for the voices, read once a page and only where the profile can play a voice, to the camera's sounds. */
+/**
+ * The readings for the voices, read once a page and only where the profile can play a voice, to the camera's sounds: once a
+ * stream, since its worker keeps them over a fresh start and a change of settings. [Until HK-18 they were sent again at every
+ * change of settings: four copies of 720,000 samples, about 11 MB, cloned to the worker and widened there each time.]
+ */
 function sendReadings() {
   const microphone = hearingRoom();
-  if (!microphone || !state.playRoom || !usesRecorded(state.profile, streamSettings().fixed)) return;
+  const play = state.playRoom;
+  if (!microphone || !play || play.readingsSent || !usesRecorded(state.profile, streamSettings().fixed)) return;
   if (Array.isArray(state.readings)) {
-    microphone.voices(state.readings.map((x) => x.slice()));
+    play.readingsSent = microphone.voices(state.readings.map((x) => x.slice()));
     return;
   }
   if (state.readings) return; // being read, or could not be read: the voices are left out
@@ -1886,12 +1894,16 @@ function show(image, clip, test) {
   $('camera-note').hidden = !live;
   $('hear-room-gate').hidden = !live;
   $('hear-room').checked = false; // off at each start of the camera, and not remembered (AU-20)
+  state.cameras = [];
+  $('flip-camera').hidden = true;
   if (live) {
     state.microphone = null;
     state.microphoneNote = '';
+    state.flipNote = '';
     showCameraNote();
     clip.onEnded = () => { if (state.clip === clip) stopCamera('The camera stopped.'); };
     state.cameraTracks = clip.stream.getTracks();
+    showFlip();
   }
   $('stage').dataset.playing = String(playing());
   $('test-video-note').hidden = !test;
@@ -1923,6 +1935,100 @@ async function startCamera() {
   show(null, clip, false);
 }
 
+// ---- flipping the camera (WB-54) ----
+
+const FLIP_REFUSED = 'The other camera could not be started, so the page went back to the camera it had.';
+const FLIP_STOPPED = 'The other camera could not be started, and the camera it had could not be started again, so the camera stopped.';
+
+/** The line after a flip: which camera is on, in plain words where its track says which way it faces. */
+function cameraOnWords(track) {
+  const facing = facingOf(track);
+  if (facing === 'environment') return 'The back camera is on.';
+  if (facing === 'user') return 'The front camera is on.';
+  return 'The other camera is on.';
+}
+
+/**
+ * "Flip camera" shows while the camera runs and the device has another camera. The list is read once the camera is allowed
+ * (a browser tells little before), and the button shown only if the camera that asked is still the one on show.
+ */
+async function showFlip() {
+  const clip = state.clip;
+  if (!clip?.live) return;
+  let inputs = [];
+  try { inputs = await videoInputs(); } catch { /* no list: nothing to flip to */ }
+  if (state.clip !== clip) return;
+  state.cameras = inputs;
+  $('flip-camera').hidden = inputs.length < 2;
+}
+
+/**
+ * Changes to the camera that faces the other way, in place (WB-54): the same CameraClip takes the new stream, so the clock and
+ * the come-up, the effects' session and the settle, the flash guard, the microphone and the page's sounds in headphones all go
+ * on. The old camera is stopped before the new one is asked for (a phone may refuse a second camera while the first is open);
+ * meanwhile the picture keeps its last frame. A flip takes its turn as a start of the camera does (`pictureSeq`): a stop, a
+ * chosen file or the test video meanwhile wins, and the camera the flip then gets is stopped at once. Refused, the page asks
+ * for the camera it had again; refused again, the camera stops with a line that says why.
+ */
+async function flipCamera() {
+  const clip = state.clip;
+  if (!clip?.live || state.flipping) return;
+  let wish;
+  try {
+    wish = otherWish(clip.track, state.cameras);
+  } catch {
+    return; // nothing to flip to: the button is not shown then
+  }
+  state.flipping = true;
+  const mine = ++state.pictureSeq;
+  const current = () => mine === state.pictureSeq && state.clip === clip;
+  // One camera asked for and, if it came while the flip is still the latest, taken; 'gone' where something else won meanwhile.
+  const tryCamera = async (asked) => {
+    const stream = await askCamera(asked);
+    if (!current()) {
+      for (const track of stream.getTracks()) track.stop();
+      return 'gone';
+    }
+    await clip.take(stream);
+    return current() ? 'on' : 'gone';
+  };
+  try {
+    const back = clip.letGo();
+    let result;
+    try {
+      result = await tryCamera(wish);
+    } catch {
+      result = 'refused';
+    }
+    if (result === 'refused') {
+      if (!current()) return;
+      try {
+        result = await tryCamera(back);
+      } catch {
+        result = 'refused';
+      }
+      if (result === 'refused') {
+        if (current()) await stopCamera(FLIP_STOPPED);
+        return;
+      }
+      if (result === 'gone') return;
+      state.flipNote = FLIP_REFUSED;
+    } else if (result === 'gone') {
+      return;
+    } else {
+      state.flipNote = cameraOnWords(clip.track);
+    }
+    // The new camera's size is read again; a size not the old one's gives the draw a new session at the new size, as "Drawn at" does.
+    clip.limit(drawCap());
+    const microphone = hearingRoom();
+    state.cameraTracks = [...clip.stream.getTracks(), ...(microphone?.track ? [microphone.track] : [])];
+    showCameraNote();
+    showFlip();
+  } finally {
+    state.flipping = false;
+  }
+}
+
 /**
  * The box "Let the picture hear the room" is ticked (AU-20): a fresh start, with an empty history. The microphone's
  * AudioContext is made here, in the press, before any wait; then the microphone alone is asked for. Refused or missing, the
@@ -1943,7 +2049,7 @@ function startHearing() {
     return;
   }
   state.microphone = microphone;
-  state.cameraTracks = clip.stream.getTracks(); // the last microphone's entry goes once the box is ticked again
+  state.cameraTracks = clip.stream?.getTracks() ?? []; // the last microphone's entry goes once the box is ticked again (none between a flip's two cameras)
   microphone.onEnded = () => {
     if (state.microphone !== microphone) return;
     $('hear-room').checked = false;
@@ -1954,7 +2060,7 @@ function startHearing() {
   showCameraNote();
   showPlayRoom();
   microphone.start().then((heard) => {
-    if (heard && state.microphone === microphone && state.clip === clip) state.cameraTracks = [...clip.stream.getTracks(), microphone.track];
+    if (heard && state.microphone === microphone && state.clip === clip) state.cameraTracks = [...(clip.stream?.getTracks() ?? []), microphone.track];
   }, (error) => {
     if (state.microphone !== microphone) return;
     $('hear-room').checked = false;
@@ -2386,6 +2492,8 @@ async function start() {
     guardClock: state.guard.clock,
     damp: Number(canvas.dataset.damp ?? 1),
     tracks: state.cameraTracks.map((track) => ({ kind: track.kind, state: track.readyState })),
+    flipping: state.flipping, // WB-54: a flip is under way
+    cameras: state.cameras.length, // WB-54: the device's cameras, as the page last read them
     // AU-20: the latest live sample of each feature and the latest block's energy of the whole sound while the room is heard,
     // and the microphone's AudioContext's state.
     heard: hearingRoom() ? { ...hearingRoom().hearing.latest(), energy: hearingRoom().hearing.energy, samples: hearingRoom().hearing.count } : null,
@@ -2426,6 +2534,9 @@ async function start() {
   });
   $('test-video').addEventListener('click', () => loadTestVideo());
   $('camera').addEventListener('click', () => (state.clip?.live ? stopCamera() : startCamera()));
+  $('flip-camera').addEventListener('click', () => flipCamera());
+  // A camera joined or taken away while the camera runs: "Flip camera" is shown or hidden again (WB-54).
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => showFlip());
   $('hear-room').addEventListener('change', () => ($('hear-room').checked ? startHearing() : stopHearing()));
   $('play-room').addEventListener('change', () => ($('play-room').checked ? startPlaying() : stopPlaying()));
   // A change of the device's audio devices (headphones taken off, a speaker joined) stops the sounds and unticks the box.

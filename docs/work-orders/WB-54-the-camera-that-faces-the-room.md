@@ -1,6 +1,6 @@
 # WB-54: the camera that faces the room, and a button to flip it
 
-> **Status 2026-12-08:** written by the main session after the owner's question, with a reader's twelve findings written in; a builder on `wb-54`.
+> **Status 2026-12-08:** built on `wb-54` (c66e66a, CI passed) and merged into the session branch (1952588). Not tried on a phone. Written by the main session after the owner's question, with a reader's twelve findings written in.
 > **2026-12-08:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `wb-54`, from the commit this order is on.
