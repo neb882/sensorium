@@ -44,7 +44,11 @@ function curveAt(written, x) {
 }
 const entry = (name) => data.effects.find((e) => e.effect === name);
 // 2026-12-08: the row of wire frames (projections' `frames`) was taken out of the draft; it read as shopping carts.
-const STRENGTHS = { 'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects'], projections: ['panels', 'drawing'] };
+// 2026-12-08: things misread at the edge of sight (FX-61) and things moved while the eyes are shut (FX-62) joined it.
+const STRENGTHS = {
+  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects'], projections: ['panels', 'drawing'],
+  'object-alteration': ['amount'], 'peripheral-information-misinterpretation': ['amount'],
+};
 
 test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 every kind, the pages and the drawing, the twitches and the long shadows are on, and no row of frames', () => {
   assert.equal(curveAt(entry('projections').params.frames, 1), 0, 'no row of wire frames at 1');
