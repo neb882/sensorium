@@ -985,7 +985,8 @@ and `camera.test.mjs` check where it shows.
   the edit is decoded as BT.601 and as BT.709 and drawn beside the frame a `<video>` of the file shows at that time, at most
   180 lines high, and the nearer is taken where it is within 3 levels on average; where neither is, or the `<video>`'s frame
   is not had within 5 seconds, the save is played. [A rule by codec and height measured in Chromium 158 (`colourFor`, which
-  now only orders the two tries) left a VP9 clip 1.4 levels off on CI's Chromium 153.] The decoder's waits end at once on Stop,
+  now only orders the two tries) did not hold on CI's Chromium 153, which draws untagged VP9 and AV1 as BT.709 where 158 draws
+  them as BT.601 (docs/reports/WB-55.md, round 2).] The decoder's waits end at once on Stop,
   and 10 seconds with no output and no dequeue, a frame out at a time the file has not, or fewer frames out than the edit
   holds is a decoder failure, and the save starts again played (round 2). A turn between frames, so that "Stop" and the progress are seen, is a
   `MessageChannel`'s message, which a hidden page does not slow; no timer or animation frame is waited on. `saveVideo`'s
