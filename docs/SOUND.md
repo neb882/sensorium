@@ -693,6 +693,28 @@ apartment at night, with the noise in bursts of 5 seconds every 8, 800 to 4000 H
 under 1 dB and its tone step 0.8 to 6.6 dB, most on the quietest clip; at `amount` 0.5 the tone step takes 0.1 to 1.2 dB. So the
 6 dB under the clip is kept and the drafts use `amount` 0.5 at most.
 
+### The made sounds for the room, in headphones
+
+`web/lib/sound/stream.js`, order AU-21, in the page only (`web/README.md`, "The camera"). In camera mode, while the room is heard
+through the microphone, a second box plays the made sounds of the profile's `sound` list in headphones: `knocks`, `heartbeat`,
+`tinnitus`, `static` and the voices of `auditory-hallucination`, with their seeds and values as a clip's, at levels that follow
+the room as the microphone hears it, from the past only. The six effects that change a clip's own sound are left out: there is
+no clip, and the room's own sound is not played (AU-21b, not built yet). Each of the five is cut in place (its `maker`): a
+function for the added sound of samples a to b that carries its events, phrases, phases and filters from one call to the next,
+which a clip's `apply` calls once over the whole clip, so the clip and the stream run one code. The clip's output is unchanged:
+`web/tests/sound.test.mjs` holds `apply` to the Python at 1e-6 as before.
+
+The stream has a loudness guard of its own (`StreamGuard`): the caps of block j are the guard's own of the room heard to block
+j + 80, with 8 seconds of silence before, raised to the floors and lowered to a top of -20 dB of full scale for a level, -6 dB
+for a sample and -32 dB for the high band (guessed); the gains are the guard's level, peak and tone rules over the made sound,
+with 80 blocks of look-ahead and the high band held 0.1 dB under the held cap (guessed). A block is played about 0.41 seconds
+after the room it answers. Sound that leaks from headphones into the microphone raises the made sounds' levels, and only the
+top bounds that. What a listener would hear, from the node test's figures (`web/tests/live-sound.test.mjs`, the deliriant
+draft at 1, 20 seconds a room, measured, after the fade-in): in a quiet room (-65 dB) a mean of -37.5 dB of full scale, its
+loudest 0.4-second window at -32.1 dB (under the -30 dB floor) and its loudest sample at -20 dB (the floor of a sample);
+while talking (speech-like bursts at -28 dB) a mean of -35.3 dB, its loudest window at -29.2 dB and its loudest sample at
+-16.8 dB. Nobody has listened to it.
+
 ## Beside the sound of the reference videos
 
 How far to trust what follows:

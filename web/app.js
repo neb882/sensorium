@@ -5,7 +5,7 @@ import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
 import { openTestClip } from './lib/test-clip.js';
-import { openCamera, cameraWords, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED } from './lib/camera.js';
+import { openCamera, cameraWords, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
 import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
@@ -13,6 +13,8 @@ import { createSettle, createEyes } from './lib/settle.js';
 import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
+import { makesSound } from './lib/sound/stream.js';
+import { readVoices, usesRecorded } from './lib/sound/voices.js';
 import { matchedProfile, matchedName, writeLink, readLink } from './lib/settings.js';
 import modules from './effects/index.js';
 
@@ -62,6 +64,8 @@ const state = {
   cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them, and the microphone's after them (AU-20)
   microphone: null, // the camera's last Microphone (AU-20), heard while "Let the picture hear the room" is ticked; kept, stopped, until the next tick or camera
   microphoneNote: '', // the line the camera's note adds when the microphone stopped by itself or could not be used
+  playRoom: null, // AU-21: what the page's own sounds in headphones were started with, {profile, version, offset}, while they play
+  readings: null, // the four readings the voices are cut from, once read for the camera's sounds (Float32Array each), 'reading' or 'failed'
   flashMode: null, // the visitor's answer to the flash notice (FL-07): 'made', 'reduce', or null while it is not given
   autoCap: RUNGS[0], // the cap "Drawn at"'s Auto draws a video at (WB-51): 1280 until the play falls behind, then a smaller rung
   keepUp: null, // Auto's judgment of the chosen video's play (lib/keepup.js); null for a picture, the camera and the test video
@@ -509,6 +513,84 @@ function resetAuto() {
   if (state.autoCap === RUNGS[0]) return;
   state.autoCap = RUNGS[0];
   if ($('draw-size').value === 'auto') applyDrawSize();
+}
+
+// ---- the page's own sounds for the room, in headphones (AU-21) ----
+
+/**
+ * The box "Play the page's sounds in headphones" shows while the room is heard, with its line: that it is for headphones
+ * only, or that the profile makes no sound of its own. Hidden, it is unticked and the sounds stop.
+ */
+function showPlayRoom() {
+  const shown = Boolean(hearingRoom());
+  if ($('play-room-gate').hidden === shown) $('play-room-gate').hidden = !shown;
+  if ($('play-room-note').hidden === shown) $('play-room-note').hidden = !shown;
+  const words = makesSound(state.profile) ? HEADPHONES : NO_SOUND_OF_ITS_OWN;
+  if ($('play-room-note').textContent !== words) $('play-room-note').textContent = words;
+  if (!shown && $('play-room').checked) {
+    $('play-room').checked = false;
+    stopPlaying();
+  }
+}
+
+/** The settings of the camera's sounds now: as a clip's sound takes them, with the camera's come-up and no come-down. */
+function streamSettings() {
+  return {
+    intensity: state.profile ? state.intensity : 0,
+    fixed: (state.profile?.sound ?? []).map((_, place) => ({ ...(state.soundOverrides[place] ?? {}) })),
+    rise: courseSpan().rise,
+    offset: state.playRoom?.offset ?? 0,
+    on: $('sound-on').checked,
+  };
+}
+
+/** The box is ticked: a fresh stream of the profile's made sounds, timed from the camera's seconds now. */
+function startPlaying() {
+  stopPlaying();
+  const microphone = hearingRoom();
+  if (!microphone || !$('play-room').checked) return;
+  state.playRoom = { profile: state.profile, version: state.version, offset: state.clip.frameTime };
+  microphone.play(state.profile, state.version, streamSettings()).then((on) => {
+    if (on && state.microphone === microphone) sendReadings();
+  }, () => {
+    if (state.microphone !== microphone) return;
+    $('play-room').checked = false;
+    stopPlaying();
+  });
+}
+
+/** The readings for the voices, read once a page and only where the profile can play a voice, to the camera's sounds. */
+function sendReadings() {
+  const microphone = hearingRoom();
+  if (!microphone || !state.playRoom || !usesRecorded(state.profile, streamSettings().fixed)) return;
+  if (Array.isArray(state.readings)) {
+    microphone.voices(state.readings.map((x) => x.slice()));
+    return;
+  }
+  if (state.readings) return; // being read, or could not be read: the voices are left out
+  state.readings = 'reading';
+  readVoices().then((samples) => {
+    state.readings = samples;
+    sendReadings();
+  }, () => { state.readings = 'failed'; });
+}
+
+/** The camera's sounds stop at once: unticked, the room no longer heard, the camera stopped or the audio devices changed. */
+function stopPlaying() {
+  state.playRoom = null;
+  state.microphone?.quiet();
+}
+
+/** The settings changed: the stream takes them, or starts afresh for another profile or version. */
+function updateStream() {
+  showPlayRoom();
+  if (!state.playRoom) return;
+  if (state.playRoom.profile !== state.profile || state.playRoom.version !== state.version) {
+    startPlaying();
+    return;
+  }
+  hearingRoom()?.setPlaying(streamSettings());
+  sendReadings();
 }
 
 // ---- the timing line (WB-29): with `?timing` in the address, the milliseconds of a video's frame and the frames a second ----
@@ -1235,6 +1317,7 @@ let soundDone = 0;
 /** The sound is made again for the settings now, a moment after the last change, so that a slider moved by hand asks once. */
 function updateSound() {
   showSoundGate();
+  updateStream();
   clearTimeout(soundTimer);
   soundAsked += 1;
   const ask = soundAsked;
@@ -1866,8 +1949,10 @@ function startHearing() {
     $('hear-room').checked = false;
     state.microphoneNote = MICROPHONE_STOPPED;
     showCameraNote();
+    showPlayRoom();
   };
   showCameraNote();
+  showPlayRoom();
   microphone.start().then((heard) => {
     if (heard && state.microphone === microphone && state.clip === clip) state.cameraTracks = [...clip.stream.getTracks(), microphone.track];
   }, (error) => {
@@ -1875,13 +1960,17 @@ function startHearing() {
     $('hear-room').checked = false;
     state.microphoneNote = microphoneWords(error);
     showCameraNote();
+    showPlayRoom();
   });
 }
 
 /** The microphone stops (AU-20): the box unticked, the camera stopped or another input chosen. Its entry in the tracks stays. */
 function stopHearing() {
+  stopPlaying();
+  $('play-room').checked = false;
   state.microphone?.stop();
   if (state.clip?.live) showCameraNote();
+  showPlayRoom();
 }
 
 /** Stops the camera, ending its tracks, and goes back to what was on show before it. `why`, if given, is said in a line. */
@@ -2301,6 +2390,11 @@ async function start() {
     // and the microphone's AudioContext's state.
     heard: hearingRoom() ? { ...hearingRoom().hearing.latest(), energy: hearingRoom().hearing.energy, samples: hearingRoom().hearing.count } : null,
     listening: state.microphone?.context.state ?? null,
+    // AU-21: the player's latest output level, the seconds from the tick to its first sample that is not 0 (null before one),
+    // the most milliseconds the worker took to make a block, and the context's seconds when its output last fell silent (null
+    // while it sounds); null before the box was first ticked with this microphone. `contextTime` is the context's clock now.
+    playing: state.microphone?.playing ? { ...state.microphone.playing } : null,
+    contextTime: state.microphone && state.microphone.context.state !== 'closed' ? state.microphone.context.currentTime : null,
   });
   window.sensorium.cameraFrame = () => (state.clip?.live ? state.clip.last : null);
   window.sensorium.soundTrack = async (which) => {
@@ -2333,6 +2427,13 @@ async function start() {
   $('test-video').addEventListener('click', () => loadTestVideo());
   $('camera').addEventListener('click', () => (state.clip?.live ? stopCamera() : startCamera()));
   $('hear-room').addEventListener('change', () => ($('hear-room').checked ? startHearing() : stopHearing()));
+  $('play-room').addEventListener('change', () => ($('play-room').checked ? startPlaying() : stopPlaying()));
+  // A change of the device's audio devices (headphones taken off, a speaker joined) stops the sounds and unticks the box.
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+    if (!$('play-room').checked) return;
+    $('play-room').checked = false;
+    stopPlaying();
+  });
   $('profile-file').addEventListener('change', async (event) => {
     const [file] = event.target.files;
     event.target.value = '';

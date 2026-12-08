@@ -109,37 +109,61 @@ export function eventSound(ev, seed, rate) {
 }
 
 /**
+ * The knocks of `seed` cut in place (AU-21): `make(a, b, reference, out)` adds the knocks' sound of samples `a` to `b` into
+ * `out` (one Float64Array of `b - a` samples for each channel), `reference[i]` being sample `a + i`'s largest at `amount` 1
+ * (`reference` of modal.js, or the room's, `stream.js`). The calls come in order, each from the last one's `b`. The events
+ * run open-ended: those that start before `b` are made, each whole at its start, and their samples are handed out over the
+ * calls they span. Over any pieces the samples are those of one call over the whole. `values` gives the parameters
+ * (`one`, `at`), by sample from the start; `channels` is 2 for two ears and 1 otherwise.
+ */
+export function maker(values, { rate, seed, channels }) {
+  if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
+  const read = (key, t) => values.at(key, Math.max(0, Math.trunc(t * rate)));
+  const two = channels === 2;
+  let next = null; // the next event not yet made: { k, t }
+  const live = []; // events made and not yet over: { start, made, left, right }
+  return {
+    make(a, b, reference, out) {
+      if (next === null) next = { k: 0, t: u(0, 0, 0, seed, GAP) * read('every', 0.0) };
+      while (next.t < b / rate) {
+        const ev = event(seed, next.k, next.t, read);
+        const [left, right] = two ? pan(ev.side) : [1.0, 1.0];
+        live.push({ start: pyRound(ev.start * rate), made: eventSound(ev, seed, rate), left, right });
+        const every = Math.max(SHORTEST, read('every', next.t));
+        next = { k: next.k + 1, t: next.t + SHORTEST + (every - SHORTEST) * gapDraw(seed, next.k) };
+      }
+      const length = b - a;
+      const bus = Array.from({ length: two ? 2 : 1 }, () => new Float64Array(length));
+      for (const one of live) {
+        const from = Math.max(a, one.start), to = Math.min(b, one.start + one.made.length);
+        for (let n = from; n < to; n++) {
+          const v = one.made[n - one.start];
+          if (two) {
+            bus[0][n - a] += one.left * v;
+            bus[1][n - a] += one.right * v;
+          } else {
+            bus[0][n - a] += v;
+          }
+        }
+      }
+      for (let i = live.length - 1; i >= 0; i--) if (live[i].start + live[i].made.length <= b) live.splice(i, 1);
+      const amount = values.one('amount', a, b);
+      for (let i = 0; i < length; i++) {
+        const gain = amount[i] * reference[i];
+        for (let c = 0; c < out.length; c++) out[c][i] += bus[two ? c : 0][i] * gain;
+      }
+    },
+  };
+}
+
+/**
  * The sound with the knocks and steps added: one new Float64Array for each channel. `sound` is never written into.
  * `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at one sample.
  * `seed` is the effect's own number, a whole number below 2**32. `render.js` does not call this for an entry that is off.
+ * It is `maker` over the whole clip in one call (AU-21).
  */
 export function apply(sound, values, { rate, seed }) {
-  if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
-  const size = sound[0].length;
-  const channels = sound.length;
-  const read = (key, t) => values.at(key, Math.min(size - 1, Math.max(0, Math.trunc(t * rate))));
-  const bus = Array.from({ length: channels === 2 ? 2 : 1 }, () => new Float64Array(size));
-  for (const ev of schedule(seed, size / rate, read)) {
-    const start = pyRound(ev.start * rate);
-    if (start >= size) continue;
-    const made = eventSound(ev, seed, rate);
-    const length = Math.min(made.length, size - start);
-    if (bus.length === 2) {
-      const [left, right] = pan(ev.side);
-      for (let i = 0; i < length; i++) {
-        bus[0][start + i] += left * made[i];
-        bus[1][start + i] += right * made[i];
-      }
-    } else {
-      for (let i = 0; i < length; i++) bus[0][start + i] += made[i];
-    }
-  }
-  const level = reference(sound, rate);
-  const amount = values.one('amount', 0, size);
   const out = sound.map((x) => Float64Array.from(x));
-  for (let n = 0; n < size; n++) {
-    const gain = amount[n] * level[n];
-    for (let c = 0; c < channels; c++) out[c][n] += bus[bus.length === 2 ? c : 0][n] * gain;
-  }
+  maker(values, { rate, seed, channels: sound.length }).make(0, sound[0].length, reference(sound, rate), out);
   return out;
 }
