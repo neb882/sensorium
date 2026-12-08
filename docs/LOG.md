@@ -7,6 +7,11 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+14:23 UTC. **FX-69 merged into the session branch (58aaedb): the deliriant spider has a body.**
+- Built on `fx-69` (39acf36, 81204a6; CI run 48073500950 passed on 81204a6). Two round parts where the legs meet, a front up the spider's own vertical and a larger back down it; the front's radius the larger of 0.06 of the window's side and 1.5 times the hip's, the back's the larger of 0.1 and 2.4 times (guessed). At the draft's `thick` the back shows past the hips at every window size; below a window of 0.109 of the height the front does not.
+- Check 2 (the back part's pixels past the hips darkened to at most 0.7 of their light): 100 percent after, 60.3 percent before. A head and shoulders and every placement are byte for byte the module before (held by its hash). One test changed: the spider's darkness against its ground now measures the legs only, since the body on the dark box tipped its medians (11.2 against 12.4 with the body in).
+- The main session looked at the sheet (`docs/reports/FX-69/spider.jpg`, versions 3 and 2 of the dim room): in both the legs now meet in a dark rounded body, which reads as a spider where before they crossed at a point. No figure of the draft changed.
+
 13:39 UTC. **HK-18 read and started.** The reader found that the page times the first sample by the main thread's clock when the player's message arrives, not by the audio clock the player reports, so a busy page hears late of a sound that may have started on time; that the voices' readings do not gate the first sample; and that the design waits about 1.7 seconds. The order was rewritten round those findings, and a builder on Opus started on `hk-18` from a665a3a.
 
 13:35 UTC. **CI failed on the session branch's a5feac7 (run 48065792795), in one test: FX-67 and WB-54 wait for HK-18.**
