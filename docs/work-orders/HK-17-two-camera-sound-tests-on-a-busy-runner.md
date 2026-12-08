@@ -1,6 +1,6 @@
 # HK-17: two camera-sound tests that fail on a busy runner
 
-> **Status 2026-12-08:** written by the main session from a failed CI run, with a reader's five findings written in; not started.
+> **Status 2026-12-08:** built and merged into the session branch (cb6d5e9, CI run 48047917984 passed). Neither failure showed from load alone; each cause was shown by putting the fault in. Written by the main session from a failed CI run, with a reader's five findings written in.
 > **2026-12-08:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `hk-17`, from the commit this order is on.

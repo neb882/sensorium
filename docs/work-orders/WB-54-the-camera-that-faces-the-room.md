@@ -1,6 +1,6 @@
 # WB-54: the camera that faces the room, and a button to flip it
 
-> **Status 2026-12-08:** written by the main session after the owner's question, with a reader's twelve findings written in; not started.
+> **Status 2026-12-08:** written by the main session after the owner's question, with a reader's twelve findings written in; a builder on `wb-54`.
 > **2026-12-08:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `wb-54`, from the commit this order is on.
