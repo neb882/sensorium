@@ -1,6 +1,6 @@
 # HK-24: the test of a video that flashes by itself, on a busy runner
 
-> **Status 2026-12-08:** written by the main session.
+> **Status 2026-12-08:** written by the main session; read by a reader (the cause found to be a note that shows and then flaps off on sparse draws, not one shown late; written in, with its measures under throttling); sent to HK-23's builder at 18:27.
 > **2026-12-08:** for a builder, as a second item of HK-23's. Page tests only. A short report: `docs/reports/HK-24.md`.
 
 **Branch:** `hk-23`, after merging `origin/ccr-3336c323-o8d9o0` into it.
@@ -15,37 +15,66 @@ was not shown.
 - The same code passed the same test in the session branch's whole run on b00fc79 (run 48115615104). Nothing in the
   batch touches the guard or this test. So a busy runner is the likely cause; it is not proved.
 - The shard took 1,986 seconds, a busy run.
-- The test plays the clip, waits for the first drawn frame and then 800 ms, pauses, and expects the note.
-- The note shows while `guard.videoFlash` is true (`web/app.js:644`). `videoFlash` is set at each drawn frame from the
-  counter's window of the last second, counted over the frames the page drew (`web/lib/guard.js:137`).
-- A runner that draws few frames in those 800 ms counts fewer swings, and the note need not show yet. The page's claim is
-  that it says so once it has counted the flashing. It is not that it says so within 800 ms.
+- The test plays the clip and waits until a traced draw has `video` true (line 379), so the note had shown. It then
+  waits 800 ms, pauses (400 ms more) and reads the note (line 384). The failure means the note showed and was hidden
+  again within about 1.2 seconds.
+- Nothing hides the note on pause or at the clip's end: the page's video loops (`web/app.js:2292`), and a pause's redraw
+  is pushed at the same guard clock, so the window does not change (`web/lib/guard.js:136-137`).
+- What hides it is the counter's window of the last second (`web/lib/flash.js:226`). The clip swings 4 times a second
+  (2 cycles at 30 frames a second). `videoFlash` needs 2 flashes, that is 4 swings, inside one second of drawn frames.
+  When the page draws few frames, the swings are found late and unevenly, and 4 no longer fit in one second. The flag
+  then flaps.
+- A reader measured this with the processor throttled (a probe outside the repository):
+
+  | throttle | draws in 7 s | `video` |
+  |---|---|---|
+  | none | 213 | true from 0.97 s, never off |
+  | 6 times | 181 | true from 0.94 s, never off |
+  | 15 times | 67 | true at 0.92 s, false at 1.33 s, true from 1.46 s |
+  | 30 times | 37 | true at 1.35 s, false at 2.01 s, true at 2.74 s, false at 8.35 s |
+  | 60 times | 20 | never true in 12 s |
+
+  The test as it is fails at 15 to 30 times. The page's claim is that it says so while it counts the video flashing,
+  which a flag that flaps on a page drawing 5 to 9 frames a second still meets.
 
 ## What to build
 
-1. **The test waits for what it claims.**
-   - It plays until the note shows, with a bound in the video's own time: the clip's end, 3 seconds.
-   - Over the whole play it holds that nothing is softened: every traced draw has `damp` 1 and no note of the guard's
-     own.
-   - It reads the note's words as now, and the guard's note stays hidden.
-   - If the clip ends with no note, the test fails, and its message gives the frames drawn and the counter's figures.
-2. Look at the file's other tests that wait a fixed time on the video's clock. Mend only this one, and list the others
-   in the report with a line on each.
-3. No change to the page.
+1. **The observation and the pause in one step in the page.**
+   - Add a `MutationObserver` on the picture's `data-draws` after `traceDraws`'s own, as the file does at lines 285-298.
+   - At the first traced draw with `video` true, in that same task, it reads `#video-flash-note`'s words and whether
+     it is shown, whether `#guard-note` is hidden, and `#picture`'s `data-damp`. Then it clicks `#play` to pause.
+   - The test asserts on those saved values.
+   - Over the whole trace up to the pause, nothing is softened: every draw has `damp` 1 and no note of the guard's own.
+2. **The bound.**
+   - The wait for the first `video` true is bounded by 3 loops of the clip (about 9 seconds), counted in wall time from
+     Play against `window.__videos[0].duration`, as `playUntilSoftened` (line 136) does.
+   - Past the bound the test fails. Its message gives the draws counted and the counter's figures, which needs
+     `traceFigures(page)` (`web/tests/guardtools.mjs:170`) called before Play.
+   - A runner drawing under about 5 frames a second cannot count 4 swings in a second, and that is a fail worth seeing.
+3. **The neighbouring test** "a video that flashes by itself through the flashing effect" reads `#video-flash-note`
+   after a pause (line 404). It has the same race. Mend it the same way.
+4. **The other fixed waits.** The file has fixed `waitForTimeout` calls at lines 109, 185, 205, 269, 299, 363, 380, 420
+   and 461. The report gives a line on each: whether it depends on the counter's window. Mend only lines 380 and 404.
+5. No change to the page.
 
 ## Checks
 
 1. **The breaks.** Take each back after, and paste each failing line.
-   - (a) `videoFlash` held false in `guard.js`: the mended test fails.
-   - (b) The guard's `damp` forced under 1 on every draw: the mended test fails.
-2. **Busy and at rest.** `guard-page.test.mjs` passes three times at rest. It also passes three times with three busy
-   loops on the machine, as HK-23's runs did, or with the page's drawing slowed another way; say which.
+   - (a) `videoFlash` held false in `guard.js`: the mended test fails at its bound.
+   - (b) `decide` made to act on every frame (`const above = true;`): the mended test fails on its `damp`. With no
+     effect, `output` equals `input`, so `decide` never acts unless broken.
+2. **Throttled and at rest.**
+   - Both mended tests pass three times at rest.
+   - They also pass three times with the page's processor throttled 15 times and 30 times, by the Chrome DevTools
+     Protocol (`Emulation.setCPUThrottlingRate`) on the test's page. The old test fails under the same throttle; show it.
+   - Say what 60 times does.
 3. **The suites and CI.**
    - The quick Python tests pass.
    - Push to `hk-23` and read your CI run on the pushed head, its conclusion and its head SHA. Never run a failed job
      again.
-   - `docs/TESTS.md`'s row for the file says what changed.
+   - `docs/TESTS.md`'s row for the file (row 101, one long line for three files) gets a sentence on what changed.
 
 ## Bounds
 
-`web/tests/guard-page.test.mjs`, `docs/TESTS.md` and the report. Nothing else.
+`web/tests/guard-page.test.mjs`, `docs/TESTS.md` and the report `docs/reports/HK-24.md`. A throttle helper may go into
+`web/tests/guardtools.mjs` if both tests use it. Nothing else.
