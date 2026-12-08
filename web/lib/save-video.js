@@ -44,7 +44,11 @@
 // A frame that the next one follows by less than the display can show (2 ms in the test) may be left out: the browser did not
 // put it on show in play, and no check tells of it (HK-15, a known limit). The frames either side keep their own times.
 // The test video is made frame by frame.
-// A save waits while the page is hidden (HK-16, `TabWait`): a browser calls neither `requestVideoFrameCallback` nor
+// Where the browser can, a chosen video's frames are not played but decoded from the file (WB-55, `DecodedFrames`): lib/demux.js
+// lists the compressed frames of the file's first video track, and WebCodecs' `VideoDecoder` decodes them in a hidden page as in
+// a shown one, so such a save goes on behind other windows. `saveVideo`'s `reader` chooses; a decoder that fails starts the save
+// again with the played reader above.
+// A played save waits while the page is hidden (HK-16, `TabWait`): a browser calls neither `requestVideoFrameCallback` nor
 // `requestAnimationFrame` for a hidden tab, and slows its timers. Each step of a save that waits on the browser (the wait for the
 // first frame, a move, a play to the next frame, a read of a frame not yet drawn, the test video's turn between frames) runs
 // while the page is shown: where the page turns hidden, the step is called off at once (the save's video paused, its timers
@@ -839,8 +843,8 @@ const HD = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: 
  * drew BT.601 where <video> drew BT.709. [Measured in WB-55 in the test Chromium against <video>'s frames of untagged clips
  * (docs/reports/WB-55.md): H.264 as BT.601 at 160 by 120, 640 by 480, 720 by 576, 720 by 578, 1280 by 600, 960 and 1280 by
  * 718 and 120 by 160, and as BT.709 at 640 by 720, 1000 by 720, 1280 by 720 and 1920 by 1080, whatever the width; VP8 as
- * BT.601 at 160 by 120 and 1280 by 718 and as BT.709 at 1280 by 720; VP9 and AV1 as BT.601 at every size tried, up to 1920 by
- * 1080. A decoder told nothing gives BT.709 at every size.]
+ * BT.601 at 160 by 120 and 1280 by 718 and as BT.709 at 1280 by 720 and 1920 by 1080; VP9 and AV1 as BT.601 at every size
+ * tried, up to 1920 by 1080. A decoder told nothing gives BT.709 at every size.]
  */
 export function colourFor(track) {
   const assumed = /^(av01|vp09)/.test(track.codec) || track.codedHeight < HD_LINES ? SD : HD;
@@ -1253,8 +1257,11 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
  * frame before a move is made again), 'skip' (back for a frame skipped), 'search' (HK-13's search for a frame gone back for)
  * or 'read-late' (back for a frame read late, HK-14). It is empty for the test video. `tries` is how many times the frames
  * were gone through: 1, and 1 more for each start again at half the speed after a frame that could not be gone back for.
- * A save waits while the page is hidden (HK-16): `onWait(waiting)` is called with true once where a wait starts and with false
- * once where it ends. `waits` ({ stall, settle }, milliseconds; WAITS where not given) is set only by a test.
+ * A played save waits while the page is hidden (HK-16): `onWait(waiting)` is called with true once where a wait starts and with
+ * false once where it ends. `waits` ({ stall, settle }, milliseconds; WAITS where not given) is set only by a test.
+ * `reader` (WB-55) is 'auto' (decoded where `decodable` takes the file, and played otherwise), 'played' or 'decoded' (an error
+ * where the file cannot be decoded); the result's `reader` says which made the file: 'decoded', 'played' (also where a decoder
+ * failed and the save started again played) or 'test' (the test video). A decoded save never waits and never calls `onWait`.
  */
 export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS, reader = 'auto' }) {
   if (!['auto', 'played', 'decoded'].includes(reader)) throw new Error(`no such reader: ${reader}`);

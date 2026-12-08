@@ -32,11 +32,11 @@ export function probePackets(file) {
 /**
  * Saves `bytes` (a video file named `name`) by calling `saveVideo` in the page with `reader`, through `profile` at `intensity`,
  * at the clip's size ({ width, height, duration }). Resolves with { error, reader, frames: [{ seconds, rgb (base64 of RGB) }],
- * waits, took } or, where `keep` is true, also `bytes`, the saved file. `before`, when given, is a function's source run in
- * the page with the save's `onProgress` figures ({ frames }) after each frame (to hide the page part way, say).
+ * waits, took, count } or, where `keep` is true, also `bytes`, the saved file. Where `hideAt` is a number, the page is made
+ * hidden (`window.tab.hide()`, save-hidden.test.mjs's fake) once that many frames are drawn.
  */
-export async function saveIn(page, bytes, { name = 'input.mp4', type = 'video/mp4', width, height, duration, reader = 'auto', profile, intensity = 0, keep = false, during = null }) {
-  const result = await page.evaluate(async ({ profileData, text, name, type, width, height, duration, reader, intensity, keep, during }) => {
+export async function saveIn(page, bytes, { name = 'input.mp4', type = 'video/mp4', width, height, duration, reader = 'auto', profile, intensity = 0, keep = false, hideAt = null }) {
+  const result = await page.evaluate(async ({ profileData, text, name, type, width, height, duration, reader, intensity, keep, hideAt }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const { createRenderer } = await import('./lib/render.js');
     const { parseProfile } = await import('./lib/profile.js');
@@ -50,7 +50,6 @@ export async function saveIn(page, bytes, { name = 'input.mp4', type = 'video/mp
     const profile = parseProfile(profileData, catalogue, (n) => moduleMap.has(n), 'example', soundEffects);
     const renderer = createRenderer(createGpu(document.createElement('canvas')), (n) => moduleMap.get(n));
     const file = new File([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))], name, { type });
-    const step = during ? new Function('progress', during) : null; // eslint-disable-line no-new-func
     const frames = [];
     const waits = [];
     const started = performance.now();
@@ -63,7 +62,7 @@ export async function saveIn(page, bytes, { name = 'input.mp4', type = 'video/mp
           for (let i = 0, j = 0; i < out.data.length; i += 4, j += 3) { rgb[j] = out.data[i]; rgb[j + 1] = out.data[i + 1]; rgb[j + 2] = out.data[i + 2]; }
           frames.push({ seconds, rgb: b64(rgb), width: out.width, height: out.height });
         },
-        onProgress: (progress) => step?.(progress),
+        onProgress: ({ frames: drawn }) => { if (drawn === hideAt) window.tab.hide(); },
         onWait: (now) => waits.push(now),
       });
       const out = keep ? b64(new Uint8Array(await saved.blob.arrayBuffer())) : null;
@@ -71,7 +70,7 @@ export async function saveIn(page, bytes, { name = 'input.mp4', type = 'video/mp
     } catch (error) {
       return { error: String(error?.message ?? error), reader: null, frames, waits, took: performance.now() - started, bytes: null };
     }
-  }, { profileData: profile, text: bytes.toString('base64'), name, type, width, height, duration, reader, intensity, keep, during });
+  }, { profileData: profile, text: bytes.toString('base64'), name, type, width, height, duration, reader, intensity, keep, hideAt });
   return {
     ...result,
     frames: result.frames.map((f) => ({ ...f, rgb: Buffer.from(f.rgb, 'base64') })),
@@ -95,4 +94,12 @@ export function levelsOff(a, b) {
 export function written(file, bytes) {
   fs.writeFileSync(file, bytes);
   return bytes;
+}
+
+/**
+ * An init script for a page whose saves of a chosen video hold the played reader's ways (WB-55): it removes `VideoDecoder`,
+ * as a browser with no decoder has none, so that "Save video" plays the file, and then runs `init` where one is given.
+ */
+export function playedOnly(init = null) {
+  return `delete window.VideoDecoder;${init ? ` (${init})();` : ''}`;
 }

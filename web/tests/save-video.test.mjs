@@ -12,6 +12,7 @@ import { loadClip, presentedFrameOf } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { registerSquare, greyClip, flashingClip, exactFlashingClip } from './guardtools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds, dimWall, flatShare, videoCodec, cropHalf, frameTimes, missingFrames } from './savetools.mjs';
+import { playedOnly } from './decodetools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const FPS = 24;
@@ -173,7 +174,7 @@ pageTest('a browser that skips frames while a video is saved (the owner\'s repor
     const neighbour = meanLevels(saved.rgb[i], wanted[i - 1]);
     assert.ok(neighbour > means[i] + 1, `frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i - 1}'s (${neighbour.toFixed(2)})`);
   }
-}, { init: skipFrames });
+}, { init: playedOnly(skipFrames) });
 
 /**
  * Makes the first frame of the save's own video (the first call for a frame it makes, before the video has an address) come
@@ -209,7 +210,7 @@ pageTest('a first frame that the browser tells the save of late, after the save 
   const own = meanLevels(saved.rgb[0], wanted[0]);
   const next = meanLevels(saved.rgb[0], wanted[1]);
   assert.ok(own <= 3 && next > own + 1, `frame 0 is ${own.toFixed(2)} levels off its own render and ${next.toFixed(2)} off frame 1's`);
-}, { init: lateFirstFrame });
+}, { init: playedOnly(lateFirstFrame) });
 
 /**
  * HK-12: the last frame of the save's own video is never told of while it plays (the browser passes it over), and the first
@@ -257,7 +258,7 @@ pageTest('a last frame that the browser played over and shows late after the mov
   const own = meanLevels(saved.rgb[47], wanted[1]);
   const before = meanLevels(saved.rgb[47], wanted[0]);
   assert.ok(own <= 3 && before > own + 1, `frame 47 is ${own.toFixed(2)} levels off its own render and ${before.toFixed(2)} off frame 46's`);
-}, { init: lateLastFrame });
+}, { init: playedOnly(lateLastFrame) });
 
 /**
  * HK-13: the browser skips one frame of the save's own video with no count of it, as CI's runner did on 2026-12-07. The
@@ -339,7 +340,7 @@ pageTest('a frame the browser skips with no count of it (HK-13): neither dropped
     const before = meanLevels(saved.rgb[i], wanted[i - 1]);
     assert.ok(before > means[i] + 1, `frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i - 1}'s (${before.toFixed(2)})`);
   }
-}, { init: hideOneFrame });
+}, { init: playedOnly(hideOneFrame) });
 
 /**
  * A clip of the disc with uneven frame times, as a clip recorded at real time has (the clip of save-panel.test.mjs read
@@ -377,7 +378,7 @@ pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap ch
   const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
   console.log(`# mean levels off, worst frame: ${Math.max(...means).toFixed(3)}`);
   means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
-}, { init: hideOneFrame });
+}, { init: playedOnly(hideOneFrame) });
 
 /**
  * HK-14: the save's own video presents the frame at `window.holdAt` seconds while it plays, and the save is told of it only
@@ -475,7 +476,7 @@ pageTest('a frame read after the next one is on show (HK-14): the save is told o
     assert.ok(other > means[i] + 1, `frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i === 10 ? 11 : 10}'s (${other.toFixed(2)})`);
   }
   assert.deepEqual(late, [[msOf(10), msOf(11)]], 'the frame on show when the save read 0.417 was 0.458, and no other frame was read late');
-}, { init: holdOneFrame });
+}, { init: playedOnly(holdOneFrame) });
 
 /**
  * HK-15: a browser whose `VideoFrame` times are not the presenting callback's. While `window.lateClock` is true, a `VideoFrame`
@@ -522,7 +523,7 @@ function saveInPage(page, bytes, late) {
     window.lateClock = late;
     const made = window.lateFrames;
     try {
-      const saved = await saveVideo({ source: { file, width: 160, height: 120, duration: 2 }, renderer, profile, intensity: 1, overrides: {} });
+      const saved = await saveVideo({ source: { file, width: 160, height: 120, duration: 2 }, renderer, profile, intensity: 1, overrides: {}, reader: 'played' });
       const data = new Uint8Array(await saved.blob.arrayBuffer());
       let binary = '';
       for (let i = 0; i < data.length; i += 0x8000) binary += String.fromCharCode(...data.subarray(i, i + 0x8000));
@@ -619,7 +620,7 @@ pageTest('a clip with one step of 2 ms (HK-15), a known limit: frame 23, which t
       assert.ok(other > means[k] + 1, `frame ${i} is nearer its own render (${means[k].toFixed(2)}) than frame ${j}'s (${other.toFixed(2)})`);
     }
   }
-}, { init: hideOneFrame });
+}, { init: playedOnly(hideOneFrame) });
 
 test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
   const { moveTargets } = await import('../lib/save-video.js');
