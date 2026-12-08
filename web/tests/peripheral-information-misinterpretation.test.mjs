@@ -8,8 +8,9 @@
 // - At `amount` 1, a figure (`legs` 0) and a spider (`legs` 1): at 3.5 seconds at least 400 pixels of the window grown by its
 //   own side on each edge differ from the input by more than 8 levels and none on or inside the ellipse differs; at 4.8
 //   seconds the frame equals the input.
-// - A pan that carries the square inward across the ellipse during the hold: within `snap` plus one frame of the square's
-//   middle entering the ellipse the whole frame equals the input, and it stays so to the end of that misreading.
+// - A pan that carries the square inward across the ellipse during the hold: within `snap` plus one frame of the drawn
+//   shape's middle entering the ellipse (read from `seen`), the whole frame equals the input, and it stays so to the end of
+//   that misreading. [Until 2026-12-08 it timed from the square's middle, 6.8 pixels from the shape's, and failed by a frame.]
 // - Two draws of the same frames and seed are the same; versions 0 and 1 give other starts (`startsOf`) and other frames.
 // No flash test: the main session counts the flashing on its own clips.
 import { test, before, after } from 'node:test';
@@ -171,15 +172,16 @@ for (const legs of [0, 1]) {
   });
 }
 
-test('a pan that carries the square into the ellipse turns it back within snap and a frame, and it stays gone', async () => {
+test('a pan that carries the shape into the ellipse turns it back within snap and a frame, and it stays gone', async () => {
   // The scene moves right 6 pixels a frame from 2.6 seconds until 4.0.
   const frames = still(4.6).map(({ seconds }, i) => ({ seconds, pan: seconds < 2.6 ? 0 : 6 * Math.min(i - Math.round(2.6 * FPS), Math.round(1.4 * FPS)) }));
   const got = await drawn(session.page, { frames, profile: profileOf(1, { legs: 0 }) });
-  const enter = got.findIndex((f) => ellipseAt(f.square.x, f.square.y, W, H, 0.5) <= 1);
-  assert.ok(enter > 0 && got[enter].seconds < 4.3, `the square enters during the hold (${got[enter]?.seconds})`);
+  // The frame in which the drawn shape's middle, as `seen` gives it, is first on or inside the ellipse.
+  const enter = got.findIndex((f) => f.seen && ellipseAt(f.seen.x, f.seen.y, W, H, 0.5) <= 1);
+  assert.ok(enter > 0 && got[enter].seconds < 4.3, `the shape's middle enters during the hold (${got[enter]?.seconds})`);
   assert.ok(!got[enter - 1].equal, 'it is drawn before it enters');
   const by = enter + Math.ceil(0.2 * FPS) + 1;
-  console.log(`# the square entered at ${got[enter].seconds.toFixed(3)} s; drawn at ${JSON.stringify(got[enter].seen)}; last changed frame ${got.findLastIndex((f) => !f.equal)}, by ${by}`);
+  console.log(`# the shape's middle entered at ${got[enter].seconds.toFixed(3)} s (the square's at ${got[got.findIndex((f) => ellipseAt(f.square.x, f.square.y, W, H, 0.5) <= 1)].seconds.toFixed(3)} s); drawn at ${JSON.stringify(got[enter].seen)}; last changed frame ${got.findLastIndex((f) => !f.equal)}, by ${by}`);
   for (let i = by; i < got.length; i++) assert.ok(got[i].equal, `frame ${i} (${got[i].seconds.toFixed(3)} s) is not the input`);
 });
 
