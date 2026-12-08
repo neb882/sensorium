@@ -1,6 +1,6 @@
 # AU-23: a sound for each place at the top
 
-> **Status 2026-12-08:** written by the main session at 21:58, from exchange reply 047 part E.3 (its second of three things); read, and revised at 22:06 from the reader's findings; for a builder.
+> **Status 2026-12-08:** written by the main session at 21:58, from exchange reply 047 part E.3 (its second of three things); read, and revised at 22:06 from the reader's findings; for a builder. Built (ef3e9d2, CI run 48176803242 passed); merged into the session branch at 23:06 (96caf77); a listening file sent to the owner.
 > **2026-12-08:** for a builder. The page's sound render and the profile format; the DMT draft's sound list. One round. A
 > short report with a listening file and its spectrogram.
 
