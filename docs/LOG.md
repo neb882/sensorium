@@ -5,7 +5,38 @@ owner agreed to move it here so that `next` says only what is next. Every entry 
 figures, commit names and "not started" notes are of their day and may be out of date. `docs/PROGRESS.json` and
 `docs/PLAN.md` say where things stand now.
 
+## 2026-12-09, the night (the main session)
+
+01:09 UTC. **HK-28 merged: the browser tests in six shards, two files at a time.** Its run on `hk-28` (48197809511)
+passed, and its six browser jobs took 6.9, 19.6, 13.4, 10.9, 6.6 and 13.8 minutes, against 10, 21 and 30 for the three
+shards of run 48183468427. `tests/test_ci.py` fails a step with no `--test-concurrency` or one over 2. Merged into the
+session branch at a05b911 before the queued run on the HK-26 merge had started, so that the run that decides `main` uses
+the new split. One passing run does not show that the timing failures are gone; the next runs will.
+
+00:55 UTC. **HK-26 merged; HK-28 ordered for the crowded runners.** HK-26 (a frame from before a move is not counted as
+a loop) merged into the session branch at 891f128 after its CI passed (48195653419). The main session read the diff: `startJump`
+keeps the time moved to, and `seeLap` passes over a frame more than half the clip from it until one near it is counted;
+the new test reads loop 3 without the mend and 0 with it. The edge left, written in `web/README.md`: a wrap before any
+frame near the target is not counted. A third timing failure came on `fx-72`'s run (48192130780): `frame-seek.test.mjs`,
+the decoder stall HK-04 recorded, outside FX-72's files. With the session branch at 16 passes in its last 22 finished
+runs, HK-28 runs the browser tests in six shards, two files at a time, instead of three shards of three; its reader
+found the regex in `tests/test_ci.py` the flag would break. Builders on `hk-27` (since 00:28) and `hk-28` (since 00:37).
+
+00:26 UTC. **The deploy of `main` 47b8c58 failed, and the session branch's whole run failed on another test; two orders.**
+- The deploy (run 48188515714) failed `video-loop.test.mjs`: the loops of a chosen 8-second clip went 0, 1, 2, 3, 2, 3,
+  0. The cause, read from the code and confirmed by the order's reader: a frame presented just before a move is counted
+  after `startJump`, and the move's own frame then reads as a loop back. A visitor on a slow device could see it too.
+  HK-26 mends it by the move's target; its builder started at 00:13 and pushed at 00:23. The published page is still
+  42855ed's: AU-23 and WB-57 are not live.
+- The session branch's whole run on e4b9016 (48190643184) failed `live-sound.test.mjs` line 946: the tick of the box
+  for the page's sounds in headphones timed out at 15 seconds after the click, before the test's own hold. In the same
+  run the page's part of the start took 6 to 8 seconds at two ticks of the test before it. What holds the page's thread
+  is not known. HK-27 asks for it to be measured, and for the page to be mended if one task holds it for seconds. Neither
+  run is re-run.
+
 ## 2026-12-08, the night (the main session)
+
+23:50 UTC. **WB-57 merged; FX-72 round 3 read, and a round 4; FX-73 and FX-74 rewritten from their readers.** WB-57 (a save's look at an untagged track's colour listens to Stop and cannot hang) merged into the session branch (f47f606) after its CI passed: a flush that never settles ends the look after 10 seconds with no second try, Stop ends the save within 2 seconds, and each of its three breaks failed its check. FX-72 round 3 met every bound of the order (the total zoom after 60 frames 1.1251 against the truth's 1.1251; the misreading on the (6, 2) pan 0.22 px off, against 0.87 today), and its sheet shows a standing figure that leans with the floor where it stood upright before. Two of its breaks (the guard and the fallback taken out) fail nothing on the test pictures; FX-74 holds them to a test. Its CI failed one test it had not run: in `moved-and-misread.test.mjs` a still spider's body moved in the 14th decimal place between frames, which the test does not allow. Round 4 asks that a scene that does not move leave the follow's total as it was, to the bit. FX-73's reader found that the crest's light (65 percent white), not the ground, makes most of the chamber's grey, and that the depth tests hang on `evenLook`; its builder started at 23:31. FX-74's reader measured the coarse search's wrong picks: a near-tie at the top of its pyramid where the truth is a quarter of a pixel, on one start of the pan of the room and not on six others; the order was rewritten at 23:41 to name the start, to ask that today fail first, and to bound its cost at 3 ms on medians of five runs. Main 47b8c58 (AU-23 and the orders) pushed at 23:37.
 
 23:09 UTC. **A look at the DMT top over seven versions, and two orders.** The main session drew the DMT draft at 1 through the page (`tools/sweep.mjs --versions 0-6` at 20, 35, 50 and 70 seconds, then six frames at 960 by 540 with `tools/fx68_look.mjs`). The top now differs from version to version and stay to stay: wheels of petals, tiles and eyes, halls of honeycomb, cobweb and square web, beings, chambers, each world in its own colours; the frames at 50 seconds that looked washed out were flares and falls to black part way. The wheel, the hall and the being are crisp and dense. The chamber is the weak place: its walls read as a pale grey-white swirl in every world, its coloured figures large and few, its floor more coloured than its walls. FX-73 dresses the walls in the look's own ground and colours with figures at two sizes. The cobweb hall is sparse but clean, and the being over the hall differs from the being alone (the hall shows at its sides); neither is ordered. WB-57 closes the gap WB-55 round 2 left: the decode that chooses an untagged track's colour neither listened to Stop nor bounded its flush. Both orders went to readers. WB-57's reader found ten gaps (two decodes doubling the hang, a time no test could read, Stop that covered only the flush); it was rewritten and its builder started at 23:12. FX-73's found that the crest's light, 65 percent white, makes most of the grey, not the ground, and that the depth tests hang on the far end's even colour; it was rewritten at 23:30 with bounds from the reader's measures and a copy of today's module for the tests.
 

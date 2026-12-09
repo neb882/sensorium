@@ -210,3 +210,38 @@ pageTest('the sound goes round with a chosen clip: after the wrap the track play
   assert.ok(starts.length <= 1, `the track was started ${starts.length} times across the wrap`);
   await page.locator('#play').click();
 });
+
+// HK-26: a frame the browser presented from before a move, whose callback runs after the move, is not taken for the video
+// going back a loop. The page's `requestVideoFrameCallback` callback is kept (`window.__rvfc`); while the test calls it itself
+// (`window.__calling`) the page's asking for the next frame is swallowed, so that no second chain of calls starts.
+const KEEP_FRAME_CALLBACK = () => {
+  const ask = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
+    window.__rvfc = callback;
+    if (window.__calling) return 0;
+    return ask.call(this, callback);
+  };
+};
+
+pageTest('a frame from before a move, presented after it, does not send the course back a loop: a paused 8-second clip in loop 0 moved to 6 seconds stays in loop 0', async (page) => {
+  await withCourse(page, short, 'short.webm');
+  assert.equal((await page.evaluate(() => window.sensorium.courseState())).loops, 4, 'the course runs over 4 loops of it');
+  assert.equal((await videoOf(page)).paused, true, 'the clip is paused');
+  assert.equal(await lapNow(page), 0, 'it starts in loop 0');
+  const laps = await page.evaluate(() => {
+    const input = document.getElementById('position');
+    input.value = '6';
+    input.dispatchEvent(new Event('input', { bubbles: true })); // the move, as `moveTo` makes it
+    const call = (mediaTime) => {
+      window.__calling = true;
+      try { window.__rvfc(performance.now(), { mediaTime }); } finally { window.__calling = false; }
+      return window.sensorium.courseState().lap;
+    };
+    return { stale: call(0.1), moved: call(6.0) }; // a frame from before the move, then the move's own frame
+  });
+  console.log(`# after the stale frame the loop is ${laps.stale}, after the move's own frame ${laps.moved}`);
+  assert.equal(laps.moved, 0, `the move stays in loop 0: ${JSON.stringify(laps)}`);
+  await page.waitForFunction(() => window.sensorium.videoElement().currentTime >= 5.9 && !window.sensorium.videoElement().seeking, null, { timeout: 10000 });
+  await page.waitForTimeout(300);
+  assert.equal(await lapNow(page), 0, 'and is still in loop 0 once the move has landed');
+}, { course: null, init: KEEP_FRAME_CALLBACK });

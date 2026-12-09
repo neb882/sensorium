@@ -270,7 +270,10 @@ of the video it runs over, and that a saved video is one pass. It is the command
   the course goes on through its loops and starts again with no press. A paused video does not start by itself; one paused
   and dragged to its end is drawn with the video's length as its time (`Clip.frameTime`). A move of the position slider, or
   by the keys, stays in the loop the video is in, a move to the end while it plays included: it wraps at once and counts no
-  loop. A new video starts its course from the start.
+  loop. After a move a frame is counted only if its time is within half the video of the time moved to (HK-26): a frame
+  the browser presented from before the move, whose callback runs after it, is passed over and does not send the course
+  back a loop. The limit left: if the video wraps before any frame near the time moved to has been counted, that wrap is
+  not counted, and the course stays a loop behind until the next wrap. A new video starts its course from the start.
 - **The picture.** Each frame is drawn at the intensity of its own time in the course, with the waves read at the frame's own
   time in the video (not the course's) and at that intensity, and the steady parameters at the intensity set
   (`profileValues(..., hold)`), as the Python's `use.values(now, seconds, intensity)` does. A steady parameter that is also
@@ -1004,7 +1007,9 @@ and `camera.test.mjs` check where it shows.
   180 lines high, and the nearer is taken where it is within 3 levels on average; where neither is, or the `<video>`'s frame
   is not had within 5 seconds, the save is played. [A rule by codec and height measured in Chromium 158 (`colourFor`, which
   now only orders the two tries) did not hold on CI's Chromium 153, which draws untagged VP9 and AV1 as BT.709 where 158 draws
-  them as BT.601 (docs/reports/WB-55.md, round 2).] The decoder's waits end at once on Stop,
+  them as BT.601 (docs/reports/WB-55.md, round 2).] The look's decoder does the same: its waits end at once on Stop,
+  and a flush of it that has not settled in 10 seconds ends the look with no second try, and the save is played (WB-57).
+  The decoder's waits end at once on Stop,
   and 10 seconds with no output and no dequeue, a frame out at a time the file has not, or fewer frames out than the edit
   holds is a decoder failure, and the save starts again played (round 2). A turn between frames, so that "Stop" and the progress are seen, is a
   `MessageChannel`'s message, which a hidden page does not slow; no timer or animation frame is waited on. `saveVideo`'s

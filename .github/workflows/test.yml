@@ -171,12 +171,15 @@ jobs:
     runs-on: ubuntu-latest
     # The tests took 26 minutes in one job on 2026-12-03 (run 47191268319), and a slow mirror then spent 10 minutes on
     # ffmpeg and pushed the next run past the job's limit (run 47196469397, cancelled). So the test files are split in
-    # three shards by node's own `--test-shard`, about 9 minutes each, and each shard has up to 20 minutes for ffmpeg
-    # from the runner's mirror (the step below). A shard that fails does not stop the others.
+    # shards by node's own `--test-shard`, and each shard has up to 20 minutes for ffmpeg from the runner's mirror (the
+    # step below). A shard that fails does not stop the others. Three shards ran three files side by side on four
+    # processors, each with its own Chromium drawing in software WebGL, and tests that time something failed on the
+    # crowded runner (HK-18 to HK-27); node splits files by their place in the list, not their length, and the three
+    # jobs took 10, 21 and 30 minutes (run 48183468427). Since HK-28 there are six shards of two files at a time.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
@@ -231,11 +234,12 @@ jobs:
         continue-on-error: true
         run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
       - name: Browser tests
-        # `npm test` runs every file in one job; here each shard runs a third of them. The Auto tests of draw-size skip
-        # here and run in the job `auto` (HK-20).
+        # `npm test` runs every file in one job; here each shard runs a sixth of them, two files at a time (HK-28):
+        # node's default is the runner's processors less one, three Chromiums on four processors. The Auto tests of
+        # draw-size skip here and run in the job `auto` (HK-20).
         env:
           SENSORIUM_AUTO_TESTS: apart
-        run: node --test --test-shard=${{ matrix.shard }}/3 "web/tests/*.test.mjs"
+        run: node --test --test-shard=${{ matrix.shard }}/6 --test-concurrency=2 "web/tests/*.test.mjs"
 
   auto:
     # The Auto tests of web/tests/draw-size.test.mjs (WB-51) judge how fast the page draws, so they run alone on a runner

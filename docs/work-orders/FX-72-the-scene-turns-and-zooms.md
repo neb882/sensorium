@@ -1,6 +1,6 @@
 # FX-72: the scene turns and zooms, and the figures in the room go with it
 
-> **Status 2026-12-08:** written by the main session at 19:56, step 3 of the owner's picks of 2026-12-06 (`docs/PLAN.md`); read and rewritten at 20:04; a builder on `fx-72` from 20:05; round 1 stopped (57df373: checks 2 and 6 fail by small biases); round 2 written at 21:56; round 2 stopped at its precondition (52cf19b); the adviser asked at 22:29; round 3 written at 23:06, below.
+> **Status 2026-12-08:** written by the main session at 19:56, step 3 of the owner's picks of 2026-12-06 (`docs/PLAN.md`); read and rewritten at 20:04; a builder on `fx-72` from 20:05; round 1 stopped (57df373: checks 2 and 6 fail by small biases); round 2 written at 21:56; round 2 stopped at its precondition (52cf19b); the adviser asked at 22:29; round 3 written at 23:06, below; round 3 built (4900a08), its CI failed one test of `moved-and-misread.test.mjs`; round 4 written at 23:50, at the end.
 > **2026-12-08:** for a builder. Page only. Page tests, one round and a look. A short report with its sheet:
 > `docs/reports/FX-72.md`.
 
@@ -252,3 +252,34 @@ Round 2's item 3 (finish what round 1 left) and item 4 (the time) stand.
 Merge the session branch into `fx-72` before you start (it has moved since 0047728 by AU-23 and documents; none of it
 touches the follow). The bounds are as before. Commit the code once the touched tests pass, push to `fx-72`, and read the
 CI run on your head.
+
+## Round 4 (23:50): a still scene's total holds to the bit
+
+Round 3 met every bound the order set, and the main session read its diff and its sheet. Its CI run (48186570279, on
+4900a08) failed one test that round 3 did not run: `web/tests/moved-and-misread.test.mjs`, "a spider with a body (FX-69):
+the body holds still while a leg twitches". The body's parts at frames 72, 77 and 81 differ in the 14th decimal place
+(back x 125.47549372026413 against 125.47549372026418). The test asks for the same values: a thing that holds still is
+drawn where it was, to the bit. `peripheral-information-misinterpretation` reads only the follow's x and y.
+
+The main session's reading, not measured: on a scene that does not move, the keyed follow refines each frame against the
+key again, from a start that differs a little each frame, so its answer lands on slightly different values; the
+composing follow of before added a step of exactly nothing for a frame the same as the last. Find the cause before you
+mend it, and say what it was.
+
+1. **Mend it in the follow**, so that a frame that does not move the scene leaves the total as it was, to the bit (for
+   instance, where the refinement's answer against the key differs from `rel` by less than a figure far under any move
+   that shows, keep `rel`; or a frame whose small picture is the last one's, value for value, keeps the total). The
+   figure, if one, is guessed. Every figure of round 3's checks stays within its bound; give them again.
+2. **A test of it** in `web/tests/follow.test.mjs`: a small picture given to `createTrack` 30 times leaves the total the
+   same to the bit after the first, and so does a picture panned for 10 frames and then held for 20 (the total held
+   from the first held frame). It fails without the mend.
+3. **The failing test passes unchanged.** No figure of it changes.
+4. **Run, before you push,** every test file that reads the follow: `follow.test.mjs`, `one-follow.test.mjs`,
+   `apparitions.test.mjs`, `stick.test.mjs`, `moved-and-misread.test.mjs`, `long-shadows.test.mjs`, and any other whose
+   effect imports `lib/follow.js` or reads `info.moved` (`drifting`, `object-alteration`, `projections`,
+   `symmetrical-texture-repetition`, `twitches`: find their test files). Give the list and its result.
+5. **Break:** the mend taken out; the new test fails, and so does the failing test. Say what failed.
+
+Merge the session branch (`ccr-3336c323-o8d9o0`) into `fx-72` first if it has moved. Push to `fx-72`, read its CI run, and
+add a "Round 4" section to the report.
+

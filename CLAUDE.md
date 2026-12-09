@@ -148,7 +148,7 @@ uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 --fall 10 -o out.mp4  # and comes down to 0 over the last 10 seconds; where the two overlap a frame takes the lower; a clip only
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest -n 0 tests/test_golden.py   # write one profile's hashes again, on one core; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
-npm test                                     # the page's browser tests, against the Python render; about 26 minutes in one job on CI's runner (2026-12-03), where CI splits them in three shards (`node --test --test-shard=N/3`); needs uv on PATH and `uv sync --locked`
+npm test                                     # the page's browser tests, against the Python render; about 26 minutes in one job on CI's runner (2026-12-03), where CI splits them in six shards of two files at a time (`node --test --test-shard=N/6 --test-concurrency=2`, HK-28); needs uv on PATH and `uv sync --locked`
 ```
 
 What each test file proves is in `docs/TESTS.md`, one row a file. Read the rows of the files an order touches.
