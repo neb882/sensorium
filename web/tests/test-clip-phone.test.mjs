@@ -25,8 +25,13 @@ const sideways = (page) => page.evaluate(() => ({
   wide: [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5 && e.getBoundingClientRect().width > 0 && !e.closest('.visually-hidden') && !e.classList.contains('visually-hidden')).map((e) => `${e.tagName}#${e.id}.${e.className}`),
 }));
 
-/** The boxes of the picture, the note and the button, and what is at the picture's centre. */
-const measure = (page) => page.evaluate(() => {
+/**
+ * The boxes of the picture, the note and the button, and what is at the picture's centre. With `toEnd` the page is scrolled to
+ * its end in the same call, so that it cannot grow between the scroll and the measure (HK-29: "Level the sound" showed after
+ * the scroll on a busy runner, 124 pixels).
+ */
+const measure = (page, toEnd = false) => page.evaluate((end) => {
+  if (end) window.scrollTo(0, document.documentElement.scrollHeight);
   const box = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; };
   const picture = box('picture');
   const centre = document.elementFromPoint(picture.left + (picture.right - picture.left) / 2, picture.top + picture.height / 2);
@@ -39,7 +44,7 @@ const measure = (page) => page.evaluate(() => {
     scrolled: window.scrollY,
     scrollable: document.documentElement.scrollHeight - window.innerHeight,
   };
-});
+}, toEnd);
 
 const inside = (b, view) => b.top >= -0.5 && b.bottom <= view.height + 0.5 && b.left >= -0.5 && b.right <= view.width + 0.5;
 
@@ -59,11 +64,8 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
       await page.locator('#play').click();
       await page.waitForTimeout(500);
       for (const where of ['top', 'end']) {
-        if (where === 'end') {
-          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-          await page.waitForTimeout(200);
-        }
-        const got = await measure(page);
+        if (where === 'end') await page.waitForTimeout(200);
+        const got = await measure(page, where === 'end');
         const found = await sideways(page);
         assert.ok(found.page <= 0 && found.body <= 0, `${where}: the page scrolls sideways by ${found.page} pixels`);
         assert.deepEqual(found.wide, [], `${where}: these reach past the screen's right edge`);

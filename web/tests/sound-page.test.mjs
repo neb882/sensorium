@@ -268,8 +268,9 @@ const LEAD = BEFORE + 0.25;
  * `stream-worker.js` too), records each `switch` ask (its `id`, `at`, `whole` and the video's time when it is posted) and holds
  * the worker's answer back before the page's handler sees it. It holds the answer, not the ask. The hold is `window.__delay`
  * seconds; or, where `window.__answerTime` is a number, whatever makes the answer come that many seconds after the ask.
- * `window.__switches` keeps the asks, each with `held` (the seconds its answer was held, measured) and `took` (from the ask to
- * the answer handed to the page). Asks of other types pass as they are, and a hold of 0 hands the answer over at once.
+ * `window.__switches` keeps the asks, each with `holding` (whether its answer was held: a hold above 0 was worked out),
+ * `held` (the seconds its answer was held, measured) and `took` (from the ask to the answer handed to the page). `held` is
+ * measured on the page's clock, which steps by 0.1 ms, so an answer handed over at once can measure 0.0001 (HK-29). Asks of other types pass as they are, and a hold of 0 hands the answer over at once.
  */
 function slowSwitches() {
   const Native = window.Worker;
@@ -290,6 +291,7 @@ function slowSwitches() {
             if (!ask) { handler.call(worker, event); return; }
             const came = performance.now();
             const hold = typeof window.__answerTime === 'number' ? Math.max(0, window.__answerTime * 1000 - (came - ask.posted)) : window.__delay * 1000;
+            ask.holding = hold > 0;
             const give = () => { const now = performance.now(); ask.held = (now - came) / 1000; ask.took = (now - ask.posted) / 1000; handler.call(worker, event); };
             if (hold > 0) setTimeout(give, hold); else give();
           }));
@@ -300,7 +302,7 @@ function slowSwitches() {
 
     postMessage(message, transfer) {
       if (this.sound && message?.type === 'switch') {
-        window.__switches.push({ id: message.id, at: message.at, whole: Boolean(message.whole), videoTime: window.sensorium?.soundState?.().videoTime ?? null, posted: performance.now(), held: null, took: null });
+        window.__switches.push({ id: message.id, at: message.at, whole: Boolean(message.whole), videoTime: window.sensorium?.soundState?.().videoTime ?? null, posted: performance.now(), holding: null, held: null, took: null });
       }
       return super.postMessage(message, transfer);
     }
@@ -423,7 +425,7 @@ slowTest('on a quick device nothing changes: with no hold, a change while the 30
   const { rate } = await soundState(page);
   const lead = asks[0].at / rate - asks[0].videoTime;
   assert.ok(Math.abs(lead - LEAD) <= 0.03, `the first ask's lead is ${lead}, not LEAD (${LEAD})`);
-  for (const s of asks) assert.ok(s.held === 0, `an answer was held ${s.held} seconds with no hold`);
+  for (const s of asks) assert.ok(s.holding === false, `an answer was held ${s.held} seconds with no hold`);
   if (asks[0].took <= 0.16) assert.equal(asks.length, 1, `a switch of ${asks[0].took} seconds took one ask: ${JSON.stringify(asks)}`);
   else console.log(`# the switch took ${asks[0].took.toFixed(3)} seconds on this runner, so one ask is not held`);
   assert.equal(await fallbacks(page), before, 'no fallback');
