@@ -279,7 +279,18 @@ export const CHAMBER_PITCH = 1 / 1.6;
 export const CHAMBER_COLUMNS = { near: 0.2, far: 2.8, fade: 1, count: 6 };
 /** FX-68: the far end's even colour is scaled by drawing (filled, outlines on black, one colour), so that its share of the
  *  near light is about the same in each. Guessed, from the ratio's median over 30 seeds in each drawing. */
-export const CHAMBER_EVEN = [0.75, 1.1, 1.0];
+export const CHAMBER_EVEN = [0.62, 1.1, 1.0];
+/** FX-73: the chamber's ground between its figures, a dark fill (`fill`, with `stripe` more on a stripe) under its stripes
+ *  drawn as lines (`lines`), as a hall's ground is; and the crest's highlight, the look's first colour with `white` of white
+ *  (FX-63 had 0.65). Guessed. */
+export const CHAMBER_GROUND = { fill: 0.1, stripe: 0.08, lines: 0.9, white: 0.12, groove: 0.25 };
+/** FX-73: the light of a column's strand behind, in the look's second colour (FX-66 had 0.012): lit a little, so that a
+ *  column stays apart from the walls' darker ground behind it (guessed). */
+export const CHAMBER_COLUMN_BACK = 0.05;
+/** FX-73: the small figures on the cells' corners: fully drawn while a tube is under `shown[0]` of its width to a pixel
+ *  (qpx), gone over `shown[1]` (the large figures go from 0.1 to 0.25), their fill, and how much of the groove's dark they
+ *  keep out (`lift`). Guessed. */
+export const CHAMBER_SMALL = { shown: [0.035, 0.085], fill: 0.8, lift: 0.8 };
 /** FX-68: the one law of light over depth z, min(1, floor + (1 - floor) exp(-(z - 1) / reach)). Guessed. */
 export const CHAMBER_LIGHT = { floor: 0.05, reach: 2.7 };
 
@@ -1349,10 +1360,16 @@ float chamberLight(float z) {
 // FX-68: a cell of the chamber's pattern, a diamond or an eye over a ground of fine stripes, at v across its row (-0.5 to
 // 0.5) and cs along it (-0.5 to 0.5); len is the cell's length along over its width across, qpx a pixel in units of v,
 // spx a pixel along in the same units (on the walls they are equal).
-Paint chamberCell(float v, float cs, float len, float qpx, float apx, float eye) {
+// FX-73: the ground is the look's dark ground with its stripes drawn as lines on it, as a hall's ground is (CHAMBER_GROUND),
+// not a pale middle fill; and a second scale of figure, a small diamond a third the size of the large ones with a dot at its
+// middle, sits on each corner of the cell, drawn as four quarters that meet across the four cells there. The small figures
+// fade out nearer than the large ones (CHAMBER_SMALL, in qpx). The out parameter small gives how much of a small figure covers the point,
+// so that the shading can keep it out of the groove's dark. Every figure is guessed.
+const float SMALL_SIZE = 1.0 / 3.0;
+Paint chamberCell(float v, float cs, float len, float qpx, float apx, float eye, out float small) {
   vec2 lp = vec2(v, cs * len);
   vec2 gp = pattern(2.0, vec2(v * 7.0, 0.0), qpx * 7.0);
-  Paint p = Paint(0.35 + 0.3 * gp.x, 0.5 * gp.y, 0.0, 2.0, 1.0);
+  Paint p = Paint(${CHAMBER_GROUND.fill.toFixed(4)} + ${CHAMBER_GROUND.stripe.toFixed(4)} * gp.x, ${CHAMBER_GROUND.lines.toFixed(4)} * gp.y, 0.0, 2.0, 1.0);
   if (eye < 0.5) {
     // A diamond, filled with dots, with a smaller diamond's outline inside.
     float dd = lozengeD(lp, 0.36, 0.42 * len);
@@ -1370,6 +1387,16 @@ Paint chamberCell(float v, float cs, float len, float qpx, float apx, float eye)
     p = over(p, Paint(0.02, 0.0, 0.0, 1.0, 1.0), pupil);
     p.edge = max(aline(abs(de), apx, 0.025), inside * aline(abs(length(lp) - 0.11), apx, 0.012));
   }
+  // FX-73: the small diamond on the nearest corner, in the same units in each of the four cells that meet there.
+  vec2 corner = vec2(v < 0.0 ? -0.5 : 0.5, (cs < 0.0 ? -0.5 : 0.5) * len);
+  vec2 sp = lp - corner;
+  float sd = lozengeD(sp, 0.36 * SMALL_SIZE, 0.42 * SMALL_SIZE * len);
+  float seen = 1.0 - smoothstep(${CHAMBER_SMALL.shown[0].toFixed(4)}, ${CHAMBER_SMALL.shown[1].toFixed(4)}, qpx);
+  small = (1.0 - smoothstep(-apx, apx, sd)) * seen;
+  float pip = 1.0 - smoothstep(0.035 - apx, 0.035 + apx, length(sp));
+  p = over(p, Paint(${CHAMBER_SMALL.fill.toFixed(4)}, 0.0, 0.0, 1.0, 1.0), small);
+  p = over(p, Paint(0.95, 0.0, 0.0, 0.0, 1.0), small * pip);
+  p.edge = max(p.edge, seen * aline(abs(sd), apx, 0.012));
   return p;
 }
 
@@ -1389,7 +1416,7 @@ Paint chamberFar(Paint p, float shown) {
 // lines and edges, in one drawing, scaled for that drawing (CHAMBER_EVEN: filled, outlines on black, one colour; guessed,
 // so that the far end's share of the near light is about the same in each).
 vec3 evenLook(float style, vec3 c0, vec3 c1, vec3 c2) {
-  vec3 m = 0.25 * (drawLook(Paint(0.35, FAR_PLINE, FAR_EDGE, 2.0, 1.0), style, c0, c1, c2) + drawLook(Paint(0.65, FAR_PLINE, FAR_EDGE, 2.0, 1.0), style, c0, c1, c2)
+  vec3 m = 0.25 * (drawLook(Paint(${CHAMBER_GROUND.fill.toFixed(4)}, FAR_PLINE, FAR_EDGE, 2.0, 1.0), style, c0, c1, c2) + drawLook(Paint(${(CHAMBER_GROUND.fill + CHAMBER_GROUND.stripe).toFixed(4)}, FAR_PLINE, FAR_EDGE, 2.0, 1.0), style, c0, c1, c2)
     + drawLook(Paint(0.775, FAR_PLINE, FAR_EDGE, 0.0, 1.0), style, c0, c1, c2) + drawLook(Paint(0.7, FAR_PLINE, FAR_EDGE, 1.0, 1.0), style, c0, c1, c2));
   return m * (style < 0.5 ? ${CHAMBER_EVEN[0].toFixed(4)} : style < 1.5 ? ${CHAMBER_EVEN[1].toFixed(4)} : ${CHAMBER_EVEN[2].toFixed(4)});
 }
@@ -1439,12 +1466,15 @@ vec3 chamberAt(vec2 u, float px) {
     float shown = 1.0 - smoothstep(0.1, 0.25, qpx);
     // A cell's own units: across the tube (one tube's width) and along it, in the same units, so that shapes keep theirs.
     float len = qpx / max(spx, 1e-6);
-    Paint p = chamberCell(v, fract(s) - 0.5, len, qpx, qpx, mod(floor(s) + tube, 2.0));
+    float small;
+    Paint p = chamberCell(v, fract(s) - 0.5, len, qpx, qpx, mod(floor(s) + tube, 2.0), small);
     p = chamberFar(p, shown);
-    // Each tube shaded round: dark in the groove, lit along its crest, with a narrow highlight.
-    float shade = mix(0.7, 0.06 + 0.94 * pow(c, 1.3), shown);
+    // Each tube shaded round: dark in the groove, lit along its crest, with a narrow highlight. FX-73: the highlight in the
+    // look's first colour with a little white, and a small figure kept out of the groove's dark.
+    float shade = mix(0.7, ${CHAMBER_GROUND.groove.toFixed(4)} + ${(1 - CHAMBER_GROUND.groove).toFixed(4)} * pow(c, 1.3), shown);
+    shade = mix(shade, max(shade, 0.7), ${CHAMBER_SMALL.lift.toFixed(4)} * small);
     float highlight = 0.55 * pow(c, 12.0) * shown;
-    colour = looked(p) * shade + highlight * mix(vec3(1.0), lookColour(0), 0.35);
+    colour = looked(p) * shade + highlight * mix(vec3(1.0), lookColour(0), ${(1 - CHAMBER_GROUND.white).toFixed(4)});
     // The light is taken from the depth before the walls breathe, so that the breath moves the coils and not the light.
     depth = 1.0 / rr;
   } else {
@@ -1465,14 +1495,16 @@ vec3 chamberAt(vec2 u, float px) {
     float len = 1.6 / TILES;
     float shown = 1.0 - smoothstep(0.1, 0.25, qpx);
     float cs = fract(s) - 0.5;
-    Paint p = chamberCell(v, cs, len, qpx, max(qpx, spx * len), mod(floor(s) + tube, 2.0));
+    float small;
+    Paint p = chamberCell(v, cs, len, qpx, max(qpx, spx * len), mod(floor(s) + tube, 2.0), small);
     p = chamberFar(p, shown);
-    // Each tile shaded as a low cushion, dark in the joints, a little lit across its middle.
+    // Each tile shaded as a low cushion, dark in the joints, a little lit across its middle. FX-73: as the walls.
     float cv = sqrt(max(0.0, 1.0 - 4.0 * v * v));
     float cc = sqrt(max(0.0, 1.0 - 4.0 * cs * cs));
     float shade = mix(0.6, 0.15 + 0.85 * pow(cv * cc, 0.6), shown);
+    shade = mix(shade, max(shade, 0.7), ${CHAMBER_SMALL.lift.toFixed(4)} * small);
     float highlight = 0.3 * pow(cv, 12.0) * shown;
-    colour = looked(p) * shade + highlight * mix(vec3(1.0), lookColour(0), 0.35);
+    colour = looked(p) * shade + highlight * mix(vec3(1.0), lookColour(0), ${(1 - CHAMBER_GROUND.white).toFixed(4)});
   }
   // FX-66: the ridges, the figures and their colours lose their contrast with depth as well as their light: far in, the
   // surface goes toward one even colour, a mean of the ground's two stripes, a diamond's fill and an eye's iris, shaded as
@@ -1542,7 +1574,7 @@ vec3 chamberAt(vec2 u, float px) {
       float back = oneFront ? s2 : s1;
       float fd = oneFront ? d1 : d2;
       vec3 frontColour = lookColour(0) * (0.06 + 0.7 * lit * lit) * sqrt(max(0.0, 1.0 - fd * fd));
-      vec3 pillar = mix(body, lookColour(1) * 0.012, back * (1.0 - front));
+      vec3 pillar = mix(body, lookColour(1) * ${CHAMBER_COLUMN_BACK.toFixed(4)}, back * (1.0 - front));
       pillar = mix(pillar, frontColour, front);
       pillar *= 1.0 - 0.9 * front * aline(abs(fd - 1.0) * SW, pl, 0.02);
       // A dark line at the column's sides and round the strand in front.
@@ -1889,7 +1921,7 @@ export default {
     { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
     { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). FX-57: the seed also draws a world for the run (gold, ember, neon, cold or rainbow) that sets the looks, the pace of the stays and the kinds of change: a flare of yellow-white or a fall to black, each a flat field at its middle, where the place switches, or a dissolve, the two places drawn whole and mixed. At 1 the first stay is drawn too (the wheel, the being or the hall), opening with a change from the wheel; a hall has at least 12 folds; and the being shows what is behind it through its dark ground. Below 1 a stay keeps today\'s turn with a chance of one less this, and the first stay is the wheel. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'hall', low: 0, high: 1, default: 0, does: 'FX-50: how far a stay at the top whose wheel is taken away (the hall alone, or the being over it, with `places` above 0) takes the hall\'s own look: its lattice in crisp thin lines on black, a smaller figure inside each cell (a turned hexagon, a diamond, rows of beads or a finer thread with dew, by family), lines that dim toward the far end and fade out there, in the colours and drawings of `restyle`\'s looks. At 0 nothing changes. Every figure is guessed.', steady: true },
-    { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and falling toward a far wall of about a sixth of that light far in, where the ridges and figures lose their contrast too (FX-66, FX-68), travelling toward the view and turning, breathing; a flat floor under it with the same pattern in tiles that travel with the walls (FX-68); at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers a row of braided columns down each side, standing on the floor, that come nearer as the walls travel and pass out at the frame\'s sides while new ones come in at the far end (FX-66, FX-68). It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
+    { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and falling toward a far wall of about a sixth of that light far in, where the ridges and figures lose their contrast too (FX-66, FX-68), travelling toward the view and turning, breathing; a flat floor under it with the same pattern in tiles that travel with the walls (FX-68); at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers a row of braided columns down each side, standing on the floor, that come nearer as the walls travel and pass out at the frame\'s sides while new ones come in at the far end (FX-66, FX-68). FX-73: the walls and floor are in their world\'s colours, a dark ground with line work, a crest lit in the look\'s first colour with a little white, and small diamonds on the cells\' corners that fade out nearer than the large figures. It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
