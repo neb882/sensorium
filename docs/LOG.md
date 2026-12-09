@@ -7,6 +7,7 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-09, the night (the main session)
 
+- 03:30: The session branch's whole run on e322687 (48219361519) passed, six browser shards: FX-74 and HK-29 rounds 2 and 3. Main merged at d1dc51e and pushed; its deploy is running. HK-30 (the frame reader plays on to a frame the seeks cannot reach) was written at 03:15, read and rewritten at 03:19, and its builder started at 03:19 on `hk-30`.
 - 03:14: FX-74 merged into the session branch: the follow's coarse search tries 3 small pixels either way below its top level (`NEAR`, 1 before; guessed), so a near-tie at the top no longer sends a step of a pan to a wrong shift. The room's (6, 2) pan ends 0.44 pixels off (41.33 before) and no start of 360 has a wrong step; the median `follow.at` is within 2 ms of before. Its CI failed only on the no-hold check mended by HK-29 round 3.
 - 03:13: HK-29 rounds 2 and 3 merged into the session branch: the phone tests scroll to the end and measure in one call (a page grown 124 pixels by the sound box after the scroll failed them), and the no-hold check of `sound-page.test.mjs` asks whether an answer was held, not its measured time (0.0001 on a clock that steps). Each fails without its mend, three runs of three. CI 48214906246 passed on 04359db.
 - 03:12: Main 3b2fcad live (deploy 48216329376 passed, published files equal main): FX-73 round 2, HK-27 and HK-29 round 1. Weekly usage 59%.
