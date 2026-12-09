@@ -11,6 +11,7 @@ import { readFolder } from './tracertools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, frameTimes, meanLevels } from './savetools.mjs';
 import { run, saveIn, levelsOff, probePackets, hasEncoder } from './decodetools.mjs';
 import { readContainer } from '../lib/demux.js';
+import { throttle } from './guardtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const FPS = 24;
@@ -337,6 +338,7 @@ pageTest('round 2: every frame a decoder gives out is closed, after a whole deco
 }, { init: countFrames });
 
 pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a file this browser\'s MediaRecorder writes read as ffprobe reads it', async (page) => {
+  await throttle(page);
   const strings = ['avc1.42E01E', 'avc1.640028', 'avc3.640028', 'vp8', 'vp09.00.10.08', 'vp9', 'av01.0.04M.08', 'hvc1.1.6.L93.B0', 'hev1.1.6.L93.B0'];
   const takes = await page.evaluate(async (list) => {
     const out = {};
@@ -347,26 +349,35 @@ pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a f
   }, strings);
   console.log(`# the test browser's VideoDecoder takes: ${strings.filter((c) => takes[c]).join(', ')}; refuses: ${strings.filter((c) => !takes[c]).join(', ')}`);
   console.log(`# the test browser: ${await browser.version()}`);
-  // A canvas recorded for a second.
-  const recorded = Buffer.from(await page.evaluate(async () => {
+  // A canvas recorded until a second has gone and 24 draws have been made (HK-29: a busy runner drew 9 times in a second and
+  // the file held 3 frames), with a cap of 20 seconds. Each draw asks the track for a frame (`captureStream(0)` and
+  // `requestFrame`): under a throttle of 30 the file kept 21 or 22 frames of 24 draws this way, and 11 or 12 with
+  // `captureStream(24)`.
+  const out = await page.evaluate(async () => {
     const canvas = document.createElement('canvas');
     canvas.width = 160;
     canvas.height = 120;
     const context = canvas.getContext('2d');
-    const stream = canvas.captureStream(24);
+    const stream = canvas.captureStream(0);
+    const [videoTrack] = stream.getVideoTracks();
     const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' });
     const parts = [];
     recorder.ondataavailable = (event) => parts.push(event.data);
     const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
     recorder.start();
     const began = performance.now();
+    let draws = 0;
+    let capped = false;
     await new Promise((resolve) => {
       const draw = (now) => {
         context.fillStyle = `hsl(${(now - began) / 3}, 80%, 50%)`;
         context.fillRect(0, 0, 160, 120);
         context.fillStyle = '#fff';
         context.fillRect(((now - began) / 10) % 140, 50, 20, 20);
-        if (now - began < 1000) requestAnimationFrame(draw); else resolve();
+        videoTrack.requestFrame();
+        draws += 1;
+        capped = now - began >= 20000;
+        if ((now - began < 1000 || draws < 24) && !capped) requestAnimationFrame(draw); else resolve();
       };
       requestAnimationFrame(draw);
     });
@@ -375,13 +386,15 @@ pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a f
     const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
     let text = '';
     for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    return text;
-  }), 'latin1');
+    return { text, draws, capped };
+  });
+  const recorded = Buffer.from(out.text, 'latin1');
   const file = path.join(folder, 'recorded.webm');
   fs.writeFileSync(file, recorded);
   const track = await readContainer(new Blob([recorded]));
   const packets = probePackets(file);
-  console.log(`# a MediaRecorder's file: ${track.frames.length} frames, ffprobe ${packets.length} packets, codec ${track.codec}`);
+  console.log(`# a MediaRecorder's file: ${track.frames.length} frames of ${out.draws} draws, ffprobe ${packets.length} packets, codec ${track.codec}`);
+  assert.ok(!out.capped, `the recording reached its cap of 20 seconds at ${out.draws} draws and ${track.frames.length} frames`);
   assert.equal(track.codec, 'vp8');
   assert.ok(track.frames.length >= 5, `${track.frames.length} frames`);
   assert.equal(track.frames.length, packets.length);
