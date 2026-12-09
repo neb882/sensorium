@@ -4,7 +4,7 @@
 > 48190643184, job "browser (1)", 147917342967); read by `sn-reader` and revised at 00:27 (the throttle added to the
 > failing test, the likelier candidates, the steps already recorded, a check that can fail for a mend of the test). For a
 > builder. Page and its tests. One round. With HK-26 it gates `main`: the session branch's whole run must pass before
-> AU-23 and WB-57 go live. A short report: `docs/reports/HK-27.md`.
+> AU-23 and WB-57 go live. A short report: `docs/reports/HK-27.md`. Built (c5c12b9): the hold not reproduced, the test throttled and its tick printed; CI passed; merged into the session branch at 02:31 (e8106f8).
 
 ## Why
 

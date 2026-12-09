@@ -5,7 +5,7 @@
 > `sn-reader` and rewritten at 23:30 from its findings (the crest's light, not the ground, makes most of the grey; the
 > depth tests hang on `evenLook`; bounds set from its measures). For a builder. Page only. Page tests, one round and a
 > look. A short report with its sheet: `docs/reports/FX-73.md`. Round 1 built
-> (2d70374), CI passed (run 48196327237); round 2 written at 01:12 from the main session's look: 16 cells round.
+> (2d70374), CI passed (run 48196327237); round 2 written at 01:12 from the main session's look: 16 cells round. Round 2 built (0276775), CI passed (run 48206943432), merged into the session branch at 02:31 (e8106f8).
 
 ## Why
 
