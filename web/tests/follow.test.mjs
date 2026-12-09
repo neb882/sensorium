@@ -259,7 +259,7 @@ test('a redraw returns the same answer; a frame out of order and one 0.3 seconds
 //   the composition of the 60 maps (the steps added in place of composed are much further off); and windows panned 12 and
 //   5 pixels a frame for 300 frames, going back at the larger picture's edges, keep the total zoom within 0.98 to 1.02 and
 //   the turn under 1 degree.
-import { carry, carried, createTrack } from '../lib/follow.js';
+import { carry, carried, createTrack, coarse } from '../lib/follow.js';
 import { uv, tempFolder } from './support.mjs';
 import path from 'node:path';
 
@@ -487,6 +487,109 @@ test('no drift on a pan: windows panned 12 and 5 pixels a frame for 300 frames k
 
 let roomSmall = null;
 const roomOf = () => (roomSmall ??= smallOf(roomFile()));
+
+// --- FX-74: the room at a box of 6, the coarse search on a near-tie, and the guard -----------------------------------
+// The pictures: the room scene of tools/scenes.py (640 by 360, as `roomFile` makes it) made 1920 by 1080 in Node, each
+// colour read bilinearly at three times the size and then made linear, and windows of 960 by 540 cut from it at whole-pixel
+// corners, each window's small picture the mean of linear luminance over boxes of 6 (160 by 90). A pan of (6, 2) pixels a
+// frame is then (1, 1/3) small pixel. These are not FX-72's pictures made in the page's canvas, and their figures differ
+// (docs/reports/FX-72.md, round 3: 28 pixels off and a zoom of 1.0000 to 1.0245 there; 41 pixels off and 0.9779 here,
+// before FX-74).
+// - The (6, 2) pan, the window's corner at (6i, 2i) for frames 0 to 95: the total is within 3 pixels of (-570, -190).
+// - The (12, 5) pan and back, the corner at (bounce(12i, 960), bounce(5i, 540)) for 300 frames: the zoom keeps within 0.98
+//   to 1.02. Without the guard (FIT, FIT_FLOOR) it falls to about 0.78.
+// - `coarse` alone on each step of the (6, 2) pan: no step is wrong, a wrong step being one whose shift is off the truth,
+//   (-1, -1/3) small pixel, by more than one small pixel on either axis. Before FX-74 steps 87 to 89 came out (-1, -4):
+//   the top level of the search (40 by 22) picked a shift of -1 down on a near-tie, and the finer levels, searching one
+//   pixel either way about twice it, never reached the truth.
+
+/** The room made 1920 by 1080 as linear luminance, rows from the top: { width, height, lum }. */
+let roomLarge = null;
+function roomLargeOf() {
+  if (roomLarge) return roomLarge;
+  const { width, height, rgb } = readPng(roomFile());
+  const lin = (c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+  const W = 3 * width;
+  const H = 3 * height;
+  const lum = new Float64Array(W * H);
+  const weights = [0.2126, 0.7152, 0.0722];
+  for (let Y = 0; Y < H; Y++) {
+    const sy = Math.min(Math.max((Y + 0.5) / 3 - 0.5, 0), height - 1);
+    const y0 = Math.min(Math.floor(sy), height - 2);
+    const fy = sy - y0;
+    for (let X = 0; X < W; X++) {
+      const sx = Math.min(Math.max((X + 0.5) / 3 - 0.5, 0), width - 1);
+      const x0 = Math.min(Math.floor(sx), width - 2);
+      const fx = sx - x0;
+      const k = 3 * (y0 * width + x0);
+      const r = 3 * width;
+      let l = 0;
+      for (let c = 0; c < 3; c++) {
+        const v = (rgb[k + c] * (1 - fx) + rgb[k + 3 + c] * fx) * (1 - fy) + (rgb[k + r + c] * (1 - fx) + rgb[k + r + 3 + c] * fx) * fy;
+        l += weights[c] * lin(v);
+      }
+      lum[Y * W + X] = l;
+    }
+  }
+  return (roomLarge = { width: W, height: H, lum });
+}
+
+/** The small picture of the window of 960 by 540 at the corner (x, y) of the room at 1920 by 1080, over boxes of 6. */
+function roomWindow(x, y) {
+  const { width, lum: big } = roomLargeOf();
+  const box = 6;
+  const w = 960 / box;
+  const h = 540 / box;
+  const lum = new Float64Array(w * h);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      let sum = 0;
+      for (let b = 0; b < box; b++) {
+        const row = (y + j * box + b) * width + x + i * box;
+        for (let a = 0; a < box; a++) sum += big[row + a];
+      }
+      lum[j * w + i] = sum / (box * box);
+    }
+  }
+  return { w, h, lum };
+}
+
+const roomPan = () => Array.from({ length: 96 }, (_, i) => roomWindow(6 * i, 2 * i));
+
+test('createTrack: windows of the room at a box of 6 panned (6, 2) pixels a frame for 96 frames: the total is within 3 pixels of (-570, -190)', () => {
+  const track = createTrack();
+  let total = null;
+  for (const small of roomPan()) total = track.at(small, 6);
+  const off = Math.hypot(total.x + 570, total.y + 190);
+  console.log(`# the room at a box of 6 panned (6, 2): (${total.x.toFixed(2)}, ${total.y.toFixed(2)}) against (-570, -190), off by ${off.toFixed(2)} pixels`);
+  assert.ok(off <= 3, `(${total.x}, ${total.y}) is off by ${off} pixels`);
+});
+
+test('createTrack: windows of the room at a box of 6 panned (12, 5) pixels a frame and back for 300 frames keep the zoom within 0.98 to 1.02', () => {
+  const bounce = (d, most) => { const m = d % (2 * most); return m <= most ? m : 2 * most - m; };
+  const track = createTrack();
+  let least = 1;
+  let most = 1;
+  for (let i = 0; i < 300; i++) {
+    const total = track.at(roomWindow(bounce(12 * i, 960), bounce(5 * i, 540)), 6);
+    const zoom = Math.hypot(total.a, total.b);
+    least = Math.min(least, zoom);
+    most = Math.max(most, zoom);
+  }
+  console.log(`# the room at a box of 6 panned (12, 5) and back: the zoom ${least.toFixed(4)} to ${most.toFixed(4)}`);
+  assert.ok(least >= 0.98 && most <= 1.02, `the zoom went ${least} to ${most}`);
+});
+
+test('coarse: on each step of the room at a box of 6 panned (6, 2), the whole shift is within one small pixel of (-1, -1/3)', () => {
+  const frames = roomPan();
+  const wrong = [];
+  for (let i = 1; i < frames.length; i++) {
+    const found = coarse(frames[i - 1], frames[i]);
+    if (Math.abs(found.dx + 1) > 1 || Math.abs(found.dy + 1 / 3) > 1) wrong.push(`step ${i}: (${found.dx}, ${found.dy})`);
+  }
+  console.log(`# coarse on the room at a box of 6: ${wrong.length} wrong steps${wrong.length ? `, ${wrong.join(', ')}` : ''}`);
+  assert.deepEqual(wrong, []);
+});
 
 test('createTrack: the forest turned 0.005 degree a step for 300 steps is followed to within 0.1 degree of 1.5 degrees', () => {
   const forest = forestSmall();

@@ -1682,9 +1682,12 @@ the camera moves, and with depth") and of one maker's clip (reply 048). Nobody h
   - The total depends on which frames were keys.
   - One turn, zoom and shift against a key up to 40 percent of a frame away cannot express a real pan's perspective or
     parallax. No camera footage was measured.
-  - The coarse search of whole shifts misreads some steps of a pan of the room scene; where that sends a frame to the
-    composed step, its error stays in the total (28 pixels on the room at 960 by 540 panned (6, 2) a frame for 96 frames,
-    measured in Node; not mended).
+  - The coarse search of whole shifts can still misread a step, and where that sends a frame to the composed step its
+    error stays in the total. Since FX-74 each level below the top searches 3 small pixels either way about twice the
+    shift the level above found (`NEAR`, 1 before; guessed), so that a near-tie at the top no longer leaves the true shift
+    outside the window: on windows of the room scene at a box of 6 in Node, panned (6, 2) a frame for 96 frames, 3 wrong
+    steps and 41 pixels off before, none and 0.44 pixel after, and no wrong step from any of 360 starts. A misread at the
+    top by more than 3 small pixels at the finest level is not mended, and no camera footage was measured.
 - **The speed** is the mean of how far the frame's four corners have moved since the kept answer about 0.5 seconds earlier
   (`SPAN`; the earliest kept where fewer than 0.5 seconds are kept), over the seconds between them and the height; 0 on the
   run's first frame. Since FX-72 a turn and a zoom count as a pan does; a shift alone gives its own length. A shake back and forth adds up to almost nothing over the half second; a pan does not. The kept answers are
