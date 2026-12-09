@@ -156,6 +156,28 @@ async function readFrame(page, buffer, want) {
       ? (t) => Math.abs(t - want.presented) < 1e-6
       : (t) => t <= want.seconds + 1e-6 && want.seconds - t < 0.1;
     const seen = []; // every presentation's time and the seek it followed, for the message if none fits
+    // Draws the frame `video` is on, in the callback that presented it (`mediaTime`): this frame. A draw can still give
+    // transparent pixels while the browser is not ready to draw it; the video is paused on this frame, so draw again until a
+    // pixel is opaque.
+    const drawFrame = async (video, mediaTime) => {
+      const canvas = document.createElement('canvas');
+      canvas.__testRead = true; // not the page's own read (notePresented)
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+      let data;
+      for (let tries = 0; ; tries++) {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(video, 0, 0);
+        data = context.getImageData(0, 0, canvas.width, canvas.height, { colorSpace: 'srgb' }).data;
+        if (data[3] !== 0) break;
+        if (tries > 200) throw new Error('the clip\'s frame could not be drawn');
+        await new Promise((later) => requestAnimationFrame(later));
+      }
+      let text = '';
+      for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
+      return { width: canvas.width, height: canvas.height, base64: btoa(text), mediaTime };
+    };
     // Seeks `video` to `at` and resolves with the frame of the first presentation that fits, or null after `ms`. A video
     // `stalled` by a test (`window.__stallVideoReads`) presents nothing that fits.
     const presentAt = (video, stalled, at, ms = 5000, accept = fits) => new Promise((resolve) => {
@@ -168,29 +190,7 @@ async function readFrame(page, buffer, want) {
         if (!accept(meta.mediaTime)) { video.requestVideoFrameCallback(step); return; }
         done = true;
         clearTimeout(timer);
-        const mediaTime = meta.mediaTime;
-        const canvas = document.createElement('canvas');
-        canvas.__testRead = true; // not the page's own read (notePresented)
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const context = canvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
-        // Drawn in the callback that presents it: this frame. A draw can still give transparent pixels while the browser is
-        // not ready to draw it; the video is paused on this frame, so draw again until a pixel is opaque.
-        const draw = async () => {
-          let data;
-          for (let tries = 0; ; tries++) {
-            context.clearRect(0, 0, canvas.width, canvas.height);
-            context.drawImage(video, 0, 0);
-            data = context.getImageData(0, 0, canvas.width, canvas.height, { colorSpace: 'srgb' }).data;
-            if (data[3] !== 0) break;
-            if (tries > 200) throw new Error('the clip\'s frame could not be drawn');
-            await new Promise((later) => requestAnimationFrame(later));
-          }
-          let text = '';
-          for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
-          return { width: canvas.width, height: canvas.height, base64: btoa(text), mediaTime };
-        };
-        resolve(draw());
+        resolve(drawFrame(video, meta.mediaTime));
       };
       video.requestVideoFrameCallback(step);
       video.currentTime = at;
@@ -207,34 +207,102 @@ async function readFrame(page, buffer, want) {
       // HK-04: three videos, the later ones after a pause. On a run of 2026-12-04 (run 47250496864) both videos presented
       // only frame 0 for every seek near 0.066 s, for ten seeks; the stall is the browser's decoder and not a page's, and
       // a third video after a pause gives it time to recover. It could not be made to fail here (see docs/reports/HK-04.md).
-      for (let video = 0; video < 3; video++) {
-        if (video > 0) await new Promise((later) => setTimeout(later, 500 * video));
+      if (!window.__readByPlay) {
+        for (let video = 0; video < 3; video++) {
+          if (video > 0) await new Promise((later) => setTimeout(later, 500 * video));
+          const element = document.createElement('video');
+          element.muted = true;
+          const stalled = (window.__stallVideoReads ?? 0) > 0;
+          if (stalled) window.__stallVideoReads -= 1;
+          try {
+            await new Promise((resolve, reject) => { element.addEventListener('loadeddata', resolve); element.addEventListener('error', reject); element.src = url; });
+            for (const at of tries) {
+              // A video already on the frame asked for presents nothing new when sought to it: go elsewhere first.
+              await presentAt(element, stalled, target < 0.5 ? target + 1 : target - 0.5, 2000, () => true);
+              const got = await presentAt(element, stalled, at);
+              if (got) return video > 0 ? { ...got, retried: seen } : got;
+            }
+          } finally {
+            element.removeAttribute('src');
+            element.load();
+          }
+        }
+      }
+      // HK-30: the play-on. On a run of 2026-12-08 (run 48192130780, job 147922515139) all three seeking videos presented
+      // only frame 0 for fifteen seeks near 0.028 s, and each seek away to 1.028 presented 1.003: seeking did not reach the
+      // frame however often it was tried. So a fourth, new <video> reads it by playing on to it from before it, a path
+      // through the decoder that seeks do not take. It is sought 0.25 s before the frame (or to 0), and that seek's own
+      // presentation is taken if it fits: frame 0 is read so, since play from 0 presents 0.04 first. Otherwise it plays at a
+      // quarter speed and, in the callback of the first presentation that fits, is paused and drawn there (a pause and a
+      // draw in the callback gave the scan's pixels for 21 of 21 frames). A presentation past the frame with none fitting
+      // is a miss, tried once more at a tenth of the speed. Only a `presentedFrameOf` read plays on: a `frameOf` read's
+      // `fits` is a window of up to 0.1 s, and play would stop at the window's first frame and not at the frame on show
+      // at `want.seconds`, so a `frameOf` read takes only the seek's own presentation (for `frameOf(page, clip, 0)`, frame
+      // 0). The frame is taken only from a presentation that fits, as above. A test stalls the play-on
+      // (`window.__stallPlayReads`, counted down once a play-on) or sends a read straight to it (`window.__readByPlay`).
+      const playStalled = (window.__stallPlayReads ?? 0) > 0;
+      if (playStalled) window.__stallPlayReads -= 1;
+      const start = target < 0.25 ? 0 : target - 0.25;
+      if (playStalled) {
+        seen.push([Number(start.toFixed(4)), 'play-on stalled by the test'], ['play 0.25', 'stalled by the test'], ['play 0.1', 'stalled by the test']);
+      } else {
         const element = document.createElement('video');
         element.muted = true;
-        const stalled = (window.__stallVideoReads ?? 0) > 0;
-        if (stalled) window.__stallVideoReads -= 1;
+        // Plays `element` from where it is at `rate` and resolves with the frame of the first presentation that fits,
+        // paused and drawn in its callback, or null at a presentation past the frame or at the time limit.
+        const playTo = (rate) => new Promise((resolve) => {
+          let done = false;
+          const miss = (why) => { if (done) return; done = true; clearTimeout(timer); element.pause(); seen.push([`play ${rate}`, why]); resolve(null); };
+          const timer = setTimeout(() => miss('time limit'), ((target - start + 0.1) / rate + 3) * 1000);
+          const step = (now, meta) => {
+            if (done) return;
+            seen.push([`play ${rate}`, meta.mediaTime]);
+            if (fits(meta.mediaTime)) {
+              done = true;
+              clearTimeout(timer);
+              element.pause();
+              resolve(drawFrame(element, meta.mediaTime));
+              return;
+            }
+            if (meta.mediaTime > target + 1e-6) { miss('past the frame'); return; }
+            element.requestVideoFrameCallback(step);
+          };
+          element.playbackRate = rate;
+          element.requestVideoFrameCallback(step);
+          element.play().catch(() => miss('play refused'));
+        });
         try {
           await new Promise((resolve, reject) => { element.addEventListener('loadeddata', resolve); element.addEventListener('error', reject); element.src = url; });
-          for (const at of tries) {
-            // A video already on the frame asked for presents nothing new when sought to it: go elsewhere first.
-            await presentAt(element, stalled, target < 0.5 ? target + 1 : target - 0.5, 2000, () => true);
-            const got = await presentAt(element, stalled, at);
-            if (got) return video > 0 ? { ...got, retried: seen } : got;
+          const rates = want.presented !== undefined ? [0.25, 0.1] : [];
+          for (let round = 0; round <= rates.length; round++) {
+            // A video already on the start presents nothing new when sought to it: go elsewhere first. Then the seek to the
+            // start, whose presentation is waited for (so no frame held from before is taken for play's), and taken if it fits.
+            await presentAt(element, false, target < 0.5 ? target + 1 : target - 0.5, 2000, () => true);
+            const sought = await presentAt(element, false, start, 3000, (t) => t <= start + 1e-6 && start - t < 0.1);
+            if (sought && fits(sought.mediaTime)) return { ...sought, retried: seen, played: true };
+            if (round === rates.length) break;
+            const got = await playTo(rates[round]);
+            if (got) return { ...got, retried: seen, played: true };
           }
         } finally {
+          element.pause();
           element.removeAttribute('src');
           element.load();
         }
       }
-      throw new Error(`no frame of the clip presented at ${JSON.stringify(want)}, in three videos, so the browser presented no such frame (a decoder stall, not the page); seen [seek, mediaTime]: ${JSON.stringify(seen)}`);
+      throw new Error(`no frame of the clip presented at ${JSON.stringify(want)}: three seeking videos and a play-on to it presented no such frame (a decoder stall, not the page); seen [seek, mediaTime]: ${JSON.stringify(seen)}`);
     } finally {
       URL.revokeObjectURL(url);
     }
   }, { base64: buffer.toString('base64'), want, inside: INSIDE });
   if (got.retried) {
-    // Printed, so that a stall shows in CI's log even when the second video read the frame.
-    console.log(`# videotools: a new <video> read the frame at ${JSON.stringify(want)} after the first presented nothing that fit; seen [seek, mediaTime]: ${JSON.stringify(got.retried)}`);
+    // Printed, so that a stall shows in CI's log even when a later video read the frame.
+    const how = got.played
+      ? 'played on to it, the frame at'
+      : 'a new <video> read the frame at';
+    console.log(`# videotools: ${how} ${JSON.stringify(want)}, after the seeking videos before it presented nothing that fit (or a test sent it there); seen [seek, mediaTime]: ${JSON.stringify(got.retried)}`);
     delete got.retried;
+    delete got.played;
   }
   return got;
 }

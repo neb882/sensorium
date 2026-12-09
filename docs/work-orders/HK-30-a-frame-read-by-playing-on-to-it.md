@@ -3,7 +3,7 @@
 > **Status 2026-12-09:** written by the main session at 03:15, from three failures of the same stall (below); read by
 > `sn-reader`, which played the test clip in a second video at 0.25 and 0.1 and tried the break, and rewritten at 03:19
 > from its findings (frame 0, the time limits, step 1, the stall flag). For a builder. Page tests only. One round. A short
-> report: `docs/reports/HK-30.md`. Builder started at 03:19 from 954a66a, on `hk-30`.
+> report: `docs/reports/HK-30.md`. Builder started at 03:19 from 954a66a, on `hk-30`. Built (506d922, CI 48224452787 passed; report `docs/reports/HK-30.md`) and merged into the session branch at 04:15.
 
 ## Why
 
