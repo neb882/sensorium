@@ -113,9 +113,12 @@ test('with the page\'s processor slowed 8 times, the reads still hold, for 30 fr
 
 // Deploy run 47141295596 (2026-12-03): every seek of one reading <video> presented an earlier frame and nothing after it,
 // five tries running, in both tests above, where the same tree had passed an hour before. The read now tries once more
-// with a new <video>. A video the test stalls (`window.__stallVideoReads`) presents nothing that fits; with one stalled
-// the read still gives the frame asked for, from the second video, with two from the third (HK-04), and with three it fails in words.
-test('when one reading video presents nothing that fits, a new one reads the frame, and three stalled fail in words', async () => {
+// with a new <video>, and a third after a pause (HK-04). On run 48192130780 (2026-12-08) all three presented only frame 0,
+// so a fourth reads the frame by playing on to it (HK-30). A video the test stalls (`window.__stallVideoReads`) presents
+// nothing that fits, and so does a stalled play-on (`window.__stallPlayReads`): with one or two seeking videos stalled the
+// read is the frame asked for from the next, with three the play-on reads it, and with the play-on stalled too it fails
+// in words.
+test('when a reading video presents nothing that fits, a new one reads the frame, then the play-on, and all stalled fail in words', async () => {
   const frames = await presented(session.page, clip);
   const frame = frames[Math.floor(frames.length / 2)];
   await session.page.evaluate(() => { window.__stallVideoReads = 1; });
@@ -128,7 +131,37 @@ test('when one reading video presents nothing that fits, a new one reads the fra
   const third = await presentedFrameOf(session.page, clip, frame.seconds, frame.at);
   assert.ok(Math.abs(third.mediaTime - frame.seconds) < 1e-6, 'with two videos stalled the third reads the frame');
   await session.page.evaluate(() => { window.__stallVideoReads = 3; });
-  await assert.rejects(presentedFrameOf(session.page, clip, frame.seconds, frame.at), /no frame of the clip presented at .* in three videos/);
+  const played = await presentedFrameOf(session.page, clip, frame.seconds, frame.at);
+  assert.equal(await session.page.evaluate(() => window.__stallVideoReads), 0, 'the three seeking videos were stalled');
+  assert.ok(Math.abs(played.mediaTime - frame.seconds) < 1e-6, `with three videos stalled the play-on read at ${played.mediaTime}, not ${frame.seconds}`);
+  assert.equal(hash(played.base64), hash(frame.base64), 'the play-on read the pixels the scan drew for that frame');
+  await session.page.evaluate(() => { window.__stallVideoReads = 3; window.__stallPlayReads = 1; });
+  await assert.rejects(
+    presentedFrameOf(session.page, clip, frame.seconds, frame.at),
+    /no frame of the clip presented at .*: three seeking videos and a play-on to it presented no such frame/,
+  );
+  assert.deepEqual(await session.page.evaluate(() => [window.__stallVideoReads, window.__stallPlayReads]), [0, 0], 'all four were stalled');
+});
+
+// The play-on alone (`window.__readByPlay`), on the clip's first 0.4 seconds, where two of the three stalls were (frame 0
+// among them, read from the seek to 0, since play from 0 presents its second frame first), and on 10 frames of its middle:
+// each read is the frame of its own time, with the pixels the scan drew for it.
+test('the play-on reads every frame of the clip\'s first 0.4 seconds and 10 of its middle at its own time, with the scan\'s pixels', async () => {
+  const all = await presented(session.page, clip);
+  const first = all.filter((frame) => frame.seconds < 0.4);
+  const middle = Math.max(0, Math.floor(all.length / 2) - 5);
+  const frames = [...first, ...all.slice(middle, middle + 10).filter((frame) => frame.seconds >= 0.4)];
+  assert.ok(first.length >= 6 && first[0].seconds === 0, `the clip's first frames were presented (${first.map((frame) => frame.seconds)})`);
+  assert.ok(frames.length >= first.length + 10, `10 frames of the middle were presented (${all.length})`);
+  await session.page.evaluate(() => { window.__readByPlay = true; });
+  try {
+    const { wrong, drawnUnlike } = await readAll(session.page, frames);
+    console.log(`# by play, ${frames.length} frames (${first.length} in the first 0.4 s): ${wrong} read at another time, ${drawnUnlike} unlike the frame the scan's seek presented`);
+    assert.equal(wrong, 0);
+    assert.equal(drawnUnlike, 0);
+  } finally {
+    await session.page.evaluate(() => { delete window.__readByPlay; });
+  }
 });
 
 test('no console errors', () => {
