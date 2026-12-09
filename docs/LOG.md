@@ -7,6 +7,7 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-09, the night (the main session)
 
+- 04:43: The session branch's whole run on 7953ffa (48227202173) passed: HK-30. Main merged at e61eadb and pushed; its deploy is running.
 - 04:29: Main 0c54195 live (deploy 48225130571 passed, published files equal main, page opened with no error): FX-75.
 - 04:15: HK-30 merged into the session branch: the tests' frame reader, after three seeking videos have presented nothing that fits, plays a fourth on to the frame from 0.25 s before it (at a quarter speed, then a tenth) and takes it only from a presentation of that frame, paused and drawn in its callback. The stall was not reproduced here (3,795 reads at throttles 8 and 20 with busy cores, none stalled), so the play-on is proved only with the seeks stalled by a test's flag; the next stall on CI will show whether it reads the frame. The new test reads 22 frames by play with the scan's pixels; a draw 200 ms late fails 21. `frame-seek.test.mjs` takes 51 s, 24 more. CI 48224452787 passed on 506d922.
 - 04:00: The session branch's whole run on 9e9b1c5 (48222901819) passed: FX-75. Main merged at 0c54195 and pushed; its deploy is running.
