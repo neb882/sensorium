@@ -811,7 +811,8 @@ test('FX-68: two draws of the same chamber frame, with its columns, are the same
 
 // ---- FX-73: the chamber's walls in their world's colours, with ornament at more than one scale ----
 // Checked here, against geometry as it was before FX-73 (geometry-colours-before.mjs, held by its hash): in five chamber
-// frames of the DMT draft at 1, one in each world, the vault's grey share falls under 0.6 of today's (check 1) and its fine
+// frames of the DMT draft at 1, one in each world, the grey share of the vault's ground and crests falls under 0.6 of
+// today's (check 1; round 2 leaves the large figures out of it, and none stays none) and the vault's fine
 // detail rises to at least 1.35 times today's (check 2); and no stay that is not a chamber, no change between two such
 // stays and no frame at `rooms` 0 moves a byte (check 3). The frames are the forest scaled to 960 by 540 (Lanczos, by
 // ffmpeg), drawn by the page's API as a still. Every figure the code uses is guessed; these tests say only that the code
@@ -819,8 +820,9 @@ test('FX-68: two draws of the same chamber frame, with its columns, are the same
 
 const COLOURS_BEFORE_FILE = path.join(ROOT, 'web/tests/geometry-colours-before.mjs');
 // The text of geometry-colours-before.mjs: web/effects/geometry.js at 68f26f5, before FX-73, with the header, import and
-// program keys its own header names. When a change is meant to move these pixels, the copy and the FX-73 tests go with it.
-const COLOURS_BEFORE_SHA256 = '380cc11e25ee1663c485ba368452151e4829e828194782a13ecfa5b621a8a451';
+// program keys its own header names, and round 2's hook (`info.figures`). When a change is meant to move these pixels,
+// the copy and the FX-73 tests go with it.
+const COLOURS_BEFORE_SHA256 = 'ebc9a3f9ee6ff9e8a4414fa78938fbdc1d845824f5f2738e3e61617b2ecf5f75';
 const BEFORE_FX73 = './tests/geometry-colours-before.mjs';
 // The order's five chamber frames: version and seconds, and the world each is in.
 const FX73_FRAMES = [[0, 20, 'cold'], [2, 70, 'neon'], [3, 70, 'rainbow'], [9, 20, 'gold'], [13, 35, 'ember']];
@@ -841,19 +843,20 @@ function forestLarge() {
 }
 
 /** A profile drawn by the page's API at 1 on the forest at 960 by 540, with `geometry` from `moduleFile` and, where
- *  `pillars` is a boolean, its columns forced on or off (as drawWith does); as RGB bytes. */
-async function drawLarge(moduleFile, profile, options, pillars) {
-  const got = await session.page.evaluate(async ({ picture, moduleFile, profile, options, pillars }) => {
+ *  `extra` is given, its entries put into geometry's info by a wrapper, as drawWith does (`pillars` false: no columns;
+ *  `figures` false: no large figures; both hooks for tests); as RGB bytes. */
+async function drawLarge(moduleFile, profile, options, extra = null) {
+  const got = await session.page.evaluate(async ({ picture, moduleFile, profile, options, extra }) => {
     window.fx73apis ??= {};
-    const key = `${moduleFile} ${pillars}`;
+    const key = `${moduleFile} ${JSON.stringify(extra)}`;
     if (!window.fx73apis[key]) {
       const { createApi } = await import('./lib/api.js');
       const { createGpu } = await import('./lib/gpu.js');
       const own = (await import(moduleFile)).default;
-      const wrapped = typeof pillars === 'boolean'
+      const wrapped = extra
         ? { ...own, create(gpu, made) {
           const instance = own.create(gpu, made);
-          return { ...instance, apply: (args) => instance.apply({ ...args, info: { ...args.info, pillars } }) };
+          return { ...instance, apply: (args) => instance.apply({ ...args, info: { ...args.info, ...extra } }) };
         } }
         : own;
       const modules = (await import('./effects/index.js')).default.map((m) => (m.name === 'geometry' ? wrapped : m));
@@ -865,7 +868,7 @@ async function drawLarge(moduleFile, profile, options, pillars) {
     let text = '';
     for (let k = 0; k < out.data.length; k += 4) text += String.fromCharCode(out.data[k], out.data[k + 1], out.data[k + 2]);
     return { width: out.width, height: out.height, base64: btoa(text) };
-  }, { picture: forestLarge(), moduleFile, profile, options, pillars });
+  }, { picture: forestLarge(), moduleFile, profile, options, extra });
   return { width: got.width, height: got.height, rgb: new Uint8Array(Buffer.from(got.base64, 'base64')) };
 }
 
@@ -874,8 +877,10 @@ async function drawLarge(moduleFile, profile, options, pillars) {
  *  not the columns (pixels that differ by more than 8 levels in a channel from `bare`, the frame with its columns off).
  *  `grey` is the share of the mask's pixels with HSV saturation under 0.2 and value over 0.35; `detail` the mean absolute
  *  difference of a pixel's luminance (0 to 255) from the mean of its 5 by 5 neighbourhood. Pixels within 2 of the frame's
- *  edge are left out, so that every neighbourhood is whole. */
-function vaultFigures(frame, bare) {
+ *  edge are left out, so that every neighbourhood is whole. With `plain` (round 2), the frame with its large figures off,
+ *  the large figures are left out as well, found the same way, and so is the eye's rim drawn past 0.19 (the shader draws
+ *  the eye out to 0.19 and two pixels, and its white edge there is grey in today's frame and the new alike). */
+function vaultFigures(frame, bare, plain = null) {
   const { width, height, rgb } = frame;
   const unit = height / 2;
   const lum = new Float64Array(width * height);
@@ -889,9 +894,10 @@ function vaultFigures(frame, bare) {
       const ux = (x + 0.5 - width / 2) / unit;
       const uy = (y + 0.5 - height / 2) / unit; // down
       const r = Math.hypot(ux, uy);
-      if (r < 0.19) continue;
+      if (r < (plain ? 0.19 + 2 / unit : 0.19)) continue;
       if (uy > 0 && uy / r > CHAMBER_FLOOR) continue;
       if ([0, 1, 2].some((c) => Math.abs(rgb[3 * i + c] - bare.rgb[3 * i + c]) > 8)) continue;
+      if (plain && [0, 1, 2].some((c) => Math.abs(rgb[3 * i + c] - plain.rgb[3 * i + c]) > 8)) continue;
       const most = Math.max(rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]);
       const least = Math.min(rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]);
       if (most / 255 > 0.35 && (most - least) / most < 0.2) grey++;
@@ -901,7 +907,7 @@ function vaultFigures(frame, bare) {
       count++;
     }
   }
-  return { count, grey: grey / count, detail: detail / count };
+  return { count, greyCount: grey, grey: grey / count, detail: detail / count };
 }
 
 /** The figures of the five frames, now and before FX-73, drawn once for checks 1 and 2. */
@@ -917,7 +923,8 @@ async function chamberFigures() {
     const figures = {};
     for (const [name, file] of [['now', NOW], ['today', BEFORE_FX73]]) {
       const options = { seconds, version };
-      figures[name] = vaultFigures(await drawLarge(file, DRAFT, options), await drawLarge(file, DRAFT, options, false));
+      const [own, bare, plain] = [await drawLarge(file, DRAFT, options), await drawLarge(file, DRAFT, options, { pillars: false }), await drawLarge(file, DRAFT, options, { figures: false })];
+      figures[name] = { ...vaultFigures(own, bare), ground: vaultFigures(own, bare, plain) };
     }
     fx73Figures.push({ version, seconds, world, ...figures });
   }
@@ -928,10 +935,13 @@ test('FX-73: geometry as it was before FX-73 is the text the hash names', () => 
   assert.equal(crypto.createHash('sha256').update(fs.readFileSync(COLOURS_BEFORE_FILE)).digest('hex'), COLOURS_BEFORE_SHA256);
 });
 
-test('FX-73: in five chamber frames of the DMT draft at 1, one in each world, the vault\'s grey share is under 0.6 of today\'s', async () => {
+test('FX-73: in five chamber frames of the DMT draft at 1, one in each world, the grey share of the vault\'s ground and crests (its large figures left out) is under 0.6 of today\'s, or none where today\'s has none', async () => {
   for (const f of await chamberFigures()) {
-    console.log(`version ${f.version} at ${f.seconds} s (${f.world}), ${f.now.count} pixels of vault: grey ${f.today.grey.toFixed(3)} today, ${f.now.grey.toFixed(3)} now (${(f.now.grey / f.today.grey).toFixed(2)} of it); fine detail ${f.today.detail.toFixed(2)} today, ${f.now.detail.toFixed(2)} now (${(f.now.detail / f.today.detail).toFixed(2)} times)`);
-    assert.ok(f.now.grey < 0.6 * f.today.grey, `version ${f.version} at ${f.seconds} s: grey ${f.now.grey.toFixed(3)} against today's ${f.today.grey.toFixed(3)}`);
+    const [now, today] = [f.now.ground, f.today.ground];
+    console.log(`version ${f.version} at ${f.seconds} s (${f.world}): ground and crests, ${today.count} pixels today and ${now.count} now: grey ${today.grey.toFixed(4)} (${today.greyCount}) today, ${now.grey.toFixed(4)} (${now.greyCount}) now; the whole vault, ${f.now.count} pixels: grey ${f.today.grey.toFixed(3)} today, ${f.now.grey.toFixed(3)} now (${(f.now.grey / f.today.grey).toFixed(2)} of it); fine detail ${f.today.detail.toFixed(2)} today, ${f.now.detail.toFixed(2)} now (${(f.now.detail / f.today.detail).toFixed(2)} times)`);
+    // A frame whose ground and crests have no grey today (ember's) passes only with none now.
+    if (today.greyCount === 0) assert.equal(now.greyCount, 0, `version ${f.version} at ${f.seconds} s: ${now.greyCount} grey pixels of ground and crests, where today has none`);
+    else assert.ok(now.grey < 0.6 * today.grey, `version ${f.version} at ${f.seconds} s: the ground and crests' grey ${now.grey.toFixed(4)} against today's ${today.grey.toFixed(4)}`);
   }
 });
 

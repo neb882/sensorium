@@ -283,10 +283,10 @@ export const CHAMBER_EVEN = [0.62, 1.1, 1.0];
 /** FX-73: the chamber's ground between its figures, a dark fill (`fill`, with `stripe` more on a stripe) under its stripes
  *  drawn as lines (`lines`), as a hall's ground is; and the crest's highlight, the look's first colour with `white` of white
  *  (FX-63 had 0.65). Guessed. */
-export const CHAMBER_GROUND = { fill: 0.1, stripe: 0.08, lines: 0.9, white: 0.12, groove: 0.25 };
-/** FX-73: the light of a column's strand behind, in the look's second colour (FX-66 had 0.012): lit a little, so that a
- *  column stays apart from the walls' darker ground behind it (guessed). */
-export const CHAMBER_COLUMN_BACK = 0.05;
+export const CHAMBER_GROUND = { fill: 0.1, stripe: 0.08, lines: 0.9, white: 0.12, groove: 0.06 };
+/** FX-73: the walls' cells round the view's axis (FX-63 had 8): more and smaller figures, so that the tubes do not read
+ *  as a few broad bands. Guessed. */
+export const CHAMBER_CELLS = 16;
 /** FX-73: the small figures on the cells' corners: fully drawn while a tube is under `shown[0]` of its width to a pixel
  *  (qpx), gone over `shown[1]` (the large figures go from 0.1 to 0.25), their fill, and how much of the groove's dark they
  *  keep out (`lift`). Guessed. */
@@ -1339,6 +1339,7 @@ vec3 looked(Paint p) {
 // ---- FX-63: a chamber, a room seen from inside down its length. Every figure is guessed. ----
 uniform float uChamber; // how much of the chamber fills the frame (the wheel's own share, wheel)
 uniform float uPillars; // 1 with the rows of pillars (FX-66; two braided pillars in FX-63), 0 without
+uniform float uFigures; // FX-73: 1 with a chamber's large figures, 0 without (info.figures false, for tests only)
 uniform int uCoils;     // how many tubes are wound round the wall, a whole number so that the helix meets itself
 uniform float uHand;    // the helix's way of winding, 1 or -1 (the stay's turnSign)
 uniform float uBreathe; // the walls' breath, in turns
@@ -1370,7 +1371,9 @@ Paint chamberCell(float v, float cs, float len, float qpx, float apx, float eye,
   vec2 lp = vec2(v, cs * len);
   vec2 gp = pattern(2.0, vec2(v * 7.0, 0.0), qpx * 7.0);
   Paint p = Paint(${CHAMBER_GROUND.fill.toFixed(4)} + ${CHAMBER_GROUND.stripe.toFixed(4)} * gp.x, ${CHAMBER_GROUND.lines.toFixed(4)} * gp.y, 0.0, 2.0, 1.0);
-  if (eye < 0.5) {
+  if (uFigures < 0.5) {
+    // FX-73: the large figures left out, for tests only.
+  } else if (eye < 0.5) {
     // A diamond, filled with dots, with a smaller diamond's outline inside.
     float dd = lozengeD(lp, 0.36, 0.42 * len);
     float inside = 1.0 - smoothstep(-apx, apx, dd);
@@ -1460,8 +1463,8 @@ vec3 chamberAt(vec2 u, float px) {
     float c = sqrt(max(0.0, 1.0 - 4.0 * v * v));
     // How far q and the cell coordinate move a pixel, worked out from the maths (fwidth spikes where atan wraps).
     float qpx = length(vec2(1.6 * R / (rr * rr), n / (TAU * rr))) * px;
-    float s = 8.0 * at / TAU;
-    float spx = 8.0 / (TAU * rr) * px;
+    float s = ${CHAMBER_CELLS.toFixed(1)} * at / TAU;
+    float spx = ${CHAMBER_CELLS.toFixed(1)} / (TAU * rr) * px;
     // Where a tube is narrower than a few pixels its pattern and its shading fade to their means.
     float shown = 1.0 - smoothstep(0.1, 0.25, qpx);
     // A cell's own units: across the tube (one tube's width) and along it, in the same units, so that shapes keep theirs.
@@ -1574,7 +1577,7 @@ vec3 chamberAt(vec2 u, float px) {
       float back = oneFront ? s2 : s1;
       float fd = oneFront ? d1 : d2;
       vec3 frontColour = lookColour(0) * (0.06 + 0.7 * lit * lit) * sqrt(max(0.0, 1.0 - fd * fd));
-      vec3 pillar = mix(body, lookColour(1) * ${CHAMBER_COLUMN_BACK.toFixed(4)}, back * (1.0 - front));
+      vec3 pillar = mix(body, lookColour(1) * 0.012, back * (1.0 - front));
       pillar = mix(pillar, frontColour, front);
       pillar *= 1.0 - 0.9 * front * aline(abs(fd - 1.0) * SW, pl, 0.02);
       // A dark line at the column's sides and round the strand in front.
@@ -1921,7 +1924,7 @@ export default {
     { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
     { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). FX-57: the seed also draws a world for the run (gold, ember, neon, cold or rainbow) that sets the looks, the pace of the stays and the kinds of change: a flare of yellow-white or a fall to black, each a flat field at its middle, where the place switches, or a dissolve, the two places drawn whole and mixed. At 1 the first stay is drawn too (the wheel, the being or the hall), opening with a change from the wheel; a hall has at least 12 folds; and the being shows what is behind it through its dark ground. Below 1 a stay keeps today\'s turn with a chance of one less this, and the first stay is the wheel. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'hall', low: 0, high: 1, default: 0, does: 'FX-50: how far a stay at the top whose wheel is taken away (the hall alone, or the being over it, with `places` above 0) takes the hall\'s own look: its lattice in crisp thin lines on black, a smaller figure inside each cell (a turned hexagon, a diamond, rows of beads or a finer thread with dew, by family), lines that dim toward the far end and fade out there, in the colours and drawings of `restyle`\'s looks. At 0 nothing changes. Every figure is guessed.', steady: true },
-    { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and falling toward a far wall of about a sixth of that light far in, where the ridges and figures lose their contrast too (FX-66, FX-68), travelling toward the view and turning, breathing; a flat floor under it with the same pattern in tiles that travel with the walls (FX-68); at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers a row of braided columns down each side, standing on the floor, that come nearer as the walls travel and pass out at the frame\'s sides while new ones come in at the far end (FX-66, FX-68). FX-73: the walls and floor are in their world\'s colours, a dark ground with line work, a crest lit in the look\'s first colour with a little white, and small diamonds on the cells\' corners that fade out nearer than the large figures. It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
+    { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and falling toward a far wall of about a sixth of that light far in, where the ridges and figures lose their contrast too (FX-66, FX-68), travelling toward the view and turning, breathing; a flat floor under it with the same pattern in tiles that travel with the walls (FX-68); at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers a row of braided columns down each side, standing on the floor, that come nearer as the walls travel and pass out at the frame\'s sides while new ones come in at the far end (FX-66, FX-68). FX-73: the walls and floor are in their world\'s colours, sixteen cells round the walls, a dark ground with line work, a crest lit in the look\'s first colour with a little white, and small diamonds on the cells\' corners that fade out nearer than the large figures. It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
@@ -2028,6 +2031,8 @@ export default {
             // FX-63: the chamber, its pillars, its coils (a whole number, so the helix meets itself), its way of winding.
             uChamber: chamber ? values.wheel ?? 0 : 0,
             uPillars: pillars ? 1 : 0,
+            // FX-73: `info.figures` false (for tests only) draws a chamber without its large figures.
+            uFigures: info?.figures === false ? 0 : 1,
             uCoils: Math.max(2, Math.round(stay.folds / 2)),
             uHand: chamber ? place.turnSign : 1,
             // FX-68: how fast the view goes down a chamber, in depth a second: the walls' travel over 1.6.

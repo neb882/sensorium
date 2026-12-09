@@ -2,6 +2,8 @@
 // web/effects/ and its programs' keys renamed, so that the FX-73 tests and sheets can draw today's chamber and hold every
 // stay that is not a chamber to the pixels it drew before FX-73. Its name stays geometry, so that it can stand in the
 // page's list of modules. Not a module of the page: only tests and look tools load it.
+// FX-73's round 2 adds one hook to it, as the module has: `info.figures` false (uniform uFigures) draws a chamber without
+// its large figures, so that the test of the ground and crests can leave them out of today's frames. Nothing else differs.
 // Geometry (FX-36), a page prototype (HK-02): full-frame symmetrical geometry, drawn as a tunnel going in, lit by the
 // scene's own coarse light. Effect Index entry: geometry (docs/EFFECTS.md links it). Every figure here is guessed; the
 // look is built to the DMT references' top (docs/REFERENCES.md: video 1's DMT state, videos 10 and 17): ribbed arches,
@@ -1332,6 +1334,7 @@ vec3 looked(Paint p) {
 // ---- FX-63: a chamber, a room seen from inside down its length. Every figure is guessed. ----
 uniform float uChamber; // how much of the chamber fills the frame (the wheel's own share, wheel)
 uniform float uPillars; // 1 with the rows of pillars (FX-66; two braided pillars in FX-63), 0 without
+uniform float uFigures; // FX-73: 1 with a chamber's large figures, 0 without (info.figures false, for tests only)
 uniform int uCoils;     // how many tubes are wound round the wall, a whole number so that the helix meets itself
 uniform float uHand;    // the helix's way of winding, 1 or -1 (the stay's turnSign)
 uniform float uBreathe; // the walls' breath, in turns
@@ -1357,7 +1360,9 @@ Paint chamberCell(float v, float cs, float len, float qpx, float apx, float eye)
   vec2 lp = vec2(v, cs * len);
   vec2 gp = pattern(2.0, vec2(v * 7.0, 0.0), qpx * 7.0);
   Paint p = Paint(0.35 + 0.3 * gp.x, 0.5 * gp.y, 0.0, 2.0, 1.0);
-  if (eye < 0.5) {
+  if (uFigures < 0.5) {
+    // FX-73: the large figures left out, for tests only.
+  } else if (eye < 0.5) {
     // A diamond, filled with dots, with a smaller diamond's outline inside.
     float dd = lozengeD(lp, 0.36, 0.42 * len);
     float inside = 1.0 - smoothstep(-apx, apx, dd);
@@ -2000,6 +2005,8 @@ export default {
             // FX-63: the chamber, its pillars, its coils (a whole number, so the helix meets itself), its way of winding.
             uChamber: chamber ? values.wheel ?? 0 : 0,
             uPillars: pillars ? 1 : 0,
+            // FX-73: `info.figures` false (for tests only) draws a chamber without its large figures.
+            uFigures: info?.figures === false ? 0 : 1,
             uCoils: Math.max(2, Math.round(stay.folds / 2)),
             uHand: chamber ? place.turnSign : 1,
             // FX-68: how fast the view goes down a chamber, in depth a second: the walls' travel over 1.6.
