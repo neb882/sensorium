@@ -3,7 +3,8 @@
 > **Status 2026-12-09:** written by the main session at 01:22, from FX-72's run 48198267673 (job 147946342467, "test /
 > browser (3)"); read by `sn-reader`, which reproduced the fault at a throttle of 30 and measured both ways of mending
 > it, and rewritten at 01:25 from its figures. For a builder. Page tests only. One round. A short report:
-> `docs/reports/HK-29.md`. Builder started at 01:26 from 51f3d69, on `hk-29`.
+> `docs/reports/HK-29.md`. Builder started at 01:26 from 51f3d69, on `hk-29`. Round 1 built (48ad33a), CI passed (run 48205941966), merged into the session branch at 02:31 (e8106f8); round 2
+> written at 02:31: the phone test's scroll to the end.
 
 ## Why
 
@@ -56,3 +57,23 @@ percent. Neither makes the count exact.
 - The report has the step 1 table, the choice and its reason, and the step 3 counts.
 - The branch's CI passes on its last commit, or fails only in a test the report names as outside this order's file, with
   its job and line.
+
+## Round 2 (02:31): the phone test's scroll to the end
+
+Merge the session branch first (e8106f8 holds round 1). Same bounds: test files only, no page code, no CI change.
+
+`web/tests/test-clip-phone.test.mjs`, "at 390 by 844 with the test video loaded: ..." (the loop at line 46), failed on
+fx-72's run 48203809297 (job 147963663303, "browser (1)", three shards) with `scrolled to the end (1560 of 1684)` at line 74.
+The test scrolls to the end with `window.scrollTo` (line 63), waits a fixed 200 ms, and then measures (`measure`, line 29) in
+a later `page.evaluate`, while the test video plays. The page was 124 pixels taller when it was measured than when it was
+scrolled. `web/tests/phone.test.mjs` scrolls and measures the same way (lines 185 to 188, and 196 to 198).
+
+1. **Reproduce.** Find what grows the page while the test video plays at 390 by 844, if you can: name the element. Then make
+   the failure happen: with `throttle(page)` and `SENSORIUM_CPU_THROTTLE`, or, if no throttle reproduces it, with an init
+   script made for the check that adds 124 pixels to the page's end a moment after a scroll (say so if you use it).
+2. **Mend the tests.** The scroll to the end and the measure happen in the same `page.evaluate`, so that the page cannot
+   change between them. Keep the wait before it if the page needs it to settle. Do the same in `phone.test.mjs` at both
+   places. Every assertion stays as it is.
+3. **The check that fails without the mend.** Under step 1's setting, the old test fails at least once in three runs and the
+   mended one passes three out of three; then both files whole, with no throttle, once each. Give the counts.
+4. Add a section "Round 2" to `docs/reports/HK-29.md` with the above.
