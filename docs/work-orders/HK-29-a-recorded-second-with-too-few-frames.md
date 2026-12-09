@@ -4,7 +4,7 @@
 > browser (3)"); read by `sn-reader`, which reproduced the fault at a throttle of 30 and measured both ways of mending
 > it, and rewritten at 01:25 from its figures. For a builder. Page tests only. One round. A short report:
 > `docs/reports/HK-29.md`. Builder started at 01:26 from 51f3d69, on `hk-29`. Round 1 built (48ad33a), CI passed (run 48205941966), merged into the session branch at 02:31 (e8106f8); round 2
-> written at 02:31: the phone test's scroll to the end; round 3 written at 02:32: an answer with no hold measured as held.
+> written at 02:31: the phone test's scroll to the end; round 3 written at 02:32: an answer with no hold measured as held. Rounds 2 and 3 merged into the session branch at 03:13 (CI 48214906246 passed on 04359db).
 
 ## Why
 

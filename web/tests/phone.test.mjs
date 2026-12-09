@@ -171,20 +171,21 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
 pageTest('the picture stays in view at 360 by 640: with the page scrolled to its last control the canvas is on the screen and no taller than half of it', async (page) => {
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
-  const measure = () => page.evaluate(() => {
+  // With `toEnd` the page is scrolled to its end in the same call as the measure, so that it cannot change between them (HK-29).
+  const measure = (toEnd = false) => page.evaluate((end) => {
+    if (end) window.scrollTo(0, document.documentElement.scrollHeight);
     const canvas = document.getElementById('picture').getBoundingClientRect();
     // Since WB-36 the last control is Tune's last one on show (an effect's sliders are in rows that open, and Tune has parts after them).
     const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
     const last = [...document.querySelectorAll('#tune :is(input:not([type="file"]), select, button, textarea, label.btn)')].filter(shown).pop().getBoundingClientRect();
     const centre = document.elementFromPoint(canvas.left + canvas.width / 2, canvas.top + canvas.height / 2);
     return { onTop: centre === document.getElementById('picture'), top: canvas.top, bottom: canvas.bottom, height: canvas.height, screen: window.innerHeight, scrollable: document.documentElement.scrollHeight - window.innerHeight, scrolled: window.scrollY, lastTop: last.top, lastBottom: last.bottom };
-  });
+  }, toEnd);
   const top = await measure();
   assert.ok(top.scrollable > 100, `the page is long enough to scroll (${top.scrollable})`);
   assert.ok(top.height <= top.screen / 2 + 0.5, `the canvas is ${top.height} high on a screen ${top.screen} high`);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(200);
-  const end = await measure();
+  const end = await measure(true);
   assert.ok(end.scrolled >= end.scrollable - 1, 'scrolled to the end');
   assert.ok(end.top >= 0 && end.bottom <= end.screen, `the canvas is within the screen (${end.top} to ${end.bottom} of ${end.screen})`);
   assert.equal(end.onTop, true, 'the picture is on top: what is at its centre is the picture, so the controls do not scroll over it');
@@ -193,9 +194,8 @@ pageTest('the picture stays in view at 360 by 640: with the page scrolled to its
   // A tall picture, as a phone films one, is held to half the screen too.
   await page.evaluate(() => window.scrollTo(0, 0));
   await loadClip(page, tall);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(200);
-  const portrait = await measure();
+  const portrait = await measure(true);
   assert.ok(portrait.height <= portrait.screen / 2 + 0.5, `a tall video's canvas is ${portrait.height} high on a screen ${portrait.screen} high`);
   assert.ok(portrait.top >= 0 && portrait.bottom <= portrait.screen);
   assert.equal(portrait.onTop, true, 'and on top');
