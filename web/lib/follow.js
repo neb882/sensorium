@@ -10,9 +10,10 @@
 //   - A search of whole shifts from coarse to fine, each picture less its own mean over its own spread (its mean
 //     distance from its mean), so that a change of exposure is not read as a move: the pictures are halved until they
 //     are under 24 rows, every shift out to 0.1 of the height is tried on the smallest, and each finer level tries the
-//     shifts one either side of twice the one found, never past 0.1 of the height. A shift costs the mean over the
-//     overlap of each pixel's difference, held to at most HELD, so that a part that moves on its own adds at most its
-//     share and does not drag the answer.
+//     shifts NEAR either side of twice the one found (1 until FX-74), never past 0.1 of the height. A shift costs the mean
+//     over the overlap of each pixel's difference, held to at most HELD, so that a part that moves on its own adds at most
+//     its share and does not drag the answer; a shift's sum stops once its mean must be over the best so far, which picks
+//     the same shift for less work.
 //   - Then up to REFINE steps of Lucas-Kanade on the full small picture, both pictures less their joint mean over their
 //     joint spread and softened by a binomial of 1 4 6 4 1, leaving out 3 rows and columns at each edge: six unknowns,
 //     the shift, the map [a -b; b a] about c (turn atan2(b, a), zoom hypot(a, b)) and a change of gain and level between
@@ -35,8 +36,9 @@
 //   adviser of round 3 and the builder: a fast turn on a scene with little in it is followed worse (2 degrees a step on
 //   the room over 12 frames: 5.7 pixels and 0.74 degree off, against 3.0 and 0.29 composed); the total depends on which
 //   frames were keys; one turn, zoom and shift against a key up to 40 percent of a frame away cannot express a real
-//   pan's perspective or parallax, and no camera footage was measured; and the coarse search misreads some steps of a
-//   pan of the room as it did before.
+//   pan's perspective or parallax, and no camera footage was measured. A coarse shift misread at the top level by more
+//   than NEAR at the finer levels would still send a frame to the fallback, its error kept in the total (FX-74 mended the
+//   near-ties of the room at a box of 6, over 360 starts of a pan of (6, 2) pixels a frame; no other scene was swept).
 // - `createFollow(gpu)` keeps the clip's total: `at(input, width, height, info)` returns { x, y, turn, zoom }, the total
 //   of `createTrack` as one map about the frame's middle in pixels (width / 2, height / 2), x and y the move of that
 //   middle. A step's shift is made pixels by the box, and its turn and zoom are taken as they are, about the frame's
@@ -125,14 +127,18 @@ function halve({ w, h, v }) {
   return { w: hw, h: hh, v: out };
 }
 
-/** The held and the plain mean difference of `a` and `b` at a whole shift (dx, dy), over their overlap. */
-function costAt(a, b, dx, dy) {
+/** The held and the plain mean difference of `a` and `b` at a whole shift (dx, dy), over their overlap. Where `most` is
+ *  given, it stops summing once the held sum is over `most` times the overlap's count, a shift whose mean must be over
+ *  `most`, and returns a held cost of Infinity (FX-74: the same shift is picked for less work). */
+function costAt(a, b, dx, dy, most = Infinity) {
   const { w, h } = a;
   const x0 = Math.max(0, -dx);
   const x1 = Math.min(w, w - dx);
   const y0 = Math.max(0, -dy);
   const y1 = Math.min(h, h - dy);
   if (x1 - x0 < 4 || y1 - y0 < 4) return { held: Infinity, plain: Infinity };
+  const count = (x1 - x0) * (y1 - y0);
+  const stop = most * count;
   let held = 0;
   let plain = 0;
   for (let y = y0; y < y1; y++) {
@@ -143,21 +149,33 @@ function costAt(a, b, dx, dy) {
       plain += d;
       held += d < HELD ? d : HELD;
     }
+    if (held > stop) return { held: Infinity, plain: Infinity };
   }
-  const count = (x1 - x0) * (y1 - y0);
   return { held: held / count, plain: plain / count };
 }
 
+/** Whether the shift `c` is picked over `best`: a held cost less by over 1e-12, or one within 1e-12 and a smaller shift
+ *  (|dx| + |dy|), or as small and earlier row by row, so that the order in which shifts are tried does not matter. */
+const better = (c, best) =>
+  !best ||
+  c.held < best.held - 1e-12 ||
+  (Math.abs(c.held - best.held) <= 1e-12 && (c.size < best.size || (c.size === best.size && (c.dy < best.dy || (c.dy === best.dy && c.dx < best.dx)))));
+
 /** The whole shift of least held cost among those from (cx, cy) out to `r` either way and no further than `bound` from 0
- *  either way; ties go to the smaller shift. */
+ *  either way; ties go to the smaller shift. (cx, cy) is tried first, and a shift's sum stops once it cannot be picked
+ *  (FX-74). */
 function search(a, b, cx, cy, r, bound) {
+  const lo = (c) => Math.max(c - r, -bound);
+  const hi = (c) => Math.min(c + r, bound);
   let best = null;
-  for (let dy = Math.max(cy - r, -bound); dy <= Math.min(cy + r, bound); dy++) {
-    for (let dx = Math.max(cx - r, -bound); dx <= Math.min(cx + r, bound); dx++) {
-      const c = costAt(a, b, dx, dy);
-      const size = Math.abs(dx) + Math.abs(dy);
-      if (!best || c.held < best.held - 1e-12 || (Math.abs(c.held - best.held) <= 1e-12 && size < best.size)) best = { dx, dy, size, ...c };
-    }
+  const tryAt = (dx, dy) => {
+    const c = { dx, dy, size: Math.abs(dx) + Math.abs(dy), ...costAt(a, b, dx, dy, best ? best.held + 1e-12 : Infinity) };
+    if (better(c, best)) best = c;
+  };
+  const middle = Math.abs(cx) <= bound && Math.abs(cy) <= bound;
+  if (middle) tryAt(cx, cy);
+  for (let dy = lo(cy); dy <= hi(cy); dy++) {
+    for (let dx = lo(cx); dx <= hi(cx); dx++) if (!(middle && dx === cx && dy === cy)) tryAt(dx, dy);
   }
   return best;
 }
@@ -327,8 +345,13 @@ function refine(a, b, from, loose = 1) {
   return { x: sx, y: sy, a: ma, b: mb, share: count / ((w - 2 * EDGE) * (h - 2 * EDGE)), ok };
 }
 
+/** How far either way each level below the top searches about twice the shift the level above found (1 until FX-74, when a
+ *  near-tie at the top on the room scene's pans left the true shift outside the finer levels' window). Guessed, from the
+ *  reader's measure of FX-74's order: 0 wrong steps in 25 pans of the room at a box of 6, against 11 at 1 and 8 at 2. */
+export const NEAR = 3;
+
 /** The whole shift of least held cost between two rooted pictures, from coarse to fine: { dx, dy, held, plain }. */
-function coarse(ra, rb) {
+function coarseOf(ra, rb) {
   const { h } = ra;
   // Each picture over its own mean and spread, so that a change of exposure is not read as a move.
   const levels = [[scaled(ra, ra.mean, ra.spread), scaled(rb, rb.mean, rb.spread)]];
@@ -340,9 +363,13 @@ function coarse(ra, rb) {
   const reach = Math.max(1, Math.round(REACH * h));
   const bound = (l) => Math.ceil(reach / 2 ** l);
   let found = search(levels[top][0], levels[top][1], 0, 0, bound(top), bound(top));
-  for (let l = top - 1; l >= 0; l--) found = search(levels[l][0], levels[l][1], 2 * found.dx, 2 * found.dy, 1, bound(l));
+  for (let l = top - 1; l >= 0; l--) found = search(levels[l][0], levels[l][1], 2 * found.dx, 2 * found.dy, NEAR, bound(l));
   return found;
 }
+
+/** For the tests only (FX-74): the coarse search between two small pictures ({ w, h, lum }), as `stepBetween` and
+ *  `createTrack` make it: { dx, dy, held, plain }, in small pixels. */
+export const coarse = (before, now) => coarseOf(rooted(before), rooted(now));
 
 /** Two rooted pictures over their joint mean and spread, softened, so that where they overlap a shift of one gives the
  *  other exactly; the refinement finds the change of gain and level between them itself. */
@@ -371,7 +398,7 @@ export function stepBetween(before, now) {
   const ra = rooted(before);
   const rb = rooted(now);
   if (!(ra.spread >= FLAT && rb.spread >= FLAT)) return { ...NONE };
-  const found = coarse(ra, rb);
+  const found = coarseOf(ra, rb);
   if (!(found.plain <= CUT)) return { ...NONE, cut: true };
   const step = stepOf(ra, rb, found);
   return { x: plus(step.x), y: plus(step.y), turn: plus(step.turn), zoom: step.zoom, cut: false };
@@ -419,7 +446,8 @@ export const RENEW = 0.6;
 export const KEY_TURN = 0.2;
 /** The zooms from the key outside which a new key frame is taken. Guessed. */
 export const KEY_ZOOMS = [0.8, 1.25];
-/** A key frame's answer is taken only where its fit is at most FIT times the step's fit, or FIT_FLOOR. Guessed. */
+/** A key frame's answer is taken only where its fit is at most FIT times the step's fit, or FIT_FLOOR. Guessed. Without
+ *  it the zoom of the room at a box of 6 panned (12, 5) pixels a frame and back for 300 frames falls to 0.78 (FX-74). */
 export const FIT = 2;
 export const FIT_FLOOR = 0.03;
 /** How much looser the refinement's early stop is against a key frame than for one step. Guessed. */
@@ -476,7 +504,7 @@ export function createTrack() {
       // The same picture as the last frame is no move, exactly, as it is for `stepBetween`: the refinement against the
       // key, started from the last answer, would come to it again only within its early stop.
       if (ra.v.every((v, i) => v === rb.v[i])) return { ...total };
-      const found = coarse(ra, rb);
+      const found = coarseOf(ra, rb);
       if (!(found.plain <= CUT)) {
         this.cut = true;
         renew(rb);
