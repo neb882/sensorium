@@ -272,7 +272,8 @@ function queueStays() {
 
 /** An init script: `flush` never settles. */
 function flushHangs() {
-  VideoDecoder.prototype.flush = function flush() { return new Promise(() => {}); };
+  window.flushCalls = 0;
+  VideoDecoder.prototype.flush = function flush() { window.flushCalls += 1; return new Promise(() => {}); };
 }
 
 pageTest('check 7, round 2: an error callback at the 10th decode: no frame is fed after it, and the save starts again played and saves the disc whole', async (page) => {
@@ -390,3 +391,62 @@ pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a f
     assert.equal(f.size, packets[i].size, `frame ${i}: size`);
   });
 });
+
+/**
+ * An init script (WB-57): `flush` never settles and is counted (`window.flushCalls`), and every `VideoDecoder` made is counted
+ * (`window.decodersMade`), as is every one closed (`window.decodersClosed`, through a wrapper of `close`), with the time of the
+ * last close (`window.lastClose`, `performance.now()`).
+ */
+function lookHangs() {
+  window.flushCalls = 0;
+  window.decodersMade = 0;
+  window.decodersClosed = 0;
+  window.lastClose = null;
+  VideoDecoder.prototype.flush = function flush() { window.flushCalls += 1; return new Promise(() => {}); };
+  const Original = VideoDecoder;
+  window.VideoDecoder = class extends Original {
+    constructor(init) { super(init); window.decodersMade += 1; }
+
+    close() {
+      if (this.state !== 'closed') { window.decodersClosed += 1; window.lastClose = performance.now(); }
+      return super.close();
+    }
+  };
+}
+
+/**
+ * An untagged H.264 clip of one frame, made as check 3's `untagged-120.mp4` is (WB-57): the look feeds its one frame and must
+ * call flush for it. [A clip of 6 frames with no B-frames gave its first frame out before the feed ended, with no flush.]
+ */
+const untaggedOne = () => pattern('untagged-one.mp4', '160x120', 1 / 24, ['-frames:v', '1']);
+
+pageTest('WB-57 check 1: the look at an untagged clip whose decoder\'s flush never settles ends within QUIET plus LOOK_WAIT plus 3 seconds, without a second try, and the save is played whole', async (page) => {
+  const bytes = untaggedOne();
+  await page.evaluate(() => { window.saveStart = performance.now(); });
+  const saved = await saveIn(page, bytes, { name: 'untagged-one.mp4', width: 160, height: 120, duration: 1 / 24, profile: example, intensity: 0, keep: true });
+  const counts = await page.evaluate(() => ({ flushes: window.flushCalls, made: window.decodersMade, closed: window.decodersClosed, look: window.lastClose - window.saveStart }));
+  console.log(`# a flush that never settles: ${counts.flushes} flush calls, ${counts.made} decoders made, ${counts.closed} closed; the look ended ${(counts.look / 1000).toFixed(2)} seconds after the save began; the save took ${(saved.took / 1000).toFixed(1)} seconds, ${saved.reader}`);
+  assert.equal(saved.error, null, saved.error);
+  assert.ok(counts.flushes >= 1, 'the look called flush');
+  assert.ok(counts.look < 18000, `the look ended ${counts.look} ms after the save began`);
+  assert.equal(counts.made, 1, 'one decoder was made: no second try after the hang, and no main decoder');
+  assert.equal(counts.closed, counts.made, 'every decoder made was closed');
+  assert.equal(saved.reader, 'played', 'the save is played');
+  assert.equal(saved.count, 1, `${saved.count} frames`);
+  const file = path.join(folder, 'untagged-one-saved.webm');
+  fs.writeFileSync(file, saved.bytes);
+  assert.equal(decodeWebm(ffmpeg, file, path.join(folder, 'untagged-one-saved')).count, 1, 'the file has the clip\'s one frame');
+  frameTimes(ffmpeg, file).forEach((t, i) => assert.ok(Math.abs(t - msOf(i)) <= 0.0015, `the file's frame ${i} is at ${t}, not ${msOf(i)}`));
+}, { init: lookHangs, timeout: 60000 });
+
+pageTest('WB-57 check 2: Stop at 3 seconds during the look at an untagged clip whose flush never settles ends the save at once with Stopped, and every decoder made is closed', async (page) => {
+  const bytes = untaggedOne();
+  const stopped = await saveIn(page, bytes, { name: 'untagged-one.mp4', width: 160, height: 120, duration: 1 / 24, profile: example, intensity: 0, stopAfter: 3000 });
+  const counts = await page.evaluate(() => ({ flushes: window.flushCalls, made: window.decodersMade, closed: window.decodersClosed }));
+  console.log(`# Stop during the look: the save ended ${stopped.stopped?.toFixed(0)} ms after Stop (${stopped.name}: ${stopped.error}); ${counts.flushes} flush calls, ${counts.made} decoders made, ${counts.closed} closed`);
+  assert.equal(stopped.name, 'Stopped', `the save ends stopped: ${stopped.error}`);
+  assert.ok(stopped.stopped < 2000, `the save ended ${stopped.stopped} ms after Stop`);
+  assert.ok(counts.flushes >= 1, 'Stop came while the look\'s flush hung');
+  assert.ok(counts.made >= 1, 'a decoder was made');
+  assert.equal(counts.closed, counts.made, 'every decoder made was closed');
+}, { init: lookHangs, timeout: 60000 });

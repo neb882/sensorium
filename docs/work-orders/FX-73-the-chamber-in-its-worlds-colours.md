@@ -4,7 +4,8 @@
 > 50 and 70 seconds (`docs/LOG.md`, 23:09), and reply 045 part C's "ornament at several scales on every surface"; read by
 > `sn-reader` and rewritten at 23:30 from its findings (the crest's light, not the ground, makes most of the grey; the
 > depth tests hang on `evenLook`; bounds set from its measures). For a builder. Page only. Page tests, one round and a
-> look. A short report with its sheet: `docs/reports/FX-73.md`.
+> look. A short report with its sheet: `docs/reports/FX-73.md`. Round 1 built
+> (2d70374), CI passed (run 48196327237); round 2 written at 01:12 from the main session's look: 16 cells round.
 
 ## Why
 
@@ -137,3 +138,32 @@ the columns (pixels that differ by more than 8 levels between the frame with its
 draft, not any other place's code, not the worlds' colours. The main session keeps `docs/PLAN.md`, `docs/PROGRESS.json`
 and `docs/LOG.md`. Run `npm test` for the touched test files and the quick Python tests before each commit, push to
 `fx-73`, and read the CI run on your head.
+
+## Round 2 (01:12): sixteen cells round
+
+The main session looked at round 1's sheets. Round 1 met its checks, and every wall now takes its world's colour. The
+broad bands still lead the eye, as the report says. The trial at 16 cells round (`FX-73/sixteen-cells.jpg`) breaks
+them into a wall dense with figures, and is the better picture in all five frames. It failed check 1 on the rainbow frame
+only (grey 0.71 of today's), from the large figures' pale outlines, which check 1 was not meant to judge: its purpose is
+the grey-white ground and crests of today's walls.
+
+First merge the session branch (`origin/ccr-3336c323-o8d9o0`) into `fx-73`: it carries HK-26 and HK-28 (six browser
+shards of two files at a time).
+
+1. **Sixteen cells round** on the walls, with the groove's dark at whichever of 0.06 and 0.25 you judge the better on
+   the sheet; say which and why. The floor as in round 1.
+2. **Check 1 on the ground and crests.** Its mask also leaves out the large figures, found as the columns are: the pixels
+   that differ by more than 8 levels in a channel from the same frame drawn with the large figures off, in each frame by
+   its own figures (today's with the copy, the new with the module). A way to draw without the large figures may be added
+   for the test, as `info.pillars` is. The bound stays: under 0.6 of today's grey in all five frames. Give the whole-mask
+   figure of round 1 beside it as well.
+3. **Checks 2, 3 and 4** as in round 1, again: fine detail at least 1.35 times; nothing else moves; flashing no more
+   than 0.5 over today's.
+4. **Every existing test** as round 1's step 5, with no figure changed; the depth tests' printed figures before and after.
+5. **The time to draw.** The chamber at 960 by 540: the median of 30 draws of version 0 at 20 seconds, today's module
+   and the new, in the same page. The new may take at most 1.3 times today's.
+6. **Breaks.** (a) as round 1's. (b) as round 1's. (c) Eight cells round put back: the sheet's look is the judge there,
+   not a test; no test is owed for the count.
+7. **The look.** The sheet again (five rows today and after, and the other four places), under 400,000 bytes. Say what
+   you see, frame by frame, and whether the small diamonds still read as figures among 16 cells.
+

@@ -45,6 +45,7 @@ const state = {
   fall: 0, // the come-down: the share of the course, at its end, over which the intensity comes down to 0 (WB-38); 0 for none
   lap: 0, // the loop of the video's course that the frame on show is in, from 0 (WB-38)
   lapLast: null, // the time of the last frame seen, from which a loop is counted when the time goes back; null after a move
+  lapTarget: null, // the time a move went to, while no frame since it has been counted (HK-26); null otherwise
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
@@ -200,9 +201,19 @@ function lapAt(seconds) {
  * A frame of the clip at `seconds` is on show (WB-38). The time going back by more than half the video without a move by
  * the visitor is the video looping, or playing on from its end: the course goes on to its next loop, and after the last
  * starts again. A move by the visitor (`startJump`) stays in the loop the video is in.
+ *
+ * After a move (HK-26) a frame is counted only if its time is within half the video of the time moved to: a frame presented
+ * from before the move, whose callback runs after it, is passed over and does not send the course back a loop. The move's own
+ * frame is counted whether it comes before the move has landed or after. The limit left: if the video wraps before any
+ * frame near the time moved to has been counted, that wrap is not counted, and the course stays a loop behind until the
+ * next wrap.
  */
 function seeLap(seconds) {
   if (!state.clip || state.clip.live) return;
+  if (state.lapLast === null && state.lapTarget !== null) {
+    if (Math.abs(seconds - state.lapTarget) > state.clip.duration / 2) return; // a frame from before the move
+    state.lapTarget = null;
+  }
   state.lap = lapAt(seconds);
   state.lapLast = seconds;
 }
@@ -658,11 +669,12 @@ function resetGuard() {
  * the jump is drawn into the new one. From the move until it has finished (`seeked`) no draw is made; a frame the
  * browser presents in that time is noted (`held`) and drawn once the move has finished. After it, a draw that was
  * asked for earlier (a slider, a pause) waits for a frame the browser presents after the move, or for 300 ms to
- * pass with none (the move landed on the frame already on show).
+ * pass with none (the move landed on the frame already on show). `target` is the time moved to.
  */
-function startJump() {
+function startJump(target) {
   if (!state.clip) return;
   state.lapLast = null; // a move stays in the loop of the course the video is in (WB-38)
+  state.lapTarget = target; // and a frame from before it is not counted (HK-26)
   state.guard.jump(); // the next new frame has a step of 0; `d`, the stay and the counter's window stay (the counter runs on the guard's clock)
   dropSession();
   if (state.jump) {
@@ -1871,6 +1883,7 @@ function show(image, clip, test) {
   state.clip = clip;
   state.lap = 0; // a new video starts its course from the start (WB-38)
   state.lapLast = null;
+  state.lapTarget = null;
   // A chosen video is drawn at the size "Drawn at" gives (WB-29). Auto starts each video at its first rung and judges the play
   // of a chosen video only: the camera stays at that rung, and the test video is within every one (WB-51).
   state.autoCap = RUNGS[0];
@@ -2313,7 +2326,7 @@ function skip(delta) {
   const at = Math.min(Math.max(clip.time + delta, 0), clip.duration || clip.time);
   $('position').value = String(at);
   $('time').textContent = `${clock(at)} / ${clock(clip.duration)}`;
-  startJump();
+  startJump(at);
   clip.seek(at);
 }
 
@@ -2624,7 +2637,7 @@ async function start() {
   position.addEventListener('input', () => {
     if (!state.clip) return;
     $('time').textContent = `${clock(Number(position.value))} / ${clock(state.clip.duration)}`;
-    startJump(); // at once: a draw that was already asked for must not take the frame from before the jump in
+    startJump(Number(position.value)); // at once: a draw that was already asked for must not take the frame from before the jump in
     state.clip.seek(Number(position.value));
   });
   // A file dropped anywhere on the page is taken as one chosen with the button.

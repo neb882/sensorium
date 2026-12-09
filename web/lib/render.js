@@ -370,9 +370,11 @@ export class Session {
    * FX-55: a session one of whose effects says `follows` or `dims`, or asked with `follow` true, keeps one follow of the run
    * (lib/follow.js; since WB-52 the run's only one, since the effects that stick to the scene take `info.moved`), made at the first frame that needs it, and feeds it every new frame's input before the early return of a
    * frame whose effects are all off, so that its total is right when an effect comes on. Each effect of the list gets
-   * `info.moved = { x, y, speed }` (the scene's move since the run's first frame, in pixels, and its speed over about half a
-   * second, in frame heights a second); the result has `moved = { x, y, speed, cut }`, the early return included, with `cut`
-   * the follow's step's. Without a follow both are 0 and `cut` false. A redraw gives the frame before's `moved` and keeps
+   * `info.moved = { x, y, turn, zoom, speed }` (the scene's move since the run's first frame, in pixels, its turn, in radians
+   * clockwise on the screen, and its zoom about the frame's middle since then (FX-72), and its speed over about half a
+   * second, in frame heights a second, a turn and a zoom counted as a pan is); the result has `moved = { x, y, speed, cut }`,
+   * the early return included, with `cut` the follow's step's. Without a follow both are 0, the turn 0, the zoom 1 and
+   * `cut` false. A redraw gives the frame before's `moved` and keeps
    * nothing new. The closed list gets the frame's `info` as it was.
    * FX-62: each effect's info also has `shut` and `spell` (`shutInfo`), the early return's `observe` included.
    */
@@ -406,15 +408,17 @@ export class Session {
       this.motion = createMotion();
     }
     let moved = STILL;
+    let turned = { turn: 0, zoom: 1 }; // FX-72: the follow's total turn and zoom, for the effects only
     let followed = 0; // WB-52: the milliseconds of the follow's read of this frame, kept out of the draw's
     if (this.follow) {
       const start = timing ? performance.now() : 0;
       const total = this.follow.at(source, width, height, info);
       if (timing) followed = performance.now() - start;
-      moved = this.motion.see({ ...total, cut: info.repeat === true ? false : this.follow.step.cut }, info, height);
+      moved = this.motion.see({ ...total, cut: info.repeat === true ? false : this.follow.step.cut }, info, height, width);
+      turned = { turn: total.turn, zoom: total.zoom };
     }
     // FX-62: how shut the lids are (`shut`, 0 to 1) and the number of the blink (`spell`, or null), for every effect.
-    const effectInfo = { ...info, moved: { x: moved.x, y: moved.y, speed: moved.speed }, ...this.shutInfo(values, info, active) };
+    const effectInfo = { ...info, moved: { x: moved.x, y: moved.y, turn: turned.turn, zoom: turned.zoom, speed: moved.speed }, ...this.shutInfo(values, info, active) };
 
     const p = !open && eyes && eyes.p > 0 ? Math.min(eyes.p, 1) : 0;
     const w = open ? 0 : Math.max(this.blinkWeight(values, info, active), this.buttonWeight(eyes));

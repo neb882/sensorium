@@ -32,9 +32,16 @@ def test_the_browser_tests_are_split_in_shards_that_cover_every_file():
     count = len(numbers)
     assert count >= 2 and numbers == list(range(1, count + 1))
     assert re.search(r"(?m)^\s+fail-fast: false$", browser), "a failed shard must not cancel the others"
-    step = re.search(r"(?m)^\s+run: node --test --test-shard=\$\{\{ matrix\.shard \}\}/(\d+) \"web/tests/\*\.test\.mjs\"$", browser)
+    step = re.search(
+        r"(?m)^\s+run: node --test --test-shard=\$\{\{ matrix\.shard \}\}/(\d+)(?: --test-concurrency=(\d+))? \"web/tests/\*\.test\.mjs\"$",
+        browser,
+    )
     assert step, "the browser tests do not run their shard of every file in web/tests"
     assert int(step.group(1)) == count, "the shard count in the step differs from the matrix"
+    # HK-28: node's default runs as many files at once as the runner's processors less one, three Chromiums drawing in
+    # software WebGL on four processors, and tests that time something failed on the crowded runner (HK-18 to HK-27).
+    assert step.group(2), "the browser tests run with node's default concurrency, not two files at a time"
+    assert 1 <= int(step.group(2)) <= 2, "the browser tests run more than two files at a time"
 
 
 def test_the_result_job_judges_the_browser_shards():
