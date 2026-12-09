@@ -3,7 +3,7 @@
 > **Status 2026-12-09:** written by the main session at 01:22, from FX-72's run 48198267673 (job 147946342467, "test /
 > browser (3)"); read by `sn-reader`, which reproduced the fault at a throttle of 30 and measured both ways of mending
 > it, and rewritten at 01:25 from its figures. For a builder. Page tests only. One round. A short report:
-> `docs/reports/HK-29.md`.
+> `docs/reports/HK-29.md`. Builder started at 01:26 from 51f3d69, on `hk-29`.
 
 ## Why
 
