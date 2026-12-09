@@ -2,7 +2,8 @@
 
 > **Status 2026-12-08:** written by the main session at 19:56, step 3 of the owner's picks of 2026-12-06 (`docs/PLAN.md`); read and rewritten at 20:04; a builder on `fx-72` from 20:05; round 1 stopped (57df373: checks 2 and 6 fail by small biases); round 2 written at 21:56; round 2 stopped at its precondition (52cf19b); the adviser asked at 22:29; round 3 written at 23:06, below; round 3 built (4900a08), its CI failed one test of `moved-and-misread.test.mjs`; round 4 written at 23:50, at the end.
 > **2026-12-08:** for a builder. Page only. Page tests, one round and a look. A short report with its sheet:
-> `docs/reports/FX-72.md`.
+> `docs/reports/FX-72.md`. Round 4 built (b6a18fd); its CI failed only save-decoded's recorder count, outside its files (HK-29); merged into
+> the session branch at 01:23 (e52675c).
 
 **Branch:** `fx-72`, from the commit this order is on.
 

@@ -4,7 +4,7 @@
 > room's pans in Node, and the guard", and its breaks c and g); read by `sn-reader` and rewritten at 23:41 from its
 > findings and measures (the wrong picks are a near-tie at the top level, not shown to come from the room's lines; the
 > path of the pan named; a time bound the plain ways can meet). For a builder, after FX-72 merges. Page only
-> (`web/lib/follow.js` and its tests). One round. A short report: `docs/reports/FX-74.md`.
+> (`web/lib/follow.js` and its tests). One round. A short report: `docs/reports/FX-74.md`. Builder started at 01:23 from e52675c, on `fx-74`.
 
 ## Why
 

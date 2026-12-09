@@ -7,6 +7,8 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-09, the night (the main session)
 
+01:23 UTC. **FX-72 merged: the follow reads a turn and a zoom; FX-74 started; HK-29 written.** FX-72's round 4 (b6a18fd) adds the order's test, a still scene's total held to the bit, and its breaks failed the tests they should. Its run (48198267673) failed only `save-decoded.test.mjs` check 8, which records a canvas for one second and got 3 frames against at least 5: a page test of video timing that reads no follow. Merged into the session branch at e52675c, whose run judges HK-26, HK-28 and FX-72 together. FX-74's builder started from it. HK-29, the mend of check 8 (the recording ends on frames drawn, not a fixed second), is written and with its reader.
+
 01:09 UTC. **HK-28 merged: the browser tests in six shards, two files at a time.** Its run on `hk-28` (48197809511)
 passed, and its six browser jobs took 6.9, 19.6, 13.4, 10.9, 6.6 and 13.8 minutes, against 10, 21 and 30 for the three
 shards of run 48183468427. `tests/test_ci.py` fails a step with no `--test-concurrency` or one over 2. Merged into the
