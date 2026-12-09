@@ -537,3 +537,17 @@ test('createTrack: after the scene changes once and then holds, the total holds 
   for (let i = 0; i < 12; i++) totals.push(track.at(warped(changed, { x: 0.3, y: 0.2 }), 4));
   for (let i = 1; i < totals.length; i++) assert.deepEqual(totals[i], totals[0], `frame ${i + 2} moved from the frame before`);
 });
+
+// FX-72, round 4: a scene that does not move leaves the total as it was, to the bit.
+test('createTrack: one small picture 30 times, and a pan of 10 frames held for 20, leave the total the same to the bit', () => {
+  const forest = forestSmall();
+  const still = createTrack();
+  const once = warped(forest, { x: 0.25, y: -0.4 });
+  const totals = Array.from({ length: 30 }, () => still.at(once, 4));
+  for (let i = 1; i < 30; i++) assert.deepEqual(totals[i], totals[0], `the still picture's total moved at frame ${i}`);
+  const panned = createTrack();
+  const frames = Array.from({ length: 30 }, (_, i) => warped(forest, { x: -0.7 * Math.min(i, 9), y: -0.3 * Math.min(i, 9) }));
+  const got = frames.map((f) => panned.at(f, 4));
+  assert.ok(Math.abs(got[9].x + 0.7 * 9 * 4) < 1, `the pan was followed: ${got[9].x}`);
+  for (let i = 10; i < 30; i++) assert.deepEqual(got[i], got[9], `the held total moved at frame ${i}`);
+});
