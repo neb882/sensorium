@@ -3,7 +3,8 @@
 > **Status 2026-12-09:** written by the main session at 00:10, from the failed deploy of main 47b8c58 (run 48188515714, job
 > "test / browser (2)"); read by `sn-reader`, which confirmed the cause from the code, and revised at 00:12 (a mend by
 > the move's target, a test hook that can make a stale frame, the test files named). For a builder. Page only. One round. It gates the deploy: AU-23 and WB-57 are not live until it
-> merges. A short report: `docs/reports/HK-26.md`.
+> merges. A short report: `docs/reports/HK-26.md`. Built on `hk-26` (ebde633), CI passed (run 48195653419), merged into
+> the session branch at 00:55 (891f128).
 
 ## Why
 

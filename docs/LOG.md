@@ -7,6 +7,15 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-09, the night (the main session)
 
+00:55 UTC. **HK-26 merged; HK-28 ordered for the crowded runners.** HK-26 (a frame from before a move is not counted as
+a loop) merged into the session branch at 891f128 after its CI passed (48195653419). The main session read the diff: `startJump`
+keeps the time moved to, and `seeLap` passes over a frame more than half the clip from it until one near it is counted;
+the new test reads loop 3 without the mend and 0 with it. The edge left, written in `web/README.md`: a wrap before any
+frame near the target is not counted. A third timing failure came on `fx-72`'s run (48192130780): `frame-seek.test.mjs`,
+the decoder stall HK-04 recorded, outside FX-72's files. With the session branch at 16 passes in its last 22 finished
+runs, HK-28 runs the browser tests in six shards, two files at a time, instead of three shards of three; its reader
+found the regex in `tests/test_ci.py` the flag would break. Builders on `hk-27` (since 00:28) and `hk-28` (since 00:37).
+
 00:26 UTC. **The deploy of `main` 47b8c58 failed, and the session branch's whole run failed on another test; two orders.**
 - The deploy (run 48188515714) failed `video-loop.test.mjs`: the loops of a chosen 8-second clip went 0, 1, 2, 3, 2, 3,
   0. The cause, read from the code and confirmed by the order's reader: a frame presented just before a move is counted
