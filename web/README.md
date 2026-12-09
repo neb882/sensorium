@@ -1004,7 +1004,9 @@ and `camera.test.mjs` check where it shows.
   180 lines high, and the nearer is taken where it is within 3 levels on average; where neither is, or the `<video>`'s frame
   is not had within 5 seconds, the save is played. [A rule by codec and height measured in Chromium 158 (`colourFor`, which
   now only orders the two tries) did not hold on CI's Chromium 153, which draws untagged VP9 and AV1 as BT.709 where 158 draws
-  them as BT.601 (docs/reports/WB-55.md, round 2).] The decoder's waits end at once on Stop,
+  them as BT.601 (docs/reports/WB-55.md, round 2).] The look's decoder does the same: its waits end at once on Stop,
+  and a flush of it that has not settled in 10 seconds ends the look with no second try, and the save is played (WB-57).
+  The decoder's waits end at once on Stop,
   and 10 seconds with no output and no dequeue, a frame out at a time the file has not, or fewer frames out than the edit
   holds is a decoder failure, and the save starts again played (round 2). A turn between frames, so that "Stop" and the progress are seen, is a
   `MessageChannel`'s message, which a hidden page does not slow; no timer or animation frame is waited on. `saveVideo`'s
