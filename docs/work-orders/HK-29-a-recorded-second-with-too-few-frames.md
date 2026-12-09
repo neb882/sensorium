@@ -4,7 +4,7 @@
 > browser (3)"); read by `sn-reader`, which reproduced the fault at a throttle of 30 and measured both ways of mending
 > it, and rewritten at 01:25 from its figures. For a builder. Page tests only. One round. A short report:
 > `docs/reports/HK-29.md`. Builder started at 01:26 from 51f3d69, on `hk-29`. Round 1 built (48ad33a), CI passed (run 48205941966), merged into the session branch at 02:31 (e8106f8); round 2
-> written at 02:31: the phone test's scroll to the end.
+> written at 02:31: the phone test's scroll to the end; round 3 written at 02:32: an answer with no hold measured as held.
 
 ## Why
 
@@ -77,3 +77,23 @@ scrolled. `web/tests/phone.test.mjs` scrolls and measures the same way (lines 18
 3. **The check that fails without the mend.** Under step 1's setting, the old test fails at least once in three runs and the
    mended one passes three out of three; then both files whole, with no throttle, once each. Give the counts.
 4. Add a section "Round 2" to `docs/reports/HK-29.md` with the above.
+
+## Round 3 (02:32): an answer with no hold measured as held
+
+After round 2, in the same way: merge the session branch first, test files only.
+
+`web/tests/sound-page.test.mjs`, "on a quick device nothing changes: with no hold, a change while the 30-second clip plays
+asks at LEAD within 0.03 seconds, ..." (WB-56, `location` line 61), failed on fx-74's run 48207877401 (job 147976510154,
+"browser (2)") with `an answer was held 0.00010000000009313225 seconds with no hold`, at line 426:
+`assert.ok(s.held === 0, ...)`. With no hold the wrapper (`slowSwitches`, lines 280 to 297) calls `give()` at once, but
+`held` is measured as `performance.now()` in `give` less `came`, read just before it; the page's clock steps by 0.1 ms, so a
+step that falls between the two reads makes `held` 0.0001 with no hold. The test asks whether an answer was held, and the
+measured time is not that.
+
+1. **Mend the test.** The wrapper records whether it held the answer (for example `ask.holding = hold > 0`, set where the
+   hold is worked out), and line 426 asserts that no answer was held by that record. `held` and `took` are still measured
+   and kept, and every other assertion stays as it is.
+2. **The check that fails without the mend.** Make the step happen: for this check only, an init script that makes
+   `performance.now()` step by 0.1 ms on each call (say so in the report). The old test fails under it, and the mended one
+   passes, three runs each. Then the file whole, with no such script, once.
+3. Add a section "Round 3" to `docs/reports/HK-29.md`.
