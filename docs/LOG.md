@@ -7,6 +7,12 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-09, the night (the main session)
 
+01:09 UTC. **HK-28 merged: the browser tests in six shards, two files at a time.** Its run on `hk-28` (48197809511)
+passed, and its six browser jobs took 6.9, 19.6, 13.4, 10.9, 6.6 and 13.8 minutes, against 10, 21 and 30 for the three
+shards of run 48183468427. `tests/test_ci.py` fails a step with no `--test-concurrency` or one over 2. Merged into the
+session branch at a05b911 before the queued run on the HK-26 merge had started, so that the run that decides `main` uses
+the new split. One passing run does not show that the timing failures are gone; the next runs will.
+
 00:55 UTC. **HK-26 merged; HK-28 ordered for the crowded runners.** HK-26 (a frame from before a move is not counted as
 a loop) merged into the session branch at 891f128 after its CI passed (48195653419). The main session read the diff: `startJump`
 keeps the time moved to, and `seeLap` passes over a frame more than half the clip from it until one near it is counted;

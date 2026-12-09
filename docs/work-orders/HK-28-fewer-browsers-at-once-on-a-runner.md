@@ -3,7 +3,8 @@
 > **Status 2026-12-09:** written by the main session at 00:30, from three failures in two hours, each a timing test on
 > a crowded runner; read by `sn-reader` and revised at 00:36 (the shards' minutes in order, the regex of
 > `tests/test_ci.py` named, step 4 made a read only, the bounds cut to the files that say three shards). For a builder.
-> CI only. One round. A short report: `docs/reports/HK-28.md`.
+> CI only. One round. A short report: `docs/reports/HK-28.md`. Built on `hk-28` (bd2fd4b), CI passed (run 48197809511;
+> the six browser jobs 6.9 to 19.6 minutes), merged into the session branch at 01:09 (a05b911); the report to follow.
 
 ## Why
 
