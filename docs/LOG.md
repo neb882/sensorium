@@ -7,6 +7,8 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-09, the night (the main session)
 
+01:26 UTC. **The owner's word: stop work near 80% of the weekly usage.** It replaces the 98% of before. At 01:26 the week stood at 58% and the 5-hour window at 39%. The main session starts no builder or round past 75% and stops the running builders at 78%, with their work pushed. HK-29's builder started at 01:26 on `hk-29`.
+
 01:23 UTC. **FX-72 merged: the follow reads a turn and a zoom; FX-74 started; HK-29 written.** FX-72's round 4 (b6a18fd) adds the order's test, a still scene's total held to the bit, and its breaks failed the tests they should. Its run (48198267673) failed only `save-decoded.test.mjs` check 8, which records a canvas for one second and got 3 frames against at least 5: a page test of video timing that reads no follow. Merged into the session branch at e52675c, whose run judges HK-26, HK-28 and FX-72 together. FX-74's builder started from it. HK-29, the mend of check 8 (the recording ends on frames drawn, not a fixed second), is written and with its reader.
 
 01:09 UTC. **HK-28 merged: the browser tests in six shards, two files at a time.** Its run on `hk-28` (48197809511)
