@@ -1254,6 +1254,138 @@ test('FX-54: a spider that runs from dark ground onto lit ground stays seen: its
   for (const f of got.frames) assert.ok(f.lighter >= 50, `at ${f.at.toFixed(2)} s, at x ${f.x.toFixed(0)} and a share of ${f.share.toFixed(2)}: only ${f.lighter} pixels 8 levels lighter`);
 });
 
+// --- FX-72: the figures go with the room when the camera turns or zooms ---------------------------------------------
+// On `turnedAt` windows of the forest (followtools.mjs), turned 10 degrees about the window's middle over 20 frames, or
+// zoomed to 1.1 over 20 frames, with only figures on, a standing figure found at least 100 pixels from the middle is
+// drawn with its middle within 3 pixels of its place carried by the known map, and turned within 1 degree of 10 (or
+// scaled within 3 percent of 1.1); on the turn, what its pixels darken leans clockwise by 10 degrees more at the end than
+// at the start, within 3 (the long axis of the darkening within 90 pixels of its middle). Over the turning run the deliriant draft at intensity 0 gives the input to the byte,
+// and at 1 two draws give the same pixels.
+
+/** The known map of frame k of 20 frames, as `turnedAt` takes it: the turn or zoom grown evenly to `to` by frame 20. */
+const mapsOf = (kind) => Array.from({ length: 21 }, (_, k) => (kind === 'turn' ? { turn: (10 * Math.PI / 180) * k / 20, zoom: 1 } : { turn: 0, zoom: 1.1 ** (k / 20) }));
+
+/** Where a point at `p` in frame j of `maps` is in frame k: the map of k after the inverse of the map of j, about (480, 270). */
+function carriedBy(maps, j, k, p) {
+  const turn = maps[k].turn - maps[j].turn;
+  const zoom = maps[k].zoom / maps[j].zoom;
+  const u = p.x - 480;
+  const v = p.y - 270;
+  return { x: 480 + zoom * (Math.cos(turn) * u - Math.sin(turn) * v), y: 270 + zoom * (Math.sin(turn) * u + Math.cos(turn) * v) };
+}
+
+/** Draws `maps`' windows at 1/24 of a second from 5 seconds with only standing figures on, for each of `seeds` until a
+ *  figure is on screen on every frame at least 100 pixels from the middle when first seen; returns the seed and each
+ *  frame's `seen.placed`. */
+function turning(page, maps, seeds) {
+  return page.evaluate(async ({ maps, seeds, values }) => {
+    const tools = await import('./effects/apparitions.js');
+    const params = Object.fromEntries(Object.entries(values).map(([name, v]) => [name, tools.KINDS.includes(name) ? [[0, 0], [1, v]] : [[0, v]]]));
+    const profile = { format: 1, name: 'apparitions-turning', class: 'test', about: 'Made by a test.', effects: [{ effect: 'apparitions', standing: 'guessed', source: 'For a test.', params }] };
+    const { turnedAt } = window.forestWindows;
+    const images = maps.map((m) => turnedAt(m));
+    // The lean of what a figure darkened, in degrees clockwise from upright: the long axis of the darkening (the input's
+    // light less the output's) within `reach` pixels of its middle, by its second moments.
+    const lum = (d, k) => 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+    const leanOf = (input, output, middle, reach) => {
+      let sw = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      for (let y = Math.max(0, Math.round(middle.y - reach)); y < Math.min(540, Math.round(middle.y + reach)); y++) {
+        for (let x = Math.max(0, Math.round(middle.x - reach)); x < Math.min(960, Math.round(middle.x + reach)); x++) {
+          const k = 4 * (y * 960 + x);
+          const w = Math.max(0, lum(input, k) - lum(output, k) - 4);
+          sw += w; sx += w * x; sy += w * y; sxx += w * x * x; syy += w * y * y; sxy += w * x * y;
+        }
+      }
+      const mx = sx / sw, my = sy / sw;
+      const cxx = sxx / sw - mx * mx, cyy = syy / sw - my * my, cxy = sxy / sw - mx * my;
+      let phi = 0.5 * Math.atan2(2 * cxy, cxx - cyy) * 180 / Math.PI;
+      if (phi < 0) phi += 180;
+      return phi - 90;
+    };
+    let last = null;
+    for (const seed of seeds) {
+      const clip = window.sensorium.clip(profile, { seeds: [seed] });
+      const frames = [];
+      const outputs = [];
+      try {
+        images.forEach((image, i) => {
+          const out = clip.frame(image, 1, {}, { seconds: 5 + i / 24 });
+          frames.push(tools.seen.placed.map((p) => ({ ...p })));
+          if (i === 0 || i === images.length - 1) outputs.push(new Uint8ClampedArray(out.data));
+        });
+      } finally {
+        clip.dispose();
+      }
+      last = { seed, frames };
+      const first = new Map();
+      for (const f of frames) for (const p of f) if (p.kind === 'figures' && !first.has(p.key)) first.set(p.key, p);
+      const whole = [...first.values()].filter((p) => p.pose === 'stands' && frames.every((f) => f.some((q) => q.key === p.key)) && Math.hypot(p.middle.x - 480, p.middle.y - 270) >= 100);
+      if (whole.length) {
+        const key = whole[0].key;
+        const at = (i) => frames[i].find((p) => p.key === key).middle;
+        const leans = [leanOf(images[0].data, outputs[0], at(0), 90), leanOf(images.at(-1).data, outputs[1], at(frames.length - 1), 90)];
+        return { ...last, key, leans };
+      }
+    }
+    return last;
+  }, { maps, seeds, values: { figures: 1, walkers: 0, spiders: 0, insects: 0, busy: 1, blur: 0.004, dark: 0, stir: 0, cross: 0 } });
+}
+
+for (const kind of ['turn', 'zoom']) {
+  test(`a figure stays by its door when the camera ${kind === 'turn' ? 'turns 10 degrees' : 'zooms to 1.1'} over 20 frames`, async () => {
+    const maps = mapsOf(kind);
+    const got = await turning(session.page, maps, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.ok(got.key, `no standing figure stayed on screen at least 100 pixels from the middle (seeds to ${got.seed})`);
+    const track = got.frames.map((f) => f.find((p) => p.key === got.key));
+    const j = 0;
+    let most = 0;
+    track.forEach((p, k) => {
+      const want = carriedBy(maps, j, k, track[j].middle);
+      most = Math.max(most, Math.hypot(p.middle.x - want.x, p.middle.y - want.y));
+    });
+    const end = track.at(-1);
+    console.log(`# ${kind}: seed ${got.seed}, figure ${got.key} first at (${track[0].middle.x.toFixed(1)}, ${track[0].middle.y.toFixed(1)}); its middle off the carried place by at most ${most.toFixed(2)} pixels; drawn turned ${(end.turn * 180 / Math.PI).toFixed(3)} degrees, scaled ${end.scale.toFixed(4)}; the lean of its pixels ${got.leans.map((l) => l.toFixed(2)).join(' then ')} degrees`);
+    assert.ok(most <= 3, `the figure's middle was ${most} pixels from its carried place`);
+    if (kind === 'turn') {
+      assert.ok(Math.abs(end.turn * 180 / Math.PI - 10) <= 1, `the figure was turned ${end.turn * 180 / Math.PI} degrees`);
+      // Drawn on the screen: its pixels lean clockwise by about the turn since the first frame (guessed within 3 degrees).
+      assert.ok(Math.abs(got.leans[1] - got.leans[0] - 10) <= 3, `the figure's pixels leaned ${got.leans[0]} then ${got.leans[1]} degrees`);
+    }
+    else assert.ok(Math.abs(end.scale / track[0].scale - 1.1) <= 0.033, `the figure was scaled ${end.scale / track[0].scale}`);
+  });
+}
+
+test('the deliriant draft over the turning run: at intensity 0 the input to the byte, and at 1 the same pixels twice', async () => {
+  const deliriants = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'profiles', 'deliriants-draft.json'), 'utf8'));
+  const got = await session.page.evaluate(async ({ profile, maps }) => {
+    const { turnedAt } = window.forestWindows;
+    const images = maps.map((m) => turnedAt(m));
+    const draw = (intensity) => {
+      const clip = window.sensorium.clip(profile, { allowFlicker: true });
+      const sums = [];
+      let same = true;
+      try {
+        images.forEach((image, i) => {
+          const out = clip.frame(image, intensity, {}, { seconds: 5 + i / 24 });
+          let sum = 0;
+          for (let k = 0; k < out.data.length; k++) {
+            sum = (Math.imul(sum, 31) + out.data[k]) | 0;
+            if (same && out.data[k] !== image.data[k]) same = false;
+          }
+          sums.push(sum);
+        });
+      } finally {
+        clip.dispose();
+      }
+      return { sums, same };
+    };
+    return { zero: draw(0), one: draw(1), two: draw(1) };
+  }, { profile: deliriants, maps: mapsOf('turn') });
+  assert.equal(got.zero.same, true, 'intensity 0 is the input unchanged');
+  assert.equal(got.one.same, false, 'intensity 1 changes the frames');
+  assert.deepEqual(got.two.sums, got.one.sums, 'two draws at 1 give the same pixels');
+});
+
 test('no console errors or failed requests while the apparitions were drawn', () => {
   assert.deepEqual(session.problems, []);
 });

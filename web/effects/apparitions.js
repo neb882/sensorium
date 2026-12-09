@@ -33,8 +33,13 @@
 // read from every new frame before any effect and handed to this one as `info.moved` on every frame, on or off
 // (`observe`), says how far the scene has moved on the screen. Each place keeps the follow's answer of the frame it
 // was found in, and the thing is drawn at its place plus how far the scene has moved since, so that it stays on the wall
-// it was put on. One shift of the whole picture cannot follow a camera that walks forward or turns, so a thing can slip
-// against the wall then. A thing whose middle as drawn in this frame (`middleOf`: an insect's along its dart, a walker's
+// it was put on. Since FX-72 the follow's answer has a turn and a zoom about the frame's middle as well: a thing's pose is
+// worked out from its place as found (`poseOf`) and carried by `carry` (lib/follow.js) from the follow's answer then to
+// the one now (`carriedPose`), its middle carried, its size times the zoom since and its turn the turn since, so that a
+// figure turns about its middle and a walker's, spider's or insect's path turns and scales with the room. Where the turn
+// since is exactly 0 and the zoom exactly 1 the place is moved by the shift alone, as before FX-72. The follow is good
+// to about 2 degrees of turn a frame, so a thing can still slip against the wall on a faster turn or a walk forward
+// that the follow takes for a zoom. A thing whose middle as drawn in this frame (`middleOf`: an insect's along its dart, a walker's
 // as it walks) is further outside the frame than its own size is not drawn, does
 // not count toward the most drawn at once and is not in the way of a new place; its place is kept, so it comes back if
 // the camera does.
@@ -56,7 +61,7 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
-import { movedOf } from '../lib/follow.js';
+import { movedOf, carry, carried } from '../lib/follow.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
@@ -423,6 +428,7 @@ uniform float uLean;         // a stirring figure's extra lean, already in uSway
 uniform vec2 uLegs;          // a scuttling spider's legs: their phase (radians) and swing (degrees); swing 0 for today's (FX-53)
 uniform vec3 uStride1;       // a figure walking across: its first leg's thigh angle, knee bend and the arm on its side, radians, forward + (FX-53, the arm FX-54)
 uniform vec3 uStride2;       // and its second leg's
+uniform float uTurn;         // a figure's, walker's or strider's turn about its anchor, radians, clockwise on the screen (FX-72)
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${HASH_GLSL}
@@ -599,6 +605,14 @@ void main() {
   vec3 texel = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb;
   // From the anchor, with y counting up the picture (the texture's rows count down it).
   vec2 rel = vec2(gl_FragCoord.x - uAnchor.x, uAnchor.y - gl_FragCoord.y);
+  // A figure, walker or strider turned with the room (FX-72): rel, whose y counts up, is turned into the figure's own
+  // frame, so that the cull box below and the shape are both the figure's own and hold it as it is turned. A turn
+  // clockwise on the screen (y down) is the same turn the other way in rel's frame (y up). Spiders and insects take
+  // theirs in uAngle.
+  if (uTurn != 0.0 && (uKind <= 1 || uKind == 4)) {
+    float ct = cos(uTurn), st = sin(uTurn);
+    rel = vec2(ct * rel.x - st * rel.y, st * rel.x + ct * rel.y);
+  }
   float size = uAnchor.z;
   float reach = 3.0 * uSoft + 4.0;
   // Leave out what is far from the thing. A figure that stirs, or walks across with its legs apart, reaches wider.
@@ -1165,6 +1179,35 @@ export function middleOf(e, place, seconds, height, width = 0, kept = STILL) {
   return e.kind === 'figures' || e.kind === 'walkers' ? { x: pose.ax, y: pose.ay - pose.size / 2 } : { x: pose.ax, y: pose.ay };
 }
 
+/**
+ * FX-72: a thing's pose as drawn when the follow's answer is `now` and was `at` when its place `found` was found: `poseOf`
+ * from the place as found, carried by `carry` (lib/follow.js). Its middle (a figure's or walker's half a height above its
+ * feet, a spider's or insect's own) is carried, its size is times the zoom since, a figure's, walker's or strider's `turn`
+ * is the turn since, about its middle (the feet are the middle plus the turned half-height), and a spider's or insect's
+ * angle has the turn since added. Where the turn since is exactly 0 and the zoom exactly 1, the place is moved by the shift
+ * alone and the pose is today's (`turn` 0), so that a still picture gives the same bytes. Returns { place, pose, middle,
+ * turn, scale }.
+ */
+export function carriedPose(e, found, at, now, seconds, height, width = 0, kept = STILL) {
+  const since = carried(at, now);
+  if (since.turn === 0 && since.zoom === 1) {
+    const place = { ...found, x: found.x + now.x - at.x, y: found.y + now.y - at.y };
+    const pose = { ...poseOf(e, place, seconds, height, width, kept), turn: 0 };
+    return { place, pose, middle: middleOf(e, place, seconds, height, width, kept), turn: 0, scale: 1 };
+  }
+  const place = { ...found, ...carry(at, now, found, width, height) };
+  const first = poseOf(e, found, seconds, height, width, kept);
+  const size = first.size * since.zoom;
+  if (e.kind === 'figures' || e.kind === 'walkers') {
+    const middle = carry(at, now, { x: first.ax, y: first.ay - first.size / 2 }, width, height);
+    const pose = { ...first, ax: middle.x - Math.sin(since.turn) * (size / 2), ay: middle.y + Math.cos(since.turn) * (size / 2), size, turn: since.turn };
+    return { place, pose, middle, turn: since.turn, scale: since.zoom };
+  }
+  const middle = carry(at, now, { x: first.ax, y: first.ay }, width, height);
+  const pose = { ...first, ax: middle.x, ay: middle.y, size, angle: first.angle + since.turn, turn: 0 };
+  return { place, pose, middle, turn: since.turn, scale: since.zoom };
+}
+
 export default {
   name: 'apparitions',
   // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
@@ -1195,12 +1238,12 @@ export default {
     const copy = gpu.program('apparitions/copy', COPY);
     const schedule = new Schedule(seed);
     const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
-    let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
+    let moved = { x: 0, y: 0, turn: 0, zoom: 1 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
 
     return {
-      /** The scene's move of the last frame (`info.moved`), for the tests. */
+      /** The scene's move of the last frame (`info.moved`, its x and y), for the tests. */
       get moved() {
-        return { ...moved };
+        return { x: moved.x, y: moved.y };
       },
       /** For a frame where the effect is off: the scene's move is still kept. */
       observe({ input, info, width, height }) {
@@ -1227,17 +1270,17 @@ export default {
           }
           const { place: kept, at, kept: keeps } = places.get(key);
           if (!kept) continue;
-          // Where it is drawn now: its place, moved as the scene has moved since it was found.
-          const place = { ...kept, x: kept.x + moved.x - at.x, y: kept.y + moved.y - at.y };
+          // Where it is drawn now: its pose from its place as found, carried as the scene has moved, turned and zoomed
+          // since (FX-72).
+          const { place, pose, middle, turn, scale } = carriedPose(t.e, kept, at, moved, seconds, height, width, keeps);
           // Measured from the middle it is drawn at in this frame: an insect darts well away from its place.
-          const middle = middleOf(t.e, place, seconds, height, width, keeps);
           const outside = Math.hypot(Math.max(-middle.x, middle.x - width, 0), Math.max(-middle.y, middle.y - height, 0));
-          if (outside > sizeOf(t.e) * height) continue;
+          if (outside > sizeOf(t.e) * height * scale) continue;
           // A scuttling spider leaves sooner (FX-53); every other thing shows as the schedule says.
           const share = scuttles(t.e, keeps) ? shownOf(t.e, keeps, seconds) * weightOf(values[t.e.kind], t.e.p) * solidOf(t.e) : t.share;
           if (!(share > 0)) continue;
-          drawn.push({ e: t.e, share, place, keeps });
-          seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit, pose: postureOf(t.e, keeps), kept: keeps, middle });
+          drawn.push({ e: t.e, share, place, keeps, pose });
+          seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit, pose: postureOf(t.e, keeps), kept: keeps, middle, turn, scale });
           if (drawn.length >= SLOTS) break;
         }
         if (drawn.length === 0) {
@@ -1252,7 +1295,7 @@ export default {
           const last = i === drawn.length - 1;
           const target = last ? output : gpu.acquire(width, height, 'rgba16f');
           if (!last) temps.push(target);
-          const pose = poseOf(d.e, d.place, seconds, height, width, d.keeps);
+          const { pose } = d;
           // A scuttling spider runs onto ground of another light: its pale is from the coarse light where its middle is
           // drawn in this frame, read once a frame (FX-54; reply 050 saw a spider vanish on lit ground). Every other thing's
           // is from where its place was found.
@@ -1286,6 +1329,7 @@ export default {
               uLegs: pose.legs,
               uStride1: pose.stride.slice(0, 3),
               uStride2: pose.stride.slice(3, 6),
+              uTurn: pose.turn,
             },
             target,
           });
