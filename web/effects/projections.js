@@ -23,13 +23,15 @@
 //   kept for the clip's life, so they do not jump when the scene changes: a video's places are its first frame's.
 // - Where the camera moves (FX-45). The session's one follow (lib/follow.js, kept by lib/render.js's Session since WB-52),
 //   read from every new frame before any effect and handed to this one as `info.moved` on every frame, on or off
-//   (`observe`), says how far the scene has moved on the screen. Each item keeps the rectangle it was placed at
-//   (not held to the frame's edges) and the follow's answer of that frame, and is drawn at the rectangle plus how far the
-//   scene has moved since, its lean taken from where it is drawn. One shift of the whole picture cannot follow a camera
-//   that walks forward or turns, so an item can slip against the wall then. An item that is wholly outside the frame
-//   when it is to be drawn is placed again from that frame (`placeItem`, with the other items' drawn rectangles as
-//   taken, on a fresh wall map) and comes in over FADE_IN seconds from the first frame it is drawn in. Only a frame that
-//   is drawn places again; a still camera places once.
+//   (`observe`), says how far the scene has moved, turned and zoomed on the screen (FX-72). Each item keeps the rectangle
+//   it was placed at (not held to the frame's edges) and the follow's answer of that frame, and is carried as
+//   `apparitions` carries a thing (FX-75): its middle by `carry`, its width and height times the zoom since and its
+//   keystone turned by the turn since about that middle, its lean taken from where it is drawn. One map of the whole
+//   picture cannot follow a camera that walks forward past things at different depths, so an item can slip against the
+//   wall then. An item whose turned quadrilateral is wholly outside the frame when it is to be drawn is placed again from
+//   that frame (`placeItem`, with the boxes round the other items' drawn quadrilaterals as taken, on a fresh wall map)
+//   and comes in over FADE_IN seconds from the first frame it is drawn in. Only a frame that is drawn places again; a
+//   still camera places once.
 // - Leaning. Each panel and the drawing are a rectangle on a wall seen from an angle: a keystone whose side nearer the
 //   frame's middle is shorter, drawn with a projective map so that what is on the panel is foreshortened with it. How
 //   much it leans grows with its distance from the middle across (`leanOf`): none at the middle, where a back wall is
@@ -55,7 +57,7 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
-import { movedOf } from '../lib/follow.js';
+import { movedOf, carry, carried } from '../lib/follow.js';
 
 export const prototype = true;
 
@@ -328,6 +330,27 @@ export function invert3(m) {
     [B / det, (a * i - c * g) / det, -(a * f - c * d) / det],
     [C / det, -(a * h - b * g) / det, (a * e - b * d) / det],
   ];
+}
+
+/** A quadrilateral turned by `turn` (radians, clockwise on the screen) about the middle of `rect` (FX-75); the very
+ *  quadrilateral where the turn is 0 or not given. */
+export function turnedQuad(quad, rect, turn) {
+  if (!turn) return quad;
+  const cx = (rect.x0 + rect.x1) / 2;
+  const cy = (rect.y0 + rect.y1) / 2;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  return quad.map(([x, y]) => [cx + c * (x - cx) - s * (y - cy), cy + s * (x - cx) + c * (y - cy)]);
+}
+
+/** The box round a drawn place (FX-75): the place itself where it is not turned, else the bounding box of its leaning
+ *  quadrilateral (lean `k`) turned by its `turn`. */
+export function boxOfPlace(rect, k, width) {
+  if (!rect.turn) return rect;
+  const quad = turnedQuad(leaningQuad(rect, k, width), rect, rect.turn);
+  const xs = quad.map((p) => p[0]);
+  const ys = quad.map((p) => p[1]);
+  return { ...rect, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
 /** The quadrilateral of a rectangle leaning by `k` (0 to MAX_LEAN): its side nearer the frame's middle is shorter by
@@ -824,7 +847,7 @@ export default {
   index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Projections',
   summary:
-    'Flat pages that stay on a wall of the room, moving with the wall when the camera moves as far as one shift of the whole picture follows it, and leaning with the wall: rows of made-up writing with no letters, diagrams and dim posters, scrolling up or changing slowly, in their own flat light; a faint line drawing of a head; a row of pale wire frames along the floor. Every figure is guessed.',
+    'Flat pages that stay on a wall of the room, moving, turning and growing with the wall when the camera moves as far as one map of the whole picture follows it, and leaning with the wall: rows of made-up writing with no letters, diagrams and dim posters, scrolling up or changing slowly, in their own flat light; a faint line drawing of a head; a row of pale wire frames along the floor. Every figure is guessed.',
   flicker: false,
   built_to:
     'the deliriant rooms of reference videos 2 and 4: pages, drawings and faces on a wall that stay from the first frame to the last, 0.5 to 0.85 of the height tall, 15 to 65 percent solid, scrolling up, not lit like the room; and a row of pale wire-frame carts along the floor',
@@ -866,14 +889,28 @@ export default {
       kept.set(8, { rect: all.frames, at: moved, born: null });
     }
 
-    /** Where item `item` is drawn now: its rectangle moved as the scene has moved since it was placed, or null. */
+    let size = { width: 0, height: 0 }; // the frame's, for `carry`
+
+    /** Where item `item` is drawn now, or null: its rectangle carried as the scene has moved, turned and zoomed since it
+     *  was placed (FX-75), as `apparitions` carries a thing. The rectangle stays upright, its middle carried by `carry`
+     *  and its width and height times the zoom since; `turn` (radians, clockwise on the screen) is the turn since. Where
+     *  the turn since is exactly 0 and the zoom exactly 1, the rectangle is moved by the shift since, as before FX-75. */
     function drawnRect(item) {
       const k = kept.get(item);
       if (!k.rect) return null;
-      const dx = moved.x - k.at.x;
-      const dy = moved.y - k.at.y;
-      return { ...k.rect, x0: k.rect.x0 + dx, x1: k.rect.x1 + dx, y0: k.rect.y0 + dy, y1: k.rect.y1 + dy };
+      const { turn, zoom } = carried(k.at, moved);
+      if (turn === 0 && zoom === 1) {
+        const dx = moved.x - k.at.x;
+        const dy = moved.y - k.at.y;
+        return { ...k.rect, x0: k.rect.x0 + dx, x1: k.rect.x1 + dx, y0: k.rect.y0 + dy, y1: k.rect.y1 + dy, turn: 0 };
+      }
+      const middle = carry(k.at, moved, { x: (k.rect.x0 + k.rect.x1) / 2, y: (k.rect.y0 + k.rect.y1) / 2 }, size.width, size.height);
+      const halfW = ((k.rect.x1 - k.rect.x0) / 2) * zoom;
+      const halfH = ((k.rect.y1 - k.rect.y0) / 2) * zoom;
+      return { ...k.rect, x0: middle.x - halfW, x1: middle.x + halfW, y0: middle.y - halfH, y1: middle.y + halfH, turn };
     }
+    /** The lean of item `item` at `rect` (none for the row of frames). */
+    const leanAt = (item, rect, values) => (item === 8 ? 0 : leanOf(rect, values.lean, size.width));
 
     return {
       /** Where everything is drawn on the last frame (null before the first frame), for the tests. */
@@ -889,10 +926,12 @@ export default {
       // it is given, and on `input` where it is not (the effect called alone).
       observe({ input, source, info, width, height }) {
         moved = movedOf(info);
+        size = { width, height };
         place(source ?? input, width, height);
       },
       apply({ input, source, output, values, info, width, height }) {
         moved = movedOf(info);
+        size = { width, height };
         place(source ?? input, width, height);
         const seconds = info?.seconds ?? 0;
         const wanted = [];
@@ -902,15 +941,20 @@ export default {
         });
         if (values.drawing > 0) wanted.push({ mode: 1, item: 7, alpha: 0.4 * values.drawing });
         if (values.frames > 0) wanted.push({ mode: 2, item: 8, alpha: (0.1 + 0.1 * unit(seed, 8, 2, 4)) * values.frames });
-        // An item wholly outside the frame is placed again from this frame, clear of where the others are drawn.
+        // An item wholly outside the frame is placed again from this frame, clear of where the others are drawn. Both
+        // read the box round the turned quadrilateral (FX-75).
+        const boxOf = (item) => {
+          const rect = drawnRect(item);
+          return rect && boxOfPlace(rect, leanAt(item, rect, values), width);
+        };
         let map = null;
         for (const w of wanted) {
-          const rect = drawnRect(w.item);
+          const rect = boxOf(w.item);
           if (!rect || (rect.x1 > 0 && rect.x0 < width && rect.y1 > 0 && rect.y0 < height)) continue;
           map ??= wallMap(source ?? input, width, height);
           const { cost, mean, gw, gh, cell } = map;
           const toCells = (r) => ({ x0: Math.floor(r.x0 / cell), y0: Math.floor(r.y0 / cell), x1: Math.ceil(r.x1 / cell), y1: Math.ceil(r.y1 / cell) });
-          const taken = w.item === 8 ? [] : [0, 1, 2, 7].filter((i) => i !== w.item).map(drawnRect).filter(Boolean).map(toCells);
+          const taken = w.item === 8 ? [] : [0, 1, 2, 7].filter((i) => i !== w.item).map(boxOf).filter(Boolean).map(toCells);
           map.maps ??= mapsOf(cost, mean, gw, gh);
           const found = placeItem(seed, w.item, map.maps, gw, gh, cell, width, height, taken);
           if (found) kept.set(w.item, { rect: found.place, at: moved, born: seconds });
@@ -918,7 +962,8 @@ export default {
         const items = [];
         for (const w of wanted) {
           const rect = drawnRect(w.item);
-          if (!rect || !(rect.x1 > 0 && rect.x0 < width && rect.y1 > 0 && rect.y0 < height)) continue;
+          const box = rect && boxOfPlace(rect, leanAt(w.item, rect, values), width);
+          if (!rect || !(box.x1 > 0 && box.x0 < width && box.y1 > 0 && box.y0 < height)) continue;
           const k = kept.get(w.item);
           // An item placed again comes in over FADE_IN seconds from the frame it was placed in (a clip sought back to
           // before that starts it again there). A redraw has the same seconds, so it does not start it again.
@@ -937,7 +982,7 @@ export default {
           const target = n === items.length - 1 ? output : gpu.acquire(width, height, 'rgba32f');
           if (target !== output) temps.push(target);
           const { x0, y0, x1, y1 } = it.rect;
-          const quad = leaningQuad(it.rect, it.lean, width);
+          const quad = turnedQuad(leaningQuad(it.rect, it.lean, width), it.rect, it.rect.turn);
           const inv = invert3(squareToQuad(quad));
           const aspect = (x1 - x0) / Math.max(y1 - y0, 1);
           const content = contentAt(seed, it.item, seconds);

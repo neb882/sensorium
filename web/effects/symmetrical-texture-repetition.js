@@ -20,8 +20,10 @@
 // The page takes it from `create`'s `seed`. Nothing here depends on time.
 //
 // In the page the cells stick to the scene (FX-55): the cell and its centre are found at the scene's point, the screen pixel
-// less `info.moved` (the scene's move since the run's first frame, lib/follow.js), and the folded read is put back on the
-// screen by adding `info.moved` to it. The gate, `outward`'s weight and the mirroring at the frame's edges stay on the
+// taken back through the inverse of `info.moved`'s map (the scene's move, turn and zoom about the frame's middle since the
+// run's first frame, lib/follow.js; FX-75), and the folded read is put back on the screen by the map. A cell is so larger on
+// the screen as the scene zooms in, and turns with it. Where the turn is exactly 0 and the zoom exactly 1 the arithmetic is
+// FX-55's: the pixel less the shift, and the read plus it. The gate, `outward`'s weight and the mirroring at the frame's edges stay on the
 // screen. Where the scene has not moved (a run's first frame, a still picture) it draws what the Python draws. The module
 // also says `dims`: the session mixes its change back toward its input on a fast move (lib/render.js). Guessed, from a second
 // model's readings of works in which the camera moves (reply 051). The Python draws the cells on the screen and does not dim
@@ -34,6 +36,7 @@ import { CELLS_GLSL } from '../lib/cells-glsl.js';
 import { PLACE_GLSL } from '../lib/place-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { roundHalfEven } from './visual-noise.js';
+import { mapUniforms } from './drifting.js';
 
 // FINE and COARSE in the Python: the texture measure's two box sizes as parts of the height.
 const FINE = 0.004;
@@ -50,8 +53,9 @@ const boxHalfWidth = (part, height) => Math.max(1, roundHalfEven(part * height))
 export const fineBox = (height) => boxHalfWidth(FINE, height);
 export const coarseBox = (height) => boxHalfWidth(COARSE, height);
 
-/** `info.moved` as a pair of pixels, x to the right and y down: (0, 0) where it is not given (FX-55). */
-export const movedOf = (info) => [info?.moved?.x ?? 0, info?.moved?.y ?? 0];
+/** `info.moved`'s shift as a pair of pixels, x to the right and y down: (0, 0) where it is not given (FX-55). Named
+ *  `shiftOf` since FX-75, so as not to share a name with lib/follow.js's `movedOf`. */
+export const shiftOf = (info) => [info?.moved?.x ?? 0, info?.moved?.y ?? 0];
 
 /** The nearest whole number of folds, a half rounding up (fold_count in the Python). */
 export const foldCount = (folds) => Math.floor(folds + 0.5);
@@ -128,6 +132,10 @@ uniform float uSolidity;
 uniform float uTexture;
 uniform float uOutward;
 uniform vec2 uMoved;       // the scene's move since the run's first frame, in pixels (FX-55)
+uniform int uTurned;       // 1 where the scene has turned or zoomed since the run's first frame (FX-75)
+uniform vec2 uMap;         // the total's map: its zoom times the cosine and sine of its turn
+uniform vec2 uInverse;     // the same of the map's inverse: the cosine and sine over the zoom
+uniform vec2 uCentre;      // the map's middle, (width / 2, height / 2)
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${WARP_GLSL}
@@ -140,7 +148,15 @@ void main() {
   vec3 own = texelFetch(uImage, here, 0).rgb;
   vec2 pixel = gl_FragCoord.xy - 0.5;
   vec2 middle = (vec2(uSize) - 1.0) / 2.0;
-  vec2 point = (pixel - uMoved - middle) / uScale;
+  // The scene's point at this pixel: the pixel less the shift, or (FX-75) taken back through the inverse of the map.
+  vec2 point;
+  if (uTurned == 0) {
+    point = (pixel - uMoved - middle) / uScale;
+  } else {
+    vec2 d = pixel - uCentre - uMoved;
+    vec2 scene = uCentre + vec2(uInverse.x * d.x + uInverse.y * d.y, -uInverse.y * d.x + uInverse.x * d.y);
+    point = (scene - middle) / uScale;
+  }
   Nearest cell = nearestCentre(point, uSeed, uScatter);
   float weight = cellWeight(cell.d1, cell.d2, cellOn(cell.name, uSeed, uShare));
   if (uTexture > 0.0) weight *= 1.0 - uTexture * (1.0 - texelFetch(uGate, here, 0).r);
@@ -152,7 +168,15 @@ void main() {
     return;
   }
   vec2 folded = foldPoint(point - cell.centre, cellTurn(cell.name, uSeed, uSpin), uFolds);
-  vec3 reflected = sampleMirrored(uLinear, (cell.centre + folded) * uScale + middle + uMoved);
+  // The folded read put back on the screen: plus the shift, or (FX-75) through the map.
+  vec2 read;
+  if (uTurned == 0) {
+    read = (cell.centre + folded) * uScale + middle + uMoved;
+  } else {
+    vec2 r = (cell.centre + folded) * uScale + middle - uCentre;
+    read = uCentre + vec2(uMap.x * r.x - uMap.y * r.y, uMap.y * r.x + uMap.x * r.y) + uMoved;
+  }
+  vec3 reflected = sampleMirrored(uLinear, read);
   vec3 linear = texelFetch(uLinear, here, 0).rgb;
   outColour = vec4(clamp(linearToSrgb((1.0 - share) * linear + share * reflected), 0.0, 1.0), 1.0);
 }`;
@@ -220,7 +244,8 @@ export default {
             uSolidity: values.solidity,
             uTexture: values.texture,
             uOutward: values.outward,
-            uMoved: movedOf(info),
+            uMoved: shiftOf(info),
+            ...mapUniforms(info, width, height),
           },
           target: output,
         });
