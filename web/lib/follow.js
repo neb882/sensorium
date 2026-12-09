@@ -433,7 +433,8 @@ export const LOOSE = 10;
  * `cut` says whether the last frame was a cut.
  * - A first frame takes no move and becomes the key: `K` is the total then, and `rel`, the map from the key to the last
  *   frame in small pixels, is no move.
- * - Two pictures, either with almost no contrast (a spread under FLAT), keep the total.
+ * - Two pictures, either with almost no contrast (a spread under FLAT), keep the total, and so does the same picture as
+ *   the last frame.
  * - The coarse search between the last frame and now; a cut (CUT) keeps the total and makes now the key.
  * - The refinement from the key to now, from `rel`'s a and b and `rel`'s shift plus the coarse shift, its early stop
  *   LOOSE times looser. Its answer is taken where the pixels counted are at least LEAST of the inside, the step it
@@ -472,6 +473,9 @@ export function createTrack() {
       const ra = last;
       last = rb;
       if (!(ra.spread >= FLAT && rb.spread >= FLAT) || ra.w !== rb.w || ra.h !== rb.h || !(rb.w >= SMALLEST && rb.h >= SMALLEST)) return { ...total };
+      // The same picture as the last frame is no move, exactly, as it is for `stepBetween`: the refinement against the
+      // key, started from the last answer, would come to it again only within its early stop.
+      if (ra.v.every((v, i) => v === rb.v[i])) return { ...total };
       const found = coarse(ra, rb);
       if (!(found.plain <= CUT)) {
         this.cut = true;

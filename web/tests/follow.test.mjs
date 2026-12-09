@@ -525,3 +525,15 @@ test('createTrack: the room panned (12, 5) pixels a frame and back for 300 frame
   console.log(`# the room panned (12, 5) and back: the zoom ${least.toFixed(4)} to ${most.toFixed(4)}; the total (${total.x.toFixed(1)}, ${total.y.toFixed(1)}), truth (${-4 * bounce(3 * 299, 100)}, ${-4 * bounce(1.25 * 299, 50)})`);
   assert.ok(least >= 0.98 && most <= 1.02, `the zoom went ${least} to ${most}`);
 });
+
+test('createTrack: after the scene changes once and then holds, the total holds exactly', () => {
+  // A key frame, then a frame with a patch of the forest changed (as a thing taken out of the room), then the same
+  // changed frame again and again: the total after the change is the same to the last bit on every frame.
+  const forest = forestSmall();
+  const changed = { ...forest, lum: Float64Array.from(forest.lum, (v, i) => (i % 160 >= 20 && i % 160 < 32 && i >= 160 * 30 && i < 160 * 42 ? 0.15 : v)) };
+  const track = createTrack();
+  track.at(warped(forest, { x: 0.3, y: 0.2 }), 4);
+  const totals = [];
+  for (let i = 0; i < 12; i++) totals.push(track.at(warped(changed, { x: 0.3, y: 0.2 }), 4));
+  for (let i = 1; i < totals.length; i++) assert.deepEqual(totals[i], totals[0], `frame ${i + 2} moved from the frame before`);
+});
