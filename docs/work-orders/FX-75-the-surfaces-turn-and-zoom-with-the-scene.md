@@ -4,7 +4,7 @@
 > 2026-12-06 (`docs/PLAN.md`; FX-72 was the first); read by `sn-reader`, which built the shader changes in a scratch copy
 > and measured them, and rewritten at 03:00 from its findings (a pan compared with the follow's answer fed by hand, the
 > flow turned as one vector, a page's turn named `turn`, the harness and the timing named). For a builder. Page only. One
-> round and a look. A short report with its sheet: `docs/reports/FX-75.md`. Builder started at 03:01 from c54288e, on `fx-75`.
+> round and a look. A short report with its sheet: `docs/reports/FX-75.md`. Builder started at 03:01 from c54288e, on `fx-75`. Built (report `docs/reports/FX-75.md`, CI 48219888846 passed on 85abb2a); its sheet looked at by the main session and merged into the session branch at 03:42.
 
 **Branch:** `fx-75`, from the commit this order is on.
 

@@ -19,10 +19,13 @@
 // The name, range and default of `amount`, `smear`, `size`, `speed`, `reach` and `breathe` are in web/effects.json,
 // not here.
 //
-// In the page the eddies stick to the scene (FX-55): the flow is read at the scene's point, the screen pixel less
-// `info.moved` (the scene's move since the run's first frame, lib/follow.js), in the pass that draws and in the pass that
-// finds the longest stroke, so that the count of reads is worked out on the field that is drawn. The edge weight (`reach`),
-// the carry and the reads stay on the screen. Where the scene has not moved (a run's first frame, a still picture) it draws
+// In the page the eddies stick to the scene (FX-55): the flow is read at the scene's point, the screen pixel taken back
+// through the inverse of `info.moved`'s map (the scene's move, turn and zoom about the frame's middle since the run's first
+// frame, lib/follow.js; FX-75), in the pass that draws and in the pass that finds the longest stroke, so that the count of
+// reads is worked out on the field that is drawn. The flow vector read there is turned by the map's turn and scaled by its
+// zoom (FX-75), for the carry and the stroke alike, so that an eddy on a wall turns and grows with the wall. Where the turn
+// is exactly 0 and the zoom exactly 1 the arithmetic is FX-55's, the pixel less the shift. The edge weight (`reach`), the
+// carry and the reads stay on the screen. Where the scene has not moved (a run's first frame, a still picture) it draws
 // what the Python draws. The module also says `dims`: the session mixes its change back toward its input on a fast move
 // (lib/render.js). Guessed, from a second model's readings of works in which the camera moves (reply 051). The Python draws
 // the eddies on the screen and does not dim them.
@@ -66,6 +69,10 @@ uniform float uKeep0, uKeep1;
 uniform vec2 uOffset1;
 uniform vec2 uTurn;          // the cosine and sine of breathe times 90 degrees
 uniform vec2 uMoved;         // the scene's move since the run's first frame, in pixels (FX-55)
+uniform int uTurned;         // 1 where the scene has turned or zoomed since the run's first frame (FX-75)
+uniform vec2 uMap;           // the total's map: its zoom times the cosine and sine of its turn
+uniform vec2 uInverse;       // the same of the map's inverse: the cosine and sine over the zoom
+uniform vec2 uCentre;        // the map's middle, (width / 2, height / 2)
 
 const float FLOW_SCALE = ${glslFloat(FLOW_SCALE)};
 
@@ -98,9 +105,15 @@ vec2 flowAt(vec2 point) {
   return vec2(uTurn.x * flow.x - uTurn.y * flow.y, uTurn.y * flow.x + uTurn.x * flow.y);
 }
 
-// The flow at a screen pixel: read at the scene's point there (FX-55).
+// The flow at a screen pixel: read at the scene's point there (FX-55). Where the scene has turned or zoomed (FX-75) the
+// point is the pixel taken back through the inverse of the total's map, and the flow is turned and scaled by the map, so
+// that an eddy on a wall turns and grows with the wall. Where it has not, the arithmetic is FX-55's as it was.
 vec2 sceneFlow(vec2 point) {
-  return flowAt(point - uMoved);
+  if (uTurned == 0) return flowAt(point - uMoved);
+  vec2 d = point - uCentre - uMoved;
+  vec2 scene = uCentre + vec2(uInverse.x * d.x + uInverse.y * d.y, -uInverse.y * d.x + uInverse.x * d.y);
+  vec2 f = flowAt(scene);
+  return vec2(uMap.x * f.x - uMap.y * f.y, uMap.y * f.x + uMap.x * f.y);
 }
 `;
 
@@ -238,6 +251,23 @@ export function reduceLargest(gpu, source) {
   return largest;
 }
 
+/**
+ * The uniforms of the total's map (FX-75): `uTurned` 0 where `info.moved`'s turn is exactly 0 and its zoom exactly 1 (or it
+ * has none), so that the shader keeps FX-55's arithmetic; else `uMap` [a, b], a = zoom cos(turn) and b = zoom sin(turn)
+ * (the map [a -b; b a] about `uCentre`, the turn clockwise on the screen), and `uInverse` [cos(turn) / zoom, sin(turn) / zoom].
+ */
+export function mapUniforms(info, width, height) {
+  const turn = info?.moved?.turn ?? 0;
+  const zoom = info?.moved?.zoom ?? 1;
+  const turned = turn !== 0 || zoom !== 1;
+  return {
+    uTurned: turned ? 1 : 0,
+    uMap: turned ? [zoom * Math.cos(turn), zoom * Math.sin(turn)] : [1, 0],
+    uInverse: turned ? [Math.cos(turn) / zoom, Math.sin(turn) / zoom] : [1, 0],
+    uCentre: [width / 2, height / 2],
+  };
+}
+
 export default {
   name: 'drifting',
   // FX-55: the eddies stick to the scene, and the change dims on a fast move (lib/render.js's Session).
@@ -276,6 +306,7 @@ export default {
           uOffset1: [OFFSET_U, OFFSET_V],
           uTurn: turnOf(values.breathe),
           uMoved: [info?.moved?.x ?? 0, info?.moved?.y ?? 0],
+          ...mapUniforms(info, width, height),
         };
         octaves.forEach((o, j) => {
           uniforms[`uCell${j}`] = o.cell;
