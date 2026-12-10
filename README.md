@@ -1,45 +1,74 @@
 # sensorium
 
-A tool that takes ordinary images and video and renders them as *replications*:
-recreations of the visual effects reported under hallucinogens. The goal is
-phenomenological fidelity, not a "trippy" filter, with selectable profiles for
-psychedelics, dissociatives and deliriants.
+**What hallucinogens are reported to look and sound like, drawn over any picture, any video, or the room you are
+sitting in.**
+
+sensorium takes ordinary images and video and renders them as *replications*: recreations of the visual and auditory
+effects reported under hallucinogens. The goal is phenomenological fidelity, not a "trippy" filter, with selectable
+profiles for psychedelics, dissociatives and deliriants.
+
+**[Open the page](https://neb882.github.io/sensorium/).** It runs in a browser with nothing to install, and what you
+load into it stays on your device. It can flash. It says so first, and nothing plays until you have chosen the
+profiles as made or reduced flashing.
+
+[![An animation in two panes that loops every nine seconds. On the left, labelled the video, a drone flies low over a burnt hillside with dead standing trunks and fallen ones under a grey sky. On the right, labelled through the LSD draft, the same flight: over three seconds the sky turns a stronger blue and ripples, the trunks bend into wavy lines with coloured fringes and the ground takes on purple and bands of rainbow colour, it holds so for three seconds, and over the last three it settles back into the plain video.](docs/images/hero.webp)](https://neb882.github.io/sensorium/)
+
+Nine seconds of a drone flight over a burnt hillside, and the same seconds through the LSD draft as it comes up, holds
+and comes down. The animation was counted for flashing and has none: 0.0 flashes in a second, against a limit of 3.
 
 The output is an approximation: it is built from people's reports, and nobody has rated it. The project gives no
 information on taking anything.
 
-[![A grid of twenty-five small pictures of the same photograph of a mossy path in a spruce wood, in rows of four. The first is the photograph unaltered. The other twenty-four each show one effect, named under the picture with its setting: brightness-alteration dims it, chromatic-aberration fringes edges in red and blue, colour-enhancement makes the colours stronger, colour-shifting turns the moss on the left teal and blue and the path at the bottom right purple, colour-suppression turns it nearly grey, contrast deepens the shadows and brightens the light parts, dark-edge darkens the corners, double-vision shows two shifted copies, drifting bends the moss into short wavy strokes, environmental-patterning draws fine ridges over the moss that are faint at this size, external-hallucination lays a few small dark smudges over the left half that are faint at this size, magnification enlarges the middle, perspective-distortion stretches the picture downward and leans its top to the right, recursion pulls it into a spiralling tunnel of smaller, turned copies of the frame, scene-mirroring shows the left side again on the right of the middle so that the mounds of moss there are alike on both sides, scenery-slicing cuts it into level bands that stand shifted sideways against each other, stepped-copies follows it with several see-through copies stepped along a line, symmetrical-texture-repetition scatters small round rosettes with rings like mandalas over the moss, most along the top, texture-liquidation smooths the moss into soft flat patches, visual-acuity-enhancement sharpens the edges of the moss and twigs, visual-acuity-suppression blurs it, visual-disconnection draws the whole photograph back into a smaller window with rounded corners and a soft rim in near-black, visual-haze lays a pale veil over it and visual-noise adds fine speckle.](docs/images/effects.jpg)](https://neb882.github.io/sensorium/)
+## What it does
 
-Five effects are not in the grid. Tracers, frame-rate-suppression (which holds frames and drops the ones between), blinks (which now and then close the view to black) and jolts (which now and then knock the whole picture aside) do nothing to a still picture. Nystagmus slides the picture over time, and a still picture is only softened by under a pixel. All five are seen in video only.
+- **It draws your own room.** Give the page the device's camera and it draws the room you sit in through a profile,
+  as you look round it. Patterns and figures follow the scene as the camera pans, turns and zooms (guessed). A tick
+  box lets the picture hear the room through the microphone, which is heard on the device and never played, kept or
+  sent.
+- **Five drafts, each over a whole slider.** Psilocybin, LSD, DMT, ketamine and deliriants, from the first change to
+  the top. The DMT draft goes in through a tunnel, an opening light or a wheel that blooms through the frame, stays in
+  places that differ from one version to the next, and comes down by way of black. The deliriant draft dims the room
+  and puts things in it: figures that stand, walk and scuttle, a shadow that reaches out, a thing found moved after a
+  blink. The ketamine draft draws the scene back into a shrinking window and cuts it into slices.
+- **Sound as well as picture.** Eleven sound effects change a video's sound or add to it, among them a wavering
+  pitch, echoes, a ringing, voices with no words, knocks and a heartbeat. A clip's sound can move the picture too.
+- **Closed eyes.** A button shuts the view on what the profile draws behind the eyelids. Each draft has its own, and
+  closes its eyes by itself for a few seconds now and then.
+- **A course.** Over a video the effects can come up over the first part and go down over the last.
+- **Another version, and the same one again.** "Another version" takes every chance afresh: where the grain, the
+  blinks and the figures fall, and which way the DMT draft goes in. Any version can be had again by its number.
+- **Save it.** A picture or a video, with the original beside it if asked.
 
-## What it looks like
+## What makes it more than a filter
 
-The page runs in a browser and is published at <https://neb882.github.io/sensorium/>. A first-time visitor is told
-first that it can flash, and chooses the profiles as made or reduced flashing; nothing plays until that is answered. The
-page then opens on its own test video, made in the page from the moss photograph. A visitor can use their own picture or
-video, or the device's camera, pick a substance and move the intensity, and tune each effect. Over a video the page
-plays a profile's sound under the loudness guard, can bring the effects up over the first seconds and down over the last
-(the come-up and the come-down), and saves a picture or a video, with the original beside it if asked. Four buttons on
-the picture show the original while one is held, close the eyes on what the profile draws behind the eyelids, draw
-another version of the same settings, and fill the screen. A fold under the picture, "What am I seeing", lists the
-effects changing it now. With the camera, a tick box lets the picture hear the room through the microphone, which is
-heard on the device and never played, kept or sent. These two pictures are the page with "Reduce flashing" chosen, the
-forest frame below chosen as the picture, and the LSD draft at intensity 0.75, on a computer and on a phone:
+- **It shares a vocabulary.** Effects are named after the entries of the [Effect Index](https://effectindex.com). A
+  fold under the picture, "What am I seeing", lists the effects changing it now, each with a link to its entry where
+  it has one.
+- **A substance is a file, not code.** A profile is a list of curves over shared effects
+  ([`docs/PROFILES.md`](docs/PROFILES.md)), and every entry says where its figures stand: described in a source,
+  matched or rated by a person, or guessed. Today all of them are guessed.
+- **It warns and it guards.** Flashing is warned of before anything plays, and every clip the command line writes is
+  counted for it. Changed sound goes through a loudness guard: it is never louder than the loudest moment of the sound
+  before the effects.
+- **It is built to be checked.** A page for rating renders blind is built (`web/rate.html`,
+  [`docs/RATING.md`](docs/RATING.md)). No rating has been handed in yet, so every profile is called what it is: a
+  draft.
+- **It has a reference.** A Python library and command line render the effects that have a Python version, a picture,
+  a folder of frames or a video in and the same out. The same input gives the same pixels, and the page's pixels are
+  checked against it.
 
-![The page on a computer, dark grey with light words. The name sensorium is at the top left over a line saying what the page is, and About at the top right. The forest frame fills most of the page: a burnt hillside with dead trunks under a pale sky, drawn through the LSD draft, with the sky a stronger blue with ripples in it, the ground in its own browns and greens with purple in its shadows, the trunks bent into wavy lines with coloured fringes, and bands of rainbow colour along the edges at the right. Four small round buttons sit over its bottom right corner: compare with the original, close your eyes, another version and full screen. Below it, a row of substance buttons (Psilocybin, LSD picked in yellow, DMT, Deliriants, Ketamine and None), an intensity slider at 0.75, and buttons to use your own picture, to save and to tune.](docs/images/page.jpg)
-
-![The page on a phone, dark grey with light words. The forest frame through the LSD draft is at the top, with a stronger blue sky, a hillside in its own colours and wavy trunks, and four small round buttons over its lower edge. Below it are the substance buttons in two rows with LSD picked, the intensity slider at 0.75, the buttons Use your own, Save and Tune, a line on the LSD draft with a link to more, the line What am I seeing: 11 effects, and a line saying it is an approximation that nobody has rated and that nothing leaves the device.](docs/images/phone.jpg)
+## The five drafts
 
 The page lists five profiles (`web/profiles/index.json`): working drafts for psilocybin, LSD, DMT, ketamine, and
 deliriants. Each draft is being tuned, and
-every figure in it is a guess that nobody has rated. Here is one frame of a drone flight over a burnt hillside through
+every figure in it is a guess that nobody has rated. Here is one frame of the drone flight through
 each, drawn by the page as the profiles are made (not with reduced flashing), at intensity 0.25, 0.5, 0.75 and 1:
 
 ![A grid of twenty-five small pictures of one frame of a burnt hillside with dead trunks under a cloudy sky, in five rows of five. Each row is one profile, and its first picture is the frame unaltered. Psilocybin draft: the sky turns cyan and the colours stronger, the trunks wave a little and the ground blurs in places, more at each step. LSD draft: the sky turns a stronger blue with ripples in it, the ground keeps its own colours, and the trunks bend into wavy lines with coloured fringes, strongest at 1. DMT draft: at 0.25 the sky turns cyan, green and violet and a fine coloured mesh lies over the ground; at 0.5 the sky is green and violet, round ringed shapes like eyes sit over the ground and small white hexagonal cells come in at the top of the frame; at 0.75 a wheel of patterned pods in pink, orange and cyan round a small star fills a disc with a bright white rim, which covers all of the frame but its corners; at 1 the scene is gone, and a web of violet lines on black runs in toward the middle, like a hall seen down its length. Deliriants draft: the frame turns brown and grey and darker at each step, its edges blur and darken, and at 0.75 and 1 a large dark shape like a shadow stands at the top right. Ketamine draft: at 0.25 the frame is hazy and dimmer inside a narrow soft dark rim; at 0.5 it sits in a slightly smaller window with rounded corners and a soft rim in black, and the trunks are cut into slices that have slid apart; the window shrinks at 0.75 and 1, and the frame inside it is hazier and greyer.](docs/images/profiles.jpg)
 
 Ten effects are drawn by the page only (`web/prototypes.json`): `apparitions`, `corridor`, `geometry`, `long-shadows`,
 `object-alteration`, `peripheral-information-misinterpretation`, `projections`, `transformations`, `tunnel` and
-`twitches`. The Python renderer cannot draw them, so the grid of effects above cannot show them. In the grid of
+`twitches`. The Python renderer cannot draw them, so the grid of effects below cannot show them. In the grid of
 profiles, `geometry` makes the DMT row's white cells at 0.5, its wheel at 0.75 and its web of lines at 1, and
 `transformations` its round shapes at 0.5. In the deliriant row at 0.75 and 1, `apparitions` makes the large dark shape
 at the top right, which moves in video. The others do not show in the grid. `tunnel` is one of the DMT draft's ways
@@ -52,19 +81,40 @@ bounds a profile sets, how strong some of its figures are and which of several w
 is version 0, the profiles as written. The DMT draft's top differs most from version to version: the seed chooses the
 places it shows and one of five worlds of colour.
 
-The grid of effects is of one photograph of a path through moss in a spruce wood, and the other three pictures of one
-frame of a drone flight over a burnt hillside. Both are CC0 and show no people; their sources are written in
-[`docs/images/README.md`](docs/images/README.md). `uv run python tools/readme_pictures.py` makes the grid of effects again,
-and `node tools/readme_screenshots.mjs` the grid of profiles and the two pictures of the page (after `npm ci`). Each
-effect's setting in the grid was chosen only to be plain to see at that size.
+## The page
+
+The page opens on its own test video, made in the page from a photograph of moss. A visitor can use their own picture
+or video, or the device's camera, pick a substance and move the intensity, and tune each effect. Four buttons on the
+picture show the original while one is held, close the eyes, draw another version of the same settings, and fill the
+screen. Over a video the page plays a profile's sound. These two pictures are the page with "Reduce flashing" chosen,
+the forest frame chosen as the picture, and the LSD draft at intensity 0.75, on a computer and on a phone:
+
+![The page on a computer, dark grey with light words. The name sensorium is at the top left over a line saying what the page is, and About at the top right. The forest frame fills most of the page: a burnt hillside with dead trunks under a pale sky, drawn through the LSD draft, with the sky a stronger blue with ripples in it, the ground in its own browns and greens with purple in its shadows, the trunks bent into wavy lines with coloured fringes, and bands of rainbow colour along the edges at the right. Four small round buttons sit over its bottom right corner: compare with the original, close your eyes, another version and full screen. Below it, a row of substance buttons (Psilocybin, LSD picked in yellow, DMT, Deliriants, Ketamine and None), an intensity slider at 0.75, and buttons to use your own picture, to save and to tune.](docs/images/page.jpg)
+
+![The page on a phone, dark grey with light words. The forest frame through the LSD draft is at the top, with a stronger blue sky, a hillside in its own colours and wavy trunks, and four small round buttons over its lower edge. Below it are the substance buttons in two rows with LSD picked, the intensity slider at 0.75, the buttons Use your own, Save and Tune, a line on the LSD draft with a link to more, the line What am I seeing: 11 effects, and a line saying it is an approximation that nobody has rated and that nothing leaves the device.](docs/images/phone.jpg)
+
+## The effects, one at a time
+
+Twenty-four of the effects the Python renderer has, each alone on one photograph, with its setting chosen only to be
+plain to see at that size:
+
+[![A grid of twenty-five small pictures of the same photograph of a mossy path in a spruce wood, in rows of four. The first is the photograph unaltered. The other twenty-four each show one effect, named under the picture with its setting: brightness-alteration dims it, chromatic-aberration fringes edges in red and blue, colour-enhancement makes the colours stronger, colour-shifting turns the moss on the left teal and blue and the path at the bottom right purple, colour-suppression turns it nearly grey, contrast deepens the shadows and brightens the light parts, dark-edge darkens the corners, double-vision shows two shifted copies, drifting bends the moss into short wavy strokes, environmental-patterning draws fine ridges over the moss that are faint at this size, external-hallucination lays a few small dark smudges over the left half that are faint at this size, magnification enlarges the middle, perspective-distortion stretches the picture downward and leans its top to the right, recursion pulls it into a spiralling tunnel of smaller, turned copies of the frame, scene-mirroring shows the left side again on the right of the middle so that the mounds of moss there are alike on both sides, scenery-slicing cuts it into level bands that stand shifted sideways against each other, stepped-copies follows it with several see-through copies stepped along a line, symmetrical-texture-repetition scatters small round rosettes with rings like mandalas over the moss, most along the top, texture-liquidation smooths the moss into soft flat patches, visual-acuity-enhancement sharpens the edges of the moss and twigs, visual-acuity-suppression blurs it, visual-disconnection draws the whole photograph back into a smaller window with rounded corners and a soft rim in near-black, visual-haze lays a pale veil over it and visual-noise adds fine speckle.](docs/images/effects.jpg)](https://neb882.github.io/sensorium/)
+
+Five effects are not in the grid. Tracers, frame-rate-suppression (which holds frames and drops the ones between), blinks (which now and then close the view to black) and jolts (which now and then knock the whole picture aside) do nothing to a still picture. Nystagmus slides the picture over time, and a still picture is only softened by under a pixel. All five are seen in video only.
+
+The grid of effects is of one photograph of a path through moss in a spruce wood. The animation, the grid of drafts
+and the two pictures of the page are of one drone flight over a burnt hillside. Both are CC0 and show no people; their
+sources are written in [`docs/images/README.md`](docs/images/README.md), with how each picture is made.
 
 ## Status
 
 Early. Built: the renderer, the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and their
 tests; ten effects that only the page draws; the five profiles the page lists, whose figures are guesses that nobody has
 rated; eleven sound effects (`docs/SOUND.md`); the page, which plays a profile's sound over a video and puts it in a
-saved video; and a page for rating renders blind (`web/rate.html`, `docs/RATING.md`), which the main page does not link
-yet. No rating has been handed in. Output is an approximation: nobody has rated it.
+saved video; and a page for rating renders blind, which the main page does not link yet. Output is an approximation:
+nobody has rated it.
+
+## The command line
 
 ```sh
 uv sync --locked
@@ -74,12 +124,24 @@ uv run sensorium effects     # the effects, their parameters and ranges
 uv run pytest                # the tests
 ```
 
+`-i` is the intensity, from 0 (the input unchanged) to 1. Input is a picture, a folder of PNG frames or a video file
+(`.mp4`, `.mov`, `.mkv`, `.webm`), which needs `ffmpeg` on the machine. [`CLAUDE.md`](CLAUDE.md) lists every command.
+
 `tests/profiles/ketamine.json` is the first ketamine profile (2026-12-01). It left the page's list when the draft replaced it,
 and it stays as the one substance profile that both the page and the Python renderer draw whole, so the tests hold the
 page to the Python render through it. Its figures are guesses that nobody has rated.
 
-`-i` is the intensity, from 0 (the input unchanged) to 1. Input is a picture, a folder of PNG frames or a video file (`.mp4`, `.mov`, `.mkv`, `.webm`), which
-needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged, unless a profile's `sound` list changes it, and then it goes through the loudness guard (eleven sound effects are built, `auditory-suppression`, `auditory-distortion` in four parts (a wavering pitch, a swept comb, echoes and a distant room), voices with no words cut from LibriVox readings, a part of `auditory-hallucination`, the clip's own sound shaped into the rhythm of speech with no words (`auditory-misinterpretation`), `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle), knocks and steps (`knocks`) and a slow heartbeat (`heartbeat`), made in code, and three that change the clip's own sound: clearer, warmer and wider (`auditory-enhancement`), circling the head (`orbit`, which makes a mono sound two-channel) and throbbing (`pulse`), and a band of noise, held or in bursts (`static`, guessed); the drafts in `web/profiles/` use all eleven between them, and nobody has rated them). In a `.mp4`, `.mov` or `.webm` file the level over 0.4 seconds is held to the input's and the largest single sample is not; a `.mkv` file holds both. A clip (a video or a folder of frames) is counted for flashing as it is written and the worst window's figure is printed: a window is 6 by 6 blocks of an 18 by 32 grid, and it flashes as often as its 9th most-flashing block, so that at least a quarter of it flashes that often. By visual angle, a quarter of a 10-degree field on a frame that fills a 24-inch screen at 60 cm is about 10 blocks of the 576, and on a 27-inch screen about 7.9, so the window holds 36 blocks and counts its 9th. The window follows [WCAG 2.2's general flash threshold](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds), for a frame that fills the screen, and the count has not been checked against an established flash tester. It misses fine patterns: stripes 4 pixels wide that reverse every frame count nothing on the 18 by 32 grid, and a finer grid is not built yet. If the effects made a window flash more than 3 times in a second, more than the input's worst window did, or made a quarter of all the blocks or more do so, a larger share than the input's, the command prints one warning line with the count and writes the clip under the name asked for, with status 0 (FL-07). `--allow-flicker` is accepted and ignored, with a line saying it is no longer needed. A folder of frames is written only to a new or empty folder. The count is of the frames rendered, so `uv run sensorium flash FILE` on the written file can differ a little.
+**Sound.** A video's sound is carried to the output unchanged, unless a profile's `sound` list changes it, and then it
+goes through the loudness guard. In a `.mp4`, `.mov` or `.webm` file the level over 0.4 seconds is held to the input's
+and the largest single sample is not; a `.mkv` file holds both ([`docs/SOUND.md`](docs/SOUND.md)).
+
+**Flashing.** A clip (a video or a folder of frames) is counted for flashing as it is written, and the count is
+printed. The limit follows
+[WCAG 2.2's general flash threshold](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds): a
+quarter of a window of the frame flashing more than 3 times in a second. Where the effects put a clip over it, the command prints a warning and
+writes the clip all the same. The count has not been checked against an established flash tester, does not look for
+saturated red, and misses patterns finer than its blocks ([`web/README.md`](web/README.md), "Counting flashes", has
+how it is counted).
 
 ## Documents
 
@@ -98,7 +160,7 @@ needs `ffmpeg` on the machine. A video's sound is carried to the output unchange
 - [`docs/RATING.md`](docs/RATING.md): how renders are rated blind, and how the files handed in are counted.
 - [`docs/TESTS.md`](docs/TESTS.md): what each test file proves.
 - [`web/README.md`](web/README.md): the page, and how its pixels are held to the Python render.
-- [`docs/images/README.md`](docs/images/README.md): the pictures above, and the photograph's source and licence.
+- [`docs/images/README.md`](docs/images/README.md): the pictures above, and their sources and licences.
 - [`CLAUDE.md`](CLAUDE.md): the commands, and the rules for sessions working in this repository.
 
 ## Related work
@@ -122,7 +184,7 @@ The research is ahead of this project on one point: it has ratings from people, 
 
 ## Scope
 
-sensorium approximates what is seen and what is heard. A profile can change a video's sound under the loudness guard, and eleven sound effects are built (`auditory-suppression`, `auditory-distortion` in four parts, the voices of `auditory-hallucination`, `auditory-misinterpretation`, `tinnitus` in three parts, `knocks`, `heartbeat`, `auditory-enhancement`, `orbit`, `pulse` and `static`, which nobody has rated). Those voices are cut from four LibriVox readings into grains shorter than a word (`web/sounds/voices/SOURCES.md` credits them), and none is made in code. It is not a
+sensorium approximates what is seen and what is heard. A profile can change a video's sound under the loudness guard, and eleven sound effects are built (`auditory-suppression`, `auditory-distortion` in four parts, the voices of `auditory-hallucination`, `auditory-misinterpretation`, `tinnitus` in three parts, `knocks`, `heartbeat`, `auditory-enhancement`, `orbit`, `pulse` and `static`). The drafts use all eleven between them, and nobody has rated them. Those voices are cut from four LibriVox readings into grains shorter than a word (`web/sounds/voices/SOURCES.md` credits them), and none is made in code. It is not a
 source of dosing or usage information, and its substance profiles are approximations built from subjective
 reports, not measurements.
 

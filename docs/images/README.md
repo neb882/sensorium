@@ -1,7 +1,7 @@
 # The pictures in the README
 
-Six of the eight pictures here are made by the project's own code, from two freely licensed pictures. The other two are
-those pictures.
+All but two of the 9 pictures here are made by the project's own code, from a freely licensed photograph, a freely
+licensed video and scenes drawn in code. The other two are the photograph and one frame of the video.
 
 ## The moss photograph
 
@@ -34,13 +34,15 @@ standing and fallen, green young trees at the left and a cloudy sky. It shows no
 | Read | 2026-12-04, through the Internet Archive's metadata (`https://archive.org/metadata/postfire15years`) |
 
 The frame is the one at 8 seconds, scaled to 640 by 360 with Lanczos: `ffmpeg -ss 8 -i postfire2.webm -frames:v 1 -vf
-scale=640:360:flags=lanczos -pix_fmt rgb24 forest.png`. No other part of the video is in the repository.
+scale=640:360:flags=lanczos -pix_fmt rgb24 forest.png`. One other part of the video is in the repository: the nine seconds from 4 seconds in, shrunk and at a quarter of its
+frames, in the left pane of `hero.webp` (below).
 
 ## The pictures made from them
 
 | File | What it shows | Made by |
 |---|---|---|
 | `effects.jpg` | The moss photograph unaltered, then through each effect that changes a still picture, one tile each, with the effect's name and the setting used under it. | `uv run python tools/readme_pictures.py` |
+| `hero.webp` | An animation of 68 frames at 7.5 a second, 720 by 200, that loops: the nine seconds of the drone flight from 4 seconds in, on the left as they are and on the right through the LSD draft at intensity 1 with a come-up of 3 seconds and a come-down of 3, each pane 400 by 225 before the whole is shrunk to 720 wide, with a label in each. Counted for flashing as a folder of its own frames at 7.5 a second: 0.0 flashes in a second, within the limit. 918,216 bytes, on the list in `tests/large_files.json`. | The draft's frames by `node tools/page_clip.mjs --profile web/profiles/lsd-draft.json --video postfire2.webm --intensity 1 --rise 3 --fall 3 --start 4 --seconds 9 --height 360 --frames DIR --out lsd.mp4`, which draws them in the page and keeps the cut it drew from (`lsd.input.webm`). The two are put side by side with Pillow, every second frame, and written as an animated WebP with every frame whole (`quality=41, method=6, kmin=1, kmax=1`): with frames that keep parts of the one before, flat grey blocks stood in the sky. No script makes it in one step yet. |
 | `profiles.jpg` | The forest frame through each profile in `web/profiles/index.json`, one row each: unaltered, then at intensity 0.25, 0.5, 0.75 and 1, drawn by the page's own API as the profiles are made (not with reduced flashing). | `node tools/readme_screenshots.mjs` |
 | `page.jpg` | The page at 1280 by 800, with "Reduce flashing" chosen, the forest frame chosen as the picture and the LSD draft at intensity 0.75. | `node tools/readme_screenshots.mjs` |
 | `phone.jpg` | The same at 390 by 844. | `node tools/readme_screenshots.mjs` |
