@@ -5,8 +5,14 @@ owner agreed to move it here so that `next` says only what is next. Every entry 
 figures, commit names and "not started" notes are of their day and may be out of date. `docs/PROGRESS.json` and
 `docs/PLAN.md` say where things stand now.
 
+## 2026-12-10 (the main session)
+
+- 19:05: The README brought up to date at the owner's word. Its three pictures of the page were drawn again (`node tools/readme_screenshots.mjs`) and looked at: the page now has four buttons on the picture and the "What am I seeing" line; the DMT row shows the wheel in its rimmed disc at 0.75 and a hall of violet lines at 1; the deliriant row has no lattice (the wire frames left the draft) and its dark shape, drawn by `apparitions`, stands at the top right. The grid of effects came out to the same bytes. The words now say ten page-only effects (they said five, and four under Status), that the drafts use all eleven sound effects between them, the camera, closed eyes, versions and the rating page, and they list the documents added since.
+
 ## 2026-12-09, the night (the main session)
 
+- 05:02: Main e61eadb live (deploy 48230630257 passed, published files equal main, page opened with no error): HK-30. Six plan rows whose last step said "`main` with the next green head" or "the main session adds it" were checked and closed: Carts out, Preview note, FX-63 and AU-14 in a draft are on `main`, and the deliriant draft names FX-61 and FX-62.
+- 04:43: The session branch's whole run on 7953ffa (48227202173) passed: HK-30. Main merged at e61eadb and pushed; its deploy is running.
 - 04:29: Main 0c54195 live (deploy 48225130571 passed, published files equal main, page opened with no error): FX-75.
 - 04:15: HK-30 merged into the session branch: the tests' frame reader, after three seeking videos have presented nothing that fits, plays a fourth on to the frame from 0.25 s before it (at a quarter speed, then a tenth) and takes it only from a presentation of that frame, paused and drawn in its callback. The stall was not reproduced here (3,795 reads at throttles 8 and 20 with busy cores, none stalled), so the play-on is proved only with the seeks stalled by a test's flag; the next stall on CI will show whether it reads the frame. The new test reads 22 frames by play with the scan's pixels; a draw 200 ms late fails 21. `frame-seek.test.mjs` takes 51 s, 24 more. CI 48224452787 passed on 506d922.
 - 04:00: The session branch's whole run on 9e9b1c5 (48222901819) passed: FX-75. Main merged at 0c54195 and pushed; its deploy is running.
