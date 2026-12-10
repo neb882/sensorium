@@ -5,6 +5,10 @@ owner agreed to move it here so that `next` says only what is next. Every entry 
 figures, commit names and "not started" notes are of their day and may be out of date. `docs/PROGRESS.json` and
 `docs/PLAN.md` say where things stand now.
 
+## 2026-12-10 (the main session)
+
+- 19:05: The README brought up to date at the owner's word. Its three pictures of the page were drawn again (`node tools/readme_screenshots.mjs`) and looked at: the page now has four buttons on the picture and the "What am I seeing" line; the DMT row shows the wheel in its rimmed disc at 0.75 and a hall of violet lines at 1; the deliriant row has no lattice (the wire frames left the draft) and its dark shape, drawn by `apparitions`, stands at the top right. The grid of effects came out to the same bytes. The words now say ten page-only effects (they said five, and four under Status), that the drafts use all eleven sound effects between them, the camera, closed eyes, versions and the rating page, and they list the documents added since.
+
 ## 2026-12-09, the night (the main session)
 
 - 05:02: Main e61eadb live (deploy 48230630257 passed, published files equal main, page opened with no error): HK-30. Six plan rows whose last step said "`main` with the next green head" or "the main session adds it" were checked and closed: Carts out, Preview note, FX-63 and AU-14 in a draft are on `main`, and the deliriant draft names FX-61 and FX-62.
