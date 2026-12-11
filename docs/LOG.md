@@ -5,6 +5,11 @@ owner agreed to move it here so that `next` says only what is next. Every entry 
 figures, commit names and "not started" notes are of their day and may be out of date. `docs/PROGRESS.json` and
 `docs/PLAN.md` say where things stand now.
 
+## 2026-12-11 (the main session)
+
+- 23:28: The owner's word on usage: "work up the 95% weekly". It replaces the 80 percent limit of 2026-12-09. No new agent or round is started past 90 percent of the week, and at 93 percent everything is pushed and work stops. The meter read 84 percent at 23:20. Credits are never drawn on.
+- 23:28: The owner asked whether an outside wrapper for the work is worth it. Read: a web search by a second agent and the process documents of the owner's other repositories. Answer given: no outside wrapper; the same process is written by hand in five repositories and the usage meter is copied between three, so the shared part goes into a repository of its own, `neb882/foreman-kit`, which the owner made today. Nothing in sensorium changes until that kit has been tried in a smaller project.
+
 ## 2026-12-10 (the main session)
 
 - 20:20: Main f6f6c5c live (deploy passed, published files equal main, page opened with no error): the README in its new order, pushed at 19:58 after the whole run 48629451290 passed on b2e1836. Main bfca913 (the README brought up to date) was live before it. The README was opened on GitHub: the animation loads at 720 by 200 and plays. The repository's "About" box has no description or website; a line for each was put to the owner, whose setting it is.
