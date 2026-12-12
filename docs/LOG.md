@@ -5,6 +5,10 @@ owner agreed to move it here so that `next` says only what is next. Every entry 
 figures, commit names and "not started" notes are of their day and may be out of date. `docs/PROGRESS.json` and
 `docs/PLAN.md` say where things stand now.
 
+## 2026-12-12 (the main session)
+
+- 00:15: `neb882/foreman-kit` grew at the owner's word ("I like all of these. And I'm fine with working on all of them now"): its own CI, the MIT licence, a README section on what it assumes, a light start for its setup, a models setting, its rules split into the core and the owner's choices, a reference file on a second model through request and reply files (made generic from `docs/EXCHANGE.md` here, with no model and nothing of this project named), and a worked example. Its third order was run with its own process: a reader found nine points in the order, a builder built it in one round, and the landing script stopped before the merge in a checkout with no remote-tracking branches, which was fixed with a test. Its main is at d9939ab and its CI passed there. Nothing in sensorium is changed. Still only the owner's to do: add the marketplace to the account, and choose a pilot project.
+
 ## 2026-12-11 (the main session)
 
 - 23:47: The first version of `neb882/foreman-kit` is on its `main` (6032635): the usage meter as a plugin, and a `foreman` plugin of six roles and eight skills made generic from the process documents of the owner's five projects, this one's first where two differ. Built by two builders from two orders that a reader read first; the main session read every file and corrected ten points. Checked there: the validator on both plugins and the marketplace, the meter's 4 tests, and a headless load that listed the skills and roles. Not checked: a cloud session loading it from the owner's account, which only the owner can set up. Nothing in sensorium is changed: its own role files, `tools/land.sh` and its copy of the meter stay until the kit has been tried in a small project.
