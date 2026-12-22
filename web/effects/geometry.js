@@ -131,6 +131,11 @@ export function speeds(values) {
 /** The fractional part, for a phase worked out in 64-bit numbers before it goes to the shader. */
 const fract = (x) => x - Math.floor(x);
 
+/** The whole cells a pattern has gone in `cells`, counted from 0 on either side of 0, held under `period`: the number of
+ *  cells after which the lines' colour is the same again (50 along the way: 11 turns of the hue and 45 of the white field's
+ *  film; the folds round it). */
+const hueCells = (cells, period) => (Math.floor(cells) + (cells < 0 ? 1 : 0)) % period;
+
 /** FX-42: the rates (turns a second, at `morph` 1) of the nine phases that move the being's folds and parts. Each is
  *  0.17 times the square root of a different number (chosen so that no two are within 0.002 of a ratio of whole numbers up to 12), so that no two line up and the whole never comes back. */
 export const MORPH_RATES = [1, 3, 5, 7, 8, 10, 13, 15, 17].map((k) => 0.17 * Math.sqrt(k + 0.3));
@@ -651,6 +656,7 @@ uniform float uPiecemeal;
 uniform float uDetailGain;
 uniform float uTravelWhole;
 uniform float uTurnWhole;
+uniform vec2 uHueCells; // the whole cells travelled and turned since the clock began, for the colour of the lines
 uniform int uSeed;
 out vec4 outColour;
 ${COLOUR_GLSL}
@@ -777,12 +783,12 @@ vec3 pureHue(float h) {
 
 // The white-out (DR-05, bloom): a white field of yellow cells, the pattern's lines in iridescent colour that turns with
 // the distance from the centre and along the lines, as on a film of oil. g is the pattern's light, uv the cell
-// coordinates, hue the turning hue.
-vec3 bloomField(float g, vec2 uv, float hue) {
+// coordinates, along the first of them with the whole cells gone counted in, hue the turning hue.
+vec3 bloomField(float g, vec2 uv, float along, float hue) {
   // Inside a cell, pale yellow towards its middle and white at its rim.
   float inner = pow(cos(PI * toWhole(uv.x)) * cos(PI * toWhole(uv.y)), 2.0);
   vec3 field = mix(vec3(0.95, 0.93, 0.85), vec3(1.0, 0.82, 0.18), 0.75 * inner);
-  vec3 film = 0.55 + 0.45 * pureHue(hue + 0.9 * uv.x + 0.35 * g);
+  vec3 film = 0.55 + 0.45 * pureHue(hue + 0.9 * along + 0.35 * g);
   return mix(field, film, clamp(0.55 * g, 0.0, 0.85));
 }
 
@@ -1807,7 +1813,9 @@ void main() {
   }
 
   // The colour: a hue about grey with no luminance of its own, turning over time and across the pattern.
-  float hue = uHue + 0.22 * uv.x + 0.3 * sin(2.0 * PI * uv.y / max(uFolds, 1.0) * 2.0);
+  // It is laid on the cells as they travel and turn (uHueCells), so that it does not jump where uTravel or uTurn wraps.
+  vec2 along = uv + uHueCells;
+  float hue = uHue + 0.22 * along.x + 0.3 * sin(2.0 * PI * along.y / max(uFolds, 1.0) * 2.0);
   vec3 wheel = 0.5 + 0.5 * cos(2.0 * PI * (hue + vec3(0.0, 1.0 / 3.0, 2.0 / 3.0)));
   vec3 chroma = wheel - dot(wheel, LUMINANCE);
   vec3 tint = max(1.0 + 2.6 * chroma, 0.0);
@@ -1823,10 +1831,10 @@ void main() {
   // The white-out and the neon (DR-05): at 0 each leaves what is drawn as it was.
   if (uBloom > 0.0) {
     if (uFine <= 0.0 && uPiecemeal <= 0.0) {
-      drawn = mix(drawn, bloomField(g, uv, hue), uBloom);
+      drawn = mix(drawn, bloomField(g, uv, along.x, hue), uBloom);
     } else {
       // FX-43: the field in the cells the frame shows at this fine, and at piecemeal 1 cell by cell.
-      vec3 field = bloomField(g, uv, hue);
+      vec3 field = bloomField(g, uv, along.x, hue);
       if (uFine > 0.0) field = mix(field, flatField, uFine);
       float white = uBloom;
       if (uPiecemeal > 0.0) {
@@ -2060,6 +2068,9 @@ export default {
           const hall = place && wheelShare === 0 && !chamber ? Math.min(1, Math.max(0, values.hall ?? 0)) : 0;
           // FX-63: `info.pillars` (a boolean, for tests and sheets) stands over a chamber's own; the page never sets it.
           const pillars = chamber && (typeof info?.pillars === 'boolean' ? info.pillars : place.pillars);
+          // Where the hall's look, the wheel, the chamber or the space stands over the lines whole, their colour is left as it
+          // was: mixed out, it could still move a byte by its rounding.
+          const hidden = hall >= 1 || ((values.iris ?? 1) >= 1 && (solid >= 1 || ((values.wheel ?? 0) >= 1 && (wheelShare > 0 || chamber))));
           return {
             uFolds: Math.round(stay.folds),
             uTravel: fract(speed.inward * seconds),
@@ -2088,6 +2099,7 @@ export default {
             // The whole cells travelled and turned, so that a log-polar cell keeps its name when the travel wraps.
             uTravelWhole: Math.floor(speed.inward * seconds) % 65536,
             uTurnWhole: Math.floor(speed.turn * seconds) % 65536,
+            uHueCells: hidden ? [0, 0] : [hueCells(speed.inward * seconds, 50), hueCells(speed.turn * seconds, Math.round(stay.folds))],
           };
         };
         // FX-77: the spaces a frame shows (two in a dissolve), each drawn at its own size in linear light. Where the space is

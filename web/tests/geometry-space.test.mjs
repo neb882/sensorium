@@ -16,7 +16,9 @@
 //      each world;
 //  12. a dissolve mixes the space of the stay before with that of the stay after, in that order;
 //  13. where the next stay shows the same place, the picture is the same to the byte with the clock held;
-//  14. what the draft's note says of `painted`, and what the page calls each way in, are what the draft draws.
+//  14. what the draft's note says of `painted`, and what the page calls each way in, are what the draft draws;
+//  15. below the space, where the draft shows the tunnel's lines and dots, their colour does not jump either where their
+//      travel or their turn starts again.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import fs from 'node:fs';
@@ -24,7 +26,7 @@ import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
 import { SPACES, SPACE_COLOURS, SPACE_SHINE, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
-import { WHOS, WORLDS, changeKind, placesOf, spaceStayOf, stayValues, worldOf } from '../effects/geometry.js';
+import { WHOS, WORLDS, changeKind, placesOf, spaceStayOf, speeds, stayValues, worldOf } from '../effects/geometry.js';
 
 const WIDTH = 160;
 const HEIGHT = 90;
@@ -401,6 +403,27 @@ test('14. the draft\'s note gives the shares its figures give, and no way in is 
   // The page prints the name of the option a version takes. With `space` at 1 no wheel, being, hall or chamber is drawn flat.
   // tests/test_document_words.py holds docs/PROFILES.md to the same names.
   for (const { name } of PROFILE.choices.flatMap((choice) => choice.options)) assert.doesNotMatch(name, /wheel|being|hall|chamber/);
+});
+
+test('15. the lines\' colour does not jump where their travel or their turn starts again', async () => {
+  const draft = await session.page.evaluate(({ profile, at }) => window.sensorium.values(profile, 0.6)[at], { profile: PROFILE, at: PROFILE.effects.indexOf(GEOMETRY) });
+  const kinds = {
+    'the draft at 0.6': draft,
+    'a white field going in': { amount: 1, form: 1, takeover: 1, bloom: 1, inward: 0.5, turn: -20 },
+    'neon arms going out': { amount: 1, form: 2, takeover: 1, neon: 1, inward: -0.5, turn: 20, folds: 10 },
+  };
+  for (const [kind, values] of Object.entries(kinds)) {
+    const { inward, turn } = speeds({ folds: 12, ...values });
+    // The first cells, those about the 50th, where the colour's own count starts again, and the first whole turns.
+    const moments = [...[1, 2, 7, 49, 50, 51].map((n) => n / Math.abs(inward)), ...[1, 2, 5, 10, 12].map((n) => n / Math.abs(turn))];
+    const infos = moments.flatMap((at) => [{ seconds: at - 1e-6 }, { seconds: at + 1e-6 }]);
+    const { drawn } = await draw(RED, values, infos);
+    assert.ok(compare(drawn[0], RED).mean > 5, `${kind} is hardly drawn`);
+    moments.forEach((at, i) => {
+      const { mean } = compare(drawn[2 * i], drawn[2 * i + 1]);
+      assert.ok(mean < 0.5, `${kind}: ${mean.toFixed(1)} levels in one step at ${at.toFixed(2)} s`);
+    });
+  }
 });
 
 test('no console errors or failed requests while the spaces were drawn', () => {
