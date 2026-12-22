@@ -609,7 +609,7 @@
     {
       "effect": "dark-edge",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 2's edge is soft and still, 0.12 to 0.20 of the height deep; video 4's is thick smoke at the top and sides, 0.18 to 0.30 deep, that surges in every 10.0 seconds. The edge grows from the first to the second: smoke from 0.2, the surge from 0.4, loop 10 seconds, the bottom's middle spared. The edge is a vignette from the centre to the corners, so it is deepest in the corners and cannot make his band of even depth along the top: at 1 it is as dark and reaches as far as the effect allows. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 2's edge is soft and still, 0.12 to 0.20 of the height deep; video 4's is thick smoke at the top and sides, 0.18 to 0.30 deep, that surges in every 10.0 seconds. The edge grows from the first to the second: smoke from 0.2, the surge from 0.4, loop 10 seconds, the bottom's middle spared. The edge is a vignette from the centre to the corners, so it is deepest in the corners and cannot make his band of even depth along the top: at 1 it reaches nearly as far as the effect allows. 2026-12-22: at 1 `darkness` 0.97 and `smoke` 0.6 (both were 1): the smoke had stood in the top corners as two solid black shapes with a hard rim, which hid the scene and the things in it. Guessed; nobody has rated it.",
       "params": {
         "darkness": [
           [
@@ -626,7 +626,7 @@
           ],
           [
             1,
-            1.0
+            0.97
           ]
         ],
         "reach": {
@@ -661,7 +661,7 @@
           ],
           [
             1,
-            1.0
+            0.6
           ]
         ],
         "drift": [
