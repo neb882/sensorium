@@ -15,7 +15,8 @@
 //  11. `geometry` draws a stay as the space of its own place, cells and number in the run's world, for each kind of place in
 //      each world;
 //  12. a dissolve mixes the space of the stay before with that of the stay after, in that order;
-//  13. where the next stay shows the same place, the picture is the same to the byte with the clock held.
+//  13. where the next stay shows the same place, the picture is the same to the byte with the clock held;
+//  14. what the draft's note says of `painted`, and what the page calls each way in, are what the draft draws.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import fs from 'node:fs';
@@ -389,6 +390,17 @@ test('13. where the next stay shows the same place there is no cover, and the sp
     const [before, ...after] = (await draw(RED, values, infos, seed)).drawn;
     after.forEach((frame, i) => samePixels(frame, before, `seed ${seed}, stay ${number}: the picture changed by check ${i + 1}`));
   }
+});
+
+test('14. the draft\'s note gives the shares its figures give, and no way in is named after what the space replaced', async () => {
+  const share = (intensity) => session.page.evaluate(({ profile, intensity, at }) => window.sensorium.values(profile, intensity)[at], { profile: PROFILE, intensity, at: PROFILE.effects.indexOf(GEOMETRY) });
+  const opening = await share(0.63);
+  assert.deepEqual([opening.space, opening.painted], [1, 0.9]);
+  assert.deepEqual([(await share(0.8)).painted, (await share(1)).painted], [0.5, 0.35]);
+  assert.match(GEOMETRY.source, /nine tenths of its surfaces' colour taken from the scene as it opens, half at 0\.8 and about a third at 1 \(`painted`\)/);
+  // The page prints the name of the option a version takes. With `space` at 1 no wheel, being, hall or chamber is drawn flat.
+  // tests/test_document_words.py holds docs/PROFILES.md to the same names.
+  for (const { name } of PROFILE.choices.flatMap((choice) => choice.options)) assert.doesNotMatch(name, /wheel|being|hall|chamber/);
 });
 
 test('no console errors or failed requests while the spaces were drawn', () => {

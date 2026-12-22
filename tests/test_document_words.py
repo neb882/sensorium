@@ -2,6 +2,7 @@
 alone cannot break them unseen (HK-31): until then `test_hears.py`, `camera.test.mjs` and `hear-room.test.mjs` held them,
 which such a push does not run, and the next push of code failed."""
 
+import json
 import re
 
 from conftest import ROOT
@@ -21,3 +22,13 @@ def test_the_documents_hold_the_words_the_browser_tests_look_for():
     for words in ("## The camera", "Let the picture hear the room", "live.js", "listen-worklet.js"):
         assert words in camera, words
     assert "Let the picture hear the room" in (ROOT / "docs/PROFILES.md").read_text(encoding="utf8")
+
+
+def test_profiles_md_names_each_way_a_draft_can_go_as_the_page_does():
+    # The page prints the name of the option a version takes. Until 2026-12-23 both called one of DMT's ways in after a
+    # wheel that the space had replaced.
+    text = (ROOT / "docs/PROFILES.md").read_text(encoding="utf8")
+    drafts = [json.loads(file.read_text(encoding="utf8")) for file in (ROOT / "web/profiles").glob("*-draft.json")]
+    names = [option["name"] for draft in drafts for choice in draft.get("choices", []) for option in choice["options"]]
+    assert names
+    assert [name for name in names if f"`{name}`" not in text] == []
