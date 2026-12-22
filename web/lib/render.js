@@ -169,13 +169,14 @@ export class Session {
     this.placeSeeds = placeSeeds;
     // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
     this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? versionSeed(version, i, effect.name) }));
-    // FX-55: an effect whose module says `dims` is mixed back toward its input on a fast move, and a session one of whose
+    // FX-55: an effect whose module says `dims` is mixed back toward its input on a fast move (`true` by all of MOST, a
+    // number from 0 to 1 by that share of it, FX-76), and a session one of whose
     // effects says `follows` or `dims` keeps one follow of the run (lib/follow.js), made at its first frame. The closed list's
     // session is never handed a frame (`frame`), so it makes none.
-    this.dims = effects.map((effect) => renderer.moduleFor(effect.name)?.dims === true);
+    this.dims = effects.map((effect) => Number(renderer.moduleFor(effect.name)?.dims ?? 0));
     this.wantsFollow = effects.some((effect) => {
       const module = renderer.moduleFor(effect.name);
-      return module?.follows === true || module?.dims === true;
+      return module?.follows === true || Number(module?.dims ?? 0) > 0;
     });
     this.follow = null;
     this.motion = null;
@@ -303,14 +304,14 @@ export class Session {
    * The effects drawn in order over `source` (a texture this call does not release). Returns the last texture drawn, or
    * `source` itself when every effect is off; a texture that is not `source` is the caller's to release.
    * FX-55: after each effect whose module says `dims`, while the run's dimming `d` is above 0, a pass mixes its output back
-   * toward its input by `keep = 1 - MOST * d` (lib/follow.js). Where `keep` is 1 no pass is drawn.
+   * toward its input by `keep = 1 - MOST * d` (lib/follow.js), d times its share where `dims` is a number. Where `keep`
+   * is 1 no pass is drawn.
    * FX-71: each effect's `apply` and `observe` are given `source`, the frame as it came in, beside `input`, what the
    * effects before it made of it (so that `projections` finds a wall in the room, not in what the effects drew).
    */
   chain(source, values, info, active = this.effects.map((effect, i) => !isOff(effect, values[i]))) {
     const { gpu } = this.renderer;
     const { width, height } = this;
-    const keep = this.motion ? keepOf(this.motion.d) : 1;
     let current = source;
     this.effects.forEach((effect, i) => {
       // FX-50: an effect with a place seed is told it in its own info; the others get the frame's info as it is.
@@ -322,7 +323,8 @@ export class Session {
       }
       let output = gpu.acquire(width, height, BETWEEN);
       this.instances[i].apply({ input: current, source, output, values: values[i], info: infoOf, width, height });
-      if (keep < 1 && this.dims[i]) {
+      const keep = this.motion ? keepOf(this.dims[i] * this.motion.d) : 1;
+      if (keep < 1) {
         const dimmed = gpu.acquire(width, height, BETWEEN);
         gpu.pass({ program: this.renderer.dim, inputs: { uImage: output, uInput: current }, uniforms: { uKeep: keep }, target: dimmed });
         gpu.release(output);

@@ -1,0 +1,25 @@
+{
+  "about": "The figures environmental-patterning had at intensity 1 in the psilocybin and LSD drafts until 2026-12-22 (FX-76), with speed 0. tests/test_environmental_patterning.py and web/tests/patterning.test.mjs hold the effect's dark scenes at them.",
+  "psilocybin": {
+    "depth": 0.45,
+    "bands": 12.0,
+    "radius": 0.014,
+    "detail": 0.45,
+    "speed": 0.0,
+    "tint": 0.12,
+    "texture": 0.35,
+    "ceiling": 0.72,
+    "adapt": 1.0
+  },
+  "lsd": {
+    "depth": 0.5,
+    "bands": 16.0,
+    "radius": 0.008,
+    "detail": 0.7,
+    "speed": 0.0,
+    "tint": 0.12,
+    "texture": 0.4,
+    "ceiling": 0.85,
+    "adapt": 1.0
+  }
+}

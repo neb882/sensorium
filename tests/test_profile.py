@@ -28,7 +28,7 @@ def test_a_parameter_runs_in_straight_lines_between_its_points_and_holds_level_o
 
 def test_a_parameter_the_profile_leaves_out_is_at_its_default():
     one = parse_profile(profile_data(use("colour-enhancement"))).effects[0]
-    assert one.values(1.0) == {"vividness": 0.0}
+    assert one.values(1.0) == {"vividness": 0.0, "spare": 0.0}
 
 
 def broken(change):

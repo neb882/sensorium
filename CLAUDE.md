@@ -55,6 +55,10 @@ What is built:
   (`peripheral-information-misinterpretation`). After a blink a thing in the room is found bent or moved, and nothing
   moves while the eyes are open (`object-alteration`). Both are page prototypes (guessed, from a second model's
   designs, reply 044).
+- **Relief on surfaces** (FX-76). In the psilocybin and LSD drafts every surface breaks into rounded ridges that run with
+  its grain, coil and creep in its own colours (`surface-relief`, a page prototype; guessed, from a second model's
+  descriptions of the references). It took the place of `environmental-patterning` there on 2026-12-22, so both drafts are
+  drawn by the page only. `colour-enhancement`'s `spare` keeps skies and walls close to their own colour.
 - **A world for each version of the DMT top** (FX-57). The seed chooses one of five worlds of colour for `geometry`'s
   places (`rainbow`, `ember`, `cold`, `neon`, `gold`), where the first stay is and how places change (guessed).
 - **More than one wheel** (FX-60). A stay that shows the wheel draws its cells as pods, eyes, petals or tiles, chosen by
@@ -316,7 +320,8 @@ what a person would see. In short:
 
 - State lives in the repository.
 - The main session plans, writes the work orders, reads every diff, looks at every render and merges. It runs on
-  Opus 5.5 and asks an adviser on Fable 5.2 (`sn-adviser`) for judgment on hard questions only. Builders on a
+  Opus 5.6 and asks an adviser (`sn-adviser`, also on Opus) for judgment on hard questions only; no agent runs on Fable
+  (the owner's word of 2026-12-22). Builders on a
   smaller model write the code, one order each (`.claude/agents/`).
 - The main session builds three things itself: the foundation (the renderer's skeleton, the profile format,
   the test rig and CI), the generative effects until their checks can be written down, and any change smaller

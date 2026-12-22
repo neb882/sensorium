@@ -66,8 +66,8 @@ each, drawn by the page as the profiles are made (not with reduced flashing), at
 
 ![A grid of twenty-five small pictures of one frame of a burnt hillside with dead trunks under a cloudy sky, in five rows of five. Each row is one profile, and its first picture is the frame unaltered. Psilocybin draft: the sky turns cyan and the colours stronger, the trunks wave a little and the ground blurs in places, more at each step. LSD draft: the sky turns a stronger blue with ripples in it, the ground keeps its own colours, and the trunks bend into wavy lines with coloured fringes, strongest at 1. DMT draft: at 0.25 the sky turns cyan, green and violet and a fine coloured mesh lies over the ground; at 0.5 the sky is green and violet, round ringed shapes like eyes sit over the ground and small white hexagonal cells come in at the top of the frame; at 0.75 a wheel of patterned pods in pink, orange and cyan round a small star fills a disc with a bright white rim, which covers all of the frame but its corners; at 1 the scene is gone, and a web of violet lines on black runs in toward the middle, like a hall seen down its length. Deliriants draft: the frame turns brown and grey and darker at each step, its edges blur and darken, and at 0.75 and 1 a large dark shape like a shadow stands at the top right. Ketamine draft: at 0.25 the frame is hazy and dimmer inside a narrow soft dark rim; at 0.5 it sits in a slightly smaller window with rounded corners and a soft rim in black, and the trunks are cut into slices that have slid apart; the window shrinks at 0.75 and 1, and the frame inside it is hazier and greyer.](docs/images/profiles.jpg)
 
-Ten effects are drawn by the page only (`web/prototypes.json`): `apparitions`, `corridor`, `geometry`, `long-shadows`,
-`object-alteration`, `peripheral-information-misinterpretation`, `projections`, `transformations`, `tunnel` and
+Eleven effects are drawn by the page only (`web/prototypes.json`): `apparitions`, `corridor`, `geometry`, `long-shadows`,
+`object-alteration`, `peripheral-information-misinterpretation`, `projections`, `surface-relief`, `transformations`, `tunnel` and
 `twitches`. The Python renderer cannot draw them, so the grid of effects below cannot show them. In the grid of
 profiles, `geometry` makes the DMT row's white cells at 0.5, its wheel at 0.75 and its web of lines at 1, and
 `transformations` its round shapes at 0.5. In the deliriant row at 0.75 and 1, `apparitions` makes the large dark shape
@@ -109,7 +109,7 @@ sources are written in [`docs/images/README.md`](docs/images/README.md), with ho
 ## Status
 
 Early. Built: the renderer, the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and their
-tests; ten effects that only the page draws; the five profiles the page lists, whose figures are guesses that nobody has
+tests; eleven effects that only the page draws; the five profiles the page lists, whose figures are guesses that nobody has
 rated; eleven sound effects (`docs/SOUND.md`); the page, which plays a profile's sound over a video and puts it in a
 saved video; and a page for rating renders blind, which the main page does not link yet. Output is an approximation:
 nobody has rated it.

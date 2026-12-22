@@ -71,12 +71,12 @@ The owner decided this on 2026-12-01.
   The owner moves it to the strongest model for a review now and then. While it is there it does no large work
   itself unless the work needs that model or the owner says otherwise, and hands the rest to cheaper workers (the
   owner's word of 2026-12-04).
-- **An adviser on the strongest model is consulted for judgment,** one question at a time (`sn-adviser`, on
-  Fable 5.2): a design that changes how renders are computed (a new family of effects, a tone curve), a root
+- **An adviser with fresh eyes is consulted for judgment,** one question at a time (`sn-adviser`, on
+  Opus 5.6): a design that changes how renders are computed (a new family of effects, a tone curve), a root
   cause still not found after a round, a choice between references that disagree, or the plan for a new kind
   of work. Not for orders a reader can check, merges, reports or folding replies into the documents.
-  [Anthropic's own guidance, read 2026-12-02: Fable 5.2 is for "ambitious, open-ended technical work ...
-  where judgment and accuracy matter most", and Opus 5.5 is the recommended start for most work.]
+  [It ran on Fable 5.2 until 2026-12-22, when the owner moved the main session to Opus 5.6 and asked for no more Fable
+  unless there is evidence that it is better. The project has none.]
 - **Builders run on a smaller model and write the code,** one order each.
 - Each agent's model is in its definition in `.claude/agents/`, and may be set otherwise when it is started.
 
@@ -86,11 +86,11 @@ judgment catches a mistake.]
 | Role | Runs on | Does | Can edit |
 |---|---|---|---|
 | owner | the person | sets direction, answers what only they can, rates whether a replication is plausible | |
-| orchestrator (the main session) | Opus 5.5, extra-high effort | plans, writes orders, builds what the next section keeps for it, reads every diff and render, merges, keeps PROGRESS | yes |
-| `sn-builder` (`.claude/agents/`) | Sonnet 5.5; Opus 5.5 at high effort for an order that changes how a picture or a sound is computed, or touches the flash count or the loudness guard | builds one order | its branch only |
-| `sn-reader` (`.claude/agents/`) | Sonnet 5.5 | reads an order before it is sent, against the code it names, and lists what could not be built from it as written | no |
-| `sn-reviewer` (`.claude/agents/`) | Opus 5.5, started fresh: it is given the order and the branch, never the builder's account of them | reads a builder's whole diff against its order, breaks the code to see which tests notice | no |
-| `sn-adviser` (`.claude/agents/`) | Fable 5.2 | gives a recommendation on one hard question, with its evidence | no |
+| orchestrator (the main session) | Opus 5.6, extra-high effort | plans, writes orders, builds what the next section keeps for it, reads every diff and render, merges, keeps PROGRESS | yes |
+| `sn-builder` (`.claude/agents/`) | Sonnet 5.6; Opus 5.6 at high effort for an order that changes how a picture or a sound is computed, or touches the flash count or the loudness guard | builds one order | its branch only |
+| `sn-reader` (`.claude/agents/`) | Sonnet 5.6 | reads an order before it is sent, against the code it names, and lists what could not be built from it as written | no |
+| `sn-reviewer` (`.claude/agents/`) | Opus 5.6, started fresh: it is given the order and the branch, never the builder's account of them | reads a builder's whole diff against its order, breaks the code to see which tests notice | no |
+| `sn-adviser` (`.claude/agents/`) | Opus 5.6 | gives a recommendation on one hard question, with its evidence | no |
 | fact-finder | the smallest model | reads a documentation page or an Effect Index entry, looks up a version, reports what it saw with sources, decides nothing | no |
 | worker | a session on the owner's computer | measures what needs the graphics card, one order at a time | reports only |
 
@@ -98,7 +98,9 @@ A second lane was added on 2026-12-02, at the owner's offer: a cloud session of 
 which writes and runs its own orders and integrates on the branch `lane-page`. This session stays the
 orchestrator: it alone merges into `main` and keeps `docs/PROGRESS.json`.
 
-The models, as set on 2026-12-02 (the owner dropped the rule against naming them that day): the orchestrator
+Since 2026-12-22 the orchestrator and every role on Opus run on Opus 5.6, every role
+on Sonnet on Sonnet 5.6, and no role runs on Fable (the owner's word).
+The models before it, as set on 2026-12-02 (the owner dropped the rule against naming them that day): the orchestrator
 ran on Fable 5.2 until the owner moved it to Opus 5.5 at extra-high effort that day, the adviser runs on Fable
 5.2, readers run on Sonnet 5.5, builders on Sonnet 5.5 or Opus 5.5 by the kind of order (the table above), reviewers on Opus 5.5, the worker on the owner's
 computer and the page lane's session each on Opus 5.5 at high effort, and the second model of `docs/EXCHANGE.md` is Gemini 4 Neon at High

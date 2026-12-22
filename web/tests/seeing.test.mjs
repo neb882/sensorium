@@ -8,8 +8,10 @@ import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uitools.mjs';
 import { parseProfile, profileValues, isOff } from '../lib/profile.js';
+import modules from '../effects/index.js';
 
-const EFFECTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
+/** The effects with a Python version, and the page's prototypes, which effects.json lacks (FX-76: the draft names one). */
+const EFFECTS = [...JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8')), ...modules.filter((m) => m.prototype)];
 const read = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
 const PSILOCYBIN = read('web/profiles/psilocybin-draft.json');
 const BLINKS = read('tests/profiles/blinks.json');
@@ -27,7 +29,7 @@ after(async () => {
 
 /** The titles of the effects in play in `data` at `intensity`, by the page's own rule. */
 function expectedTitles({ closed, ...data }, intensity) {
-  // What is behind closed eyes (`closed`) is not in the list, and may name effects only the page draws, which effects.json lacks.
+  // What is behind closed eyes (`closed`) is not in the list.
   const profile = parseProfile(data, EFFECTS);
   const values = profileValues(profile, intensity, {}, 0, intensity, null);
   return profile.effects.filter((use, i) => !isOff(use.effect, values[i])).map((use) => use.effect.title);
@@ -130,6 +132,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
       'object-alteration': 'https://effectindex.com/effects/object-alteration',
       'peripheral-information-misinterpretation': 'https://effectindex.com/effects/peripheral-information-misinterpretation',
       projections: null,
+      'surface-relief': null,
       transformations: 'https://effectindex.com/effects/transformations',
       tunnel: null,
       twitches: null,

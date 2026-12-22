@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12",
+  "updated": "2026-12-22",
   "about": "The short state of the work. Read it first after any restart; docs/PIPELINE.md says how work is run and BRIEF.md holds the planning handoff. Only the orchestrator edits it. A goal is open until its outcome is confirmed, then closed; it is with_owner when three rounds did not settle it or the decision is the owner's to make.",
   "goals": [
     {
@@ -296,7 +296,7 @@
     },
     {
       "date": "2026-12-02",
-      "what": "No agent runs on Fable 5.2 but the adviser. Readers run on Sonnet 5.5 and reviewers on Opus 5.5. A builder runs on Sonnet 5.5, or on Opus 5.5 at high effort when its order changes how a picture or a sound is computed or touches the flash count or the loudness guard. The model is named at every start, an agent resumed after a restart is checked for the model it came back on, and each report says how many rounds its order took, so that the split can be judged on what it cost.",
+      "what": "No agent runs on Fable (since 2026-12-22; before it, the adviser alone did). Readers run on Sonnet 5.6 and reviewers on Opus 5.6. A builder runs on Sonnet 5.6, or on Opus 5.6 at high effort when its order changes how a picture or a sound is computed or touches the flash count or the loudness guard. The model is named at every start, an agent resumed after a restart is checked for the model it came back on, and each report says how many rounds its order took, so that the split can be judged on what it cost.",
       "why": "The owner pointed out on 2026-12-02 that the strongest model costs far more usage. One builder (FX-12) had come back on it after a restart of the session and ran so for about an hour and a half before it was stopped and replaced. Opus 5.5 costs twice what Sonnet 5.5 does a token. The orders that needed a second or third round were the ones that changed computation (FX-02, FX-11, FX-12, AU-02a, AU-02b), and each round costs a builder's run again, a reviewer on Opus and the orchestrator's reading. Anthropic's guidance is to judge cost per finished task, not per request. Before 2026-12-02 the rule read 'no agent on the orchestrator's own model'; it stopped fitting when the orchestrator moved to Opus 5.5."
     },
     {
@@ -305,9 +305,9 @@
       "why": "TS-01 measured the CI step at 134 seconds on one core and 39 on four, with no test needing a change (docs/reports/TS-01.md)."
     },
     {
-      "date": "2026-12-02",
-      "what": "The orchestrating session runs on Opus 5.5 at extra-high effort, with auto-compaction at 400,000 tokens. A Fable 5.2 adviser (`sn-adviser`) is consulted for judgment on hard questions only: designs that change how renders are computed, root causes not found after a round, conflicting references, plans for a new kind of work.",
-      "why": "The owner's choice: Fable 5.2 costs twice as much a token as Opus 5.5, and Anthropic recommends Opus 5.5 for most work and Fable 5.2 for open-ended work where judgment matters most."
+      "date": "2026-12-22",
+      "what": "The orchestrating session runs on Opus 5.6 at extra-high effort, with auto-compaction at 400,000 tokens. An adviser on Opus (`sn-adviser`) is consulted for judgment on hard questions only: designs that change how renders are computed, root causes not found after a round, conflicting references, plans for a new kind of work.",
+      "why": "The owner's word of 2026-12-22: no more Fable, \"Unless you can find evidence that's it's better than Opus 5.6\". The project has no such evidence. From 2026-12-02 to then the session ran on Opus 5.5 and the adviser on Fable 5.2."
     },
     {
       "date": "2026-12-02",
@@ -553,6 +553,11 @@
       "date": "2026-12-06",
       "what": "The second model may look for work by itself: it reads docs/exchange/QUEUE.md on origin/main after each part and every 30 minutes with nothing to do, and the main session adds requests there as it sees fit. Its replies stay proposals.",
       "why": "The owner's word of 2026-12-06: \"let gemini keep polling overnight and give it work as you see fit\". Before it, the owner told the second model of each new request."
+    },
+    {
+      "date": "2026-12-22",
+      "what": "The main session may change any profile, effect, page or document as it sees fit, the page, the repository's structure and the README included. The hard rules of CLAUDE.md stand.",
+      "why": "The owner's words of 2026-12-22: \"Feel free to mess with all profiles as you see fit\", \"Do whatever you want to improve the project. Nothing is off limits. Go nuts\" and \"Feel free to audit and overhaul the webpage, repo structure, readme, anything\". That the hard rules (privacy, no dosing content, the loudness guard, others' work) stand is the main session's reading."
     }
   ],
   "open_questions": [
