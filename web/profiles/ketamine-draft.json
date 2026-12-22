@@ -2,7 +2,7 @@
   "format": 1,
   "name": "ketamine-draft",
   "class": "dissociative",
-  "about": "Ketamine, a working draft. The room stretches, sways and slowly grows larger, the view is cut into level slices that slide apart and come back, stepped copies come in bursts, the picture darkens and loses colour under a little blur and haze while its light and contrast swing and colour surges, the whole view draws back into a soft dark rounded window that breathes slowly, and frames are held in a stutter. The slider sets how strong it all is. Much of it comes and goes over seconds, so try the test video. On a video with sound, and on the test video's quiet room, the page changes the sound too: muffled and set in a distant room, with a slowly sweeping ring, a slow pulsing whose troughs are muffled further and, near the top, a deep drone. The sound is never louder than the video's own loudest moment. Set from tuning against reference videos and from measurements of them. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "about": "The world draws away down a dark hall until it is the only light left. On the way the room stretches and sways, the picture slips sideways in level slices, and copies of it trail behind. Colour drains, light swells and dims, and frames stick. In the hall, rows of columns slide past as if you were sinking backward. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one of them. Every figure is a guess that nobody has rated: an approximation.",
   "effects": [
     {
       "effect": "perspective-distortion",
@@ -749,9 +749,9 @@
       }
     },
     {
-      "effect": "visual-disconnection",
+      "effect": "receding",
       "standing": "guessed",
-      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, as if on a screen, and a dark void at high levels; docs/REFERENCES.md, video 1's ketamine state ending in a dark tunnel. FX-33: none below intensity 0.4, a draw-back of 0.15 at 0.5 and 0.35 at 1, with a slow wave of 11 seconds and depth 0.1 at 1 (a full swing faster than about every 3 to 4 seconds can pass the flash limit, docs/EFFECTS.md), a rounded window (0.6), a soft rim (0.08), a near-black void (0.02) and the far picture flattened by 0.4. The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the rim a tight pill-shaped mask: `soft` 0.18 and `round` 0.85 at 1, and `distance` 0.25 at 1 (was 0.35), the slow wave kept. DR-10 (2026-12-04): the window opens from 0.2 and reaches 0.14 at 0.6, at a nearly even pace to 0.25 at 1. It opened between 0.4 and 0.5, which in a come-up was a pause and then a slam. The rim is soft (0.18) over the whole slider: at 0.08 the first of the window was a hard-edged frame round the picture. After FX-46 (2026-12-04) the rim is soft and wide from the window's first appearance, so the first of the opening changes more of the picture than the rest: `distance` is 0.075 at 0.5 (was 0.105 on the straight line to 0.14 at 0.6) and the wave's depth 0.024 there, so that the picture changes at an even pace from 0.2 to 0.6 (`node tools/sweep.mjs ketamine-draft`: no marks). Guessed.",
+      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, and a dark void takes its place at high levels; docs/REFERENCES.md, video 1's ketamine state, which ends in a dark, almost colourless tunnel nested toward the centre. FX-78 (2026-12-22): the scene draws away down a dark hall that it alone lights. It took the place of `visual-disconnection`, which drew the view back into a flat black window (FX-33, DR-04, DR-10; docs/LOG.md). It opens from 0.15 of the slider, is 0.77 of its size at 0.5 and 0.34 at 1, with the slow wave of 11 seconds kept. Every figure is guessed; nobody has rated them.",
       "params": {
         "distance": {
           "curve": [
@@ -760,20 +760,20 @@
               0
             ],
             [
-              0.2,
+              0.15,
               0
             ],
             [
               0.5,
-              0.075
+              0.3
             ],
             [
-              0.6,
-              0.14
+              0.75,
+              0.58
             ],
             [
               1,
-              0.25
+              0.85
             ]
           ],
           "waves": [
@@ -785,42 +785,62 @@
                   0
                 ],
                 [
-                  0.2,
+                  0.15,
                   0
                 ],
                 [
                   0.5,
-                  0.024
-                ],
-                [
-                  0.6,
-                  0.045
+                  0.04
                 ],
                 [
                   1,
-                  0.1
+                  0.08
                 ]
               ]
             }
           ],
-          "spread": 0.2
+          "spread": 0.15
         },
-        "void": [
+        "walls": [
           [
             0,
-            0.02
+            1.2
+          ],
+          [
+            0.5,
+            1.3
+          ],
+          [
+            1,
+            1.9
           ]
         ],
-        "soft": [
+        "ribs": [
           [
             0,
-            0.18
+            1
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            0.3
+          ]
+        ],
+        "sway": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.8
           ]
         ],
         "round": [
           [
             0,
-            0.6
+            0.3
           ],
           [
             0.5,
@@ -828,13 +848,13 @@
           ],
           [
             1,
-            0.85
+            0.9
           ]
         ],
-        "dim": [
+        "soft": [
           [
             0,
-            0.4
+            0.06
           ]
         ]
       }

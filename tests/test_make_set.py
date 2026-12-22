@@ -115,10 +115,11 @@ def test_a_set_with_no_page_only_side_takes_no_page_figures(tmp_path):
 
 
 def test_the_seeds_of_a_page_only_side_have_one_entry_for_each_effect_of_the_whole_profile(tmp_path):
-    # The DMT draft's page-only effects: transformations, geometry and, since FX-48, tunnel; since FX-55 also the effects
-    # that stick to the scene or dim in the page.
+    # The DMT draft's page-only effects: the page's prototypes; since FX-55 also the effects that stick to the scene or dim in the page.
     whole = json.loads(make_set.profile_path("dmt-draft").read_text())
-    page_only = ("transformations", "tunnel", "geometry", *(use["effect"] for use in whole["effects"] if use["effect"] in STICKING))
+    prototypes = json.loads((ROOT / "web" / "prototypes.json").read_text())
+    page_only = [use["effect"] for use in whole["effects"] if use["effect"] in (*prototypes, *STICKING)]
+    assert {"transformations", "tunnel", "geometry", "surface-relief"} <= set(page_only)
     noise_seed = make_set._load("noise_seed")
     side = {"profile": "dmt-draft", "without": []}
     file = make_set.write_profile(tmp_path, "s1", side)

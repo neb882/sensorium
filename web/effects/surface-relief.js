@@ -327,6 +327,7 @@ uniform float uWave;       // a ridge's length in field pixels
 uniform float uAmount;
 uniform float uPaint;      // half a stroke, in full pixels
 uniform float uTint;
+uniform float uDye;
 uniform float uHue;
 out vec4 outColour;
 ${COLOUR_GLSL}
@@ -369,6 +370,18 @@ void main() {
     vec3 colour = 0.62 + 0.38 * cos(hue + vec3(0.0, 2.0944, 4.18879));
     relief = mix(relief, colour * (0.12 + 0.9 * luminance), uTint * strength * line);
   }
+  if (uDye > 0.0) {
+    // The whole ridge in deep colour, its hue running from the valley to the crest, over the frame and in time. It keeps
+    // the light that is there, as far as so deep a colour can carry it, so that the scene is still read by its shading.
+    float hue = 2.0 * uHue + 1.9 * h + 2.2 * p.x / uWave / 9.0 - 1.7 * p.y / uWave / 9.0;
+    vec3 deep = 0.5 + 0.5 * cos(hue + vec3(0.0, 2.0944, 4.18879));
+    deep = deep * deep + 0.02;
+    float light = dot(relief, LUMINANCE);
+    vec3 dyed = deep * (light / dot(deep, LUMINANCE));
+    float most = max(dyed.r, max(dyed.g, dyed.b));
+    if (most > 1.0) dyed = mix(dyed / most, vec3(1.0), 0.35 * (1.0 - 1.0 / most));
+    relief = mix(relief, dyed, uDye * strength);
+  }
   outColour = vec4(clamp(linearToSrgb(clamp(relief, 0.0, 1.0)), 0.0, 1.0), 1.0);
 }`;
 
@@ -404,6 +417,7 @@ export default {
     { name: 'whorls', low: 0, high: 1, default: 0.8, does: 'How far the ridges wind into whorls where a surface has no grain of its own.', strength: false },
     { name: 'paint', low: 0, high: 0.04, default: 0.012, does: 'Half the length of the strokes the picture is pulled into, as a part of the height.', strength: false },
     { name: 'tint', low: 0, high: 1, default: 0, does: 'How much colour of its own the relief takes, as a thin line along each side of a ridge. At 0 it keeps to the surface\'s colours.', strength: false },
+    { name: 'dye', low: 0, high: 1, default: 0, does: 'How far whole ridges turn to deep colours of their own, the hue running from valley to crest and cycling, with the light of the scene kept. At 0 they keep to the surface\'s colours.', strength: false },
     { name: 'speed', low: 0, high: 1, default: 0.15, does: 'How many ridges pass a point in a second.', strength: false },
     { name: 'texture', low: 0, high: 1, default: 0.9, does: 'How far the relief keeps to textured places. At 0 it stands on plain ones too.', strength: false },
     { name: 'ceiling', low: 0, high: 1, default: 0.8, does: 'The lightness above which the relief fades out, so that a pale sky keeps none.', strength: false },
@@ -478,7 +492,7 @@ export default {
         gpu.pass({
           program: programs.draw,
           inputs: { uImage: input, uLinear: linear, uHeight: b, uWay: way },
-          uniforms: { uScale: scale, uWave: wave, uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) },
+          uniforms: { uScale: scale, uWave: wave, uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uDye: values.dye ?? 0, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) },
           target: output,
         });
         gpu.release(linear);

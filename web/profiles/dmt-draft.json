@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dmt-draft",
   "class": "psychedelic",
-  "about": "DMT, a working draft. The slider is the arc: set 1 with a come-up and the picture passes through its stages in order. Up to 0.25 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark. From 0.25 to 0.45 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.45 mirrored rosettes grow on the textured surfaces, and a honeycomb of small cells spreads one cell at a time from the frame's edges and over the bark and trunks, the scene still showing inside each cell. From about 0.52 the scene bends into a tunnel that the view flies down: its outer parts stream outward from the centre, its middle draws away, and by 0.64 the whole frame is walls made of the scene, turning slowly and darkening toward a far end, with the honeycomb lying along the walls and flowing outward with them. That is one of three ways in, and each version of the page takes one (\"Another version\"; the line under \"What am I seeing\" names it): in the others the scene stays flat, and either the light opens in the middle of it or the wheel blooms through the whole frame at once from about 0.62. From about 0.62 a light opens at the far end: a disc of a wheel of nested patterned pods inside a white-gold rim, which widens until it fills the frame by about 0.76; the wheel turns and flows inward, and is then drawn in neon lines on black. From 0.8 a being grows out of the wheel, the same left and right, made of parts within parts that never hold still, and from 0.92 it fills the frame. The wheel and the being change their colours and drawing whole, two or three times a second at the top. Held at the top, the picture moves from place to place, about 14 seconds each: the wheel, the being, or a hall of glowing lines that draws inward, in an order that differs from one version of the page to the next. Each change of place comes under a yellow-white flare or a fall to black; in a come-up the wheel comes first. A come-up spends half its time on the stretch from 0.52 to 0.78, the tunnel and the opening light. Its come-down goes by way of black: the picture darkens to black, comes back as the scene under the fine coloured mesh of 0.25, and thins from there. The scene is never mirrored. It is built to written descriptions of two reference videos, and not fitted to either. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter, fuller and wider, then ringing and circling the head under a whine that rises to the middle of the slider and steps back above it, with a rush of noise that climbs in pitch on the way into the top, a pulsing that quickens into a buzz on 118 Hz and a vast bright room at the top, where the scene's sound is set back and not drowned; never louder than the video's own loudest moment. A second model tuned it by ear, and no person has rated it.",
+  "about": "The scene breaks into jewelled coils, then opens, and you fly through it. First the scene sharpens and its colours begin to cycle. Then every surface breaks into ridges dyed in deep, changing colours, with eyes in the shaded gaps. From about 0.52 it may bend into a tunnel, and from 0.62 a light opens on a place: a space of nested forms with the scene's own picture on its walls. Held at the top, the view moves from place to place, and the order, the shapes and the colours differ from one version to the next. The come-down goes by way of black. With sound on, the sound rings, circles and pulses under a whine and a deep buzz, never louder than its own loudest moment. Built to written descriptions of two reference videos and fitted to neither. Every figure is a guess that nobody has rated: an approximation. It flashes.",
   "effects": [
     {
       "effect": "visual-acuity-enhancement",
@@ -220,162 +220,135 @@
       }
     },
     {
-      "effect": "environmental-patterning",
+      "effect": "surface-relief",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Pastel ridges creep over the textured surfaces from 0.3 (the patterning of docs/PLAN.md's DMT arc). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the ridges deepen to 0.25 at 0.75 and 0.3 at 1, with the rosettes. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
+      "source": "FX-77 (2026-12-22): every surface breaks into ridges that run with its grain and coil, dyed whole in deep cycling colours (`dye`), in place of `environmental-patterning` and of the stamped rosettes of `symmetrical-texture-repetition`. Built to the description of video 1's DMT state: every leaf and branch redrawn in veins of replaced, cycling colours, the outline still readable (docs/REFERENCES.md, described by eye). Every figure is guessed; nobody has rated it.",
       "params": {
-        "depth": {
+        "amount": {
           "curve": [
             [
               0,
               0
             ],
             [
-              0.25,
-              0
+              0.0833,
+              0.15
             ],
             [
-              0.375,
-              0.1
+              0.25,
+              0.5
             ],
             [
               0.45,
-              0.172
-            ],
-            [
-              0.5707,
-              0.25
-            ],
-            [
-              0.58,
-              0.252
+              0.85
             ],
             [
               0.66,
-              0.272
-            ],
-            [
-              0.84,
-              0.29
+              0.9
             ],
             [
               1,
-              0.3
+              0.9
             ]
           ],
-          "spread": 0.25
+          "spread": 0.15
         },
-        "bands": [
+        "size": [
           [
             0,
-            14
+            0.02
+          ],
+          [
+            0.5,
+            0.03
+          ],
+          [
+            1,
+            0.03
           ]
         ],
-        "radius": [
+        "whorls": [
           [
             0,
-            0.006
-          ]
-        ],
-        "detail": [
-          [
-            0,
-            0.3
+            0.9
           ]
         ],
         "speed": [
           [
             0,
-            0.3
+            0.35
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.8
+          ],
+          [
+            0.45,
+            0.4
+          ],
+          [
+            1,
+            0.4
           ]
         ],
         "tint": [
           [
             0,
-            1.0
+            0.2
+          ],
+          [
+            0.25,
+            0.55
+          ],
+          [
+            0.5,
+            1
+          ],
+          [
+            1,
+            1
           ]
         ],
-        "texture": [
+        "dye": [
           [
             0,
-            1.0
+            0
+          ],
+          [
+            0.0833,
+            0.15
+          ],
+          [
+            0.25,
+            0.45
+          ],
+          [
+            0.45,
+            0.8
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "paint": [
+          [
+            0,
+            0.008
           ]
         ],
         "ceiling": [
           [
             0,
-            0.85
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "symmetrical-texture-repetition",
-      "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Mirrored rosettes in the textures, never in the whole scene (the owner's word of 2026-12-03). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): 0.65 solid at 0.75, so that from 0.6 the rosettes grow on the textured surfaces before the honeycomb closes in, as reference 4's level 3 shows geometry on the surfaces, 60 to 80 percent solid (docs/REFERENCES.md, described by a second model). DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
-      "params": {
-        "solidity": [
-          [
-            0,
-            0
-          ],
-          [
-            0.2812,
-            0
-          ],
-          [
-            0.4375,
-            0.3
-          ],
-          [
-            0.45,
-            0.346667
-          ],
-          [
-            0.5707,
-            0.65
-          ],
-          [
-            0.58,
-            0.655
-          ],
-          [
-            0.652,
-            0.7
-          ],
-          [
-            1,
-            0.7
+            0.8
           ]
         ],
-        "cell": [
+        "adapt": [
           [
             0,
-            0.06
-          ]
-        ],
-        "folds": [
-          [
-            0,
-            8
-          ]
-        ],
-        "share": [
-          [
-            0,
-            0.75
-          ]
-        ],
-        "texture": [
-          [
-            0,
-            0.85
-          ]
-        ],
-        "outward": [
-          [
-            0,
-            0.85
+            1
           ]
         ]
       }
@@ -957,7 +930,7 @@
     {
       "effect": "transformations",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The come-up is carried by the surfaces (FX-37): a fine mesh of pink, green and cyan cells like scales grows over the bark from about 0.12 while the scene stays sharp; from 0.3 edges take coloured veins that crawl and eyes form in the shaded gaps, up to 40, and stay. Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The come-up is carried by the surfaces (FX-37): a fine mesh of pink, green and cyan cells like scales grows over the bark from about 0.12 while the scene stays sharp; from 0.3 edges take coloured veins that crawl and eyes form in the shaded gaps, up to 40, and stay. Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. FX-77 (2026-12-22): the mesh, the eyes and the sharpening are about halved, since the relief now redraws the surfaces. Guessed.",
       "params": {
         "sharpen": [
           [
@@ -966,31 +939,19 @@
           ],
           [
             0.0833,
-            0.4
+            0.3
           ],
           [
             0.25,
-            0.7
-          ],
-          [
-            0.45,
-            0.837143
-          ],
-          [
-            0.58,
-            0.897143
+            0.45
           ],
           [
             0.66,
-            0.94
-          ],
-          [
-            0.84,
-            0.978571
+            0.55
           ],
           [
             1,
-            1
+            0.55
           ]
         ],
         "mesh": [
@@ -1004,31 +965,15 @@
           ],
           [
             0.25,
-            0.6
+            0.35
           ],
           [
-            0.375,
-            0.9
-          ],
-          [
-            0.45,
-            0.924
-          ],
-          [
-            0.58,
-            0.952
-          ],
-          [
-            0.66,
-            0.972
-          ],
-          [
-            0.84,
-            0.99
+            0.5,
+            0.5
           ],
           [
             1,
-            1
+            0.5
           ]
         ],
         "cell": [
@@ -1081,20 +1026,16 @@
             0
           ],
           [
-            0.2687,
+            0.3,
             0
           ],
           [
-            0.3438,
-            0.7
-          ],
-          [
-            0.4375,
-            1
+            0.45,
+            0.45
           ],
           [
             1,
-            1
+            0.45
           ]
         ],
         "size": [
@@ -1305,7 +1246,7 @@
     {
       "effect": "geometry",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the honeycomb starts at 0.62 and is 0.35 solid at 0.75 (was 0.6), with its glow 0.7 up to 0.78 (was 1.2 to 1.3), so that at 0.75 it is a faint lattice at the edges and not a sheet of glass; reference 4 shows it 35 percent solid as it begins at the edges. Its cells are still far larger than the reference's 0.03 to 0.05 of the height: FX-43. FX-43 (2026-12-04): from 0.6 the honeycomb is flat (`fine` 1): its cells are one size on the screen, about 0.04 of the height at 0.62 growing to 0.08 by 0.84 (`cell`; reference 4 shows 0.03 to 0.05 early), and each comes whole, first where the scene has fine detail such as bark, branches and the edges of clouds (`rooted` 0.8), last over flat sky; the white field fills cell by cell (`piecemeal` 1). `fine` falls to 0 between 0.84 and 0.9 as `form` rises and the white field fills. FX-43 round 2: `takeover` is 0 until 0.8, so that a drawn cell shows the scene's own texture with its rim and dots on it until the white field, and `edge` falls from 1 at 0.62 to 0.5 at 0.8, so that cells reach in over the textured middle before the flat sky. FX-43 round 3: the cells over textured ground keep their own order (`rooted` scales a threshold down, not to 0), and their front is a ragged ellipse about the frame's centre, not a rectangle. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. FX-44 (2026-12-04): at the top the wheel and the being take turns, the wheel first, in stays of about 14 seconds (`visits`; the second Symmetric Vision replication holds its wheel about 36 seconds and its being about 32, and goes from one to the other once), and the frame flares yellow and white as the being arrives (`burst` 0.6, that reference's second at about 94); both guessed. FX-48 (2026-12-06): the way in is a tunnel (the effect `tunnel`, in recursion's place): `fine` falls from 1 at 0.55 to 0 at 0.62, so the cells lie along the walls before the walls are whole; `inward` is -0.5, so the honeycomb flows outward with the walls, and turns the same way as they do; `takeover` waits until 0.7 and `bloom` until 0.7 (0.15 at 0.76), so the walls are not whitened whole; `wheel` rises from 0.62 to 1 at 0.66 inside a disc (`iris`, from 0.03 at 0.625 to 1 at 0.76) that opens from a light at the far end over the frame. FX-49 (2026-12-06), for the owner's question of that day, whether the top should vary more: from 0.84 (`places` 1, 0 up to 0.8) the seed chooses what each stay at the top shows: the wheel alone, the being over it, the hall alone or the being over the hall, never the same twice in a row and no being after a being; the hall's family and the way it travels and turns; the cells round the centre (`folds` 12 times 0.75 to 1.5); and each stay's length, the hold's own kept. Each change is covered by a flare or a fall to black. Built to the written reports of many places at the top and the second replication's wheel, hall, beings and cuts between them (docs/REFERENCES.md, described); the choices and their chances are guessed. Every figure is guessed; nobody has rated it. FX-50 (2026-12-06): `hall` 1 over the whole slider (guessed), so that a stay at the top whose wheel is taken away (the hall alone, or the being over it) shows the hall's own look: crisp lines on black, a smaller figure in each cell, lines dimming toward the far end, in the colours of `restyle`'s looks. Built to the main session's look at FX-49's clips, where the hall was plainly simpler than the wheel; no rating. 2026-12-08: `rooms` 0.35 (guessed) by the main session, FX-63: a share of the stays at the top are a chamber seen down its length (reply 047 part E.2).",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the honeycomb starts at 0.62 and is 0.35 solid at 0.75 (was 0.6), with its glow 0.7 up to 0.78 (was 1.2 to 1.3), so that at 0.75 it is a faint lattice at the edges and not a sheet of glass; reference 4 shows it 35 percent solid as it begins at the edges. Its cells are still far larger than the reference's 0.03 to 0.05 of the height: FX-43. FX-43 (2026-12-04): from 0.6 the honeycomb is flat (`fine` 1): its cells are one size on the screen, about 0.04 of the height at 0.62 growing to 0.08 by 0.84 (`cell`; reference 4 shows 0.03 to 0.05 early), and each comes whole, first where the scene has fine detail such as bark, branches and the edges of clouds (`rooted` 0.8), last over flat sky; the white field fills cell by cell (`piecemeal` 1). `fine` falls to 0 between 0.84 and 0.9 as `form` rises and the white field fills. FX-43 round 2: `takeover` is 0 until 0.8, so that a drawn cell shows the scene's own texture with its rim and dots on it until the white field, and `edge` falls from 1 at 0.62 to 0.5 at 0.8, so that cells reach in over the textured middle before the flat sky. FX-43 round 3: the cells over textured ground keep their own order (`rooted` scales a threshold down, not to 0), and their front is a ragged ellipse about the frame's centre, not a rectangle. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. FX-44 (2026-12-04): at the top the wheel and the being take turns, the wheel first, in stays of about 14 seconds (`visits`; the second Symmetric Vision replication holds its wheel about 36 seconds and its being about 32, and goes from one to the other once), and the frame flares yellow and white as the being arrives (`burst` 0.6, that reference's second at about 94); both guessed. FX-48 (2026-12-06): the way in is a tunnel (the effect `tunnel`, in recursion's place): `fine` falls from 1 at 0.55 to 0 at 0.62, so the cells lie along the walls before the walls are whole; `inward` is -0.5, so the honeycomb flows outward with the walls, and turns the same way as they do; `takeover` waits until 0.7 and `bloom` until 0.7 (0.15 at 0.76), so the walls are not whitened whole; `wheel` rises from 0.62 to 1 at 0.66 inside a disc (`iris`, from 0.03 at 0.625 to 1 at 0.76) that opens from a light at the far end over the frame. FX-49 (2026-12-06), for the owner's question of that day, whether the top should vary more: from 0.84 (`places` 1, 0 up to 0.8) the seed chooses what each stay at the top shows: the wheel alone, the being over it, the hall alone or the being over the hall, never the same twice in a row and no being after a being; the hall's family and the way it travels and turns; the cells round the centre (`folds` 12 times 0.75 to 1.5); and each stay's length, the hold's own kept. Each change is covered by a flare or a fall to black. Built to the written reports of many places at the top and the second replication's wheel, hall, beings and cuts between them (docs/REFERENCES.md, described); the choices and their chances are guessed. Every figure is guessed; nobody has rated it. FX-50 (2026-12-06): `hall` 1 over the whole slider (guessed), so that a stay at the top whose wheel is taken away (the hall alone, or the being over it) shows the hall's own look: crisp lines on black, a smaller figure in each cell, lines dimming toward the far end, in the colours of `restyle`'s looks. Built to the main session's look at FX-49's clips, where the hall was plainly simpler than the wheel; no rating. 2026-12-08: `rooms` 0.35 (guessed) by the main session, FX-63: a share of the stays at the top are a chamber seen down its length (reply 047 part E.2). FX-77 (2026-12-22): from 0.62 the light opens on a space in three dimensions (`space`), flown through, in place of the drawn wheel, being, hall and chamber, with half to a third of its surfaces' colour taken from the scene (`painted`); the loose flat cells that came in from 0.45 are gone (`fine` 0, `amount` from 0.54), so the honeycomb is seen only on the tunnel's walls. Guessed.",
       "params": {
         "amount": [
           [
@@ -1313,16 +1254,12 @@
             0
           ],
           [
-            0.45,
+            0.54,
             0
           ],
           [
-            0.5707,
-            0.35
-          ],
-          [
-            0.58,
-            0.415
+            0.6,
+            0.5
           ],
           [
             0.652,
@@ -1668,18 +1605,6 @@
         "fine": [
           [
             0,
-            1
-          ],
-          [
-            0.55,
-            1
-          ],
-          [
-            0.62,
-            0
-          ],
-          [
-            1,
             0
           ]
         ],
@@ -1786,6 +1711,42 @@
         "rooms": [
           [
             0,
+            0.35
+          ]
+        ],
+        "space": [
+          [
+            0,
+            0
+          ],
+          [
+            0.62,
+            0
+          ],
+          [
+            0.625,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "painted": [
+          [
+            0,
+            0.9
+          ],
+          [
+            0.66,
+            0.9
+          ],
+          [
+            0.8,
+            0.5
+          ],
+          [
+            1,
             0.35
           ]
         ]
@@ -2530,16 +2491,52 @@
     {
       "name": "way in",
       "options": [
-        { "name": "tunnel", "share": 0.3 },
-        { "name": "a light opens", "share": 0.35,
+        {
+          "name": "tunnel",
+          "share": 0.3
+        },
+        {
+          "name": "a light opens",
+          "share": 0.35,
           "set": [
-            { "effect": "tunnel", "param": "bend", "value": [[0, 0]] }
-          ] },
-        { "name": "the wheel blooms", "share": 0.35,
+            {
+              "effect": "tunnel",
+              "param": "bend",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "name": "the wheel blooms",
+          "share": 0.35,
           "set": [
-            { "effect": "tunnel", "param": "bend", "value": [[0, 0]] },
-            { "effect": "geometry", "param": "iris", "value": [[0, 1]] }
-          ] }
+            {
+              "effect": "tunnel",
+              "param": "bend",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "geometry",
+              "param": "iris",
+              "value": [
+                [
+                  0,
+                  1
+                ]
+              ]
+            }
+          ]
+        }
       ]
     }
   ],
@@ -2583,7 +2580,7 @@
       {
         "effect": "geometry",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. FX-50 (2026-12-06): `places` with the open list's curve and `visits` 14, so that behind the eyelids the stays at the top are the open view's places, drawn from the open geometry's seed, in this list's own colours, and `hall` 1 as the open list has it (guessed). The clip's sharp shards are not drawn. No rating. 2026-12-08: `rooms` 0.35 (guessed) by the main session, FX-63: a share of the stays at the top are a chamber seen down its length (reply 047 part E.2).",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. FX-50 (2026-12-06): `places` with the open list's curve and `visits` 14, so that behind the eyelids the stays at the top are the open view's places, drawn from the open geometry's seed, in this list's own colours, and `hall` 1 as the open list has it (guessed). The clip's sharp shards are not drawn. No rating. 2026-12-08: `rooms` 0.35 (guessed) by the main session, FX-63: a share of the stays at the top are a chamber seen down its length (reply 047 part E.2). FX-77 (2026-12-22): from 0.8 the place behind the eyelids is the open view's space, with none of the scene on it. Guessed.",
         "params": {
           "amount": [
             [
@@ -2761,6 +2758,24 @@
             [
               0,
               0.35
+            ]
+          ],
+          "space": [
+            [
+              0,
+              0
+            ],
+            [
+              0.8,
+              0
+            ],
+            [
+              0.84,
+              1
+            ],
+            [
+              1,
+              1
             ]
           ]
         }

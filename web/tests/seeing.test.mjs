@@ -132,6 +132,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
       'object-alteration': 'https://effectindex.com/effects/object-alteration',
       'peripheral-information-misinterpretation': 'https://effectindex.com/effects/peripheral-information-misinterpretation',
       projections: null,
+      receding: 'https://effectindex.com/effects/visual-disconnection',
       'surface-relief': null,
       transformations: 'https://effectindex.com/effects/transformations',
       tunnel: null,

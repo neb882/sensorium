@@ -16,16 +16,16 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is a q
 - **The clip.** 640 by 360, 24 frames a second, 240 frames, 10 seconds, looping, no sound. Frame `i` is at `i / 24` seconds,
   which is the `seconds` the effects are given, as `sensorium render FOLDER --fps 24` gives frame `i`. The photograph is slid
   by 0.1 of the view's height and enlarged by 5 percent, there and back (`frame_at` of `tools/make_test_clip.py` at `u = t /
-  5` up to 5 seconds and `(10 - t) / 5` after, in 64-bit floats, rounded half to even). A yellow disc of soft edge (the
-  colour of `sensorium.synth.disc`'s) goes round over it once every 5 seconds, so that tracers has something to follow. The
-  work order WB-15, "The clip", has every number.
+  5` up to 5 seconds and `(10 - t) / 5` after, in 64-bit floats, rounded half to even). Three small
+  lights drift over the moss, each round its own ellipse a whole number of times in the clip, so that trails have something to
+  follow (`LIGHTS`; a flat yellow disc until 2026-12-22, WB-58). The head of `lib/test-clip.js` has every number.
 - **How it is loaded.** As a chosen video is: the newest choice wins (a second press, or a file chosen while the photograph
   is read, leaves one clip), what was on show before is let go of, the guard and the counts start afresh, the transport and
   the note about saving a video show, and the clip starts paused at frame 0. Choosing a file afterwards lets it go. The
   photograph is read once, on the first press, not when the page starts.
 - **The words.** While it is loaded, and only then (not beside a visitor's video), `#test-video-note` beside the picture
-  says that it is a test video made in the page from the photograph, with the photograph's title, its author, CC0 1.0 and
-  its address on Wikimedia Commons, in the page's small text. It is kept that short so that on a phone of 320 by 568, with
+  gives the photograph's title, its author and CC0 1.0, in the page's small text; About gives them with its address on
+  Wikimedia Commons (WB-58). It is kept that short so that on a phone of 320 by 568, with
   the guard's words showing too, the held top part leaves at least 120 pixels for the controls (`tests/test-clip-phone.test.mjs`);
   what the clip does (above, "The clip") is said here and not on the page. The address is written without its scheme, since
   no file of the page may name another site with one (`tests/ui.test.mjs`).

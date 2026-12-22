@@ -1,0 +1,225 @@
+// FX-77: `geometry`'s `space`, a place at the top as a space in three dimensions (lib/fractal-space.js), and `painted`.
+// What this file holds:
+//   1. `space` 0 and `space` left out draw the same pixels, at the opening and at the top, and compile no space;
+//   2. the same seed, time and place draw the same pixels twice, and half a second later the picture has moved;
+//   3. a run holds no black or flat frame: each kind of place in each world has light, colour and detail;
+//   4. a being, a hall and a chamber are the same left and right, a chamber also top and bottom, where nothing sways;
+//   5. below `iris` 1 the space is seen inside the disc alone, and the picture beyond the rim is as with `iris` 0;
+//   6. `painted` brings the scene onto the surfaces: two scenes differ in a space at 1 and not at 0;
+//   7. the stay a space is drawn from is the first of a row of equal places, so that nothing jumps with no cover over it;
+//   8. the draft at intensity 0 is the input in the middle of the top.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, launch, serve, openPage } from './support.mjs';
+import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
+import { SPACES, SPACE_COLOURS, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
+import { WHOS, WORLDS, placesOf, spaceStayOf } from '../effects/geometry.js';
+
+const WIDTH = 160;
+const HEIGHT = 90;
+const PROFILE = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/dmt-draft.json'), 'utf8'));
+const GEOMETRY = PROFILE.effects.find((use) => use.effect === 'geometry');
+
+/** A picture made here: bands of one hue, light and dark, over a slope of light. */
+function scene([r, g, b]) {
+  const rgb = new Uint8Array(WIDTH * HEIGHT * 3);
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const light = (0.35 + (0.5 * y) / HEIGHT) * ((x >> 4) % 2 ? 1 : 0.4);
+      [r, g, b].forEach((v, c) => { rgb[3 * (y * WIDTH + x) + c] = Math.round(v * light); });
+    }
+  }
+  return { width: WIDTH, height: HEIGHT, rgb };
+}
+const RED = scene([255, 40, 20]);
+const BLUE = scene([20, 90, 255]);
+
+let site, browser, session;
+before(async () => {
+  site = await serve();
+  browser = await launch();
+  session = await openPage(browser, site);
+  await ready(session.page);
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+});
+
+/** `geometry` alone, its defaults with `values` over them, drawn once for each of `infos` on one instance, and whether the
+ *  space's program was made. */
+function draw(picture, values, infos, seed = 5) {
+  return session.page.evaluate(async ({ picture, values, infos, seed }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const module = (await import('./effects/geometry.js')).default;
+    const gpu = createGpu(document.createElement('canvas'));
+    let made = false;
+    const watched = { ...gpu, program: (key, body) => { made ||= key === 'geometry/space'; return gpu.program(key, body); } };
+    const effect = module.create(watched, { seed });
+    const { width, height } = picture;
+    const bytes = Uint8Array.from(atob(picture.base64), (c) => c.charCodeAt(0));
+    const input = gpu.create(width, height, 'rgba8');
+    gpu.upload(input, width, height, bytes);
+    const output = gpu.create(width, height, 'rgba8');
+    const all = { ...Object.fromEntries(module.params.map((p) => [p.name, p.default])), ...values };
+    const drawn = infos.map((info) => {
+      effect.apply({ input, output, values: all, info, width, height });
+      return Array.from(gpu.readback(output)).filter((_, i) => i % 4 !== 3);
+    });
+    effect.dispose();
+    return { drawn: drawn.map((rgb) => ({ width, height, rgb })), made };
+  }, { picture: pictureArgs(picture), values, infos, seed });
+}
+
+/** The draft's top with its space: the whole place, no cover, at a still clock. */
+const TOP = { amount: 1, takeover: 1, wheel: 1, folds: 12, iris: 1, space: 1, places: 1, visits: 14, rooms: 0.35 };
+
+test('1. space 0 and space left out draw the same pixels, and no space is made', async () => {
+  for (const values of [{ ...TOP, space: undefined }, { ...TOP, iris: 0.4, space: undefined }]) {
+    delete values.space;
+    const infos = [{ seconds: 2, sinceTop: 7 }, { seconds: 9, sinceTop: 14.4 }];
+    const without = await draw(RED, values, infos);
+    const zero = await draw(RED, { ...values, space: 0, painted: 1 }, infos);
+    zero.drawn.forEach((frame, i) => samePixels(frame, without.drawn[i], `frame ${i}`));
+    assert.equal(zero.made, false, 'a space was made at 0');
+  }
+});
+
+test('2. the same seed, time and place draw the same pixels twice, and half a second later the picture has moved', async () => {
+  const infos = [{ seconds: 3, sinceTop: 6 }, { seconds: 3.5, sinceTop: 6.5 }];
+  const one = await draw(RED, TOP, infos);
+  const two = await draw(RED, TOP, infos);
+  assert.ok(one.made);
+  one.drawn.forEach((frame, i) => samePixels(frame, two.drawn[i], `frame ${i}`));
+  const moved = compare(one.drawn[0], one.drawn[1]).mean;
+  assert.ok(moved > 4, `half a second changed the picture by ${moved} levels`);
+});
+
+/** Spaces drawn straight from `spaceOf`: for each, its mean light, its spread, the share near black and its colour. */
+function spaces(list, extra = {}) {
+  return session.page.evaluate(async ({ list, extra }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { spaceOf, spaceProgram } = await import('./lib/fractal-space.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const [w, h] = [112, 63];
+    const sceneTexture = gpu.create(8, 8, 'rgba32f');
+    gpu.pass({ program: gpu.program('made-for-a-test/grey', 'out vec4 c; void main() { c = vec4(0.2, 0.2, 0.2, 1.0); }'), target: sceneTexture });
+    const target = gpu.create(w, h, 'rgba32f');
+    return list.map((one) => {
+      gpu.pass({ program: spaceProgram(gpu), inputs: { uScene: sceneTexture }, uniforms: { ...spaceOf(one), uSize: [w, h], uCentre: [w / 2, h / 2], uPainted: 0, ...extra }, target });
+      const f = gpu.readFloats(target);
+      const light = [];
+      let colour = 0;
+      let sides = 0;
+      let ends = 0;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const at = 4 * (y * w + x);
+          const c = [f[at], f[at + 1], f[at + 2]].map((v) => Math.max(v, 0) ** (1 / 2.2));
+          light.push(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+          colour += Math.max(...c) - Math.min(...c);
+          sides += Math.abs(f[at + 1] - f[4 * (y * w + (w - 1 - x)) + 1]);
+          ends += Math.abs(f[at + 1] - f[4 * ((h - 1 - y) * w + x) + 1]);
+        }
+      }
+      const mean = light.reduce((a, b) => a + b, 0) / light.length;
+      return { mean, spread: Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / light.length), black: light.filter((v) => v < 0.06).length / light.length, colour: colour / light.length, sides: sides / light.length, ends: ends / light.length, finite: light.every(Number.isFinite) };
+    });
+  }, { list, extra });
+}
+
+test('3. every kind of space in every world has light, detail and colour over a long run', async () => {
+  const list = [];
+  WHOS.forEach((_, who) => {
+    for (let number = 0; number < 12; number++) {
+      list.push({ who, number, folds: [8, 12, 16][number % 3], world: WORLDS[number % WORLDS.length].name, seed: 100 + number, seconds: 7.3 * number });
+    }
+  });
+  const got = await spaces(list);
+  got.forEach((g, i) => {
+    const which = JSON.stringify({ ...list[i], ...g });
+    assert.ok(g.finite, which);
+    assert.ok(g.mean > 0.12 && g.mean < 0.8, `light: ${which}`);
+    assert.ok(g.spread > 0.09, `flat: ${which}`);
+    assert.ok(g.black < 0.45, `black: ${which}`);
+    assert.ok(g.colour > 0.1, `grey: ${which}`);
+  });
+  const range = (k) => [Math.min(...got.map((g) => g[k])), Math.max(...got.map((g) => g[k]))].map((v) => v.toFixed(2)).join(' to ');
+  console.log(`light ${range('mean')}, spread ${range('spread')}, black ${range('black')}, colour ${range('colour')}`);
+});
+
+test('4. a being, a hall and a chamber are the same left and right, and a chamber top and bottom, with the view held level', async () => {
+  const list = [1, 2, 3, 4].map((who) => ({ who, number: 2, seed: 9, seconds: 4, world: 'rainbow' }));
+  // Lit from above, a chamber's two halves differ by their light alone: its forms are compared by the light of the far end.
+  const got = await spaces(list, { uRoll: 0, uSway: [0, 0], uPulse: 0 });
+  got.forEach((g, i) => assert.ok(g.sides < 0.01, `${WHOS[list[i].who]}: ${g.sides}`));
+  assert.ok(got[3].ends < 0.5 * Math.min(got[0].ends, got[1].ends, got[2].ends), JSON.stringify(got.map((g) => g.ends)));
+});
+
+test('5. below iris 1 the space is seen inside the disc alone', async () => {
+  const info = [{ seconds: 3, sinceTop: 6 }];
+  const shut = (await draw(RED, { ...TOP, takeover: 0, iris: 0 }, info)).drawn[0];
+  const half = (await draw(RED, { ...TOP, takeover: 0, iris: 0.4 }, info)).drawn[0];
+  const reach = 0.4 * Math.hypot(WIDTH / 2, HEIGHT / 2);
+  let inside = 0, outside = 0, n = 0;
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const from = Math.hypot(x + 0.5 - WIDTH / 2, y + 0.5 - HEIGHT / 2);
+      const change = Math.abs(shut.rgb[3 * (y * WIDTH + x) + 1] - half.rgb[3 * (y * WIDTH + x) + 1]);
+      if (from < reach - 0.05 * HEIGHT) { inside += change; n += 1; }
+      if (from > reach + 0.11 * HEIGHT) outside = Math.max(outside, change);
+    }
+  }
+  assert.equal(outside, 0, 'the picture beyond the rim changed');
+  assert.ok(inside / n > 12, `the disc changed by ${inside / n} levels`);
+});
+
+test('6. painted brings the scene onto the surfaces: two scenes differ at 1 and not at 0', async () => {
+  const info = [{ seconds: 3, sinceTop: 6 }];
+  const between = async (painted) => compare((await draw(RED, { ...TOP, painted }, info)).drawn[0], (await draw(BLUE, { ...TOP, painted }, info)).drawn[0]).mean;
+  assert.equal(await between(0), 0);
+  const at1 = await between(1);
+  assert.ok(at1 > 15, `two scenes differ by ${at1} levels`);
+});
+
+test('7. a space keeps the draws of the first of a row of equal places, and changes with the place', () => {
+  const same = (a, b) => ['who', 'factor', 'form', 'inwardSign', 'turnSign'].every((k) => a[k] === b[k]) && (a.wheelForm ?? 0) === (b.wheelForm ?? 0) && (a.pillars ?? false) === (b.pillars ?? false);
+  let rows = 0;
+  for (let seed = 0; seed < 3000; seed++) {
+    for (const places of [0.3, 1]) {
+      const list = placesOf(seed, places, 6, 0.35);
+      for (let n = 1; n < 6; n++) {
+        const now = spaceStayOf(seed, places, 0.35, n);
+        if (same(list[n], list[n - 1])) { rows += 1; assert.equal(now, spaceStayOf(seed, places, 0.35, n - 1)); } else assert.equal(now, n);
+      }
+    }
+  }
+  assert.equal(spaceStayOf(3, 0, 0.35, 4), 0, 'with no places there is one space');
+  assert.ok(rows > 0, 'no two neighbouring stays showed the same place: this check met nothing');
+  assert.deepEqual(spaceOf({ who: 1, number: 3, seed: 4, seconds: 9 }), spaceOf({ who: 1, number: 3, seed: 4, seconds: 9 }));
+  assert.notDeepEqual(spaceOf({ who: 1, number: 3, seed: 4, seconds: 9 }), spaceOf({ who: 1, number: 4, seed: 4, seconds: 9 }));
+});
+
+test('7. every place and every world has its spaces and its colours, and a space is drawn at no more than its rows', () => {
+  assert.equal(SPACES.length, WHOS.length);
+  assert.ok(SPACES.every((kinds) => kinds.length >= 2));
+  assert.deepEqual(Object.keys(SPACE_COLOURS).sort(), WORLDS.map((w) => w.name).sort());
+  assert.deepEqual(spaceSize(1920, 1080), { width: 800, height: SPACE_ROWS });
+  assert.deepEqual(spaceSize(320, 180), { width: 320, height: 180 });
+});
+
+test('8. the draft at intensity 0 is the input in the middle of the top, and at the top its space is not the wheel it was', async () => {
+  const options = { seconds: 20, sinceTop: 9, topLasts: 60, allowFlicker: true };
+  samePixels(await pageRender(session.page, RED, PROFILE, 0, undefined, options), RED);
+  assert.ok(GEOMETRY.params.space, 'the draft shows a space');
+  const flat = structuredClone(PROFILE);
+  delete flat.effects.find((use) => use.effect === 'geometry').params.space;
+  const change = compare(await pageRender(session.page, RED, PROFILE, 1, undefined, options), await pageRender(session.page, RED, flat, 1, undefined, options)).mean;
+  assert.ok(change > 10, `the space changed the top by ${change} levels`);
+});
+
+test('no console errors or failed requests while the spaces were drawn', () => {
+  assert.deepEqual(session.problems, []);
+});

@@ -60,10 +60,10 @@ the camera moves, and with depth") and of one maker's clip (reply 048). Nobody h
   0's change carried by the run's map correlates with frame 20's at 0.998 for both; a page's middle is 0.03 pixel off where
   the map carries it (measured, FX-75). `environmental-patterning` is not moved: its ridges are level lines of the picture's
   own lightness and move with it already.
-- **Dim on a fast move and come back at rest.** The three say `dims: true`. The session keeps one `d` a run, from 0. On every
+- **Dim on a fast move and come back at rest.** The three say `dims: true`; a number from 0 to 1 dims an effect by that share of it (`surface-relief`, 0.33). The session keeps one `d` a run, from 0. On every
   new frame, never on a redraw, whether or not an effect is on, `d` goes toward `moving(speed) = clamp((speed - LO) / (HI -
   LO), 0, 1)`, rising by at most `dt / TAKE` and falling by at most `dt / BACK`. After a dimmed effect's `apply`, a pass
-  (`dim`) mixes its output back toward its input, `input + keep * (output - input)` with `keep = 1 - MOST * d`, in `chain`;
+  (`dim`) mixes its output back toward its input, `input + keep * (output - input)` with `keep = 1 - MOST * share * d`, in `chain`;
   where `keep` is 1 it draws no pass.
 
   | Constant (`lib/follow.js`) | Value | Standing and source |

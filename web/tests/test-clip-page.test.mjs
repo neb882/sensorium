@@ -380,7 +380,7 @@ pageTest('loading: a picture chosen while the photograph is still being read is 
 
 // ---- the words ----
 
-pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and the source address while the test video is loaded, and is hidden otherwise; the photograph is read on the first press, not at the start', async (page, opened) => {
+pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 while the test video is loaded, and is hidden otherwise, and About holds the source address too; the photograph is read on the first press, not at the start', async (page, opened) => {
   const photo = () => opened.requests.filter((url) => url.endsWith('/photo.png')).length;
   await page.waitForTimeout(500);
   assert.equal(photo(), 0, 'the page started without reading the photograph');
@@ -389,10 +389,13 @@ pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and t
   await loadTestVideo(page);
   assert.equal(await note.isVisible(), true);
   const text = await note.textContent();
-  for (const words of ['Path through moss into Gullmarsskogen ravine', 'W.carter', 'CC0 1.0', ADDRESS]) {
+  const about = await page.locator('#sources').textContent();
+  for (const words of ['Path through moss into Gullmarsskogen ravine', 'W.carter', 'CC0 1.0']) {
     assert.ok(text.includes(words), `the note says ${words}: ${text}`);
+    assert.ok(about.includes(words), `About says ${words}: ${about}`);
   }
-  assert.equal(await page.locator('#test-video-note a').count(), 0, 'the address is text, not a link');
+  assert.ok(about.includes(ADDRESS), `About holds the address: ${about}`);
+  assert.equal(await page.locator('#sources .address a').count(), 0, 'the address is text, not a link');
   assert.equal(photo(), 1, 'the photograph was read once');
   const count = await draws(page);
   await choosePicture(page, SAMPLE);
@@ -441,9 +444,10 @@ const lineEnds = (page, selector) => page.evaluate((sel) => {
 for (const width of [430, 320]) {
   pageTest(`WB-49: at ${width} wide every line of the test video's address ends after a slash, a colon or an underscore, or is the address's last, and the credit fits the page`, async (page) => {
     await loadTestVideo(page);
-    const note = await page.locator('#test-video-note').textContent();
+    await page.locator('#about-open').click(); // the address stands in About since WB-58
+    const note = await page.locator('#sources').textContent();
     assert.ok(note.includes(ADDRESS), 'the credit still holds the address as it was');
-    const got = await lineEnds(page, '#test-video-note .address');
+    const got = await lineEnds(page, '#sources .address');
     assert.ok(got.count >= 2, `the address takes ${got.count} lines at this width`);
     got.ends.slice(0, -1).forEach((end, n) => assert.match(end, /[\/:_]/, `line ${n + 1} ends with "${end}": ${JSON.stringify(got.ends)}`));
     assert.ok(got.right <= got.width + 0.5, `the address reaches ${got.right} in a page ${got.width} wide`);

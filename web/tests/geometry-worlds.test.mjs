@@ -14,7 +14,8 @@ import { ready, samePixels, pictureArgs } from './pagetools.mjs';
 import { placeAt, placesOf, staysOf, stayValues, worldOf, stayCountOf, changeKind, lookOf, WORLDS, WHOS, HALL_LEAST_FOLDS } from '../effects/geometry.js';
 import { versionSeed } from '../lib/seed.js';
 
-const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/dmt-draft.json'), 'utf8'));
+// The draft as it was before FX-77 drew its top as spaces: these tests are of the flat places, which `space` 0 still draws.
+const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/tests/dmt-flat.json'), 'utf8'));
 const GEOMETRY_PLACE = DRAFT.effects.findIndex((use) => use.effect === 'geometry');
 const BEFORE_FILE = path.join(ROOT, 'web/tests/geometry-places-before.mjs');
 // The text of geometry-places-before.mjs: web/effects/geometry.js at 8992ff4, before FX-57, with the header, import and

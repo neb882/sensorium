@@ -42,6 +42,7 @@ import objectAlteration from './object-alteration.js';
 import peripheralInformationMisinterpretation from './peripheral-information-misinterpretation.js';
 import projections from './projections.js';
 import transformations from './transformations.js';
+import receding from './receding.js';
 import surfaceRelief from './surface-relief.js';
 import tunnel from './tunnel.js';
 import twitches from './twitches.js';
@@ -83,7 +84,7 @@ export default [
   objectAlteration,
   peripheralInformationMisinterpretation,
   projections,
-  surfaceRelief,
+  receding, surfaceRelief,
   transformations,
   tunnel,
   twitches,

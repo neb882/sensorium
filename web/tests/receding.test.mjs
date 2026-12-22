@@ -1,0 +1,137 @@
+// `receding` (FX-78): the scene draws away down a dark hall that it alone lights. A page prototype, so nothing holds it
+// to the Python; these hold it to what it says of itself.
+//   1. at distance 0 the picture is the input, and the first of the distance changes little: no corner is cut at once;
+//   2. the same frame drawn twice is the same picture, and half a second later the columns have moved;
+//   3. at distance 1 the middle of the frame holds the scene at 0.22 of its size;
+//   4. the hall takes the scene's light: its hue follows the scene's, a black scene and `walls` 0 leave it black, and a lamp
+//      on the right of the scene lights the right wall more;
+//   5. a dark scene's hall is lit by more than its share, and by no more than 2.4 times;
+//   6. a picture and the same picture twice the size show the same hall;
+//   7. the ketamine draft at intensity 0 is the input, and uses the effect.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, launch, serve, openPage } from './support.mjs';
+import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
+import { FARTHEST, closing } from '../effects/receding.js';
+
+const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/ketamine-draft.json'), 'utf8'));
+const STILL = { sway: 0, pace: 0 };
+
+let site, browser, session;
+before(async () => {
+  site = await serve();
+  browser = await launch();
+  session = await openPage(browser, site);
+  await ready(session.page);
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+});
+
+/** A picture made here from `colour(x, y)`, both 0 to 1, in levels. */
+function made(width, height, colour) {
+  const rgb = new Uint8Array(width * height * 3);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) colour((x + 0.5) / width, (y + 0.5) / height).forEach((v, c) => { rgb[3 * (y * width + x) + c] = Math.round(v); });
+  return { width, height, rgb };
+}
+const bands = (tone) => (x, y) => tone.map((v) => v * (0.5 + 0.5 * y) * (Math.floor(x * 8) % 2 ? 1 : 0.55));
+const WARM = made(192, 108, bands([250, 120, 40]));
+const COOL = made(192, 108, bands([40, 120, 250]));
+
+/** `receding` alone with `values` over its defaults, at `seconds`. */
+function draw(picture, values, seconds = 3) {
+  return session.page.evaluate(async ({ picture, values, seconds }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const module = (await import('./effects/receding.js')).default;
+    const gpu = createGpu(document.createElement('canvas'));
+    const effect = module.create(gpu, { seed: 1 });
+    const { width, height } = picture;
+    const input = gpu.create(width, height, 'rgba8');
+    gpu.upload(input, width, height, Uint8Array.from(atob(picture.base64), (c) => c.charCodeAt(0)));
+    const output = gpu.create(width, height, 'rgba8');
+    effect.apply({ input, output, values: { ...Object.fromEntries(module.params.map((p) => [p.name, p.default])), ...values }, info: { seconds }, width, height });
+    return { width, height, rgb: Array.from(gpu.readback(output)).filter((_, i) => i % 4 !== 3) };
+  }, { picture: pictureArgs(picture), values, seconds });
+}
+
+/** The mean colour of a part of a picture, its bounds 0 to 1. */
+function part({ width, height, rgb }, x0, y0, x1, y1) {
+  const sum = [0, 0, 0];
+  let n = 0;
+  for (let y = Math.round(y0 * height); y < Math.round(y1 * height); y++) for (let x = Math.round(x0 * width); x < Math.round(x1 * width); x++, n++) for (let c = 0; c < 3; c++) sum[c] += rgb[3 * (y * width + x) + c];
+  return sum.map((v) => v / n);
+}
+const light = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+test('1. the scene leaves without a jump: a hundredth of the distance moves the picture little, and its corners stay', async () => {
+  assert.equal(closing(0), 0.8);
+  assert.equal(closing(0.18), 1);
+  assert.equal(closing(1), 1);
+  const barely = await draw(WARM, { ...STILL, distance: 0.01 });
+  assert.ok(compare(barely, WARM).mean < 5, `a hundredth moved the picture by ${compare(barely, WARM).mean} levels`);
+  for (const [x, y] of [[0, 0], [0.95, 0], [0, 0.95], [0.95, 0.95]]) {
+    const [was, is] = [light(part(WARM, x, y, x + 0.05, y + 0.05)), light(part(barely, x, y, x + 0.05, y + 0.05))];
+    assert.ok(Math.abs(was - is) < 12, `the corner at ${x}, ${y} went from ${was} to ${is}`);
+  }
+});
+
+test('2. the same frame is the same picture twice, and half a second later the columns have moved', async () => {
+  const one = await draw(WARM, { distance: 0.8, pace: 0.3 });
+  samePixels(one, await draw(WARM, { distance: 0.8, pace: 0.3 }));
+  assert.ok(compare(one, await draw(WARM, { distance: 0.8, pace: 0.3 }, 3.5)).mean > 1);
+});
+
+test('3. at distance 1 the middle of the frame holds the scene at 0.22 of its size', async () => {
+  const scene = made(192, 108, (x) => (x < 0.5 ? [230, 30, 30] : [30, 30, 230]));
+  const far = await draw(scene, { ...STILL, distance: 1 });
+  const half = (1 - FARTHEST) / 2;
+  const left = part(far, 0.5 - 0.7 * half, 0.5 - 0.5 * half, 0.5 - 0.1 * half, 0.5 + 0.5 * half);
+  const right = part(far, 0.5 + 0.1 * half, 0.5 - 0.5 * half, 0.5 + 0.7 * half, 0.5 + 0.5 * half);
+  assert.ok(left[0] > 200 && left[2] < 50, `the left half: ${left}`);
+  assert.ok(right[2] > 200 && right[0] < 50, `the right half: ${right}`);
+  assert.ok(light(part(far, 0, 0.2, 0.1, 0.8)) < 0.4 * light(left), 'far from the scene the hall is dark');
+});
+
+test('4. the scene is the hall\'s only light: its hue, its place and its absence are the hall\'s', async () => {
+  const values = { ...STILL, distance: 0.7, walls: 1.5 };
+  const wall = [0.05, 0.25, 0.25, 0.75]; // the scene stands from 0.27 on
+  const warm = part(await draw(WARM, values), ...wall);
+  const cool = part(await draw(COOL, values), ...wall);
+  assert.ok(warm[0] > warm[2] + 4 && cool[2] > cool[0] + 4, `warm ${warm}, cool ${cool}`);
+  assert.ok(light(warm) > 12, `the wall is lit: ${light(warm)}`);
+  assert.ok(light(part(await draw(made(192, 108, () => [0, 0, 0]), values), 0, 0, 1, 1)) < 0.6, 'a black scene lights nothing');
+  assert.ok(light(part(await draw(WARM, { ...values, walls: 0 }), ...wall)) < 0.6, 'walls 0 leaves the hall black');
+  const lamp = await draw(made(192, 108, (x) => (x > 0.75 ? [255, 255, 255] : [20, 20, 20])), values);
+  const [near, far] = [light(part(lamp, 0.8, 0.3, 1, 0.7)), light(part(lamp, 0, 0.3, 0.2, 0.7))];
+  assert.ok(near > 1.15 * far, `the lamp's side ${near}, the other ${far}`);
+});
+
+test('5. a dark scene\'s hall takes more than its share of the light, and no more than 2.4 times', async () => {
+  const linear = (v) => ((v / 255 + 0.055) / 1.055) ** 2.4;
+  const share = async (level) => {
+    const drawn = await draw(made(192, 108, () => [level, level, level]), { ...STILL, distance: 0.7, walls: 1.5 });
+    return linear(light(part(drawn, 0.05, 0.25, 0.3, 0.75))) / linear(level);
+  };
+  const gain = (await share(60)) / (await share(200));
+  assert.ok(gain > 1.5 && gain < 2.6, `the dark scene's hall takes ${gain} times the share`);
+});
+
+test('6. a picture twice the size shows the same hall', async () => {
+  const large = await draw(made(384, 216, bands([250, 120, 40])), { ...STILL, distance: 0.6 });
+  const small = await draw(WARM, { ...STILL, distance: 0.6 });
+  const halved = made(192, 108, (x, y) => part(large, x - 0.5 / 192, y - 0.5 / 108, x + 0.5 / 192, y + 0.5 / 108));
+  assert.ok(compare(halved, small).mean < 5, `the two halls differ by ${compare(halved, small).mean} levels`);
+});
+
+test('7. the ketamine draft at intensity 0 is the input, and draws its view back by this effect', async () => {
+  const names = DRAFT.effects.map((use) => use.effect);
+  assert.ok(names.includes('receding') && !names.includes('visual-disconnection'));
+  samePixels(await pageRender(session.page, WARM, DRAFT, 0, undefined, { seconds: 7 }), WARM);
+});
+
+test('no console errors or failed requests while the hall was drawn', () => {
+  assert.deepEqual(session.problems, []);
+});

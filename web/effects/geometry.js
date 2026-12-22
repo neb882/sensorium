@@ -75,6 +75,7 @@
 // flat floor under the walls, columns standing on it that come nearer with the walls' travel, a chamber always walked
 // forward, and a far end at about a sixth of the near light. Never the first stay and never two in a row. At
 // `rooms` 0 nothing here changes a pixel. Every figure is guessed.
+import { SCENE_ROWS, spaceOf, spaceProgram, spaceSize } from '../lib/fractal-space.js';
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 import { grainHash } from '../lib/hash.js';
@@ -508,8 +509,20 @@ function coveredAt(seed, places, world, number, into, length, rooms = 0) {
   if (kind === 'dissolve' && changes && x > 0 && x < 1) {
     out.other = x < 0.5 ? now : before;
     out.mix = x * x * (3 - 2 * x);
+    // FX-77: the stays the two places belong to, the one before first.
+    out.numbers = [Math.max(0, number - 1), number];
   }
   return out;
+}
+
+/** FX-77: the stay whose draws stay `number`'s space takes: the first of the stays in a row that show the same place, since
+ *  no cover stands between those. Pure. */
+export function spaceStayOf(seed, places, rooms, number) {
+  if (!(places > 0) || number <= 0) return 0;
+  const list = placesOf(seed, places, number + 1, rooms);
+  let first = number;
+  while (first > 0 && samePlace(list[first], list[first - 1])) first -= 1;
+  return first;
 }
 
 // A colour from a hue (0 to 1), a saturation and a value, in linear light.
@@ -625,6 +638,8 @@ uniform float uNeon;
 uniform float uFace;
 uniform float uFaceGlow;
 uniform float uBurst;
+uniform sampler2D uSpaceDrawn; // FX-77: the place as a space in three dimensions, in linear light, at its own size
+uniform float uSpace; // FX-77: how far the space stands for the place
 uniform float uCover; // FX-49: how far the whole frame is mixed toward uCoverColour, a flat field at 1
 uniform vec3 uCoverColour;
 uniform float uIris;  // FX-48: 1 shows the wheel, the being and the flare over the whole frame; below, only inside a disc
@@ -1591,6 +1606,25 @@ vec3 chamberAt(vec2 u, float px) {
   return colour;
 }
 
+// FX-77: the space at this pixel, read between its own pixels with a sharp cubic (Catmull-Rom), held to what is there.
+vec3 spaceAt(vec2 pixel) {
+  ivec2 size = textureSize(uSpaceDrawn, 0);
+  vec2 q = pixel * vec2(size) / uSize - 0.5;
+  ivec2 at = ivec2(floor(q));
+  vec2 f = fract(q);
+  vec4 fx = vec4(((-0.5 * f.x + 1.0) * f.x - 0.5) * f.x, (1.5 * f.x - 2.5) * f.x * f.x + 1.0, ((-1.5 * f.x + 2.0) * f.x + 0.5) * f.x, (0.5 * f.x - 0.5) * f.x * f.x);
+  vec4 fy = vec4(((-0.5 * f.y + 1.0) * f.y - 0.5) * f.y, (1.5 * f.y - 2.5) * f.y * f.y + 1.0, ((-1.5 * f.y + 2.0) * f.y + 0.5) * f.y, (0.5 * f.y - 0.5) * f.y * f.y);
+  vec3 sum = vec3(0.0), least = vec3(1e9), most = vec3(0.0);
+  for (int j = 0; j < 4; j++) {
+    for (int i = 0; i < 4; i++) {
+      vec3 v = texelFetch(uSpaceDrawn, clamp(at + ivec2(i - 1, j - 1), ivec2(0), size - 1), 0).rgb;
+      sum += v * fx[i] * fy[j];
+      if (i > 0 && i < 3 && j > 0 && j < 3) { least = min(least, v); most = max(most, v); }
+    }
+  }
+  return clamp(sum, least, most);
+}
+
 // FX-49: the frame's colour in linear light under the cover of a change of place, as the bytes written. At uCover 1 it
 // is the flat colour itself; at 0 the colour unchanged.
 vec4 covered(vec3 colour) {
@@ -1708,7 +1742,7 @@ void main() {
   float share = uAmount * mask;
   // FX-43: with fine above 0 a cell is drawn whole, so a pixel where the mask is 0 can still be in a drawn cell.
   bool none = uFine > 0.0 ? uAmount <= 0.0 : share <= 0.0;
-  if (none && uFace <= 0.0 && uWheel <= 0.0 && uBurst <= 0.0 && uCover <= 0.0 && uHall <= 0.0 && uChamber <= 0.0) {
+  if (none && uFace <= 0.0 && uWheel <= 0.0 && uBurst <= 0.0 && uCover <= 0.0 && uHall <= 0.0 && uChamber <= 0.0 && uSpace <= 0.0) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -1841,6 +1875,8 @@ void main() {
     const vec3 FLARE = vec3(1.0, 0.82, 0.18);
     linear = intoGamut(vec3(1.0) - (vec3(1.0) - linear) * (vec3(1.0) - uBurst * FLARE));
   }
+  // FX-77: the space stands for all of the place: the wheel, the being, the hall and the chamber.
+  if (uSpace > 0.0) linear = mix(linear, spaceAt(pixel), uSpace);
   if (uIris < 1.0) {
     // FX-48: the opening. The three are seen inside a disc of radius iris times the reach, fading out over its outer
     // 0.03 of the height, with a rim of white-gold light brightest at the disc's edge that fades outward to nothing by
@@ -1859,7 +1895,7 @@ void main() {
       float outer = clamp((dist - rr) / (0.1 * h), 0.0, 1.0);
       float shape = dist < rr ? smoothstep(rr - 0.03 * h, rr, dist) : (1.0 - outer) * (1.0 - outer);
       // FX-63: a chamber's rim is lit as the wheel's is (uChamber is the wheel's share in a chamber stay, else 0).
-      float rim = ${RIM_LIGHT.toFixed(4)} * shape * max(uWheel, uChamber) * min(uIris / 0.05, 1.0);
+      float rim = ${RIM_LIGHT.toFixed(4)} * shape * max(max(uWheel, uChamber), uSpace) * min(uIris / 0.05, 1.0);
       vec3 opened = intoGamut(mix(baseLin, linear, inner) + rim * vec3(1.0, 0.86, 0.52));
       outColour = covered(opened);
       return;
@@ -1925,6 +1961,8 @@ export default {
     { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). FX-57: the seed also draws a world for the run (gold, ember, neon, cold or rainbow) that sets the looks, the pace of the stays and the kinds of change: a flare of yellow-white or a fall to black, each a flat field at its middle, where the place switches, or a dissolve, the two places drawn whole and mixed. At 1 the first stay is drawn too (the wheel, the being or the hall), opening with a change from the wheel; a hall has at least 12 folds; and the being shows what is behind it through its dark ground. Below 1 a stay keeps today\'s turn with a chance of one less this, and the first stay is the wheel. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'hall', low: 0, high: 1, default: 0, does: 'FX-50: how far a stay at the top whose wheel is taken away (the hall alone, or the being over it, with `places` above 0) takes the hall\'s own look: its lattice in crisp thin lines on black, a smaller figure inside each cell (a turned hexagon, a diamond, rows of beads or a finer thread with dew, by family), lines that dim toward the far end and fade out there, in the colours and drawings of `restyle`\'s looks. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and falling toward a far wall of about a sixth of that light far in, where the ridges and figures lose their contrast too (FX-66, FX-68), travelling toward the view and turning, breathing; a flat floor under it with the same pattern in tiles that travel with the walls (FX-68); at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers a row of braided columns down each side, standing on the floor, that come nearer as the walls travel and pass out at the frame\'s sides while new ones come in at the far end (FX-66, FX-68). FX-73: the walls and floor are in their world\'s colours, sixteen cells round the walls, a dark ground with line work, a crest lit in the look\'s first colour with a little white, and small diamonds on the cells\' corners that fade out nearer than the large figures. It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
+    { name: 'space', low: 0, high: 1, default: 0, does: 'FX-77: how far the place at the top is a space in three dimensions that the view flies through, in place of the drawn wheel, being, hall or chamber: surfaces folded into themselves so that every part holds smaller parts, lit from the far end, banded and edged with light, in the colours of the run\'s world. A wheel is rings round the way ahead, a being a body in the middle of it, a hall has columns on either hand, a chamber is a vault. It opens with `iris`. At 0 nothing changes.', strength: true },
+    { name: 'painted', low: 0, high: 1, default: 0, does: 'FX-77: how far the space\'s surfaces carry the scene itself, repeated on every part of them, in place of the world\'s own colours. Only with `space` above 0.' },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
@@ -1935,6 +1973,8 @@ export default {
     const blur = gpu.program('geometry/blur', blurPass(false));
     const draw = gpu.program('geometry/draw', FRAGMENT);
     const dissolve = gpu.program('geometry/dissolve', DISSOLVE);
+    // FX-77: made at the first frame that shows a space, so that a profile with none never compiles it.
+    let spaces = null;
     return {
       apply({ input, output, values, info, width, height }) {
         // The coarse light: boxes of `step` pixels averaged in linear light, then a Gaussian of a fortieth of the height.
@@ -1951,6 +1991,7 @@ export default {
         gpu.pass({ program: blur, inputs: { uImage: wide }, uniforms: { ...shared, uStep: [0, 1] }, target: light });
         // FX-49: the place of this stay at the top, from the seed: who is there, the hall and the cells round the centre.
         const at = placeAt(values, info, seed);
+        const placeSeed = Number.isInteger(info?.placeSeed) ? info.placeSeed : seed;
         const seconds = info?.seconds ?? 0;
         // FX-42: the being's phases, the wheel's motion and the look, worked out in 64-bit numbers. FX-57: the open list
         // (a frame whose info carries no place seed) takes the looks of the run's world; the closed list keeps its own.
@@ -1958,7 +1999,8 @@ export default {
         const phase = MORPH_RATES.map((rate) => fract(rate * morph * seconds));
         const look = looksAt(values.restyle ?? 0, seconds, seed, lookWorldOf(at, info), Math.min(1, Math.max(0, values.places ?? 0)));
         // FX-49: a cover is scaled by what geometry draws, so that with nothing drawn the frame is the input.
-        const drawn = Math.min(1, Math.max(values.amount, values.wheel ?? 0, values.face));
+        const solid = Math.min(1, Math.max(0, values.space ?? 0));
+        const drawn = Math.min(1, Math.max(values.amount, values.wheel ?? 0, values.face, solid));
         const [a0, a1, a2] = look.before.colours;
         const [b0, b1, b2] = look.after.colours;
         const common = {
@@ -1967,6 +2009,7 @@ export default {
           uCentre: [values.x * width, (1 - values.y) * height],
           uLightStep: step,
           uScale: values.scale,
+          uSpace: solid,
           uAmount: values.amount,
           uTakeover: values.takeover,
           uGlow: values.glow,
@@ -2047,6 +2090,33 @@ export default {
             uTurnWhole: Math.floor(speed.turn * seconds) % 65536,
           };
         };
+        // FX-77: the spaces a frame shows (two in a dissolve), each drawn at its own size in linear light. Where the space is
+        // the whole of the place, the wheel, the being, the hall and the chamber under it are left undrawn.
+        const kept = [];
+        let scene = null;
+        const under = solid >= 1 ? { uWheel: 0, uFace: 0, uBurst: 0, uHall: 0, uChamber: 0 } : {};
+        const drawSpace = (place, number) => {
+          if (!(solid > 0) || (values.iris ?? 1) <= 0) return light;
+          spaces ??= spaceProgram(gpu);
+          if (!scene) {
+            const by = Math.max(1, Math.round(height / SCENE_ROWS));
+            scene = gpu.acquire(Math.ceil(width / by), Math.ceil(height / by), 'rgba32f');
+            gpu.pass({ program: toSmall, inputs: { uImage: input }, uniforms: { uStep: by }, target: scene });
+            kept.push(scene);
+          }
+          const size = spaceSize(width, height);
+          const target = gpu.acquire(size.width, size.height, 'rgba32f');
+          kept.push(target);
+          const stay = place ? stayValues(values, place) : values;
+          const uniforms = spaceOf({ who: place?.who ?? 0, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph });
+          gpu.pass({
+            program: spaces,
+            inputs: { uScene: scene },
+            uniforms: { ...uniforms, uSize: [size.width, size.height], uCentre: [values.x * size.width, (1 - values.y) * size.height], uPainted: values.painted ?? 0 },
+            target,
+          });
+          return target;
+        };
         const inputs = { uImage: input, uLight: light };
         if (at && at.other && at.mix > 0 && at.mix < 1) {
           // FX-57: a dissolve. Each place is drawn whole with its own stay's uniforms, then the two are mixed in linear light
@@ -2055,15 +2125,22 @@ export default {
           const [from, to] = at.mix < 0.5 ? [at.place, at.other] : [at.other, at.place];
           const first = gpu.acquire(width, height, 'rgba32f');
           const second = gpu.acquire(width, height, 'rgba32f');
-          gpu.pass({ program: draw, inputs, uniforms: { ...common, ...ofPlace(from, 0, COVERS.black) }, target: first });
-          gpu.pass({ program: draw, inputs, uniforms: { ...common, ...ofPlace(to, 0, COVERS.black) }, target: second });
+          const of = (place, number) => ({ inputs: { ...inputs, uSpaceDrawn: drawSpace(place, number) }, uniforms: { ...common, ...ofPlace(place, 0, COVERS.black), ...under } });
+          gpu.pass({ program: draw, ...of(from, at.numbers[0]), target: first });
+          gpu.pass({ program: draw, ...of(to, at.numbers[1]), target: second });
           gpu.pass({ program: dissolve, inputs: { uA: first, uB: second }, uniforms: { uT: at.mix }, target: output });
           gpu.release(first);
           gpu.release(second);
         } else {
           const cover = at ? at.cover * drawn : 0;
-          gpu.pass({ program: draw, inputs, uniforms: { ...common, ...ofPlace(at ? at.place : null, cover, at ? at.coverColour : COVERS.black) }, target: output });
+          gpu.pass({
+            program: draw,
+            inputs: { ...inputs, uSpaceDrawn: drawSpace(at ? at.place : null, at ? at.number : 0) },
+            uniforms: { ...common, ...ofPlace(at ? at.place : null, cover, at ? at.coverColour : COVERS.black), ...under },
+            target: output,
+          });
         }
+        for (const texture of kept) gpu.release(texture);
         gpu.release(small);
         gpu.release(wide);
         gpu.release(light);

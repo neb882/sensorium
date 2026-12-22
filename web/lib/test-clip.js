@@ -7,9 +7,10 @@
 // - 640 by 360, 24 frames a second, 240 frames, 10 seconds, looping. Frame i is at t = i / 24 seconds.
 // - The slide: `frame_at(photo, 640, 360, u)` of tools/make_test_clip.py, with u = t / 5 up to 5 seconds and (10 - t) / 5
 //   after, in 64-bit floats, rounded half to even as NumPy's `rint`.
-// - The disc: centre (320 + 0.3 * 640 * cos a, 180 + 0.3 * 360 * sin a) with a = 2 * pi * t / 5, radius 0.08 * 360, the
-//   colour (255, 217, 76), a soft edge: the cover is min(1, max(0, r + 0.5 - d)) at a pixel d from the centre, and the byte
-//   is rint(f * (1 - c) + colour * c), painted over the slid photograph's bytes.
+// - The lights (since 2026-12-22, WB-58; a flat yellow disc before): three small lights that drift over the moss, so that
+//   trails have something to follow. Each goes round an ellipse a whole number of times in the clip. At q, the square of a
+//   pixel's distance from it over its radius's, it gives g = min(1, 1.35 / (1 + q)^2 * (1 - q / 25)^2), nothing from q 25 on,
+//   and the byte is rint(f + g * colour * (1 - f / 255)): light laid over light, which never passes white.
 //
 // `frameAt` also makes the rating page's two pans (WB-17), `rise` and `across`, of 12 seconds at u = t / 12.
 //
@@ -29,7 +30,14 @@ export const DURATION = FRAMES / FPS; // 10 seconds
 
 const SLIDE = 0.1; // of the view's height, over u from 0 to 1 (tools/make_test_clip.py)
 const ENLARGE = 0.05;
-const COLOUR = [255, 217, 76]; // sensorium.synth.disc's (1.0, 0.85, 0.30) as bytes
+
+/** The lights: how often round in the clip, where on the way it starts, the middle and half-axes of its ellipse and its
+ *  radius in pixels, and its colour. The first is the old disc's path. */
+export const LIGHTS = [
+  { turns: 2, from: 0, x: 320, y: 180, across: 192, down: 108, r: 16, colour: [255, 214, 140] },
+  { turns: 3, from: 0.35, x: 250, y: 215, across: 150, down: 60, r: 8, colour: [170, 235, 255] },
+  { turns: -1, from: 0.6, x: 400, y: 190, across: 180, down: 90, r: 7, colour: [255, 170, 215] },
+];
 
 const PHOTO = new URL('../photo.png', import.meta.url); // a relative address, as the page's sample picture is read
 
@@ -133,7 +141,7 @@ export function frameAt(photo, width, height, scene, t) {
 
 /**
  * Frame `i` (0 to 239) of the clip from the photograph's pixels (an ImageData), as RGBA bytes with alpha 255: the
- * photograph through `frameAt` at the clip's own slide, and then the disc.
+ * photograph through `frameAt` at the clip's own slide, and then the lights.
  */
 export function makeFrame(photo, i) {
   if (!Number.isInteger(i) || i < 0 || i >= FRAMES) throw new RangeError(`the test video has frames 0 to ${FRAMES - 1}, not ${i}`);
@@ -142,26 +150,28 @@ export function makeFrame(photo, i) {
   const t = i / FPS;
   const out = frameAt(photo, width, height, 'test-video', t);
 
-  // The disc, painted over the slid photograph's bytes. A pixel further than r + 0.5 from the centre has a cover of 0 and
-  // keeps its byte exactly (f * 1 + colour * 0 is f), so only the box round the disc is worked.
-  const angle = 2 * Math.PI * t / 5;
-  const cx = 320 + 0.3 * 640 * Math.cos(angle);
-  const cy = 180 + 0.3 * 360 * Math.sin(angle);
-  const r = 0.08 * 360;
-  const reach = r + 1;
-  const x0 = Math.max(0, Math.floor(cx - reach));
-  const x1 = Math.min(width - 1, Math.ceil(cx + reach));
-  const y0 = Math.max(0, Math.floor(cy - reach));
-  const y1 = Math.min(height - 1, Math.ceil(cy + reach));
-  for (let y = y0; y <= y1; y++) {
-    const dy = y - cy;
-    for (let x = x0; x <= x1; x++) {
-      const dx = x - cx;
-      const d = Math.sqrt(dx * dx + dy * dy);
-      const c = Math.min(1, Math.max(0, r + 0.5 - d));
-      if (c === 0) continue;
-      const o = (y * width + x) * 4;
-      for (let k = 0; k < 3; k++) out[o + k] = roundHalfEven(out[o + k] * (1 - c) + COLOUR[k] * c);
+  // The lights, one after another. Beyond 5 times its radius a light adds nothing, so only the box round it is worked.
+  for (const light of LIGHTS) {
+    const angle = 2 * Math.PI * (light.turns * t / DURATION + light.from);
+    const cx = light.x + light.across * Math.cos(angle);
+    const cy = light.y + light.down * Math.sin(angle);
+    const reach = 5 * light.r;
+    const x0 = Math.max(0, Math.floor(cx - reach));
+    const x1 = Math.min(width - 1, Math.ceil(cx + reach));
+    const y0 = Math.max(0, Math.floor(cy - reach));
+    const y1 = Math.min(height - 1, Math.ceil(cy + reach));
+    for (let y = y0; y <= y1; y++) {
+      const dy = y - cy;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx;
+        const q = (dx * dx + dy * dy) / (light.r * light.r);
+        if (q >= 25) continue;
+        const near = 1 + q;
+        const edge = 1 - q / 25;
+        const g = Math.min(1, (1.35 / (near * near)) * (edge * edge));
+        const o = (y * width + x) * 4;
+        for (let k = 0; k < 3; k++) out[o + k] = roundHalfEven(out[o + k] + g * light.colour[k] * (1 - out[o + k] / 255));
+      }
     }
   }
   return out;

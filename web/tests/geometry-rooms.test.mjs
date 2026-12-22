@@ -17,7 +17,8 @@ import { placesOf, staysOf, stayCountOf, worldOf, lookOf, stayValues, speeds, pl
 import { placesOf as placesBefore } from './geometry-rooms-before.mjs';
 import { versionSeed } from '../lib/seed.js';
 
-const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/dmt-draft.json'), 'utf8'));
+// The draft as it was before FX-77 drew its top as spaces: these tests are of the flat places, which `space` 0 still draws.
+const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/tests/dmt-flat.json'), 'utf8'));
 const BEFORE_FILE = path.join(ROOT, 'web/tests/geometry-rooms-before.mjs');
 // The text of geometry-rooms-before.mjs: web/effects/geometry.js at 772da04, before FX-63, with the header, import and
 // program keys its own header names. When a change is meant to move pixels at `rooms` 0, the copy and the tests of check 1

@@ -1261,12 +1261,18 @@ function showAbout() {
   if (state.profile) {
     const name = state.listValue === '#file' ? state.profileName : labelOf(state.listValue || state.profile.name);
     $('profile-title').textContent = `${name}${/-draft$/.test(state.listValue) ? ', a draft.' : '.'}`;
-    $('about').textContent = state.profile.about;
+    // The first sentence, and the rest behind "More" (WB-58).
+    const about = state.profile.about;
+    const [lead] = /^.*?[.!?](?=\s|$)/s.exec(about) ?? [about];
+    const rest = document.createElement('span');
+    rest.className = 'rest';
+    rest.textContent = about.slice(lead.length);
+    $('about').replaceChildren(lead, rest);
   } else {
     $('profile-title').textContent = 'No profile.';
     $('about').textContent = '';
   }
-  const long = $('about').textContent.length > 140;
+  const long = Boolean($('about').querySelector('.rest')?.textContent.trim());
   $('about-more').hidden = !long;
   if (!long) { what.classList.remove('open'); $('about-more').setAttribute('aria-expanded', 'false'); $('about-more').textContent = 'More'; }
 }
