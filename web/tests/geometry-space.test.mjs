@@ -11,7 +11,11 @@
 //   9. where a clock of the space starts again (its hue, its flight, its turn, its bands) the picture does not jump, in any
 //      world, in the first three minutes;
 //  10. the draft's space is brighter at a full sound than at none, and a `shine` at or under the draft's own with no sound
-//      draws it as it was made.
+//      draws it as it was made;
+//  11. `geometry` draws a stay as the space of its own place, cells and number in the run's world, for each kind of place in
+//      each world;
+//  12. a dissolve mixes the space of the stay before with that of the stay after, in that order;
+//  13. where the next stay shows the same place, the picture is the same to the byte with the clock held.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import fs from 'node:fs';
@@ -19,7 +23,7 @@ import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
 import { SPACES, SPACE_COLOURS, SPACE_SHINE, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
-import { WHOS, WORLDS, placesOf, spaceStayOf } from '../effects/geometry.js';
+import { WHOS, WORLDS, changeKind, placesOf, spaceStayOf, stayValues, worldOf } from '../effects/geometry.js';
 
 const WIDTH = 160;
 const HEIGHT = 90;
@@ -299,6 +303,92 @@ test('10. the draft\'s space grows brighter with the sound, and with none it is 
   const [made] = (await draw(RED, { ...TOP, shine: SPACE_SHINE }, info)).drawn;
   samePixels((await draw(RED, { ...TOP, shine: 0.8 }, info)).drawn[0], made, 'a shine under it dimmed the space');
   assert.equal(spaceOf({ who: 0, shine: SPACE_SHINE }).uLit, 1);
+});
+
+/** The space geometry should draw for the stay shown at each of `infos`, worked out here from the seed: its place, world,
+ *  cells and first equal stay, drawn straight from `spaceOf` and mixed where two are given. As the bytes written. */
+function straight(infos, seed, values) {
+  const list = infos.map(({ seconds, stays, mix = 0 }) => ({
+    mix,
+    spaces: stays.map((number) => {
+      const place = placesOf(seed, values.places, number + 1, values.rooms)[number];
+      return spaceOf({ who: place.who, number: spaceStayOf(seed, values.places, values.rooms, number), folds: Math.round(stayValues(values, place).folds), world: worldOf(seed).name, seed, seconds });
+    }),
+  }));
+  return session.page.evaluate(async ({ list, w, h }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { spaceProgram } = await import('./lib/fractal-space.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const sceneTexture = gpu.create(8, 8, 'rgba32f');
+    gpu.pass({ program: gpu.program('made-for-a-test/grey', 'out vec4 c; void main() { c = vec4(0.2, 0.2, 0.2, 1.0); }'), target: sceneTexture });
+    const target = gpu.create(w, h, 'rgba32f');
+    const byte = (v) => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)));
+    return list.map(({ spaces, mix }) => {
+      const drawn = spaces.map((uniforms) => {
+        gpu.pass({ program: spaceProgram(gpu), inputs: { uScene: sceneTexture }, uniforms: { ...uniforms, uSize: [w, h], uCentre: [w / 2, h / 2], uPainted: 0 }, target });
+        return Array.from(gpu.readFloats(target)).filter((_, i) => i % 4 !== 3);
+      });
+      return { width: w, height: h, rgb: drawn[0].map((v, i) => byte(drawn.length > 1 ? v + mix * (drawn[1][i] - v) : v)) };
+    });
+  }, { list, w: WIDTH, h: HEIGHT });
+}
+
+const VISITS = TOP.visits;
+
+test('11. each stay is drawn as the space of its own place, in the colours of the run\'s world', async () => {
+  for (const { name } of WORLDS) {
+    // The first seed in this world whose first eight stays show every kind of place.
+    let seed = 0;
+    const firsts = () => WHOS.map((_, who) => placesOf(seed, 1, 8, TOP.rooms).findIndex((place) => place.who === who));
+    while (worldOf(seed).name !== name || firsts().includes(-1)) seed += 1;
+    const infos = firsts().map((number) => ({ seconds: 3.1 + number, sinceTop: (number + 0.5) * VISITS, stays: [number] }));
+    const got = (await draw(RED, TOP, infos, seed)).drawn;
+    const wanted = await straight(infos, seed, TOP);
+    got.forEach((frame, who) => {
+      const { max } = compare(frame, wanted[who]);
+      assert.ok(max <= 1, `${WHOS[who]}, ${name} (seed ${seed}, stay ${infos[who].stays}): up to ${max} levels from its own space`);
+    });
+  }
+});
+
+test('12. a dissolve mixes the space of the stay before with that of the stay after', async () => {
+  let found = null;
+  for (let seed = 0; !found && seed < 400; seed++) {
+    for (let number = 1; !found && number < 5; number++) {
+      const [before, after] = placesOf(seed, 1, number + 1, TOP.rooms).slice(-2);
+      if (changeKind(seed, number, worldOf(seed)) === 'dissolve' && before.who !== after.who) found = { seed, number };
+    }
+  }
+  // Its ease lasts 2.4 seconds: a quarter of the way through, then three quarters.
+  const infos = [0.25, 0.75].map((x) => ({ seconds: 5, sinceTop: found.number * VISITS + 2.4 * x, stays: [found.number - 1, found.number], mix: x * x * (3 - 2 * x) }));
+  const got = (await draw(RED, TOP, infos, found.seed)).drawn;
+  const wanted = await straight(infos, found.seed, TOP);
+  got.forEach((frame, i) => {
+    const { max } = compare(frame, wanted[i]);
+    assert.ok(max <= 1, `${infos[i].mix} of the way: up to ${max} levels from the two spaces mixed (${JSON.stringify(found)})`);
+  });
+  assert.ok(compare(got[0], got[1]).mean > 5, 'the two spaces are nearly alike: this check met nothing');
+});
+
+test('13. where the next stay shows the same place there is no cover, and the space does not change', async () => {
+  const values = { ...TOP, places: 0.3 };
+  // Such a pair is rare: the first whose change would have been a dissolve, and the first that would have had a cover.
+  const found = new Map();
+  for (let seed = 0; found.size < 2 && seed < 3000; seed++) {
+    for (let number = 1; number < 6; number++) {
+      if (spaceStayOf(seed, values.places, values.rooms, number) === number) continue;
+      const covered = changeKind(seed, number, worldOf(seed)) !== 'dissolve';
+      if (!found.has(covered)) found.set(covered, { seed, number });
+    }
+  }
+  assert.equal(found.size, 2, 'no such pair was found: this check met nothing');
+  for (const { seed, number } of found.values()) {
+    // The clock is held, so that only the stay can change the picture: just before the next stay, as it begins, and after
+    // its change would have ended.
+    const infos = [-0.1, 0.1, 1.1, 3].map((into) => ({ seconds: 5, sinceTop: number * VISITS + into }));
+    const [before, ...after] = (await draw(RED, values, infos, seed)).drawn;
+    after.forEach((frame, i) => samePixels(frame, before, `seed ${seed}, stay ${number}: the picture changed by check ${i + 1}`));
+  }
 });
 
 test('no console errors or failed requests while the spaces were drawn', () => {
