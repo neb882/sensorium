@@ -1,0 +1,46 @@
+# The page: the test video
+
+Part of the page's manual, whose front page is [web/README.md](../../web/README.md). Paths that start with `lib/`, `effects/`,
+`tests/`, `profiles/` or `sounds/` are as seen from `web/`, except `tests/profiles/` and `tests/test_*.py`, which are at the top
+of the repository.
+
+## The test video
+
+"The test video" (`#test-video`, under "Use your own", beside "Choose a picture or a video") plays a clip that the page makes itself, so that
+a visitor can try the effects on something that moves without bringing a file. No video file exists: no video file is
+committed, and no sound file but the readings of `sounds/voices/` (`tests/test_rules.py` fails if one is). `lib/test-clip.js` makes each frame in script from `photo.png`
+([web/README.md](../../web/README.md), "Files"), by plain arithmetic on its bytes, with no use of the graphics card, and `tests/testclip.py` makes the same
+frames in the Python. The tests hold the two to the same bytes. Its sound is a quiet room, made in script too ([sound.md](sound.md),
+"Sound").
+
+- **The clip.** 640 by 360, 24 frames a second, 240 frames, 10 seconds, looping, no sound. Frame `i` is at `i / 24` seconds,
+  which is the `seconds` the effects are given, as `sensorium render FOLDER --fps 24` gives frame `i`. The photograph is slid
+  by 0.1 of the view's height and enlarged by 5 percent, there and back (`frame_at` of `tools/make_test_clip.py` at `u = t /
+  5` up to 5 seconds and `(10 - t) / 5` after, in 64-bit floats, rounded half to even). A yellow disc of soft edge (the
+  colour of `sensorium.synth.disc`'s) goes round over it once every 5 seconds, so that tracers has something to follow. The
+  work order WB-15, "The clip", has every number.
+- **How it is loaded.** As a chosen video is: the newest choice wins (a second press, or a file chosen while the photograph
+  is read, leaves one clip), what was on show before is let go of, the guard and the counts start afresh, the transport and
+  the note about saving a video show, and the clip starts paused at frame 0. Choosing a file afterwards lets it go. The
+  photograph is read once, on the first press, not when the page starts.
+- **The words.** While it is loaded, and only then (not beside a visitor's video), `#test-video-note` beside the picture
+  says that it is a test video made in the page from the photograph, with the photograph's title, its author, CC0 1.0 and
+  its address on Wikimedia Commons, in the page's small text. It is kept that short so that on a phone of 320 by 568, with
+  the guard's words showing too, the held top part leaves at least 120 pixels for the controls (`tests/test-clip-phone.test.mjs`);
+  what the clip does (above, "The clip") is said here and not on the page. The address is written without its scheme, since
+  no file of the page may name another site with one (`tests/ui.test.mjs`).
+- **Its clock.** `TestClip` has what the page uses of `Clip`, with the same meanings. The frame on show is a whole frame, and
+  its index changes in two places only: the animation-frame step inside `watch`, and `seek`. `frameTime`, `time` and `grab()`
+  read that index, so a frame's pixels and its second always belong together. Playing, the index is `(start + floor(elapsed
+  * 24)) % 240`, from `performance.now()` since `play()` or a seek; a frame the page is too slow to draw is skipped, as a
+  video's is. A seek goes to frame `floor(seconds * 24 + 1e-9)`, held to 0 to 239, exactly: the position slider lands on the
+  frame it names. `grab()` hands out a copy of the kept frame, and the last frame made is kept, so a redraw does not make it
+  again.
+- **The loop.** After frame 239 comes frame 0, and the second goes back. The page takes a second that goes back as playing
+  on from the end of a video (`renderClipFrame` in `app.js`): the session is given up, so tracers' memory starts again at
+  frame 0, as at a chosen video's own loop.
+- **Flashing.** The clip's own flashing, counted by `sensorium flash` over its 240 frames at 24 a second, is 1.5 flashes of
+  the worst block in a second (in the second from 0.62 seconds), with no block over the limit and the same over two loops
+  back to back. The effects' frames are counted by the guard as a video's are.
+- **For tests.** `window.sensorium.testFrame(i)` is a promise of frame `i` as an ImageData, made by the code the test video
+  plays with, so that a test can feed `clip(...)` the frames the page plays.

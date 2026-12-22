@@ -1,0 +1,107 @@
+# The page: the tests
+
+Part of the page's manual, whose front page is [web/README.md](../../web/README.md). Paths that start with `lib/`, `effects/`,
+`tests/`, `profiles/` or `sounds/` are as seen from `web/`, except `tests/profiles/` and `tests/test_*.py`, which are at the top
+of the repository.
+
+## Tests
+
+```sh
+npm ci            # once: installs the browser test tool (Playwright) at the version on record
+npx playwright install chromium   # once: the browser it drives
+npm test          # about a minute and a quarter (it was about two and a half before WB-07); needs `uv` on PATH and the project's Python set up (`uv sync --locked`)
+```
+
+The tests serve this folder on a free port and open it in Chromium with software WebGL 2. They make their
+reference pictures at test time by running the Python code (`uv run sensorium synth` and `render`), and commit
+none of them. Each test file starts Python once, not once for every picture (WB-07): `uv(...)` in `tests/support.mjs`
+sends `sensorium ...` commands and the scripts in `tests/` (`png_to_raw.py`, `values.py` and the rest) to one
+process, `tests/pyhelper.py`, which stays up until the file's tests end. It calls `sensorium.cli.main(argv)`, the
+entry point `uv run sensorium` ends in, and each script's `run(argv)`, and it ends when its input closes, so a test
+run that crashes leaves nothing behind. A worker thread (`tests/pyclient.mjs`) holds the process, so the tests keep
+calling `uv(...)` and getting the answer back at once. A failure reads as it did when each call was a process of its
+own (`uv run <args> failed with status <n>: <stderr>`). Commands the helper does not take (`uv run python -c ...`, in
+`drifting.test.mjs`, `noise.test.mjs` and `floattools.mjs`) are still a `uv run` each. A script that is not a test and calls the same `uv(...)`
+uses the helper too, and it ends with the script. `pyhelper.test.mjs` holds the helper to the command line: the
+same bytes from both, the same answer to the same request twice, and no class left patched by a script. They make their test videos at test time too, by recording a small drawn canvas with the browser's
+own recorder as WebM (`tests/videotools.mjs`): no `ffmpeg`, and no clip is committed. `save-video.test.mjs` is the one
+file that runs `ffmpeg`, to decode a file the page saved ([saving.md](saving.md), "Saving a video"). A video's frames come through
+the browser's own colour handling, so they are compared with the page's own render of the same frame, read by a
+second `<video>`, and not with the Python render. `phone.test.mjs` holds the layout, size and contrast checks,
+and `video.test.mjs` the video ones. `draw-size.test.mjs` holds the cap on the drawn size, "Save picture" with no read-back and
+the timing line; its 1920 by 1080 clip is made in the browser with WebCodecs at an exact rate (`tests/playtools.mjs`).
+
+Tracers has four test files of its own, all against the Python render of the same frames
+(`uv run sensorium render <folder of frames> --fps ...`): `tracers.test.mjs` (the disc, the inverted disc and a pan of
+the scene through `tests/profiles/tracers.json` and `tests/profiles/ketamine.json`, every frame on its own, and still
+pictures), `tracers-memory.test.mjs` (an effect that is off still sees the frames, redraws, time that does not rise, an
+instance's own memory), `tracers-api.test.mjs` (`clip` and `observe`) and `tracers-video.test.mjs` (the page's video: trails,
+redraws, and jumps). The clips are made at test time by `web/tests/clips.py` and `sensorium synth disc`. Tests that need
+an effect the page has no module for make one up and serve it through `page.route` (`tests/extratools.mjs`).
+
+The flash counter has three test files. `flash-counter.test.mjs` feeds the counter, one frame at a time, series of block luminance
+made at test time by `web/tests/flash_series.py` (a flat field stepping 1, 2, 4 and 6 times a second, one block alone, slow
+ramps, levels above 0.8, a fall to exactly 0.8 and to just under it, uneven times with gaps, what the effects add, a run that
+starts again, and the windows of FL-05: one block, 8 and 9 blocks inside a window, 9 spread so that no window holds them, 9 that
+only the bottom right window holds, and 8 with a slower 9th) and holds its swings to `sensorium.flash.swings`, with their direction, its
+figures to `flash.count` of the frames so far, and each second's window count to every window's blocks sorted. `flash-blocks.test.mjs` holds the page's grids to `block_luminance` of the picture and of the bytes the
+page returned (1e-4), and of the Python render (0.005), on six pictures. `flash-clip.test.mjs` runs the counter on frames
+from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothing, a flat grey swung by a wave adds swings
+that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
+flash by design. They are counted and never shown.
+
+The test video has three test files. `test-clip.test.mjs` holds `photo.png` to `docs/images/source.png` resized as [web/README.md](../../web/README.md), "Files", says (the
+same pixels as `tests/photo_resize.py` writes now, no colour chunk, and the same bytes read by the page), nine frames of `testFrame` to `tests/testclip.py`'s to the byte, a frame
+to the same bytes however it is reached, frames 0 to 48 through `tests/profiles/ketamine.json` at 0.5 and 1 and three frames
+through `tests/profiles/waves.json` to the Python render, and the clip's own flashing (`tests/testclip_flash.py`) to the
+page's counter. Through ketamine one allowance is made, for tracers' kept test on a near tie: where the two sides of the
+test (the faded trail's squared distance from the ground, and the frame's) lie within 1e-5 of each other, the page's 32-bit
+floats can decide the other way from the Python's 64-bit floats, and the pixel's trail then differs while it lasts.
+`tests/tracer_ties.py` runs the real Python render and lists those pixels frame by frame. A pixel counts as a tie only
+where the larger side is above 0, which the lane confirmed: where both sides are 0, the trail, the frame and the ground are
+one colour, so keeping the trail or not gives the same picture (without this, 19,441 still pixels of the 48 decided frames
+at 0.5 would count). A pixel over the bound passes only
+where it was such a tie in that frame or the 33 before it, by at most 8 levels, at most 2 such pixels a frame in at most 4
+frames, and every other pixel keeps the bound. At 0.5 one pixel each of frames 35 and 41 uses it (4 levels; `docs/reports/WB-15.md`). `test-clip-page.test.mjs` drives the button: the waves profile through the page's own sliders against the Python,
+whole frames at rising seconds, redraws, trails, the loop, the guard, loading and the words. `test-clip-phone.test.mjs` holds
+the layout at three phone sizes. The frames show only the photograph and the disc; the made-up flashing effect the guard's
+test plays through it is only counted.
+
+The sound has four test files (WB-28, AU-12; the last two are for the recorded voices, below). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
+Python (`tests/sound_values.py`, on the test sounds of `sensorium/sound/synth.py`), the guard's caps and both of its steps, a
+profile's `sound` list over three sounds at three intensities and under a rise, the voices with the Python's seed, the
+voices the same for the same seed and other for another, a slider set by hand, the crossfade against the guard of the whole,
+and the time for 60 seconds of stereo sound. `sound-page.test.mjs` plays a clip with stereo Opus sound
+made in the test (`tests/soundtools.mjs`) through a profile with the `sound` list of the ketamine-7 draft: the track the page
+made against the Python, the tick box and its line, the track in step with the video within 50 milliseconds after play, a
+move and a change, the voices' track against the modules in node with the page's seed, what is left alone, the saved file's sound within the caps of the input (measured by the Python on the
+sound the browser decodes, and by `uv run sensorium loudness` where `ffmpeg` is on PATH), the phone sizes, and the time
+for a 60-second clip with and without the voices. It also plays the test video, whose quiet room is the room of
+`lib/sound/room.js` and is changed by a profile in step with the clip across its loop, and moves the track to a second
+`<video>` element (`soundFollow`). `sound.test.mjs` holds the room to -40 dB, its knocks, the same samples twice, and three
+drafts' sound lists over it under its caps. `sound-recorded.test.mjs` (node) holds the recorded voices to the Python's
+`render_sound` (the readings as the Python reads them), that every phrase is left out when there are none (never made in code in its place, the owner's word of 2026-12-04), that a profile naming `recorded` is refused (AU-18), the sliders, when
+the readings are asked for, and `wholeSteps`. `sound-recorded-page.test.mjs` decodes the four readings in the test browser and
+compares them to the Python's sample by sample, checks that the page asks for them once and only when a profile or a slider can
+play a voice, holds its track to the sound code in node with the page's seed, and aborts the requests to see the words and
+that no voice is then heard, and checks that a save reads the readings for itself (until 2026-12-04 a saved video was
+given none, and its voices were made in code). `come-up.test.mjs` (WB-30) holds the list "Come up", the frames drawn with a come-up and a saved file's frames to the Python's render with a rise.
+
+The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
+watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no
+graphics, on flat grids of luminance: the lane's model of the damper (acts at 0.5, 3.9 and 7.13 seconds for a source of 4 flashes a
+second), the straight fall and climb, the calm that must hold a whole second, an act in the middle of a climb, the three acts in a
+minute of the guard's own clock (which a jump does not move), the stay and the button, the step held to half a second and 0 after a
+jump, a redraw that is counted and moves nothing, the input that flashes by itself, and the line of FL-05 (9 blocks inside one
+window at 2 a second act; 8, 9 spread, one block at 5 a second and 9 at 1 a second do not; a video that flashes by itself at 2.5 a
+second over a whole window, drawn a frame late, 3 blocks to the side or both, does not act, and the same video with the effect at 4
+a second does; an effect at 2 a second over a still input acts). `guard-clip.test.mjs` runs the guard on
+`clip(profile, { guard: true })` and counts the frames it drew with `sensorium.flash.count` (`web/tests/guardcount.py`): the made-up
+source at 4 flashes a second is 4 without the guard and under 3 with it, at 2 a second the guard acts and the clip stays under 3, at
+8 it is measured and not asserted; what is drawn is the formula of the blend to within a level; a profile that does not flash gives
+the same bytes with the guard on and off; a video that flashes by itself is named and not acted on; a visitor who scrubs the position slider (the video moved every 6 drawn frames, forward and back, at 4 and 8 a second) cannot get round it; an effect that flashes in a fifth of the frame is softened; the blend is the formula on every byte of a moving gradient at four sizes, and fails with the input read upside down; the blend pass is counted (none while `d` is 1, one for each frame below it); and a time that is no time is refused before the guard's clock sees it. `guard-page.test.mjs` plays a
+recorded video through the made-up effect in the page (`web/tests/guardtools.mjs`, with a record of each draw's `d`, middle pixel and
+words): a single effect and a slider moved by hand are softened, it stays down and a jump back does not clear it, the button lets
+`d` climb, loading each kind of thing starts it afresh, a paused video holds `d` through twenty redraws, the page's video comes back
+to `d` 1 after a clip that flashes only in its first 2 seconds, and on a phone the words are in the screen with the picture. A
+wait that times out prints the trace's last ten draws and each played video's `currentTime`, `paused` and `readyState` first.

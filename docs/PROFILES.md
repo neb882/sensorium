@@ -176,7 +176,7 @@ it gave before, to the last bit. The shaped series is worked out once for each s
 frame between two samples takes the straight line between them. Each is worked out from what came before only. A clip
 with no sound has every shaped series at 0.
 
-In camera mode with the box "Let the picture hear the room" ticked (AU-20, `web/README.md`, "The camera"), the features are
+In camera mode with the box "Let the picture hear the room" ticked (AU-20, `docs/page/camera.md`, "The camera"), the features are
 those of the microphone's sound, worked out live by `web/lib/sound/live.js` from the past only. A live sound has no end and
 no future, so the clip's rules change in these ways, and every figure among them is guessed:
 
@@ -440,7 +440,7 @@ Every figure is guessed. What the page does with it:
   comment, and request 048 (`docs/exchange/048-other-makers-beside-the-drafts.request.md`) asks the second model to time it in two works.
 - A clip's first blink is at the end of its shut at 0 seconds (`blinks`), so a clip of a profile with blinks and a `closed`
   list opens on the closed picture. A still picture is open (`blinks` draws no blink on a still), so it shows the open picture.
-- **The visitor's button**, "Close your eyes" or the `E` key, in live play only (`web/README.md`, "Closed eyes"). A saved
+- **The visitor's button**, "Close your eyes" or the `E` key, in live play only (`docs/page/closed-eyes.md`, "Closed eyes"). A saved
   video and a rating clip draw only the profile's own spells.
 - An effect of `effects` that keeps memory between frames keeps it over a video, but not over a still picture: the page draws
   a still with a new session each time.
@@ -459,7 +459,7 @@ them. A clip of such a draft at a steady intensity opens on the closed picture, 
 
 ## Versions: spreads and choices
 
-Built in PF-02. Two keys let a profile differ from one version of the page to the next within bounds it sets (`web/README.md`,
+Built in PF-02. Two keys let a profile differ from one version of the page to the next within bounds it sets (`docs/page/versions.md`,
 "Versions"). Every figure a draft puts in them is a guess.
 
 The DMT draft has one choice, its way into the top (2026-12-07; shares 0.3, 0.35 and 0.35, guessed): `tunnel` (the draft as
@@ -634,7 +634,7 @@ None of these is built yet.
   an encoder's lead-in allowed for in a stream that starts late.
 - The page reads a profile's `sound` list and ignores it: it draws no sound, and it refuses only a `sound` that is
   not a list (`sound must be a list`), not what is in one.
-- The page reads waves and does not do a rise yet (`web/README.md`, "Waves and time"). Its copy of the profile loader
+- The page reads waves and does not do a rise yet (`docs/page/timing.md`, "Waves and time"). Its copy of the profile loader
   makes the Python's checks, and a video's frame is drawn with the values at the frame's own time. The page has no
   rise, so a steady parameter is read at the intensity there, as it is here when there is no rise.
 - A profile cannot make one effect's strength depend on another's.

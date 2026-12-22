@@ -429,7 +429,7 @@ pageTest('the flash box holds a video back too: nothing is drawn from a clip unt
 
 const framesOf = (page) => page.evaluate(() => window.__frames.slice());
 
-/** The invariants of what an effect is handed, whatever the video did: see web/README.md, "Video". */
+/** The invariants of what an effect is handed, whatever the video did: see docs/page/video.md, "Video". */
 function assertHanded(frames, what) {
   assert.ok(frames.length > 0, `${what}: frames were drawn`);
   let last = null; // the last frame that was new
@@ -454,7 +454,7 @@ pageTest('times never go back across play, pause, a slider moved while paused an
   // Each play lasts until PLAY_FRAMES new frames have been drawn, on a clip of 10 seconds of its own (HK-25). Until HK-25 each
   // play lasted until `advance(page, 0.3)` saw 0.3 s more of the 2 second clip, and a busy runner failed it both ways. The page
   // drew too many seconds of clip in the time `advance` waited: the deploy of bdec320 paused at 1.57 and 1.34 s, the second
-  // play passed 2 s, and the clip began again at frame 0, which is right for a clip that loops (web/README.md, "Video") and not
+  // play passed 2 s, and the clip began again at frame 0, which is right for a clip that loops (docs/page/video.md, "Video") and not
   // what this test is about. And it drew too few frames in 0.6 s of clip: the deploy of 3d92442 had fewer than the 8 new frames
   // the end of this test asks for.
   const long = await makeClip(browser, { seconds: 10 });

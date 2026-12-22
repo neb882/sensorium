@@ -1,0 +1,61 @@
+# The page: closed eyes
+
+Part of the page's manual, whose front page is [web/README.md](../../web/README.md). Paths that start with `lib/`, `effects/`,
+`tests/`, `profiles/` or `sounds/` are as seen from `web/`, except `tests/profiles/` and `tests/test_*.py`, which are at the top
+of the repository.
+
+## Closed eyes
+
+FX-47. A profile's `closed` list (`docs/PROFILES.md`, "Closed eyes") is what is seen behind the eyelids. The page draws it; the
+Python does not (a prototype by HK-02's rule).
+
+- **The closed picture.** `Session` (`lib/render.js`) takes the profile's parsed `closed` as its last argument and builds a
+  second `Session` of its own from `closed.effects`, seeded by `defaultSeed(i, 'closed ' + name)`. Its input is a flat 8-bit
+  picture of the field's grey (`light` at the frame's intensity, to the nearest level). Its values come from `closedValues` of
+  `lib/profile.js`, made as `profileValues` makes them (no slider moves them), and the grey from `closedLight`. A profile
+  without the key builds no second session (`closedCounts.sessions` does not move).
+- **The same place behind the eyelids** (FX-50). Each effect of the closed list whose name the open list has is told, in its
+  frame's `info`, a `placeSeed`: the seed of the first effect of that name in the open list (`seeds?.[i] ?? versionSeed(version,
+  i, name)`, worked out by `closedPlaceSeeds` of `lib/render.js`). Geometry's `placeAt` draws its places from it, so with the
+  same `places` curve and `visits` in both lists the closed geometry stays at the open view's place, stay for stay, in the closed
+  list's own colours (its looks stay on its own seed). Since FX-57 it has the open view's world too, so its stays and its kinds
+  of change are the open view's, while it keeps its own looks and not the world's. The open view's pixels do not change. With the visitor's
+  button down the closed picture's clock is the time the eyes have been shut, and it is still told how long the top has lasted
+  (`sinceTop`, `topLasts`; `closedInfoOf` of `lib/render.js`), so its place is the open view's stay there too. Until 2026-12-06 it
+  was told neither, and a press at the top showed another stay. One limit: a visitor who fixes `places` or `visits` under Tune
+  changes only the open list.
+- **How shut the view is.** Two numbers a frame. `w_b = c * s(e / arrive)` from the main list's first active `blinks`, whose
+  instance hands out `c` (its closedness times `closed`) and `e` (the seconds since the blink became fully shut) by its `view`
+  method, from the frame's own values and seconds: a frame drawn twice, or out of order, is the same. `p` and `w_p = p *
+  s(e_p / arrive)` come from the visitor's button. `w` is the larger of `w_b` and `w_p`.
+- **The frame** is `mix(mix(open, field, p), closedPicture, w)`, one pass (the program `closed-eyes`, `closedCounts.mixes`)
+  after the effects and before the guard's blend, the darkness of a come-down by way of black, the count and the read-back. It
+  mixes on the sRGB-encoded numbers, each picture held to 0 to 1 first, the space the guard's blend mixes in. With `p` and `w`
+  both 0 neither the closed picture nor the pass is drawn.
+- **The linger** (WB-50, the profile's `closed.linger`, 0 when left out). A third number, `L`, keeps the closed picture drawn
+  after the eyes open, and the same pass then takes each pixel to `mix(out, max(out, closed), L * (1 - lum(open)))`, `lum` the
+  Rec. 709 weights on the open scene's sRGB-encoded numbers. From a blink, `blinks`' `view(values, info, linger)` hands out `a`,
+  the seconds since the lids began to open, `c0`, the blink's `closed`, and `e0`, its `shut`, until `a` reaches `linger`, and
+  `L = c0 * s(e0 / arrive) * (1 - s(a / linger))`: the linger starts from the weight the closed picture had as the lids began to
+  open. From the button, `eyesState` of `app.js` hands out `from` (`p` at the release) and `gone` (the seconds since it) once the
+  button is let go, beside `since` as it is held, and `L = from * s(since / arrive) * (1 - s(gone / linger))`, the button's `w` at
+  the release; `eyesNow` passes the button and `eyesLoop` keeps
+  drawing a still or a paused video until the linger is over, and once more after. `L` is the larger of the two, and 0 with
+  `open`, at the frame's `intensity` 0 (an option of `Session.frame` that every caller gives) and while the button is held.
+  While the button's linger runs the closed picture keeps the button's clock. The guard's base pass sets `L` to 0, and the
+  guard's blend softens the linger as it softens the rest. With `linger` 0 every pixel is as before.
+- **Reduce flashing.** Where the guard's blend softens toward the input (`damp` below 1), its input is the input mixed toward
+  the field by the larger of `p` and `w`, by the same pass, so that softening never brings the scene back through closed eyes.
+- **The button**, "Close your eyes" (`#closed-eyes`, beside "Hold to compare"), or the `E` key: a toggle, `aria-pressed`, whose
+  name becomes "Open your eyes". It is not kept in a link or in memory, and it stays as it is across a change of profile, a new
+  picture and a jump. `p` climbs from where it is to 1 over 0.25 seconds of wall time after a press and falls to 0 as fast after
+  a release (guessed). `e_p` is the wall seconds since `p` reached 1 in this hold: a press starts it again from 0, and it holds
+  its value after a release, so the closed picture leaves with `p`. While `p` is above 0 the closed picture's clock is the wall
+  seconds since the page loaded and its effects are told every frame is new, so that it moves over a paused video or a still,
+  which the page then draws again every animation frame. A press during one of the profile's own spells so moves that clock
+  once. With every effect off, at intensity 0 or with no profile, the button still takes the picture to the field. A profile
+  without `closed` shows the field at 0.03. The button changes no sound.
+- **Where it is drawn.** The live video (`renderClipFrame` of `app.js`), a still (`api.renderParsed`, with `eyes` while the button
+  is down), `clip` of `lib/api.js` (and so the rating page) and Save video (`drawAll` of `lib/save-video.js`) all build their
+  sessions with `closed`, so a profile's own spells are drawn alike. Only the live page passes the button.
+- Held by `tests/closed-eyes.test.mjs`.

@@ -1,0 +1,79 @@
+# The page: how a picture is computed
+
+Part of the page's manual, whose front page is [web/README.md](../../web/README.md). Paths that start with `lib/`, `effects/`,
+`tests/`, `profiles/` or `sounds/` are as seen from `web/`, except `tests/profiles/` and `tests/test_*.py`, which are at the top
+of the repository.
+
+## How a render is computed
+
+The picture's 8-bit pixels are uploaded as they are. Each effect of the profile that is not off reads the
+texture before it and writes an `RGBA32F` texture of sRGB-encoded values, as the Python frame is (`BETWEEN` in
+`lib/render.js`; until WB-34 it was `RGBA16F`, whose rounding put dmt-draft 6 levels off the Python at the chart's bright
+line). Every browser the page runs in can draw to it: the page needs `EXT_color_buffer_float`, which makes `RGBA32F` as
+drawable as `RGBA16F`. An effect
+converts to linear light and back inside its own shaders where the Python effect does. The last step draws the
+colour, clamped to 0 to 1 with alpha 1, into an `RGBA8` framebuffer that is not the visible canvas, and reads it
+back. The visible canvas is drawn from the same texture. When every effect is off, the output is a copy of the
+input's pixels made without the graphics card.
+
+## Keeping pictures from one frame to the next
+
+Tracers keeps two pictures in linear light, the ground and the trail (`effects/tracers.js`; the Python's account is
+the head of `sensorium/effects/tracers.py`). What is built:
+
+- **Two pairs of textures.** The ground and the trail are `RGBA32F` textures on the instance, each in two copies that
+  swap every frame, because a texture cannot be read and written in one pass. The trail's fourth channel is 1 where
+  the trail kept its faded value and 0 where it became the frame. The first frame needs one pair; the second pair is
+  acquired (`gpu.acquire`) when the second frame arrives, so a still picture, which is one first frame, holds two
+  textures. All are given back (`gpu.release`) in `dispose`. At 1920 by 1080 four textures are 132,710,400 bytes.
+- **`observe`.** An instance may have `observe({ input, values, info, width, height })`. `Session.frame` calls it, in
+  place of `apply`, for each effect that is off, with `input` the texture at that effect's place in the chain. It
+  draws nothing. It is also called when every effect is off, when the output is still the processor's copy of the
+  input. An instance without it is skipped while off. Tracers, frame rate suppression and scenery slicing have one. Frame rate suppression's lets its memory go, as the Python's does while `hold` is under its least hold, so that the stutter starts afresh when it is switched on again. Tracers': the Python gives an effect every frame,
+  off or not (`_render` in `sensorium/render.py`), and tracers' ground and trail do not depend on `opacity`.
+- **The step of time** is the frame's `seconds` minus the `seconds` of the last frame the effect took in. In a Python
+  render that is `1 / fps` for every frame; in the page it is the time that really passed, so frames the page skipped
+  while it was busy make the fade larger and not wrong. `GROUND_HALF_LIFE` (4 seconds) is the Python's constant.
+- **Restarts.** The first frame an instance takes in, and the first after a restart, sets the ground and the trail to
+  the frame and comes back unchanged. A new frame whose `seconds` is not above the last one's is a restart (the effect's
+  own guard; the page's own is the jump, above). Where the trail did not keep its faded value the output is the input's
+  own texel, not a round trip through linear light.
+- **A redraw** (`info.repeat` true) takes nothing in. It draws the frame it is given over what the effect remembers,
+  at the values it is given, and the memory stays as it was. A redraw before any frame was taken in gives the input back.
+- **A still picture** is one first frame, so it comes back unchanged, as the Python's does with no frame rate.
+- **Separate copies** (`copies` 1 to 6, FX-20). A frame is kept in linear light every `gap` seconds, in an `RGBA32F`
+  texture of its own, and the newest `copies` of them are held: at most six, 199,065,600 bytes at 1920 by 1080, beside
+  the ground's and the trail's four. The moments, the ages and the strengths are worked out in script in 64-bit
+  numbers, as the Python does (`copyCount`, `strength`, `EDGE`), and one pass (`SHOW_COPIES`) reads the frame, the
+  ground and up to six copies and draws the picture. The trail's texture becomes the frame while `copies` is on. A
+  redraw draws the copies as they stood at the last frame taken in, and a restart lets go of them all.
+  `tracers-copies.test.mjs` holds the disc clip through `tests/profiles/trail-copies.json` to the Python frame by
+  frame, a still, a redraw and a time that goes back.
+- **The band** (`soft`, FX-39). With `soft` above 0 the trail pass mixes the faded trail toward the frame by the
+  weight of the Python's `weight` (`WEIGHT_GLSL`: distances in sRGB, a smooth step over `soft` times the distance
+  between the two), written out and not with `mix()` so that a weight of 1 gives the frame itself, and the fourth
+  channel is 1 wherever the trail is not the frame. The copies pass takes each copy in turn by the same weight. At
+  `soft` 0 both passes are the hard threshold, as before. `tracers.test.mjs` and `tracers-copies.test.mjs` hold the
+  page to the Python at the default.
+- **Where it sits in the profile matters.** The page matches the Python within 2 levels while tracers reads the 8-bit
+  picture, that is, while it comes first, as it does in `tests/profiles/ketamine.json`. After another effect it did not until WB-34:
+  the page handed tracers a 16-bit float texture (each effect wrote `RGBA16F` until WB-34) where the Python hands it 64-bit numbers,
+  and tracers' kept test (is the faded trail further from the ground than the frame?) flipped pixels on that small
+  difference, and a flipped pixel is a visible difference. Measured before FX-39 and WB-34, visual haze then tracers on
+  the pan of the scene at intensity 1 differed from the Python by up to 29 levels (the reviewer measured 21 and 8 for
+  other effects first); the Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats, so
+  this is the effect's sensitivity and not the port's. FX-39's band at its default brought the 16-bit case to 20
+  levels, measured: on the pan everything moves, and a small difference still grows from frame to frame in the trail.
+  Since WB-34 the page keeps 32-bit textures between effects, and the same run with the band records 1 level. The tests hold
+  tracers-first to the bound and still only record the other (`tracers.test.mjs`).
+
+Frame rate suppression (`effects/frame-rate-suppression.js`, FX-26) keeps one `RGBA32F` texture, the frame on show, with
+the start of its hold, the hold's number and the time of the last frame taken in. A new frame whose time is before the
+last one's, or more than a second after it, starts the memory again and is shown; a frame at the same time as the last is
+held as any other. A redraw takes nothing in and draws the frame on show, so that a pause, or a slider moved while paused,
+leaves the picture as it was (a slider of an effect before it changes nothing on show until the next new frame). A redraw
+before any frame was taken in, and a still picture, give the input back.
+
+A new effect with memory follows the same pattern: acquire textures lazily on a first frame, give them up in
+`dispose`, take a frame in only when `info.repeat` is false, and add `observe` if its memory must not depend on
+whether it is on.

@@ -152,5 +152,5 @@ export class PyHelper {
 export const shared = new PyHelper();
 
 // When the file's tests end, the helper's input is closed and the helper is waited for. A script that is not run by
-// `node --test` (make_strips.mjs, measure_tracers.mjs) has no hook to register: its helper ends with the process.
+// `node --test` has no hook to register: its helper ends with the process.
 if (isMainThread && process.env.NODE_TEST_CONTEXT) after(() => shared.close());

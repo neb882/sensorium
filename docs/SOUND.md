@@ -401,7 +401,7 @@ owner's request of 2026-12-02 for incoherent whispering and talking in the delir
 play recorded phrases with their other figures unchanged. `deliriants-14.json` sets `vary` 0.4 and `deep` 7. The page plays the voices since
 AU-12: it reads the four readings from `sounds/voices/` the first time a profile can play a voice (the voices' or the misheard phrases' `amount`
 above 0 at some intensity, or its slider moved above 0), decodes them at 24000 a second, and makes the phrases in its sound worker
-(`web/README.md`, "Sound"). Where the readings cannot be read every phrase is left out, and the sound's line says so. The page's track with
+(`docs/page/sound.md`, "Sound"). Where the readings cannot be read every phrase is left out, and the sound's line says so. The page's track with
 `vary` 0.4 and `deep` 7 is the Python's within 1e-6 over two sounds and three settings (a whisper-heavy, a murmur-heavy and a mixed one),
 measured at AU-12: 1.3e-9 at most for whispers (the FFT and the linear prediction differ from NumPy's in the last digits) and 1.2e-14 for
 murmurs.
@@ -618,7 +618,7 @@ Only the mixes follow the parameters, so a parameter that moves over time moves 
 to the right. The near ear's gain is `sqrt(1 + p)` and the far ear's `sqrt(1 - p)`, so the two ears' powers add to what they were, and
 the far ear hears it up to 0.6 ms later. The side of a stereo clip stays where it was. A mono clip comes out with two channels: `render_sound`
 lets an effect that `widens` return two channels for one, hands every effect after it two, and the guard holds each ear to the one
-channel's caps. The command line writes the two channels, and the page plays and saves them (`web/README.md`, "Sound").
+channel's caps. The command line writes the two channels, and the page plays and saves them (`docs/page/sound.md`, "Sound").
 
 | Parameter | Range | Default | What it does | Standing |
 |---|---|---|---|---|
@@ -695,7 +695,7 @@ under 1 dB and its tone step 0.8 to 6.6 dB, most on the quietest clip; at `amoun
 
 ### The made sounds for the room, in headphones
 
-`web/lib/sound/stream.js`, order AU-21, in the page only (`web/README.md`, "The camera"). In camera mode, while the room is heard
+`web/lib/sound/stream.js`, order AU-21, in the page only (`docs/page/camera.md`, "The camera"). In camera mode, while the room is heard
 through the microphone, a second box plays the made sounds of the profile's `sound` list in headphones: `knocks`, `heartbeat`,
 `tinnitus`, `static` and the voices of `auditory-hallucination`, with their seeds and values as a clip's, at levels that follow
 the room as the microphone hears it, from the past only. The six effects that change a clip's own sound are left out: there is
