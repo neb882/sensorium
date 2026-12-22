@@ -7,7 +7,9 @@
 //   5. below `iris` 1 the space is seen inside the disc alone, and the picture beyond the rim is as with `iris` 0;
 //   6. `painted` brings the scene onto the surfaces: two scenes differ in a space at 1 and not at 0;
 //   7. the stay a space is drawn from is the first of a row of equal places, so that nothing jumps with no cover over it;
-//   8. the draft at intensity 0 is the input in the middle of the top.
+//   8. the draft at intensity 0 is the input in the middle of the top;
+//   9. where a clock of the space starts again (its hue, its flight, its turn, its bands) the picture does not jump, in any
+//      world, in the first three minutes.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import fs from 'node:fs';
@@ -218,6 +220,57 @@ test('8. the draft at intensity 0 is the input in the middle of the top, and at 
   delete flat.effects.find((use) => use.effect === 'geometry').params.space;
   const change = compare(await pageRender(session.page, RED, PROFILE, 1, undefined, options), await pageRender(session.page, RED, flat, 1, undefined, options)).mean;
   assert.ok(change > 10, `the space changed the top by ${change} levels`);
+});
+
+test('9. the picture does not jump where a clock starts again, in any world, in the first three minutes', async () => {
+  // Every moment at which a number handed to the shader falls back, found from the numbers themselves, so that a clock added
+  // later is found too. In one step the quickest of them moves by 0.22, and the smallest fall is over 0.8.
+  const STEP = 1 / 8;
+  const RUN = 180;
+  const numbers = (one, seconds) => Object.values(spaceOf({ ...one, seconds })).flat().filter((v) => typeof v === 'number');
+  const pairs = [];
+  WORLDS.forEach(({ name: world }, w) => {
+    for (const who of [0, 1 + (w % 4)]) {
+      const one = { who, number: w, seed: 20 + w, world };
+      let before = numbers(one, 0);
+      for (let k = 1; k * STEP <= RUN; k++) {
+        const after = numbers(one, k * STEP);
+        for (let i = 0; i < after.length; i++) {
+          if (Math.abs(after[i] - before[i]) < 0.5) continue;
+          let [low, high] = [(k - 1) * STEP, k * STEP];
+          const middle = (before[i] + after[i]) / 2;
+          const early = before[i] > middle;
+          while (high - low > 1e-7) {
+            const at = (low + high) / 2;
+            if (numbers(one, at)[i] > middle === early) low = at; else high = at;
+          }
+          pairs.push({ one, low, high });
+        }
+        before = after;
+      }
+    }
+  });
+  const jumps = await session.page.evaluate(async (pairs) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { spaceOf, spaceProgram } = await import('./lib/fractal-space.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const [w, h] = [64, 36];
+    const sceneTexture = gpu.create(8, 8, 'rgba32f');
+    gpu.pass({ program: gpu.program('made-for-a-test/grey', 'out vec4 c; void main() { c = vec4(0.2, 0.2, 0.2, 1.0); }'), target: sceneTexture });
+    const target = gpu.create(w, h, 'rgba32f');
+    const drawn = (one, seconds) => {
+      gpu.pass({ program: spaceProgram(gpu), inputs: { uScene: sceneTexture }, uniforms: { ...spaceOf({ ...one, seconds }), uSize: [w, h], uCentre: [w / 2, h / 2], uPainted: 0 }, target });
+      return Array.from(gpu.readFloats(target), (v) => 255 * Math.max(v, 0) ** (1 / 2.2));
+    };
+    return pairs.map(({ one, low, high }) => {
+      const [a, b] = [drawn(one, low), drawn(one, high)];
+      return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / (3 * w * h);
+    });
+  }, pairs);
+  assert.ok(pairs.length > 5 * 2 * 80, `only ${pairs.length} moments were found`);
+  const worst = jumps.indexOf(Math.max(...jumps));
+  console.log(`${pairs.length} moments, at most ${jumps[worst].toFixed(2)} levels between the two sides of one`);
+  assert.ok(jumps[worst] < 1, `${jumps[worst].toFixed(1)} levels in one step, ${JSON.stringify(pairs[worst])}`);
 });
 
 test('no console errors or failed requests while the spaces were drawn', () => {

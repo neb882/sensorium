@@ -90,7 +90,8 @@ export function spaceOf({ who, number = 0, folds = 12, world = 'rainbow', seed =
     uRoll: kind.mirror === 0 ? TAU * ((0.02 * t + u(6)) % 1) : 0.07 * wave(0.041, t, u(6)),
     uSway: [0.03 * wave(0.067, t, u(7)), 0.03 * wave(0.049, t, u(8))],
     uPulse: TAU * ((0.27 * t) % 1),
-    uHueAt: (u(9) + 0.05 * t) % 1,
+    // The shader runs a hue through `reach` of the colour wave, so the wave is whole again after 1 / reach, not after 1.
+    uHueAt: (u(9) + 0.05 * t) % (1 / colours.reach),
     uMid: colours.mid,
     uSwing: colours.swing,
     uApart: colours.apart,
