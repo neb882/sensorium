@@ -37,8 +37,8 @@ npm test                                      # the browser tests; needs `uv` an
 ```
 
 The browser tests serve this folder by themselves and hold the page's pixels to the Python renderer. What they need and
-how they work is in [docs/page/tests.md](../docs/page/tests.md). What each test file proves is in
-[docs/TESTS.md](../docs/TESTS.md).
+how they work is in [docs/page/tests.md](../docs/page/tests.md). The comment at the top of each test file says what it
+proves.
 
 ## Adding an effect
 

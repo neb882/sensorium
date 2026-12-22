@@ -16,7 +16,7 @@ channel and under 0.5 on average.
 In the table, paths are as seen from `web/`. The sections its rows name by title are in
 [sticking-to-the-scene.md](sticking-to-the-scene.md) ("Effects that stick to the scene"), [rendering.md](rendering.md)
 ("Keeping pictures from one frame to the next", which also has `observe`) and [closed-eyes.md](closed-eyes.md)
-("Closed eyes"). One row names `tests/measure_patterning.mjs`, which was removed in HK-33; Git keeps it.
+("Closed eyes").
 
 | Effect | Module | What the shader does |
 |---|---|---|
