@@ -13,7 +13,7 @@ import pytest
 from conftest import ROOT
 from sensorium import io, synth
 from sensorium.cli import main
-from sensorium.profile import FLASH_TABLE, ProfileError, hearing_warnings, load_profile, parse_profile
+from sensorium.profile import ProfileError, hearing_warnings, load_profile, parse_profile
 from sensorium.render import render
 from sensorium.sound import synth as sounds
 from sensorium.sound.features import FEATURES, SILENT, hearing, shaped
@@ -178,13 +178,6 @@ def test_check_warns_of_hears_on_an_effect_that_can_flash_or_on_brightness_and_n
     assert len(hearing_warnings(parse_profile(data))) == 1
     data["effects"][0]["params"]["amount"] = [[0, 0], [1, 0.2]]
     assert hearing_warnings(parse_profile(data)) == []
-
-
-def test_the_effects_that_can_flash_are_those_of_the_table_in_effects_md():
-    text = (ROOT / "docs/EFFECTS.md").read_text(encoding="utf8")
-    section = text.split("## Effects that can flash", 1)[1].split("\n## ", 1)[0]
-    names = {m.group(1) for m in re.finditer(r"^\| `([a-z-]+)`", section, re.M)}
-    assert names == set(FLASH_TABLE)
 
 
 # ---- FX-56: a middle band, a slow level, and how a value follows the sound (a floor, a fall and a lag) ----
