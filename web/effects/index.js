@@ -43,6 +43,7 @@ import peripheralInformationMisinterpretation from './peripheral-information-mis
 import projections from './projections.js';
 import transformations from './transformations.js';
 import receding from './receding.js';
+import swarm from './swarm.js';
 import surfaceRelief from './surface-relief.js';
 import tunnel from './tunnel.js';
 import twitches from './twitches.js';
@@ -84,7 +85,7 @@ export default [
   objectAlteration,
   peripheralInformationMisinterpretation,
   projections,
-  receding, surfaceRelief,
+  receding, surfaceRelief, swarm,
   transformations,
   tunnel,
   twitches,

@@ -137,6 +137,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
       projections: null,
       receding: 'https://effectindex.com/effects/visual-disconnection',
       'surface-relief': null,
+      swarm: null,
       transformations: 'https://effectindex.com/effects/transformations',
       tunnel: null,
       twitches: null,

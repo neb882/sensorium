@@ -29,6 +29,7 @@ sources and licences are in `docs/images/README.md`. Unlike the scripts above, t
 | Script | What it writes |
 |---|---|
 | `readme_pictures.py [--out DIR]` | `effects.jpg`: the moss photograph, then through each effect that changes a still, one tile each, a JPEG under 400,000 bytes. Each effect's setting is in the table `SETTINGS` in the script, and an effect with no entry stops the script, so a new effect has to be given a setting. Run it as `uv run python tools/readme_pictures.py`. It gives the same bytes each time. |
+| `readme_hero.py CUT.webm FRAMES_DIR` | `hero.webp`, the README's opening animation: a clip beside the same clip through a draft, from frames `page_clip.mjs` drew. The commands are at the top of the file |
 | `readme_screenshots.mjs` | `profiles.jpg` (the forest frame through each profile in `web/profiles/index.json` at intensity 0, 0.25, 0.5, 0.75 and 1, drawn by the page's own API as the profiles are made) and `page.jpg` and `phone.jpg` (the page from this checkout at 1280 by 800 and 390 by 844, with "Reduce flashing" chosen, the forest frame chosen and the LSD draft at 0.75), each a JPEG under 400,000 bytes. It uses the page tests' server and browser (`web/tests/support.mjs`), so it needs `npm ci` and `uv sync --locked` once. Run it as `node tools/readme_screenshots.mjs`. |
 
 ## Every draft over a fixed set of scenes
