@@ -281,7 +281,7 @@ export default {
   title: 'Swarm',
   summary: 'Small dark insects by the hundred pour out of a dark place in the scene, run over its surfaces in a file and in strays, and are gone, again and again from somewhere else.',
   flicker: false,
-  built_to: 'the insects the sources name first for the class (docs/SUBSTANCES.md) and the swarming dark specks in three reference works (docs/REFERENCES.md)',
+  built_to: 'the insects the sources name first for the class (docs/SUBSTANCES.md) and the insects, spiders or swarming dark specks in three of the five sources of the reference table (docs/REFERENCES.md)',
   index: null,
   follows: true,
   params: [

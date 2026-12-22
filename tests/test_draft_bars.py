@@ -3,7 +3,8 @@
 Ketamine: at half and at the top a moving thing leaves a trail, which takes long enough to fade to be seen. The copies of the
 picture, three of them, come and go: seen at moments, and gone at others, so that the level slices and the scene's own detail
 read between them. Neither is there at intensity 0. The values are read as the renderer reads them, frame by frame over 28
-seconds, which is two of the copies' slow swing.
+seconds, which is two of the copies' slow swing. What the draft says of itself agrees with its notes: they tell of values
+timed to one video, so it does not say that it was fitted to none.
 
 Psilocybin: the sound swells with the picture's breathing, wherever on the slider the picture breathes. Both are at a crest at 0
 seconds, and ten minutes later they are still within a hundredth of a swell of each other. Every slow wave in the draft is
@@ -48,6 +49,13 @@ def test_the_copies_come_and_go(intensity):
 def test_neither_is_there_at_zero():
     assert {v["opacity"] for v in _values("tracers", 0.0)} == {0.0}
     assert {(v["reach"], v["solidity"]) for v in _values("stepped-copies", 0.0)} == {(0.0, 0.0)}
+
+
+def test_ketamines_own_words_agree_with_its_notes():
+    notes = [use.source for use in DRAFT.effects]
+    timed = [note for note in notes if "built to video 1's" in note or "Aligned to reach its deepest trough" in note]
+    if timed:
+        assert "not fitted" not in DRAFT.about and "fitted to measurements of one of them" in DRAFT.about
 
 
 def test_psilocybins_sound_swells_with_the_picture():
