@@ -2,7 +2,7 @@
 name: Deploy to GitHub Pages
 
 # Every push to main publishes, once its tests have passed. The owner switched Pages on, with GitHub Actions
-# as its source, on 2026-12-01. test.yml leaves main to this workflow, so that main is tested once.
+# as its source, on 2026-12-01. test.yml leaves pushes to main to this workflow.
 on:
   push:
     branches: [main]
@@ -18,8 +18,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Nothing is published from a commit whose tests fail.
+  # Nothing is published from a commit whose tests fail. Code that passed on its branch is not tested again (test.yml).
   test:
+    permissions:
+      contents: read
+      actions: read   # test.yml asks for the record of a run that passed
     uses: ./.github/workflows/test.yml
 
   build:

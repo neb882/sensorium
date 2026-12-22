@@ -1,71 +1,56 @@
-"""What `.github/workflows/test.yml` must hold for the browser tests to finish in their time. Read as text: the
-runner's YAML reader is not a dependency of the project."""
+"""What the workflows of `.github/workflows/` must hold (HK-31 for the shape of today). Read as text: the runner's YAML
+reader is not a dependency of the project. The decisions they ask for are in `tools/ci_passed.py` and `tools/ci_shards.py`,
+held by `test_ci_passed.py` and `test_ci_shards.py`."""
 
 import json
 import re
-import shutil
-import subprocess
-import textwrap
+import sys
 
 import pytest
 
 from conftest import ROOT
 
-WORKFLOW = ROOT / ".github/workflows/test.yml"
+sys.path.insert(0, str(ROOT / "tools"))
+import ci_passed  # noqa: E402
+
+WORKFLOWS = ROOT / ".github/workflows"
+SETUP = ROOT / ".github/actions/setup/action.yml"
 
 
-def job(name):
-    """The lines of one job of test.yml, from its name to the next job's."""
-    text = WORKFLOW.read_text(encoding="utf8")
-    found = re.search(rf"(?ms)^  {name}:\n(.*?)(?=^  [a-z][\w-]*:\n|\Z)", text)
-    assert found, f"test.yml has no job named {name!r}"
+def text_of(file):
+    """A file without its comments, which may name what a job must not hold."""
+    return re.sub(r"(?m)(^|\s)#.*$", "", file.read_text(encoding="utf8"))
+
+
+def job(name, workflow="whole.yml"):
+    """The lines of one job of a workflow, from its name to the next job's."""
+    jobs = text_of(WORKFLOWS / workflow).split("\njobs:\n", 1)[1]
+    found = re.search(rf"(?ms)^  {name}:\n(.*?)(?=^  [a-z][\w-]*:\n|\Z)", jobs)
+    assert found, f"{workflow} has no job named {name!r}"
     return found.group(1)
 
 
-def test_the_browser_tests_are_split_in_shards_that_cover_every_file():
+def jobs_of(workflow):
+    return re.findall(r"(?m)^  ([a-z][\w-]*):$", text_of(WORKFLOWS / workflow).split("\njobs:\n", 1)[1])
+
+
+# ---- the shards ----
+
+
+@pytest.mark.parametrize("name", ["browser", "auto", "rate-page"])
+def test_a_group_of_browser_tests_is_split_in_shards_that_cover_every_file(name):
     # On 2026-12-03 the browser tests took 26 minutes in one job (run 47191268319), and the next run's slow
     # ffmpeg download pushed the job past its 35 minutes (run 47196469397, cancelled before the page was published).
-    browser = job("browser")
-    shards = re.search(r"(?m)^\s+shard: \[([\d, ]+)\]$", browser)
-    assert shards, "the browser job has no matrix of shards"
+    # That the shards of a group hold every file of it, and how many run at once, is held by test_ci_shards.py.
+    text = job(name)
+    shards = re.search(r"(?m)^\s+shard: \[([\d, ]+)\]$", text)
+    assert shards, f"the {name} job has no matrix of shards"
     numbers = [int(n) for n in shards.group(1).split(",")]
-    count = len(numbers)
-    assert count >= 2 and numbers == list(range(1, count + 1))
-    assert re.search(r"(?m)^\s+fail-fast: false$", browser), "a failed shard must not cancel the others"
-    step = re.search(
-        r"(?m)^\s+run: node --test --test-shard=\$\{\{ matrix\.shard \}\}/(\d+)(?: --test-concurrency=(\d+))? \"web/tests/\*\.test\.mjs\"$",
-        browser,
-    )
-    assert step, "the browser tests do not run their shard of every file in web/tests"
-    assert int(step.group(1)) == count, "the shard count in the step differs from the matrix"
-    # HK-28: node's default runs as many files at once as the runner's processors less one, three Chromiums drawing in
-    # software WebGL on four processors, and tests that time something failed on the crowded runner (HK-18 to HK-27).
-    assert step.group(2), "the browser tests run with node's default concurrency, not two files at a time"
-    assert 1 <= int(step.group(2)) <= 2, "the browser tests run more than two files at a time"
-
-
-def test_the_result_job_judges_the_browser_shards():
-    result = job("result")
-    assert re.search(r"needs: \[[^\]]*\bbrowser\b", result) and "needs.browser.result" in result
-
-
-def test_the_auto_tests_run_in_a_job_of_their_own_that_the_result_judges():
-    # HK-20: in run 48080895676 the three Auto tests of draw-size failed in browser shard 2. The page showed the transport
-    # within a tenth of a second, but its first draw at 1280 by 720 through the LSD draft at 1, one long task, ran beside
-    # two files that draw as heavily and held Playwright's 15-second wait past its end. So the shards skip them, and a job
-    # of their own runs them and nothing else beside them; `result` must judge that job, or a failure there would pass.
-    browser = job("browser")
-    assert re.search(r"(?m)^\s+SENSORIUM_AUTO_TESTS: apart$", browser), "the shards do not skip the Auto tests"
-    auto = job("auto")
-    assert re.search(r"(?m)^\s+SENSORIUM_AUTO_TESTS: only$", auto), "the auto job does not ask for the Auto tests alone"
-    assert re.search(r"(?m)^\s+run: node --test web/tests/draw-size\.test\.mjs$", auto), "the auto job does not run draw-size"
-    assert "strategy:" not in auto, "the auto job runs once, on a runner of its own"
-    source = (ROOT / "web/tests/draw-size.test.mjs").read_text(encoding="utf8")
-    assert "process.env.SENSORIUM_AUTO_TESTS" in source and "'apart'" in source and "'only'" in source
-    result = job("result")
-    assert re.search(r"needs: \[[^\]]*\bauto\b", result), "the result job does not wait for the auto job"
-    assert re.search(r"(?m)^\s+AUTO: \$\{\{ needs\.auto\.result \}\}$", result), "the result job does not read the auto job's result"
-    assert '[ "$AUTO" = success ]' in result, "the result job does not fail when the auto job did not pass"
+    assert numbers == list(range(1, len(numbers) + 1))
+    assert re.search(r"(?m)^\s+fail-fast: false$", text), "a failed shard must not cancel the others"
+    run = re.search(r"(?m)^\s+run: python3 tools/ci_shards\.py run ([\w-]+) \$\{\{ matrix\.shard \}\}/(\d+)$", text)
+    assert run, f"the {name} job does not run its shard"
+    assert run.group(1) == name and int(run.group(2)) == len(numbers), "the step's group or count is not the matrix's"
 
 
 def test_the_rating_counts_run_one_job_for_each_set_of_the_list():
@@ -78,6 +63,7 @@ def test_the_rating_counts_run_one_job_for_each_set_of_the_list():
     assert matrix, "the rate-count job has no matrix of sets"
     assert [name.strip() for name in matrix.group(1).split(",")] == listed, "the workflow's sets are not the list's, in its order"
     assert re.search(r"(?m)^\s+SENSORIUM_RATE_SET: \$\{\{ matrix\.set \}\}$", count), "each job is not given its set"
+    assert re.search(r'(?m)^\s+SENSORIUM_RATE_COUNT: "1"$', count), "the counts skip themselves without this"
     # WB-44: a set with a side only the page draws takes 8 to 12 minutes a scene, so each job takes one scene as well.
     scenes = re.search(r"(?m)^\s+scene: \[([\w, -]+)\]$", count)
     assert scenes, "the rate-count job has no matrix of scenes"
@@ -86,7 +72,91 @@ def test_the_rating_counts_run_one_job_for_each_set_of_the_list():
     for scene in ("rise", "across"):
         assert (ROOT / f"web/tests/rate-count-{scene}.test.mjs").exists()
     assert "fail-fast: false" in count
-    assert re.search(r"needs: \[[^\]]*\brate-count\b", job("result")) and "needs.rate-count.result" in job("result")
+
+
+# ---- what runs, and what the record of a pass rests on ----
+
+
+def test_each_job_that_tests_runs_where_its_code_has_no_record_and_the_last_job_judges_it():
+    names = {"code": list(ci_passed.CODE_JOBS), "rating": list(ci_passed.RATING_JOBS)}
+    assert jobs_of("whole.yml") == ["decide", *names["code"], *names["rating"], "passed"], "a job of whole.yml is not in tools/ci_passed.py's lists"
+    for kind, jobs in names.items():
+        for name in jobs:
+            assert re.search(rf"(?m)^    if: needs\.decide\.outputs\.run_{kind} == 'true'$", job(name)), name
+            assert re.search(r"(?m)^    needs: decide$", job(name)), name
+            assert "continue-on-error" not in job(name), f"{name} may fail unseen"
+    passed = job("passed")
+    needed = re.search(r"(?m)^    needs: \[([\w, -]+)\]$", passed).group(1).split(", ")
+    assert needed == ["decide", *names["code"], *names["rating"]], "the last job does not wait for every job"
+    # Without `if` a job that needs a skipped one is skipped with it, and `always()` would run it after a newer push stopped the run.
+    assert re.search(r"(?m)^    if: \$\{\{ !cancelled\(\) \}\}$", passed)
+    outputs = job("decide")
+    for name in ("run_code", "run_rating", "code_record", "rating_record"):
+        assert f"{name}: ${{{{ steps.decide.outputs.{name} }}}}" in outputs
+    assert "run: python3 tools/ci_passed.py decide" in outputs and "GITHUB_TOKEN: ${{ github.token }}" in outputs
+
+
+def test_the_record_is_left_after_the_judging_and_only_for_what_ran():
+    passed = job("passed")
+    steps = re.split(r"(?m)^      - ", passed)[1:]
+    judged = next(i for i, text in enumerate(steps) if "run: python3 tools/ci_passed.py judge" in text)
+    assert "NEEDS: ${{ toJSON(needs) }}" in steps[judged] and "if:" not in steps[judged]
+    records = {i: text for i, text in enumerate(steps) if "actions/upload-artifact@" in text}
+    assert len(records) == 2 and min(records) > judged, "a record is left before the jobs are judged"
+    for kind, text in zip(("code", "rating"), records.values()):
+        # An `if` with no always() or failure() in it runs only while every step before it passed.
+        assert re.search(rf"(?m)^        if: needs\.decide\.outputs\.run_{kind} == 'true'$", text)
+        assert re.search(rf"(?m)^          name: \$\{{\{{ needs\.decide\.outputs\.{kind}_record \}}\}}$", text)
+        assert re.search(r"(?m)^          if-no-files-found: error$", text) and "retention-days: 30" in text
+    # The record's name is a matter of this one job: an artifact of that name from anywhere else would be a pass.
+    everywhere = "".join(text_of(file) for file in WORKFLOWS.glob("*.yml"))
+    assert everywhere.count("actions/upload-artifact@") == 2
+
+
+def test_the_documents_tests_run_on_every_push_and_the_result_judges_all_three():
+    quick = job("quick", "test.yml")
+    assert "    if:" not in quick and "needs:" not in quick, "the document tests do not run every time"
+    result = job("result", "test.yml")
+    assert re.search(r"(?m)^    needs: \[changes, quick, whole\]$", result)
+    assert re.search(r"(?m)^    if: always\(\) && needs\.whole\.result != 'cancelled'$", result)
+    for name in ("changes", "quick", "whole"):
+        assert f"{name.upper()}: ${{{{ needs.{name}.result }}}}" in result and f'[ "${name.upper()}" = success ]' in result
+
+
+def test_a_push_of_documents_alone_waits_for_the_whole_run_in_progress_and_does_not_cancel_it():
+    # A group with cancel-in-progress for the whole workflow, as until HK-31, stops a run of 15 minutes for a line of the log.
+    workflow = text_of(WORKFLOWS / "test.yml")
+    assert not re.search(r"(?m)^concurrency:", workflow) and workflow.count("concurrency:") == 1
+    whole = job("whole", "test.yml")
+    assert "cancel-in-progress: ${{ needs.changes.outputs.documents_only != 'true' }}" in whole
+    assert "group: whole-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}" in whole, "on main and at night no run shares a group"
+    assert "needs: changes" in whole and "    if:" not in whole and "uses: ./.github/workflows/whole.yml" in whole
+    changes = job("changes", "test.yml")
+    assert "documents_only: ${{ steps.which.outputs.documents_only }}" in changes and "- id: which" in changes
+    assert "run: python3 tools/ci_passed.py documents-only" in changes and "BEFORE: ${{ github.event.before }}" in changes
+    assert "fetch-depth: 0" in changes, "the clone does not hold the commit before the push"
+    assert "concurrency:" not in text_of(WORKFLOWS / "whole.yml")
+
+
+def test_the_rating_pages_tests_run_nightly():
+    on = text_of(WORKFLOWS / "test.yml").split("\njobs:\n")[0]
+    assert re.search(r'(?m)^  schedule:\n    - cron: "\d+ \d+ \* \* \*"', on)
+
+
+def test_the_page_is_published_only_after_the_tests_and_they_may_ask_for_the_record():
+    pages = text_of(WORKFLOWS / "pages.yml")
+    test = job("test", "pages.yml")
+    assert "uses: ./.github/workflows/test.yml" in test and "    if:" not in test
+    assert re.search(r"(?m)^    needs: test$", job("build", "pages.yml")) and "if:" not in job("build", "pages.yml")
+    assert re.search(r"(?m)^    needs: build$", job("deploy", "pages.yml")) and "if:" not in job("deploy", "pages.yml")
+    assert "branches: [main]" in pages and "branches-ignore: [main]" in text_of(WORKFLOWS / "test.yml")
+    # A called workflow is given no more than its caller has: without this GitHub refuses to start the deploy.
+    assert re.search(r"(?m)^    permissions:\n      contents: read\n      actions: read\s*$", test)
+    for workflow in ("test.yml", "whole.yml"):
+        assert re.search(r"(?m)^permissions:\n  contents: read\n  actions: read\s*$", text_of(WORKFLOWS / workflow)), workflow
+
+
+# ---- what a job installs ----
 
 
 def test_ffmpeg_comes_from_kept_packages_before_anything_else_runs_apt():
@@ -96,38 +166,26 @@ def test_ffmpeg_comes_from_kept_packages_before_anything_else_runs_apt():
     # in GitHub's cache for each image of the runner, and ffmpeg is installed before the browser's system packages.
     script = ROOT / "tools/install_ffmpeg.sh"
     assert script.stat().st_mode & 0o111, "the install script is not executable"
-    key = "key: ffmpeg-debs-${{ steps.image.outputs.name }}"
-    for name in ("test", "browser"):
-        steps = job(name)
-        assert "sudo apt-get" not in steps, f"the {name} job reads the mirror for ffmpeg itself"
-        assert 'echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"' in steps, name
-        restore = steps.find("uses: actions/cache/restore@")
-        install = steps.find("tools/install_ffmpeg.sh ~/ffmpeg-debs")
-        save = steps.find("uses: actions/cache/save@")
-        assert -1 < restore < install < save, f"the {name} job does not restore, install and keep in that order"
-        assert steps.count(key) == 2, f"the {name} job restores and keeps under different keys"
-        assert "if: steps.ffmpeg-cache.outputs.cache-hit != 'true'" in steps[restore:], name
-        deps = steps.find("install-deps")
-        assert deps == -1 or deps > install, f"the {name} job runs apt for the browser before ffmpeg"
+    steps = text_of(SETUP)
+    assert "apt-get" not in steps and "apt-get" not in text_of(WORKFLOWS / "whole.yml"), "a job reads the mirror for ffmpeg itself"
+    assert 'echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"' in steps
+    restore = steps.find("uses: actions/cache/restore@")
+    install = steps.find("run: timeout 1200 tools/install_ffmpeg.sh ~/ffmpeg-debs")
+    save = steps.find("uses: actions/cache/save@")
+    assert -1 < restore < install < save < steps.find("install-deps"), "the packages are not restored, installed and kept in that order, before the browser's"
+    assert steps.count("key: ffmpeg-debs-${{ steps.image.outputs.name }}") == 2, "the packages are restored and kept under different keys"
+    assert "steps.ffmpeg-cache.outputs.cache-hit != 'true'" in steps[restore:]
 
 
-def kind_of_change(path):
-    """What test.yml's `changes` job makes of a branch that changes only `path`: its own `case` block, run in bash."""
-    block = re.search(r'(?ms)^( +)case "\$path" in\n.*?^\1esac$', job("changes"))
-    assert block, "the changes job has no case over the paths"
-    script = 'everything() { echo everything; exit 0; }\npath="$1"\n' + textwrap.dedent(block.group(0)) + "\necho documents\n"
-    run = subprocess.run(["bash", "-c", script, "bash", path], capture_output=True, text=True, check=True)
-    return run.stdout.strip()
-
-
-@pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash, as the runner has")
-def test_a_change_to_the_drafts_runs_every_test():
-    # On 2026-12-04 docs/drafts/deliriants-31.json named two page prototypes and failed sound.test.mjs's test of every
-    # draft. The branch had changed nothing outside docs/ since main, so its run took the quick path and passed
-    # (run 47266474126); DR-05's branch, which had changed code, found the failure (run 47266851158).
-    assert kind_of_change("docs/drafts/dmt-24.json") == "everything"
-    assert kind_of_change("docs/drafts/README.md") == "everything"
-    assert kind_of_change("docs/images/page.png") == "everything"
-    assert kind_of_change("web/app.js") == "everything"
-    assert kind_of_change("docs/PLAN.md") == "documents"
-    assert kind_of_change("README.md") == "documents"
+def test_each_job_installs_what_its_tests_need():
+    # The Python tests and the browser tests fail without ffmpeg; the counts need the browser alone.
+    needs = {"test": (False, True), "browser": (True, True), "auto": (True, True), "rate-page": (True, True), "rate-count": (True, False)}
+    for name, (browser, ffmpeg) in needs.items():
+        text = job(name)
+        assert text.find("uses: actions/checkout@") < text.find("uses: ./.github/actions/setup"), name
+        assert ('browser: "true"' in text, 'ffmpeg: "true"' in text) == (browser, ffmpeg), name
+    steps = re.split(r"(?m)^    - ", text_of(SETUP))[1:]
+    # The one step that may fail is the keeping of the packages: every other failure of the set-up fails the job.
+    assert [("actions/cache/save@" in step) for step in steps if "continue-on-error" in step] == [True]
+    for kind, count in (("browser", 4), ("ffmpeg", 4)):
+        assert sum(f"if: inputs.{kind} == 'true'" in step for step in steps) == count, f"a step of the {kind} does not ask for its input"
