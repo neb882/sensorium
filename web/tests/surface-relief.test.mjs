@@ -4,8 +4,10 @@
 //   3. it stands on textured ground and leaves a plain bright sky exactly as it is, at noon and at dusk, up to a hard edge
 //      between them (the halo of the first try, where one edge was taken for texture);
 //   4. with `tint` 0 it keeps the surface's hue; with `tint` 1 it does not;
-//   5. it sticks to the scene: a wall moved on the screen, with `info.moved` saying so, carries its ridges along;
-//   6. a pan dims an effect whose `dims` is a number by that share of what it dims one that says `true` (lib/render.js),
+//   5. it sticks to the scene: a wall moved on the screen, with `info.moved` saying so, carries its ridges along, and one
+//      turned and zoomed about a point turns and zooms them with it, the same way round;
+//   6. `speed` is one value for a whole clip: a wave on it is refused, and the fall of a course does not slow it;
+//   7. a pan dims an effect whose `dims` is a number by that share of what it dims one that says `true` (lib/render.js),
 //      held on an effect made here that turns every pixel black, whose change is the input itself.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
@@ -13,6 +15,7 @@ import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
+import { heldThroughAFall } from './effecttools.mjs';
 import { MOST } from '../lib/follow.js';
 import relief from '../effects/surface-relief.js';
 
@@ -139,28 +142,61 @@ test('without tint it keeps the hue of the surface, and with it it does not', as
   assert.ok(tinted > 20, `at tint 1 the hue turned by only ${tinted.toFixed(2)} degrees`);
 });
 
+/**
+ * How well the change made on a grey wall in `other` is that of `first` moved by `move` ({ x, y, turn, zoom } about the
+ * frame's middle, y down, as lib/follow.js says a scene moves): their correlation, away from the borders. Worked out here on
+ * its own, not with the effect's or the follow's code.
+ */
+function match(other, first, { x = 0, y = 0, turn = 0, zoom = 1 }) {
+  const [cx, cy] = [WIDTH / 2, HEIGHT / 2];
+  const at = (u, v) => first.rgb[(v * WIDTH + u) * 3] - 120;
+  let ab = 0, aa = 0, bb = 0;
+  for (let v = 30; v < HEIGHT - 30; v++) {
+    for (let u = 30; u < WIDTH - 30; u++) {
+      // Where this point of the moved wall was before the move.
+      const [dx, dy] = [(u - cx - x) / zoom, (v - cy - y) / zoom];
+      const px = cx + Math.cos(turn) * dx + Math.sin(turn) * dy, py = cy - Math.sin(turn) * dx + Math.cos(turn) * dy;
+      const i = Math.floor(px), j = Math.floor(py);
+      if (i < 30 || j < 30 || i > WIDTH - 31 || j > HEIGHT - 31) continue;
+      const [f, g] = [px - i, py - j];
+      const a = (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
+      const b = other.rgb[(v * WIDTH + u) * 3] - 120;
+      ab += a * b;
+      aa += a * a;
+      bb += b * b;
+    }
+  }
+  return ab / Math.sqrt(aa * bb);
+}
+
 test('it sticks to the scene: a wall that moved carries its ridges along', async () => {
   const still = { seconds: 2 };
   const [dx, dy] = [24, 14];
   const first = await draw(wall(), { texture: 0 }, still);
   const moved = await draw(wall(), { texture: 0 }, { ...still, moved: { x: dx, y: dy, turn: 0, zoom: 1, speed: 0 } });
-  /** The correlation of the first picture's change with that of `other` read `by` pixels on, away from the borders. */
-  const match = (other, [x0, y0]) => {
-    let ab = 0, aa = 0, bb = 0;
-    for (let y = 40; y < HEIGHT - 40; y++) {
-      for (let x = 40; x < WIDTH - 40; x++) {
-        const a = first.rgb[(y * WIDTH + x) * 3] - 120, b = other.rgb[((y + y0) * WIDTH + x + x0) * 3] - 120;
-        ab += a * b;
-        aa += a * a;
-        bb += b * b;
-      }
-    }
-    return ab / Math.sqrt(aa * bb);
-  };
-  const carried = match(moved, [dx, dy]), stayed = match(moved, [0, 0]);
+  const carried = match(moved, first, { x: dx, y: dy }), stayed = match(moved, first, {});
   console.log(`correlation: ${carried.toFixed(3)} carried with the wall, ${stayed.toFixed(3)} at the same place on the screen`);
   assert.ok(carried > 0.95, `the ridges did not move with the wall: ${carried.toFixed(3)}`);
   assert.ok(Math.abs(stayed) < 0.5, `the ridges stayed on the screen: ${stayed.toFixed(3)}`);
+});
+
+test('it turns and zooms with the scene: a wall that rolled carries its ridges round with it', async () => {
+  const still = { seconds: 2 };
+  const first = await draw(wall(), { texture: 0 }, still);
+  for (const move of [{ x: 24, y: 14, turn: 0.2, zoom: 1 }, { x: 0, y: 0, turn: -0.35, zoom: 1 }, { x: -12, y: 8, turn: 0, zoom: 1.1 }, { x: 10, y: -6, turn: 0.2, zoom: 1.08 }]) {
+    const moved = await draw(wall(), { texture: 0 }, { ...still, moved: { ...move, speed: 0 } });
+    const carried = match(moved, first, move);
+    const others = [{ ...move, turn: -move.turn, zoom: 1 / move.zoom }, { ...move, turn: 0, zoom: 1 }].map((other) => match(moved, first, other));
+    const said = `${JSON.stringify(move)}: ${carried.toFixed(3)} carried with the wall, ${others[0].toFixed(3)} the wrong way round, ${others[1].toFixed(3)} shifted alone`;
+    console.log(said);
+    // Under 1: the ridges keep their width where the wall is nearer, and the light on them still comes from above.
+    assert.ok(carried > 0.85, said);
+    for (const other of others) assert.ok(Math.abs(other) < 0.3, said);
+  }
+});
+
+test('the speed is steady: it takes no wave, and a fall leaves it as it was', () => {
+  heldThroughAFall('surface-relief', 'speed', [[0, 0.1], [1, 0.5]]);
 });
 
 test('a pan dims an effect by the share its `dims` names, and the relief by a third', async () => {
