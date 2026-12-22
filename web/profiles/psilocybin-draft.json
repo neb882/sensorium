@@ -126,7 +126,7 @@
                   0.003
                 ]
               ],
-              "phase": 0.0
+              "phase": 0.25
             }
           ]
         },
@@ -189,7 +189,7 @@
                   0.15
                 ]
               ],
-              "phase": 0.0
+              "phase": 0.25
             }
           ],
           "spread": 0.2
@@ -297,7 +297,7 @@
                   0.01
                 ]
               ],
-              "phase": 0.0
+              "phase": 0.25
             }
           ],
           "hears": [
@@ -463,7 +463,7 @@
                   0.03
                 ]
               ],
-              "phase": 0.0
+              "phase": 0.25
             }
           ],
           "hears": [
@@ -605,7 +605,7 @@
                   0.12
                 ]
               ],
-              "phase": 0.0
+              "phase": 0.25
             }
           ],
           "spread": 0.2
@@ -723,7 +723,7 @@
                   0.5
                 ]
               ],
-              "phase": 0.0
+              "phase": 0.25
             }
           ]
         },
@@ -1096,7 +1096,7 @@
     {
       "effect": "pulse",
       "standing": "guessed",
-      "source": "docs/SOUND.md, `pulse` (AU-17): a swell in the level every 2.2 to 2.6 seconds in the first reference video's lysergamide and ketamine states (docs/REFERENCES.md, described by a second model). Psilocybin's row asks for a slow swell on the period of the picture's breathing wave, 4.3 seconds (0.233 a second); `pace` cannot go under 0.3, so this swells once in 3.3 seconds, the slowest it can, and is not locked to the picture. A little of the low-pass closes in each trough. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md, `pulse` (AU-17): a swell in the level every 2.2 to 2.6 seconds in the first reference video's lysergamide and ketamine states (docs/REFERENCES.md, described by a second model). Psilocybin's row asks for a slow swell on the period of the picture's breathing wave, 4.3 seconds (0.233 a second). A little of the low-pass closes in each trough. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it. DR-13 (2026-12-22): the pace is one swell every 4.3 seconds (it was one every 3.3), and each picture wave of 4.3 seconds starts at its crest as the sound does, so that sound and picture swell together (docs/PLAN.md, 'The bar for each profile').",
       "params": {
         "pulse": [
           [
@@ -1119,7 +1119,7 @@
         "pace": [
           [
             0,
-            0.3
+            0.2325581
           ]
         ],
         "wah": [

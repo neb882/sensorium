@@ -86,7 +86,7 @@ class Pulse(SoundEffect):
         ),
         Param(
             "pace",
-            0.3,
+            0.05,
             30.0,
             2.0,
             "Beats a second. The place in the beat follows the sum of this over time, so a curve or a wave that "

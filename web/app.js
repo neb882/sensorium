@@ -344,7 +344,8 @@ function updateSliders(seconds = shownSeconds()) {
   if (!profile) return;
   const set = state.profile ? state.intensity : 0;
   const now = frameIntensity(seconds);
-  const values = profileValues(profile, now, state.overrides, seconds, set, heardNow(seconds));
+  const running = courseSeconds(seconds); // a swell runs on through the loops of a course
+  const values = profileValues(profile, now, state.overrides, running, set, heardNow(seconds));
   document.querySelectorAll('.param').forEach((row) => {
     const place = Number(row.dataset.place);
     const name = row.dataset.param;
@@ -372,7 +373,7 @@ function updateSliders(seconds = shownSeconds()) {
     const use = uses[place];
     if (!use) return;
     const name = row.dataset.param;
-    const value = valuesOf(use, now, state.soundOverrides[place] ?? {}, seconds, set)[name];
+    const value = valuesOf(use, now, state.soundOverrides[place] ?? {}, running, set)[name];
     const slider = row.querySelector('input');
     const held = state.soundOverrides[place]?.[name] !== undefined;
     row.classList.toggle('fixed', held);
@@ -427,7 +428,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
-  // The waves are read at this frame's own time and, in a course, the intensity is the course's at that time, with the steady
+  // In a course the waves are read at the time in the course and the intensity is the course's at that time, with the steady
   // parameters at the intensity set, as the Python's `--rise` and `--fall` do (WB-38: the time in the course counts the loops
   // before this one).
   // A parameter that hears the sound (FX-35) reads its features at this frame's time.
@@ -438,7 +439,10 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // factor, which the new frames before this one set, and the swell at the time in the course. The closed list, its grey, the
   // darkness, the sliders and "What am I seeing" keep `now`.
   const open = state.calm ? now * state.calm.rest.factor(courseSeconds(seconds)) : now;
-  const values = settledValues(profile, now, open, state.overrides, seconds, intensity, heardNow(seconds));
+  // A swell (a wave of the profile) runs on through the loops of a course, as the sound's does, so that the two keep step and
+  // the breathing does not start again at each loop.
+  const running = courseSeconds(seconds);
+  const values = settledValues(profile, now, open, state.overrides, running, intensity, heardNow(seconds));
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
@@ -450,7 +454,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   const info = { index, seconds, repeat, ...courseInfo(courseSpan(), courseSeconds(seconds)) };
   // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button. While the
   // camera warms the eyes are held open (`open`), so that its frames are shown as they are whatever the profile's blinks say.
-  const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
+  const closing = profile.closed ? { closedValues: closedValues(profile, now, running, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
   // With a `settle` the session keeps the follow of the run (FX-55), whose speed and cuts the settle reads.
   const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming, intensity: now, follow: Boolean(state.calm) });
   const figures = state.guard.finish(out.blocks, seconds, repeat);

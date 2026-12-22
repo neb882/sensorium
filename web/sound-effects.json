@@ -494,7 +494,7 @@
       },
       {
         "name": "pace",
-        "low": 0.3,
+        "low": 0.05,
         "high": 30.0,
         "default": 2.0,
         "does": "Beats a second. The place in the beat follows the sum of this over time, so a curve or a wave that quickens it never makes a jump. Above about 15 a second the beats merge into a rough buzz. Standing: guessed.",

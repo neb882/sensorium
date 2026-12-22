@@ -187,7 +187,8 @@ function dmtBefore() {
 }
 
 // The page's sound render over the test video's room (48000, two channels, 10 s) at the commit before AU-23 (f0fcfd9), as
-// SHA-256 of the channels' 64-bit samples. The DMT draft's are of its file then, which `dmtBefore` writes again.
+// SHA-256 of the channels' 64-bit samples. The DMT draft's are of its file then, which `dmtBefore` writes again. Psilocybin's
+// are of its pulse's pace then, 0.3: DR-13 slowed it to the picture's breathing, and nothing else of its sound.
 const BEFORE = {
   'psilocybin-draft 0.5': '949d225ab83307f4dfe5992dddb7f92cd017f087341455102b6d3cdc0bc67ee9',
   'psilocybin-draft 1': '96a707576cd05ae93870ec7113ab044da7ddcb46c1eb8e5d36c00725e36fd4c1',
@@ -206,6 +207,7 @@ test('nothing moves without places: the other drafts and the DMT draft as it was
   const input = room(rate, 10, 2).map((x) => Float64Array.from(x));
   for (const name of ['psilocybin-draft', 'lsd-draft', 'dmt-draft', 'deliriants-draft', 'ketamine-draft']) {
     const data = name === 'dmt-draft' ? dmtBefore() : draft(name);
+    if (name === 'psilocybin-draft') data.sound.find((entry) => entry.effect === 'pulse').params.pace = [[0, 0.3]];
     for (const intensity of [0.5, 1]) {
       assert.equal(digest(renderSound(input, rate, parse(data), intensity).samples), BEFORE[`${name} ${intensity}`], `${name} at ${intensity}`);
     }

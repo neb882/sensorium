@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-22 (the main session)
 
+- 22:12 DR-13: psilocybin's sound swells in step with its picture, once in 4.3 seconds. It had swelled once in 3.3, since `pace` could go no slower. In the page a picture's swell now runs on through the loops of a course, as its sound does and as the Python reads it; it had started again at each loop.
 - 21:54 DR-13: in the ketamine draft whatever moves leaves a soft trail, and copies of the picture swell sideways and clear again, from about a quarter of the slider up. Before, there were no trails, and no copies at half. Seen on a room clip at 0.25, 0.5 and 1: flash counts 1.0, 1.0 and 0.5. Guessed.
 - 21:54 The page's header keeps its height from 700 pixels wide in a wide font too. CI's font had wrapped it at 800 (run 51177695760), and the test now measures both fonts.
 - 21:43 WB-61: the page makes its effects ready while a visitor reads the flash notice, so on a slow device it stops for less long as each effect comes in (12 frames where there were 5, in the tests' browser on one core). Not measured on a graphics card.
