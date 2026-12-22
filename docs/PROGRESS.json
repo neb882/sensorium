@@ -1,211 +1,75 @@
 {
-  "updated": "2026-12-22",
-  "about": "What is next, what is decided, what is open and what is known not to work. Only the main session edits it. No string is over 400 characters. The hard rules in CLAUDE.md are decisions too and are not repeated here. What landed is in docs/LOG.md; earlier decisions with their full reasons are in docs/history/PROGRESS-2026-12-22.json.",
-  "next": [
-    "Land FX-76, FX-77, FX-78 and WB-58 (relief on surfaces, the DMT top as spaces, the ketamine hall, a calmer page) on main once their whole suite has passed in CI, and send the owner a clip of each changed draft.",
-    "WB-59, a focused overhaul of how the page looks: the picture fills the width, each substance has a preview of its own look, tighter type and spacing. The controls stay where they are.",
-    "Make a deploy cheap (HK-31), and shorten docs/EFFECTS.md and docs/SOUND.md, which are still long.",
-    "Rewrite README.md around what a visitor sees, with new pictures of the changed drafts, and then delete BRIEF.md and docs/TESTS.md, which only point on to docs/history/.",
-    "Then the profiles: for each, which item of its bar in docs/PLAN.md is missing? That is the next order."
-  ],
-  "decisions_in_force": [
-    {
-      "date": "2026-12-01",
-      "what": "The goal is a tool that makes accurate hallucinogen replications from a person's images and videos, with a choice among psychedelics, dissociatives and deliriants, by substance where possible. Its name is sensorium.",
-      "why": "The owner's statement of the project, and the owner's pick from a short list of names."
-    },
-    {
-      "date": "2026-12-22",
-      "what": "The main session may change any profile, effect, page or document as it sees fit, the page, the repository's structure and the README included. The hard rules of CLAUDE.md stand.",
-      "why": "The owner: \"Do whatever you want to improve the project. Nothing is off limits. Go nuts\". That the hard rules stand is the main session's reading."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "The main session does not wait for the owner's approval of renders, orders or plans.",
-      "why": "The owner: \"Just do your diligence and try to keep the project moving without needing me.\""
-    },
-    {
-      "date": "2026-12-22",
-      "what": "The main session runs on Opus 5.6 at extra-high effort, compacting at 400,000 tokens. Builders run on Opus 5.6 or Sonnet 5.6, readers on Sonnet 5.6, reviewers and the adviser on Opus 5.6. No agent runs on Fable. docs/PIPELINE.md has the split.",
-      "why": "The owner: no more Fable, \"Unless you can find evidence that's it's better than Opus 5.6\". The project has none."
-    },
-    {
-      "date": "2026-12-11",
-      "what": "Work may use up to 95 percent of the plan's week: start no agent or round past 90 percent, and at 93 have everything pushed and stop. Never usage credits.",
-      "why": "The owner's word, in place of the 80 percent limit of 2026-12-09."
-    },
-    {
-      "date": "2026-12-06",
-      "what": "Less process. A new feature lands in the page only, with page tests and no Python version. Orders, a reader for each order, and CI stay.",
-      "why": "The main session's proposal, chosen by the owner. The reader found a fault in every order of that week."
-    },
-    {
-      "date": "2026-12-02",
-      "what": "Fixes and orders aim at what an eagle-eyed person would see side by side. A test's bound may be set at what is invisible, with the reason beside it. Renders stay repeatable and hashes exact.",
-      "why": "The owner asked not to go too far with nitpicking pixels."
-    },
-    {
-      "date": "2026-12-04",
-      "what": "No outside model takes an order. The project's own sessions build.",
-      "why": "The owner: \"messing with other models besides ourself and gemini is a pain for this project\". Two outside models had each stopped before pushing anything."
-    },
-    {
-      "date": "2026-12-06",
-      "what": "The second model (Gemini, on the owner's computer) watches and listens, looks for work in docs/exchange/QUEUE.md by itself, and may build on its own `gm-` branch (docs/EXCHANGE.md). Its replies are proposals and not evidence. A request about a reference asks first how each effect was made.",
-      "why": "The owner's words of 2026-12-01, 2026-12-02 and 2026-12-06. The main session cannot hear or watch a whole clip."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "The owner's RTX 5070 may be used when the owner is at home, by a worker session on that computer (docs/PIPELINE.md). Nothing is planned to depend on it at other times.",
-      "why": "The owner's answer to the hardware question."
-    },
-    {
-      "date": "2026-12-02",
-      "what": "The profiles are psilocybin, LSD, DMT, ketamine and one for deliriants as a class, not one for each deliriant. All three classes and sound go on in parallel.",
-      "why": "The owner's picks of 2026-12-01 and 2026-12-02."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "A profile is a JSON file of format 1 (docs/PROFILES.md): each effect carries a standing and a source, and each parameter is a curve over intensity. A change of its shape needs a plan first.",
-      "why": "The main session's design. Every profile and both renderers read it."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "Intensity is a number from 0 to 1. It may be tied to named dose ranges in words, each with its source, or 'guessed' where sources do not say which effects a range brings. No range is marked on the slider yet (not built yet).",
-      "why": "The owner: \"Named ranges, as long as they're accurate\"."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "Amounts and routes of taking a substance are not carried over, though source pages give them. The length of an experience and of its phases may be, when a feature needs it.",
-      "why": "The main session's reading of the rule against dosing content."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "Profiles draw on PsychonautWiki, Erowid and Reddit as well as the Effect Index. Each figure names its source and standing. Erowid and Reddit refuse automated reads and need another route.",
-      "why": "The owner: \"Definitely refer to psychonautwiki, erowod, reddit, etc\"."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "A figure taken from a description of a reference video is 'guessed', with docs/REFERENCES.md as its source, until frames are measured or a person tunes it.",
-      "why": "The description is a model's estimate by eye."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "The owner's copies of reference videos, their links and any frame from them stay out of the repository. Numbers measured from them and words about them may be committed.",
-      "why": "They are other artists' work, and the links lead to the owner's own storage."
-    },
-    {
-      "date": "2026-12-02",
-      "what": "The owner decides which candidate videos become references. Only which are kept is recorded, with links and credit, never the owner's verdict on one.",
-      "why": "The repository is public, and a verdict on a video would say something about the person who gave it."
-    },
-    {
-      "date": "2026-12-03",
-      "what": "The deliriant profile rests mainly on Stas Constantine's replications. Where makers differ, his win. Symmetric Vision's count among the most accurate references for psychedelics and DMT.",
-      "why": "The owner's words of 2026-12-03, 2026-12-04 and 2026-12-06."
-    },
-    {
-      "date": "2026-12-03",
-      "what": "Each profile is tuned in place over its whole slider, and is at 1 as bold as the bolder replications. A numbered snapshot goes into docs/drafts/ only when the owner is sent a clip of it. Only the test profiles of single effects have hashes, one file each.",
-      "why": "The owner: \"Remove any restrictions that we might not need in order to perfect the profiles.\""
-    },
-    {
-      "date": "2026-12-04",
-      "what": "No page profile weakens an effect from intensity 0.5 to 1 (tests/test_profile.py). A profile that needs one to give way near the top says so, and the owner decides.",
-      "why": "The owner saw the DMT draft look stronger at 0.90 than at 1.0 and called it a bug."
-    },
-    {
-      "date": "2026-12-03",
-      "what": "No page profile folds the whole scene: `scene-mirroring` is in none (tests/test_profile.py). The effect stays.",
-      "why": "The owner: \"it feels kinda tacky and inaccurate\". No written source describes it."
-    },
-    {
-      "date": "2026-12-06",
-      "what": "With open eyes psilocybin and LSD keep each colour's own hue and make it stronger: `colour-shifting` is a trace and nothing turns every hue over time. Behind closed eyes any colour may be used.",
-      "why": "The owner: psychedelics \"don't really \"change\" colors in my experience, they make them pop a lot more\"."
-    },
-    {
-      "date": "2026-12-04",
-      "what": "The DMT profile carries much more colour: it cycles from the first stage, and the redrawn surfaces, the white-out and the geometry are saturated and many-hued.",
-      "why": "The owner: \"there should definitely be more color nonsense going on in the DMT one\"."
-    },
-    {
-      "date": "2026-12-04",
-      "what": "Eyes, masks, shadow figures, walking figures, insects, spiders and face-like forms may be drawn by the project's own code. None is anyone's likeness or traced from a reference.",
-      "why": "The owner's words of 2026-12-03 and 2026-12-04. The DMT and deliriant references are made of them."
-    },
-    {
-      "date": "2026-12-06",
-      "what": "One visit to the page is one version: a seed from which every seeded thing takes its chance, kept in the link and a saved file's name. Version 0 is the profile as written. No seed changes the order of the stages, intensity 0, the loudness guard or the flash count.",
-      "why": "The owner asked that no two renders be the same unless the seed is, since the experiences are subjective and vary."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "The page is WebGL 2 in plain files. Its sliders are built from the list of effects the Python writes out, so that each parameter is defined once. Changing this design needs a plan first.",
-      "why": "The main session's design, after the owner's other repositories."
-    },
-    {
-      "date": "2026-12-02",
-      "what": "The page is for first-time visitors. It opens on the test video with a profile, names effects in plain words, keeps technical notes folded away, and has Save in its main row. A video comes up and comes down by default.",
-      "why": "The owner's words of 2026-12-02 and 2026-12-04."
-    },
-    {
-      "date": "2026-12-03",
-      "what": "Sound is in scope, in the page and in saved videos. A profile may change a clip's sound and may add sound that is not in it: beds, tones, knocks, steps, a heartbeat. A sound effect may make up its own level under the guard.",
-      "why": "The owner: \"Whatever we need to do in order to make the final outputs experientially accurate.\""
-    },
-    {
-      "date": "2026-12-04",
-      "what": "Voices are cut from LibriVox readings into grains too short for a word. No voice is made in code, and none comes from strangers recorded in public. Where the readings cannot be read, the phrase is left out.",
-      "why": "The owner: \"Get rid of the code voices entirely.\""
-    },
-    {
-      "date": "2026-12-04",
-      "what": "No further work goes into flash protection. The finer count on the branch `fl-06` is not merged.",
-      "why": "The owner: \"I don't want to dedicate a bunch of time, effort, and overhead for flash protection needlessly\"."
-    },
-    {
-      "date": "2026-12-05",
-      "what": "Renders are rated blind in the rating page by the owner and people the owner picks (docs/RATING.md). A rater's file goes to the owner, who hands it over. It stays out of the repository: only counts are committed, with no label. What a comment teaches is written in our own words, with no amounts, and changes no figure's standing.",
-      "why": "The owner's words of 2026-12-03 and 2026-12-05."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "Neural-network methods stay outside the `sensorium` package. They run from tools/ in an environment of their own, and only reports and pictures of them are committed. Research covers all three classes.",
-      "why": "A network would cost exact hashes, a licence decision for its weights and the page's rules, and has to earn that in a look first."
-    },
-    {
-      "date": "2026-12-02",
-      "what": "The code is under MIT (LICENSE), the documents and the project's own pictures under CC BY 4.0 (LICENSE-DOCS.md). Files made by others keep the licence noted beside them.",
-      "why": "The owner's choice."
-    }
-  ],
-  "open_questions": [
-    "Owed looks and listens by the owner: the page's own sounds in headphones with the camera (nobody has listened), the drafts behind closed eyes, and things moved and misread in the deliriant draft (FX-65).",
-    "How does the ketamine draft look? A video-reading model found the first version close to its reference at 0.5 and too grey, soft and hazy at 1 (docs/reports/PR-01.md). The draft was rebuilt since, and the owner has not said.",
-    "Does a visit start on a fresh version, or on version 0 as now? The owner decides after seeing sheets of versions (`node tools/sweep.mjs PROFILE --versions 0-11 --intensity 1`).",
-    "On which profile and video was the come-down missing (reported 2026-12-08), and was it live play or a save? A chosen video loops through its whole course since.",
-    "Should 1.0 on psilocybin and LSD mean a heavy level? Asked 2026-12-04 and not answered. Both top out low beside DMT and ketamine.",
-    "Which reference videos beside Stas Constantine's and Symmetric Vision's does the owner think do a good job, and what does each get right?",
-    "May a cloud graphics card be rented when the owner is away?",
-    "Do three rules carried over from the owner's other repositories stay: no personal details, local merges only, a test with every fix?",
-    "Sources name the dose ranges and say almost nothing about which effects each brings (docs/SUBSTANCES.md), so nearly every figure is a guess. Is that acceptable for a first version?",
-    "Is alcohol in scope? Its muffled sound is the clearest described match for auditory suppression, but it is outside the three classes.",
-    "Two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. Is such a method off limits?",
-    "The repository's \"About\" box on GitHub has no description and no website. The owner has a line for each."
-  ],
-  "dead_ends": [
-    "Tracers as a brighter-only trail (2026-12-01). A dark object moving over a bright ground is lost, because the ground's fading light covers it. The trail is held against a learned ground instead.",
-    "Drifting as a sum of a few random waves moving every point (2026-12-01). From a move of 0.03 of the height up, a fifth to a half of the picture folds over itself and turns into marbling.",
-    "Measuring the first reference's warp against one still of its scene (2026-12-01): the hand-held shot shakes as much as the warp. Compare each altered frame with the unaltered frame of the same moment (tools/warp_pair.py). It reaches the first 15.4 seconds of a state.",
-    "A page test that reads the draw count straight after an action (2026-12-01): the page draws in a frame callback, so a draw still waiting is missed. Read the count inside a frame callback (web/tests/uitools.mjs).",
-    "Drawing a video straight after its `seeked` or `loadeddata` event (2026-12-02): 2 to 7 percent of fresh videos gave transparent pixels under load. Draw until a pixel is opaque (web/lib/video.js).",
-    "A graphics-card worker as a cloud session that borrows a folder on the owner's computer (2026-12-01): the computer offered no folder to cloud sessions. The main session starts the worker on the computer itself.",
-    "An ignore rule with no leading slash (2026-12-01): `reports/` in .gitignore also hid every new file under docs/reports/.",
-    "Committing with `git add -A` while agents share a checkout (2026-12-02): a commit took in three scratch files an agent had left. Commit by path. tests/test_rules.py fails on any sound or video file that is not a credited voice.",
-    "A radial smear of the deliriant draft's borders by `stepped-copies` (2026-12-07). It met the reference's figures and read as a camera out of focus. A blur along the radius alone would need an effect of its own.",
-    "Patterns laid on the ground by a horizon guessed from the profile (FX-59, 2026-12-07, never merged): on a wall the guess is wrong, and on open ground the gain is small. A depth model of 37 to 49 MB would buy the same small gain, so none is taken.",
-    "Rendering a loaded video whole before it plays (WB-29, part 2, 2026-12-03): never merged. The page draws a video live and steps the drawn size down when it falls behind (WB-51).",
-    "The synthetic `scene` made at two sizes is not the same picture: at 512 by 384, halved, it differs from 256 by 192 by 2.45 levels on average. A check at two sizes compares a flat frame, or what an effect changes."
-  ]
+ "updated": "2026-12-22",
+ "about": "What is next, what is decided, what is open and what is known not to work. Only the main session edits it. No string is over 400 characters. The hard rules in CLAUDE.md are decisions too and are not repeated here. What landed is in docs/LOG.md; earlier decisions with their full reasons are in docs/history/PROGRESS-2026-12-22.json.",
+ "next": [
+  "Land the work of 2026-12-22 (relief on surfaces, the DMT top as spaces, the ketamine hall, a calmer page) on main once their whole suite has passed in CI, and send the owner a clip of each changed draft.",
+  "A focused overhaul of how the page looks: the picture fills the width, each substance has a preview of its own look, tighter type and spacing. The controls stay where they are.",
+  "Make a deploy cheap (a builder has it), and shorten docs/EFFECTS.md and docs/SOUND.md, which are still long.",
+  "Rewrite README.md around what a visitor sees, with new pictures of the changed drafts, and then delete BRIEF.md and docs/TESTS.md, which only point on to docs/history/.",
+  "Then the profiles: for each, which item of its bar in docs/PLAN.md is missing? That is the next order."
+ ],
+ "decisions_in_force": [
+  {"date": "2026-12-01", "what": "The goal is a tool that makes accurate hallucinogen replications from a person's images and videos, with a choice among psychedelics, dissociatives and deliriants, by substance where possible. Its name is sensorium.", "why": "The owner's statement of the project, and the owner's pick from a short list of names."},
+  {"date": "2026-12-22", "what": "The main session may change any profile, effect, page or document as it sees fit, the page, the repository's structure and the README included. The hard rules of CLAUDE.md stand.", "why": "The owner: \"Do whatever you want to improve the project. Nothing is off limits. Go nuts\". That the hard rules stand is the main session's reading."},
+  {"date": "2026-12-01", "what": "The main session does not wait for the owner's approval of renders, orders or plans.", "why": "The owner: \"Just do your diligence and try to keep the project moving without needing me.\""},
+  {"date": "2026-12-22", "what": "The main session runs on Opus 5.6 at extra-high effort, compacting at 400,000 tokens. Builders run on Opus 5.6 or Sonnet 5.6, readers on Sonnet 5.6, reviewers and the adviser on Opus 5.6. No agent runs on Fable. docs/PIPELINE.md has the split.", "why": "The owner: no more Fable, \"Unless you can find evidence that's it's better than Opus 5.6\". The project has none."},
+  {"date": "2026-12-11", "what": "Work may use up to 95 percent of the plan's week: start no agent or round past 90 percent, and at 93 have everything pushed and stop. Never usage credits.", "why": "The owner's word, in place of the 80 percent limit of 2026-12-09."},
+  {"date": "2026-12-06", "what": "Less process. A new feature lands in the page only, with page tests and no Python version. Orders, a reader for each order, and CI stay.", "why": "The main session's proposal, chosen by the owner. The reader found a fault in every order of that week."},
+  {"date": "2026-12-02", "what": "Fixes and orders aim at what an eagle-eyed person would see side by side. A test's bound may be set at what is invisible, with the reason beside it. Renders stay repeatable and hashes exact.", "why": "The owner asked not to go too far with nitpicking pixels."},
+  {"date": "2026-12-04", "what": "No outside model takes an order. The project's own sessions build.", "why": "The owner: \"messing with other models besides ourself and gemini is a pain for this project\". Two outside models had each stopped before pushing anything."},
+  {"date": "2026-12-06", "what": "The second model (Gemini, on the owner's computer) watches and listens, looks for work in docs/exchange/QUEUE.md by itself, and may build on its own `gm-` branch (docs/EXCHANGE.md). Its replies are proposals and not evidence. A request about a reference asks first how each effect was made.", "why": "The owner's words of 2026-12-01, 2026-12-02 and 2026-12-06. The main session cannot hear or watch a whole clip."},
+  {"date": "2026-12-01", "what": "The owner's RTX 5070 may be used when the owner is at home, by a worker session on that computer (docs/PIPELINE.md). Nothing is planned to depend on it at other times.", "why": "The owner's answer to the hardware question."},
+  {"date": "2026-12-02", "what": "The profiles are psilocybin, LSD, DMT, ketamine and one for deliriants as a class, not one for each deliriant. All three classes and sound go on in parallel.", "why": "The owner's picks of 2026-12-01 and 2026-12-02."},
+  {"date": "2026-12-01", "what": "A profile is a JSON file of format 1 (docs/PROFILES.md): each effect carries a standing and a source, and each parameter is a curve over intensity. A change of its shape needs a plan first.", "why": "The main session's design. Every profile and both renderers read it."},
+  {"date": "2026-12-01", "what": "Intensity is a number from 0 to 1. It may be tied to named dose ranges in words, each with its source, or 'guessed' where sources do not say which effects a range brings. No range is marked on the slider yet (not built yet).", "why": "The owner: \"Named ranges, as long as they're accurate\"."},
+  {"date": "2026-12-01", "what": "Amounts and routes of taking a substance are not carried over, though source pages give them. The length of an experience and of its phases may be, when a feature needs it.", "why": "The main session's reading of the rule against dosing content."},
+  {"date": "2026-12-01", "what": "Profiles draw on PsychonautWiki, Erowid and Reddit as well as the Effect Index. Each figure names its source and standing. Erowid and Reddit refuse automated reads and need another route.", "why": "The owner: \"Definitely refer to psychonautwiki, erowod, reddit, etc\"."},
+  {"date": "2026-12-01", "what": "A figure taken from a description of a reference video is 'guessed', with docs/REFERENCES.md as its source, until frames are measured or a person tunes it.", "why": "The description is a model's estimate by eye."},
+  {"date": "2026-12-01", "what": "The owner's copies of reference videos, their links and any frame from them stay out of the repository. Numbers measured from them and words about them may be committed.", "why": "They are other artists' work, and the links lead to the owner's own storage."},
+  {"date": "2026-12-02", "what": "The owner decides which candidate videos become references. Only which are kept is recorded, with links and credit, never the owner's verdict on one.", "why": "The repository is public, and a verdict on a video would say something about the person who gave it."},
+  {"date": "2026-12-03", "what": "The deliriant profile rests mainly on Stas Constantine's replications. Where makers differ, his win. Symmetric Vision's count among the most accurate references for psychedelics and DMT.", "why": "The owner's words of 2026-12-03, 2026-12-04 and 2026-12-06."},
+  {"date": "2026-12-03", "what": "Each profile is tuned in place over its whole slider, and is at 1 as bold as the bolder replications. A numbered snapshot goes into docs/drafts/ only when the owner is sent a clip of it. Only the test profiles of single effects have hashes, one file each.", "why": "The owner: \"Remove any restrictions that we might not need in order to perfect the profiles.\""},
+  {"date": "2026-12-04", "what": "No page profile weakens an effect from intensity 0.5 to 1 (tests/test_profile.py). A profile that needs one to give way near the top says so, and the owner decides.", "why": "The owner saw the DMT draft look stronger at 0.90 than at 1.0 and called it a bug."},
+  {"date": "2026-12-03", "what": "No page profile folds the whole scene: `scene-mirroring` is in none (tests/test_profile.py). The effect stays.", "why": "The owner: \"it feels kinda tacky and inaccurate\". No written source describes it."},
+  {"date": "2026-12-06", "what": "With open eyes psilocybin and LSD keep each colour's own hue and make it stronger: `colour-shifting` is a trace and nothing turns every hue over time. Behind closed eyes any colour may be used.", "why": "The owner: psychedelics \"don't really \"change\" colors in my experience, they make them pop a lot more\"."},
+  {"date": "2026-12-04", "what": "The DMT profile carries much more colour: it cycles from the first stage, and the redrawn surfaces, the white-out and the geometry are saturated and many-hued.", "why": "The owner: \"there should definitely be more color nonsense going on in the DMT one\"."},
+  {"date": "2026-12-04", "what": "Eyes, masks, shadow figures, walking figures, insects, spiders and face-like forms may be drawn by the project's own code. None is anyone's likeness or traced from a reference.", "why": "The owner's words of 2026-12-03 and 2026-12-04. The DMT and deliriant references are made of them."},
+  {"date": "2026-12-06", "what": "One visit to the page is one version: a seed from which every seeded thing takes its chance, kept in the link and a saved file's name. Version 0 is the profile as written. No seed changes the order of the stages, intensity 0, the loudness guard or the flash count.", "why": "The owner asked that no two renders be the same unless the seed is, since the experiences are subjective and vary."},
+  {"date": "2026-12-01", "what": "The page is WebGL 2 in plain files. Its sliders are built from the list of effects the Python writes out, so that each parameter is defined once. Changing this design needs a plan first.", "why": "The main session's design, after the owner's other repositories."},
+  {"date": "2026-12-02", "what": "The page is for first-time visitors. It opens on the test video with a profile, names effects in plain words, keeps technical notes folded away, and has Save in its main row. A video comes up and comes down by default.", "why": "The owner's words of 2026-12-02 and 2026-12-04."},
+  {"date": "2026-12-03", "what": "Sound is in scope, in the page and in saved videos. A profile may change a clip's sound and may add sound that is not in it: beds, tones, knocks, steps, a heartbeat. A sound effect may make up its own level under the guard.", "why": "The owner: \"Whatever we need to do in order to make the final outputs experientially accurate.\""},
+  {"date": "2026-12-04", "what": "Voices are cut from LibriVox readings into grains too short for a word. No voice is made in code, and none comes from strangers recorded in public. Where the readings cannot be read, the phrase is left out.", "why": "The owner: \"Get rid of the code voices entirely.\""},
+  {"date": "2026-12-04", "what": "No further work goes into flash protection. The finer count on the branch `fl-06` is not merged.", "why": "The owner: \"I don't want to dedicate a bunch of time, effort, and overhead for flash protection needlessly\"."},
+  {"date": "2026-12-05", "what": "Renders are rated blind in the rating page by the owner and people the owner picks (docs/RATING.md). A rater's file goes to the owner, who hands it over. It stays out of the repository: only counts are committed, with no label. What a comment teaches is written in our own words, with no amounts, and changes no figure's standing.", "why": "The owner's words of 2026-12-03 and 2026-12-05."},
+  {"date": "2026-12-01", "what": "Neural-network methods stay outside the `sensorium` package. They run from tools/ in an environment of their own, and only reports and pictures of them are committed. Research covers all three classes.", "why": "A network would cost exact hashes, a licence decision for its weights and the page's rules, and has to earn that in a look first."},
+  {"date": "2026-12-02", "what": "The code is under MIT (LICENSE), the documents and the project's own pictures under CC BY 4.0 (LICENSE-DOCS.md). Files made by others keep the licence noted beside them.", "why": "The owner's choice."}
+ ],
+ "open_questions": [
+  "Owed looks and listens by the owner: the page's own sounds in headphones with the camera (nobody has listened), the drafts behind closed eyes, and things moved and misread in the deliriant draft (FX-65).",
+  "How does the ketamine draft look? A video-reading model found the first version close to its reference at 0.5 and too grey, soft and hazy at 1 (docs/reports/PR-01.md). The draft was rebuilt since, and the owner has not said.",
+  "Does a visit start on a fresh version, or on version 0 as now? The owner decides after seeing sheets of versions (`node tools/sweep.mjs PROFILE --versions 0-11 --intensity 1`).",
+  "On which profile and video was the come-down missing (reported 2026-12-08), and was it live play or a save? A chosen video loops through its whole course since.",
+  "Should 1.0 on psilocybin and LSD mean a heavy level? Asked 2026-12-04 and not answered. Both top out low beside DMT and ketamine.",
+  "Which reference videos beside Stas Constantine's and Symmetric Vision's does the owner think do a good job, and what does each get right?",
+  "May a cloud graphics card be rented when the owner is away?",
+  "Do three rules carried over from the owner's other repositories stay: no personal details, local merges only, a test with every fix?",
+  "Sources name the dose ranges and say almost nothing about which effects each brings (docs/SUBSTANCES.md), so nearly every figure is a guess. Is that acceptable for a first version?",
+  "Is alcohol in scope? Its muffled sound is the clearest described match for auditory suppression, but it is outside the three classes.",
+  "Two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. Is such a method off limits?",
+  "The repository's \"About\" box on GitHub has no description and no website. The owner has a line for each."
+ ],
+ "dead_ends": [
+  "Tracers as a brighter-only trail (2026-12-01). A dark object moving over a bright ground is lost, because the ground's fading light covers it. The trail is held against a learned ground instead.",
+  "Drifting as a sum of a few random waves moving every point (2026-12-01). From a move of 0.03 of the height up, a fifth to a half of the picture folds over itself and turns into marbling.",
+  "Measuring the first reference's warp against one still of its scene (2026-12-01): the hand-held shot shakes as much as the warp. Compare each altered frame with the unaltered frame of the same moment (tools/warp_pair.py). It reaches the first 15.4 seconds of a state.",
+  "A page test that reads the draw count straight after an action (2026-12-01): the page draws in a frame callback, so a draw still waiting is missed. Read the count inside a frame callback (web/tests/uitools.mjs).",
+  "Drawing a video straight after its `seeked` or `loadeddata` event (2026-12-02): 2 to 7 percent of fresh videos gave transparent pixels under load. Draw until a pixel is opaque (web/lib/video.js).",
+  "A graphics-card worker as a cloud session that borrows a folder on the owner's computer (2026-12-01): the computer offered no folder to cloud sessions. The main session starts the worker on the computer itself.",
+  "An ignore rule with no leading slash (2026-12-01): `reports/` in .gitignore also hid every new file under docs/reports/.",
+  "Committing with `git add -A` while agents share a checkout (2026-12-02): a commit took in three scratch files an agent had left. Commit by path. tests/test_rules.py fails on any sound or video file that is not a credited voice.",
+  "A radial smear of the deliriant draft's borders by `stepped-copies` (2026-12-07). It met the reference's figures and read as a camera out of focus. A blur along the radius alone would need an effect of its own.",
+  "Patterns laid on the ground by a horizon guessed from the profile (FX-59, 2026-12-07, never merged): on a wall the guess is wrong, and on open ground the gain is small. A depth model of 37 to 49 MB would buy the same small gain, so none is taken.",
+  "Rendering a loaded video whole before it plays (WB-29, part 2, 2026-12-03): never merged. The page draws a video live and steps the drawn size down when it falls behind (WB-51).",
+  "The synthetic `scene` made at two sizes is not the same picture: at 512 by 384, halved, it differs from 256 by 192 by 2.45 levels on average. A check at two sizes compares a flat frame, or what an effect changes."
+ ]
 }
