@@ -8,6 +8,8 @@ here**, and nothing here says the parts sound like anything.
 
 The tests of `tests/test_sound_effects.py` find the effect by itself (unchanged at its defaults, repeatable, finite,
 writes into nothing). The test profile's sound hashes are in `tests/golden/sound/tinnitus.json`.
+
+With the parts at 10 dB under steady noise in place of 20, 18 cases failed.
 """
 
 import math

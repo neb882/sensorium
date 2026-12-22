@@ -33,5 +33,5 @@ under `docs/reports/XX-NN/`.
 
 ## Report
 
-`docs/reports/XX-NN.md`, on which branch, and the table it must contain. Verified and not verified are kept
-apart.
+The builder's last message. Ask for a file, `docs/reports/XX-NN.md`, only where the order measures something, and name the
+table it must hold. Verified and not verified are kept apart.

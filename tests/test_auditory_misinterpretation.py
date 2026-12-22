@@ -7,6 +7,14 @@ the voices' grains of the readings (since AU-18 no speech is made in code), and,
 caps. **Nobody listens to anything here**, and nothing here says the sound is like anything.
 
 The page's copy is held to this in `web/tests/sound-misinterpretation.test.mjs`.
+
+It takes exactly one number from the renderer's stream; the seed taken from an unseeded generator was tried and
+failed.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): When: over 300 seconds at
+`every` 4 and `length` 2 the phrases start 4 seconds apart on average (within 0.4), unevenly, never overlap, are each
+followed by at least a second of the clip as it is and last 1.7 to 2.3 seconds; at `length` 3 none is over 3 seconds;
+`bands` is the nearest whole number; the phrases fall at the same seconds at 44100 and 48000 within a millisecond.
 """
 
 import numpy as np

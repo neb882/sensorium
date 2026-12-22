@@ -1,4 +1,8 @@
-"""The shape of a profile file, and how a parameter follows intensity."""
+"""The shape of a profile file, and how a parameter follows intensity.
+
+The loader refuses each way a profile can lose its shape, every profile in the repository loads, the drafts in
+`docs/drafts/` included, a value is its curve plus its waves held to the range, and no page profile folds the whole
+scene or weakens an effect over the top half of the slider."""
 
 import copy
 import json

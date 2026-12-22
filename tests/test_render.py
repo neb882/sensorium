@@ -1,4 +1,16 @@
-"""The render loop."""
+"""The render loop.
+
+Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, each frame
+has the values of its own time, and a rise, a fall and a come-down by way of black take the course they are written
+to.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it
+(WB-38): a floor of 0.05 under the course's intensity fails the intensity 0 test. A fall with a steady `march`
+(2026-12-04) ends on the input, the march's turn shrinking to nothing over the fall's second half, and the frames
+before the fall are those of the plain render; broken to prove it, `colour-shifting` ignoring the share fails it.
+Broken to prove it (WB-40): the intensity after the dip held at `from` fails the last-frame test, and the darkness
+left out fails the black-frame test. Broken to prove it (WB-47): the guard that skips the key under `to` removed fails
+the intensity 0 test (a division by zero)."""
 
 import numpy as np
 import pytest

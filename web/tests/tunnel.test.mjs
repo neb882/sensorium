@@ -1,6 +1,10 @@
 // The tunnel (FX-48), a page prototype: its own `apply` at bend 0 hands the input on unchanged; it is repeatable and holds
 // nothing from one frame to the next; and at bend 1 it leaves no seam round the centre or along the depth. Nothing here is
 // shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Its own `apply`,
+// called directly at `bend` 0, gives the chart, the scene and a noisy picture back exactly at 0 and 3 seconds
+// (broken to prove it: the copy skipped and the fog left at full strength fails it).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

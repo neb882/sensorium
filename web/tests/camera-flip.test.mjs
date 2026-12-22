@@ -4,6 +4,9 @@
 // the other one in place, with one live picture track at the end, the clock, the microphone and the boxes kept; with one it
 // does not show; a refused flip goes back, and a refused going back stops the camera with a line. The flags are per browser
 // process, so this file launches a browser of its own. Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Not checked: no test
+// runs on a phone.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';

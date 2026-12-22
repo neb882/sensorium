@@ -2,6 +2,11 @@
 // blocks that guard.js gives over the whole sound; `LiveHearing` gives at every sample what a plain loop written here from the
 // order's rules gives, reads only the past, and scales by the last 30 seconds; `Shaper` fed a series sample by sample is
 // `shaped` over it, and one made part-way and fed the kept history is one fed from the start. Nobody listens to anything.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// the window centred, as the clip's is, fails the rules and causality tests; the percentiles over all the history
+// fails the rules, 30-second and bounded-history tests; the shaper's fall after its lag fails the shaper test;
+// `highBandCoefficients` for `high` fails the block test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

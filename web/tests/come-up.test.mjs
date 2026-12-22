@@ -6,6 +6,11 @@
 // number beside Intensity show the frame's values; the course goes on across the loops as the video plays; the saved file,
 // one pass of the video, is held to the Python's render of its frames. The track of the sound is held to `render_sound` in
 // `sound-page.test.mjs`. Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it
+// (WB-38): a floor of 0.05 under the page's course fails the intensity 0 test (38 levels at frame 30). Broken to
+// prove it (WB-30): the steady parameters read at the climb's intensity fail the Python comparison, a straight line
+// in place of the curve fails it, and a save that drops the rise fails the saved-frames test.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

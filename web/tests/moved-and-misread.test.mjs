@@ -42,6 +42,19 @@
 //    and a spider stands at the same place with the same side and draws the same pixels outside its body (grown by the soft
 //    edge and 2 pixels). The body is the same before, during and after the leg's twitch, and two runs draw the same frame.
 //    Every frame but those of the twitch is taken at a time when no leg twitches.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it: a
+// random draw of the least share and a random leg width each fail the repeatability test; a misreading drawn at
+// `amount` 0 fails the intensity 0 test only with `isOff` broken too, and `object-alteration` drawn at `amount` 0
+// passes it, since the draft's blinks do not shut the view at intensity 0. Broken to prove it (HK-22): `steps` set
+// to null at the top of `windowOf` fails it, as it failed the test of every frame; over the wall at 360 lines the
+// new sampling draws 10, 10, 11 and 9 in the four runs against 10, 10, 10 and 9 at every frame, the one more where
+// every frame's run kept the misreading before it, which the sampling's gaps forget. Broken to prove it (FX-67): a
+// misreading drawn at `amount` 0 when `sharp` is set fails the intensity 0 test with `isOff` broken too (with
+// `isOff` alone broken it passes); a random factor on a spider's shortened reach (`capOf`) fails the repeatability
+// test; a random factor on a window's sharpness passes the repeatability test of the draws (the made scene's choice
+// does not change) and fails the new edge test at its direct check of `sharpnessOf`, not at its check of `windowOf`;
+// a random factor on a step of `stepsOf` fails the new edge test.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

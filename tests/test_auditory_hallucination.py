@@ -10,6 +10,14 @@ anything.
 
 The tests of `tests/test_sound_effects.py` find the effect by itself (unchanged at its defaults, repeatable, finite,
 writes into nothing).
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Repeatable, and another
+seed gives other voices; the effect takes exactly one number from the renderer's stream (proven by a break); 44100 and
+48000 give the same voices: silent and speaking windows of 0.1 seconds match and their levels differ by a median under
+0.6 dB and a 95th percentile under 2 dB. `docs/drafts/deliriants-8.json` lists it after the muffling with the order's
+values and gives the input, the same object, at intensity 0 (proven by a break; AU-18 again: the `off` check taken out
+fails it and the draft-12 test). AU-18: the seed taken from an unseeded generator fails the repeatable, two-rates,
+default-of-`vary` and every-phrase tests.
 """
 
 import math

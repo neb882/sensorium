@@ -21,7 +21,7 @@
 // where the trail kept its faded value and 0 where it became the frame. The second pair is acquired when the
 // second frame arrives, so that a still picture, which is one first frame, holds two textures and not four.
 //
-// What the effect is handed (web/README.md, "Keeping pictures from one frame to the next"):
+// What the effect is handed (docs/page/rendering.md, "Keeping pictures from one frame to the next"):
 //   - `apply` for a frame while the effect is on, and `observe` for a frame while it is off: both take the frame
 //     in, and only `apply` draws. The Python gives an effect every frame, off or not, and the memory is the same
 //     whether `opacity` is 0 or not.

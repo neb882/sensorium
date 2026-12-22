@@ -4,6 +4,12 @@
 // seed from `versionSeed`, and holds the sound's factors to them; it holds the four other drafts, and the DMT draft with its
 // `places` taken out and its two old curves put back, to the samples the page gave before AU-23 (digests taken from the
 // commit before it); and it checks the refusals, the camera's factor and the Matched copy.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// the factor left at 1 everywhere fails the factor tests ("version 0 at 0 s: the drone is 0.15, not 0.45"); the
+// factor applied where `places` is 0 (a place drawn at `places` 1 and `q` 1 whatever the geometry's `places`) fails
+// the to-the-bit test at 0.75; the version left out of the geometry's default seed fails the factor test at version
+// 3 and the seed test; the dissolve's from and to swapped fails the factor and dissolve tests.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

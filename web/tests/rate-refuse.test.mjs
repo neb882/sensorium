@@ -3,6 +3,9 @@
 // wrongly is refused as `disagrees`, the sides of the set as it is are not refused, the counting canvas is not in the
 // document and no canvas in it changes while a clip is counted, and the parity frame is within 2 levels of the Python's.
 // The flashing side is only counted, on a canvas that is not in the document: no frame of it is shown to a person.
+//
+// The parity frame is within 2 levels of the short sets' own, `web/tests/rate-set-24/parity.png`, which the test
+// serves at the address the short sets name.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

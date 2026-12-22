@@ -5,6 +5,13 @@
 // button, sliders, save and "Keep settings" to the version on show. The test profiles are made here; no file is added to
 // tests/profiles/ or web/profiles/ (the page is handed one through a route of the test browser). Nothing here is shown to a
 // person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): A profile's own
+// versions (PF-02, `docs/PROFILES.md`, "Versions: spreads and choices"), with test profiles made in the test (the
+// page is handed one through a route of its browser: nothing is added to `web/profiles/`). Broken to prove it
+// (PF-02): version 0 given a factor of 1.05 fails the first-version tests (data, sound and pixels); a spread that
+// adds (`v + spread * u`) fails the intensity-0 test (the page refuses the version it makes, as its curves no longer
+// start at 0).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

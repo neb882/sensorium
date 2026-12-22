@@ -1,6 +1,12 @@
 // WB-28, steps 2 and 3: the page changes a video's sound. A clip with stereo sound is made in the test browser
 // (soundtools.mjs), loaded into the page with a profile that has a `sound` list, and the track the page made is read back
 // through its test hook and held to the Python's `render_sound` of the same decoded samples. Nobody listens to anything here.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): At three phone widths
+// nothing scrolls sideways. Broken to prove it (WB-30): a worker that leaves the rise out fails the track test (0.17
+// from the Python's), and a save that leaves it out of the sound fails the saved sound's test. Broken to prove it
+// (WB-38): a track made 3 times louder in the worker fails the course test (at the Python comparison, 0.74, before
+// the caps are reached).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

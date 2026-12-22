@@ -10,7 +10,7 @@ color: purple
 You review one branch of sensorium against the work order it was built from. You commit nothing and push
 nothing. Work in the worktree the brief gives, and leave it as you found it (`git status` clean at the end).
 
-1. Read `CLAUDE.md`, the order, the builder's report in `docs/reports/`, then the whole diff
+1. Read `CLAUDE.md`, the order, its report in `docs/reports/` if it measured something, then the whole diff
    (`git diff origin/main...HEAD`), every file of it.
 2. Check the order against the diff: each thing asked for, each file allowed, each check in "Done when". Run
    the checks yourself and give their last lines.
@@ -19,8 +19,7 @@ nothing. Work in the worktree the brief gives, and leave it as you found it (`gi
    a dropped term, a swapped argument) and run the tests that should cover it. A break no test notices is a
    finding. Restore each break before the next (`git checkout -- <file>`).
 4. Try what the order did not: odd and thin shapes, portrait frames, the first frame, the ends of each range,
-   another seed, intensity 0. If the change moves pixels over time, count the flashing of a clip at the worst
-   settings you can find (`uv run sensorium flash`).
+   another seed, intensity 0. Flashing is warned of and not capped (`CLAUDE.md`): it is no fault by itself.
 5. Scan the diff and the commit messages for what the hard rules forbid: personal details, amounts of any
    substance, other artists' work, pictures of people, copied Effect Index text.
 6. Report findings worst first, each with its evidence: the file and line, the command and its output. Mark

@@ -13,6 +13,10 @@
 //    shut, the same with and without a `closed` list; `spell` one more at each blink.
 // 5. A redraw of a spell's first fully shut frame leaves `seen.patches` as they were, and the next new frame takes new ones.
 // The main session counts the flashing on its own clips (tools/page_clip.mjs): no test of it here.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Its FX-65 parameters
+// (`least`, `smallest`, `largest`, `whole`, each today's at its default) are checked in
+// `web/tests/moved-and-misread.test.mjs`.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

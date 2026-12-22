@@ -1,6 +1,9 @@
 // WB-45: "What am I seeing", the fold under the picture that lists the effects changing it now. The titles listed are held to the
 // page's own rule (`isOff`, web/lib/profile.js) worked out here on the profile's values at the intensity; the links to the Effect
 // Index to the `index` field of effects.json; and the list to stay in place while the set of effects in play stays the same.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// not calling the fold's update fails it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

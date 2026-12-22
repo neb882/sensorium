@@ -1,4 +1,9 @@
 // The rating page (WB-42, WB-44): the two flashing choices on the first screen and their words, the choice in the saved file, a clip over the limit shown, a clip only the page draws, a clip played as made or softened, and the real first screen naming nothing.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): WB-44: a rated entry
+// holds `differs` after `refused`; a made-up clip only the page draws is shown with its trials in the file,
+// `differs` empty at its record, and with the record moved by 1 `differs` lists both scenes with `counted` and
+// `record`.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

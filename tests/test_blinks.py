@@ -2,6 +2,9 @@
 
 At `closed` 1 the shut is black and a frame between blinks is the input; with `lids` 1 the lids close from the top and
 the bottom and the middle row is the last to go; the gaps between blinks never fall under the floor.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Taking the floor out
+(`MIN_GAP` and the close-and-shut part 0, `every` down to 0.2) fails the gap test.
 """
 
 import numpy as np

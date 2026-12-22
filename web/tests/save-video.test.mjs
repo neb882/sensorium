@@ -2,6 +2,10 @@
 // flashing and offers a WebM file. The saved files are decoded here by ffmpeg (savetools.mjs). The made-up flashing effect
 // (guardtools.mjs) flashes by design: its clips and saved files are only counted and decoded by the test, never shown to a
 // person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): With a later frame
+// ending the search, as in round 2, the both-sides and CI cases fail; with no 1-millisecond stop the narrow window
+// is hit by chance and its case fails; with no move half way between, the later-then-earlier case fails.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

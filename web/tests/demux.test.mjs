@@ -1,6 +1,12 @@
 // WB-55: the reader of a video file's container (lib/demux.js), held to ffprobe. Each clip is made here by ffmpeg from its own
 // test pattern (synthetic, no people), and the frames the reader lists are compared with the packets ffprobe lists for the
 // track: their times, key flags, sizes and places in the file, and the durations of the evenly spaced clips. No browser.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken so that `ctts`
+// is not applied, the B-frame MP4's first frame is at -0.083 against ffprobe's 0; broken so that a Cluster of
+// unknown size does not end at the next Cluster, the file of unknown sizes is refused; broken so that the times are
+// moved to 0 with no edit list, `no-edit.mp4, frame 0: time 0, ffprobe 0.083333`; broken so that `ctts` is read
+// unsigned, `negative-cts.mp4, frame 0: decode time 0, ffprobe -0.041667`.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
