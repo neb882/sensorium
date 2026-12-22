@@ -8,12 +8,13 @@ It needs ffmpeg and does not skip without it."""
 
 import importlib.util
 import re
+import subprocess
 
 import numpy as np
 import pytest
+from conftest import ROOT
 from PIL import Image
 
-from conftest import ROOT
 from sensorium import flash
 
 # Scripts that write video, and count it before ffmpeg encodes it: each is run by the tests below.
@@ -21,6 +22,9 @@ COUNTED = {
     "docs/research/geometry/maze_try.py": "encodes --clip into --mp4",
     "docs/research/geometry/cortex_try2.py": "encodes --clip into --mp4",
 }
+
+# Counts its frames too, and refuses a clip over the limit, since what it writes plays with no warning. Its own tests are below.
+COUNTED_AND_HELD = {"tools/readme_hero.py": "writes the README's opening animation"}
 
 # Scripts that call ffmpeg, or name it, and write no video: they read video or sound, or write only sound.
 WRITE_NO_VIDEO = {
@@ -131,6 +135,30 @@ def test_a_clip_folder_that_holds_a_file_is_refused_and_no_video_is_written(tmp_
         assert "is a file" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("flashes", [False, True], ids=["calm", "flashing"])
+def test_the_readmes_animation_is_written_when_calm_and_refused_when_it_flashes(tmp_path, capsys, flashes):
+    module = load("tools/readme_hero.py")
+    # 2 seconds at 30 a second. The drawn side is grey, or black and white by turns in the frames that are kept: one in four.
+    # At 7.5 a second that is 3.75 flashes in each.
+    drawn = tmp_path / "drawn"
+    drawn.mkdir()
+    for number in range(60):
+        level = 255 * (number // module.EVERY % 2) if flashes else 128
+        Image.new("RGB", (64, 36), (level,) * 3).save(drawn / f"{number:05d}.png")
+    cut = tmp_path / "cut.mkv"
+    made = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=gray:s=64x36:r=30:d=2", "-c:v", "ffv1", str(cut)]
+    subprocess.run(made, check=True)
+    out = tmp_path / "hero.webp"
+    assert module.main(cut, drawn, out) == (1 if flashes else 0)
+    said = capsys.readouterr()
+    assert out.exists() is not flashes
+    if flashes:
+        assert "is not written" in said.err
+    else:
+        with Image.open(out) as animation:
+            assert animation.n_frames >= 1 and animation.size == (2 * module.PANE[0] + module.GAP, module.PANE[1])
+
+
 def python_files(folder):
     for path in sorted(folder.rglob("*.py")):
         if not LEFT_OUT.intersection(path.relative_to(ROOT).parts):
@@ -144,7 +172,8 @@ def test_every_research_or_tool_script_that_calls_ffmpeg_is_counted_or_writes_no
         for path in python_files(folder)
         if CALLS_FFMPEG.search(path.read_text(encoding="utf8"))
     }
-    unlisted = sorted(found - COUNTED.keys() - WRITE_NO_VIDEO.keys())
+    listed = COUNTED.keys() | COUNTED_AND_HELD.keys() | WRITE_NO_VIDEO.keys()
+    unlisted = sorted(found - listed)
     assert not unlisted, (
         f"{unlisted} call ffmpeg and are on neither list in tests/test_research_video.py. A script that writes video counts "
         "its frames with sensorium.flash.measure before it encodes them, as maze_try.py does, and goes on COUNTED with a test; "
@@ -152,5 +181,5 @@ def test_every_research_or_tool_script_that_calls_ffmpeg_is_counted_or_writes_no
     )
     assert not COUNTED.keys() & WRITE_NO_VIDEO.keys()
     # A listed script that is gone, or no longer calls ffmpeg, leaves a list that says more than it holds.
-    assert sorted((COUNTED.keys() | WRITE_NO_VIDEO.keys()) - found) == []
+    assert sorted(listed - found) == []
     assert sorted(COUNTED) == sorted(script for script, _ in SCRIPTS)
