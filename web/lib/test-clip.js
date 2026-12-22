@@ -35,7 +35,7 @@ const ENLARGE = 0.05;
  *  radius in pixels, and its colour. The first is the old disc's path. */
 export const LIGHTS = [
   { turns: 2, from: 0, x: 320, y: 180, across: 192, down: 108, r: 16, colour: [255, 214, 140] },
-  { turns: 3, from: 0.35, x: 250, y: 215, across: 150, down: 60, r: 8, colour: [170, 235, 255] },
+  { turns: 2, from: 0.35, x: 250, y: 215, across: 150, down: 60, r: 8, colour: [170, 235, 255] },
   { turns: -1, from: 0.6, x: 400, y: 190, across: 180, down: 90, r: 7, colour: [255, 170, 215] },
 ];
 

@@ -25,7 +25,7 @@ WIDTH, HEIGHT, FPS, FRAMES = 640, 360, 24, 240
 # The lights, as web/lib/test-clip.js has them: turns in the clip, start, the ellipse's middle and half-axes, radius, colour.
 LIGHTS = [
     (2, 0.0, 320, 180, 192, 108, 16, (255.0, 214.0, 140.0)),
-    (3, 0.35, 250, 215, 150, 60, 8, (170.0, 235.0, 255.0)),
+    (2, 0.35, 250, 215, 150, 60, 8, (170.0, 235.0, 255.0)),
     (-1, 0.6, 400, 190, 180, 90, 7, (255.0, 170.0, 215.0)),
 ]
 

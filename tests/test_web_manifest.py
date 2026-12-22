@@ -7,6 +7,8 @@ it as UTF-16."""
 
 import json
 
+from PIL import Image
+
 from conftest import ROOT
 from sensorium.cli import main
 from sensorium.effects import all_effects, register, unregister
@@ -85,3 +87,13 @@ def test_an_effect_that_can_flash_comes_out_with_flicker_true_and_the_others_fal
         unregister(Flash.name)
     assert listed["test-flash"]["flicker"] is True
     assert listed["colour-enhancement"]["flicker"] is False
+
+
+def test_each_listed_profile_has_the_preview_its_button_shows():
+    folder = ROOT / "web/profiles/previews"
+    listed = json.loads((ROOT / "web/profiles/index.json").read_text(encoding="utf8"))
+    names = {entry if isinstance(entry, str) else entry["name"] for entry in listed}
+    assert {file.stem for file in folder.iterdir()} == names | {"none"}, "run: node tools/page_previews.mjs"
+    for file in folder.iterdir():
+        with Image.open(file) as picture:
+            assert picture.size == (384, 216), file.name

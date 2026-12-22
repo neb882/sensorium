@@ -16,22 +16,24 @@ whatever the device's setting, and the picture is the page.
 - **The top.** The name with one line under it that says what the page is (`#tagline`, WB-49: "What hallucinogens are reported to look and sound like, drawn over any picture or video."; one line from 800 wide, two or three on a phone), and "About" (`#about-open`), which opens the About panel (`#about-panel`): what the output is, that it
   gives no information on taking anything, the sources, and the keys (`#notice`, `#sources`, `#keys`).
 - **The picture.** On a phone it is as wide as the screen and held at the top while the rest scrolls under it, at most 45
-  percent of the screen's height. On a desktop (900 pixels wide or more) it fills the width up to 1180 pixels, with rounded
-  corners, and is not held. A bar on the picture holds Play or Pause (`#play`, an icon whose words are for a reader of the
+  percent of the screen's height. On a desktop (900 pixels wide or more) it fills the width beside the strip of
+  substances, in a page up to 1560 pixels wide, with rounded corners, and is not held. A bar on the picture holds Play or Pause (`#play`, an icon whose words are for a reader of the
   screen), the position (`#position`), the time (`#time`, not on a phone under 480 pixels), compare (`#compare`), the changed
   sound on or off (`#sound-toggle`, as the `M` key does, shown where the box under Tune is) and full screen (`#full-screen`).
   Each is at least 40 pixels a side. While a video or the camera plays the bar fades, and comes back on a touch, a pointer over
   the picture, or keyboard focus in it (WB-33's rule). The guard's words, the note that a video itself flashes, the timing line
   and the test video's source are under the picture.
-- **Two controls, always in view.** The substance as a row of buttons (`#substances`): one for each draft of
-  `profiles/index.json`, a profile loaded from a file, and "None". A press chooses the entry of the profile list
+- **Two controls, always in view.** The substance as a strip of small pictures (`#substances`, WB-59): one for each draft of
+  `profiles/index.json`, a profile loaded from a file, which has no picture, and "None". Each picture is the draft's own look
+  over the page's photograph (`profiles/previews/`, written by `tools/page_previews.mjs`). The strip is a column beside the
+  picture on a desktop, a row of six under it while Tune is open, and three across on a phone. A press chooses the entry of the profile list
   (`#profile-list`), which stays the page's record of what is chosen, for the keys, a link and a file; the list itself is
   under Tune and holds the profiles that have no button (none today). The intensity is one wide slider. No profile gives
   named ranges yet, so none are marked along it (`#intensity-steps` stays hidden: not built yet).
 - **"Use your own"** (`#own-open`) opens three choices (`#own`): a picture or a video from the device, the camera, and the test
   video. A file dropped on the page is taken as before.
-- **The line under them**: the profile's name and what it says of itself, cut to two lines until "More" is pressed, and one
-  line: an approximation that nobody has rated, nothing leaves the device, and a link to About.
+- **The line under them**: the profile's name and the first sentence of what it says of itself, with the rest behind "More"
+  (WB-58), and one line: an approximation that nobody has rated, nothing leaves the device, and a link to About.
 - **"Save"** (`#save-open`), in the main row between "Use your own" and "Tune" (the owner's word of 2026-12-04: saving was
   hard to find under Tune's fourth part). It opens a panel under the row (`#saving`), as "Use your own" opens its own: "Save
   picture", "Save video" while a video or the test video is loaded, a size and a file choice, and a save's progress. Closing

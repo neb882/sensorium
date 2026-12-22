@@ -86,6 +86,12 @@ A profile that is meant to jump (a sudden change of kind) will be marked all the
 marks, and with status 2 if a profile or the picture cannot be read. Run it after every change to a draft. It needs `npm ci`
 and `uv sync --locked`.
 
+## The page's previews
+
+`page_previews.mjs` draws the small pictures on the page's substance buttons (`web/profiles/previews/`): run it as
+`node tools/page_previews.mjs`, or with the names of the drafts to draw again, after a change to a draft that a person would
+see at that size, and look at them. It needs `npm ci`. `tests/test_web_manifest.py` holds that each listed draft has one.
+
 ## The page's icon
 
 `page_icons.mjs` writes `web/icon-32.png` and `web/apple-touch-icon.png` from `web/icon.svg` in the pre-installed Chromium,

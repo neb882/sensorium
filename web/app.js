@@ -1235,6 +1235,14 @@ function buildChips() {
     chip.className = 'chip';
     chip.dataset.profile = option.value;
     chip.textContent = option.value === '' ? 'None' : option.value === '#file' ? option.textContent : labelOf(option.value);
+    // A small picture of the profile's own look (WB-59), drawn by tools/page_previews.mjs. A profile from a file has none.
+    if (option.value in LABELS || option.value === '') {
+      const look = document.createElement('img');
+      look.src = `profiles/previews/${option.value || 'none'}.jpg`;
+      look.alt = '';
+      look.decoding = 'async';
+      chip.prepend(look);
+    }
     if (option.title) chip.title = option.title;
     chip.disabled = option.disabled;
     chip.addEventListener('click', () => {

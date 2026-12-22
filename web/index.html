@@ -14,7 +14,7 @@
 <body>
 <header class="top">
   <div class="name">
-    <h1 class="mark"><span class="dot" aria-hidden="true"></span>sensorium</h1>
+    <h1 class="mark"><img src="icon.svg" width="22" height="22" alt="">sensorium</h1>
     <p id="tagline">What hallucinogens are reported to look and sound like, drawn over any picture or video.</p>
   </div>
   <button type="button" id="about-open" class="link" aria-expanded="false" aria-controls="about-panel">About</button>
@@ -64,12 +64,12 @@
     </div>
   </section>
 
-  <section id="controls" aria-label="Controls">
-    <div class="substance">
-      <h2 class="label" id="substance-label">Substance</h2>
-      <div id="substances" class="chips" role="group" aria-labelledby="substance-label"></div>
-    </div>
+  <section class="substance" aria-labelledby="substance-label">
+    <h2 class="visually-hidden" id="substance-label">Substance</h2>
+    <div id="substances" class="chips" role="group" aria-labelledby="substance-label"></div>
+  </section>
 
+  <section id="controls" aria-label="Controls">
     <div id="intensity-group" class="intensity" hidden>
       <div class="label head"><label for="intensity">Intensity</label><span class="now"><span id="intensity-now" aria-hidden="true" hidden></span><output id="intensity-value" for="intensity">0.50</output></span></div>
       <input type="range" id="intensity" min="0" max="1" step="0.01" value="0.5">
