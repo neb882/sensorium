@@ -420,9 +420,8 @@ pageTest('the words are not shown beside a visitor\'s video: a recorded clip alo
   assert.equal(await note.isVisible(), false, 'hidden beside a visitor\'s video after the test video');
 });
 
-/** Every line of the address's text, from the page: the last character of each line, and whether that line is the address's last. */
-const lineEnds = (page, selector) => page.evaluate((sel) => {
-  const span = document.querySelector(sel);
+/** The lines of each address of About, from the page: its text, the last character of each line, and how far it reaches. */
+const lineEnds = (page) => page.evaluate(() => [...document.querySelectorAll('#sources .address')].map((span) => {
   const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
   const lines = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -437,21 +436,30 @@ const lineEnds = (page, selector) => page.evaluate((sel) => {
       lines[lines.length - 1].last = node.data[i];
     }
   }
-  return { ends: lines.map((line) => line.last), count: lines.length, right: span.getBoundingClientRect().right, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth };
-}, selector);
+  return { text: span.textContent, ends: lines.map((line) => line.last), count: lines.length, right: span.getBoundingClientRect().right, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth };
+}));
 
-// WB-49: a long address breaks only after a slash, a colon or an underscore, as far as the line allows.
+// WB-49: a long address breaks only after a slash, a colon, an underscore or a hyphen, as far as the line allows. Every address of
+// About is read, in the browser's font and in DejaVu Sans, a wide one: whether a short address wraps hangs on where it starts (CI,
+// 2026-12-22), and only the moss path's is too long for any line of these widths.
 for (const width of [430, 320]) {
-  pageTest(`WB-49: at ${width} wide every line of the test video's address ends after a slash, a colon or an underscore, or is the address's last, and the credit fits the page`, async (page) => {
+  pageTest(`WB-49: at ${width} wide every line of each scene's address ends after a slash, a colon, an underscore or a hyphen, or is the address's last, and the credit fits the page`, async (page) => {
     await loadTestVideo(page);
     await page.locator('#about-open').click(); // the address stands in About since WB-58
     const note = await page.locator('#sources').textContent();
     assert.ok(note.includes(ADDRESS), 'the credit still holds the address as it was');
-    const got = await lineEnds(page, '#sources .address');
-    assert.ok(got.count >= 2, `the address takes ${got.count} lines at this width`);
-    got.ends.slice(0, -1).forEach((end, n) => assert.match(end, /[\/:_]/, `line ${n + 1} ends with "${end}": ${JSON.stringify(got.ends)}`));
-    assert.ok(got.right <= got.width + 0.5, `the address reaches ${got.right} in a page ${got.width} wide`);
-    assert.ok(got.scroll <= got.width, 'the page does not scroll sideways');
+    for (const font of ['', '"DejaVu Sans"']) {
+      await page.evaluate((name) => { document.body.style.fontFamily = name; }, font);
+      const all = await lineEnds(page);
+      assert.equal(all.length, 3, 'one address a scene');
+      const moss = all.find(({ text }) => text === ADDRESS);
+      assert.ok(moss.count >= 2, `the moss path's address takes ${moss.count} lines at this width${font && ` in ${font}`}`);
+      for (const got of all) {
+        got.ends.slice(0, -1).forEach((end, n) => assert.match(end, /[\/:_-]/, `line ${n + 1} of ${got.text} ends with "${end}": ${JSON.stringify(got.ends)}`));
+        assert.ok(got.right <= got.width + 0.5, `${got.text} reaches ${got.right} in a page ${got.width} wide`);
+        assert.ok(got.scroll <= got.width, 'the page does not scroll sideways');
+      }
+    }
   }, { width, height: 800 });
 }
 

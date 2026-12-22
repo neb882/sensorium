@@ -89,7 +89,7 @@ and `uv sync --locked`.
 
 ## The page's previews
 
-`page_previews.mjs` draws the small pictures on the page's substance buttons (`web/profiles/previews/`): run it as
+`page_previews.mjs` draws the small pictures on the page's substance buttons (`web/profiles/previews/`), over the hillside the page opens on: run it as
 `node tools/page_previews.mjs`, or with the names of the drafts to draw again, after a change to a draft that a person would
 see at that size, and look at them. It needs `npm ci`. `tests/test_web_manifest.py` holds that each listed draft has one.
 

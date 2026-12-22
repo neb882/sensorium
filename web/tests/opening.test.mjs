@@ -1,4 +1,4 @@
-// WB-39: what the page opens on. Every visit opens on the test video, which plays at once where the answer to the flash notice
+// WB-39: what the page opens on. Every visit opens on the test video, of the burnt hillside since WB-62, which plays at once where the answer to the flash notice
 // was kept, and waits on its first frame, drawn, where the device asks for reduced motion. The sound starts with the visitor's
 // first press anywhere on the page. The course is on by default for everyone, once: a memory without the mark of the course's
 // version gives a third up and a third down, and one with the mark keeps what was chosen, None included. Nothing here is shown
@@ -53,6 +53,42 @@ test('a later visit opens on the test video and plays it at once, drawn through 
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3, null, { timeout: 20000 });
     assert.ok(!requests.some((url) => url.endsWith('/sample.png')), 'the sample picture is not asked for');
     assert.equal(await page.locator('#transport').isVisible(), true);
+  });
+});
+
+test('WB-62: a visit opens on the burnt hillside, says so, marks its button and is the first scene offered; the moss is not fetched', async () => {
+  await later(async (page, { requests }) => {
+    assert.match(await page.locator('#test-video-note').textContent(), /burnt hillside, from archive\.org, CC0 1\.0/);
+    assert.deepEqual(await page.locator('#places [data-place]').evaluateAll((all) => all.map((b) => [b.dataset.place, b.getAttribute('aria-pressed')])),
+      [['hillside', 'true'], ['moss', 'false'], ['room', 'false']]);
+    assert.ok(requests.some((url) => url.endsWith('/scenes/hillside.jpg')), 'the hillside is read');
+    assert.ok(!requests.some((url) => url.endsWith('/photo.png')), 'the moss photograph is not');
+    await page.locator('#substances .chip', { hasText: /^None$/ }).click();
+    // The picture on show is the hillside, and so is the small picture on "None", by their mean colour in quarters.
+    const quarters = (from) => page.evaluate(async (from) => {
+      let source = document.getElementById('picture');
+      if (from) { source = new Image(); source.src = from; await source.decode(); }
+      const small = document.createElement('canvas');
+      small.width = 2;
+      small.height = 2;
+      const context = small.getContext('2d');
+      context.imageSmoothingQuality = 'high';
+      const middle = document.createElement('canvas'); // down in two steps, so that every pixel counts
+      middle.width = 64;
+      middle.height = 36;
+      middle.getContext('2d').drawImage(source, 0, 0, 64, 36);
+      context.drawImage(middle, 0, 0, 2, 2);
+      return [...context.getImageData(0, 0, 2, 2).data].filter((_, k) => k % 4 !== 3);
+    }, from);
+    const hillside = await quarters('scenes/hillside.jpg');
+    const off = (a) => Math.max(...a.map((v, k) => Math.abs(v - hillside[k])));
+    const deadline = Date.now() + 15000;
+    let on = await quarters(null);
+    while (off(on) > 16 && Date.now() < deadline) { await page.waitForTimeout(100); on = await quarters(null); }
+    assert.ok(off(on) <= 16, `on show ${on}, the hillside ${hillside}`);
+    const button = await quarters('profiles/previews/none.jpg');
+    assert.ok(off(button) <= 6, `the picture on "None" is ${button}, the hillside ${hillside}`);
+    assert.ok(off(await quarters('profiles/previews/moss.jpg')) > 30, 'the check tells the moss from the hillside');
   });
 });
 

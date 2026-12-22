@@ -4,7 +4,7 @@ import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
-import { openTestClip } from './lib/test-clip.js';
+import { openTestClip, OPENING } from './lib/test-clip.js';
 import { openCamera, cameraWords, askCamera, otherWish, videoInputs, facingOf, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
 import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
@@ -23,9 +23,9 @@ const $ = (id) => document.getElementById(id);
 const status = $('status');
 /** What is said under each of the page's own scenes (WB-60; the sources are in `scenes/SOURCES.md` and `web/README.md`). */
 const PLACE_CREDITS = {
+  hillside: 'Picture: a frame of a drone flight over a burnt hillside, from archive.org, CC0 1.0.',
   moss: 'Photograph: "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0.',
   room: 'Picture: a frame of a National Park Service video of a guest room, public domain.',
-  hillside: 'Picture: a frame of a drone flight over a burnt hillside, from archive.org, CC0 1.0.',
 };
 const canvas = $('picture');
 
@@ -1908,7 +1908,7 @@ async function loadPicture(blob) {
  * Loads the test video (lib/test-clip.js) of a place (WB-60), as `loadPicture` loads a video: the newest choice wins, whether it is this or
  * a file chosen while the photograph is read, and what was loaded before is let go of. False where it could not be made.
  */
-async function loadTestVideo(place = 'moss') {
+async function loadTestVideo(place = OPENING) {
   const mine = ++state.pictureSeq;
   let clip;
   try {
@@ -2838,7 +2838,7 @@ async function start() {
   // The first visit (WB-36, step 4) starts with the first profile at the middle of the slider. A link or what was remembered
   // wins over it.
   if (firstVisit && linked !== 'applied' && !(memory && memory.profile)) await chooseFirstProfile();
-  // Every visit opens on the test video (WB-39), which plays once the flash notice is answered (`onAnswered`). The sample picture
+  // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`). The sample picture
   // is shown where the test video cannot be made, and in a tab that asks for it (START_KEY).
   if (!startsStill() && await loadTestVideo()) {
     if (state.flashMode) await prepareAhead(PREPARE_AT_MOST);

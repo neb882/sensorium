@@ -1,7 +1,8 @@
 // Draws the small pictures on the page's substance buttons (WB-59): node tools/page_previews.mjs [NAME ...]
 //
-// Each is `web/photo.png` through one draft, version 0, drawn by the page's own API and written as
-// `web/profiles/previews/NAME.jpg`, 384 by 216; `none.jpg` is the photograph itself. Run it after a change to a draft that a
+// Each is the scene the page opens on (`web/scenes/hillside.jpg`) through one draft, version 0, drawn by the page's own API and
+// written as `web/profiles/previews/NAME.jpg`, 384 by 216; `none.jpg` is the scene itself, and `moss.jpg` the moss path
+// (`web/photo.png`), for the buttons under "Use your own". Run it after a change to a draft that a
 // person would see at that size, and look at the pictures. The browser draws in software, so the bytes are not held.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,16 +12,19 @@ import { launch, openPage, serve } from '../web/tests/support.mjs';
 import { ready } from '../web/tests/pagetools.mjs';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
-/** The intensity and the second each draft is drawn at, chosen to show what sets it apart. */
+/** The intensity and the second each draft is drawn at, chosen to show what sets it apart, and for the two that are all ridges the
+ *  part of the frame shown (left, top and width, as shares): whole, their ridges are too fine to see at a button's size. */
 const FRAMES = {
-  'psilocybin-draft': [1, 5],
-  'lsd-draft': [1, 5],
+  'psilocybin-draft': [1, 5, [0.3, 0.3, 0.42]],
+  'lsd-draft': [1, 5, [0.3, 0.3, 0.42]],
   'dmt-draft': [1, 6],
   'deliriants-draft': [1, 16],
   'ketamine-draft': [0.85, 5],
 };
+/** The pictures that are a scene as it is, and its file. */
+const SCENES = { none: 'scenes/hillside.jpg', moss: 'photo.png' };
 const asked = process.argv.slice(2);
-const names = asked.length ? asked : [...Object.keys(FRAMES), 'none'];
+const names = asked.length ? asked : [...Object.keys(FRAMES), ...Object.keys(SCENES)];
 const out = path.join(WEB, 'profiles', 'previews');
 fs.mkdirSync(out, { recursive: true });
 
@@ -30,11 +34,11 @@ try {
   const { page } = await openPage(browser, site);
   await ready(page);
   for (const name of names) {
-    const [level, seconds] = FRAMES[name] ?? [0, 0];
-    const profile = name === 'none' ? null : JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}.json`), 'utf8'));
-    const url = await page.evaluate(async ({ profile, level, seconds }) => {
+    const [level, seconds, part = [0, 0, 1]] = FRAMES[name] ?? [0, 0];
+    const profile = SCENES[name] ? null : JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}.json`), 'utf8'));
+    const url = await page.evaluate(async ({ profile, level, seconds, file, part }) => {
       const photo = new Image();
-      photo.src = 'photo.png';
+      photo.src = file;
       await photo.decode();
       const canvas = new OffscreenCanvas(photo.width, photo.height);
       const context = canvas.getContext('2d');
@@ -48,9 +52,9 @@ try {
       small.height = 216;
       const into = small.getContext('2d');
       into.imageSmoothingQuality = 'high';
-      into.drawImage(canvas, 0, 0, small.width, small.height);
+      into.drawImage(canvas, part[0] * canvas.width, part[1] * canvas.height, part[2] * canvas.width, part[2] * canvas.height, 0, 0, small.width, small.height);
       return small.toDataURL('image/jpeg', 0.84);
-    }, { profile, level, seconds });
+    }, { profile, level, seconds, file: SCENES[name] ?? SCENES.none, part });
     const bytes = Buffer.from(url.split(',')[1], 'base64');
     fs.writeFileSync(path.join(out, `${name}.jpg`), bytes);
     console.log(`${name}.jpg`, bytes.length);

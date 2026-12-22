@@ -76,7 +76,8 @@ async function canvasRgb(page) {
 /** The test video's frame `i`, as the page makes it, in RGB. */
 async function testFrame(page, i) {
   const got = await page.evaluate(async (n) => {
-    const frame = await window.sensorium.testFrame(n);
+    const { OPENING } = await import('./lib/test-clip.js');
+    const frame = await window.sensorium.testFrame(n, OPENING);
     const rgb = new Uint8Array(frame.width * frame.height * 3);
     for (let p = 0, q = 0; p < frame.data.length; p += 4, q += 3) { rgb[q] = frame.data[p]; rgb[q + 1] = frame.data[p + 1]; rgb[q + 2] = frame.data[p + 2]; }
     let text = '';

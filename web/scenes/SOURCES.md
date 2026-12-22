@@ -1,8 +1,8 @@
 # Where the page's scenes come from
 
 A visitor can start from three scenes without a file of their own (WB-60). Each is one picture that the page moves slowly
-(`lib/test-clip.js`). The first is `photo.png`, whose source is in `web/README.md`, "Files". The other two are here. No person is
-in any of them. Each item's page was read when its video was fetched: both on 2026-12-04.
+(`lib/test-clip.js`). The moss path is `photo.png`, whose source is in `web/README.md`, "Files". The other two are here, and
+every visit opens on the hillside. No person is in any of them. Each item's page was read when its video was fetched: both on 2026-12-04.
 
 | File | Source | Licence, as the page states it | What was done |
 |---|---|---|---|

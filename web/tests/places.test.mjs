@@ -1,5 +1,5 @@
-// WB-60: the page's own scenes. "Use your own" also offers three to start from: the moss path (the test video as it has always
-// been), a bedroom and a burnt hillside. Proved here: each loads by its button, says where it comes from, is marked as the one on
+// WB-60: the page's own scenes. "Use your own" also offers three to start from: a burnt hillside (what
+// every visit opens on, WB-62: `opening.test.mjs`), the moss path (the test video as it was before) and a bedroom. Proved here: each loads by its button, says where it comes from, is marked as the one on
 // show, and draws its own photograph; a scene chosen while another plays goes on playing; only the moss has the lights; the two pictures are fetched only when they are needed;
 // stopping the camera goes back to the scene that was on show; a saved video is of the scene on show; `web/scenes/SOURCES.md`
 // and About name each picture's source.
