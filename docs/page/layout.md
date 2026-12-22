@@ -17,7 +17,8 @@ whatever the device's setting, and the picture is the page.
   gives no information on taking anything, the sources, and the keys (`#notice`, `#sources`, `#keys`).
 - **The picture.** On a phone it is as wide as the screen and held at the top while the rest scrolls under it, at most 45
   percent of the screen's height. On a desktop (900 pixels wide or more) it fills the width beside the strip of
-  substances, in a page up to 1560 pixels wide, with rounded corners, and is not held. A bar on the picture holds Play or Pause (`#play`, an icon whose words are for a reader of the
+  substances, in a page up to 1560 pixels wide, with rounded corners, and is not held. On a screen that is wide and low, a large phone held
+  sideways, it is at most three quarters of the screen's height, so that the bar on it is in view. A bar on the picture holds Play or Pause (`#play`, an icon whose words are for a reader of the
   screen), the position (`#position`), the time (`#time`, not on a phone under 480 pixels), compare (`#compare`), the changed
   sound on or off (`#sound-toggle`, as the `M` key does, shown where the box under Tune is) and full screen (`#full-screen`).
   Each is at least 40 pixels a side. While a video or the camera plays the bar fades, and comes back on a touch, a pointer over
@@ -26,7 +27,9 @@ whatever the device's setting, and the picture is the page.
 - **Two controls, always in view.** The substance as a strip of small pictures (`#substances`, WB-59): one for each draft of
   `profiles/index.json`, a profile loaded from a file, which has no picture, and "None". Each picture is the draft's own look
   over the hillside the page opens on (`profiles/previews/`, written by `tools/page_previews.mjs`). The strip is a column beside the
-  picture on a desktop, a row of six under it while Tune is open, and three across on a phone. A press chooses the entry of the profile list
+  picture on a desktop, and three across on a phone and under the picture while Tune is open, or there in one row of six where
+  the window is about 1040 pixels wide or more. No name is broken or cut, in a wide font and with the text twice as large: where
+  three do not fit side by side there are two across or one, and a button grows with its text. A press chooses the entry of the profile list
   (`#profile-list`), which stays the page's record of what is chosen, for the keys, a link and a file; the list itself is
   under Tune and holds the profiles that have no button (none today). The intensity is one wide slider. No profile gives
   named ranges yet, so none are marked along it (`#intensity-steps` stays hidden: not built yet).
