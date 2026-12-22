@@ -852,10 +852,10 @@ function setFlashMode(mode) {
 /**
  * The test video the page opened on (WB-36, step 4; WB-39 for every visit) plays once the flash notice is answered, on a first
  * visit, or at once where the answer was kept. Where the device asks for reduced motion it waits on its first frame, drawn,
- * for a press of Play. It is started once: nothing is started again by a later call.
+ * for a press of Play. It is started once: nothing is started again by a later call. A save under way has paused it, and it stays so.
  */
 function onAnswered() {
-  if (!opening || !state.flashMode || !state.before?.test || !state.clip || state.clip.live || !state.clip.paused) return;
+  if (state.saving || !opening || !state.flashMode || !state.before?.test || !state.clip || state.clip.live || !state.clip.paused) return;
   opening = false;
   if (!reducedMotion()) togglePlay();
 }
@@ -864,28 +864,34 @@ const PREPARE_AT_MOST = 1500; // milliseconds: how long a later visit's video wa
 
 /**
  * Makes effects ready before they are drawn (WB-61, lib/prepare.js), so that the page does not stop as each comes in. While the
- * flash notice is up it goes through the profile the page opened with and then the others of the list, for as long as the notice
- * is unanswered. On a later visit, given `most`, it takes the one profile and at most so many milliseconds before the video plays.
- * It gives way at once to anything the visitor does that starts or changes the picture.
+ * flash notice is up it goes through the profile in use and then the others of the list, each once, for as long as the notice is
+ * unanswered; a profile chosen meanwhile is the next. On a later visit, given `most`, it takes the profile in use alone and at most
+ * so many milliseconds before the video plays. It gives way at once to anything the visitor does that starts or changes the
+ * picture, and to a save.
  */
 async function prepareAhead(most = null) {
   const { clip } = state;
   if (!clip) return; // a picture, or something still being read, was chosen while the photograph was on its way
   const end = performance.now() + (most ?? Infinity);
-  const going = () => state.clip === clip && clip.paused && performance.now() < end && (most !== null || !state.flashMode);
+  const going = () => state.clip === clip && clip.paused && !state.saving && performance.now() < end && (most !== null || !state.flashMode);
   // A turn for the page between two effects, so that the picture shows and a press is answered.
   const pause = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
   let count = 0;
   const onDrawn = () => { canvas.dataset.prepared = String(++count); };
-  const one = (profile) => prepareProfile(renderer, profile, { going, pause, onDrawn });
-  if (state.profile) await one(state.profile);
-  if (most !== null) return;
-  for (const option of $('profile-list').options) {
-    if (!going()) return;
-    if (!option.value || option.value === '#file' || option.disabled || option.value === state.profileName) continue;
+  const names = most === null ? [...$('profile-list').options].filter((o) => o.value && o.value !== '#file' && !o.disabled).map((o) => o.value) : [];
+  const taken = new Set(); // the names of the profiles taken so far
+  while (going()) {
+    const name = [state.profile && state.profileName, ...names].find((one) => one && !taken.has(one));
+    if (!name) return;
+    taken.add(name);
     try {
-      const response = await fetch(`profiles/${encodeURIComponent(option.value)}.json`);
-      if (response.ok) await one(api.parse(await response.json(), option.value));
+      let { profile } = state;
+      if (name !== state.profileName) {
+        const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
+        if (!response.ok) continue;
+        profile = api.parse(await response.json(), name);
+      }
+      await prepareProfile(renderer, profile, { going, pause, onDrawn });
     } catch { /* not prepared: choosing it says what is wrong with it */ }
   }
 }

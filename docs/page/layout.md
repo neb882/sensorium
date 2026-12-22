@@ -79,8 +79,10 @@ whatever the device's setting, and the picture is the page.
   or a profile remembered, wins over the first profile. Nothing chosen for the visitor is written to memory.
 - **Effects are made ready while the notice is read** (WB-61, `lib/prepare.js`). A browser compiles an effect's programs the
   first time it is drawn, and the page answers nothing meanwhile. So behind the notice each effect of the opening profile, and
-  then of the other drafts, is drawn once at 96 by 54 and out of sight, one a turn, until the notice is answered. A later
-  visit does the same for its remembered profile for at most 1.5 seconds before the video plays. Nothing drawn this way is
+  then of the other drafts, is drawn once at 96 by 54 and out of sight, one a turn, until the notice is answered. A substance
+  pressed meanwhile is the next, and no draft is taken twice. A later visit does the same for its remembered profile for at
+  most 1.5 seconds before the video plays. A picture, a video, the camera or a save started meanwhile ends it, and the video a
+  save has paused stays paused. Nothing drawn this way is
   shown, counted or kept, and a render after it has the same bytes. Measured in the tests' browser held to one core, with the
   notice read for 3 seconds: the 14 seconds after the answer had 12 frames and a longest stop of 2.6 seconds, against 5 frames
   and 4.8 seconds before. Not measured on a graphics card. `data-prepared` on the canvas counts the effects made ready, for
