@@ -88,15 +88,34 @@ export function matchedProfile(raw, parsed, { intensity, overrides = {}, soundOv
 
 // ---- the link ----
 
-/** The keys of the page's state in a link. `e0.zoom` is a picture slider (place 0, `zoom`), `s0.muffling` a sound slider. */
-const SLIDER = /^([es])(\d+)\.([A-Za-z_][A-Za-z0-9_]*)$/;
+/**
+ * A moved slider's key in a link: `e.drifting.amount` is a picture effect's slider, `s.tinnitus.drone` a sound effect's. It
+ * names the effect and not its place, so that it means the same slider after the profile's list has changed. Where a list
+ * holds an effect twice, the second is `e.drifting~2.amount`.
+ */
+const SLIDER = /^([es])\.([a-z0-9]+(?:-[a-z0-9]+)*)(?:~([2-9]|[1-9]\d{1,2}))?\.([A-Za-z_][A-Za-z0-9_]*)$/;
+
+/** The key a link had before it named the effect: `e1.zoom`, the effect at place 1. The lists have changed since, so it moves nothing. */
+const PLACED = /^[es]\d+\.([A-Za-z_][A-Za-z0-9_]*)$/;
+
+/** The entry at `place` of a profile's list as a link names it: a second one of the same effect is counted, `drifting~2`. */
+function entryName(uses, place) {
+  const { name } = uses[place].effect;
+  const nth = uses.slice(0, place + 1).filter((use) => use.effect.name === name).length;
+  return nth > 1 ? `${name}~${nth}` : name;
+}
 
 /**
  * The part of an address after `#` for these settings: the profile's name, the intensity, the come-up (`up`), the come-down
  * (`down`, WB-38), the sound box, the version (`v`, WB-48, only where it is not 0) and each slider moved. A list at None is left out, so that a link without `up` or `down`,
- * one made before WB-38 among them, has none.
+ * one made before WB-38 among them, has none. `overrides` and `soundOverrides` are as `matchedProfile` takes them, and `effects`
+ * and `sound` the parsed profile's two lists, which give the names of the effects at their places.
+ *
+ * URLSearchParams leaves letters, digits, `.`, `-`, `_` and `*` as they are and writes the `~` of a counted effect as `%7E`. No
+ * name here has a `_` or a `*`, which some programs read as styling, and a link ends in a letter or a digit, so that none takes
+ * its last mark for the end of a sentence.
  */
-export function writeLink({ profile, intensity, rise = 'none', fall = 'none', soundOn = true, overrides = {}, soundOverrides = {}, version = 0 }) {
+export function writeLink({ profile, intensity, rise = 'none', fall = 'none', soundOn = true, overrides = {}, soundOverrides = {}, effects = [], sound = [], version = 0 }) {
   const state = new URLSearchParams();
   state.set('p', profile);
   state.set('i', String(intensity));
@@ -104,9 +123,9 @@ export function writeLink({ profile, intensity, rise = 'none', fall = 'none', so
   if (fall !== 'none') state.set('down', fall);
   if (!soundOn) state.set('sound', 'off');
   if (version) state.set('v', String(version));
-  for (const [kind, held] of [['e', overrides], ['s', soundOverrides]]) {
+  for (const [kind, uses, held] of [['e', effects, overrides], ['s', sound, soundOverrides]]) {
     for (const [place, values] of Object.entries(held)) {
-      for (const [name, value] of Object.entries(values)) state.set(`${kind}${place}.${name}`, String(value));
+      for (const [name, value] of Object.entries(values)) state.set(`${kind}.${entryName(uses, Number(place))}.${name}`, String(value));
     }
   }
   return state.toString();
@@ -114,9 +133,11 @@ export function writeLink({ profile, intensity, rise = 'none', fall = 'none', so
 
 /**
  * Reads the part of an address after `#` (with or without the `#`). Returns null for none, and otherwise
- * {profile, intensity, rise, fall, soundOn, overrides, soundOverrides, problems}. `rises` lists the names of the come-up's and
- * the come-down's shares (the same names); a list a link does not name is None. What
- * this cannot know (whether the profile and its parameters exist, and their ranges) is the page's to check.
+ * {profile, intensity, rise, fall, soundOn, sliders, placed, version, problems}. `rises` lists the names of the come-up's and
+ * the come-down's shares (the same names); a list a link does not name is None. `sliders` lists the moved sliders as
+ * `placeSliders` takes them, {sound, effect, nth, param, value}. `placed` is true for a link of before, whose sliders give a
+ * place and no effect: they are not in the list. What this cannot know (whether the profile is one the page has, and which
+ * sliders fit it) is the page's to check.
  */
 export function readLink(text, rises) {
   const body = text.replace(/^#/, '');
@@ -130,7 +151,8 @@ export function readLink(text, rises) {
   } catch {
     return { problems: ['it could not be read'] };
   }
-  const out = { profile: null, intensity: null, rise: 'none', fall: 'none', soundOn: true, overrides: {}, soundOverrides: {}, version: 0, problems };
+  const out = { profile: null, intensity: null, rise: 'none', fall: 'none', soundOn: true, sliders: [], placed: false, version: 0, problems };
+  const sliders = new Map(); // by key: of a key given twice the last counts, as for the other parts
   const number = (key, value) => {
     const n = value.trim() === '' ? NaN : Number(value);
     if (!Number.isFinite(n)) problems.push(`${key} is not a number`);
@@ -138,6 +160,7 @@ export function readLink(text, rises) {
   };
   for (const [key, value] of state) {
     const slider = SLIDER.exec(key);
+    const placed = PLACED.exec(key);
     if (key === 'p') out.profile = value;
     else if (key === 'i') {
       const n = number('the intensity', value);
@@ -157,12 +180,33 @@ export function readLink(text, rises) {
       if (!/^\d+$/.test(value) || Number(value) > 2147483647) problems.push(`the version is a whole number from 0 to 2147483647, not ${value}`);
       else out.version = Number(value);
     } else if (slider) {
-      const [, kind, place, name] = slider;
-      const n = number(`${kind === 'e' ? '' : 'sound '}${name}`, value);
-      ((kind === 'e' ? out.overrides : out.soundOverrides)[place] ??= {})[name] = n;
+      const [, kind, effect, nth, param] = slider;
+      sliders.set(key, { sound: kind === 's', effect, nth: Number(nth ?? 1), param, value: number(`${kind === 'e' ? '' : 'sound '}${param}`, value) });
+    } else if (placed) {
+      number(`${key.startsWith('e') ? '' : 'sound '}${placed[1]}`, value);
+      out.placed = true;
     } else problems.push(`it has a part this page does not know (${key})`);
   }
   if (out.profile === null) problems.push('it names no profile');
   if (out.intensity === null) problems.push('it gives no intensity');
+  out.sliders = [...sliders.values()];
+  return out;
+}
+
+/**
+ * The sliders of a link (`readLink`) found in the profile as it is now. `effects` and `sound` are the parsed profile's lists.
+ * Gives {overrides, soundOverrides, left}: the first two as the page holds them, {place: {parameter: value}}, and `left` the
+ * sliders that do not fit, because the effect or the parameter is not in the profile or the value is outside its range.
+ */
+export function placeSliders(sliders, { effects, sound = [] }) {
+  const out = { overrides: {}, soundOverrides: {}, left: [] };
+  for (const slider of sliders) {
+    const uses = slider.sound ? sound : effects;
+    const place = uses.map((_, at) => at).filter((at) => uses[at].effect.name === slider.effect)[slider.nth - 1];
+    const param = uses[place]?.effect.params.find((p) => p.name === slider.param);
+    if (param && slider.value >= param.low && slider.value <= param.high) {
+      ((slider.sound ? out.soundOverrides : out.overrides)[place] ??= {})[param.name] = slider.value;
+    } else out.left.push(slider);
+  }
   return out;
 }

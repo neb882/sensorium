@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
-import { openAndWait, setSlider, draws, drawnAfter } from './uitools.mjs';
+import { openAndWait, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
 import { loadClip, canvasPixels } from './videotools.mjs';
 import { soundClip, soundMark, soundSettled, soundState, pageTrack, largestDifference } from './soundtools.mjs';
 import { registerSquare, greyClip } from './guardtools.mjs';
@@ -361,6 +361,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   await page.reload();
   await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
   assert.equal(await page.locator('#app').getAttribute('data-memory'), 'applied');
+  assert.equal(await messageOf(page), '', 'and nothing is said of it');
   assert.equal(await page.locator('#profile-list').inputValue(), second);
   assert.equal(await page.locator('#intensity').inputValue(), '0.7');
   assert.equal(await page.locator('#rise').inputValue(), 'third');
