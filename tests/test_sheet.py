@@ -1,5 +1,17 @@
 """`sensorium inspect` (TL-04): the sheet is written at the size laid out, its numbers are the ones `sensorium loudness`
-and `sensorium flash` print for the same files, a clip with no sound gets no sound panels, and --at picks the times."""
+and `sensorium flash` print for the same files, a clip with no sound gets no sound panels, and --at picks the times.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): The sheet is written at
+the width laid out (six frames of 320, the gaps and margins) and under 400,000 bytes, taller with sound than without;
+its figures are those `sensorium loudness` and `sensorium flash` print for the same files (level, level over 1250 Hz,
+the change, the five caps, the worst flash window); a clip with no sound gets the frames and the flash line only;
+`--at` picks the times and a bad one or a folder of frames without `--fps` ends with status 2; a noise picture still
+gives a sheet under the limit, and then the sheet and the command line say its frames were cut to a few colours a row
+(flat patches may come from the sheet, not the clip), while flat frames that fit say nothing of it; a sheet named
+`.jpg` is a JPEG under the limit whose frames keep their colours (more than 1,000 in one frame). Broken to prove it:
+the old `write`, with no line and a `.jpg` quantised to a palette, fails both. Broken to prove it: the level taken as
+a mean instead of the loudest window fails the figures test. The flash figure taken from the worst block is not caught
+on the test clip, where both are equal."""
 import re
 
 import numpy as np

@@ -4,6 +4,15 @@
 // video under a come-down through black are held to the Python's renders of the same frames (`render_at.py`); every effect off
 // at `from` still leaves the dip dark; compare with the original is not dark; the effects' info carries `sinceTop` and
 // `topLasts`; and the note under the two lists says the profile comes down by way of black. Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it
+// (WB-40): the early return with every effect off that ignores the darkness fails the every-effect-off test (with
+// the compare break beside it), and the compare view alone that does not set the darkness to 0 fails the compare
+// check (255 levels). Save video of the disc clip (2 s) with a come-down over the last half puts a black frame in
+// the file at the dip's middle (frame 30, measured: mean 0.05 levels) and ends within 3 levels on average of the
+// input (measured: 1.98). Broken to prove it (round 2): `uDark` 0 in the blend pass fails the guard test; `dark`
+// left out of `save-video.js`'s call, and left out of the pass that fills the result, each fail the save test;
+// `viewClosed` ignoring `comedown` fails the view test (0.59 apart).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

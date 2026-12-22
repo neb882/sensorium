@@ -3,6 +3,10 @@
 // version in the picture and in the sound, that versions differ, that the sound follows the picture's blinks under a version,
 // that a saved video is the version on screen, the page's button, line, key and link, and the names of saved files. The test
 // profiles are made here. Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Saved names
+// `sensorium.png` and `sensorium-v5.png`, `.jpg`, `.webm`. Broken to prove it (WB-48): a seed that adds
+// `Math.random()` fails the repeatability tests (sound, picture, saved video, page).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

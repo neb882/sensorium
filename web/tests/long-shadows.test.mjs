@@ -12,6 +12,9 @@
 // - The same seed and seconds give the same pixels on two fresh clips.
 // - The camera (FX-45), on windows of the forest that move: the disc's place moves with the scene.
 // No flash test: flashing is warned of, not capped (the owner's word of 2026-12-04).
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// the growth removed, a pixel brightened, and the direction reversed each fail it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

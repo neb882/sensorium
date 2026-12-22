@@ -4,6 +4,12 @@
 // murmur-heavy setting, under the caps. The same readings as a browser decodes them are held to the Python's in
 // sound-recorded-page.test.mjs. Since AU-18 (2026-12-04) every phrase is cut from the readings: no voice is made in code, and
 // a profile that names `recorded`, the parameter that chose between the two, is refused. Nobody listens to anything here.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// the grain's place moved by one sample, the grain's length drawn the other way up, `deep` held at 5, `vary` ignored
+// and the whisper's frame hop one sample longer each fail the held-to-the-Python test; `usesRecorded` always true
+// fails the tests of when the readings are asked for. AU-18: the guard's work thrown away in `render.js`, the off
+// check taken out, and the voices' seed moved at random each fail it.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

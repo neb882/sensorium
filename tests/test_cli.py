@@ -1,4 +1,8 @@
-"""The command line, run as a person would run it."""
+"""The command line, run as a person would run it.
+
+The command line writes what the library renders, `sensorium flash` prints the count that `flash.measure` gives and
+ends with its status, and `sensorium render` counts a clip as it writes it and warns over the limit, writing it under
+its name all the same."""
 
 import numpy as np
 import pytest

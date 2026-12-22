@@ -3,7 +3,10 @@ type can hold it, encoded again where it cannot, dropped when it would no longer
 
 They need `ffmpeg` and `ffprobe` and do not skip without them (tests/test_video.py says why). The clips are made
 here: the `disc` frames and a tone from `ffmpeg`'s own tone source. No sound file is in the repository. Every
-`ffmpeg` call below has a time limit, so a call that waits on a pipe ends by itself."""
+`ffmpeg` call below has a time limit, so a call that waits on a pipe ends by itself.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Every codec in the table
+in `io.py` is tried against every type."""
 
 import json
 import subprocess

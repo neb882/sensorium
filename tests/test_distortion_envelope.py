@@ -7,6 +7,9 @@ over steady noise with no step it reaches 1 and stays; that the parts' strengths
 says; and that under the loudness guard, with `follow` 1, the guard's three gains stay 1.0 over the test sounds and over
 noise that steps every second. **Nobody listens to anything here.** The page's version is held to this one in
 `web/tests/sound.test.mjs`.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Every fall is by at most
+1 in 30 ms a sample (proven by a break: the fall made a step fails it at both rates).
 """
 
 import json

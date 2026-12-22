@@ -6,6 +6,18 @@ stream, adds noise in its band and not clicks, lets the band move without a jump
 its level by the clip's, holds under the guard's caps through `render_sound`, and spreads between the ears by `width`.
 The page's copy is held to the Python in `web/tests/sound.test.mjs`. **Nobody listens to anything here**, and nothing here
 says the sound is like anything.
+
+The closed-form band gain is never under the digital filter's, and over it by at most 0.26 to 1.42 dB by rate, the
+figures `docs/SOUND.md` gives (a break of 0.2 dB failed).
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Held, from 800 to 3000
+Hz, at least 90 percent of the added sound's energy is between 600 and 4000 Hz and its crest factor is under 16 dB.
+With `every` 10 and `hold` 4 over 60 seconds, for 20 seeds: 3 to 9 bursts, apart by at least half a second, each
+within a quarter of a second of 4 seconds long, exactly 0 between them, and the first and last 10 ms of each under a
+tenth of its peak; `every` 3 with `hold` 4 gives bursts that do not overlap. At `amount` 1 held, the added sound is 6
+dB under the clip within 2 dB at -25 and -10 dB and under -30 dB over silence, for bands 800 to 4000, 800 to 1600 and
+400 to 6400 Hz. `width` 0 gives the same noise in both ears and keeps a mono clip mono; `width` 1 gives a correlation
+under 0.3; `width` 0.7 makes a mono clip two-channel.
 """
 
 import math

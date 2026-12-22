@@ -240,9 +240,8 @@ pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover
   await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99, null, { timeout: 5000 });
 }, { width: 390, height: 844 });
 
-test('the README and TESTS name the camera, and the page says its picture never leaves the device', () => {
+test('the README names the camera, and the page says its picture never leaves the device', () => {
   const readme = fs.readFileSync(path.join(ROOT, 'web/README.md'), 'utf8');
   assert.match(readme, /## The camera/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'docs/TESTS.md'), 'utf8'), /web\/tests\/camera\.test\.mjs/);
   assert.match(fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8'), /camera[^<]*never leaves it/);
 });

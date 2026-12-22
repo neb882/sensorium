@@ -1,6 +1,13 @@
 // The rating tests' wait for a first trial (`trialShown` of ratepagetools.mjs), against a tiny page made here with no
 // rating set: a count that keeps rising slowly is waited for over more than one round, and a count that stops fails with
 // the stall message within a round or two. Rounds are short (a fifth of a second), passed in by the test.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): The page counts every
+// frame of a substance's clips before its first trial, 18 seconds on the shared machine and past 120 on a slow
+// runner (run 47954197856), so the wait is in rounds: a count that keeps rising and shows its trial after four
+// rounds is waited for; a count that stops at 5 of 20 frames fails within a round or two with "the count stalled at
+// 5 of 20 frames"; a count that crawls on past the last of 2 rounds fails with where it stood (broken to prove it:
+// the old single wait of one round fails all three).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { launch } from './support.mjs';

@@ -6,6 +6,10 @@
 // followtools.mjs) at 24 frames a second, through a Session with no effect that is asked for the follow: after a second of a
 // fast pan, 4 seconds of a jitter within 2 pixels of one place let `rest` climb as 4 seconds held still do, within 0.05; and a
 // cut (the window, then the same window upside down) leaves `rest` at 0.4 of itself.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// the save reading the effects at `now` times the factor plus 0.05 fails both tests. Broken to prove it: `blocks:
+// null` to the settle's `step` in `save-video.js` fails the save test, and the same in `api.js` fails the clip test.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

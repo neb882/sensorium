@@ -1,4 +1,11 @@
-"""What every effect in sensorium/effects/ must hold to, whatever it does to the picture."""
+"""What every effect in sensorium/effects/ must hold to, whatever it does to the picture.
+
+Every effect is named after an Effect Index entry or says it is not one, documents its parameters, has a plain title
+no other effect shares, returns the picture unchanged at its defaults, renders repeatably and does not write into its
+input.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): It finds new effects by
+itself."""
 
 import numpy as np
 import pytest

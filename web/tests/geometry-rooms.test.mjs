@@ -3,6 +3,12 @@
 // have pillars (check 2), a chamber's frame against the wheel's and twice drawn (check 3), its depth (check 4), the eye at
 // its far end (check 5) and its pillars (check 6). Every figure the code uses is guessed; these tests say only that the
 // code does what the order asks. Nothing here is shown to a person. FX-68's checks are at the end, with their own header.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): In a copy of the DMT
+// draft with `rooms` 1 in both lists, drawn whole at 1 (a still, so its blinks hold the eyes open), version 0's stay
+// 3, a chamber with no pillars, at three moments: the inner ring is 1/6.5 to 1/7.7 of the outer ring's linear light
+// (between an eighth and a quarter needed since FX-68; FX-66's was 1/34 to 1/43, FX-63's 1/2.3 to 1/2.5). The upper
+// half of each ring (the vault) gives 0.155 to 0.175 and the lower (mostly floor) 0.255 to 0.303.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

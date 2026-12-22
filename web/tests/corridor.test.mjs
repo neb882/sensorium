@@ -2,6 +2,18 @@
 // the input; at amount 1 the hall is dark (a frame's mean light and its 95th percentile under bounds) and nearly
 // colourless; it moves from frame to frame without a jump; and it is repeatable, with other slabs for another version or
 // another seed. Light is the Rec. 709 luma of the 8-bit output over 255. Every bound is guessed, to what a person would see.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Its own `apply` at
+// `amount` 0 gives the chart back exactly at 0 and 7 seconds, and intensity 0 gives the input (broken to prove it:
+// the copy skipped and a fiftieth of the hall laid in fails it). At `amount` 1, over black and over a flat grey of
+// 0.1, every sixth frame of 10 seconds at 24 a second has a mean light from 0.04 to 0.18, a 95th percentile at most
+// 0.35 and no pixel whose channels differ by more than 0.08 (broken to prove it: `light` doubled fails it). Over
+// every pair of frames in a row of 10 seconds the largest mean change of a 16 by 16 block is at most three times the
+// median of them, or 0.05, and frame 0 and the frame 4 seconds on differ by more than half of 0.038 on average
+// (broken to prove it: the view moved on by a third of a period every other 2 seconds fails the first, the view held
+// at the start of its period the second). Two new clips give the same pixels at 5 seconds, and so does a clip that
+// drew 1 second first; version 0 and version 1, and seeds 7 and 8, draw other frames (broken to prove it: the seed
+// ignored fails it).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -4,6 +4,11 @@
 // phrases or `make` makes each phrase whole when it is wanted; and from the stream's second 1 on no block does more than
 // a bound of the voices' work, counted in whisper frames (`FRAME_WORK`). The room is made here from numbers and stands for
 // nothing. Nobody listens to anything.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it: a
+// slice of the turn to the rate that starts one sample late, and a whisper's slice that starts one frame late, each
+// fail the sample-for-sample test (1,196,673 and 960,336 samples apart, the first at 1.000 s, where the fade-in
+// starts); `ahead` making a phrase whole again fails the bound (510.19 whisper frames in one block).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

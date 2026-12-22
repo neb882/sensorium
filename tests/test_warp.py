@@ -1,4 +1,6 @@
-"""Reading a picture at shifted points, which every effect that moves pixels is built on."""
+"""Reading a picture at shifted points, which every effect that moves pixels is built on.
+
+It mixes the four pixels around each point and repeats the edge."""
 
 import numpy as np
 

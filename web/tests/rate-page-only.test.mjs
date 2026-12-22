@@ -1,6 +1,9 @@
 // The rating page's sides that only the page draws (WB-44), on the short test set: the count of such a clip against the
 // set's `page` figure (`record`, `recorded`, `differs`), a side with neither figure left out, a side's `without` and the seeds
 // that go with it, and the parity frame's own `without`. The clips are counted on a canvas that is not in the document.
+//
+// Seeds of the wrong length are refused by `sideSeeds` and by a count with a `SittingError` whose words name
+// nothing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

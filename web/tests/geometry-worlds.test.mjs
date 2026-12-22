@@ -4,6 +4,11 @@
 // in the draft at 0.8 and in FX-44's turns against the module as it was (geometry-places-before.mjs, held by its hash;
 // check 6), and repeatable frames (check 7). Every figure the code uses is guessed; these tests say only that the code does
 // what the order asks. Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): At `places` 0, in
+// FX-44's turns and in the DMT draft at 0.8 (versions 0 and 4) the module draws the pixels the module as it was
+// draws (`geometry-places-before.mjs`, geometry.js at 8992ff4, held by its hash); the being's see-through not gated
+// to `places` failed the first two.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

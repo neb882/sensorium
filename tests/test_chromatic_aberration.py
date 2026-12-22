@@ -1,4 +1,7 @@
-"""Chromatic aberration: the numbers behind its one-line summary."""
+"""Chromatic aberration: the numbers behind its one-line summary.
+
+Among them, a clear middle (`clear`, FX-21): near the centre a pixel is the input's exactly, far from it the fringe is
+as without `clear`, and between them the two are mixed in linear light."""
 
 import math
 

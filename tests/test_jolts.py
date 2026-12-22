@@ -2,6 +2,9 @@
 
 At the height of a knock a dot moves by `size` times the fitted height, and `settle` after the start it is back; the
 gaps between jolts never fall under the floor.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Taking the floor out
+fails the gap tests.
 """
 
 import math

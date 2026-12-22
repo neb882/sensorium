@@ -1,5 +1,9 @@
 """The page reads `web/effects.json` for every effect's name, range and default. `sensorium effects --json` is the
-only thing that writes it, so this test fails when the file is not what the command prints now."""
+only thing that writes it, so this test fails when the file is not what the command prints now.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): `effects --json --output
+FILE` writes the same text as UTF-8 bytes with plain line ends and no byte-order mark, so that PowerShell cannot write
+it as UTF-16."""
 
 import json
 

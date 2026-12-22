@@ -1,6 +1,14 @@
 // WB-28, step 1: the page's sound modules (web/lib/sound/) held to the Python, with no browser. The test sounds are
 // made by sensorium/sound/synth.py and handed to both sides as the same 64-bit numbers (web/tests/sound_values.py).
 // Nobody listens to anything here.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Not the guard of the
+// whole, which a forward-only hold cannot match. Broken to prove it (WB-30): the hold's gains not applied fail the
+// three crossfades, the fallback and the part-of-a-clip test (the 8 s level 1.2 times over the cap), and a hold that
+// also lowers what comes before the change fails them. Broken to prove it (AU-06b): the trim taken out, the tone
+// caps not taken from the input, the held cap not taken from the input, the caps not handed to effects, and tinnitus
+// ignoring its seed each fail it. Broken to prove it: the +24 dB cap lifted, and the gate dropped, each fail it.
+// Broken to prove it: the page's blink seed shifted by one (0.12 from the Python).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

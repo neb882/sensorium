@@ -5,6 +5,12 @@ No sound is played or written. Eleven sound effects are built (`auditory-suppres
 `pulse` and `static`, tested in `tests/test_auditory_suppression.py`, `tests/test_auditory_distortion.py`,
 `tests/test_auditory_hallucination.py`, `tests/test_tinnitus.py`, `tests/test_knocks_and_heartbeat.py`,
 `tests/test_auditory_misinterpretation.py`, `tests/test_enhancement_orbit_pulse.py` and `tests/test_static.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it
+(WB-38): the result made 4 times louder with the caps lifted fails the course's loudness test (1.075 over a ceiling of
+1.0). Round 2 of WB-40: over the dip, a profile with `blinks` and a `comedown` has a view (`view_closed`) that is
+`closed` read at `course_dark`'s intensity, and not at `course_heard`'s; broken to prove it, the view ignoring
+`comedown` fails it.
 """
 
 import copy

@@ -321,12 +321,11 @@ pageTest('a microphone track that ends by itself unticks the box and says so', a
   },
 });
 
-test('the README, PROFILES and TESTS name the room heard, and the page keeps its camera words', () => {
+test('the README and PROFILES name the room heard, and the page keeps its camera words', () => {
   const readme = fs.readFileSync(path.join(ROOT, 'web/README.md'), 'utf8');
   assert.match(readme, /Let the picture hear the room/);
   assert.match(readme, /live\.js/);
   assert.match(readme, /listen-worklet\.js/);
   assert.match(fs.readFileSync(path.join(ROOT, 'docs/PROFILES.md'), 'utf8'), /Let the picture hear the room/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'docs/TESTS.md'), 'utf8'), /web\/tests\/hear-room\.test\.mjs/);
   assert.match(fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8'), /Let the picture hear the room/);
 });

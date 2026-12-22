@@ -3,6 +3,12 @@
 // first press anywhere on the page. The course is on by default for everyone, once: a memory without the mark of the course's
 // version gives a third up and a third down, and one with the mark keeps what was chosen, None included. Nothing here is shown
 // to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): A memory without the
+// mark `course: 2` gives a third up and a third down whatever it holds; one with the mark keeps None and other
+// choices; a change of a setting writes the mark. Each was checked by breaking the page: without the press listener,
+// with reduced motion ignored, without the mark rule, and with a later visit on the still picture, a test here
+// fails.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage, useOwn } from './support.mjs';

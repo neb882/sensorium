@@ -2,6 +2,9 @@
 // held to the played save (the reader that plays a <video> of the file) of the same file: the same frames, at the same times,
 // with the same colours, the same way up. And the way back: a file the reader or the decoder cannot take is saved whole by the
 // played reader. Every clip is synthetic, made here by the page's own writer or by ffmpeg, and shows no people.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Each of these was
+// broken in the code and failed; the lines are in docs/reports/WB-55.md, round 2.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

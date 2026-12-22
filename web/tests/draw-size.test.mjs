@@ -4,6 +4,11 @@
 // WB-51: Auto, the default, starts at a cap of 1280 and steps down when the play falls behind: a 1280 by 720 video through the
 // LSD draft at 1, in these tests' software drawing, narrows; with 1280 chosen it holds; the cap goes back on a new video and a
 // new profile and not on a move of the intensity; intensity 0 under Auto is the video's frame at the drawn size.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Where the Auto tests
+// run (HK-20): with `SENSORIUM_AUTO_TESTS=apart` (CI's shards) the four Auto tests skip and the 60-second clip is
+// not made; with `only` (CI's job `auto`) only they run and the two 1920 by 1080 clips are not made; unset (`npm
+// test`) all nine run.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
