@@ -8,7 +8,8 @@
 // - The scene is the only light. Walls, vault and air take a blurred, dulled likeness of the part of the scene nearest to
 //   them, less with every step away, so a lamp or a window that moves in the scene moves in the hall.
 // - Rows of columns stand out from the walls (`ribs`), dark against the light behind them with one lit edge. They pass from
-//   the viewer toward the scene at `pace` rows a second, as if the viewer sank backward without end.
+//   the viewer toward the scene at `pace` rows a second, as if the viewer sank backward without end. A row sinks into the
+//   walls over the last of its way, and the stone's grain moves with the rows, so that nothing in the hall jumps.
 // - The floor is stone under a film of water: a rough mirror of the scene and the columns.
 // - The view tilts and drifts slowly with `sway`.
 // Every measure is a part of the frame's height or a ratio, so a picture and a larger one of it look the same. The clock
@@ -20,6 +21,11 @@ export const prototype = true;
 
 /** How much of its size the scene loses at `distance` 1. */
 export const FARTHEST = 0.78;
+/** The rows of columns in one unit of the hall's depth, the frame's own edge being at depth 1. */
+export const RINGS = 1.7;
+/** The rows of columns after which the stone's grain repeats: ten times what is in sight at once, and a whole number of the
+ *  grain's cells for each of its four sizes. */
+const AGAIN = 100;
 
 const SMALL = `
 uniform sampler2D uImage;
@@ -42,17 +48,22 @@ uniform sampler2D uImage;
 uniform sampler2D uGlow;   // the scene blurred, in linear light, uStep times smaller
 uniform vec2 uSize;
 uniform float uStep, uScale, uRound, uWalls, uRibs, uFall, uTilt, uSoft, uClose;
+uniform float uPast;       // whole rows from the grain's start to the first row, 0 to AGAIN - 1: the grain keeps to its row
 uniform vec2 uDrift;
 out vec4 outColour;
 ${COLOUR_GLSL}
-const float RINGS = 1.7;    // rows of columns in one unit of depth, the frame's own edge being at depth 1
+const float RINGS = ${RINGS};    // rows of columns in one unit of depth
 const float STANDS = 0.12;  // how far a column stands out from the wall, as a part of the hall's half width
+const float SINKS = 0.35;   // how far from the scene a row begins to sink into the walls, in rows
+const int AGAIN = ${AGAIN};      // the rows after which the stone's grain comes round again
 
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-float stone(vec2 p) {
+// The stone's grain, a noise that comes round again after 'again' of its cells along the hall (p.y, never below 0).
+float stone(vec2 p, int again) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y);
+  vec2 a = vec2(i.x, float(int(i.y) % again)), b = vec2(i.x, float((int(i.y) + 1) % again)), side = vec2(1.0, 0.0);
+  return mix(mix(hash(a), hash(a + side), f.x), mix(hash(b), hash(b + side), f.x), f.y);
 }
 
 // How far out a point of the hall's cross-section is, 1 being its walls: upright sides below the middle, and an arch above
@@ -104,7 +115,7 @@ void main() {
   bool wet = ground < side && ground < end;
   // Past the floor the ray goes on as its mirror image, so that columns, walls and the scene stand on their heads in it.
   float meets = min(side, end);
-  float shut = 0.0, lip = 0.0;
+  float shut = 0.0, lip = 0.0;   // how far the column that is met still stands out, 0 to 1, and how near its lit edge this is
   for (int i = 0; i < 16; i++) {
     float at = (float(i) + uFall) / RINGS;
     if (at < 0.2) continue;
@@ -112,10 +123,10 @@ void main() {
     vec2 q = ray * at;
     if (q.y < -1.0) q.y = -2.0 - q.y;
     float n = outward(q);
-    float inner = 1.0 - STANDS * uRibs;
-    if (n > inner) {
+    float stands = smoothstep(0.0, SINKS, (end - at) * RINGS), inner = 1.0 - STANDS * uRibs * stands;
+    if (n > inner && stands > 0.0) {
       float blurred = max(pixel * at * 3.0, 0.004);
-      shut = 1.0;
+      shut = stands;
       lip = 1.0 - smoothstep(0.0, 0.1 * STANDS + blurred, n - inner);
       meets = at;
       break;
@@ -131,12 +142,13 @@ void main() {
   vec3 seen;
   float inside = 0.0;
   if (shut > 0.0) {
-    seen = air + all * (0.012 + 0.75 * lip) * reaches;
+    seen = air + all * (0.012 + 0.75 * lip) * reaches * shut;
   } else if (side < end) {
     // A wall between two columns: lit by the part of the scene as far in from its edge as the wall is out from it.
     vec2 from = q * (1.0 - min(0.6 * away, 0.9));
     float around = atan(q.y, q.x) * 7.0;
-    float grain = 0.6 * stone(vec2(around, (meets * RINGS - uFall) * 9.0) + 40.0) + 0.4 * stone(vec2(around * 2.6, (meets * RINGS - uFall) * 21.0) + 90.0);
+    float row = meets * RINGS - uFall + uPast;
+    float grain = 0.6 * stone(vec2(around, row * 9.0) + 40.0, 9 * AGAIN) + 0.4 * stone(vec2(around * 2.6, row * 21.0) + 90.0, 21 * AGAIN);
     float along = fract(meets * RINGS - uFall);
     seen = air + glowAt(0.5 * from + 0.5) * reaches * (0.12 + 0.3 * grain) * mix(1.0, smoothstep(0.02, 0.7, along), uRibs);
   } else {
@@ -155,8 +167,8 @@ void main() {
   if (wet) {
     // Stone under a film of water: a rough, broken mirror, stronger toward the far end where the eye meets it at a slant.
     float far = clamp(ground / end, 0.0, 1.0), off = end - ground;
-    vec2 at = vec2(ray.x * ground * 6.0, (ground * RINGS - uFall) * 6.0);
-    float flaw = 0.6 * stone(at) + 0.4 * stone(at * 2.7 + 5.0);
+    vec2 at = vec2(ray.x * ground, ground * RINGS - uFall + uPast) * 6.0;
+    float flaw = 0.6 * stone(at, 6 * AGAIN) + 0.4 * stone(at * 2.7 + 5.0, 27 * 6 * AGAIN / 10);
     float mirror = mix(0.1, 0.75, far * far) * (0.5 + 0.8 * flaw);
     vec3 lit = glowAt(vec2(0.5 * ray.x * ground + 0.5, 0.3)) * 0.1 / (1.0 + 3.0 * off * off) * uWalls * opened;
     seen = seen * mirror + mix(vec3(dot(lit, vec3(0.333))), lit, 0.5) * (0.5 + 0.8 * flaw);
@@ -166,9 +178,15 @@ void main() {
   outColour = vec4(clamp(linearToSrgb(clamp(seen, 0.0, 1.0)) + dither * (1.0 - inside), 0.0, 1.0), 1.0);
 }`;
 
+/** How far the scene is on its way out of the frame's edge, 0 to 1. */
+const leaving = (distance) => Math.min(1, distance / 0.18);
 /** How near the hall's walls stand to the edge of the scene, 1 being on it. They start outside the frame, so that the hall
  *  comes in from the edges as the scene leaves and no corner is cut off at once. */
-export const closing = (distance) => 0.8 + 0.2 * Math.min(1, distance / 0.18);
+export const closing = (distance) => 0.8 + 0.2 * leaving(distance);
+/** The most of `soft` and of `round` that does not reach into the frame yet: the largest of either comes in from the edges
+ *  too. Neither limits a value at or below its default. */
+const softest = (distance) => 0.06 + 0.44 * leaving(distance);
+const roundest = (distance) => 0.75 + 0.25 * leaving(distance);
 
 const turns = (rate, seconds, from = 0) => Math.sin(2 * Math.PI * (((rate * seconds) % 1) + from));
 
@@ -205,6 +223,8 @@ export default {
         gpu.pass({ program: blur, inputs: { uImage: first }, uniforms: { ...shared, uStep: [1, 0] }, target: second });
         gpu.pass({ program: blur, inputs: { uImage: second }, uniforms: { ...shared, uStep: [0, 1] }, target: first });
         const seconds = info?.seconds ?? 0;
+        const gone = values.pace * seconds; // the rows that have passed
+        const rows = Math.floor(gone);
         const away = Math.min(1, Math.max(0, values.distance));
         const sway = values.sway * Math.min(1, 2.5 * away);
         gpu.pass({
@@ -214,13 +234,14 @@ export default {
             uSize: [width, height],
             uStep: step,
             uScale: 1 - FARTHEST * away,
-            uRound: values.round,
+            uRound: Math.min(values.round, roundest(away)),
             uWalls: values.walls,
             uRibs: values.ribs,
-            uFall: (values.pace * seconds) % 1,
+            uFall: gone - rows,
+            uPast: (AGAIN - (rows % AGAIN)) % AGAIN,
             uTilt: sway * (0.09 * turns(0.043, seconds) + 0.03 * turns(0.11, seconds, 0.3)),
             uDrift: [sway * 0.05 * turns(0.057, seconds, 0.2), sway * 0.035 * turns(0.071, seconds, 0.6)],
-            uSoft: values.soft,
+            uSoft: Math.min(values.soft, softest(away)),
             uClose: closing(away),
           },
           target: output,
