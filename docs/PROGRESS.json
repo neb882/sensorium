@@ -5,7 +5,7 @@
   "Land the work of 2026-12-22 (relief on surfaces, the DMT top as spaces, the ketamine hall, a calmer page) on main once their whole suite has passed in CI, and send the owner a clip of each changed draft.",
   "A focused overhaul of how the page looks: the picture fills the width, each substance has a preview of its own look, tighter type and spacing. The controls stay where they are.",
   "Make a deploy cheap (a builder has it), and shorten docs/EFFECTS.md and docs/SOUND.md, which are still long.",
-  "Rewrite README.md around what a visitor sees, with new pictures of the changed drafts, and then delete BRIEF.md and docs/TESTS.md, which only point on to docs/history/.",
+  "Rewrite README.md around what a visitor sees.",
   "Then the profiles: for each, which item of its bar in docs/PLAN.md is missing? That is the next order."
  ],
  "decisions_in_force": [

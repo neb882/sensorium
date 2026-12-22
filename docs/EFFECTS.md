@@ -7,7 +7,7 @@ says a replication is plausible. That is for the owner or for raters (`docs/PIPE
 ## Where this comes from
 
 - The source is the Effect Index, <https://effectindex.com/effects>, read on 2026-12-01.
-- Its list has 48 visual entries in five groups. `BRIEF.md` said "about 52", which was a guess.
+- Its list has 48 visual entries in five groups. `docs/history/BRIEF-2026-12-01.md` said "about 52", which was a guess.
 - A fact-finder read all 48 entries from saved copies of the pages and filled in the tables below. The
   orchestrator checked 11 of the 48 rows against the entry text and found no difference: tracers, double vision,
   visual acuity suppression, frame rate suppression, perspective distortion, visual disconnection, after images,
@@ -83,7 +83,7 @@ Every other entry is not built yet.
 
 ## The brief's first list, checked against the entries
 
-`BRIEF.md`, section 5, listed candidate effects by memory. This is what the entries say.
+`docs/history/BRIEF-2026-12-01.md`, section 5, listed candidate effects by memory. This is what the entries say.
 
 | The brief's name | Entry | The entry names as the most common cause | Also named | Levels the entry defines |
 |---|---|---|---|---|
@@ -188,7 +188,7 @@ change is still. A dash means the entry does not say.
 
 Some entries describe what a person believes or recognises, not what the picture looks like:
 `increased-pareidolia`, `visual-agnosia` and parts of `visual-disconnection`. A picture cannot show a belief
-(`BRIEF.md`, section 3).
+(`docs/history/BRIEF-2026-12-01.md`, section 3).
 
 ## Effects that can flash
 

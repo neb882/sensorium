@@ -83,7 +83,7 @@ and haze, then vignettes and blinks on top.
   deliriant state and contrast surges in the ketamine state. Any effect built to match them sets `flicker`,
   and the measurement of flashing in a finished render moves up the list.
 - **The deliriant videos are compositing more than filtering.** Nearly everything in them is an added thing.
-  That agrees with `BRIEF.md`, section 3: deliriants need things put into the scene.
+  That agrees with `docs/history/BRIEF-2026-12-01.md`, section 3: deliriants need things put into the scene.
 
 ## What was measured from the files
 

@@ -120,7 +120,7 @@ Notes on the names:
 
 ## What the pages say sets the substances apart
 
-These are the only stated differences in how the four look. Each is aggregated anecdote (`BRIEF.md`, section 4).
+These are the only stated differences in how the four look. Each is aggregated anecdote (`docs/history/BRIEF-2026-12-01.md`, section 4).
 
 | Effect | LSD | Psilocybin mushrooms | DMT | Ketamine |
 |---|---|---|---|---|
