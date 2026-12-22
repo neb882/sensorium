@@ -91,7 +91,7 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #guard-note, #video-flash-note { margin: 0; padding: var(--s2) var(--s3); border-left: 3px solid var(--warn-line); background: var(--warn-bg); font-size: 13.5px; overflow-wrap: anywhere; }
 #guard-note p { margin: 0 0 var(--s1); }
 #guard-note .btn { height: var(--hit); }
-#test-video-note, #timing, #preview-note { margin: var(--s1) 0 0; padding: 0 var(--s3); color: var(--faint); font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#test-video-note, #timing, #preview-note { margin: var(--s1) 0 0; padding: 0 var(--s4); color: var(--faint); font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 #sources .address { overflow-wrap: anywhere; }
 
 /* The two controls always in view, and the rest of the band under the picture. */
