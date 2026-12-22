@@ -6,8 +6,11 @@ values are read as the renderer reads them, frame by frame over 28 seconds, whic
 
 Psilocybin: the sound swells with the picture's breathing. Both are at a crest at 0 seconds, and ten minutes later they are
 still within a hundredth of a swell of each other.
+
+LSD: the ridges on surfaces and the drifting grow with the sound's level over ten seconds, and answer no sudden sound.
 """
 
+import json
 import math
 from pathlib import Path
 
@@ -36,6 +39,23 @@ def test_the_copies_come_and_go(intensity):
     seen = [v["solidity"] * (v["reach"] > 0.005) for v in _values("stepped-copies", intensity)]
     assert max(seen) >= 0.3, "at moments the picture is plainly doubled"
     assert sum(value < 0.02 for value in seen) >= 0.15 * len(seen), "and for part of the time it is not doubled at all"
+
+
+def test_lsds_surfaces_swell_slowly_with_the_sound():
+    # Read from the file: the loader leaves out an effect that only the page draws, as the ridges are.
+    draft = json.loads((PROFILES / "lsd-draft.json").read_text(encoding="utf-8"))
+    heard = {
+        (use["effect"], name): entry["hears"]
+        for use in draft["effects"]
+        for name, entry in use["params"].items()
+        if isinstance(entry, dict) and "hears" in entry
+    }
+    assert {("surface-relief", "amount"), ("drifting", "amount")} <= heard.keys()
+    for where, hears in heard.items():
+        assert {one["feature"] for one in hears} == {"slow"}, f"{where} follows the slow level and nothing else"
+        for one in hears:
+            depths = dict(one["depth"])
+            assert depths[0] == 0 and depths[1] > 0, f"{where} grows with the sound at the top, and not at 0"
 
 
 def test_neither_is_there_at_zero():

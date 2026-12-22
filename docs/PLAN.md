@@ -12,10 +12,10 @@ guessed until the owner or a rater matches it, except where a source is named.
 | Profile | Picture: the signature | Sound: the signature |
 |---|---|---|
 | psilocybin | Breathing, flowing surfaces; warm vivid colour in each colour's own hue; trails; mirrored rosettes in textures. Breathing that swells on the sound. | Warmer and clearer at the low end; a pitch that wavers; soft echoes and a long room; a warm drone; a slow swell locked to the picture's breathing. |
-| LSD | Crisp, sharpened; patterning on surfaces; colour made stronger in its own hue, with light that answers each new sound; drifting. | Bright and wide; sounds that move round the head; short metallic echoes that start over on each sound; a sweeping comb; a hum. |
+| LSD | Crisp, sharpened; patterning on surfaces; colour made stronger in its own hue; drifting. The patterning and the drifting swell slowly with the sound, over ten seconds. No light answers a sudden sound: in neither LSD reference did it (`docs/REFERENCES.md`, "How the references' pictures follow their sound"). | Bright and wide; sounds that move round the head; short metallic echoes that start over on each sound; a sweeping comb; a hum. |
 | DMT | An arc: shimmer and harsh sharpening; surfaces redrawn into crawling veins and eyes; geometry growing from the edges; at the top, full-frame geometry, pulsing on the sound. | The scene drowned under a rising whine; a pulsing that quickens into a buzz on 118 Hz (video 1, measured by the second model); a rising tear of noise at the top, then a vast bright room. |
 | ketamine | Grey, soft, hazy, slowed; trails; disconnection; slow swings (`docs/reports/PR-01.md`, "A second look"). | Muffled and distant, a tube-like comb, a room, about 4 dB under the clip at the top and not 13 to 18; a slow pulsing; at the top the scene falls away under a deep drone. |
-| Deliriants | Dim smoky room, dark shapes, blinks, jolts, static. | The clip's own sound muffled and ducked with each blink; wind and hum heard as whispering; voices, knocks, a heartbeat, in one dark room. |
+| Deliriants | Dim smoky room, dark shapes, blinks, jolts. No moving grain: neither room in the references has any (`docs/REFERENCES.md`). | The clip's own sound muffled and ducked with each blink; wind and hum heard as whispering; voices, knocks, a heartbeat, static, in one dark room. |
 
 How a profile is judged against it:
 

@@ -6,6 +6,8 @@ from before then means that file.
 
 ## 2026-12-22 (the main session)
 
+- 23:47 DR-14: in the LSD draft the ridges on surfaces grow a little with the sound's level over ten seconds, as the lines before them did; FX-76 had left that out. Two lines of the bar in `docs/PLAN.md` are corrected from the references: no light answers a sudden sound for LSD, and the deliriants' static is in the sound, not the picture. Guessed; nobody has rated it.
+- 23:39 WB-62 is on `main` (b6a8455) and live. 13 published files equal `main`, and the published page was opened as a first visit: it opens on the hillside, plays, and fetches no moss picture.
 - 22:44 WB-62: the page opens on the burnt hillside, at the owner's word, and the pictures on the substance buttons are drawn over it. The moss path is still offered, second. The clip flashes less than the moss one did (0.5 against 1.5 in a second), since it has no lights.
 - 22:35 The day's work is on `main` (0942fb9) and live. The deploy took two minutes, since it found the record that the same files had passed. 22 published files equal `main`, and the published page was opened as a first visit, with four drafts tried in the bedroom and no error.
 - 22:12 DR-13: psilocybin's sound swells in step with its picture, once in 4.3 seconds. It had swelled once in 3.3, since `pace` could go no slower. In the page a picture's swell now runs on through the loops of a course, as its sound does and as the Python reads it; it had started again at each loop.

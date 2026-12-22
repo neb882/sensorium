@@ -88,7 +88,7 @@
     {
       "effect": "surface-relief",
       "standing": "guessed",
-      "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference videos 21 and 22 and in a corridor replication. For LSD that model described finer lines, thin and part clear, in pastel pink, green, gold and violet over walls that keep their own colour, so the ridge is narrower here (0.016) and carries a thin line of colour (tint). Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference videos 21 and 22 and in a corridor replication. For LSD that model described finer lines, thin and part clear, in pastel pink, green, gold and violet over walls that keep their own colour, so the ridge is narrower here (0.016) and carries a thin line of colour (tint). Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Its strength swells with the sound's level over ten seconds, by the same share as environmental-patterning's depth did (docs/exchange/054-how-each-draft-hears-with-a-lag-a-fall-and-a-floor.reply.md); FX-76 had left that out. Guessed; nobody has rated it.",
       "params": {
         "amount": {
           "curve": [
@@ -131,6 +131,36 @@
                 ]
               ],
               "phase": 0.0
+            }
+          ],
+          "hears": [
+            {
+              "feature": "slow",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.12,
+                  0
+                ],
+                [
+                  0.25,
+                  0.015
+                ],
+                [
+                  0.5,
+                  0.055
+                ],
+                [
+                  1,
+                  0.11
+                ]
+              ],
+              "floor": 0.25,
+              "fall": 2.0,
+              "lag": 0.4
             }
           ],
           "spread": 0.2
