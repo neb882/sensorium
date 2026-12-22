@@ -870,6 +870,7 @@ const PREPARE_AT_MOST = 1500; // milliseconds: how long a later visit's video wa
  */
 async function prepareAhead(most = null) {
   const { clip } = state;
+  if (!clip) return; // a picture, or something still being read, was chosen while the photograph was on its way
   const end = performance.now() + (most ?? Infinity);
   const going = () => state.clip === clip && clip.paused && performance.now() < end && (most !== null || !state.flashMode);
   // A turn for the page between two effects, so that the picture shows and a press is answered.
@@ -1906,7 +1907,8 @@ async function loadPicture(blob) {
 
 /**
  * Loads the test video (lib/test-clip.js) of a place (WB-60), as `loadPicture` loads a video: the newest choice wins, whether it is this or
- * a file chosen while the photograph is read, and what was loaded before is let go of. False where it could not be made.
+ * a file chosen while the photograph is read, and what was loaded before is let go of. False where it could not be made and
+ * nothing was chosen meanwhile.
  */
 async function loadTestVideo(place = OPENING) {
   const mine = ++state.pictureSeq;
@@ -1914,7 +1916,8 @@ async function loadTestVideo(place = OPENING) {
   try {
     clip = await openTestClip(place);
   } catch {
-    if (mine === state.pictureSeq) showMessage('The test video could not be made: its photograph could not be read.', 'picture');
+    if (mine !== state.pictureSeq) return true; // a later choice was made: it stays, and nothing takes its place
+    showMessage('The test video could not be made: its photograph could not be read.', 'picture');
     return false;
   }
   if (mine !== state.pictureSeq) { clip.dispose(); return true; } // a later choice was made while the photograph was read

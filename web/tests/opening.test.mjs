@@ -1,8 +1,8 @@
 // WB-39: what the page opens on. Every visit opens on the test video, of the burnt hillside since WB-62, which plays at once where the answer to the flash notice
 // was kept, and waits on its first frame, drawn, where the device asks for reduced motion. The sound starts with the visitor's
 // first press anywhere on the page. The course is on by default for everyone, once: a memory without the mark of the course's
-// version gives a third up and a third down, and one with the mark keeps what was chosen, None included. Nothing here is shown
-// to a person.
+// version gives a third up and a third down, and one with the mark keeps what was chosen, None included. A picture, a video or the
+// camera chosen while the opening photograph is on its way is kept, with nothing said. Nothing here is shown to a person.
 //
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): A memory without the
 // mark `course: 2` gives a third up and a third down whatever it holds; one with the mark keeps None and other
@@ -11,8 +11,11 @@
 // fails.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { serve, launch, openPage, useOwn } from './support.mjs';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { serve, launch, openPage, useOwn, BROWSER_FLAGS, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
+import { makeClip, chooseClip } from './videotools.mjs';
 
 let site, browser;
 
@@ -136,6 +139,102 @@ test('a choice made while the sample picture is still being fetched is kept: the
     await page.close();
   }
 });
+
+/**
+ * A visit whose opening photograph is held back until `release()`, or answered with an error then: a slow connection. `later`
+ * gives a visit with the answer to the notice and a profile kept, and a first visit otherwise. `body` is given the page, once
+ * its buttons are there, and `arrive()`, which lets the photograph come and waits for what the page does with it.
+ */
+async function slowVisit(body, { on = browser, later = false, broken = false, init = null } = {}) {
+  const memory = () => { try { localStorage.setItem('sensorium.settings', JSON.stringify({ profile: 'psilocybin-draft', intensity: 0.5, course: 2 })); } catch { /* blocked */ } };
+  const opened = await openPage(on, site, { start: null, tune: false, course: null, flashing: later ? 'reduce' : null, init: later ? memory : null });
+  const { page } = opened;
+  try {
+    await ready(page);
+    if (init) await page.addInitScript(init);
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    let asked = 0;
+    await page.route('**/scenes/hillside.jpg', async (route) => { asked += 1; await held; if (broken) await route.fulfill({ status: 503, body: 'no' }); else await route.continue(); });
+    await page.goto('about:blank');
+    opened.problems.length = 0; // a request of the first load ended by leaving it
+    await page.goto(site.url);
+    await ready(page);
+    assert.equal(await page.locator('#flash-notice').isVisible(), !later);
+    await body(page, async () => {
+      while (!asked) await page.waitForTimeout(50);
+      const answered = page.waitForResponse((response) => response.url().endsWith('/scenes/hillside.jpg'));
+      release();
+      await (await answered).finished();
+      await page.waitForTimeout(1200); // time for the photograph to be decoded and shown, were it still to be
+    });
+    assert.deepEqual([await page.locator('#status').getAttribute('data-state'), await page.locator('#status').isVisible()], ['ready', false], await page.locator('#status').textContent());
+    assert.equal(await page.locator('#message').isVisible(), false, 'and nothing is said');
+    assert.equal(await page.locator('#test-video-note').isVisible(), false, 'the hillside is not what is on show');
+    assert.deepEqual(opened.problems.filter((line) => !(broken && line.includes('503'))), [], 'no console errors or failed requests');
+  } finally {
+    await page.close();
+  }
+}
+
+const sizeOnShow = (page) => page.evaluate(() => { const canvas = document.getElementById('picture'); return [canvas.width, canvas.height]; });
+/** Waits until something is drawn on the canvas. */
+const showsSomething = (page) => page.waitForFunction(() => {
+  const small = new OffscreenCanvas(8, 8).getContext('2d');
+  small.drawImage(document.getElementById('picture'), 0, 0, 8, 8);
+  return small.getImageData(0, 0, 8, 8).data.some((v, k) => k % 4 !== 3 && v > 20);
+});
+
+for (const later of [false, true]) {
+  const visit = later ? 'a later visit' : 'a first visit';
+
+  test(`${visit}: a picture chosen while the opening photograph is on its way is kept, and nothing is said`, async () => {
+    for (const broken of [false, true]) { // the photograph comes, or cannot be read
+      await slowVisit(async (page, arrive) => {
+        await page.locator('#picture-file').setInputFiles(path.join(WEB, 'tests/rate-set-24/parity.png'));
+        await showsSomething(page);
+        const own = await sizeOnShow(page);
+        await arrive();
+        assert.deepEqual(await sizeOnShow(page), own, 'the picture chosen is still on show');
+        assert.equal(await page.locator('#transport').isVisible(), false);
+      }, { later, broken });
+    }
+  });
+
+  test(`${visit}: a video chosen while the opening photograph is on its way is kept, waiting on its first frame`, async () => {
+    const clip = await makeClip(browser, { seconds: 1 });
+    await slowVisit(async (page, arrive) => {
+      await chooseClip(page, clip);
+      await page.locator('#preview-size').waitFor({ state: 'attached' });
+      await page.waitForFunction(() => Boolean(window.sensorium.videoElement()));
+      await arrive();
+      assert.deepEqual(await sizeOnShow(page), [160, 90], 'the video chosen is still on show');
+      assert.equal(await page.locator('#play').textContent(), 'Play', 'and it was not started for the visitor');
+    }, { later });
+  });
+
+  test(`${visit}: the camera asked for while the opening photograph is on its way comes once it is allowed`, async () => {
+    const withCamera = await chromium.launch({ args: [...BROWSER_FLAGS, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+    // The browser's own question is left open until the test allows it.
+    const question = () => {
+      const real = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
+      if (real) navigator.mediaDevices.getUserMedia = (wish) => new Promise((resolve, reject) => { window.__allow = () => real(wish).then(resolve, reject); });
+    };
+    try {
+      await slowVisit(async (page, arrive) => {
+        await useOwn(page, '#camera');
+        await page.waitForFunction(() => Boolean(window.__allow));
+        await arrive();
+        assert.equal(await page.locator('#camera').getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.locator('#status').getAttribute('data-state'), 'ready', await page.locator('#status').textContent());
+        await page.evaluate(() => window.__allow());
+        await page.waitForFunction(() => document.getElementById('camera').getAttribute('aria-pressed') === 'true', null, { timeout: 20000 });
+      }, { on: withCamera, later, init: question });
+    } finally {
+      await withCamera.close();
+    }
+  });
+}
 
 test('with reduced motion a later visit\'s test video waits on its first frame, drawn, until Play is pressed', async () => {
   await later(async (page) => {
