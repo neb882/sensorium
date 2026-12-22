@@ -6,7 +6,7 @@ from before then means that file.
 
 ## 2026-12-22 (the main session)
 
-- 21:16 The deliriant draft's edge at the top of the slider is dark smoke that the scene shows through. It had been two solid black shapes in the top corners. The README's pictures and the page's preview are drawn again.
+- 21:13 The deliriant draft's edge at the top of the slider is dark smoke that the scene shows through. It had been two solid black shapes in the top corners. The README's pictures and the page's preview are drawn again.
 - 21:08 FX-79: insects pour out of dark places by the hundred in the deliriant draft (`swarm`, a new page prototype), and seven standing figures in ten now stand where they show, before a window, a wall or a skyline (`apparitions`' `against`). Outdoors the draft had shown almost nothing. A test found that insects in a crowd went missing where the shader's list was full, and the list is longer now. Guessed; nobody has rated it.
 - 21:08 The README is half as long and starts from what a visitor sees, with new pictures of every draft and of the page, and a new opening animation (`tools/readme_hero.py`).
 - 20:48 HK-31: a deploy no longer tests again what passed on its branch, and the browser tests are split by the seconds each file takes. The rating page's counts run at night and when that page changes. Not proved until a real deploy finds a record.
