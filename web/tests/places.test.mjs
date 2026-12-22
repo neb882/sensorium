@@ -1,7 +1,7 @@
 // WB-60: the page's own scenes. "Use your own" also offers three to start from: a burnt hillside (what
 // every visit opens on, WB-62: `opening.test.mjs`), the moss path (the test video as it was before) and a bedroom. Proved here: each loads by its button, says where it comes from, is marked as the one on
-// show, and draws its own photograph; a scene chosen while another plays goes on playing; only the moss has the lights; the two pictures are fetched only when they are needed;
-// stopping the camera goes back to the scene that was on show; a saved video is of the scene on show; `web/scenes/SOURCES.md`
+// show, and draws its own photograph, with its own lights or none, compared block by block; a scene chosen while another plays goes on playing; only the moss has the lights; the two pictures are fetched only when they are needed;
+// stopping the camera goes back to the scene that was on show; a saved video is of the scene on show, block by block; `web/scenes/SOURCES.md`
 // and About name each picture's source.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +26,12 @@ after(async () => {
   fs.rmSync(folder, { recursive: true, force: true });
 });
 
-const OTHERS = { room: /National Park Service.*public domain/, hillside: /archive\.org, CC0 1\.0/ };
+/** What each button stands for, written here and not read from the page: its photograph, whether lights move over it, and the words that say where it comes from. */
+const SCENES = {
+  room: { photo: 'scenes/room.jpg', lit: false, source: /National Park Service.*public domain/ },
+  moss: { photo: 'photo.png', lit: true, source: /W\.carter/ },
+  hillside: { photo: 'scenes/hillside.jpg', lit: false, source: /archive\.org, CC0 1\.0/ },
+};
 
 /** Opens the page with no profile, and closes it with no console error. */
 async function visit(body, options = {}) {
@@ -40,52 +45,64 @@ async function visit(body, options = {}) {
   }
 }
 
-/** The mean red, green and blue of frame `i` of a place's clip, by the page's own module, and whether the lights are in it. */
-const frameOf = (page, place, i) => page.evaluate(async ([place, i]) => {
-  const clip = await import('./lib/test-clip.js');
-  const photo = await clip.readPhoto(place);
-  const made = new clip.FrameMaker(photo, clip.PLACES[place].lights).bytes(i);
-  const bare = clip.frameAt(photo, clip.WIDTH, clip.HEIGHT, 'test-video', i / clip.FPS);
-  const mean = [0, 0, 0];
-  let lit = 0;
-  for (let o = 0; o < made.length; o += 4) for (let k = 0; k < 3; k++) { mean[k] += made[o + k]; if (made[o + k] !== bare[o + k]) lit += 1; }
-  return { mean: mean.map((v) => v / (made.length / 4)), lit };
-}, [place, i]);
+const ACROSS = 32; // the blocks a frame is compared by: 20 pixels square of the clip's 640 by 360
+const DOWN = 18;
 
-/** The mean colour of the picture on show, with no profile. */
-const shown = (page) => page.evaluate(() => {
-  const small = document.createElement('canvas');
-  small.width = 64;
-  small.height = 36;
-  const context = small.getContext('2d');
-  context.drawImage(document.getElementById('picture'), 0, 0, 64, 36);
-  const data = context.getImageData(0, 0, 64, 36).data;
-  const mean = [0, 0, 0];
-  for (let o = 0; o < data.length; o += 4) for (let k = 0; k < 3; k++) mean[k] += data[o + k] / (64 * 36);
-  return mean;
-});
+/** The mean red, green and blue of each block of a frame of 640 by 360, whose pixels are `step` bytes each. */
+function blocksOf(bytes, step) {
+  assert.equal(bytes.length, 640 * 360 * step);
+  const sums = new Array(ACROSS * DOWN * 3).fill(0);
+  for (let y = 0; y < 360; y++) {
+    for (let x = 0; x < 640; x++) {
+      const block = (Math.floor(y / 20) * ACROSS + Math.floor(x / 20)) * 3;
+      for (let k = 0; k < 3; k++) sums[block + k] += bytes[(y * 640 + x) * step + k] / 400;
+    }
+  }
+  return sums;
+}
 
-const near = (a, b, within) => a.every((v, k) => Math.abs(v - b[k]) <= within);
+/** How far apart two frames' blocks are at the worst, in levels of 255. */
+const apart = (a, b) => a.reduce((most, value, k) => Math.max(most, Math.abs(value - b[k])), 0);
+
+/** The blocks of frame `i` of a scene's clip, from the photograph and the lights `SCENES` gives it, or with the lights or without. */
+async function frameOf(page, scene, i, lit = SCENES[scene].lit) {
+  const { photo } = SCENES[scene];
+  return blocksOf(await page.evaluate(async ([photo, lit, i]) => {
+    const { makeFrame, LIGHTS } = await import('./lib/test-clip.js');
+    const { decodePicture } = await import('./lib/image.js');
+    return Array.from(makeFrame(await decodePicture(await (await fetch(photo)).blob()), i, lit ? LIGHTS : []));
+  }, [photo, lit, i]), 4);
+}
+
+/** The blocks of the picture on show, with no profile. */
+const shown = async (page) => blocksOf(await page.evaluate(() => {
+  const copy = document.createElement('canvas');
+  copy.width = 640;
+  copy.height = 360;
+  const context = copy.getContext('2d');
+  context.drawImage(document.getElementById('picture'), 0, 0, 640, 360);
+  return Array.from(context.getImageData(0, 0, 640, 360).data);
+}), 4);
 
 test('each scene loads by its button, is marked, says its source and is the picture on show; its file is fetched only when the choices are open', async () => {
   await visit(async (page, { requests }) => {
     await page.locator('#substances .chip', { hasText: /^None$/ }).click();
     assert.ok(!requests.some((url) => url.includes('/scenes/')), 'the scenes are not fetched before "Use your own" is opened');
-    for (const [place, source] of Object.entries(OTHERS)) {
+    for (const [place, { source }] of Object.entries(SCENES)) {
       const button = page.locator(`#places [data-place="${place}"]`);
       await useOwn(page, `#places [data-place="${place}"]`);
       await page.waitForFunction((name) => document.querySelector(`#places [data-place="${name}"]`).getAttribute('aria-pressed') === 'true', place);
       assert.equal(await page.locator('#places [aria-pressed="true"]').count(), 1, 'one scene is marked');
       assert.match(await page.locator('#test-video-note').textContent(), source);
       assert.ok((await button.boundingBox()).height >= 40);
-      const { mean, lit } = await frameOf(page, place, 0);
-      assert.equal(lit, 0, `${place} has no lights`);
+      const own = await frameOf(page, place, 0);
       const deadline = Date.now() + 15000;
-      let on = await shown(page);
-      while (!near(on, mean, 6) && Date.now() < deadline) { await page.waitForTimeout(100); on = await shown(page); }
-      assert.ok(near(on, mean, 6), `${place}: on show ${on.map(Math.round)}, its frame ${mean.map(Math.round)}`);
+      let far = apart(await shown(page), own);
+      while (far > 3 && Date.now() < deadline) { await page.waitForTimeout(100); far = apart(await shown(page), own); }
+      assert.ok(far <= 3, `${place}: a block of the picture on show is ${far.toFixed(1)} levels from its own frame`);
+      const other = apart(own, await frameOf(page, place, 0, !SCENES[place].lit));
+      assert.ok(other > 30, `${place}: the lights change a block by ${other.toFixed(1)} levels, so the check above would see them`);
     }
-    assert.ok((await frameOf(page, 'moss', 0)).lit > 1000, 'the moss path keeps its lights');
     assert.equal(await page.locator('#play').textContent(), 'Play', 'a scene chosen while nothing plays waits on its first frame');
     await page.locator('#play').click();
     await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
@@ -107,7 +124,7 @@ test('stopping the camera goes back to the scene that was on show', async () => 
       assert.equal(await page.locator('#places [aria-pressed="true"]').count(), 0, 'no scene is marked while the camera shows');
       await page.locator('#camera').click();
       await page.waitForFunction(() => document.querySelector('#places [data-place="room"]').getAttribute('aria-pressed') === 'true', null, { timeout: 20000 });
-      assert.match(await page.locator('#test-video-note').textContent(), OTHERS.room);
+      assert.match(await page.locator('#test-video-note').textContent(), SCENES.room.source);
     }, { browser: withCamera });
   } finally {
     await withCamera.close();
@@ -126,10 +143,10 @@ test('a saved video is of the scene on show', async () => {
     await download(page, file);
     const saved = decodeWebm(findFfmpeg(), file, path.join(folder, 'room'));
     assert.equal(saved.count, 240);
-    const { mean } = await frameOf(page, 'room', 0);
-    const first = [0, 0, 0];
-    saved.rgb[0].forEach((v, at) => { first[at % 3] += v / (saved.rgb[0].length / 3); });
-    assert.ok(near(first, mean, 6), `the first saved frame's mean is ${first.map(Math.round)}, the room's ${mean.map(Math.round)}`);
+    for (const i of [0, 100]) {
+      const far = apart(blocksOf(saved.rgb[i], 3), await frameOf(page, 'room', i));
+      assert.ok(far <= 6, `a block of the saved frame ${i} is ${far.toFixed(1)} levels from the room's own`);
+    }
   });
 });
 
