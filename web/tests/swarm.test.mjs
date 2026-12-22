@@ -4,10 +4,14 @@
 //   2. a frame is the same reached at once or after others, and no insect jumps from one frame to the next;
 //   3. a pour comes from the dark place of a pale wall, and no insect walks into a sky;
 //   4. each insect listed is there in the picture, dark on a pale wall, and seen on dark ground by its sheen;
-//   5. they move with the scene when the camera moves, to the pixel, and a picture twice the size has them in the same places;
+//   5. they move, turn and grow with the scene when the camera moves, to the pixel, and a picture twice the size has them in the
+//      same places;
 //   6. a figure placed by `against` stands with its feet on darker ground and its upper half before something lighter, smaller the
 //      higher its feet are; where nothing is lighter behind, there is no such place;
-//   7. the deliriant draft uses both, and at intensity 0 is the input.
+//   7. the deliriant draft uses both, and at intensity 0 is the input;
+//   8. in the thick of a pour no insect is cut: at the draft's size and at the largest, each has its head, waist and tail;
+//   9. on the page `against` sets where a figure stands and how tall it is: before the one window of a dark room, the smaller
+//      the higher its feet are, and at 0 in the dark.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -129,6 +133,22 @@ test('5. they go with the scene when the camera moves, and a larger picture has 
     assert.ok(Math.abs(d.x - was.x - 24) < 1e-6 && Math.abs(d.y - was.y + 10) < 1e-6);
   }
   assert.ok(both > 80, `${both} in both`);
+  // A camera that rolls and comes nearer: every place turns and grows about the frame's middle and is then shifted, worked out
+  // here on its own, and the insect turns and grows with its place.
+  const roll = { x: 24, y: -10, turn: 0.4, zoom: 1.3 };
+  const [, rolled] = await draw(WALL, { amount: 1 }, [4, 4.5], [still, roll]);
+  let again = 0;
+  for (const d of rolled.drawn) {
+    const was = where.get(nameOf(d));
+    if (!was) continue;
+    again += 1;
+    const [u, v] = [was.x - 320, was.y - 180];
+    const x = 320 + 1.3 * (Math.cos(0.4) * u - Math.sin(0.4) * v) + 24;
+    const y = 180 + 1.3 * (Math.sin(0.4) * u + Math.cos(0.4) * v) - 10;
+    assert.ok(Math.hypot(d.x - x, d.y - y) < 1e-6, `at ${d.x}, ${d.y} in place of ${x}, ${y}`);
+    assert.ok(Math.abs(d.angle - was.angle - 0.4) < 1e-9 && Math.abs(d.size - 1.3 * was.size) < 1e-9, 'it turns and grows as its place does');
+  }
+  assert.ok(again > 50, `${again} in both once the camera rolled`);
   const [large] = await draw(made(1280, 720, spot), { amount: 1 }, [4.5]);
   const [small] = await draw(WALL, { amount: 1 }, [4.5]);
   const twice = new Map(large.drawn.map((d) => [nameOf(d), d]));
@@ -162,6 +182,99 @@ test('7. the deliriant draft uses both, and at intensity 0 is the input', async 
   const use = (name) => DRAFT.effects.find((e) => e.effect === name)?.params;
   assert.ok(use('swarm')?.amount && use('apparitions')?.against);
   samePixels(await pageRender(session.page, WALL, DRAFT, 0, undefined, { seconds: 7 }), WALL);
+});
+
+for (const [size, name] of [[0.02, 'the draft\'s size'], [0.06, 'the largest']]) test(`8. in the thick of a pour no insect is cut, at ${name}`, async () => {
+  assert.deepEqual(DRAFT.effects.find((e) => e.effect === 'swarm').params.size, [[0, 0.02]]);
+  // 80 frames over 40 seconds, for three seeds, on a pale wall of 1280 by 720 with one grey place. Along the middle of a whole
+  // insect, from head to tail, no point is nearly as light as the wall: one cut off along a line has points that are.
+  const found = await session.page.evaluate(async (size) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { default: module, seen } = await import('./effects/swarm.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const [width, height] = [1280, 720];
+    const wall = (x, y) => (Math.hypot(x + 0.5 - 0.7 * width, y + 0.5 - 0.6 * height) < 0.12 * height ? 110 : 200);
+    const bytes = new Uint8Array(width * height * 4).fill(255);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) bytes.fill(wall(x, y), 4 * (y * width + x), 4 * (y * width + x) + 3);
+    const input = gpu.create(width, height, 'rgba8');
+    gpu.upload(input, width, height, bytes);
+    const output = gpu.create(width, height, 'rgba8');
+    const values = { ...Object.fromEntries(module.params.map((p) => [p.name, p.default])), amount: 1, size, shine: 0 };
+    const out = { whole: 0, cut: 0, lightest: 0 };
+    for (const seed of [1, 2, 3]) {
+      const effect = module.create(gpu, { seed });
+      for (let f = 0; f < 80; f++) {
+        effect.apply({ input, output, values, info: { seconds: 0.5 + f / 2, repeat: false }, width, height });
+        const drawn = gpu.readback(output);
+        for (const d of seen.drawn) {
+          if (d.share < 0.99 || d.x < 30 || d.y < 30 || d.x > width - 30 || d.y > height - 30) continue;
+          let light = 0;
+          for (const along of [-0.35, -0.25, -0.15, 0.05, 0.1, 0.15, 0.34, 0.38]) {
+            const x = Math.floor(d.x + along * d.size * Math.cos(d.angle)), y = Math.floor(d.y + along * d.size * Math.sin(d.angle));
+            light = Math.max(light, drawn[4 * (y * width + x)] / wall(x, y));
+          }
+          out.whole += 1;
+          if (light > 0.75) out.cut += 1;
+          out.lightest = Math.max(out.lightest, light);
+        }
+      }
+      effect.dispose();
+    }
+    return out;
+  }, size);
+  console.log(`size ${size}: ${found.cut} of ${found.whole} cut, the lightest point ${found.lightest.toFixed(2)} of the wall's level`);
+  assert.ok(found.whole > 50000, `${found.whole} insects looked at`);
+  assert.equal(found.cut, 0, `${found.cut} of ${found.whole} insects are cut`);
+});
+
+test('9. on the page `against` stands figures before the one window of a dark room, their height by where their feet are', async () => {
+  // A dark room, darker to the right, with one window high in its left half.
+  const room = made(640, 360, (x, y) => (x > 0.2 && x < 0.45 && y > 0.1 && y < 0.42 ? 190 : 80 - 40 * x));
+  /** Standing figures alone, one at a time: at each second one is wholly there, its place as the effect says it and the box of what it darkened. */
+  const figures = (against) => session.page.evaluate(async ({ picture, against }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { default: module, seen } = await import('./effects/apparitions.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const { width, height } = picture;
+    const bytes = Uint8Array.from(atob(picture.base64), (c) => c.charCodeAt(0));
+    const input = gpu.create(width, height, 'rgba8');
+    gpu.upload(input, width, height, bytes);
+    const output = gpu.create(width, height, 'rgba8');
+    const values = { ...Object.fromEntries(module.params.map((p) => [p.name, p.default])), figures: 1, busy: 0, blur: 0, against };
+    const effect = module.create(gpu, { seed: 3 });
+    const out = [];
+    for (let seconds = 0; seconds < 120; seconds += 0.5) {
+      effect.apply({ input, output, values, info: { seconds, repeat: false }, width, height });
+      if (seen.placed.length !== 1) continue;
+      const drawn = gpu.readback(output);
+      const box = { left: width, right: -1, top: height, bottom: -1 };
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const i = 4 * (y * width + x);
+        if (drawn[i] > 0.9 * bytes[i]) continue;
+        Object.assign(box, { left: Math.min(box.left, x), right: Math.max(box.right, x + 1), top: Math.min(box.top, y), bottom: Math.max(box.bottom, y + 1) });
+      }
+      if (box.right > 0) out.push({ key: seen.placed[0].key, seconds, ...box });
+    }
+    effect.dispose();
+    return out;
+  }, { picture: pictureArgs(room), against });
+  /** Of each figure the frame that shows most of it: the middle of its box, its feet and its height, in parts of the frame, and its own height. */
+  const each = (frames) => [...frames.reduce((map, f) => (map.has(f.key) && map.get(f.key).bottom - map.get(f.key).top >= f.bottom - f.top ? map : map.set(f.key, f)), new Map()).values()]
+    .map((f) => ({ x: (f.left + f.right) / 2 / 640, feet: f.bottom / 360, tall: (f.bottom - f.top) / 360, own: 0.26 + 0.29 * eventOf(3, ...f.key.split(' ').map(Number)).look[1] }));
+  const [before, dark, some] = [each(await figures(1)), each(await figures(0)), each(await figures(0.5))];
+  assert.ok(before.length > 20 && dark.length > 20 && some.length > 20, `${before.length}, ${dark.length} and ${some.length} figures`);
+  const places = (list) => JSON.stringify(list);
+  // A figure is seen from a little under its head to its feet: 0.84 to 0.92 of its height before the window, 0.79 to 0.84 in the dark.
+  // The window's sill is at 0.42, and the light the effect reads is blurred a little past it.
+  const byTheWindow = ({ x, feet, tall, own }) => {
+    const far = Math.min(Math.max((feet - 0.12) / 0.75, 0.3), 1);
+    return x > 0.2 && x < 0.45 && feet > 0.42 && feet < 0.65 && feet - tall < 0.45 && Math.abs(tall / (own * far) - 0.88) < 0.08;
+  };
+  const inTheDark = ({ x, feet, tall, own }) => x > 0.6 && feet > 0.58 && Math.abs(tall / own - 0.82) < 0.05;
+  assert.deepEqual(before.filter((f) => !byTheWindow(f)), [], `with against 1: ${places(before)}`);
+  assert.deepEqual(dark.filter((f) => !inTheDark(f)), [], `with against 0: ${places(dark)}`);
+  const share = some.filter(byTheWindow).length / some.length;
+  assert.ok(some.every((f) => byTheWindow(f) || inTheDark(f)) && share > 0.25 && share < 0.75, `with against 0.5 ${share} stand by the window: ${places(some)}`);
 });
 
 test('no console errors or failed requests while the swarm was drawn', () => {
