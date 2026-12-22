@@ -119,8 +119,10 @@ test('the first visit: the first profile at the middle of the slider, paused beh
     assert.equal(await page.locator('#play').textContent(), 'Play', 'the space key leaves it paused behind the notice');
     assert.equal(await page.locator('#picture').getAttribute('data-draws'), null, 'and nothing is drawn through the effects');
     await page.locator('#flash-reduce').click();
-    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 10000 });
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3, null, { timeout: 20000 });
+    // Given the 45 seconds of every other wait of a first visit (`fresh`). It was 10 and 20 until 2026-12-22, when a runner that took
+    // 1.8 times as long as the one before over the same files (run 51172012219) had not played within the 10.
+    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3);
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.settings')), null, 'the profile and intensity chosen for the visitor are not written to memory');
     // WB-38: the test video's course is on, a third up and a third down, and is not written to memory either.
     assert.equal(await page.locator('#rise').inputValue(), 'third');

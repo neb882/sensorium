@@ -42,9 +42,9 @@ Noted when they were found and not all seen again since.
 
 | Where | What |
 |---|---|
-| Deliriant draft | The rim round a dark thing reads as a glowing outline over a dark scene (DR-11). It waits on the owner's eye |
+| Deliriant draft | The rim round a dark thing reads as a glowing outline over a dark scene (DR-11). It was not seen in the room clip of 2026-12-22. It waits on the owner's eye |
 | Deliriant draft's sound | `knocks` and `heartbeat` take their size from the sound after the muffling, not before it as the voices do (AU-19) |
-| DMT draft | After the come-down's dip the whole sky takes the draft's cycling tint at 0.25. The spiral hall is the plainest of the four |
+| DMT draft | After the come-down's dip the whole sky takes the draft's cycling tint at 0.25 |
 | Things put on a wall | They drift a few percent of the frame's width on a hand-held clip. At a cut they keep their place on the screen |
 | `tracers` | Nothing is drawn between two frames, so a fast object leaves separate copies and not a streak |
 | `dark-edge` | Measured from pixel coordinates, so two picture sizes differ by up to 4.5 levels at its steepest (FX-07) |

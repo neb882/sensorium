@@ -6,6 +6,9 @@ from before then means that file.
 
 ## 2026-12-22 (the main session)
 
+- 21:43 WB-61: the page makes its effects ready while a visitor reads the flash notice, so on a slow device it stops for less long as each effect comes in (12 frames where there were 5, in the tests' browser on one core). Not measured on a graphics card.
+- 21:25 WB-60: a visitor with no video of their own can start from three scenes: the moss path, a bedroom and a burnt hillside. The deliriant and ketamine drafts were made for rooms, and now there is a room to see them in. Another scene chosen while one plays goes on playing.
+- 21:25 HK-34: `docs/EFFECTS.md` and `docs/SOUND.md` are a quarter of their length, one short entry an effect, corrected in thirteen places where they said other than the code. The long forms are in `docs/history/`.
 - 21:13 The deliriant draft's edge at the top of the slider is dark smoke that the scene shows through. It had been two solid black shapes in the top corners. The README's pictures and the page's preview are drawn again.
 - 21:08 FX-79: insects pour out of dark places by the hundred in the deliriant draft (`swarm`, a new page prototype), and seven standing figures in ten now stand where they show, before a window, a wall or a skyline (`apparitions`' `against`). Outdoors the draft had shown almost nothing. A test found that insects in a crowd went missing where the shader's list was full, and the list is longer now. Guessed; nobody has rated it.
 - 21:08 The README is half as long and starts from what a visitor sees, with new pictures of every draft and of the page, and a new opening animation (`tools/readme_hero.py`).

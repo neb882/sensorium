@@ -35,7 +35,8 @@ artists' replications, and nobody has rated them.
 
 - **Use your own picture, video or camera.** With the camera it draws the room you sit in as you look round it, and
   patterns stick to the surfaces they are on. A tick box lets the picture hear the room through the microphone, which is
-  heard on the device and never played, kept or sent.
+  heard on the device and never played, kept or sent. With nothing of your own at hand, start from a mossy path, a bedroom or
+  a burnt hillside.
 - **Hear it.** Over a video, each draft changes the sound or adds to it: a wavering pitch, echoes, a ringing, voices with no
   words, knocks, a heartbeat. The sound can move the picture too.
 - **Close your eyes.** A button shuts the view on what the draft draws behind the eyelids.

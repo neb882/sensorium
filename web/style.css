@@ -140,6 +140,8 @@ input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); out
 .own { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .own .btn { flex: 1 1 10rem; }
 .own .note { flex-basis: 100%; }
+.places { display: grid; flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.places .chip { min-height: 64px; aspect-ratio: auto; }
 #saving #save-video-box { flex-basis: 100%; margin: 0; }
 #saving .save-choices { flex-basis: 100%; margin: 0; }
 #saving .save-choices select { flex: 1 1 8rem; }
@@ -232,12 +234,17 @@ select { min-height: var(--hit); padding: 0 var(--s3); border: 1px solid var(--l
 #about-panel p:last-child { margin-bottom: var(--s5); }
 kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; color: var(--text); }
 
+/* The name and the line beside each other, where both fit in one row. */
+@media (min-width: 700px) {
+  .top .name { display: flex; align-items: center; gap: var(--s4); }
+  #tagline { margin: 0; }
+}
+
 /* A desktop: the picture fills the width up to about 1200 pixels, with the controls in one band under it. With Tune open, Tune
    is a column beside the picture. */
 @media (min-width: 900px) {
   .top { max-width: 1560px; margin: 0 auto; padding: var(--s3) var(--s6); }
-  .top .name { display: flex; align-items: center; gap: var(--s4); }
-  #tagline { margin: 0; font-size: 14px; }
+  #tagline { font-size: 14px; }
   #status { margin: 0 var(--s6) var(--s3); }
   /* The picture with the substances beside it, then the slider and the buttons under it. The strip is as tall as the picture. */
   .shell { max-width: 1560px; margin: 0 auto; padding: 0 var(--s6) var(--s6); }
@@ -256,6 +263,8 @@ kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--
   #guard-note, #video-flash-note { margin-top: var(--s2); border-radius: 0 8px 8px 0; }
   #controls { padding: var(--s4) 0 0; grid-template-columns: minmax(200px, 1fr) auto; align-items: end; gap: var(--s4) var(--s5); }
   .actions .btn { flex: none; }
+  .places { grid-template-columns: repeat(3, minmax(0, 220px)); }
+  .places .chip { aspect-ratio: 16 / 9; }
   #own, #saving, #message, .wide { grid-column: 1 / -1; }
   /* The profile's words on the left, the caution on the right, and the fold of effects on a row of its own under them: beside
      the words in one row it was squeezed to a column one word wide. */

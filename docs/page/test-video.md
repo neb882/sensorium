@@ -6,7 +6,8 @@ of the repository.
 
 ## The test video
 
-"The test video" (`#test-video`, under "Use your own", beside "Choose a picture or a video") plays a clip that the page makes itself, so that
+Under "Use your own", below "Choose a picture or a video" and "Camera", are three scenes to start from (WB-60): "Moss path"
+(`#test-video`, the test video, which every visit opens on), "Bedroom" and "Burnt hillside". Each plays a clip that the page makes itself, so that
 a visitor can try the effects on something that moves without bringing a file. No video file exists: no video file is
 committed, and no sound file but the readings of `sounds/voices/` (`tests/test_rules.py` fails if one is). `lib/test-clip.js` makes each frame in script from `photo.png`
 ([web/README.md](../../web/README.md), "Files"), by plain arithmetic on its bytes, with no use of the graphics card, and `tests/testclip.py` makes the same
@@ -19,13 +20,19 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is a q
   5` up to 5 seconds and `(10 - t) / 5` after, in 64-bit floats, rounded half to even). Three small
   lights drift over the moss, each round its own ellipse a whole number of times in the clip, so that trails have something to
   follow (`LIGHTS`; a flat yellow disc until 2026-12-22, WB-58). The head of `lib/test-clip.js` has every number.
+- **The other two scenes** (`PLACES` in `lib/test-clip.js`; [web/scenes/SOURCES.md](../../web/scenes/SOURCES.md) has their
+  sources). They are the same clip in every way, its slide, length, size and room sound, made from `scenes/room.jpg` and
+  `scenes/hillside.jpg` with no lights. They are here because the deliriant and ketamine drafts were made for rooms, and a view
+  with a sky shows what a wood does not. "Save video" saves the scene on show, and stopping the camera goes back to it. Another
+  scene chosen while a video plays goes on playing; chosen while nothing plays, it waits on its first frame. Their pictures are
+  fetched when "Use your own" is first opened. `tests/places.test.mjs` holds all this.
 - **How it is loaded.** As a chosen video is: the newest choice wins (a second press, or a file chosen while the photograph
   is read, leaves one clip), what was on show before is let go of, the guard and the counts start afresh, the transport and
   the note about saving a video show, and the clip starts paused at frame 0. Choosing a file afterwards lets it go. The
   photograph is read once, on the first press, not when the page starts.
 - **The words.** While it is loaded, and only then (not beside a visitor's video), `#test-video-note` beside the picture
-  gives the photograph's title, its author and CC0 1.0, in the page's small text; About gives them with its address on
-  Wikimedia Commons (WB-58). It is kept that short so that on a phone of 320 by 568, with
+  gives the photograph's title, its author and CC0 1.0, in the page's small text, or for another scene what its picture is a
+  frame of and its licence (`PLACE_CREDITS` in `app.js`); About gives each with its address (WB-58). It is kept that short so that on a phone of 320 by 568, with
   the guard's words showing too, the held top part leaves at least 120 pixels for the controls (`tests/test-clip-phone.test.mjs`);
   what the clip does (above, "The clip") is said here and not on the page. The address is written without its scheme, since
   no file of the page may name another site with one (`tests/ui.test.mjs`).

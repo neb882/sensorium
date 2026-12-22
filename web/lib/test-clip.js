@@ -14,7 +14,8 @@
 //
 // `frameAt` also makes the rating page's two pans (WB-17), `rise` and `across`, of 12 seconds at u = t / 12.
 //
-// The photograph is `photo.png` (CC0 1.0; web/README.md, "Files", gives its title, author and source).
+// The photograph is `photo.png` (CC0 1.0; web/README.md, "Files", gives its title, author and source). Since WB-60 a visitor
+// can start from two others, a room and a hillside (`PLACES`; `scenes/SOURCES.md`): the same slide, with no lights.
 //
 // Its sound (WB-28): a quiet room made in code (lib/sound/room.js), 10 seconds that loop with the picture, so that a
 // profile's `sound` list can be heard without a video of one's own.
@@ -39,21 +40,28 @@ export const LIGHTS = [
   { turns: -1, from: 0.6, x: 400, y: 190, across: 180, down: 90, r: 7, colour: [255, 170, 215] },
 ];
 
-const PHOTO = new URL('../photo.png', import.meta.url); // a relative address, as the page's sample picture is read
+/** The places a visitor can start from (WB-60): each photograph, by an address relative to this file, and the lights over it. */
+export const PLACES = {
+  moss: { photo: new URL('../photo.png', import.meta.url), lights: LIGHTS },
+  room: { photo: new URL('../scenes/room.jpg', import.meta.url), lights: [] },
+  hillside: { photo: new URL('../scenes/hillside.jpg', import.meta.url), lights: [] },
+};
 
-let reading = null; // the photograph's pixels, a Promise of an ImageData, read on first use and kept
+const readings = new Map(); // place -> its photograph's pixels, a Promise of an ImageData, read on first use and kept
 
-/** The photograph's pixels, read once through the page's reading path (lib/image.js) on first use. */
-export function readPhoto() {
-  if (!reading) {
-    reading = (async () => {
-      const response = await fetch(PHOTO);
+/** The pixels of a place's photograph, read once through the page's reading path (lib/image.js) on first use. */
+export function readPhoto(place = 'moss') {
+  if (!Object.hasOwn(PLACES, place)) throw new RangeError(`there is no place ${place}`);
+  if (!readings.has(place)) {
+    const reading = (async () => {
+      const response = await fetch(PLACES[place].photo);
       if (!response.ok) throw new Error(`the photograph could not be read (the answer was ${response.status})`);
       return decodePicture(await response.blob());
     })();
-    reading.catch(() => { reading = null; }); // a failed read can be tried again
+    readings.set(place, reading);
+    reading.catch(() => { readings.delete(place); }); // a failed read can be tried again
   }
-  return reading;
+  return readings.get(place);
 }
 
 /** The second of frame `i`. */
@@ -143,7 +151,7 @@ export function frameAt(photo, width, height, scene, t) {
  * Frame `i` (0 to 239) of the clip from the photograph's pixels (an ImageData), as RGBA bytes with alpha 255: the
  * photograph through `frameAt` at the clip's own slide, and then the lights.
  */
-export function makeFrame(photo, i) {
+export function makeFrame(photo, i, lights = LIGHTS) {
   if (!Number.isInteger(i) || i < 0 || i >= FRAMES) throw new RangeError(`the test video has frames 0 to ${FRAMES - 1}, not ${i}`);
   const width = WIDTH;
   const height = HEIGHT;
@@ -151,7 +159,7 @@ export function makeFrame(photo, i) {
   const out = frameAt(photo, width, height, 'test-video', t);
 
   // The lights, one after another. Beyond 5 times its radius a light adds nothing, so only the box round it is worked.
-  for (const light of LIGHTS) {
+  for (const light of lights) {
     const angle = 2 * Math.PI * (light.turns * t / DURATION + light.from);
     const cx = light.x + light.across * Math.cos(angle);
     const cy = light.y + light.down * Math.sin(angle);
@@ -179,8 +187,9 @@ export function makeFrame(photo, i) {
 
 /** Makes frames from one photograph and keeps the last one it made, so that asking for it again does not make it again. */
 export class FrameMaker {
-  constructor(photo) {
+  constructor(photo, lights = LIGHTS) {
     this.photo = photo;
+    this.lights = lights;
     this.kept = null; // { index, data }
     this.made = 0; // how many frames it has worked out, for the tests
   }
@@ -188,7 +197,7 @@ export class FrameMaker {
   /** The bytes of frame `i`, kept: a caller must not change them. */
   bytes(i) {
     if (this.kept?.index !== i) {
-      this.kept = { index: i, data: makeFrame(this.photo, i) };
+      this.kept = { index: i, data: makeFrame(this.photo, i, this.lights) };
       this.made += 1;
     }
     return this.kept.data;
@@ -212,8 +221,9 @@ export class FrameMaker {
  * then. A frame the page is too slow to draw is skipped, as a video's is.
  */
 export class TestClip {
-  constructor(photo) {
-    this.maker = new FrameMaker(photo);
+  constructor(photo, place = 'moss') {
+    this.place = place;
+    this.maker = new FrameMaker(photo, PLACES[place].lights);
     this.events = new EventTarget();
     this.width = WIDTH;
     this.height = HEIGHT;
@@ -324,9 +334,9 @@ export class TestClip {
   }
 }
 
-/** Makes the test video, paused at frame 0, once the photograph has been read. */
-export async function openTestClip() {
-  return new TestClip(await readPhoto());
+/** Makes the test video of a place, paused at frame 0, once its photograph has been read. */
+export async function openTestClip(place = 'moss') {
+  return new TestClip(await readPhoto(place), place);
 }
 
 let testMaker = null;

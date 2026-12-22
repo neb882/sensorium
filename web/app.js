@@ -10,6 +10,7 @@ import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOf
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { createSettle, createEyes } from './lib/settle.js';
+import { prepareProfile } from './lib/prepare.js';
 import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
@@ -20,6 +21,12 @@ import modules from './effects/index.js';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status');
+/** What is said under each of the page's own scenes (WB-60; the sources are in `scenes/SOURCES.md` and `web/README.md`). */
+const PLACE_CREDITS = {
+  moss: 'Photograph: "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0.',
+  room: 'Picture: a frame of a National Park Service video of a guest room, public domain.',
+  hillside: 'Picture: a frame of a drone flight over a burnt hillside, from archive.org, CC0 1.0.',
+};
 const canvas = $('picture');
 
 const state = {
@@ -847,6 +854,35 @@ function onAnswered() {
   if (!opening || !state.flashMode || !state.before?.test || !state.clip || state.clip.live || !state.clip.paused) return;
   opening = false;
   if (!reducedMotion()) togglePlay();
+}
+
+const PREPARE_AT_MOST = 1500; // milliseconds: how long a later visit's video waits on its first frame for the effects
+
+/**
+ * Makes effects ready before they are drawn (WB-61, lib/prepare.js), so that the page does not stop as each comes in. While the
+ * flash notice is up it goes through the profile the page opened with and then the others of the list, for as long as the notice
+ * is unanswered. On a later visit, given `most`, it takes the one profile and at most so many milliseconds before the video plays.
+ * It gives way at once to anything the visitor does that starts or changes the picture.
+ */
+async function prepareAhead(most = null) {
+  const { clip } = state;
+  const end = performance.now() + (most ?? Infinity);
+  const going = () => state.clip === clip && clip.paused && performance.now() < end && (most !== null || !state.flashMode);
+  // A turn for the page between two effects, so that the picture shows and a press is answered.
+  const pause = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
+  let count = 0;
+  const onDrawn = () => { canvas.dataset.prepared = String(++count); };
+  const one = (profile) => prepareProfile(renderer, profile, { going, pause, onDrawn });
+  if (state.profile) await one(state.profile);
+  if (most !== null) return;
+  for (const option of $('profile-list').options) {
+    if (!going()) return;
+    if (!option.value || option.value === '#file' || option.disabled || option.value === state.profileName) continue;
+    try {
+      const response = await fetch(`profiles/${encodeURIComponent(option.value)}.json`);
+      if (response.ok) await one(api.parse(await response.json(), option.value));
+    } catch { /* not prepared: choosing it says what is wrong with it */ }
+  }
 }
 
 /** True for a visit that found no answer to the flash notice kept: the page opens with the first profile (WB-36). */
@@ -1865,20 +1901,23 @@ async function loadPicture(blob) {
 }
 
 /**
- * Loads the test video (lib/test-clip.js), as `loadPicture` loads a video: the newest choice wins, whether it is this or
+ * Loads the test video (lib/test-clip.js) of a place (WB-60), as `loadPicture` loads a video: the newest choice wins, whether it is this or
  * a file chosen while the photograph is read, and what was loaded before is let go of. False where it could not be made.
  */
-async function loadTestVideo() {
+async function loadTestVideo(place = 'moss') {
   const mine = ++state.pictureSeq;
   let clip;
   try {
-    clip = await openTestClip();
+    clip = await openTestClip(place);
   } catch {
     if (mine === state.pictureSeq) showMessage('The test video could not be made: its photograph could not be read.', 'picture');
     return false;
   }
   if (mine !== state.pictureSeq) { clip.dispose(); return true; } // a later choice was made while the photograph was read
+  // Another scene goes on playing where a video was playing (WB-60); a press for the one on show starts it over, paused.
+  const going = playing() && !state.clip.live && state.clip.place !== place;
   show(null, clip, true);
+  if (going) togglePlay();
   return true;
 }
 
@@ -1890,7 +1929,7 @@ function show(image, clip, test) {
   resetGuard();
   const live = Boolean(clip?.live);
   // What is on show now is what "Stop the camera" goes back to (WB-33).
-  if (!live) state.before = image ? { image } : clip?.file ? { file: clip.file } : clip ? { test: true } : null;
+  if (!live) state.before = image ? { image } : clip?.file ? { file: clip.file } : clip ? { test: clip.place } : null;
   state.warm = null;
   delete canvas.dataset.warm;
   state.image = image;
@@ -1934,6 +1973,8 @@ function show(image, clip, test) {
   }
   $('stage').dataset.playing = String(playing());
   $('test-video-note').hidden = !test;
+  if (test) $('test-video-note').textContent = PLACE_CREDITS[clip.place];
+  for (const button of document.querySelectorAll('#places [data-place]')) button.setAttribute('aria-pressed', String(test && button.dataset.place === clip.place));
   // The preview of a playing video skips frames on a slow device; "Save video" draws every one. Not for the camera,
   // which is not saved as a video, nor a picture. The size sentence goes where "Drawn at" is offered (not the test video).
   $('preview-note').hidden = !clip || live;
@@ -2113,7 +2154,7 @@ async function stopCamera(why = '') {
   if (before?.file) {
     await loadPicture(before.file);
   } else if (before?.test) {
-    await loadTestVideo();
+    await loadTestVideo(before.test);
   } else {
     ++state.pictureSeq;
     show(before?.image ?? null, null, false);
@@ -2204,7 +2245,7 @@ async function startSave() {
   let progressWords = 'Saving: starting.';
   let waiting = false;
   saveBox('saving', progressWords);
-  const source = clip.file ? { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration } : { photo: clip.maker.photo };
+  const source = clip.file ? { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration } : { photo: clip.maker.photo, lights: clip.maker.lights };
   try {
     const result = await saveVideo({
       source,
@@ -2560,7 +2601,7 @@ async function start() {
     event.target.value = '';
     if (file) await loadPicture(file);
   });
-  $('test-video').addEventListener('click', () => loadTestVideo());
+  for (const button of document.querySelectorAll('#places [data-place]')) button.addEventListener('click', () => loadTestVideo(button.dataset.place));
   $('camera').addEventListener('click', () => (state.clip?.live ? stopCamera() : startCamera()));
   $('flip-camera').addEventListener('click', () => flipCamera());
   // A camera joined or taken away while the camera runs: "Flip camera" is shown or hidden again (WB-54).
@@ -2796,7 +2837,9 @@ async function start() {
   // Every visit opens on the test video (WB-39), which plays once the flash notice is answered (`onAnswered`). The sample picture
   // is shown where the test video cannot be made, and in a tab that asks for it (START_KEY).
   if (!startsStill() && await loadTestVideo()) {
+    if (state.flashMode) await prepareAhead(PREPARE_AT_MOST);
     onAnswered(); // the answer was kept, or given while the test video was made
+    if (!state.flashMode) await prepareAhead();
     return;
   }
   // A choice the visitor makes while the sample picture is fetched wins over it (HK-09): the fetch holds no number of

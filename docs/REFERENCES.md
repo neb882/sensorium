@@ -420,8 +420,8 @@ The owner also attached a description of each video's sound, made the same way a
 pictures. It is `docs/references/audio-descriptions-2026-12-01.txt`. Nothing in it was checked against the
 files, and every figure in it is an estimate by ear.
 
-Sound is in scope since 2026-12-01, by the owner's decision. `sensorium render` carries a video's sound to the
-output unchanged, and changing it is not built yet (`docs/SOUND.md`). This section records what the references do.
+Sound is in scope since 2026-12-01, by the owner's decision. What is built is in `docs/SOUND.md`. This section records what
+the references do.
 
 | Video | What its sound is |
 |---|---|

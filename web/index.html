@@ -86,12 +86,17 @@
       <input type="file" id="picture-file" class="visually-hidden" accept="image/*,video/*">
       <label class="btn" for="picture-file">Choose a picture or a video</label>
       <button type="button" id="camera" class="btn" aria-pressed="false">Camera</button>
-      <button type="button" id="test-video" class="btn">The test video</button>
       <span id="camera-note" role="status" hidden></span>
       <label for="hear-room" id="hear-room-gate" class="hear-room" hidden><input type="checkbox" id="hear-room" autocomplete="off"> Let the picture hear the room</label>
       <label for="play-room" id="play-room-gate" class="hear-room" hidden><input type="checkbox" id="play-room" autocomplete="off" aria-describedby="play-room-note"> Play the page's sounds in headphones</label>
       <p id="play-room-note" class="note" hidden>Only with headphones on. Through speakers the microphone would hear them.</p>
       <p class="note">A picture or a video can also be dropped on the page. It stays on your device.</p>
+      <p class="note" id="places-label">Or start from one of these.</p>
+      <div id="places" class="places" role="group" aria-labelledby="places-label">
+        <button type="button" id="test-video" class="chip" data-place="moss" aria-pressed="false"><img src="profiles/previews/none.jpg" alt="" loading="lazy" decoding="async"><span>Moss path</span></button>
+        <button type="button" class="chip" data-place="room" aria-pressed="false"><img src="scenes/room.jpg" alt="" loading="lazy" decoding="async"><span>Bedroom</span></button>
+        <button type="button" class="chip" data-place="hillside" aria-pressed="false"><img src="scenes/hillside.jpg" alt="" loading="lazy" decoding="async"><span>Burnt hillside</span></button>
+      </div>
     </div>
 
     <div id="saving" class="own" hidden>
@@ -233,7 +238,7 @@
   <section id="about-panel" aria-labelledby="about-title" hidden>
     <div class="hd"><h2 id="about-title">About</h2><button type="button" id="about-close" class="link">Close</button></div>
     <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. Every figure in a profile is a guess unless the profile says otherwise. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded. The camera, if you turn it on, is drawn on your device and its picture never leaves it.</p>
-    <p id="sources">The effects take their names from the Effect Index (effectindex.com), and the profiles say in each effect's row where its figures come from. The test video is made in this page from a photograph, "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span>. If you know one of these states, <a class="link" href="rate.html">the rating page</a> asks you to compare the drafts blind.</p>
+    <p id="sources">The effects take their names from the Effect Index (effectindex.com), and the profiles say in each effect's row where its figures come from. The scenes the page offers are moved in this page from one picture each. The moss path is a photograph, "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span>. The bedroom is a frame of a National Park Service video in the public domain, <span class="address">archive.org/<wbr>details/<wbr>nps-video-<wbr>eise-red-<wbr>guest-room</span>, and the hillside a frame of a drone flight, CC0 1.0, <span class="address">archive.org/<wbr>details/<wbr>postfire15years</span>. If you know one of these states, <a class="link" href="rate.html">the rating page</a> asks you to compare the drafts blind.</p>
     <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>E</kbd> closes your eyes, and opens them again. <kbd>V</kbd> shows another version. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box, the size the video is drawn at and your answer about flashing on this device only, and never the box that lets a flashing effect be drawn.</p>
   </section>
 </main>

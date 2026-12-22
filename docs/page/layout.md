@@ -30,8 +30,8 @@ whatever the device's setting, and the picture is the page.
   (`#profile-list`), which stays the page's record of what is chosen, for the keys, a link and a file; the list itself is
   under Tune and holds the profiles that have no button (none today). The intensity is one wide slider. No profile gives
   named ranges yet, so none are marked along it (`#intensity-steps` stays hidden: not built yet).
-- **"Use your own"** (`#own-open`) opens three choices (`#own`): a picture or a video from the device, the camera, and the test
-  video. A file dropped on the page is taken as before.
+- **"Use your own"** (`#own-open`) opens a panel (`#own`): a picture or a video from the device, the camera, and under them the
+  page's three scenes as small pictures (WB-60, [test-video.md](test-video.md)). A file dropped on the page is taken as before.
 - **The line under them**: the profile's name and the first sentence of what it says of itself, with the rest behind "More"
   (WB-58), and one line: an approximation that nobody has rated, nothing leaves the device, and a link to About.
 - **"Save"** (`#save-open`), in the main row between "Use your own" and "Tune" (the owner's word of 2026-12-04: saving was
@@ -77,6 +77,14 @@ whatever the device's setting, and the picture is the page.
 - **The first visit** (WB-36, step 4). A visitor with no answer to the flash notice kept opens on the test video with the first
   profile of the list that the page can draw, at 0.5, paused behind the notice; it plays once the notice is answered. A link,
   or a profile remembered, wins over the first profile. Nothing chosen for the visitor is written to memory.
+- **Effects are made ready while the notice is read** (WB-61, `lib/prepare.js`). A browser compiles an effect's programs the
+  first time it is drawn, and the page answers nothing meanwhile. So behind the notice each effect of the opening profile, and
+  then of the other drafts, is drawn once at 96 by 54 and out of sight, one a turn, until the notice is answered. A later
+  visit does the same for its remembered profile for at most 1.5 seconds before the video plays. Nothing drawn this way is
+  shown, counted or kept, and a render after it has the same bytes. Measured in the tests' browser held to one core, with the
+  notice read for 3 seconds: the 14 seconds after the answer had 12 frames and a longest stop of 2.6 seconds, against 5 frames
+  and 4.8 seconds before. Not measured on a graphics card. `data-prepared` on the canvas counts the effects made ready, for
+  `tests/prepare.test.mjs`.
 - **Every visit opens on the test video** (WB-39, at the owner's word of 2026-12-04). A later visit opens on it too, with what
   was remembered or linked put back first, and plays it at once, since the answer to the flash notice was kept. Where the
   device asks for reduced motion the video waits on its first frame, drawn through the effects, for a press of Play, on a first
