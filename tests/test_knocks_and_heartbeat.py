@@ -6,6 +6,11 @@ through `render_sound` with `tests/profiles/knocks.json` and `heartbeat.json`, s
 **Nobody listens to anything here**, and nothing here says the sounds are like anything.
 
 The tests of `tests/test_sound_effects.py` find both effects by themselves as well.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Each returns the very
+array at `amount` 0 and its test profile gives the input at intensity 0 (proven by a break of the `off` check); each
+is repeatable, another seed gives another sound, and each takes exactly one number from the renderer's stream (proven
+by a break: the seed from an unseeded generator); `effects --sound` lists both.
 """
 
 import math

@@ -19,7 +19,7 @@ const PIXELS = [
 ];
 const WIDTH = 8;
 
-let site, browser, session, folder, picture, strongest;
+let site, browser, session, folder, picture, strongest, spared;
 before(async () => {
   folder = tempFolder('colour');
   site = await serve();
@@ -33,6 +33,9 @@ before(async () => {
   // The strongest vividness the effect allows (the example profile stops at 1.2).
   strongest = { file: path.join(folder, 'strongest.json'), data: { format: 1, name: 'strongest', class: 'test', about: 'For a test.', effects: [{ effect: 'colour-enhancement', standing: 'guessed', source: 'For a test.', params: { vividness: [[0, 0], [1, 2]] } }] } };
   fs.writeFileSync(strongest.file, JSON.stringify(strongest.data));
+  // The same with faint colours spared in full (FX-76).
+  spared = { file: path.join(folder, 'spared.json'), data: { ...strongest.data, name: 'spared', effects: [{ ...strongest.data.effects[0], params: { vividness: [[0, 0], [1, 2]], spare: [[0, 1]] } }] } };
+  fs.writeFileSync(spared.file, JSON.stringify(spared.data));
 });
 after(async () => {
   await browser?.close();
@@ -40,11 +43,11 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true, force: true });
 });
 
-for (const [name, intensity] of [['example', 0.5], ['example', 1], ['strongest', 0.1], ['strongest', 1]]) {
+for (const [name, intensity] of [['example', 0.5], ['example', 1], ['strongest', 0.1], ['strongest', 1], ['spared', 1]]) {
   test(`the awkward colours match the reference: ${name} at ${intensity}`, async () => {
     const profile = name === 'example'
       ? { file: path.join(ROOT, 'tests/profiles/example.json'), data: JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8')) }
-      : strongest;
+      : name === 'spared' ? spared : strongest;
     const wanted = referenceRender(picture.file, profile.file, intensity, folder, `awkward-${name}-${intensity}`);
     const got = await pageRender(session.page, picture, profile.data, intensity);
     const { max, mean, at } = compare(got, wanted);

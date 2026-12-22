@@ -13,6 +13,12 @@
 //   that misreading. [Until 2026-12-08 it timed from the square's middle, 6.8 pixels from the shape's, and failed by a frame.]
 // - Two draws of the same frames and seed are the same; versions 0 and 1 give other starts (`startsOf`) and other frames.
 // No flash test: the main session counts the flashing on its own clips.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// drawing at intensity 0 (the module and `isOff` both broken) fails the intensity 0 test; a random choice of window
+// fails the repeatability test; the fall on entry put off by two frames fails the pan test. Its FX-65 parameters
+// (`ground`, `margin`, `thick`, each off at its default) and its FX-67 parameter `sharp` (off at its default) and
+// side margin for a spider are checked in `web/tests/moved-and-misread.test.mjs`.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

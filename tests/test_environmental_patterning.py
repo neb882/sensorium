@@ -152,10 +152,8 @@ def scenes():
 
 
 def draft_values(draft):
-    """The patterning's figures in a draft at intensity 1 (version 0), with `speed` 0."""
-    profile = parse_profile(json.loads((ROOT / "web" / "profiles" / f"{draft}-draft.json").read_text(encoding="utf-8")))
-    values = next(use for use in profile.effects if use.effect.name == "environmental-patterning").values(1.0)
-    return {**values, "speed": 0.0}
+    """The patterning's figures in a draft at intensity 1, as they were until FX-76 took it out of both drafts."""
+    return json.loads((ROOT / "tests" / "patterning_figures.json").read_text(encoding="utf-8"))[draft]
 
 
 def drawn(levels, values, adapt):

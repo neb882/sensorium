@@ -246,7 +246,7 @@ export function solidOf(e) {
 /** Its size, a part of the frame's height: a figure's or walker's height, a spider's span, an insect's length. */
 export function sizeOf(e) {
   const r = e.look[1];
-  if (e.kind === 'figures') return 0.26 + 0.29 * r;
+  if (e.kind === 'figures') return (0.26 + 0.29 * r) * (e.far ?? 1);
   if (e.kind === 'walkers') return 0.14 + 0.06 * r;
   if (e.kind === 'spiders') return 0.12 + 0.06 * r;
   return 0.015 + 0.02 * r;
@@ -341,6 +341,44 @@ export function placeOf(e, grid, width, height, dark, others, seed) {
   pool.sort((p, q) => p.light - q.light);
   const take = pool[Math.min(pool.length - 1, Math.floor(e.pick * Math.min(3, pool.length)))];
   return { x: take.x, y: take.y, light: take.light, limit };
+}
+
+/** The candidates `standAgainst` weighs. */
+const LOOKOUTS = 64;
+
+/** How much lighter than its feet what is behind a figure must be for it to stand there (`standAgainst`). */
+export const BEHIND = 1.3;
+
+/**
+ * A place for a standing figure where it shows (FX-79): its feet on darker ground and its upper half before something
+ * lighter, a wall, a window, a gap in the trees or a skyline. The higher its feet are in the frame, the farther off it
+ * stands and the smaller it is. Returns `{ x, y, light, limit, far }`, `far` its size as a part of what it would be, or null
+ * where nothing is lighter behind (`BEHIND`): it then takes a place of `placeOf`. One of the four best is taken by the hash.
+ */
+export function standAgainst(e, grid, width, height, others, seed) {
+  const found = [];
+  let mean = 0;
+  for (const v of grid.lum) mean += v / grid.lum.length;
+  for (let c = 0; c < LOOKOUTS; c++) {
+    const feet = (0.3 + 0.68 * hashOf(seed, e.s, e.n, 201 + 2 * c)) * height;
+    const far = Math.min(Math.max((feet / height - 0.12) / 0.75, 0.3), 1);
+    const size = (0.26 + 0.29 * e.look[1]) * far * height;
+    const half = 0.17 * size;
+    const x = half + hashOf(seed, e.s, e.n, 200 + 2 * c) * (width - 2 * half);
+    if (feet - size < 0.03 * height) continue;
+    const under = lightAt(grid, x, feet);
+    let behind = 0;
+    for (const up of [0.45, 0.65, 0.85]) for (const side of [-0.16, 0.16]) behind += lightAt(grid, x + side * size, feet - up * size) / 6;
+    // Lighter behind than below, and light enough to show a dark thing at all.
+    if (behind < BEHIND * under || behind < 0.7 * mean) continue;
+    const y = feet - size / 2;
+    if (!others.every((o) => Math.hypot(o.x - x, o.y - y) > 0.5 * (o.size + size))) continue;
+    found.push({ x, y, light: under, limit: behind, far, shows: behind / (under + 0.1 * mean) });
+  }
+  if (found.length === 0) return null;
+  found.sort((p, q) => q.shows - p.shows);
+  const take = found[Math.min(found.length - 1, Math.floor(4 * e.pick))];
+  return { x: take.x, y: take.y, light: take.light, limit: take.limit, far: take.far };
 }
 
 /** For the tests: where things are drawn on the last frame drawn, { key, kind, x, y, light, limit, pose, kept } each (`key`
@@ -1231,6 +1269,7 @@ export default {
     { name: 'stir', low: 0, high: 1, default: 0, does: 'How often a standing figure moves its body: shifts its weight, lifts an arm or slides aside (0 never, 1 at every beat of 1.5 to 3 seconds).' },
     { name: 'cross', low: 0, high: 1, default: 0, does: 'The share of standing figures that walk across the room instead, seen from the side.' },
     { name: 'scuttle', low: 0, high: 1, default: 0, does: 'The share of spiders that keep still and then run a short way fast, again and again, and of insects that stop once on their way.' },
+    { name: 'against', low: 0, high: 1, default: 0, does: 'The share of standing figures that stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off, and not in the darkest place.' },
   ],
   create(gpu, { seed = 0 } = {}) {
     const coarseLight = coarseLightOf(gpu);
@@ -1263,13 +1302,17 @@ export default {
           if (!places.has(key)) {
             grid ??= coarseLight(input, width, height);
             const others = drawn.map((d) => ({ x: d.place.x, y: d.place.y, size: sizeOf(d.e) * height }));
-            const found = placeOf(t.e, grid, width, height, values.dark, others, seed);
+            // A figure that stands still may stand where it shows (FX-79).
+            const looksOut = t.e.kind === 'figures' && hashOf(seed, t.e.s, t.e.n, 199) < (values.against ?? 0) && !walks(t.e, { cross: values.cross ?? 0 });
+            t.e.far = 1;
+            const found = (looksOut ? standAgainst(t.e, grid, width, height, others, seed) : null) ?? placeOf(t.e, grid, width, height, values.dark, others, seed);
             // What it keeps for its life (FX-53): how it moves, by the values of this frame, and its place as found.
             const keeps = { stir: values.stir ?? 0, cross: values.cross ?? 0, scuttle: values.scuttle ?? 0, found: found && { x: found.x, y: found.y }, foundAt: seconds };
             places.set(key, { end: t.e.end, place: found, at: moved, kept: keeps });
           }
           const { place: kept, at, kept: keeps } = places.get(key);
           if (!kept) continue;
+          t.e.far = kept.far ?? 1;
           // Where it is drawn now: its pose from its place as found, carried as the scene has moved, turned and zoomed
           // since (FX-72).
           const { place, pose, middle, turn, scale } = carriedPose(t.e, kept, at, moved, seconds, height, width, keeps);

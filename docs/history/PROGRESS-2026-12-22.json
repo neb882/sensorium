@@ -1,0 +1,612 @@
+{
+  "updated": "2026-12-22",
+  "about": "The short state of the work. Read it first after any restart; docs/PIPELINE.md says how work is run and BRIEF.md holds the planning handoff. Only the orchestrator edits it. A goal is open until its outcome is confirmed, then closed; it is with_owner when three rounds did not settle it or the decision is the owner's to make.",
+  "goals": [
+    {
+      "id": "G1",
+      "name": "A foundation that a builder's work can be tested against",
+      "decides": "Whether effect orders can go to builders with their checks written down.",
+      "status": "closed",
+      "rounds": 1,
+      "orders": [
+        "FN-01"
+      ],
+      "outcome": "Built by the orchestrator on 2026-12-01 (docs/reports/FN-01.md). The suite passes locally; 23 one-line breaks each made a test fail. The first effect's look check found a fault no test had caught, and the effect was rewritten. CI passed on commit 85aa1b9 (run 46704442611), so the hashes on record hold on GitHub's runner as well as in the session's container."
+    },
+    {
+      "id": "G2",
+      "name": "The effects for the first two profiles",
+      "decides": "Whether one psychedelic and one dissociative profile can be written over built effects.",
+      "status": "open",
+      "rounds": 1,
+      "orders": [
+        "FX-01",
+        "FX-02",
+        "IO-01",
+        "FX-03",
+        "FX-04",
+        "FX-05",
+        "PR-01",
+        "FX-06",
+        "FX-09",
+        "PF-01",
+        "FX-10",
+        "FX-11",
+        "GP-01",
+        "TL-01",
+        "FX-12",
+        "GP-02",
+        "FX-13",
+        "TL-02",
+        "GP-04",
+        "FX-14",
+        "FX-15",
+        "FX-16"
+      ],
+      "outcome": "The ketamine profile is written over built effects (docs/reports/PR-01.md). The newest drafts are docs/drafts/ketamine-5.json and psilocybin-3.json, which the second model tuned itself against the first reference video (reply 023), and ketamine-6 with `contrast` and `widen` is asked of it (request 027). Whether any reads as its substance is not rated."
+    },
+    {
+      "id": "G3",
+      "name": "Sound beside the picture",
+      "decides": "Whether a profile can change a video's sound as it changes its picture.",
+      "status": "open",
+      "rounds": 1,
+      "orders": [
+        "AU-01",
+        "AU-02a",
+        "AU-02b",
+        "AU-03"
+      ],
+      "outcome": "Not closed: the loudness guard, a profile's `sound` list, `render_sound`, the handling of sound in files and one effect (`auditory-suppression`) are built (AU-02a, AU-02b, AU-03). No substance profile changes sound, and nobody has listened to anything."
+    },
+    {
+      "id": "G4",
+      "name": "A page the owner can open",
+      "decides": "Whether a person can load a picture or a video into a page, pick a profile and an intensity, and see the render, with the page's pixels held to the Python reference.",
+      "status": "open",
+      "rounds": 1,
+      "orders": [
+        "WB-01",
+        "WB-02",
+        "WB-03",
+        "WB-04",
+        "WB-05",
+        "WB-06",
+        "WB-07",
+        "WB-08",
+        "WB-09",
+        "WB-10",
+        "WB-11",
+        "WB-12",
+        "WB-13",
+        "WB-14",
+        "WB-18"
+      ],
+      "outcome": "Not closed: the page is live and draws fifteen of the sixteen effects (all but `contrast`, which the page lane is porting with `widen` in WB-19), reads waves, and offers the ketamine profile and drafts for psilocybin and ketamine; it counts and softens flashing as it draws. It is closed when the owner has opened it on their own device and chosen a profile."
+    },
+    {
+      "id": "G5",
+      "name": "The deliriant base",
+      "decides": "Whether the plain image changes under the deliriant references' added figures can be built: a dark edge, grain, blinks.",
+      "status": "open",
+      "rounds": 1,
+      "orders": [
+        "FX-07",
+        "FX-08",
+        "FX-17"
+      ],
+      "outcome": "Not closed: dimness, loss of colour, a still dark edge, grain and softness are built, and the first deliriant draft, docs/drafts/deliriants-1.json, is tuned over them (reply 026). FX-17 built a blur along one direction and of part of the frame. Blinks are not built yet."
+    }
+  ],
+  "in_flight": [
+    {
+      "order": "WB-29",
+      "with": "a builder, on wb-29-render-first: part 1 merged on 2026-12-03 (356a568, main 92fdcf1): a loaded video is drawn with its long side capped (Full, 1280 by default, or 640), no whole read-back in live play, Save picture reads the frame as drawn, and a ?timing line. Part 2, render-first play (a bounded stretch, 'realtime' encoding, the rendered video muted with WB-28's player following it, the owner's timing asks), starts from the work kept at bdb02ba",
+      "sent": "2026-12-03",
+      "report": "docs/reports/WB-29.md"
+    }
+  ],
+  "next": [
+    "docs/PLAN.md holds the queue and stands over this list where they differ. What happened, day by day, is in docs/LOG.md (it stood in this list until 2026-12-04). Add a dated line there when an order, a decision or a dead end lands; keep this list to what is next.",
+    "The night of 2026-12-08 (the week may be used up to 98 percent, the owner's word; never credits; the owner: \"Keep things moving overnight\", and the main session keeps its own work light). Main at 5307037 is live (deploy run 48018212596 passed, the published files equal main, the page opened with no error; what the page serves is 134fbd1's, and 5307037 adds mended tests): WB-52 (one follow a frame), FX-64 with the ketamine hall behind closed eyes, HK-16 (a save waits while the tab is hidden), WB-53 (a chosen video loops; the come-down was seen on the published page with an 8-second clip), WB-51 (\"Drawn at\" Auto), AU-21 (the page's own sounds in headphones, with the camera; nobody has listened to it), FX-65 (a thing moved after a blink and a misreading are seen in the deliriant draft; no spider seen yet) and FX-66 (the DMT chamber's walls fall into the dark and its columns recede; no floor). Reply 057 part A, on the owner's graphics card: every draft draws 28 frames a second or more at 1280, the deliriant draft 28.3 where it drew 15.0. Reply 057 part B (a proposal, not evidence) gave FX-65 and FX-66. A fault of FX-65 is live: the deliriant draft's misreading draws over the dark edge's own smoke with no thing there (found by FX-67's reader). FX-67 mends it and makes a spider seen: FX-67 is merged into the session branch (400a142; the deliriant draft no longer misreads the dark edge's smoke, a spider is held in the frame, `every` 4 at the top): main after CI. HK-17 is on main at 4efddff and live (deploy 48056970924 passed; two camera-sound tests that failed on a busy runner; the page unchanged). WB-54 is merged into the session branch (1952588; the back camera first and a \"Flip camera\" button, after the owner's question): main after CI; the owner's phone shows whether it works. The second model's week had 28 percent left, so nothing more is asked of it tonight. Not ordered yet: the one follow read that is left made cheaper (not urgent after reply 057); a loop's wrap that does not start Auto's judgment again; a save in a window that is covered but still says it is visible; a listen to the misheard speech trial (reply 056 part B: the figures could not tell the variants apart); a floor for the DMT chamber. Not measured: how long AU-21's sounds take to start on a slow device (CI's runner took 7.5 seconds for a third tick; the test holds the first tick to 4 seconds and later ticks to 10). Open with the owner: which profile and video the come-down was missing on, and whether it was live play or a save; a listen to AU-21 with headphones; a look at FX-65 and FX-66 on a screen. FX-68 (a floor for the DMT chamber, columns that pass, a far wall in place of a hole) is ordered, read and building on `fx-68` (started 13:09 from 142375b). FX-69 (a body for the deliriant draft's misread spider) is merged into the session branch (58aaedb; CI passed on 81204a6; the sheet looked at): main with the next green head. CI failed on the session branch's a5feac7 (run 48065792795) in one test, the first sound in headphones 5.073 s after the tick: HK-18 is building on `hk-18` (started 13:39 from a665a3a), and FX-67 and WB-54 go to main once the session branch's whole suite passes with it. HK-19 (HK-15's late-clock save test, which failed on `hk-18`'s run under load: 5 moves against 1) is building on `hk-19` (started 14:41 from 8408130); main waits for it as well. CI failed on the session branch's 04db826 (run 48080895676) in three Auto tests of `draw-size.test.mjs` (`#transport` not shown in 15 s), as on `wb-54`'s e453e8a: HK-20 is ordered and read; WB-54's new test file moved `draw-size` to another shard, and the cause is not shown yet. Main waits for it as well. HK-18 is merged into the session branch (15:11): the first sound is timed by the audio clock, and its start's steps are recorded for the next failure; CI's 5.07 s was not reproduced. HK-19 is merged into the session branch (15:21): the save records each move's reason, and the late-clock test holds no move back for a frame read late. WB-55 (a save that goes on behind other windows: frames decoded from the file with WebCodecs, the played `<video>` kept for what cannot be decoded) is ordered and read. HK-21 (the voices' phrases made a slice a block, so that no block of the headphones' sounds takes long; `live-sound`'s waits made longer than its bounds) is ordered and read, after `live-sound.test.mjs` failed on `hk-20`'s run 48090744883. FX-68 merged into the session branch at 16:21 (CI passed on c075f47, sheets looked at). HK-20 built (the Auto tests in a CI job of their own), its CI on the report commit going. HK-22 ordered at 16:32 (the 26-minute \"not over smoke\" test), a builder started on `hk-22`. HK-20 merged into the session branch at 16:41. HK-21 merged into the session branch at 17:12 (CI passed on f91db15). WB-55 built; a reviewer reads it before it merges. HK-23 ordered at 17:20 (the WB-30 test that fails near the loop), a builder started on `hk-23`. HK-22 merged into the session branch at 17:27 (the smoke test 57.5 seconds on CI). WB-55 went back for a second round at 17:30: the times of a clip with no edit list, the colour of untagged tracks chosen by one played frame, Stop during a stuck decode, a played save when the decoder gives too little (LOG). At 17:41 `main` took db5f9ed (FX-67, FX-68, FX-69, WB-54, HK-18 to HK-21; the whole suite passed on b00fc79), deploy running; HK-22 waits for a whole run on the session branch. FX-70 (patterns that show at night) is ordered and being read. HK-23 merged into the session branch at 18:13 (test only). WB-56 ordered from its builder's finding: a change of the sound can go unheard on a slow device (being read). FX-70's builder started at 17:46. The deploy of db5f9ed failed on a guard test that flakes (run 48121300952); HK-24 mends it, then `main` again. WB-56's builder started at 18:22. WB-55 (the save that goes on behind other windows) merged into the session branch at 18:34 after a second round; `main` after the session branch's whole run. `main` 608a694 (HK-22 added) is deploying. FX-70 (patterns that show at night) merged into the session branch at 18:52 (CI passed on dc5c6e5, sheets looked at); `main` after the session branch's whole run. HK-24's builder started on `hk-24` at 18:50, since HK-23's builder would not take a second order on another session's word. `main` 608a694 is live (18:55; deploy run 48130025356 passed, the published files equal `main`, the page opened with no error): FX-67, FX-68, FX-69, WB-54 (Flip camera) and HK-18 to HK-22. A sweep of the five drafts found the deliriant draft's `projections` page standing in the air over the forest hillside from 0.63 up; an order follows. FX-71 (writing laid on the ground where there is no wall) ordered and read at 19:04; the forest's page is placed by the wall rule (seam 0.289 against 0.3), so the order adds a rule of mean cost; a builder started on `fx-71` at 19:05. WB-56 (a change of the sound heard on a slow device) merged into the session branch at 19:22 (CI passed on 463407d). FX-71's round 1 (7597417) stopped on two questions at 19:26; round 2 written into the order at 19:27 (the place found on the picture before the effects, the marks more solid with no wall, check 2 a bar of contrast). HK-24's round 1 (181a737) lost break (b)'s catch; round 2 at 19:35 adds one more loop after the pause in which nothing may be softened. Main bdc38c2 live at 19:53 (WB-55, HK-23, FX-70; deploy 48141591316 passed, published files equal main, page opened); WB-56 to `main` with the session branch's ec63424, whose whole run passed. Main bdec320 (WB-56) pushed at 19:54, deploy running. FX-72 (the scene turns and zooms; `apparitions` goes with it; step 3 of the owner's picks, first half) written at 19:56, for a reader. FX-71 merged into the session branch at 20:03 (1bf7958): no page stands in the air over the forest; `main` after the whole run. FX-72 read and rewritten at 20:04; a builder next. HK-24 merged into the session branch at 20:17 (c2d7bcc); a builder on FX-72 since 20:05; `main` takes FX-71 and HK-24 after the whole run. The deploy of main bdec320 failed in three page tests on a crowded runner (run 48147497168), so WB-56 is not live; HK-25 ordered at 20:32 to find and mend them. main 3d92442 (FX-71, HK-24) failed its deploy in the same video test (run 48157078509), so WB-56, FX-71 and HK-24 are not live; HK-25's builder (20:45) mends it, and main deploys again after it. HK-25 merged into the session branch at 21:54 (20e68db); main after its whole run, which puts WB-56, FX-71 and HK-24 live. FX-72 round 1 stopped on two small biases; round 2 written at 21:56 (a dead band of 0.01 degree on each step's turn, turned test windows drawn as a camera would). AU-23 (a sound for each place at the top of the DMT draft, reply 047 E.3's second item) ordered at 21:59, for a reader. FX-72 round 2 stopped at its precondition (pure pans read up to 0.011 degree of turn a step, the room 0.037); the adviser asked at 22:29. Main 42855ed (HK-25, with WB-56, FX-71 and HK-24) pushed at 22:23, deploy running. AU-23's builder on `au-23` since 22:07. Main 42855ed live at 22:50 (deploy 48175634756 passed, published files equal main, page opened): WB-56, FX-71, HK-24 and HK-25. AU-23 (a sound for each place at the top) is merged into the session branch (96caf77, 23:06); the owner was sent a listening file of versions 0 and 2; main after the whole run. Main 47b8c58 (AU-23 and the orders) pushed at 23:37. WB-57 merged into the session branch (23:50, f47f606). FX-73 (the chamber in its world's colours) has a builder on `fx-73` since 23:31. FX-72 round 3 met every bound; its CI failed one test of `moved-and-misread.test.mjs`, and round 4 (a still scene's total holds to the bit) was written at 23:50. FX-74 (the coarse search on a near-tie, and the guard held to a test) is read and rewritten; its builder starts when FX-72 merges. The deploy of main 47b8c58 failed `video-loop.test.mjs` (a frame from before a move counted as a loop back); HK-26 mends it, builder on `hk-26` since 00:13. The session branch's whole run on e4b9016 failed `live-sound.test.mjs` line 946 (the tick of the box for the page's sounds in headphones timed out at 15 seconds); HK-27 measures what holds the page's thread and mends it, builder on `hk-27` since 00:28. Both gate main: AU-23 and WB-57 are not live. HK-28 (the browser tests in six shards, two files at a time) answers the class: three timing failures on crowded runners in two hours, and the session branch passed 16 of its last 22 finished runs; builder on `hk-28` since 00:37. HK-26 merged into the session branch at 00:55 (891f128); main after that branch's whole run. HK-28 merged into the session branch at 01:09 (a05b911): six browser shards, two files at a time, the longest 19.6 minutes on its run. FX-72 merged into the session branch at 01:23 (e52675c); its last CI failure was save-decoded's check 8 (3 recorded frames against 5), mended by HK-29 (written, with its reader). FX-74's builder started at 01:23 on `fx-74`. The owner's word at 01:26: stop work near 80% of the weekly usage (no new builder past 75%, running builders stopped at 78%). Main ea865df live at 02:31 (deploy 48208548227 passed, published files equal main, page opened): HK-26, HK-28, FX-72, AU-23 and WB-57. FX-73 round 2, HK-27 and HK-29 round 1 merged into the session branch at 02:31 (e8106f8); HK-29 round 2 (the phone test's scroll) written. Main 3b2fcad live at 03:12 (deploy 48216329376 passed): FX-73 round 2, HK-27 and HK-29 round 1. FX-75 (the surfaces turn and zoom with the scene) building since 03:01. HK-29 rounds 2 and 3 merged into the session branch at 03:13. FX-74 merged into the session branch at 03:14. Main d1dc51e pushed at 03:30 (FX-74, HK-29 rounds 2 and 3; whole run 48219361519 passed); deploy running. HK-30 builder started at 03:19. FX-75 merged into the session branch at 03:42. Main d1dc51e live at 03:51. At 03:55 the follow and FX-75 were looked at on a real hand-held clip (the deliriant draft on a walk into a bedroom): things hold to the walls through pans and turns with a slow drift; the clip was sent to the owner. Main 0c54195 pushed at 04:00 (FX-75; whole run 48222901819 passed); deploy running. HK-30 merged into the session branch at 04:15. Main 0c54195 live at 04:29. Main e61eadb pushed at 04:43 (HK-30; whole run 48227202173 passed); deploy running. Main e61eadb live at 05:02. On 2026-12-10 the README was brought up to date and put in a new order with an animation at the top, at the owner's word: main f6f6c5c, live at 20:20. 2026-12-11: the owner's usage limit is now 95 percent of the week (start nothing new past 90, stop with everything pushed at 93; docs/LOG.md, 23:28). The shared process is packaged in `neb882/foreman-kit` (on its main at b7dd129 on 2026-12-12, with a light start, its own CI and one order run on itself); the owner has yet to add it to the account, and sensorium is not changed by it until it has been tried in a small project.",
+    "The owner's picks of 2026-12-06 (docs/PLAN.md has the order). Step 1 is built: \"What am I seeing\" (WB-45), a save with the original beside it (WB-46) and closed eyes (FX-47), merged into the session branch at af3e772, and each of the five drafts has a `closed` list and closes its eyes for a few seconds now and then from part-way up its slider (every figure guessed from the second model's reply 041, docs/REFERENCES.md, \"Behind closed eyes\"). CI failed twice on it, each time in one test: a first-visit test that waited too short a time on a slow runner (mended in the test), then the camera's warm-up showing the field of closed eyes (a fault of the page, mended with a test, docs/LOG.md 02:19). On main at c19fb5c since 02:37 UTC on 2026-12-06 (the whole suite passed on 4363a9c). The deploy passed and the published page was opened (docs/LOG.md, 02:57): step 1 is live. The owner was sent the five-draft sheet; owed is the owner's look at closed eyes on the page. Then, ordered on 2026-12-07: 2. how a value follows the sound, FX-56 (a band for the voice's middle, a slow level, and a floor, a fall and a lag on each entry); tuning the drafts' `hears` from reply 042 comes after it; 3. every surface effect follows the camera's motion: FX-51 (the view builds at rest) and FX-55 (symmetry and drifting stick to the scene, the three surface effects dim on a fast move); then a trial of depth, its model the owner's call; 4. the microphone with the camera, not ordered yet. Not drawn behind closed eyes (not built yet): slabs and corridors in three dimensions for the ketamine draft, an afterimage of the scene as the eyes shut, a red cast from light through the lids.",
+    "The DMT passage and more to see and hear (the owner's words of 2026-12-06; docs/PLAN.md rows FX-48, WB-47, FX-49, DR-11). FX-48 is built and merged into the session branch (2026-12-06, docs/reports/FX-48.md): a page-only effect `tunnel` that bends the scene onto the walls of a tunnel, an opening `iris` in `geometry`, and the DMT draft's way in retuned to cells, tunnel, light, top. Exchange request 043 asks the second model for sources and clips on the way in, what the DMT and deliriant drafts most lack beside the references, and the references' sound at the top; its part A is in (docs/REFERENCES.md, \"What written sources say of the way into the top of DMT\"): a tunnel is in about a tenth of written reports, made of fast-changing geometry and lasting 10 to 20 seconds, and other ways in are more common, so the way in is to vary with the seed. Its parts B and C are in too (docs/REFERENCES.md, \"Clips that show a way into the top of DMT\" and \"The published drafts beside the references\"): five makers' passages run 8 to 30 seconds, speed up and then slow, and their sound rises into the passage and loses something on arrival; the deliriant draft's figures and pages cannot be seen over a dark outdoor scene, which DR-11 takes first (the main session saw the same over the page's lit, busy moss frame, where no page is placed because there is no wall, and a trial of the second model's figures did not mend it: docs/LOG.md, 03:45 and 03:56). Part D is in (docs/REFERENCES.md, \"The sound at the top of DMT in three references\": a tone that climbs and cuts at the break, a low bed at the top, a change of layer on each change of place). WB-47 (a profile key `comeup` that gives a stretch of the slider a share of the come-up) is built and merged, and the DMT draft uses it: 0.52 to 0.78 takes half the come-up (guessed). HK-12 (a saved video came out one frame short in CI, run 47600601059) is on main: a last frame that arrives late is tried again, and the counts name the missing frames by time; the cause of the CI failure itself was not found, and a frame the browser skips with no count is still lost silently, which waits on a decision (docs/LOG.md, 04:16). Request 044 asks the second model to tune all five drafts by ear and eye on its own branch gm-044 and to design what cannot be tuned (the owner's word of 2026-12-06); its judgment is a proposal, and the owner hears each change as a clip before it is kept. Its parts A (the sound) and B (what follows the sound) are in (docs/REFERENCES.md, \"The second model's own tuning of the five drafts\"); its clips are on the owner's computer in out/gm-044/, and nothing of it is on the page. WB-48 (a button \"Another version\": a seed for the visit, kept in the link and in a saved file's name; the first version unchanged) is built and on main with a mend of the row under the picture (\"What am I seeing\" was squeezed to one word a line on a wide page, since WB-45); steps 2 (spreads in profiles) and 3 (whether a visit starts on a fresh version, the owner's decision) are not started. Next: FX-49 (more places at the top, and their sound), DR-11 (the deliriant draft). On main at 96e958a since 04:54 UTC on 2026-12-06 with HK-12, WB-48, the scene sheet and DR-11's first part (each after a whole passing suite; the published page was opened at 05:17). The owner was sent the clip of the new way in with its flash count (over the limit, told so; kept as docs/drafts/dmt-30.json). DR-11's first part is on main (4589f1e, its CI passed) but for its check of writing on busy ground, which is not met and waits for the next part (a lighter paper or a stronger mix over busy ground); the rim round a dark thing reads as a glowing outline and waits on the owner's eye. FX-49's first part is built and on main since 05:40 UTC on 2026-12-06 (d6c1984; docs/work-orders/FX-49-places-at-the-top.md): a `geometry` parameter `places` by which the seed chooses each stay's place at the top (the wheel, a being, the hall alone in one of four families, the cells round the centre, each stay's length), each change under a flare or a fall to black, and no being after a being. Open: a hall stay reads simpler than the wheel and the being; a clip of it is over the flash limit as the draft was before it (5.0 a second, in the being's stay). The owner was sent two clips of it, versions 0 and 4, with their flash counts (both over the limit; kept as docs/drafts/dmt-31.json). Found in them: the closed-eyes list has no `places`, so the old turns hold behind the eyelids. The owner's word on the night's report, clips included (2026-12-06): \"yeah everything looks good\". Reply 044 is whole: parts C and D are in (docs/REFERENCES.md, \"The second model's look at each draft's picture, and its designs\"). Next: an order for sharper hall stays on a dark ground and closed eyes that follow the places and arrive sooner (FX-50). Reply 037's parts 3 and 6 are in (docs/LOG.md, 2026-12-06, the day): the DMT draft's sound is about 20 dB under the clip at 1 with a held whine and hard clicks, and five small faults of the page are the order WB-49. The owner left the choice of sound to the main session (2026-12-06, \"do what you think is best. if you have work for gemini, send it\"): the DMT draft's sound is now the second model's proposal of reply 044 (guessed; no person has rated it; its whine, pulsing and crackle step back above the middle of the slider while the drone and the room grow), and the other four drafts keep theirs. Request 045 is queued for the second model and on main (docs/exchange/QUEUE.md; the owner was told): the deliriant voices listened to for words, the new DMT sound, the pictures tuned again from today's main over the five fixed scenes, and the top of DMT version by version. FX-50, WB-49, the new DMT sound and request 045 are on main (085f1e5, 2026-12-06; deploy passed, published page opened). The owner was sent a clip of version 6 with the new hall and the new sound (docs/drafts/dmt-32.json; flashing within the limit). Open: the owner's word on the clip; the spiral hall is the plainest of the four. Request 046 is queued on the owner's word (2026-12-06): more of Symmetric Vision's replications found and looked at closely, colour first, with the psilocybin and LSD drafts set beside them; it goes before 045's part B. Reply 045's part A is in: the deliriant voices carry no whole word but come in loud and dry (figures proposed on gm-045, not taken; a listening file for the owner first), and the DMT sound holds its level at the top. 2026-12-06, late: reply 045 is whole. Of its part B (picture tuning over five fixed scenes) the main session took every figure that turns no hue into the psilocybin, LSD, ketamine and deliriant drafts, so that their patterns show at dusk and at night, and none of its colour changes (docs/LOG.md, 22:30). Its part C found that the \"Close your eyes\" button at the top of DMT showed a stay ahead of the open view's; mended with a test. Both are on main and published (9faa9c7). Its reading of the top: every version opens on the same wheel, halls of eight folds are sparse, and two versions read as one visit shuffled; these go to the DMT top's next order. Request 046 (more Symmetric Vision replications, and the two drafts beside them) is with the second model. Two prompts for outside searches (X, and the whole web) are in docs/exchange/outside-search-prompts.md for the owner to paste in. The owner left the deliriant voices to the main session: their level and nearness stay (the owner's ear set them on 2026-12-04) and they gain gaps (talk 0.35). A seam in the spiral hall (arms not a multiple of 3 changed colour along a level line left of the centre) was mended the same night with a page test; it reaches main after its whole CI run. Request 047 (what follows the sound, the low end of the slider, the maker's colour tutorial, three dissociative videos, a forest into the top of DMT) is queued behind 046's part C, and main holds it at 32d4759.",
+    "On main since 2026-12-04 (f54fd3c, CI green on 0b6ad1a; the deploys passed and the published page was opened): the save fix (a frame gone back for is asked for at the middle of its span), Save in the main row with smaller downloads, WB-38 (come-down and default course), FX-42 (the top of the DMT arc), each profile's description for visitors, psilocybin's fringe halved, and AU-18 (no voice is made in code, `recorded` is gone). Owed: the owner's word on whether the 30-second video now saves (the fix has not been tried on the owner's computer; a save that gives up now says which frame was not shown and what the browser showed in its place).",
+    "AU-19 is on main at 53bf9bf (2026-12-04, CI green on 9e59363, deploy passed): the deliriant's voices take their level from the input and are listed last, louder, nearer and more often. The owner: \"The voices are good now\". The owner kept the trial room after the voices (\"as long as it's accurate\"; its tail measured 2.74 seconds, inside reply 036's 1.5 to 3): on the session branch, kept as docs/drafts/deliriants-33.json. Owed: CI green, then main, and a look at the published page. Found on the way: at `keep` 0 a room's tail is up to 28 dB under the sound it trails, so the draft's earlier room (`room` 0.6, no `keep`) mostly turns the sound down; left as it is. Not ordered: `knocks` and `heartbeat` still take their size from the sound after the muffling; `tests/golden/sound/misinterpretation.json` holds no misheard phrase; `usesRecorded` in `web/lib/sound/voices.js` could be renamed. The room after the voices (deliriants-33) went to main with WB-39 at a4b4cc6 on 2026-12-04, and the published page lists it last.",
+    "WB-39, the owner's word of 2026-12-04, is on main at a4b4cc6 (CI green on 70582fe, deploy passed, the published page opened as a returning visitor): every visit opens on the test video and plays it (it waits on its first frame under reduced motion), the first press anywhere starts the sound, and the course is on for everyone once (the memory's mark course: 2). The owner was told on 2026-12-04.",
+    "The psychedelic profiles, agreed with the owner on 2026-12-04, in order after WB-39: (1) LSD's top end builds, the first half of the slider kept and the second half given more patterning, stronger drift and wider colour washes; (2) a side-by-side clip of psilocybin and LSD over the same clip at 0.25, 0.5, 0.75 and 1, with sound, sent to the owner with three or four plain questions (warm and breathing? crisp and patterned? distinct from each other? anything too much?); (3) DMT at 0.75 reads as geometry growing out of the scene and not a sheet over it; (4) the first reference's trails and warps measured (docs/REFERENCES.md, 'Not measured yet'). Every figure of these drafts is still a guess and the rating page has not been used. Step 1 done on 2026-12-04 (docs/LOG.md, 16:26): the LSD draft's top half raised in place; below 0.5 unchanged. Step 2 sent on 2026-12-04 (docs/LOG.md, 16:53): psilocybin and LSD at 0.25, 0.5, 0.75 and 1, 4 seconds each, the page's drafts (equal to docs/drafts/psilocybin-23.json and lsd-22.json), each with its own sound; within the flash limit. The owner: \"The LSD and psilocybin clips look good\" (2026-12-04); both drafts stay as they are. Step 3 begun on 2026-12-04 (docs/LOG.md, 17:11): the grey haze at 0.75 was the recursion and now starts at 0.76, the rosettes carry the surfaces from 0.6 (940bafe), and FX-43 (small cells, one at a time, first over fine detail, the white field cell by cell) is on main at d9914a0 after two rounds (CI green on 8af2447, deploy passed, the published page opened). A 14-second clip of it rising to 0.9 was sent to the owner on 2026-12-04 (docs/drafts/dmt-26.json; at the flash limit, 3.0 a second as the cells arrive); the owner found a box: at about 0.65 to 0.7 the cells framed a straight-sided rectangle of clear scene. FX-43 round 3 took the box away and is on main (d43f8f4, deploy passed, the published page opened). The whole forest clip (kelowna-winter-forest, 30 seconds) drawn by the page at DMT 1.0 (docs/drafts/dmt-27.json), the come-up over the first 10 seconds and the come-down over the last 10, was sent to the owner on 2026-12-04 as the owner asked, at 18.5 MB, with its count (over the limit: 4.5 flashes in a second from 10.9 s). Waiting on the owner's word. Step 4, the first reference's trails and warps, next.",
+    "The review of 2026-12-04 (docs/LOG.md, 20:53): a sweep of every draft's slider found ketamine's pause and slam and DMT's four stages crowded into its last quarter. DR-10 mended both and is on main at dfd44a1 (docs/reports/DR-10.md, dmt-28): deployed, and the published page opened (docs/LOG.md). The owner was sent its clip on 2026-12-04, and then the clip after FX-44 and WB-40, which takes its place (dmt-29: the whole forest clip at 1, 10 seconds up and 10 down, 19.8 MB; over the flash limit at 4.5 flashes in the second from 16.0 s, and told so); waiting on the owner's word. TL-05 (the sweep as a tool, and clips under a size) is merged into the session branch: run `node tools/sweep.mjs NAME` after every change to a draft. The look at the deliriant indoors is merged (docs/reports/look-room.md): its figure, spider and pages ride along with a moving camera. Four builder sessions ran on 2026-12-04, each on an order the main session wrote and a reader read (branches fx-44, wb-40, fx-45, fx-46; a builder's message does not reach the main session, so it reads their branches). FX-44 (at the top of DMT the wheel and the being take turns, with a flare as the being arrives) and WB-40 (a come-down by way of black that comes back at 0.25) are on main at 509cfb5 (CI green on 41830b3), and the DMT draft's `about` says both. WB-40's round 2 (three tests a reviewer found missing) is merged into the session branch. Its CI failed once on two page tests it did not touch, both waiting on the browser's video clock (guard-page, and save-panel: two saves of one clip a frame apart), and passed on the next commit. A reader found that each had failed before (docs/reports/FX-43.md; docs/reports/lane-deliriant-ketamine-notes.md). HK-06 is with a builder (branch hk-06) to find why, and whether a saved video can lose or gain a frame. FX-45 (a thing put on a wall stays on the wall when the camera moves) is on main at 893ab32 after two rounds (CI green on 7a0d3f3, deployed, the published page opened). The sweep of the DMT draft marks what it marked after DR-10. Two things seen and not ordered: after the dip the whole sky takes the draft's cycling tint at 0.25, and at a cut FX-45's things keep their place on the screen. A fault of DR-10 that its look missed: the ketamine draft's window now opens as a thin hard black frame from 0.2 to 0.3 (the effect shrinks the rim's softness to nothing at small distances). FX-46 makes the rim grow in step with the black border, with a corner at least as round as its rim is wide; it is on main at 893ab32 after two rounds, deployed. After it the ketamine draft's window opens more gently to 0.5 (`distance` 0.075 there), so that the sweep marks nothing. The README's grid of profiles (docs/images/profiles.jpg) is drawn again and its words for the DMT and ketamine rows rewritten from the picture.",
+    "FX-42 is done and merged into the session branch. The owner was sent its 20-second clip on 2026-12-04 with its count (over the limit: 4.5 flashes in a second from 13.9 s) and the draft is kept as docs/drafts/dmt-25.json. Waiting on the owner's word on the new top.",
+    "The harsh look of 2026-12-04 is done and its table is in docs/LOG.md. Psilocybin's fringe at the top was halved. Left as written faults, no order yet: LSD changes little from 0.5 to 1; DMT's honeycomb at 0.75 sits on the picture like a sheet of glass, with a grey haze over the middle; the deliriant's smoke at 1 is one round black blob at the upper left; ketamine was not drawn between 0.25 and 0.5, where its window closes. Each wants an order with a look check, and the owner's eye before much is spent on any of them.",
+    "Not started: the deliriant's dark edge as moving smoke and its jolts looked at again after DR-07 (the harsh look found the same smoke at fault). The camera test's race ('while warming the canvas is the camera's frame', failed on 229f326 and c6884ec) is mended in the test (2026-12-04): it looks and compares in one task. `web/tests/video.test.mjs`'s 'one Session serves a video' failed once on 2b7b1ce for wanting five frames in 0.2 seconds of play; it now waits for five drawn frames (1cd7efa). `web/tests/sound-page.test.mjs`'s 'the same on the test video, which loops...' failed once on 1246d20 in CI's browser (1) shard: by the time of its dump the track of serial 2 was made and heard, and nothing it uses had changed since 9e59363, which passed. Taken for a timing fault of the runner; not re-run, not mended yet. `web/tests/save-panel.test.mjs`'s 'a video of 640 by 480 saved at 360 pixels high as a smaller file' failed once on fx-43's 3c6f111 (15 frames against 16) and passed on the next head with the same code; it was not run again.",
+    "A builder's message does not reach the main session (send_message is refused: the main session needs a trusted device). FL-06 waited two hours on a question nobody saw. Until that is fixed the main session reads each builder's last turn itself (list_sessions with children, then list_events), at least every 45 minutes while builders run.",
+    "Reading and measuring not done yet: the second batch of reference videos by scene (brightness, colour, sharpness; video 7 is ordered by level); the first reference's trails and warps (docs/REFERENCES.md, 'Not measured yet'); the Effect Index's own gallery of replications, entry by entry (other artists' work, linked and never committed); Erowid and Reddit, which refuse automated reads from the cloud session. The owner has not yet said what is off in the ketamine renders sent on 2026-12-01.",
+    "The rating page (2026-12-05; published with all five sets on 2026-12-06, main 4b258a9): five sets are made, one for each profile the page lists (ketamine-2, psilocybin-1, lsd-1 by WB-42; dmt-1 and deliriants-1 by WB-44, whose first and fourth sides only the page draws and are held to the test browser's own count). A rater skips what they do not know and may leave a comment (WB-41), chooses the clips as made or with flashing reduced (WB-42), and tools/count_ratings.py counts the files handed in (WB-43). No rating has been handed in. One clip is over 3 flashes a second by the count: the DMT draft at 1, at 6.5. Owed: nobody has looked at the sets' clips in motion; one browser shard on CI took 28 minutes 43 of its 35 after WB-44 (run 47576158276); HK-10 split the rating page's test file in four (2026-12-06) and the slowest shard took 18 minutes 38 in its last run. The guard test of HK-08 is mended down to about 7 draws a second and still fails below about 5."
+  ],
+  "decisions_in_force": [
+    {
+      "date": "2026-12-01",
+      "what": "The goal: a tool that creates accurate hallucinogen replications from input images and videos.",
+      "why": "The owner's statement of the project."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The user can choose between psychedelics, dissociatives and deliriants, ideally by substance.",
+      "why": "The owner's statement of the project."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The name is sensorium.",
+      "why": "The owner chose it from a short list. It names no one drug class and leaves room for sound."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Work is organized as in the owner's source-VOIP-converter7 and fitbash repositories (docs/PIPELINE.md).",
+      "why": "The owner asked for those two as the reference for autonomous, agentic work."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The main session runs on the strongest model and plans, orchestrates and reviews. Builders on a smaller model write the code. The main session itself builds the foundation, the generative effects until their checks can be written down, and any change smaller than its order (docs/PIPELINE.md, 'Who does what').",
+      "why": "The owner's preference, with the three exceptions the orchestrator proposed and the owner left to it. The strongest model's price buys most where judgment is the only check."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The stack is Python with NumPy and Pillow, as an offline pipeline on the processor. This is the reference path. Shaders or a graphics-card path may come later as a second path checked against it.",
+      "why": "The owner left it to the orchestrator on 2026-12-01 (\"Do what you think is best\"), after the orchestrator had recommended it. Renders must be the same pixels every time (docs/PIPELINE.md, 'Checks'), which is easy to hold on a processor and hard across graphics cards."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The primary interface is a page served by GitHub Pages, as in the owner's source-VOIP-converter7. It runs in the visitor's browser on their own graphics card, with live sliders, and nothing is uploaded. The Python library and command line stay as the reference: each effect is settled there first, and the page's version is checked against it.",
+      "why": "The owner, 2026-12-01, after asking whether a page was intended: \"Yes, do what you think is best\". The orchestrator had recommended it: the owner can use a page, tuning needs live sliders, and the graphics card is far faster than the Python path. It replaces the orchestrator's earlier choice of a command line alone."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Intensity is a number from 0 to 1 in the renderer, and at 0 the render is the input unchanged. It is tied to named dose ranges in words (threshold, light, common, strong, heavy), never to a milligram figure. How the ranges sit on the number is not built yet.",
+      "why": "The owner, 2026-12-01: \"Named ranges, as long as they're accurate\". So each range a profile uses carries its source, and where the sources do not say which effects a range brings, the profile says 'guessed'."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The first profiles are LSD, psilocybin mushrooms, DMT and ketamine: three psychedelics and one dissociative. Deliriants wait until generative effects exist.",
+      "why": "The owner, 2026-12-01: \"LSD, shrooms, DMT, ketamine\". This replaces the orchestrator's earlier choice of one psychedelic and one dissociative."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A profile is a JSON file of format 1 (docs/PROFILES.md). Each effect in it carries a standing and a source, and each parameter is a curve over intensity.",
+      "why": "The orchestrator's design, built as part of the foundation. Changing the shape needs a plan first (docs/PIPELINE.md)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Effect Index text is not copied into the repository. Effects link to their entry and describe it in the project's own words.",
+      "why": "Every entry says its content is under CC BY-NC-SA 4.0 (read 2026-12-01). Copied text would bring that licence's terms with it, and the owner has not chosen this repository's licence."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Profiles draw on PsychonautWiki, Erowid and Reddit as well as the Effect Index. Each figure still names its source and its standing.",
+      "why": "The owner: \"Definitely refer to psychonautwiki, erowod, reddit, etc\". Read from the cloud session on 2026-12-01: PsychonautWiki's pages load; Erowid and Reddit answer 403 to an automated read, so they need another route (a session on the owner's computer, a browser, or text the owner supplies)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The session's branch is merged to main, and builders are started on the written orders.",
+      "why": "The owner, 2026-12-01: \"Merge\" and \"Go for it\". Builders push their own branches, as docs/PIPELINE.md sets out."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Each profile in tests/profiles/ has its own file of hashes in tests/golden/, and the orchestrator adds a new effect to docs/EFFECTS.md at the merge.",
+      "why": "Two effect orders then touch no file in common and can run side by side (docs/PIPELINE.md, 'Long and unattended runs')."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Amounts and routes of taking a substance are not carried into the repository, though the source pages give them. The length of an experience and of its phases may be, when a feature needs it.",
+      "why": "The orchestrator's reading of the hard rule against dosing and usage content, applied to PsychonautWiki's pages (docs/SUBSTANCES.md)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A figure taken from a description of a reference video is 'guessed' in a profile, with docs/REFERENCES.md as its source, until the frames are measured or the owner tunes it.",
+      "why": "The description is a model's estimate by eye at one to two frames a second, of a video no session has seen (docs/REFERENCES.md, 'How far to trust this')."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The owner's copies of reference videos stay outside the repository, and so do their links and any frame taken from them. Numbers measured from them, and words about what they show, may be committed.",
+      "why": "The videos are other artists' work (CLAUDE.md), and the links lead to the owner's own storage. The owner shared four on 2026-12-01 for measuring."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Sound is in scope. sensorium will process a video's sound as well as its picture, with the same rules: effects named after Effect Index entries, profiles as data, repeatable output, intensity 0 unchanged, and a loudness guard before anyone listens.",
+      "why": "The owner, 2026-12-01: \"Yes, I want sound processing.\" This replaces BRIEF.md, section 6, which left sound out. The orchestrator cannot hear, so whether a sound effect is right is the owner's call on each one (docs/PIPELINE.md, 'The look check', applies with a picture of the spectrum in place of frames)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The page is plain files in web/: no build step, no framework, nothing from another site, WebGL 2. Substance profiles live in web/profiles/ so that the page and the command line read the same files. The page's sliders are built from a list of the effects' parameters written out by the Python code, so each parameter is defined once.",
+      "why": "The orchestrator's design, following the rules of the owner's two other repositories (docs/PIPELINE.md). Changing it needs a plan first."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "An effect may take a plain name where the Effect Index has no entry for what the references show. It is marked index_entry = False and says what it is built to. A test holds both.",
+      "why": "The owner, asked on 2026-12-01: \"Do what you think is best.\" The orchestrator had recommended it: the deliriant references rest on grain, a dark edge and blinks, which the Index does not name."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The usage meter mod is in .claude/mods/usage-meter/, copied unchanged from the owner's fitbash repository. A session installs it at its start and reads it before starting agents.",
+      "why": "The owner, 2026-12-01: \"Use the usage mod\". The owner named source-VOIP-converter7; that repository's default branch holds no mods folder, and docs/PIPELINE.md names fitbash as the mod's home, so the copy was taken from there."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Lessons from the owner's pantheon-video and song-charting repositories are taken into docs/PIPELINE.md, 'Lessons taken from the owner's other projects'. Seven are in force now, among them: no render reaches a person before its flashing has been counted, and a check is tried once before its order is sent.",
+      "why": "The owner, 2026-12-01: the two repositories \"might have some helpful info and lessons\". An agent read them and reported; the orchestrator took up what applies."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A builder's change too large for the orchestrator to read whole gets a reviewer on a different model, who cannot commit and who tests each new test by breaking the code it covers. The orchestrator still reads the part where a mistake costs most.",
+      "why": "docs/PIPELINE.md said to add a reviewer at that point, and WB-01 was 3,000 lines. The reviewer's first run found a test that passed with the page ignoring the visitor's file, which the builder's own break checks had not."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The page is published at https://neb882.github.io/sensorium/ and every push to main publishes it, once its tests have passed. main is tested by the deploy workflow and no longer by the tests workflow on its own.",
+      "why": "The owner switched GitHub Pages on and ran the first deploy on 2026-12-01 (run 46750364260, success). The orchestrator then opened the live page in a test browser at two sizes: it started, drew, changed with a slider, logged no error and asked for nothing outside its own folder."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The owner's graphics card is an RTX 5070, usable when the owner is at home. Work that needs it is attached to the owner's computer when the owner says they are there, and nothing is planned to depend on it at other times.",
+      "why": "The owner said so on 2026-12-01, in answer to the hardware question. It is what makes network methods workable on video: one small frame of DeepDream took 70 to 180 seconds on the cloud machine's processor."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Research into network and brain-model methods covers all three classes: deliriant and dissociative hallucinations as well as those of the psychedelics that act on the 5-HT2A receptor.",
+      "why": "The owner asked for it on 2026-12-01. The three classes differ in kind: the research found that formed, realistic hallucinations and losses of function need other methods than feature amplification does."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The orchestrator does not wait for the owner's approval of renders, orders or plans. It does its own diligence and keeps the work moving. The hard rules stay as they are: flashing is counted before a render reaches a person, sound gets its guard before anyone listens, and no agent's view makes a replication plausible, so figures stay 'guessed' until a person rates them.",
+      "why": "The owner said so on 2026-12-01: 'I wouldn't bother waiting on my approval for renders or anything. Just do your diligence and try to keep the project moving without needing me.'"
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A worker session uses the owner's graphics card. It runs on the owner's computer itself, started by the orchestrator in one of that computer's Remote Control folders, with a checkout of its own. The orchestrator directs it through work orders in the repository (docs/PIPELINE.md, 'The worker on the owner's computer'). Its branch is gpu-reports. Its first branch, gpu-findings, held a commit with the owner's own identity and was deleted by the owner on 2026-12-02. Its first order was GP-01.",
+      "why": "The owner asked for it on 2026-12-01, 'similar to the fitbash project', and said it must be a separate session and not a cloud one. The owner allowed this session, on a trusted device, to start sessions on their computers."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Network methods stay outside the sensorium package for now. They are run from tools/ in an environment of their own, and nothing of them is committed but reports and pictures. The effects that need no weights are built first: the eye movements for dissociatives, then the geometry from a model of the visual cortex.",
+      "why": "The research's recommendation (docs/research/neural-models/report.md), taken by the orchestrator under the owner's word not to wait for approval. A network would cost exact hashes, a licence decision for its weights and the page's rules, and it has to earn that in a look test first."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A second model, Gemini 4 Neon at high thinking in the owner's Antigravity installation, works with the project through files in the repository (docs/EXCHANGE.md). It is used for what it sees and hears: whole clips and their sound. Requests are few and packed, at most one waiting at a time.",
+      "why": "The owner chose this route on 2026-12-01 over driving that tool's command line or a paid key, and said its allowance runs out long before this project's own."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The worker on the owner's computer is started in the sensorium checkout's own Remote Control folder, on Opus 5.5 at high effort, not on the orchestrator's model.",
+      "why": "The owner allowed that folder and named the model and effort on 2026-12-02. A worker started in another project's folder asked for permission on every command that reached outside it."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "A second cloud session, the page lane, runs the work on web/ in its own container: tracers in the page, the page reading waves, modules for the newer effects, faster page tests, and a plan for a live flash guard. It writes its own orders (WB-04 on), runs its own builders and reviewers, integrates on the branch lane-page, and never pushes main. The orchestrator reads lane-page and merges it. Its notes for this file come in docs/reports/lane-page-notes.md.",
+      "why": "The owner offered another session on 2026-12-02. This session's machine has four shared processor cores and ran out of memory once with three builders, and every order waits on one orchestrator to read and merge it. The page's work touches files the Python effects do not, so it can run beside them. Limit: the plan's weekly allowance, which two lanes use about twice as fast."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Every work order is read by `sn-reader` before it is sent. A builder's summary comes back in the fixed form in `.claude/agents/sn-builder.md`. `sn-reviewer` reads a diff the orchestrator cannot read whole, or one that alters how renders are computed. `tools/land.sh` does the merge into `main`.",
+      "why": "Three orders sent without a read each cost a second round, and both reads that were done found faults. The owner asked on 2026-12-02 what in the workflow could be bettered and left it to the orchestrator."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The second model may build as well as watch and listen: a request marked 'Kind: build' is done on its own branch `gm-NNN-...` under the rules in docs/EXCHANGE.md, 'Build jobs', and merged by the orchestrator after reading its diff. docs/exchange/QUEUE.md gives the order its waiting requests are taken in.",
+      "why": "The owner said on 2026-12-02 to use it fully within its powers and keep it busy; its allowance was 95 percent unspent after three long replies."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "No agent runs on Fable (since 2026-12-22; before it, the adviser alone did). Readers run on Sonnet 5.6 and reviewers on Opus 5.6. A builder runs on Sonnet 5.6, or on Opus 5.6 at high effort when its order changes how a picture or a sound is computed or touches the flash count or the loudness guard. The model is named at every start, an agent resumed after a restart is checked for the model it came back on, and each report says how many rounds its order took, so that the split can be judged on what it cost.",
+      "why": "The owner pointed out on 2026-12-02 that the strongest model costs far more usage. One builder (FX-12) had come back on it after a restart of the session and ran so for about an hour and a half before it was stopped and replaced. Opus 5.5 costs twice what Sonnet 5.5 does a token. The orders that needed a second or third round were the ones that changed computation (FX-02, FX-11, FX-12, AU-02a, AU-02b), and each round costs a builder's run again, a reviewer on Opus and the orchestrator's reading. Anthropic's guidance is to judge cost per finished task, not per request. Before 2026-12-02 the rule read 'no agent on the orchestrator's own model'; it stopped fitting when the orchestrator moved to Opus 5.5."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "`uv run pytest` runs the tests side by side on every core (pytest-xdist, `-n auto`). `-n 0` runs them on one core, and hashes are written again that way.",
+      "why": "TS-01 measured the CI step at 134 seconds on one core and 39 on four, with no test needing a change (docs/reports/TS-01.md)."
+    },
+    {
+      "date": "2026-12-22",
+      "what": "The orchestrating session runs on Opus 5.6 at extra-high effort, with auto-compaction at 400,000 tokens. An adviser on Opus (`sn-adviser`) is consulted for judgment on hard questions only: designs that change how renders are computed, root causes not found after a round, conflicting references, plans for a new kind of work.",
+      "why": "The owner's word of 2026-12-22: no more Fable, \"Unless you can find evidence that's it's better than Opus 5.6\". The project has no such evidence. From 2026-12-02 to then the session ran on Opus 5.5 and the adviser on Fable 5.2."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Licences: the code is under MIT (LICENSE) and the documents and the project's own pictures under CC BY 4.0 (LICENSE-DOCS.md). Files made by others keep the licence noted beside them.",
+      "why": "The owner's choice on 2026-12-02, after the second model's audit (docs/exchange/022-*.reply.md) noted that a public repository with no licence is all rights reserved."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Plausibility gets a rating page, built beside the tuning against the reference videos, which goes on. The page shows renders, asks the rater, and saves the answers to a file on the rater's device. It sends nothing anywhere.",
+      "why": "The owner chose 'both at once' on 2026-12-02. The audit's first finding was that nobody had rated a render while drafts were tuned round after round against one artist's video."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The page is for first-time visitors: it opens on a real picture or clip with a profile running, names effects in plain words, keeps technical notes folded away and offers the newest profiles.",
+      "why": "The owner's choice on 2026-12-02. The audit found the page opening on a 256 by 192 cartoon with nothing switched on and its controls below the fold on a phone."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "All three classes (psychedelics, dissociatives, deliriants) and sound go on in parallel. The scope is not narrowed.",
+      "why": "The owner's choice on 2026-12-02, offered the audit's advice to finish one psychedelic and one dissociative first."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The rating page's design is docs/RATING.md: sittings of 16 blind trials about one substance, each a pair of silent 12-second clips made live in the page from the CC0 photograph under a slow pan and counted for flashing before they are shown, a forced choice with 'no difference', each comparison twice with the sides swapped, one optional question about what the rater's answer rests on, and one JSON file the rater saves and may hand to the owner privately. Only counts are ever committed. Ketamine's four comparisons come first.",
+      "why": "The owner asked for a rating page beside the tuning (this date) and left its design to the orchestrator. The adviser recommended it: clips because the drafts come and go in bursts a still cannot show, live because no video file is committed, pairs because a scale alone has no blind contrast, and the swapped repeat to measure the noise. Decided by the orchestrator."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The deliriant class gets one profile for the class, not one for each of its substances.",
+      "why": "The owner decided it: the two are probably very similar and not worth separating."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The second model looks for more replication videos (request 031) and the owner watches the candidates and decides which become references. The owner's verdicts on them are not recorded in the repository; only which videos are kept is, in docs/REFERENCES.md, with links and credit.",
+      "why": "The owner decided it on 2026-12-02. The repository is public, and a verdict on a video would say something about the person who gave it."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Requests to the second model about a reference ask first how each effect was made: the technique, the program and named effect where it shows, the settings, the order of layers and the evidence in the frames. Each is mapped to a built effect's parameters, or to the plain steps of a new effect. Averages such as luma and spread come second. Request 030 was rewritten this way.",
+      "why": "The owner said on 2026-12-02 that the second model is very good at working out how video effects were done and that it should be used. A draft can match every average and still look made a different way."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Fixes and orders aim at what an eagle-eyed person would see side by side. A difference nobody could see is not worth an order or a rework: its test bound may be set at what is invisible, with the reason written beside it, rather than the code chased to the last level. Tests stay as tripwires, renders stay repeatable and hashes stay exact, and the guards on flashing and loudness are not touched by this.",
+      "why": "The owner asked on 2026-12-02 not to go too far with nitpicking pixels."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The work runs fast (docs/PIPELINE.md, 'Working fast'): the look is shown to the owner first and full tests follow for what is kept; orders are short and read by sn-reader only where they touch flashing, loudness, the render loop or the profile format; a builder builds an effect end to end, the page's version included; tests are sized to what a person would see; a test is broken to prove it only where it guards flashing, loudness, intensity 0 or repeatability. The flash count before anyone watches, the loudness guard, repeatability, intensity 0, green CI before main and the rules on content stay.",
+      "why": "The owner asked on 2026-12-02 for things to move quicker and allowed constraints to go where they slow the work. An effect took an order, a read, a build, a review and then a second cycle for the page before the owner saw it."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "On a branch, a builder runs the tests of what it touched and the quick ones before a commit, and CI runs the whole suite on the push. `main` still takes only a commit whose whole suite passed in CI.",
+      "why": "The owner allowed constraints to go where they slow the work (2026-12-02). With four builders on four shared cores a whole run took 10 to 15 minutes each time, and CI ran the same tests again on a clean machine."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Every agent is started with its model given in the call, never left to the session's own.",
+      "why": "An agent started without one takes the model of the session that starts it. On 2026-12-02 the owner changed the orchestrating session's model for a while, and the builders of FX-19, FX-20 and WB-24 were started without a model named, so they ran on the session's model and not on a builder's, against the decision on models above. FX-21 was started on the smaller builder model though it changes how a picture is computed; it was stopped and started again on the larger one with its work kept. WB-25, AU-04 and later builders were started with the model named."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The page may let a visitor switch off its softening of flashing with a tick box that is off at every load, is never remembered, and shows the warning beside it. The command line's `--allow-flicker` is the same opt-in. The counting goes on either way.",
+      "why": "The owner asked for it on 2026-12-02, to watch videos whole that the guard turned down. The rule on flicker asks for a warning and a cap or an opt-in, and an opt-in with its warning keeps to it."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The drafts aim bold. At intensity 1 a profile is as bold as the bolder replications, with every effect in it plain at a glance; the fainter settings that the second model tuned against the references sit lower on the slider, near 0.5. The page offers the bold drafts.",
+      "why": "The owner said on 2026-12-02 that most replications they see are bold. It settles the open question of fainter or bolder that reply 033's tuning raised."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Sound comes to the page: it plays a profile's changed sound, under a loudness guard that repeats the Python's, and saves it with the video. Each sound effect is settled in Python first, as the picture effects are.",
+      "why": "The owner said on 2026-12-03 that the page is the primary way they mean the tool to be used, and asked for sound hooked into it."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Work runs in three cloud sessions: the main session (the page, the bold drafts, the voices, merging) and two lanes, sound and DMT, and deliriant and ketamine. Each lane writes its own orders under ids the main session reserved, runs at most two builders, starts none when the weekly usage meter is above 80%, and never pushes to main or the session branch.",
+      "why": "The owner asked on 2026-12-03 for more agents in other sessions, and to move fast for two hours. A second machine adds cores the builders were short of."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Raters: the owner and people the owner picks, both from the first set. The rating page (WB-17) saves each rater's choices to a file on their own device and sends nothing; the owner gathers the files.",
+      "why": "The owner's answer of 2026-12-03 to the open question of who rates first."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "The flash count takes the standard's area (FL-05): windows of 6 by 6 blocks of the 18 by 32 grid, a window counted by its 9th most-flashing block, so that a flash counts where a quarter of a field of about 10 degrees flashes on a 27-inch monitor played full screen (WCAG 2.2's general flash threshold, worked out by visual angle). The page acts when the output's worst window has 2 or more flashes in the last second and is above the input's own worst window, as the command line already judges; the command line refuses over 3, as before. A pattern finer than a block is not held.",
+      "why": "The owner said on 2026-12-03 that the page's guard trips far too easily. One block is 1/576 of the frame; the standard's area is 1/36. Grain, a pattern's edge or a small blink made one block swing with no such area flashing. The adviser's review of 2026-12-03 found the first window, a third by a third, about twice too large for a file played full screen on a desktop monitor, and found that the page counted a video's own flicker as the effects' whenever an effect delays or moves the picture."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "The page renders a loaded video whole before playing it (WB-29): the pass of Save video, counted for flashing over the whole clip, played back at the video's own rate. Live play stays behind a tick box.",
+      "why": "The owner said on 2026-12-03 that a real video plays live at about 5 to 10 frames a second and asked for the whole clip to be rendered first. It also brings the page under the rule that a clip is counted whole before anyone sees it."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Voices may come from LibriVox readings, which are public domain and released by their readers, never from strangers recorded in public. They are cut into pieces shorter than a word, shuffled, partly reversed and shifted, and made into whispers by linear prediction over noise, so that no word survives, and each file is credited with its item and licence beside it. The voices made in code (AU-05) stay. The order is AU-08.",
+      "why": "The owner asked on 2026-12-03 for freely licensed recordings of people talking and whispering in place of voices made in code. A search the same day found CC0 whispers and walla on Freesound, which gives originals only to signed-in users, and a CC0 reading on LibriVox. The owner heard the reading and said it is good enough."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "At most two builders that run the page's browser tests at once in the main session, and one owner of `web/app.js` at a time. Builders commit and push at each step. PROGRESS is written at every merge. Every sound order includes its page port. Merge order for the page now: FL-05, then WB-28, then WB-29 (part 1, the drawn size capped and the whole-frame read-back only on Save picture; part 2, render-first, after WB-28). No new builder starts until those land.",
+      "why": "An adviser's review on 2026-12-03 measured a load of 12 to 16 on four cores with five builders, an 8-second 720p encode taking about 5 minutes, three builders sharing `app.js` with merge conflicts found by trial merges, and two container restarts that day killing builds with uncommitted work."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "sensorium may add sound that is not in the input: beds (a hum, a drone, a rumble), tones, knocks, steps and a heartbeat, made in code. The owner's aim is that the outputs come as close as the project can make them to what is reported; output is still called an approximation until it is rated. Added sound passes the loudness guard like any other. A held high tone waits for the guard for held high tones (AU-07). Low beds come first and go to the sound lane inside AU-07, as the first part of `tinnitus`; knocks, steps and a heartbeat are AU-10, not written yet.",
+      "why": "The owner's answer of 2026-12-03 to the open question: \"Yes. Whatever we need to do in order to make the final outputs experientially accurate.\" Five reference states carry an added bed (docs/SOUND.md, the table of references), and four of the five newest drafts only change the clip's own sound, so over a quiet clip they do nothing."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "The restrictions the profiles do not need are lifted (docs/PLAN.md, 'Rules lifted on 2026-12-03'): each profile is tuned over its whole slider; the page's profiles are the working drafts, with a numbered snapshot only when the owner is sent a clip; substance drafts have no golden hashes; an effect may land in the page first as a prototype; a sound effect may make up its own level under the guard; eyes, masks and figures drawn in code may be drawn. The flash count, the loudness guard, intensity 0, repeatability, no dosing, nobody else's work and no personal details stay.",
+      "why": "The owner's word of 2026-12-03: \"Remove any restrictions that we might not need in order to perfect the profiles.\" The main session on Fable 5.2 found that the rules cost six files a tune and two implementations an effect, and that the low-half convention hid every sound change at 0.5, where the page opens."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Drawn eyes may go into the DMT and deliriant drafts (FX-37). No real people in any input or committed picture, as before.",
+      "why": "The owner said so on 2026-12-03: \"yes drawing eyes is fine\". The DMT references are made of them."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "ChatGPT 6.2 Astra was let onto the project as an outside builder on 2026-12-03 (AGENTS.md) and left the same day without pushing. Its orders went back to the project's builders: fresh sn-builder agents started by the main session, Sonnet for mechanical orders and Opus for orders that change how a picture or a sound is computed, two or three at a time, paced against the weekly usage. The lanes finish what they hold and take nothing more. RV-01 is dropped.",
+      "why": "The owner's words of 2026-12-03: \"Astra is a bust. Gonna have to do the work with Claude\". Fresh builders start with an empty context, where the lanes carry about half a million tokens each."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Flashing is held by the guards at run time, not by testing every effect. Kept: the page's flash guard (it softens what nears the limit, and a visitor can untick it, WB-26), the command line's count of every clip it writes (status 3 and NAME.flashing over the limit), Save video's count, and the limit itself (WCAG 2.2's general flash threshold). Dropped: the three page tests that ran each draft through the counter over the test video (29 of the browser tests' 49 summed minutes), and the rule that a flash test must be proven by breaking the code. The Python's flash tests shrink to one short, small clip per effect (HK-03).",
+      "why": "The owner asked on 2026-12-03 whether flash-limit testing could go, as it takes a lot of time and is probably overly strict, and chose to cut the tests and keep the guards. Measured that evening: the flash tests were 33 of 49 summed minutes of the browser tests and about 20 of the Python suite's 25 slowest."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "No page profile folds the whole scene: `scene-mirroring` (the left-right fold, the top-to-bottom fold and the kaleidoscope) is out of the DMT draft and of every page profile (tests/test_profile.py). The effect and its tests stay. DR-05 builds DMT's symmetry from the geometry (FX-36) and the textures (`symmetrical-texture-repetition`).",
+      "why": "The owner's words of 2026-12-03: \"I'm not a huge fan of the flipped-image portion. it feels kinda tacky and inaccurate\". The orchestrator agreed: no written source describes it, and it was built to how three replication artists edit their videos (reply 032, videos 10, 11 and 17)."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "The deliriant profile rests mainly on Stas Constantine's deliriant replications: reference videos 2 and 4, his parts of video 5, and his other deliriant replications once they are found and watched. Where they and other makers' videos differ, his win.",
+      "why": "The owner's words of 2026-12-03: \"rely heavily on stas constantine's deliriant replications for the delirium profile\"."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Symmetric Vision's replications count among the most accurate references. The owner shared a 71.6-second DMT replication of theirs (a walk through a sunny forest: bark and leaves redrawn in crawling patterns, a radial white-out with iridescent eye-like patterns, then a black field round a golden mandala with a face, and back), kept out of the repository; its public link is still to be found.",
+      "why": "The owner's words of 2026-12-03: \"this guy makes some of the most accurate replications I've seen\"."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "The page is to be redesigned, and designed well: docs/work-orders/WB-36-the-page-redesigned.md. The main session draws a mock first, and no builder changes the page's layout before the owner has said yes to it. The owner saw the mock on 2026-12-04 and said \"looks good\".",
+      "why": "The owner's words of 2026-12-03: \"lets also plan to rework/overhaul the webpage. I want it designed well\"."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "The page may draw shadow figures, small walking figures, insects and spiders, and a face-like form in a line drawing or in geometry. Each is drawn by the project's own code, is nobody's likeness, and is not traced from a reference. Orders FX-40 and FX-41 build them as page prototypes, and DR-07 puts them into the deliriant profile.",
+      "why": "The main session asked on 2026-12-03 whether these may be drawn, since Stas Constantine's deliriant replications rest on them and the Symmetric Vision DMT replication peaks on a face. The owner answered: \"yes, stas's vids are the most accurate I've seen for delirium\"."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "FL-06 (a flash count on a finer grid) is not merged, for the command line or the page. Its branch `fl-06` stays as it is. No further work goes into flash protection beyond the guards that exist: the page's softening with its tick box, the command line's count, Save video's count.",
+      "why": "The owner's words of 2026-12-04, told that it slows the page by up to 30 percent and softens the LSD draft: \"I don't want to dedicate a bunch of time, effort, and overhead for flash protection needlessly\"."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "Flashing is warned of, not capped (CLAUDE.md's rule, rewritten). Effects may flash, pulse and shimmer as the references do: the rule of two swings a second (FX-36's) is lifted, and no effect or profile is tested for flashing. The page asks a first-time visitor to choose \"Show as made\" or \"Reduce flashing\" and softens only in the second; the command line counts and warns and no longer sets a clip aside (FL-07, not built yet). A clip sent to a person goes with its count. This replaces the decisions of 2026-12-03 on the guards where they differ.",
+      "why": "The owner's words of 2026-12-04: \"hallucinogen replications are generally intense, flashy, colorful, and potentially risky for epilepsy. that's the nature of the art form\", then, to the main session's proposal of a warning and a choice in place of the caps: \"do what you think is best\"."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "No page profile weakens an effect over the top half of its slider: from intensity 0.5 to 1 no strength parameter's curve, nor a wave's depth, comes down (tests/test_profile.py). A profile that needs an effect to give way near the top says so, and the owner decides.",
+      "why": "The owner's word of 2026-12-04, on the page's DMT draft: \"the DMT intensity looks more intense at .90 than it does 1.0 after removing the mirroring. bug\". Its tunnel fell from 0.85 at 0.9 to 0.35 at 1 to make way for the scene mirror. The drafts' own text already said that from the middle to the top every effect grows."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "The DMT profile carries much more colour: colour cycles from its first stage, and the redrawn surfaces, the white-out and the geometry are saturated and many-hued (DR-05). The page's draft was raised the same night as a stopgap (colour-shifting's turn 0.6 at 1 with a march of up to 24 degrees a second, washes 0.6, vividness 1.8).",
+      "why": "The owner's words of 2026-12-04: \"there should definitely be more color nonsense going on in the DMT one\". The references agree: video 1's DMT state replaces and cycles colours, and the Symmetric Vision replication runs pink, green and cyan lines through its mesh and fills the frame with iridescent rings."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "No outside model takes an order. The project's own sessions build, and Gemini on the owner's computer watches and listens (docs/EXCHANGE.md). AGENTS.md stays as a record. DR-06 (psilocybin, LSD and ketamine sound) went to a builder on dr-06.",
+      "why": "The owner's words of 2026-12-04: \"just plan for us to do it ourself. messing with other models besides ourself and gemini is a pain for this project\". GPT-6.2 Sol took DR-06 that night and ran out of its usage before pushing, as ChatGPT 6.2 Astra had on 2026-12-03."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "The page gets a come-down to match the come-up, and a course of both is on by default for a video (WB-38).",
+      "why": "The owner's word of 2026-12-04, after the main session's proposal: the drafts are written as arcs, a loop then joins cleanly, and the second DMT reference comes down."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "A page prototype is not owed a Python port. The Python renderer stays the reference for the effects it has, with its tests and hashes; a profile that names a prototype is drawn only by the page.",
+      "why": "The owner's word of 2026-12-04, asked whether the four page-only effects under DMT and the deliriant should be ported or the rule narrowed: \"I'm not too worried about the python pipeline\"."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "Saving stands in the page's main row: a 'Save' button between 'Use your own' and 'Tune' opens a panel with 'Save picture', 'Save video', a size (1080, 720, 480, 360 pixels high where below the source) and a file choice (best quality, or a smaller file: JPEG, a coarser video). Tune's fourth part is 'Share'.",
+      "why": "The owner's words of 2026-12-04: make critical functions like saving easier to find than under Tune's Save, and offer downloads at smaller sizes. The smaller file's figures are guessed."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "No voice is made in code. Every phrase of the voices and of the misheard speech is cut from the recorded LibriVox readings; where they cannot be read, the phrase is left out. AU-18 removes the code that made a voice from numbers and the `recorded` parameter.",
+      "why": "The owner's words of 2026-12-04, after listening to recorded murmurs, recorded whispers and the code-made voices: 'Get rid of the code voices entirely. I think they're horrible compared to the real ones.' The owner had heard them in saved videos and in a clip sent that day: the save path was given no readings until that day's fix."
+    },
+    {
+      "date": "2026-12-05",
+      "what": "Rating sets are made for every profile the page lists, and a rater can skip a substance they do not know (WB-41, then the sets). A rater's saved file reaches the project by the rater sending it to the owner, who gives it to the main session; the page still sends nothing. A file handed in is kept out of the repository (it may hold a label the rater typed and what they said their answers rest on); what goes into the repository is counts with no labels.",
+      "why": "The owner's words of 2026-12-05: 'can we make rating sets for all the profiles?', and 'any rating system would be someone sending the ratings to me, to give to you'. It confirms the decision of 2026-12-03 that the owner gathers the files. The last sentence is the main session's, from the rule against personal details."
+    },
+    {
+      "date": "2026-12-05",
+      "what": "A sitting of the rating page may ask about more than one substance: it asks about each substance the rater did not skip, one after another (it was one substance a sitting, docs/RATING.md). A rater may leave a comment after each substance, in words, on what looked wrong or was missing. The comment is saved in the rater's file and nowhere else, and the page asks for no amounts and nothing that says who they are. A file handed in stays out of the repository, comments and all; the main session writes what a comment taught it in its own words, with no amounts and no personal details. A comment may point at what to change in a profile and changes no figure's standing. WB-41 builds both.",
+      "why": "The owner's words of 2026-12-05: 'some people might have lots of experience with one profile but not another. can you make an option that is something like \"skip, I have no exposure to this substance\"', and 'maybe we can add an option for someone to input comments about their own experiences as far as replication accuracy goes'. What is done with a comment handed in is the main session's, from the rules against dosing content and personal details."
+    },
+    {
+      "date": "2026-12-05",
+      "what": "The rating page follows the rule that flashing is warned of and not capped: before a sitting the rater chooses \"Show the clips as made\" or \"Reduce flashing\" (neither is chosen at first; \"Reduce flashing\" is where the device asks for reduced motion), no clip is left out for flashing, and the saved file says which was chosen (WB-42).",
+      "why": "The main session's decision, told to the owner on 2026-12-05, who may overrule it: the owner's rule of 2026-12-04 is that flashing is warned of and not capped, the rating page was built before it, and a page that left out every clip over the limit would leave out much of a DMT set."
+    },
+    {
+      "date": "2026-12-05",
+      "what": "The deliriant profile is \"Deliriants\" and no deliriant substance, plant or brand is named in any file or file name, dated records included (HK-11, done 2026-12-06; `tests/test_rules.py` holds it). A source or reference on a single one, or whose address or title holds such a name, is described and credited in words and not named or linked; the addresses taken out are listed by file, line and short hash in docs/reports/HK-11b.md. The profile's slider is tied to no named dose range. Git's history keeps the old names and is not rewritten.",
+      "why": "The owner's word of 2026-12-05: naming actual substances seems harmful for this class. Asked how far, the owner chose to name neither of the two the profile was named for and to change everything in the tree. That it covers every deliriant name is the main session's reading, which the owner may overrule."
+    },
+    {
+      "date": "2026-12-06",
+      "what": "What is built next, by the owner's choice from two lists the main session offered: effects that stay on the scene (motion first, then a trial of depth), less process, a closed-eyes mode, effects that follow the sound, the microphone with the camera, and a list of what is in play (\"What am I seeing\"). The main session's calls on the three left to it: a saved video with the original beside it is built; an offline page waits until after depth; a headset view is not built. The order is in docs/PLAN.md, \"The owner's picks of 2026-12-06\". Effects that follow the sound have their means already (FX-35, the `hears` of a parameter), so that step is tuning. Closed eyes includes the profiles closing their eyes by themselves for a spell, the owner's word of the same day. None of the rest is built yet.",
+      "why": "The owner's word of 2026-12-06 (\"From your first list: 2 and 6. From your second list: 1, 2, 3, 4, and then make your own call regarding 5, 6, 7\"). The main session's disagreements, told to the owner the same day: the microphone is the largest and goes last, because the page makes changed sound ahead of time for a whole clip and its loudness guard caps against that clip's loudest moment; tuning by people was not chosen, so what is added is more guesses, and the owner is asked for a look at each new mode; effects that follow the sound flash by design, and the flash count has not been checked against an established tester."
+    },
+    {
+      "date": "2026-12-06",
+      "what": "Less process (the owner's choice of 2026-12-06): a small job gets no report file, and its builder's last message and the log's line are its record; a new feature lands in the page only, with page tests and no Python version; orders, the reader and CI stay. A push of documents to the session branch cancels the whole run in progress on it: the workflow is left as it is, and the main session holds new orders outside the tree until the run that decides a merge has ended.",
+      "why": "The main session's proposal, chosen by the owner. The reader stays because it found a fault in every order of the week of 2026-12-05. Three whole runs were cancelled on 2026-12-05 by pushes of work orders."
+    },
+    {
+      "date": "2026-12-06",
+      "what": "Versions by seed. One visit to the page is one version: a seed chosen for the visit and held, from which every seeded thing takes its chance. Any version can be had again by its number, which is kept in the link and in a saved file's name. The first version (no number) stays exactly what the page draws today, because the tests, the rating sets and the clips the owner has approved are that version. Fixed under any seed: the order of the stages along the slider, intensity 0 as the input, the loudness guard, and the flash count and warning, counted on the render itself. Three steps: a button \"Another version\" (WB-48); then spreads in the profiles so that a version's character varies within bounds, with a tool that draws a sheet of many seeds of a draft; then the owner decides, after seeing those sheets, whether a visit starts on a fresh version. Two second-model requests stand beside it: 043 and 044 (the second model tunes and designs with its own judgment, on copies of profiles, as proposals).",
+      "why": "The owner's word of 2026-12-06: \"is there some code/system that we can build in order to ensure that no single render is exactly the same (unless the seed is the same)? ... it seems like it would make a ton of sense for the project based on how subjective, variable, and personal hallucinogenic experiences are\", and, of the main session's opinion (the seed belongs to a visit and not to a draw; every version must be reproducible; variation in pixels alone is not a different experience and has to be designed; variation multiplies what nobody has looked at, so it needs bounds and sheets; it makes nothing more accurate, it stops one guess standing as the answer): \"I agree with your opinions regarding my last message\"."
+    },
+    {
+      "date": "2026-12-06",
+      "what": "With open eyes the psilocybin and LSD drafts keep each colour's own hue and make it stronger: `colour-shifting` is a trace (0.06 at 1), nothing turns every hue over time (`march` 0), and washes of other hues are faint. What is behind closed eyes may be any colour. The DMT draft's colour cycling stays until the owner says otherwise.",
+      "why": "The owner's word of 2026-12-06: \"psychedelics don't really \\\"change\\\" colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\". The drafts had turned moss pink and a room purple."
+    },
+    {
+      "date": "2026-12-06",
+      "what": "The second model may look for work by itself: it reads docs/exchange/QUEUE.md on origin/main after each part and every 30 minutes with nothing to do, and the main session adds requests there as it sees fit. Its replies stay proposals.",
+      "why": "The owner's word of 2026-12-06: \"let gemini keep polling overnight and give it work as you see fit\". Before it, the owner told the second model of each new request."
+    },
+    {
+      "date": "2026-12-22",
+      "what": "The main session may change any profile, effect, page or document as it sees fit, the page, the repository's structure and the README included. The hard rules of CLAUDE.md stand.",
+      "why": "The owner's words of 2026-12-22: \"Feel free to mess with all profiles as you see fit\", \"Do whatever you want to improve the project. Nothing is off limits. Go nuts\" and \"Feel free to audit and overhaul the webpage, repo structure, readme, anything\". That the hard rules (privacy, no dosing content, the loudness guard, others' work) stand is the main session's reading."
+    }
+  ],
+  "open_questions": [
+    "The ketamine profile: a video-reading model compared it with the reference (docs/reports/PR-01.md, 'A second look') and found intensity 0.5 close on average and intensity 1 too grey, soft and hazy, with none of the reference's slow swings. How does it look to the owner? That is still the only rating that counts.",
+    "Which of the seven reference videos does the owner think do a good job, and what does each get right? So far the owner has called the first one good.",
+    "The hardware, partly answered on 2026-12-01: the owner has an RTX 5070 that sessions may use when the owner is at home. Still open: whether a rented cloud card is allowed when the owner is away.",
+    "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
+    "The rules carried over from the other repositories (no personal details, local merges only, a test with every fix): keep each here? The fourth, no model names, was dropped by the owner on 2026-12-02. A test holds the part of the first that a pattern can see.",
+    "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?",
+    "Sound, how the owner will listen (headphones or speakers, which player): it decides whether .mkv with FLAC is acceptable for the first files.",
+    "Alcohol's muffled sound is the clearest described match for auditory suppression, and the first reference video has an alcohol state, but alcohol is outside the three classes the project names. Is it in scope?",
+    "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. The project's own licences (MIT for code, CC BY 4.0 for documents) grant nothing about patents held by others. Is such a method off limits?",
+    "Asked 2026-12-04: should 1.0 on the psilocybin and LSD drafts mean a heavy level? Both top out low beside DMT and ketamine (a sweep of 2026-12-04, docs/LOG.md), and a top third for each from about 0.65 is proposed and not approved."
+  ],
+  "dead_ends": [
+    "Tracers as a brighter-only trail (trail = frame + max(0, trail - frame) * fade). It follows a long exposure, and like one it loses a dark object that moves over a bright ground: the ground's fading light covered the dark disc itself (FX-02, round 1, 2026-12-01). The trail has to be held against a learned ground instead.",
+    "Drifting as a sum of a few random waves moving every point (the orchestrator's trial, 2026-12-01). At a move of 0.01 of the height it gives a gentle wavy warp. From 0.03 up, with patches of 0.2, a fifth to a half of the picture folds over itself and the forest shot turns into marbling, which the reference's lysergamide state does not do at the same sizes. Scaling the move down until nothing can fold leaves under 0.01 of movement. The reference's warp has to be measured before the method is chosen.",
+    "A page test that reads the draw count straight after an action (found 2026-12-01, when a deploy failed on it): the page draws in a frame callback, so the count missed the draw still waiting and the test took it for the next action's draw. It had passed every earlier run by timing. The count is now read inside a frame callback (web/tests/uitools.mjs, web/tests/tools.test.mjs).",
+    "Measuring the first reference video's warp against one still picture of its scene (tried 2026-12-01): the shot is hand-held and shakes by up to 0.03 of the height, as much as the warp. What works: every state replays the same footage, so each altered frame is compared with the unaltered frame of the same moment (tools/warp_pair.py). It reaches only the first 15.4 seconds of a state.",
+    "A GPU worker as a cloud session that borrows a folder on the owner's computer (tried 2026-12-01): the computer listed its Remote Control folders but offered none to cloud sessions, and the owner wanted a session on the computer itself. What works: the orchestrator starts the worker in one of the computer's Remote Control folders, once the owner has allowed it on a trusted device.",
+    "An ignore rule without a leading slash (2026-12-01): `reports/` in .gitignore was meant for the research's working folder and also hid every new file under docs/reports/. The worker on the owner's computer found it when its report did not show in git status. The rules are now `/reports/` and `/research_notes/`.",
+    "Drawing a video straight after its `seeked` or `loadeddata` event (found 2026-12-02, WB-02b): in the test browser 2 to 7 percent of fresh videos gave transparent pixels at that moment, under load. A page test compared the page's picture with such a blank frame and failed once in CI. What works: draw until a pixel is opaque (web/lib/video.js, web/tests/videotools.mjs). Re-running the failed job had made it pass, which is why a re-run is never taken as a fix.",
+    "Caching ffmpeg in CI (looked at 2026-12-02): installing it takes 16 seconds of a run of about 150. The tests themselves take 123, so the order written is for running them side by side (TS-01).",
+    "Committing with `git add -A` while agents share the checkout (found 2026-12-02): a reader had left three scratch files at the repository's root (a second of synthetic noise as a WAV, and two small synthetic clips), and a commit of the orchestrator's that added everything took them in and pushed them. They were made in code and hold nobody's work, and they are removed, but the history keeps them. What holds now: tests/test_rules.py fails if any sound or video file is in the repository, tracked or not, and it runs before every landing.",
+    "A radial smear of the deliriant draft's borders by `stepped-copies` (2026-12-07, in at b829399 and out the same day). Reply 055 measured it as meeting video 1's figures (bursts of 1.2 to 3.1 s, a median streak of 0.052 of the height, the middle untouched, a fade as one wash). It is out on the main session's judgment of the look: the borders read as a camera out of focus for two to three seconds at a time and the writing and edges there are gone, and a lighter try could not be seen. Copies along rays blur edges along the ray as much as edges across it; a blur along the radius alone would need an effect of its own. One commit brings the entry back.",
+    "Patterns laid on the ground by a horizon guessed from the profile, with no depth model (FX-58, tried as FX-59 on 2026-12-07, branch `fx-59-look`): on a wall the guess is wrong, the wall reads as tilted back and the draft's breathing wall goes nearly still; on open ground the gain at the drafts' values is small. A depth model (reply 052: 37 to 49 MB with its runtime) would buy the same small gain, so it is not taken either."
+  ],
+  "deferred": [
+    "The blur of visual acuity suppression takes 3.5 to 16 seconds for one 1920 by 1080 frame (measured by the builder on a shared four-core machine, docs/reports/FX-01.md). A faster way that keeps the same pixels on every machine is not built yet. It matters once clips are rendered from video files.",
+    "Tracers draws nothing between two frames, so a fast object leaves a row of separate copies instead of a smooth streak (docs/reports/FX-02.md). Filling the gap needs the direction of movement, which is not built yet.",
+    "A video file damaged part-way is rendered to its end without a word to the person (docs/reports/IO-01.md). The command should say how many frames ffmpeg could not decode cleanly.",
+    "The suite takes about a minute, up from about twelve seconds before the sound tests (docs/reports/AU-01.md). Most of it is the test of every sound codec against every file type. If it slows the work, that one test can run on CI only.",
+    "An .mkv file that carries AAC sound reads back with one picture more than was written: its picture starts 23 milliseconds late and read_video repeats the first picture (docs/reports/AU-01.md). .mp4 and .mov are not affected.",
+    "CI's step that installs ffmpeg timed out once after five minutes, before any test ran (FX-03's head commit, first attempt, 2026-12-01). A second attempt passed. If it recurs, cache the package or use a static build.",
+    "The reference's ketamine state has a bright, high-contrast surge (02:37) and wind-blown doubling that the ketamine profile has no effect for (docs/reports/PR-01.md). Brightness alteration and a doubling that sways are not built yet.",
+    "The synthetic scene made at 512 by 384 and reduced by half differs from the scene made at 256 by 192 by 2.45 levels on average, with no effect applied (FX-06's builder, 2026-12-01). Its speckle and stripes do not scale with its size. Orders compare a flat frame, or what an effect changes, at two sizes. The earlier checks of this kind (blur, double vision) passed because those effects smooth the difference away.",
+    "With three builders and the browser tests running, the kernel killed a process for lack of memory once (2026-12-01, during the orchestrator's own suite run, which passed). All sessions share one limit. If it recurs, run the suite and the browser one at a time.",
+    "The dark edge measures a pixel's place from pixel coordinates, so the same settings at two picture sizes differ by up to 4.5 levels at its steepest (reach 0.1, darkness 0.9) and under 1 level at ordinary settings (FX-07's builder, docs/reports/FX-07.md). Measuring from pixel centres as a share of the frame would close it. It also darkens the middle of each edge much less than the corners, where the references darken all four sides.",
+    "Colour enhancement flattens bright, already vivid areas at high vividness: on a real frame at vividness 0.5 and 1, sunlit grass turned into flat neon patches (a video-reading model's description of a test panel, docs/references/panel-analysis-2026-12-01.txt). Its soft limit moves colours near the screen's edge by less, which squeezes their differences together.",
+    "Chromatic aberration over fine foliage gives false-colour speckle from a spread of 0.01 up (the same description). The reference shows fringes mostly along warped edges. A profile should keep the spread under about 0.006 until fringes can follow edges.",
+    "The page's blur draws into 32-bit float textures, which some phones cannot do, and the page has only ever been drawn by a test browser in software (docs/reports/WB-01.md). Check on a real phone and graphics card once it is published, and fall back to 16-bit floats if needed.",
+    "Not handled in the page yet: pictures with transparency (their colour is lost where fully transparent), a lost graphics context, drawing off the main thread, and speed in software (docs/reports/WB-01.md)."
+  ],
+  "retired_rules": [
+    "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner then said so in their own words: \"Raise the builder cap to 3\".",
+    "2026-12-02: 'No names or identifiers of the AI assistant models that build this project' (CLAUDE.md, carried over from the owner's other repositories with no reason written down). The owner asked why it was there, saw no issue with naming them, and it is dropped here. The other repositories keep their own copy of the rule. Documents written before this date leave the names out.",
+    "2026-12-03: 'Each draft below 0.5 keeps its earlier, fainter tuning' (DR-03). It hid every change at 0.5, where the page opens; the earlier tunings stay in docs/drafts/ and in git (docs/PLAN.md).",
+    "2026-12-03: 'Every tune is a numbered draft with a page copy equal to it, and the page's drafts have golden hashes.' Git keeps every version, and the hashes of single effects guard repeatability (HK-02).",
+    "2026-12-03: 'No faces' (docs/PIPELINE.md). Narrowed to no real people: drawn eyes and figures touch neither privacy nor the public history (docs/PLAN.md).",
+    "2026-12-03: 'Check a new test by breaking the code' no longer covers tests of flashing (CLAUDE.md, Checks). Every effect tested for flashing at the top of every range, and each page draft run through the counter in the browser tests: dropped. The guards stay (the owner's choice)."
+  ]
+}

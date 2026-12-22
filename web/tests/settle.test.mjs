@@ -2,6 +2,14 @@
 // These hold the arithmetic in node, with the scene's moves made here and turned into speeds by the follow's arithmetic
 // (lib/follow.js's `createMotion`, FX-55), and the sound through `renderSound`. Nothing here is shown to a
 // person, and no browser is opened. The page's own use of it is held in settle-page.test.mjs.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// the fall of `rest` removed fails the pan test, a fall of 2 a second in place of 1.5 fails it too, the eyes' flag
+// never cleared fails the blink test, and a blink that sets `rest` to 0 fails it too; a phase shift of 1.3 s or a
+// fixed version 0 in `atPoints` fails the sound test; FX-55: the speed taken over frames at 30 a second in place of
+// seconds fails the 60-frame test, and a cut that leaves `rest` as it was fails the cut test; `versionSeed(0, ...)`
+// in settle.js and p1 and p2 swapped fail the wave test and the sound test; the factor inverted to `1 - swell *
+// wave` fails the wave test; `blinks` read at the settled intensity fails the blinks test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

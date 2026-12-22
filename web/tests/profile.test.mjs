@@ -1,4 +1,7 @@
 // Profiles: the values a curve gives, the refusals, and the overrides, through window.sensorium.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): The nine refusals of
+// `comeup` are among them (WB-47).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

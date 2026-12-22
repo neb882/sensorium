@@ -6,6 +6,11 @@
 // number beside Intensity show the frame's values; the course goes on across the loops as the video plays; the saved file,
 // one pass of the video, is held to the Python's render of its frames. The track of the sound is held to `render_sound` in
 // `sound-page.test.mjs`. Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it
+// (WB-38): a floor of 0.05 under the page's course fails the intensity 0 test (38 levels at frame 30). Broken to
+// prove it (WB-30): the steady parameters read at the climb's intensity fail the Python comparison, a straight line
+// in place of the curve fails it, and a save that drops the rise fails the saved-frames test.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -318,6 +323,30 @@ pageTest('the course runs over three loops of the test video: late in loop 1 it 
   await playToLap(page, 0, 0.1);
   state = await courseState(page);
   assert.ok(state.seconds < 3 && state.now < 0.25, `the course starts again from nothing: ${state.now} at ${state.seconds} s`);
+});
+
+pageTest('a swell runs on through the loops of a course: in loop 2 the picture and the slider are where the swell is at the time in the course, as the sound is', async (page) => {
+  // A wave of 4 seconds is at the other side of its swing after a loop of 10 seconds. Until 2026-12-22 it started again.
+  const waved = structuredClone(PROFILE);
+  waved.name = 'swell-test';
+  waved.effects[0].params = { stops: { curve: [[0, 0], [1, -1]], waves: [{ period: 4, depth: [[0, 0], [1, 0.8]], phase: 0 }] } };
+  const file = path.join(folder, 'swell-test.json');
+  fs.writeFileSync(file, JSON.stringify(waved));
+  await chooseProfile(page, waved, 'swell-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadTestVideo(page);
+  await chooseRise(page, 'third');
+  await chooseRise(page, 'third', '#fall'); // a course of several loops has a come-down
+  await seekFrame(page, 216); // a second before the loop, so that a slow machine has little to play
+  await playToLap(page, 1, 1);
+  await seekFrame(page, 72); // 3 s of the clip and 13 s of the course: past the climb, before the fall
+  const state = await courseState(page);
+  assert.deepEqual([state.lap, state.now], [1, 1]);
+  const at = (seconds) => -1 + 0.8 * Math.sin((2 * Math.PI * seconds) / 4);
+  assert.ok(Math.abs(Number(await sliderText(page, 'stops')) - at(13)) < 0.01, `the slider shows ${await sliderText(page, 'stops')}: ${at(13)} at 13 s of the course, ${at(3)} at 3 s`);
+  const drawn = compare(rgbOf(await canvasPixels(page)), pythonAt(72, 10, 10, COURSE, 13, file));
+  assert.ok(drawn.max <= MAX_LEVELS && drawn.mean < MEAN_LEVELS, `the picture is the Python's at 13 s of the course: ${drawn.max}, mean ${drawn.mean}`);
 });
 
 pageTest('intensity 0 under a course is the input unchanged, and the lists set shares of the course', async (page) => {

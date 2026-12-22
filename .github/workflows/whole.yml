@@ -1,0 +1,168 @@
+name: whole
+
+# The whole suite, called by test.yml and by nothing else. `decide` asks GitHub whether this code already passed
+# (tools/ci_passed.py); the jobs that test run only where it has not; `passed` judges them all and leaves the record that
+# the next `decide` looks for. The rating page's tests and counts have a record of their own: they run on a push that
+# changes what the rating page has of its own, and nightly on main.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_code: ${{ steps.decide.outputs.run_code }}
+      run_rating: ${{ steps.decide.outputs.run_rating }}
+      code_record: ${{ steps.decide.outputs.code_record }}
+      rating_record: ${{ steps.decide.outputs.rating_record }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_passed.py decide
+
+  test:
+    needs: decide
+    if: needs.decide.outputs.run_code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          ffmpeg: "true"
+      - name: ffmpeg's encoders
+        # The video and sound tests encode their clips in these.
+        run: |
+          for encoder in libx264 libvpx-vp9 libopus libvorbis libmp3lame; do
+            ffmpeg -hide_banner -encoders | grep -w "$encoder"
+          done
+      - name: Tests
+        run: uv run pytest
+
+  browser:
+    # The page in web/, drawn by a browser with no graphics card (software WebGL 2) and held to the Python renderer. The
+    # files are split by the seconds each took before (tools/ci_shards.py, tools/ci_seconds.json), two at a time in each
+    # shard: with node's three, tests that time something failed on the crowded runner (HK-28). A shard that fails does not
+    # stop the others.
+    needs: decide
+    if: needs.decide.outputs.run_code == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browser: "true"
+          ffmpeg: "true"
+      - name: Browser tests
+        run: python3 tools/ci_shards.py run browser ${{ matrix.shard }}/6
+
+  auto:
+    # The browser tests that judge the page against a clock (ALONE in tools/ci_shards.py), one file at a time with nothing
+    # beside it. The Auto tests of draw-size, which gave the job its name, were the first (HK-20).
+    needs: decide
+    if: needs.decide.outputs.run_code == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browser: "true"
+          ffmpeg: "true"
+      - name: Tests held to a clock
+        run: python3 tools/ci_shards.py run auto ${{ matrix.shard }}/3
+
+  rate-page:
+    # The rating page's own tests (web/tests/rate-*.test.mjs, without the counts).
+    needs: decide
+    if: needs.decide.outputs.run_rating == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browser: "true"
+          ffmpeg: "true"
+      - name: The rating page's tests
+        run: python3 tools/ci_shards.py run rate-page ${{ matrix.shard }}/2
+
+  rate-count:
+    # The rating page's counts (WB-17): every clip of the set counted for flashing in the page and held to the set's
+    # Python figures. About 7 minutes a set, so a job of its own for each set of `web/rate/sets/index.json` and each of
+    # its two scenes (WB-42, WB-44). `tests/test_ci.py` holds the names below to that list.
+    needs: decide
+    if: needs.decide.outputs.run_rating == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [ketamine-2, psilocybin-1, lsd-1, dmt-1, deliriants-1]
+        scene: [rise, across]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browser: "true"
+      - name: The rating page's counts
+        timeout-minutes: 20
+        env:
+          SENSORIUM_RATE_COUNT: "1"
+          SENSORIUM_RATE_SET: ${{ matrix.set }}
+        run: node --test web/tests/rate-count-${{ matrix.scene }}.test.mjs
+
+  passed:
+    # Every job that had to run passed, or this fails. A job that ran out of time counts as not passed. Only then is the
+    # record left, under the digest that `decide` worked out, and only for what ran: the record says that the tests ran.
+    needs: [decide, test, browser, auto, rate-page, rate-count]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Judge the jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 tools/ci_passed.py judge
+      - name: What the record holds
+        run: echo "$GITHUB_SHA passed in run $GITHUB_RUN_ID" > passed.txt
+      - name: Record that the code passed
+        if: needs.decide.outputs.run_code == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.decide.outputs.code_record }}
+          path: passed.txt
+          if-no-files-found: error
+          overwrite: true
+          # After this the same code is tested once more, on the runner of the day.
+          retention-days: 30
+      - name: Record that the rating page passed
+        if: needs.decide.outputs.run_rating == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.decide.outputs.rating_record }}
+          path: passed.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30

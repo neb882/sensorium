@@ -171,6 +171,15 @@
         "does": "A colour far from the most vivid the screen can show moves 1 + vividness times as far from grey. One nearer to it moves by less: at most vividness / (1 + vividness) of the way that is left, so none is pushed to the edge. One already there does not move.",
         "strength": true,
         "steady": false
+      },
+      {
+        "name": "spare",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much faint colours are left as they are. At 1 a near-grey wall or a pale sky hardly moves, and a colour of some strength of its own moves as at 0.",
+        "strength": false,
+        "steady": false
       }
     ]
   },

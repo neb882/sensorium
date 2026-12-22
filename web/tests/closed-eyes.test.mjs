@@ -4,6 +4,19 @@
 // second session; the test profile's frames through one of its spells (open, shut, arriving, there); repeatability; the seeds
 // of the closed list; the button over a paused video and a still; reduce flashing with the button held; a saved video; and the
 // loaders. The test profiles are made here and written to no file under tests/profiles/. Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it
+// (FX-47): the guard's blend softening toward the input itself, not the field, fails the flashing test (brightest
+// 225 against 28); `w_b` without the arrival (`c` alone) fails the spell test. Held open (`open`, the camera's
+// warm-up, 2026-12-06): a frame inside a spell drawn with a damper of 0 is the input exactly, and not held open it
+// is the field; with the option ignored the test fails. Broken to prove it (WB-50): the pass's `uL` set to 0 fails
+// checks 2, 3 and 5; `max` taken out fails check 2 (the bright half 13.4 levels apart); a fade twice as long fails
+// the near-end checks (11 levels); a default `linger` of 1 fails check 1; the intensity 0 gate taken out fails check
+// 4, and the `open` gate check 5; the page loader without its top bound fails the loader test, and the Python's
+// `tests/test_profile.py`; `eyesLoop` or `eyesNow` stopping when `p` reaches 0 fails the still test; the button's
+// linger starting from `from` fails the button test (`L` 0.800 against `w` 0.000), and the blink's from `closed`
+// alone the blink test (`L` 1.000 against `w` 0.498); the words without `linger` fail the page's loader test and
+// `tests/test_profile.py`.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

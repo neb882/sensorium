@@ -222,18 +222,39 @@ pageTest('the picture is first on a phone, and on a desktop the controls are und
   assert.ok(narrow.controls.left < 40 && narrow.picture.left < 40, 'in one column');
 }, { width: 1280, height: 800 });
 
-// WB-36: with Tune closed the picture fills the width up to 1180 pixels, the controls in one band under it.
-pageTest('at 1440 by 900 with Tune closed the picture is centred at no more than 1180 pixels wide, with the controls in one band under it, and the page does not scroll sideways', async (page) => {
-  await page.locator('#tune-close').click();
-  const found = await page.evaluate(() => {
-    const c = document.getElementById('controls').getBoundingClientRect();
-    const p = document.getElementById('picture').getBoundingClientRect();
-    return { c: { left: c.left, right: c.right, top: c.top }, p: { left: p.left, right: p.right, bottom: p.bottom, width: p.width } };
-  });
-  assert.ok(found.p.width <= 1180 && found.p.width >= 1000, `the picture is ${found.p.width} wide`);
-  assert.ok(Math.abs(found.p.left - (1440 - found.p.right)) < 2, 'and centred');
-  assert.ok(found.c.top >= found.p.bottom - 0.5 && Math.abs(found.c.left - found.p.left) < 2 && Math.abs(found.c.right - found.p.right) < 2, 'the controls are a band under it, as wide');
-  await assertNoSideways(page, '1440 by 900');
+// WB-59: with Tune closed the strip of substances is a column beside the picture, and the slider and the buttons are under
+// both, all in the first screenful. With Tune open the strip is one row under the picture.
+const boxes = (page) => page.evaluate(() => {
+  const box = (element) => { const { left, right, top, bottom, width, height } = element.getBoundingClientRect(); return { left, right, top, bottom, width, height }; };
+  return {
+    picture: box(document.getElementById('picture')),
+    controls: box(document.getElementById('controls')),
+    actions: box(document.querySelector('.actions')),
+    chips: [...document.querySelectorAll('#substances .chip')].map(box),
+  };
+});
+for (const [width, height, widest] of [[1440, 900, 1440], [1920, 1080, 1560]]) {
+  pageTest(`at ${width} by ${height} with Tune closed the substances are a column beside the picture, no taller than it, the slider and the buttons are in view under it, and the page does not scroll sideways`, async (page) => {
+    await page.locator('#tune-close').click();
+    const { picture, controls, actions, chips } = await boxes(page);
+    assert.ok(picture.width >= 1100, `the picture is ${picture.width} wide`);
+    assert.equal(chips.length, 6, 'five drafts and None');
+    for (const chip of chips) {
+      assert.ok(chip.left >= picture.right && Math.abs(chip.left - chips[0].left) < 1, 'each button is in one column right of the picture');
+      assert.ok(chip.top >= picture.top - 1 && chip.bottom <= picture.bottom + 1, `a button from ${chip.top} to ${chip.bottom} beside a picture from ${picture.top} to ${picture.bottom}`);
+      assert.ok(Math.abs(chip.width / chip.height - 16 / 9) < 0.02, 'as wide as its picture');
+    }
+    assert.ok(Math.abs(picture.left - (width - chips[0].right)) < 2 && chips[0].right - picture.left <= widest, 'the two together are centred');
+    assert.ok(controls.top >= picture.bottom && Math.abs(controls.left - picture.left) < 2 && Math.abs(controls.right - chips[0].right) < 2, 'the controls are a band under both');
+    assert.ok(actions.bottom <= height, `the buttons end at ${actions.bottom} of ${height}`);
+    await assertNoSideways(page, `${width} by ${height}`);
+  }, { width, height });
+}
+
+pageTest('at 1440 by 900 with Tune open the substances are one row under the picture', async (page) => {
+  const { picture, controls, chips } = await boxes(page);
+  assert.ok(chips.every((chip) => Math.abs(chip.top - chips[0].top) < 1 && chip.top >= picture.bottom && chip.bottom <= controls.top + 0.5));
+  await assertNoSideways(page, '1440 by 900, Tune open');
 }, { width: 1440, height: 900 });
 
 // ---- contrast ----

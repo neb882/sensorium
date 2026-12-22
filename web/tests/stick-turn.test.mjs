@@ -22,6 +22,13 @@
 //   d. Intensity 0 is the input unchanged on the turning run, for a profile of the three; a redraw gives the frame before's
 //      pixels; two runs of the same frames give the same pixels.
 // The truth of (a), (b) and (c) is the run's own map, not the follow's answer. Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// `projections` carried by the shift alone fails the page's check on both runs (14.78 and 12.75 pixels off);
+// `drifting` and symmetry with the turn and zoom ignored and the shift kept each fail their correlation on both runs
+// (drifting 0.518 and 0.538, symmetry 0.366 and 0.414); `drifting`'s flow turned and not scaled fails the stroke
+// (0.8700); symmetry with no branch for the identity map fails the byte-for-byte check (`drifting`'s and
+// `projections`' branches taken out pass it on this pan).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

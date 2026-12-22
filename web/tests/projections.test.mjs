@@ -22,6 +22,10 @@
 //   the whole draft over the forest the first page is where projections alone puts it, with no wall; the whole draft at 0
 //   is the forest unchanged.
 // No flash test: flashing is warned of, not capped (the owner's word of 2026-12-04).
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// the outside darkened by 1 percent, the placement made to prefer light and busy cells, the overlap rule taken out,
+// the seam limit raised, and the lean made the same everywhere each fail their test.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

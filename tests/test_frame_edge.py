@@ -6,6 +6,9 @@ the border at large strengths. Now a read beyond the frame drops out (`sensorium
 The check: a flat grey frame with a white line 4 pixels in from the left edge (and one 4 in from the right), at each
 effect's top. A mirrored read would show a copy of the line where the shift reaches 4 pixels beyond the edge; there the
 frame must stay grey.
+
+From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Each of the four fails on
+the code before FX-38.
 """
 
 import numpy as np

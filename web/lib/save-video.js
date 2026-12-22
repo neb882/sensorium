@@ -1259,8 +1259,9 @@ class DecodedFrames {
 
 /** The frames of the page's test video (lib/test-clip.js), made one by one from its photograph. */
 class TestFrames {
-  constructor(photo, tab) {
+  constructor({ photo, lights }, tab) {
     this.photo = photo;
+    this.lights = lights; // none given: the moss path's
     this.index = 0;
     this.tab = tab; // the wait for the page to be shown (HK-16)
   }
@@ -1272,7 +1273,7 @@ class TestFrames {
     const i = this.index++;
     // A turn for the page between frames, so that "Stop" and the progress are seen; while the page is hidden, a wait (HK-16).
     await this.tab.whileShown(() => pause(0));
-    return { image: new ImageData(makeFrame(this.photo, i), TEST_WIDTH, TEST_HEIGHT), seconds: i / TEST_FPS };
+    return { image: new ImageData(makeFrame(this.photo, i, this.lights), TEST_WIDTH, TEST_HEIGHT), seconds: i / TEST_FPS };
   }
 
   close() {}
@@ -1468,7 +1469,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
 }
 
 /**
- * Saves a video. `source` is { file, width, height, duration } for a chosen video or { photo } for the test video.
+ * Saves a video. `source` is { file, width, height, duration } for a chosen video or { photo, lights } for the test video.
  * `profile` is a parsed profile (the page's `current()`), with `intensity`, `rise` (the come-up in seconds, 0 for none), `fall`
  * (the come-down in seconds, counted back from the end of the video, 0 for none; WB-38) and
  * `overrides` as the page draws it.
@@ -1523,7 +1524,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   try {
     for (;;) {
       tries += 1;
-      const frames = test ? new TestFrames(source.photo, tab)
+      const frames = test ? new TestFrames(source, tab)
         : used === 'decoded' ? new DecodedFrames(source.file, decoded, width, height, signal)
           : new VideoFrames(source.file, width, height, rate, tab, { ...WAITS, ...waits }, moves);
       try {

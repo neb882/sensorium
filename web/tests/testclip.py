@@ -7,8 +7,8 @@ frame number past the clip's last (239) is taken round the loop, so FIRST 0 and 
 The clip is defined in `docs/work-orders/WB-15-test-clip-in-the-page.md`, "The clip", and `web/lib/test-clip.js` makes
 the same frames in the page: 640 by 360, 24 frames a second, 240 frames. Frame i is at t = i / 24 seconds. The
 photograph (`web/photo.png`) is slid and enlarged by `frame_at` of `tools/make_test_clip.py` at u = t / 5 up to 5
-seconds and (10 - t) / 5 after, in 64-bit floats, and a disc of soft edge goes round over it once every 5 seconds.
-The frames show only the photograph, which is CC0 1.0 (`web/README.md`, "Files"), and the disc.
+seconds and (10 - t) / 5 after, in 64-bit floats, and three small lights drift over it (a disc until 2026-12-22, WB-58).
+The frames show only the photograph, which is CC0 1.0 (`web/README.md`, "Files"), and the lights.
 """
 
 import importlib.util
@@ -22,7 +22,12 @@ ROOT = Path(__file__).resolve().parents[2]
 PHOTO = ROOT / "web" / "photo.png"
 
 WIDTH, HEIGHT, FPS, FRAMES = 640, 360, 24, 240
-COLOUR = np.array([255.0, 217.0, 76.0])  # synth.disc's (1.0, 0.85, 0.30) as bytes
+# The lights, as web/lib/test-clip.js has them: turns in the clip, start, the ellipse's middle and half-axes, radius, colour.
+LIGHTS = [
+    (2, 0.0, 320, 180, 192, 108, 16, (255.0, 214.0, 140.0)),
+    (2, 0.35, 250, 215, 150, 60, 8, (170.0, 235.0, 255.0)),
+    (-1, 0.6, 400, 190, 180, 90, 7, (255.0, 170.0, 215.0)),
+]
 
 
 def _frame_at():
@@ -43,16 +48,19 @@ def frame(source, frame_at, i):
     t = (i % FRAMES) / FPS
     u = t / 5 if t <= 5 else (10 - t) / 5
     slid = frame_at(source, WIDTH, HEIGHT, u).astype(np.float64)
-    a = 2 * np.pi * t / 5
-    cx = 320 + 0.3 * 640 * np.cos(a)
-    cy = 180 + 0.3 * 360 * np.sin(a)
-    r = 0.08 * 360
     y, x = np.mgrid[0:HEIGHT, 0:WIDTH]
     x = x.astype(np.float64)
     y = y.astype(np.float64)
-    d = np.sqrt((x - cx) ** 2 + (y - cy) ** 2)
-    c = np.minimum(1.0, np.maximum(0.0, r + 0.5 - d))[..., None]
-    return np.rint(slid * (1 - c) + COLOUR * c).astype(np.uint8)
+    for turns, start, middle_x, middle_y, across, down, r, colour in LIGHTS:
+        a = 2 * np.pi * (turns * t / 10 + start)
+        dx = x - (middle_x + across * np.cos(a))
+        dy = y - (middle_y + down * np.sin(a))
+        q = (dx * dx + dy * dy) / (r * r)
+        near = 1 + q
+        edge = 1 - q / 25
+        g = np.where(q >= 25, 0.0, np.minimum(1.0, (1.35 / (near * near)) * (edge * edge)))[..., None]
+        slid = np.rint(slid + g * np.array(colour) * (1 - slid / 255))
+    return slid.astype(np.uint8)
 
 
 def run(argv):

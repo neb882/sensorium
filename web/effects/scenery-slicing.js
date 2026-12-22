@@ -15,7 +15,7 @@
 // lag), or the oldest kept. The memory is one RGBA32F texture of linear light per frame of the last `lag` seconds and
 // the one before them, with each frame's seconds. One pass draws the slices that show one kept frame and adds them to
 // the sum of the passes before (two RGBA32F textures that swap); the last pass writes the output. With no lag every
-// slice shows the frame in hand, and one pass draws them all. What the effect is handed (web/README.md, "Keeping
+// slice shows the frame in hand, and one pass draws them all. What the effect is handed (docs/page/rendering.md, "Keeping
 // pictures from one frame to the next"):
 //   - A new frame (`info.repeat` false) is taken in, whether the effect is on (`apply`) or off (`observe`), as the
 //     Python takes in every frame. One whose time is before the last one's, or more than JUMP seconds after it, starts

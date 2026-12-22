@@ -1,3 +1,5 @@
+// The page opens from the test server, and the test browser can draw WebGL 2, which every other browser test here
+// rests on.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

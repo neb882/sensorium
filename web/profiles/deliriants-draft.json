@@ -2,7 +2,7 @@
   "format": 1,
   "name": "deliriants-draft",
   "class": "deliriant",
-  "about": "Deliriants, a working draft, built on Stas Constantine's replications of a deliriant room. The slider is the come-up. Low, a dim, soft, brown room with a dark edge and a low mist on the floor. At the middle, the first things at the edge of sight: small dark insects darting in the dark parts, a pale spider, pages on a wall. At the top, a room full of them: standing shadow figures and small walking figures in the dark corners, spiders, insects, pages of writing that scroll on the walls, a faint line drawing of a head, thick smoke at the edges that surges in every 10 seconds, and now and then a jolt of the whole picture. Now and then a dark thing at the edge of the view is taken for a head and shoulders or a spider's legs, until the view turns to it. After a blink a thing in the room may be found bent or moved. Try the test video or your own video of a dim room. On a video with sound the page changes the sound too: the room's own sound muffled, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, rare knocks and footsteps, a slow heartbeat, all in one dark room, and short bursts of crackling static. The sound is never louder than the video's own loudest moment. The page reads the four readings the first time it needs them. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "about": "A dim brown room fills with things that are not there. Low on the slider the room is soft and dark at the edges, with mist on the floor. In the middle come the first things at the edge of sight: small dark insects, a pale spider, pages on a wall. At the top, insects pour out of dark places by the hundred, shadow figures stand by windows, on skylines and in dark corners, writing scrolls on the walls, smoke surges in from the edges, and now and then the whole picture jolts. A dark thing at the edge may be taken for a person until the view turns to it, and after a blink something in the room may have moved. It is built on Stas Constantine's replications of a deliriant room, so try it on a video of a dim room. With sound on, the room goes muffled, with whispers that hold no words (cut from public-domain LibriVox readings), rare knocks and footsteps, a slow heartbeat and bursts of static, never louder than the video's own loudest moment. Every figure is a guess that nobody has rated: an approximation.",
   "effects": [
     {
       "effect": "drifting",
@@ -285,6 +285,43 @@
       }
     },
     {
+      "effect": "swarm",
+      "standing": "guessed",
+      "source": "FX-79 (2026-12-22): small dark insects by the hundred that pour out of a dark place, run over the room in a file and in strays, and are gone, again and again from somewhere else. Insects are the theme the sources name first for the class (docs/SUBSTANCES.md), and three reference works show swarming dark specks that come out of a wall in under a second (docs/REFERENCES.md). `apparitions` drew them one at a time, and outdoors the draft showed almost nothing. From 0.35 of the slider, all of them at 1. Laid on before the greying, the dimming and the mist, so that they are in the same light as the room. A page prototype. Drawn over five scenes and looked at by the main session. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            0.6,
+            0.45
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.02
+          ]
+        ],
+        "shine": [
+          [
+            0,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
       "effect": "colour-suppression",
       "standing": "guessed",
       "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a muted brown or grey-brown room. Most of the colour goes (0.45 at 0.2, 0.7 at 0.5, 0.8 at 1); the warm cast is laid on after it by brightness-alteration. Guessed; nobody has rated it.",
@@ -442,7 +479,7 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it.",
       "params": {
         "insects": [
           [
@@ -560,13 +597,19 @@
             ]
           ],
           "spread": 0.3
-        }
+        },
+        "against": [
+          [
+            0,
+            0.7
+          ]
+        ]
       }
     },
     {
       "effect": "dark-edge",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 2's edge is soft and still, 0.12 to 0.20 of the height deep; video 4's is thick smoke at the top and sides, 0.18 to 0.30 deep, that surges in every 10.0 seconds. The edge grows from the first to the second: smoke from 0.2, the surge from 0.4, loop 10 seconds, the bottom's middle spared. The edge is a vignette from the centre to the corners, so it is deepest in the corners and cannot make his band of even depth along the top: at 1 it is as dark and reaches as far as the effect allows. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 2's edge is soft and still, 0.12 to 0.20 of the height deep; video 4's is thick smoke at the top and sides, 0.18 to 0.30 deep, that surges in every 10.0 seconds. The edge grows from the first to the second: smoke from 0.2, the surge from 0.4, loop 10 seconds, the bottom's middle spared. The edge is a vignette from the centre to the corners, so it is deepest in the corners and cannot make his band of even depth along the top: at 1 it reaches nearly as far as the effect allows. 2026-12-22: at 1 `darkness` 0.97 and `smoke` 0.6 (both were 1): the smoke had stood in the top corners as two solid black shapes with a hard rim, which hid the scene and the things in it. Guessed; nobody has rated it.",
       "params": {
         "darkness": [
           [
@@ -583,7 +626,7 @@
           ],
           [
             1,
-            1.0
+            0.97
           ]
         ],
         "reach": {
@@ -618,7 +661,7 @@
           ],
           [
             1,
-            1.0
+            0.6
           ]
         ],
         "drift": [

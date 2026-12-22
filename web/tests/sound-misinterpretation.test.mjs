@@ -4,6 +4,13 @@
 // four readings as the Python reads them (web/tests/sound_values.py, `recordings`), and its track is held to the Python's
 // `render_sound` within the tolerance the other sound tests use (1e-6), under the caps. Every phrase's speech is cut from the
 // readings: since AU-18 (2026-12-04) none is made in code. Nobody listens to anything here.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): The page has a module
+// for it, asks for the readings for a profile whose `amount` is above 0 somewhere or a slider that sets it above 0
+// (and not for one held at 0), gives the same samples for the same seed and others for another, and with no seed
+// uses `defaultSeed(place, name)`. Broken to prove it: every band-pass 2 percent wider in the page fails both
+// held-to-the-Python tests (0.0016 and 0.00015 from the Python). AU-18: the guard's work thrown away in `render.js`,
+// the off check taken out, and the seed moved at random each fail it.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -1,7 +1,7 @@
 ---
 name: sn-adviser
-description: Gives sensorium's orchestrator a considered recommendation on one hard question it cannot settle with checks: a design that changes how renders are computed, a root cause not found after a round, a choice between conflicting evidence. Reads, measures and thinks; edits nothing. Use sparingly: it runs on the most expensive model.
-model: fable
+description: Gives sensorium's orchestrator a considered recommendation on one hard question it cannot settle with checks: a design that changes how renders are computed, a root cause not found after a round, a choice between conflicting evidence. Reads, measures and thinks; edits nothing. Use sparingly.
+model: opus
 effort: high
 maxTurns: 80
 tools: Read, Grep, Glob, Bash

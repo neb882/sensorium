@@ -86,13 +86,12 @@ for (const [label, extra] of PLACED) {
 
 // --- FX-70: patterns that show at night ------------------------------------------------------------------------------
 // tools/scenes.py's scenes at 640 by 360, made by importing `scenes()` from the file by its path (tools/ is not a
-// package), and the patterning's figures in the psilocybin and LSD drafts at intensity 1 (version 0), with `speed` 0,
-// both read by the Python.
+// package), and the patterning's figures in the psilocybin and LSD drafts at intensity 1, with `speed` 0, as they were
+// until FX-76 took it out of both (tests/patterning_figures.json).
 const SCENES = `
-import importlib.util, json, sys
+import importlib.util, sys
 import numpy as np
 from PIL import Image
-from sensorium.profile import parse_profile
 folder = sys.argv[1]
 spec = importlib.util.spec_from_file_location("fx70_scenes", "tools/scenes.py")
 module = importlib.util.module_from_spec(spec)
@@ -100,17 +99,13 @@ spec.loader.exec_module(module)
 for name, levels in module.scenes().items():
     Image.fromarray(levels).save(f"{folder}/{name}.png")
 Image.fromarray(np.zeros((90, 160, 3), np.uint8)).save(f"{folder}/black.png")
-figures = {}
-for draft in ("psilocybin", "lsd"):
-    profile = parse_profile(json.load(open(f"web/profiles/{draft}-draft.json", encoding="utf-8")))
-    figures[draft] = next(u for u in profile.effects if u.effect.name == "environmental-patterning").values(1.0)
-print(json.dumps(figures))
 `;
 
 let scenes, figures;
 function sceneSetup() {
   if (scenes) return;
-  figures = JSON.parse(uv(['python', '-c', SCENES, folder]).trim().split('\n').pop());
+  uv(['python', '-c', SCENES, folder]);
+  figures = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'patterning_figures.json'), 'utf8'));
   scenes = {};
   for (const name of ['moss', 'forest', 'dusk', 'night', 'room', 'black']) {
     const file = path.join(folder, `${name}.png`);

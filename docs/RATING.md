@@ -5,7 +5,7 @@ The owner decided the same day that a rating page is built beside the tuning, ke
 the rater's own device, and sends nothing anywhere. The owner answered on 2026-12-03 who rates:
 the owner and people the owner picks, both from the first set (`docs/PROGRESS.json`, `decisions_in_force`). Each rater's
 choices are saved to a file on their own device, nothing is sent, and the owner gathers the files. The page is built as
-`web/rate.html` (WB-17, `web/README.md`, "The rating page").
+`web/rate.html` (WB-17, `docs/page/rating.md`, "The rating page").
 
 ## What a sitting is
 

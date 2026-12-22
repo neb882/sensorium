@@ -19,6 +19,10 @@
 //   - DR-11: a figure on a dark mottle (levels 6 to 14) has a pale rim, pixels 8 levels lighter, 10 levels over its body;
 //     on a lit mottle (100 to 160) nothing is lighter and nothing outside its box changes; on a near-black mottle (0 to 2)
 //     no pixel rises more than 3 levels (the rim held to RIM_GROUND times the ground's light, 2026-12-07).
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// the darkness filter taken out fails both pictures; a cap one higher fails the count. Broken to prove it: the line
+// that skips such a thing deleted fails it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';

@@ -11,9 +11,9 @@ from sensorium.effects import get_effect
 EFFECT = get_effect("colour-enhancement")
 
 
-def run(picture, vividness):
+def run(picture, vividness, spare=0.0):
     frame = picture.astype(np.float64) / 255.0
-    return frame, make(EFFECT).apply(frame, {"vividness": vividness}, INFO)
+    return frame, make(EFFECT).apply(frame, {"vividness": vividness, "spare": spare}, INFO)
 
 
 def test_the_srgb_curve_goes_there_and_back():
@@ -97,3 +97,15 @@ def test_twice_the_vividness_still_moves_a_colour_with_little_room_further():
     tan = np.array([[[153, 115, 77]]], np.uint8)
     moved = [np.abs(srgb_to_linear(run(tan, v)[1]) - srgb_to_linear(tan / 255.0)).max() for v in (1.0, 2.0)]
     assert moved[1] > 1.2 * moved[0], moved
+
+
+def test_spare_leaves_a_faint_colour_be_and_moves_a_strong_one_as_before():
+    """FX-76: a pale sky holds a trace of blue, and moved as far as a leaf it reads as another colour."""
+    picture = np.array([[[205, 214, 222], [160, 152, 146], [90, 140, 50]]], dtype=np.uint8)  # sky, wall, leaf
+    frame, plain = run(picture, 2.0)
+    _, spared = run(picture, 2.0, spare=1.0)
+    moved = np.abs(plain - frame).max(axis=-1)[0]
+    kept = np.abs(spared - frame).max(axis=-1)[0]
+    assert moved[0] > 0.04 and moved[1] > 0.04, "without it the sky and the wall move"
+    assert kept[0] < 0.005 and kept[1] < 0.005, "with it they stay"
+    assert np.array_equal(plain[0, 2], spared[0, 2]), "the leaf moves in full either way"

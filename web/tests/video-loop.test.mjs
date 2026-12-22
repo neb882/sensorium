@@ -4,6 +4,13 @@
 // part-way or dragged to its end, does not start by itself, and at its end is drawn with its length as its time; and the
 // sound goes round with the video, in step after the wrap and started no more than once across it. The clips are made in the
 // test browser (`encodedClip`, `soundClip`) and never committed. Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): With the default
+// course and one press of Play, an 8-second clip's course over 4 loops goes 0, 1, 2, 3 and back to 0, traced on
+// every animation frame (each loop jumped to 2 seconds before its end, each wrap played through), below 0.01 of the
+// intensity set in the last half second of loop 3 and climbing again in loop 0; with `video.loop` left unset it
+// stays in loop 0. Over a wrap of a clip with sound the track plays after it within 0.05 seconds of the video, and
+// `AudioBufferSourceNode.start` is called at most once across it (three times without the player's in-step check).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

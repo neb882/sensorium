@@ -24,6 +24,14 @@
 //   6. An effect that comes on after two seconds of a pan with every effect off gets the scene's whole move (the follow is fed
 //      before the early return of a frame whose effects are all off).
 // Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// no shift for symmetry, and for drifting, each fails its stick test (correlation 0.207, 0.351); `MOST` 0 fails the
+// pan (0.965); the speed from the frame before fails the jitter (0.637); `d` advanced on a redraw, a redraw taken as
+// a new frame and a random pixel added to the move each fail the redraw test; the follow fed only when an effect is
+// on fails the last test (a total of 0); dimmed effects drawn while off pass intensity 0 (each of the three gives
+// its input exactly at its zero), and with symmetry's own texel also read at the moved point the intensity-0 test
+// fails.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

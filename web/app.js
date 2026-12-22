@@ -10,6 +10,7 @@ import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOf
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { createSettle, createEyes } from './lib/settle.js';
+import { prepareProfile } from './lib/prepare.js';
 import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
@@ -20,6 +21,12 @@ import modules from './effects/index.js';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status');
+/** What is said under each of the page's own scenes (WB-60; the sources are in `scenes/SOURCES.md` and `web/README.md`). */
+const PLACE_CREDITS = {
+  moss: 'Photograph: "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0.',
+  room: 'Picture: a frame of a National Park Service video of a guest room, public domain.',
+  hillside: 'Picture: a frame of a drone flight over a burnt hillside, from archive.org, CC0 1.0.',
+};
 const canvas = $('picture');
 
 const state = {
@@ -337,7 +344,8 @@ function updateSliders(seconds = shownSeconds()) {
   if (!profile) return;
   const set = state.profile ? state.intensity : 0;
   const now = frameIntensity(seconds);
-  const values = profileValues(profile, now, state.overrides, seconds, set, heardNow(seconds));
+  const running = courseSeconds(seconds); // a swell runs on through the loops of a course
+  const values = profileValues(profile, now, state.overrides, running, set, heardNow(seconds));
   document.querySelectorAll('.param').forEach((row) => {
     const place = Number(row.dataset.place);
     const name = row.dataset.param;
@@ -365,7 +373,7 @@ function updateSliders(seconds = shownSeconds()) {
     const use = uses[place];
     if (!use) return;
     const name = row.dataset.param;
-    const value = valuesOf(use, now, state.soundOverrides[place] ?? {}, seconds, set)[name];
+    const value = valuesOf(use, now, state.soundOverrides[place] ?? {}, running, set)[name];
     const slider = row.querySelector('input');
     const held = state.soundOverrides[place]?.[name] !== undefined;
     row.classList.toggle('fixed', held);
@@ -420,7 +428,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
-  // The waves are read at this frame's own time and, in a course, the intensity is the course's at that time, with the steady
+  // In a course the waves are read at the time in the course and the intensity is the course's at that time, with the steady
   // parameters at the intensity set, as the Python's `--rise` and `--fall` do (WB-38: the time in the course counts the loops
   // before this one).
   // A parameter that hears the sound (FX-35) reads its features at this frame's time.
@@ -431,7 +439,10 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // factor, which the new frames before this one set, and the swell at the time in the course. The closed list, its grey, the
   // darkness, the sliders and "What am I seeing" keep `now`.
   const open = state.calm ? now * state.calm.rest.factor(courseSeconds(seconds)) : now;
-  const values = settledValues(profile, now, open, state.overrides, seconds, intensity, heardNow(seconds));
+  // A swell (a wave of the profile) runs on through the loops of a course, as the sound's does, so that the two keep step and
+  // the breathing does not start again at each loop.
+  const running = courseSeconds(seconds);
+  const values = settledValues(profile, now, open, state.overrides, running, intensity, heardNow(seconds));
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
@@ -443,7 +454,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   const info = { index, seconds, repeat, ...courseInfo(courseSpan(), courseSeconds(seconds)) };
   // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button. While the
   // camera warms the eyes are held open (`open`), so that its frames are shown as they are whatever the profile's blinks say.
-  const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
+  const closing = profile.closed ? { closedValues: closedValues(profile, now, running, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
   // With a `settle` the session keeps the follow of the run (FX-55), whose speed and cuts the settle reads.
   const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming, intensity: now, follow: Boolean(state.calm) });
   const figures = state.guard.finish(out.blocks, seconds, repeat);
@@ -849,6 +860,35 @@ function onAnswered() {
   if (!reducedMotion()) togglePlay();
 }
 
+const PREPARE_AT_MOST = 1500; // milliseconds: how long a later visit's video waits on its first frame for the effects
+
+/**
+ * Makes effects ready before they are drawn (WB-61, lib/prepare.js), so that the page does not stop as each comes in. While the
+ * flash notice is up it goes through the profile the page opened with and then the others of the list, for as long as the notice
+ * is unanswered. On a later visit, given `most`, it takes the one profile and at most so many milliseconds before the video plays.
+ * It gives way at once to anything the visitor does that starts or changes the picture.
+ */
+async function prepareAhead(most = null) {
+  const { clip } = state;
+  const end = performance.now() + (most ?? Infinity);
+  const going = () => state.clip === clip && clip.paused && performance.now() < end && (most !== null || !state.flashMode);
+  // A turn for the page between two effects, so that the picture shows and a press is answered.
+  const pause = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
+  let count = 0;
+  const onDrawn = () => { canvas.dataset.prepared = String(++count); };
+  const one = (profile) => prepareProfile(renderer, profile, { going, pause, onDrawn });
+  if (state.profile) await one(state.profile);
+  if (most !== null) return;
+  for (const option of $('profile-list').options) {
+    if (!going()) return;
+    if (!option.value || option.value === '#file' || option.disabled || option.value === state.profileName) continue;
+    try {
+      const response = await fetch(`profiles/${encodeURIComponent(option.value)}.json`);
+      if (response.ok) await one(api.parse(await response.json(), option.value));
+    } catch { /* not prepared: choosing it says what is wrong with it */ }
+  }
+}
+
 /** True for a visit that found no answer to the flash notice kept: the page opens with the first profile (WB-36). */
 let firstVisit = false;
 
@@ -1235,6 +1275,14 @@ function buildChips() {
     chip.className = 'chip';
     chip.dataset.profile = option.value;
     chip.textContent = option.value === '' ? 'None' : option.value === '#file' ? option.textContent : labelOf(option.value);
+    // A small picture of the profile's own look (WB-59), drawn by tools/page_previews.mjs. A profile from a file has none.
+    if (option.value in LABELS || option.value === '') {
+      const look = document.createElement('img');
+      look.src = `profiles/previews/${option.value || 'none'}.jpg`;
+      look.alt = '';
+      look.decoding = 'async';
+      chip.prepend(look);
+    }
     if (option.title) chip.title = option.title;
     chip.disabled = option.disabled;
     chip.addEventListener('click', () => {
@@ -1261,12 +1309,18 @@ function showAbout() {
   if (state.profile) {
     const name = state.listValue === '#file' ? state.profileName : labelOf(state.listValue || state.profile.name);
     $('profile-title').textContent = `${name}${/-draft$/.test(state.listValue) ? ', a draft.' : '.'}`;
-    $('about').textContent = state.profile.about;
+    // The first sentence, and the rest behind "More" (WB-58).
+    const about = state.profile.about;
+    const [lead] = /^.*?[.!?](?=\s|$)/s.exec(about) ?? [about];
+    const rest = document.createElement('span');
+    rest.className = 'rest';
+    rest.textContent = about.slice(lead.length);
+    $('about').replaceChildren(lead, rest);
   } else {
     $('profile-title').textContent = 'No profile.';
     $('about').textContent = '';
   }
-  const long = $('about').textContent.length > 140;
+  const long = Boolean($('about').querySelector('.rest')?.textContent.trim());
   $('about-more').hidden = !long;
   if (!long) { what.classList.remove('open'); $('about-more').setAttribute('aria-expanded', 'false'); $('about-more').textContent = 'More'; }
 }
@@ -1851,20 +1905,23 @@ async function loadPicture(blob) {
 }
 
 /**
- * Loads the test video (lib/test-clip.js), as `loadPicture` loads a video: the newest choice wins, whether it is this or
+ * Loads the test video (lib/test-clip.js) of a place (WB-60), as `loadPicture` loads a video: the newest choice wins, whether it is this or
  * a file chosen while the photograph is read, and what was loaded before is let go of. False where it could not be made.
  */
-async function loadTestVideo() {
+async function loadTestVideo(place = 'moss') {
   const mine = ++state.pictureSeq;
   let clip;
   try {
-    clip = await openTestClip();
+    clip = await openTestClip(place);
   } catch {
     if (mine === state.pictureSeq) showMessage('The test video could not be made: its photograph could not be read.', 'picture');
     return false;
   }
   if (mine !== state.pictureSeq) { clip.dispose(); return true; } // a later choice was made while the photograph was read
+  // Another scene goes on playing where a video was playing (WB-60); a press for the one on show starts it over, paused.
+  const going = playing() && !state.clip.live && state.clip.place !== place;
   show(null, clip, true);
+  if (going) togglePlay();
   return true;
 }
 
@@ -1876,7 +1933,7 @@ function show(image, clip, test) {
   resetGuard();
   const live = Boolean(clip?.live);
   // What is on show now is what "Stop the camera" goes back to (WB-33).
-  if (!live) state.before = image ? { image } : clip?.file ? { file: clip.file } : clip ? { test: true } : null;
+  if (!live) state.before = image ? { image } : clip?.file ? { file: clip.file } : clip ? { test: clip.place } : null;
   state.warm = null;
   delete canvas.dataset.warm;
   state.image = image;
@@ -1920,6 +1977,8 @@ function show(image, clip, test) {
   }
   $('stage').dataset.playing = String(playing());
   $('test-video-note').hidden = !test;
+  if (test) $('test-video-note').textContent = PLACE_CREDITS[clip.place];
+  for (const button of document.querySelectorAll('#places [data-place]')) button.setAttribute('aria-pressed', String(test && button.dataset.place === clip.place));
   // The preview of a playing video skips frames on a slow device; "Save video" draws every one. Not for the camera,
   // which is not saved as a video, nor a picture. The size sentence goes where "Drawn at" is offered (not the test video).
   $('preview-note').hidden = !clip || live;
@@ -2099,7 +2158,7 @@ async function stopCamera(why = '') {
   if (before?.file) {
     await loadPicture(before.file);
   } else if (before?.test) {
-    await loadTestVideo();
+    await loadTestVideo(before.test);
   } else {
     ++state.pictureSeq;
     show(before?.image ?? null, null, false);
@@ -2190,7 +2249,7 @@ async function startSave() {
   let progressWords = 'Saving: starting.';
   let waiting = false;
   saveBox('saving', progressWords);
-  const source = clip.file ? { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration } : { photo: clip.maker.photo };
+  const source = clip.file ? { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration } : { photo: clip.maker.photo, lights: clip.maker.lights };
   try {
     const result = await saveVideo({
       source,
@@ -2546,7 +2605,7 @@ async function start() {
     event.target.value = '';
     if (file) await loadPicture(file);
   });
-  $('test-video').addEventListener('click', () => loadTestVideo());
+  for (const button of document.querySelectorAll('#places [data-place]')) button.addEventListener('click', () => loadTestVideo(button.dataset.place));
   $('camera').addEventListener('click', () => (state.clip?.live ? stopCamera() : startCamera()));
   $('flip-camera').addEventListener('click', () => flipCamera());
   // A camera joined or taken away while the camera runs: "Flip camera" is shown or hidden again (WB-54).
@@ -2782,7 +2841,9 @@ async function start() {
   // Every visit opens on the test video (WB-39), which plays once the flash notice is answered (`onAnswered`). The sample picture
   // is shown where the test video cannot be made, and in a tab that asks for it (START_KEY).
   if (!startsStill() && await loadTestVideo()) {
+    if (state.flashMode) await prepareAhead(PREPARE_AT_MOST);
     onAnswered(); // the answer was kept, or given while the test video was made
+    if (!state.flashMode) await prepareAhead();
     return;
   }
   // A choice the visitor makes while the sample picture is fetched wins over it (HK-09): the fetch holds no number of

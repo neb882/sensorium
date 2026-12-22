@@ -27,7 +27,8 @@ function chooseMoves() {
   let scaled = null;
   let risen = null;
   data.effects.forEach((use, place) => {
-    for (const param of EFFECTS.get(use.effect).params.filter((p) => p.strength)) {
+    // A page prototype is not in effects.json, and is left out.
+    for (const param of (EFFECTS.get(use.effect)?.params ?? []).filter((p) => p.strength)) {
       const curve = use.params[param.name];
       if (!scaled && curve && interpolate(INTENSITY, curveOf(curve)) !== param.default) scaled = { place, param, value: param.low + 0.7 * (param.high - param.low) };
       if (!risen && !curve) risen = { place, param, value: param.low + 0.3 * (param.high - param.low) };

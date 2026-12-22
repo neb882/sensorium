@@ -1,4 +1,8 @@
-"""The shape of a profile file, and how a parameter follows intensity."""
+"""The shape of a profile file, and how a parameter follows intensity.
+
+The loader refuses each way a profile can lose its shape, every profile in the repository loads, the drafts in
+`docs/drafts/` included, a value is its curve plus its waves held to the range, and no page profile folds the whole
+scene or weakens an effect over the top half of the slider."""
 
 import copy
 import json
@@ -28,7 +32,7 @@ def test_a_parameter_runs_in_straight_lines_between_its_points_and_holds_level_o
 
 def test_a_parameter_the_profile_leaves_out_is_at_its_default():
     one = parse_profile(profile_data(use("colour-enhancement"))).effects[0]
-    assert one.values(1.0) == {"vividness": 0.0}
+    assert one.values(1.0) == {"vividness": 0.0, "spare": 0.0}
 
 
 def broken(change):

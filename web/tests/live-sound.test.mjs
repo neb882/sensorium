@@ -4,6 +4,22 @@
 // give the same samples. The rooms are made here from numbers and stand for nothing. In a browser, through Chromium's fake
 // camera and microphone (as hear-room.test.mjs), the box plays the deliriant draft's sounds through a player with no input,
 // the first sound comes within 4 seconds of the tick, and each way out stops it. Nobody listens to anything.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
+// the channel-cap term left out of the gain fails the guard tests (a channel over its cap); the look-ahead halved
+// fails the loud test (a channel over its cap at 44100, and the high band over its cap); the ramp started from the
+// gain before and not the smaller fails the loud come-up (a channel 3e-7 over its cap); the level and tone gains
+// with no look-ahead, the tone gain left out, and the peak step with the ceiling clamp both left out each fail the
+// guard test; the level cap with no top fails the tops check; `static`'s old `apply` (nothing added to three
+// channels) fails the three-channel test; the not-a-number step left out on the room or on the made sound fails its
+// test; no fresh start when behind fails the worker test; the player's drop made to do nothing fails the browser
+// test (silent only after 0.27 s); the page's own shut message to the player left out fails it (silent after 0.98 s,
+// the worker being held); a fresh stream started from the tick's offset, or `set` without the shift, fails the
+// course test (0.156 for 1, and 0.028 for 0.908); the gate left out fails the intensity 0 test; a seed drawn at
+// random fails the repeatability test; `static`'s band started from silence at each piece fails its cut test; the
+// first sample timed by the page's thread fails the busy-thread test (4.948 s), and so does the worker holding the
+// sound it releases until the page's thread answers a message (4.679 s after `resumed`, HK-21); the readings sent at
+// every change of settings fail the browser test (posted 5 times, not 1).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

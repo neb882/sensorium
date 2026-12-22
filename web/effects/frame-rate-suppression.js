@@ -8,7 +8,7 @@
 //
 // The memory is one texture, the frame on show, copied from the effect's input when a hold starts (RGBA32F, so that an
 // 8-bit or a 16-bit input is kept exactly), with the start of its hold, the hold's number and the time of the last frame
-// taken in. What the effect is handed (web/README.md, "Keeping pictures from one frame to the next"):
+// taken in. What the effect is handed (docs/page/rendering.md, "Keeping pictures from one frame to the next"):
 //   - A new frame (`info.repeat` false) whose time is before the last one's, or more than JUMP seconds after it, or the
 //     first frame, starts the memory again: it is shown, and the first hold starts at its time.
 //   - A redraw (`info.repeat` true) takes nothing in: it draws the frame on show, so that a pause or a slider moved

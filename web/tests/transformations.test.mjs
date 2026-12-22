@@ -6,6 +6,10 @@
 //   their widest and their narrowest, has no pixel
 //   whose light crosses its own mean more than 6 times in a second. A crossing is counted as geometry.test.mjs counts
 //   it: from under 0.95 of the pixel's mean to over 1.05 of it, or back (and at least 0.002 either side).
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): No flash test (the
+// owner's word of 2026-12-04). Broken to prove it: a random seed fails the two-runs test; the ridge step taken out
+// fails the width test (0.0196).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

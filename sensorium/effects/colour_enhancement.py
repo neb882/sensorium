@@ -18,6 +18,12 @@ Measured on the photograph (`web/photo.png`) at a vividness of 2, as the mean ch
 the tan litter 1.64 times (1.95 before), the moss 1.07 (1.10 before), and the litter's hue turned 5.1 degrees
 toward red (7.6 before). The moss cannot move much further without leaving what the screen can show, at its own
 lightness, so the two still move unevenly. Standing of the share: guessed. Nobody has rated it.
+
+`spare` (FX-76) leaves faint colours nearer to what they are. A pale sky holds a trace of blue, and moved as many times
+from grey as a leaf it comes out hard cyan, which reads as another colour and not as the same one stronger (the owner's
+word of 2026-12-06: colours pop and do not change). A pixel's vividness is multiplied by a smooth step of its
+saturation, `(max - min) / max` of its encoded channels, from 0 at SPARE_FROM to 1 at SPARE_FULL, by the share `spare`.
+Both ends are guessed. At `spare` 0, the default, the arithmetic is what it was.
 """
 
 from __future__ import annotations
@@ -26,6 +32,11 @@ import numpy as np
 
 from sensorium.colour import LUMINANCE, linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
+
+
+# The saturation up to which `spare` 1 keeps a colour as it is, and from which it is moved in full.
+SPARE_FROM = 0.2
+SPARE_FULL = 0.5
 
 
 @register
@@ -44,6 +55,14 @@ class ColourEnhancement(Effect):
             "none is pushed to the edge. One already there does not move.",
             strength=True,
         ),
+        Param(
+            "spare",
+            0.0,
+            1.0,
+            0.0,
+            "How much faint colours are left as they are. At 1 a near-grey wall or a pale sky hardly moves, and a "
+            "colour of some strength of its own moves as at 0.",
+        ),
     )
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
@@ -55,6 +74,11 @@ class ColourEnhancement(Effect):
         away = linear - grey
         # Each channel moves in a straight line as the colour leaves grey, so how far a pixel can go before a
         # channel reaches 0 or 1 has a closed form, and it changes smoothly from one colour to the next.
+        if values["spare"] > 0.0:
+            high = frame.max(axis=-1, keepdims=True)
+            faint = np.where(high > 0, (high - frame.min(axis=-1, keepdims=True)) / np.where(high > 0, high, 1.0), 0.0)
+            t = np.clip((faint - SPARE_FROM) / (SPARE_FULL - SPARE_FROM), 0.0, 1.0)
+            want = want * (1.0 - values["spare"] * (1.0 - t * t * (3.0 - 2.0 * t)))
         with np.errstate(divide="ignore", invalid="ignore"):
             reach = np.where(away > 0, (1 - grey) / away, np.where(away < 0, grey / -away, np.inf))
             room = np.clip(reach.min(axis=-1, keepdims=True) - 1, 0.0, 1e6)

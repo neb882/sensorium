@@ -3,7 +3,7 @@
 //
 // A module is { name, create(gpu, { width, height, seed }) }. `create` returns { apply({ input, output, values,
 // info, width, height }), dispose() }, and may return `observe({ input, values, info, width, height })` as well: the
-// session calls it in place of `apply` for each frame while the effect is off (tracers, frame-rate-suppression and scenery-slicing have one). `info.seconds` is the frame's time, and `seed` is the effect's seed. See web/README.md for what `gpu` gives and how an effect keeps pictures from one frame
+// session calls it in place of `apply` for each frame while the effect is off (tracers, frame-rate-suppression and scenery-slicing have one). `info.seconds` is the frame's time, and `seed` is the effect's seed. See web/README.md, "Adding an effect", for what `gpu` gives and how an effect keeps pictures from one frame
 // to the next.
 import brightnessAlteration from './brightness-alteration.js';
 import chromaticAberration from './chromatic-aberration.js';
@@ -42,6 +42,9 @@ import objectAlteration from './object-alteration.js';
 import peripheralInformationMisinterpretation from './peripheral-information-misinterpretation.js';
 import projections from './projections.js';
 import transformations from './transformations.js';
+import receding from './receding.js';
+import swarm from './swarm.js';
+import surfaceRelief from './surface-relief.js';
 import tunnel from './tunnel.js';
 import twitches from './twitches.js';
 
@@ -82,6 +85,7 @@ export default [
   objectAlteration,
   peripheralInformationMisinterpretation,
   projections,
+  receding, surfaceRelief, swarm,
   transformations,
   tunnel,
   twitches,

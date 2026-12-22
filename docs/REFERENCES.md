@@ -83,7 +83,7 @@ and haze, then vignettes and blinks on top.
   deliriant state and contrast surges in the ketamine state. Any effect built to match them sets `flicker`,
   and the measurement of flashing in a finished render moves up the list.
 - **The deliriant videos are compositing more than filtering.** Nearly everything in them is an added thing.
-  That agrees with `BRIEF.md`, section 3: deliriants need things put into the scene.
+  That agrees with `docs/history/BRIEF-2026-12-01.md`, section 3: deliriants need things put into the scene.
 
 ## What was measured from the files
 
@@ -420,8 +420,8 @@ The owner also attached a description of each video's sound, made the same way a
 pictures. It is `docs/references/audio-descriptions-2026-12-01.txt`. Nothing in it was checked against the
 files, and every figure in it is an estimate by ear.
 
-Sound is in scope since 2026-12-01, by the owner's decision. `sensorium render` carries a video's sound to the
-output unchanged, and changing it is not built yet (`docs/SOUND.md`). This section records what the references do.
+Sound is in scope since 2026-12-01, by the owner's decision. What is built is in `docs/SOUND.md`. This section records what
+the references do.
 
 | Video | What its sound is |
 |---|---|

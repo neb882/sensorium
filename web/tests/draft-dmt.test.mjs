@@ -7,6 +7,11 @@
 // FX-43's flat honeycomb: at 0 it draws today's pixels; at 1 its cells are one size, come whole, come first over fine
 // detail at `rooted`, turn white one by one at `piecemeal`, and come from the seed.
 // Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): A spiral hall whose
+// arms are not a multiple of 3 keeps each arm's colour across the line where the angle wraps (2026-12-06: the
+// colours one row above and one below the middle row are no further apart left of the centre than right; without the
+// mend 0.412 against 0.080, and it failed).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

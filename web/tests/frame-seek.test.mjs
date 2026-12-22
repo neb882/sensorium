@@ -4,6 +4,9 @@
 // frame the video held before now and then (WB-21's 5 ms offset alone did not hold: 1 frame in 90 on main's deploy of
 // 2309cb0). This holds the read to every presented frame of a recorded clip, as it is and with the page's processor
 // slowed 8 times (CDP), where the first callback after a seek was the wrong frame 4 times in 89 when measured.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Each retry is printed
+// in the log.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

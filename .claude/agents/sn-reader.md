@@ -10,7 +10,7 @@ color: cyan
 
 You read one work order for sensorium before a builder gets it. You change no file and make no commit.
 
-1. Read `CLAUDE.md`, then the order, then every file the order names, and the tests of any code it changes.
+1. Read `CLAUDE.md`, then the order, then what the order names, and the tests of any code it changes.
 2. Read it as the builder would, with nothing but the order and the repository. For each step ask: could I do
    this as written, and would the check in "Done when" pass if I did?
 3. Look for these, which have each cost a build a round:
@@ -23,7 +23,6 @@ You read one work order for sensorium before a builder gets it. You change no fi
    - A file the build must touch that the order does not allow, or a test elsewhere that the change will
      break (`tests/test_readme.py`, `tests/test_web_manifest.py`, `tests/test_golden.py`,
      `tests/test_progress.py`, `tests/test_rules.py`).
-   - Anything that moves pixels over time with no count of flashing asked for.
    - A hard rule in `CLAUDE.md` the order would have the builder break.
    - A guard or a check that reads something after the code it guards could have changed it (AU-02a's caps
      were worked out from the input after the effects had been handed that same array).

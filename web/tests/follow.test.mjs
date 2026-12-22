@@ -12,6 +12,11 @@
 //   0 on the first frame; a shake within 2 pixels of a place stays under LO while the speed from one frame to the next would
 //   not; the speed lags a stop by half a second; `d` rises by at most dt / TAKE and falls by at most dt / BACK; a frame out
 //   of order clears the kept answers and a cut keeps them; a redraw changes nothing.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): FX-72: the six named
+// answers gain `turn: 0, zoom: 1`. After a change of the scene that then holds, `createTrack` keeps the total
+// exactly on every frame (12 distinct totals without the rule that the same picture as the last frame is no move;
+// CI's `moved-and-misread.test.mjs` found it).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage, readPng } from './support.mjs';

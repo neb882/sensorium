@@ -2,6 +2,13 @@
 // drops one on the page, before answering the flash notice. Behind the notice the video is shown as it is, with no effect,
 // and nothing plays, whatever is pressed; the answer then draws it through the effects. The clip is recorded at test time
 // in the test browser (videotools.mjs). Nothing here is shown to a person.
+//
+// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): A video chosen before
+// the notice is answered is shown as it is, with no draw through the effects; the space key, the K key, a profile's
+// number key, a press of Play by script and a move of the intensity slider leave it paused and undrawn, and keep no
+// answer; "Reduce flashing" then draws it. Checked by breaking the code: with the gate out of `togglePlay`, or out
+// of `draw`, it fails. Since 2026-12-08 it also checks the preview note (`#preview-note`): shown for the test video
+// without its size sentence, and with it for the visitor's own video.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';

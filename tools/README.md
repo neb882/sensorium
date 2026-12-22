@@ -29,6 +29,7 @@ sources and licences are in `docs/images/README.md`. Unlike the scripts above, t
 | Script | What it writes |
 |---|---|
 | `readme_pictures.py [--out DIR]` | `effects.jpg`: the moss photograph, then through each effect that changes a still, one tile each, a JPEG under 400,000 bytes. Each effect's setting is in the table `SETTINGS` in the script, and an effect with no entry stops the script, so a new effect has to be given a setting. Run it as `uv run python tools/readme_pictures.py`. It gives the same bytes each time. |
+| `readme_hero.py CUT.webm FRAMES_DIR` | `hero.webp`, the README's opening animation: a clip beside the same clip through a draft, from frames `page_clip.mjs` drew. The commands are at the top of the file |
 | `readme_screenshots.mjs` | `profiles.jpg` (the forest frame through each profile in `web/profiles/index.json` at intensity 0, 0.25, 0.5, 0.75 and 1, drawn by the page's own API as the profiles are made) and `page.jpg` and `phone.jpg` (the page from this checkout at 1280 by 800 and 390 by 844, with "Reduce flashing" chosen, the forest frame chosen and the LSD draft at 0.75), each a JPEG under 400,000 bytes. It uses the page tests' server and browser (`web/tests/support.mjs`), so it needs `npm ci` and `uv sync --locked` once. Run it as `node tools/readme_screenshots.mjs`. |
 
 ## Every draft over a fixed set of scenes
@@ -86,6 +87,12 @@ A profile that is meant to jump (a sudden change of kind) will be marked all the
 marks, and with status 2 if a profile or the picture cannot be read. Run it after every change to a draft. It needs `npm ci`
 and `uv sync --locked`.
 
+## The page's previews
+
+`page_previews.mjs` draws the small pictures on the page's substance buttons (`web/profiles/previews/`): run it as
+`node tools/page_previews.mjs`, or with the names of the drafts to draw again, after a change to a draft that a person would
+see at that size, and look at them. It needs `npm ci`. `tests/test_web_manifest.py` holds that each listed draft has one.
+
 ## The page's icon
 
 `page_icons.mjs` writes `web/icon-32.png` and `web/apple-touch-icon.png` from `web/icon.svg` in the pre-installed Chromium,
@@ -95,11 +102,29 @@ phone rounds the corners itself. It needs `npm ci`. `web/tests/ui.test.mjs` hold
 
 ## ffmpeg on CI
 
-`install_ffmpeg.sh FOLDER` installs ffmpeg on a GitHub runner for the `test` and `browser` jobs of
-`.github/workflows/test.yml`. With packages in FOLDER it installs them from there and does not read the runner's package
+`install_ffmpeg.sh FOLDER` installs ffmpeg on a GitHub runner for the jobs of
+`.github/workflows/whole.yml` that need it (`.github/actions/setup/action.yml`). With packages in FOLDER it installs them from there and does not read the runner's package
 mirror; without, it reads the mirror and copies ffmpeg's packages into FOLDER. The workflow keeps FOLDER in GitHub's
 cache, one copy for each image of the runner, because the mirror took over 20 minutes on 2026-12-04. It is held by
 `tests/test_ci.py`.
+
+## What CI runs
+
+`ci_passed.py` and `ci_shards.py` make the decisions of `.github/workflows/test.yml` and `whole.yml` (HK-31), so that they have
+tests: `tests/test_ci_passed.py`, `tests/test_ci_shards.py`. Both need only Python's standard library.
+
+- `ci_passed.py`: code that passed is not tested again. A run whose tests all passed leaves an artifact named after a digest
+  of the tree without its documents, kept 30 days, and the next run asks GitHub for it. It also says what a document is, and
+  which files are the rating page's own.
+- `ci_shards.py`: which browser test files a job runs. A shard is made from the seconds each file took before, in
+  `ci_seconds.json`. A file that judges the page against a clock goes on the list `ALONE` there and runs with nothing beside
+  it. `python3 tools/ci_shards.py show browser 6` prints the shards.
+- `ci_seconds.mjs`: the reporter that writes each file's seconds into the log of a run.
+
+To write the seconds again, when the shards of a run end far apart: `gh run view RUN --log > out/ci.log`, then
+`python3 tools/ci_shards.py record out/ci.log`. A run that skipped its tests has none to read. The first record was worked
+out from run 51158556301 (2026-12-22), whose log gave each test's time and not its file, so a file's figure there may be off
+by a neighbour's.
 
 ## Landing a branch on `main`
 

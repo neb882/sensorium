@@ -1,339 +1,85 @@
 name: tests
 
-# A commit is tested when it is pushed. A newer push to the same branch cancels the run of the older one. On main
-# the deploy workflow (pages.yml) calls this one before it publishes, so a push to main does not start it a second
-# time.
+# Every push is tested here: a push to a branch by itself, and a push to main by the deploy workflow (pages.yml), which
+# calls this one before it publishes. HK-31 gave it this shape.
 #
-# What runs depends on what the change touches (the job `changes`). A change that touches only documents (every path
-# under docs/ but docs/images/ and docs/drafts/, a Markdown file at the top of the repository, LICENSE or
-# LICENSE-DOCS.md) runs the job `quick`, the tests that read documents. docs/images/ holds the photograph that
-# tests/test_contrast.py and the README's pictures read, and docs/drafts/ the profiles that Python and browser tests
-# load and play, so a change in either runs everything. Every other change runs `test` and `browser`, the whole suite and the browser tests.
-#   - A branch is judged on all it has changed since it left main (the merge base of origin/main and the pushed
-#     commit, to the pushed commit), because a newer push cancels the run of the older one. A branch that has
-#     changed any code since main runs everything on every push, even a push that adds only a document.
-#   - A push to main is judged against the push before it (github.event.before). Each push to main is a run of its
-#     own and is never cancelled, so the push before it was tested whole.
-#   - When in doubt, everything runs: no merge base, a `before` of all zeros or one the clone does not hold, a diff
-#     that fails, an empty diff, and a run started by hand.
-# The job `result` always runs and passes only if `quick` passed, or `test` and `browser` both passed. pages.yml
-# needs this workflow as a whole, so a document-only push to main still deploys.
+#   quick    the tests that read documents. They run every time.
+#   whole    whole.yml: the whole suite and the browser tests. It first asks whether the same code has already passed,
+#            and then runs none of them. tools/ci_passed.py says what "the same code" is and what a document is.
+#   result   the job to read. It passes only if both did.
+#
+# So a push of documents alone, and a push to main of code that passed on its branch, take the time of `quick`. A push is
+# never judged against the commit before it: until HK-31 a documents-only push to main after a deploy whose tests had
+# failed ran `quick` alone and published the code that failed.
 on:
   push:
     branches-ignore: [main]
   workflow_call:       # the deploy workflow runs these tests before it publishes
-  workflow_dispatch:   # run by hand from the Actions tab
-
-concurrency:
-  # On main each push is a group of its own, so that the tests of one push are never cancelled by the next.
-  group: tests-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  workflow_dispatch:   # run by hand from the Actions tab: everything runs, on record or not
+  schedule:
+    - cron: "23 4 * * *"   # nightly on main: the rating page's tests and counts alone
 
 permissions:
   contents: read
+  actions: read   # to ask for the record of a run that passed
 
 jobs:
   changes:
-    # Decides whether the change is documents only. It writes docs_only=true or docs_only=false.
+    # Whether the push changed only documents since the commit the branch was at before it.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      docs_only: ${{ steps.which.outputs.docs_only }}
+      documents_only: ${{ steps.which.outputs.documents_only }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Which paths changed
-        id: which
+      - id: which
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          SHA: ${{ github.sha }}
           BEFORE: ${{ github.event.before }}
-        run: |
-          everything() {
-            echo "docs_only=false" >> "$GITHUB_OUTPUT"
-            echo "Everything runs: $1"
-            exit 0
-          }
-          [ "$EVENT_NAME" = push ] || everything "this run is not a push ($EVENT_NAME)"
-          git cat-file -e "$SHA^{commit}" || everything "the pushed commit is not in the clone"
-          if [ "$REF" = refs/heads/main ]; then
-            case "$BEFORE" in
-              ""|0000000000000000000000000000000000000000) everything "the push to main has no earlier commit" ;;
-            esac
-            git cat-file -e "$BEFORE^{commit}" || everything "the commit before the push to main is not in the clone"
-            base="$BEFORE"
-          else
-            base=$(git merge-base origin/main "$SHA") || everything "the branch has no merge base with origin/main"
-            git cat-file -e "$base^{commit}" || everything "the merge base is not in the clone"
-          fi
-          echo "Judging $base..$SHA"
-          # --no-renames lists both paths of a file that moved. -z keeps any name whole.
-          git diff --name-only --no-renames -z "$base" "$SHA" > "$RUNNER_TEMP/changed" || everything "the diff failed"
-          count=0
-          while IFS= read -r -d '' path; do
-            count=$((count + 1))
-            echo "changed: $path"
-            case "$path" in
-              docs/images/*) everything "$path is a picture the tests read" ;;
-              docs/drafts/*) everything "$path is in docs/drafts, which the Python and browser tests load" ;;
-              docs/*|LICENSE|LICENSE-DOCS.md) ;;
-              */*) everything "$path is not a document" ;;
-              *.md) ;;
-              *) everything "$path is not a document" ;;
-            esac
-          done < "$RUNNER_TEMP/changed"
-          [ "$count" -gt 0 ] || everything "the diff is empty"
-          echo "docs_only=true" >> "$GITHUB_OUTPUT"
-          echo "Only documents changed ($count paths): the quick path runs."
+        run: python3 tools/ci_passed.py documents-only
 
   quick:
     # The tests that read documents, with no ffmpeg, Node or browser. Each file and why:
-    #   tests/test_rules.py       no file holds a personal detail or a dose (it scans every document)
-    #   tests/test_progress.py    docs/PROGRESS.json holds its shape and names only orders that exist
-    #   tests/test_readme.py      README.md's pictures, links and the words it must keep saying
-    #   tests/test_profile.py     every profile loads, the drafts in docs/drafts/ included
-    #   tests/test_file_sizes.py  no file is over the size limit unless it is on the list
-    needs: changes
-    if: needs.changes.outputs.docs_only == 'true'
+    #   tests/test_rules.py           no file holds a personal detail or a dose (it scans every document)
+    #   tests/test_progress.py        docs/PROGRESS.json holds its shape and names only orders that exist
+    #   tests/test_readme.py          README.md's pictures, links and the words it must keep saying
+    #   tests/test_profile.py         every profile loads, the drafts in docs/drafts/ included
+    #   tests/test_file_sizes.py      no file is over the size limit unless it is on the list
+    #   tests/test_document_words.py  the table and the words that code and browser tests look for in docs/
+    # tests/test_ci_passed.py fails if a test that reads a document is not among them.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - name: Install uv
-        run: python -m pip install uv==0.11.32
-      - name: Install dependencies
-        run: uv sync --locked
+      - uses: ./.github/actions/setup
       - name: Tests that read documents
-        run: uv run pytest tests/test_rules.py tests/test_progress.py tests/test_readme.py tests/test_profile.py tests/test_file_sizes.py
+        run: uv run pytest tests/test_rules.py tests/test_progress.py tests/test_readme.py tests/test_profile.py tests/test_file_sizes.py tests/test_document_words.py
 
-  test:
+  whole:
     needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - name: Install uv
-        run: python -m pip install uv==0.11.32
-      - name: Install dependencies
-        # --locked fails if uv.lock does not match pyproject.toml, so CI runs the versions on record.
-        run: uv sync --locked
-      - name: The runner's image
-        # ffmpeg's packages are kept for one image of the runner (tools/install_ffmpeg.sh); a new image gets its own.
-        id: image
-        run: echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
-      - name: Restore ffmpeg's packages
-        id: ffmpeg-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/ffmpeg-debs
-          key: ffmpeg-debs-${{ steps.image.outputs.name }}
-      - name: Install ffmpeg
-        # The runner image has none (read from the first run of tests/test_video.py). The video tests need it and
-        # do not skip without it, so this step fails the job if ffmpeg, ffprobe or either encoder is missing.
-        # It is 81 packages from the runner's mirror, which was too slow for a limit of 5 minutes three times on
-        # 2026-12-01 and for 20 minutes on 2026-12-04, each time before any test had run. So the packages are kept in
-        # GitHub's cache (the steps before and after this one), and the mirror is read once for each image of the
-        # runner (tools/install_ffmpeg.sh says how).
-        timeout-minutes: 20
-        run: |
-          tools/install_ffmpeg.sh ~/ffmpeg-debs
-          ffmpeg -hide_banner -encoders | grep -w libx264
-          ffmpeg -hide_banner -encoders | grep -w libvpx-vp9
-          # The sound tests encode test clips in these (tests/test_sound.py).
-          ffmpeg -hide_banner -encoders | grep -w libopus
-          ffmpeg -hide_banner -encoders | grep -w libvorbis
-          ffmpeg -hide_banner -encoders | grep -w libmp3lame
-      - name: Keep ffmpeg's packages
-        # Saved straight after the install, so that a test that fails later does not lose them. Two jobs may race to
-        # save the same key; the one that loses only warns.
-        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        uses: actions/cache/save@v6
-        with:
-          path: ~/ffmpeg-debs
-          key: ffmpeg-debs-${{ steps.image.outputs.name }}
-      - name: Tests
-        run: uv run pytest
-
-  browser:
-    # The page in web/, drawn by a browser with no graphics card (software WebGL 2) and held to the Python renderer.
-    needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
-    # The tests took 26 minutes in one job on 2026-12-03 (run 47191268319), and a slow mirror then spent 10 minutes on
-    # ffmpeg and pushed the next run past the job's limit (run 47196469397, cancelled). So the test files are split in
-    # shards by node's own `--test-shard`, and each shard has up to 20 minutes for ffmpeg from the runner's mirror (the
-    # step below). A shard that fails does not stop the others. Three shards ran three files side by side on four
-    # processors, each with its own Chromium drawing in software WebGL, and tests that time something failed on the
-    # crowded runner (HK-18 to HK-27); node splits files by their place in the list, not their length, and the three
-    # jobs took 10, 21 and 30 minutes (run 48183468427). Since HK-28 there are six shards of two files at a time.
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6]
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - name: Install uv
-        run: python -m pip install uv==0.11.32
-      - name: Install dependencies
-        run: uv sync --locked
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-      - name: Install the test tool
-        # Only Playwright, at the version on record. The page itself loads no package.
-        run: npm ci
-      - name: Install the browser
-        # The browser itself must install: this step fails the job if it does not. It comes from Playwright's own
-        # download, not from the runner's package mirror.
-        timeout-minutes: 5
-        run: npx playwright install chromium
-      - name: The runner's image
-        # ffmpeg's packages are kept for one image of the runner (tools/install_ffmpeg.sh); a new image gets its own.
-        id: image
-        run: echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
-      - name: Restore ffmpeg's packages
-        id: ffmpeg-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/ffmpeg-debs
-          key: ffmpeg-debs-${{ steps.image.outputs.name }}
-      - name: Install ffmpeg
-        # The page's saved video is measured by `sensorium loudness` against its input (web/tests/sound-page.test.mjs,
-        # WB-28), which reads the file with ffmpeg. The same packages, cache and limit as the `test` job's step, for
-        # the same slow mirror. It comes before the browser's system packages: on 2026-12-04 their step timed out and
-        # left its apt-get holding the package lock, and this step, after it, gave up waiting (run 47232553302).
-        timeout-minutes: 20
-        run: tools/install_ffmpeg.sh ~/ffmpeg-debs
-      - name: Keep ffmpeg's packages
-        # Saved straight after the install, so that a test that fails later does not lose them. Two jobs may race to
-        # save the same key; the one that loses only warns.
-        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        uses: actions/cache/save@v6
-        with:
-          path: ~/ffmpeg-debs
-          key: ffmpeg-debs-${{ steps.image.outputs.name }}
-      - name: Install the browser's system packages
-        # These come from the runner's package mirror, which can be slow. Most are on the runner's image already, so
-        # a failure or a time out here only warns, and the browser tests that follow say if something is missing.
-        timeout-minutes: 5
-        continue-on-error: true
-        run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
-      - name: Browser tests
-        # `npm test` runs every file in one job; here each shard runs a sixth of them, two files at a time (HK-28):
-        # node's default is the runner's processors less one, three Chromiums on four processors. The Auto tests of
-        # draw-size skip here and run in the job `auto` (HK-20).
-        env:
-          SENSORIUM_AUTO_TESTS: apart
-        run: node --test --test-shard=${{ matrix.shard }}/6 --test-concurrency=2 "web/tests/*.test.mjs"
-
-  auto:
-    # The Auto tests of web/tests/draw-size.test.mjs (WB-51) judge how fast the page draws, so they run alone on a runner
-    # (HK-20). In a shard their first draw at 1280 by 720 through the LSD draft at 1, one long task in software WebGL, ran
-    # beside two files that draw as heavily and held Playwright's 15-second wait for the transport past its end (run
-    # 48080895676). The other tests of the file run in their shard. No Python and no ffmpeg: these tests use neither.
-    needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-      - name: Install the test tool
-        run: npm ci
-      - name: Install the browser
-        timeout-minutes: 5
-        run: npx playwright install chromium
-      - name: Install the browser's system packages
-        timeout-minutes: 5
-        continue-on-error: true
-        run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
-      - name: The Auto tests
-        timeout-minutes: 15
-        env:
-          SENSORIUM_AUTO_TESTS: only
-        run: node --test web/tests/draw-size.test.mjs
-
-  rate-count:
-    # The rating page's counts (WB-17): every clip of the set counted for flashing in the page and held to the set's
-    # Python figures. About 7 minutes a set, so a job of its own for each set of `web/rate/sets/index.json` and each of its two scenes (WB-42, WB-44),
-    # beside `browser`. `tests/test_ci.py` holds the names below to that list. A set that fails does not stop the others.
-    needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        set: [ketamine-2, psilocybin-1, lsd-1, dmt-1, deliriants-1]
-        scene: [rise, across]
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - name: Install uv
-        run: python -m pip install uv==0.11.32
-      - name: Install dependencies
-        run: uv sync --locked
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-      - name: Install the test tool
-        run: npm ci
-      - name: Install the browser
-        timeout-minutes: 5
-        run: npx playwright install chromium
-      - name: Install the browser's system packages
-        timeout-minutes: 5
-        continue-on-error: true
-        run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
-      - name: The rating page's counts
-        timeout-minutes: 20
-        env:
-          SENSORIUM_RATE_COUNT: "1"
-          SENSORIUM_RATE_SET: ${{ matrix.set }}
-        run: node --test web/tests/rate-count-${{ matrix.scene }}.test.mjs
+    # On a branch one whole run at a time. A push of new code cancels the one in progress. A push of documents alone waits
+    # for it, and then finds its record and runs nothing, or none and tests. On main and at night each run has a group of
+    # its own.
+    concurrency:
+      group: whole-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+      cancel-in-progress: ${{ needs.changes.outputs.documents_only != 'true' }}
+    uses: ./.github/workflows/whole.yml
 
   result:
-    # Always runs. This is the job to read: it passes when the quick path passed or everything passed, and fails
-    # otherwise. A job that was skipped does not count as passed, and a failed `changes` leaves the others skipped.
-    needs: [changes, quick, test, browser, auto, rate-count]
-    if: always()
+    # Fails if a job failed or did not run. Where a newer push cancelled `whole` there is nothing to judge, and the run
+    # ends as cancelled.
+    needs: [changes, quick, whole]
+    if: always() && needs.whole.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Judge the run
         env:
           CHANGES: ${{ needs.changes.result }}
-          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
           QUICK: ${{ needs.quick.result }}
-          TEST: ${{ needs.test.result }}
-          BROWSER: ${{ needs.browser.result }}
-          AUTO: ${{ needs.auto.result }}
-          RATE_COUNT: ${{ needs.rate-count.result }}
+          WHOLE: ${{ needs.whole.result }}
         run: |
-          echo "changes=$CHANGES (docs_only=$DOCS_ONLY) quick=$QUICK test=$TEST browser=$BROWSER auto=$AUTO rate-count=$RATE_COUNT"
-          [ "$CHANGES" = success ] || { echo "::error::the job that reads the changed paths did not pass"; exit 1; }
-          if [ "$DOCS_ONLY" = true ]; then
-            [ "$QUICK" = success ] || { echo "::error::the quick path did not pass"; exit 1; }
-          else
-            [ "$TEST" = success ] && [ "$BROWSER" = success ] && [ "$AUTO" = success ] && [ "$RATE_COUNT" = success ] || { echo "::error::the tests, the browser tests, the Auto tests or the rating page's counts did not pass"; exit 1; }
-          fi
+          echo "changes=$CHANGES quick=$QUICK whole=$WHOLE"
+          [ "$CHANGES" = success ] && [ "$QUICK" = success ] && [ "$WHOLE" = success ] || { echo "::error::a job did not pass"; exit 1; }
           echo "Passed."

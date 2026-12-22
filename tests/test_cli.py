@@ -1,4 +1,8 @@
-"""The command line, run as a person would run it."""
+"""The command line, run as a person would run it.
+
+The command line writes what the library renders, `sensorium flash` prints the count that `flash.measure` gives and
+ends with its status, and `sensorium render` counts a clip as it writes it and warns over the limit, writing it under
+its name all the same."""
 
 import numpy as np
 import pytest
@@ -74,7 +78,8 @@ def test_effects_json_lists_each_effect_by_name_with_its_parameters(capsys):
     colour = next(item for item in listed if item["name"] == "colour-enhancement")
     assert colour["built_to"] == "https://effectindex.com/effects/colour-enhancement"
     assert colour["flicker"] is False
-    (vividness,) = colour["params"]
+    vividness, spare = colour["params"]
+    assert (spare["name"], spare["default"], spare["strength"]) == ("spare", 0.0, False)
     assert (vividness["name"], vividness["low"], vividness["high"], vividness["default"], vividness["strength"]) == (
         "vividness", 0.0, 2.0, 0.0, True,
     )
