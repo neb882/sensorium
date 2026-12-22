@@ -144,6 +144,13 @@ for (const [width, height, today, more] of [[1280, 800, 72, 0], [800, 800, 64, 0
       assert.ok(got.top <= today + more + 0.5, `the picture's top is ${got.top}, and may be ${today + more} at most`);
       assert.equal((await sideways(page)).page <= 0, true, 'no sideways scroll');
       if (width >= 800) assert.ok(got.height <= 20, `one line (${got.height} pixels)`);
+      // The same in DejaVu Sans, a wide font: a line that fits in one font wrapped in another's (CI, 2026-12-22).
+      const wide = await page.evaluate(() => {
+        document.body.style.fontFamily = '"DejaVu Sans"';
+        return { height: document.getElementById('tagline').getBoundingClientRect().height, top: document.getElementById('picture').getBoundingClientRect().top };
+      });
+      if (width >= 800) assert.ok(wide.height <= 20, `one line in a wide font (${wide.height} pixels)`);
+      assert.ok(wide.top <= today + more + 0.5, `in a wide font the picture's top is ${wide.top}, and may be ${today + more} at most`);
     } finally {
       await page.close();
     }

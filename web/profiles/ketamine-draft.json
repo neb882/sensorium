@@ -2,7 +2,7 @@
   "format": 1,
   "name": "ketamine-draft",
   "class": "dissociative",
-  "about": "The world draws away down a dark hall until it is the only light left. On the way the room stretches and sways, the picture slips sideways in level slices, and copies of it trail behind. Colour drains, light swells and dims, and frames stick. In the hall, rows of columns slide past as if you were sinking backward. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one of them. Every figure is a guess that nobody has rated: an approximation.",
+  "about": "The world draws away down a dark hall until it is the only light left. On the way the room stretches and sways, the picture slips sideways in level slices, soft copies of it swell and clear, and whatever moves leaves a trail. Colour drains, light swells and dims, and frames stick. In the hall, rows of columns slide past as if you were sinking backward. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one of them. Every figure is a guess that nobody has rated: an approximation.",
   "effects": [
     {
       "effect": "perspective-distortion",
@@ -198,9 +198,57 @@
       }
     },
     {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "Seen only in video 1: the page read for ketamine does not list tracers (docs/SUBSTANCES.md). In video 1's ketamine state moving branches smear by 0.03 to 0.08 of the height, at moments (docs/reports/PR-01.md, 'A second look'), and trails are in the ketamine row of the bar (docs/PLAN.md). DR-13 (2026-12-22): one smooth fade, 0.42 at 0.5 and 0.6 at 1, half gone after 0.35 and 0.55 seconds. The figures are guesses that nobody has rated.",
+      "params": {
+        "opacity": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0
+            ],
+            [
+              0.5,
+              0.42
+            ],
+            [
+              1,
+              0.6
+            ]
+          ],
+          "spread": 0.2
+        },
+        "persistence": [
+          [
+            0,
+            0.25
+          ],
+          [
+            0.5,
+            0.35
+          ],
+          [
+            1,
+            0.55
+          ]
+        ],
+        "soft": [
+          [
+            0,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
       "effect": "stepped-copies",
       "standing": "guessed",
-      "source": "Double vision and scenery slicing are described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki ketamine; Effect Index double-vision). Short bursts of three stepped copies alternating between an inner vertical band and outer diagonal bands are seen only in video 1 (docs/REFERENCES.md; reply 020 section 4 items 1 to 3). Kept from ketamine-5.json. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.05 (was 0), the depth of reach's 2.6-second wave 0.12 (was 0), the depth of reach's 4.7-second wave 0.04 (was 0), solidity 0.3 (was 0), the depth of solidity's 2.6-second wave 0.3 (was 0), the depth of solidity's 4.7-second wave 0.15 (was 0). Reply 032 (Part B, effect 9.1) measured copies up to 0.082 of the height away, mixed at 0.45 to 0.65, in video 9. Guessed; nobody has rated it. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) asked for fainter copies so the slices read: `solidity` 0.18 at 1 (was 0.3), and the two bursts' depths at 1 scaled by the same 0.6 (0.18 and 0.09).",
+      "source": "Double vision is described for ketamine (docs/SUBSTANCES.md; Effect Index double-vision). Video 1's ketamine state as reply 052 measured it (docs/REFERENCES.md, 'Trails'): 2 or 3 soft copies that spread outward from near the middle, mostly sideways, 0.015 to 0.03 of the height near the middle and 0.04 to 0.07 at the edges, in swells, then a held double picture for about 7 seconds. DR-13 (2026-12-22): three copies stepping mostly along rays, on a 2.6-second swell, that come and go over 14 seconds and are gone for part of it, from 0.12 up. Until then the copies were near-vertical and there were none at 0.5. Reply 038 (part 3) asked for copies faint enough that the slices read: they read while the copies are gone. The figures are guesses that nobody has rated.",
       "params": {
         "reach": {
           "curve": [
@@ -209,12 +257,20 @@
               0
             ],
             [
-              0.5,
+              0.12,
               0
             ],
             [
+              0.3,
+              0.022
+            ],
+            [
+              0.5,
+              0.036
+            ],
+            [
               1,
-              0.05
+              0.06
             ]
           ],
           "waves": [
@@ -226,65 +282,49 @@
                   0
                 ],
                 [
-                  0.02,
+                  0.12,
                   0
                 ],
                 [
-                  0.07,
-                  0.125
-                ],
-                [
-                  0.36,
-                  0.12
-                ],
-                [
-                  0.45,
-                  0
+                  0.3,
+                  0.014
                 ],
                 [
                   0.5,
-                  0
+                  0.02
                 ],
                 [
                   1,
-                  0.12
+                  0.03
                 ]
               ],
               "phase": 0.55
             },
             {
-              "period": 4.7,
+              "period": 14.0,
               "depth": [
                 [
                   0,
                   0
                 ],
                 [
-                  0.02,
+                  0.12,
                   0
                 ],
                 [
-                  0.07,
-                  0.045
-                ],
-                [
-                  0.36,
-                  0.05
-                ],
-                [
-                  0.45,
-                  0
+                  0.3,
+                  0.012
                 ],
                 [
                   0.5,
-                  0
+                  0.016
                 ],
                 [
                   1,
-                  0.04
+                  0.03
                 ]
               ],
-              "phase": 0.05
+              "phase": 0.1
             }
           ],
           "spread": 0.25
@@ -302,131 +342,89 @@
               0
             ],
             [
-              0.5,
+              0.12,
               0
             ],
             [
+              0.3,
+              0.12
+            ],
+            [
+              0.5,
+              0.17
+            ],
+            [
               1,
-              0.18
+              0.2
             ]
           ],
           "waves": [
             {
-              "period": 2.6,
+              "period": 14.0,
               "depth": [
                 [
                   0,
                   0
                 ],
                 [
-                  0.02,
+                  0.12,
                   0
                 ],
                 [
-                  0.07,
-                  0.425
-                ],
-                [
-                  0.36,
-                  0.408
-                ],
-                [
-                  0.45,
-                  0
+                  0.3,
+                  0.2
                 ],
                 [
                   0.5,
-                  0
+                  0.27
                 ],
                 [
                   1,
-                  0.18
+                  0.3
                 ]
               ],
-              "phase": 0.55
-            },
-            {
-              "period": 4.7,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.02,
-                  0
-                ],
-                [
-                  0.07,
-                  0.153
-                ],
-                [
-                  0.36,
-                  0.17
-                ],
-                [
-                  0.45,
-                  0
-                ],
-                [
-                  0.5,
-                  0
-                ],
-                [
-                  1,
-                  0.09
-                ]
-              ],
-              "phase": 0.05
+              "phase": 0.1
             }
           ]
         },
         "fade": [
           [
             0,
-            0.1
+            0.25
           ]
         ],
         "angle": {
           "curve": [
             [
               0,
-              55
+              8
             ]
           ],
           "waves": [
             {
-              "period": 7.5,
+              "period": 17.0,
               "depth": [
                 [
                   0,
-                  40
+                  22
                 ]
               ],
               "phase": 0.0
             }
           ]
         },
-        "place": {
-          "curve": [
-            [
-              0,
-              -0.25
-            ]
-          ],
-          "waves": [
-            {
-              "period": 7.5,
-              "depth": [
-                [
-                  0,
-                  0.75
-                ]
-              ],
-              "phase": 0.0
-            }
+        "place": [
+          [
+            0,
+            -0.3
           ]
-        }
+        ],
+        "rays": [
+          [
+            0,
+            0.75
+          ]
+        ]
       }
     },
     {
