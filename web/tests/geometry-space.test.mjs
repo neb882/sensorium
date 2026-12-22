@@ -9,14 +9,16 @@
 //   7. the stay a space is drawn from is the first of a row of equal places, so that nothing jumps with no cover over it;
 //   8. the draft at intensity 0 is the input in the middle of the top;
 //   9. where a clock of the space starts again (its hue, its flight, its turn, its bands) the picture does not jump, in any
-//      world, in the first three minutes.
+//      world, in the first three minutes;
+//  10. the draft's space is brighter at a full sound than at none, and a `shine` at or under the draft's own with no sound
+//      draws it as it was made.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
-import { SPACES, SPACE_COLOURS, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
+import { SPACES, SPACE_COLOURS, SPACE_SHINE, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
 import { WHOS, WORLDS, placesOf, spaceStayOf } from '../effects/geometry.js';
 
 const WIDTH = 160;
@@ -271,6 +273,32 @@ test('9. the picture does not jump where a clock starts again, in any world, in 
   const worst = jumps.indexOf(Math.max(...jumps));
   console.log(`${pairs.length} moments, at most ${jumps[worst].toFixed(2)} levels between the two sides of one`);
   assert.ok(jumps[worst] < 1, `${jumps[worst].toFixed(1)} levels in one step, ${JSON.stringify(pairs[worst])}`);
+});
+
+test('10. the draft\'s space grows brighter with the sound, and with none it is drawn as it was made', async () => {
+  const light = (picture) => picture.rgb.reduce((a, b) => a + b, 0) / picture.rgb.length;
+  const alone = { format: 1, name: 'made-for-a-test', class: 'test', about: 'x', effects: [GEOMETRY] };
+  const at = (intensity, seconds, level) => session.page.evaluate(async ({ picture, alone, intensity, seconds, level }) => {
+    const clip = window.sensorium.clip(alone, { allowFlicker: true });
+    const bytes = Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0));
+    const out = clip.frame(new ImageData(bytes, picture.width, picture.height), intensity, {}, { seconds, heard: { level } });
+    clip.dispose();
+    return { width: out.width, height: out.height, rgb: Array.from(out.data).filter((_, i) => i % 4 !== 3) };
+  }, { picture: pictureArgs(RED), alone, intensity, seconds, level });
+  for (const intensity of [0.8, 1]) {
+    for (const seconds of [2, 9, 17]) {
+      const [silent, half, full] = [await at(intensity, seconds, 0), await at(intensity, seconds, 0.5), await at(intensity, seconds, 1)];
+      const change = compare(silent, full).mean;
+      assert.ok(change > 10 && change < 35, `at ${intensity}, ${seconds} s, a full sound changed the picture by ${change} levels`);
+      assert.ok(light(half) > light(silent) + 3 && light(full) > light(half) + 3, `at ${intensity}, ${seconds} s: light ${[silent, half, full].map(light)}`);
+    }
+  }
+  // The draft's `shine` with no sound is where the space's light starts to grow, so silence changes nothing.
+  assert.ok(GEOMETRY.params.shine.curve.every(([, v]) => v === SPACE_SHINE), 'the draft\'s shine with no sound is not SPACE_SHINE');
+  const info = [{ seconds: 3, sinceTop: 6 }];
+  const [made] = (await draw(RED, { ...TOP, shine: SPACE_SHINE }, info)).drawn;
+  samePixels((await draw(RED, { ...TOP, shine: 0.8 }, info)).drawn[0], made, 'a shine under it dimmed the space');
+  assert.equal(spaceOf({ who: 0, shine: SPACE_SHINE }).uLit, 1);
 });
 
 test('no console errors or failed requests while the spaces were drawn', () => {

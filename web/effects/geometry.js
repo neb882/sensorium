@@ -1964,7 +1964,7 @@ export default {
     { name: 'space', low: 0, high: 1, default: 0, does: 'FX-77: how far the place at the top is a space in three dimensions that the view flies through, in place of the drawn wheel, being, hall or chamber: surfaces folded into themselves so that every part holds smaller parts, lit from the far end, banded and edged with light, in the colours of the run\'s world. A wheel is rings round the way ahead, a being a body in the middle of it, a hall has columns on either hand, a chamber is a vault. It opens with `iris`. At 0 nothing changes.', strength: true },
     { name: 'painted', low: 0, high: 1, default: 0, does: 'FX-77: how far the space\'s surfaces carry the scene itself, repeated on every part of them, in place of the world\'s own colours. Only with `space` above 0.' },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
-    { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
+    { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42). FX-77: a space is as made up to 1.1, and brighter above it.' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
     { name: 'y', low: 0, high: 1, default: 0.5, does: 'The centre, down the height from the top.' },
   ],
@@ -2108,7 +2108,7 @@ export default {
           const target = gpu.acquire(size.width, size.height, 'rgba32f');
           kept.push(target);
           const stay = place ? stayValues(values, place) : values;
-          const uniforms = spaceOf({ who: place?.who ?? 0, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph });
+          const uniforms = spaceOf({ who: place?.who ?? 0, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph, shine: values.shine });
           gpu.pass({
             program: spaces,
             inputs: { uScene: scene },

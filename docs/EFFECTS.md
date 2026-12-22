@@ -278,8 +278,9 @@ series of places in worlds of colour, and the being, the wheel, the changes of p
 that limit. Main parameters: `amount`, `takeover`, `form`, `folds`,
 `scale`, `inward`, `turn`, `glow`, `hue`, `edge`, `bloom`, `neon`, `wheel`, `face`, `nest`, `morph`, `restyle`,
 `fine`, `visits`, `places`, `hall`, `rooms`, `space`, `painted`, `iris` (`docs/page/prototypes.md`, the `geometry`
-row; a profile's `hears` can make its light follow the sound, `docs/PROFILES.md`, "Hearing the sound"). Missing:
-the entry's levels other than full-frame geometry of fixed families, and geometry that follows the scene's
+row; a profile's `hears` can make its light follow the sound, `docs/PROFILES.md`, "Hearing the sound": through
+`shine` for the wheel, the being, the chamber and the space, through `glow` for the tunnel's lines and dots).
+Missing: the entry's levels other than full-frame geometry of fixed families, and geometry that follows the scene's
 surfaces.
 
 ### `transformations`

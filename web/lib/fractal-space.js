@@ -66,14 +66,20 @@ export const SPACE_COLOURS = {
   gold: { mid: [0.62, 0.42, 0.18], swing: [0.44, 0.4, 0.3], apart: [0, 0.06, 0.55], reach: 0.8, edge: [1, 0.78, 0.34] },
 };
 
+/** The `shine` at which a space is as it was made, which is the DMT draft's with no sound. Under it nothing dims; over it
+ *  the space's light grows by SPACE_LIFT for each 1 of `shine`, so that what `shine` hears is seen. 1.5 gives the draft's
+ *  top about the pulse its drawn wheel and being had: 15 to 28 levels between silence and full level. */
+export const SPACE_SHINE = 1.1;
+export const SPACE_LIFT = 1.5;
+
 const TAU = 2 * Math.PI;
 const wave = (rate, seconds, from) => Math.sin(TAU * (((rate * seconds) % 1) + from));
 
 /**
  * The uniforms of one place's space at `seconds`, worked out in 64-bit numbers. `folds` is the stay's own, `morph` how
- * fast it changes. Pure: the same place, stay, seed and time give the same space.
+ * fast it changes, `shine` how bright it is. Pure: the same place, stay, seed, time and shine give the same space.
  */
-export function spaceOf({ who, number = 0, folds = 12, world = 'rainbow', seed = 0, seconds = 0, morph = 1 }) {
+export function spaceOf({ who, number = 0, folds = 12, world = 'rainbow', seed = 0, seconds = 0, morph = 1, shine = SPACE_SHINE }) {
   const u = (k) => grainHash(number, k, 0, seed, SPACE_STREAM) / 4294967296;
   const kinds = SPACES[who] ?? SPACES[0];
   const kind = kinds[Math.min(kinds.length - 1, Math.floor(u(0) * kinds.length))];
@@ -97,13 +103,14 @@ export function spaceOf({ who, number = 0, folds = 12, world = 'rainbow', seed =
     uApart: colours.apart,
     uReachOf: colours.reach,
     uEdgeLight: colours.edge,
+    uLit: 1 + SPACE_LIFT * Math.max(0, shine - SPACE_SHINE),
   };
 }
 
 const FRAGMENT = `
 uniform sampler2D uScene;
 uniform vec2 uSize, uCentre, uShift, uSway;
-uniform float uMirror, uAround, uSwell, uTwist, uAhead, uRoll, uPulse, uHueAt, uReachOf, uPainted;
+uniform float uMirror, uAround, uSwell, uTwist, uAhead, uRoll, uPulse, uHueAt, uReachOf, uPainted, uLit;
 uniform vec3 uMid, uSwing, uApart, uEdgeLight;
 out vec4 outColour;
 
@@ -215,6 +222,8 @@ void main() {
   c += paint(uHueAt + 0.12) * min(0.018 * near, 0.5);
   c += endLight * (exp(-13.0 * r) * 1.8 + exp(-4.5 * r) * 0.16);
   c = richer(c, 1.5);
+  // Before the light is rolled off, so that a loud moment lifts the dark and middle parts and burns nothing out.
+  c *= uLit;
   c = 1.0 - exp(-2.1 * c);
   c = mix(c, c * c * (3.0 - 2.0 * c), 0.45);
   // Linear light, as geometry mixes in.
