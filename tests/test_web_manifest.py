@@ -93,7 +93,8 @@ def test_each_listed_profile_has_the_preview_its_button_shows():
     folder = ROOT / "web/profiles/previews"
     listed = json.loads((ROOT / "web/profiles/index.json").read_text(encoding="utf8"))
     names = {entry if isinstance(entry, str) else entry["name"] for entry in listed}
-    assert {file.stem for file in folder.iterdir()} == names | {"none"}, "run: node tools/page_previews.mjs"
+    # "none" is the hillside the page opens on; "moss" is the button of another scene to start from (WB-62).
+    assert {file.stem for file in folder.iterdir()} == names | {"none", "moss"}, "run: node tools/page_previews.mjs"
     for file in folder.iterdir():
         with Image.open(file) as picture:
             assert picture.size == (384, 216), file.name

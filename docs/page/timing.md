@@ -20,7 +20,7 @@ generator the page does not have** (`SeedSequence([seed, place, crc32(name)])` i
 page's grain and the Python's grain are different grains unless the seed the Python drew is given. The tests give
 it (`web/tests/noise_seed.py` prints it, by place in the profile). Grain that has to match a Python render is made by giving that seed.
 
-`window.sensorium.testFrame(i)` is a promise of frame `i` (0 to 239) of the test video ([test-video.md](test-video.md), "The test video"), as an
+`window.sensorium.testFrame(i, place)` is a promise of frame `i` (0 to 239) of the test video ([test-video.md](test-video.md), "The test video"), or of another scene of `PLACES`, as an
 ImageData, made by the code the test video plays with. It reads the photograph on its first call.
 
 `window.sensorium.clip(profile, options)` is `render` for a run of frames that an effect remembers from one to the

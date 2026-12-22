@@ -58,7 +58,8 @@ test('behind the notice the opening profile is made ready and then the others, o
     const first = profileOf(await page.locator('#profile-list').inputValue());
     await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.prepared || 0) > n, sizeOf(first));
     const differ = await page.evaluate(async () => {
-      const wanted = await window.sensorium.testFrame(0);
+      const { OPENING } = await import('./lib/test-clip.js');
+      const wanted = await window.sensorium.testFrame(0, OPENING);
       const canvas = document.getElementById('picture');
       const copy = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d');
       copy.drawImage(canvas, 0, 0);

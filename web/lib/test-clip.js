@@ -15,7 +15,9 @@
 // `frameAt` also makes the rating page's two pans (WB-17), `rise` and `across`, of 12 seconds at u = t / 12.
 //
 // The photograph is `photo.png` (CC0 1.0; web/README.md, "Files", gives its title, author and source). Since WB-60 a visitor
-// can start from two others, a room and a hillside (`PLACES`; `scenes/SOURCES.md`): the same slide, with no lights.
+// can start from two others, a hillside and a room (`PLACES`; `scenes/SOURCES.md`): the same slide, with no lights. The page
+// opens on the hillside (`OPENING`, the owner's word of 2026-12-22). A function here that is given no place means the moss:
+// that is the clip the Python makes too, and the one the rating page's clips come from.
 //
 // Its sound (WB-28): a quiet room made in code (lib/sound/room.js), 10 seconds that loop with the picture, so that a
 // profile's `sound` list can be heard without a video of one's own.
@@ -42,10 +44,13 @@ export const LIGHTS = [
 
 /** The places a visitor can start from (WB-60): each photograph, by an address relative to this file, and the lights over it. */
 export const PLACES = {
+  hillside: { photo: new URL('../scenes/hillside.jpg', import.meta.url), lights: [] },
   moss: { photo: new URL('../photo.png', import.meta.url), lights: LIGHTS },
   room: { photo: new URL('../scenes/room.jpg', import.meta.url), lights: [] },
-  hillside: { photo: new URL('../scenes/hillside.jpg', import.meta.url), lights: [] },
 };
+
+/** The place every visit opens on. */
+export const OPENING = 'hillside';
 
 const readings = new Map(); // place -> its photograph's pixels, a Promise of an ImageData, read on first use and kept
 
@@ -339,11 +344,11 @@ export async function openTestClip(place = 'moss') {
   return new TestClip(await readPhoto(place), place);
 }
 
-let testMaker = null;
+const testMakers = new Map(); // place -> its FrameMaker
 
-/** Frame `i` of the test video as a new ImageData, through the code `TestClip` uses (the page's `window.sensorium.testFrame`). */
-export async function testFrame(i) {
-  const photo = await readPhoto();
-  if (!testMaker) testMaker = new FrameMaker(photo);
-  return testMaker.image(i);
+/** Frame `i` of a place's clip as a new ImageData, through the code `TestClip` uses (the page's `window.sensorium.testFrame`). */
+export async function testFrame(i, place = 'moss') {
+  const photo = await readPhoto(place);
+  if (!testMakers.has(place)) testMakers.set(place, new FrameMaker(photo, PLACES[place].lights));
+  return testMakers.get(place).image(i);
 }
