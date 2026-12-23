@@ -6,7 +6,8 @@ of the repository.
 
 ## Versions
 
-WB-48. One visit is one version, and any version can be had again by its number. Version 0, the first, is the page as it
+WB-48. One visit is one version, and any version can be had again by its number, for as long as the profile and its effects stay
+as they are ([settings.md](settings.md), "What a link cannot promise"). Version 0, the first, is the page as it
 was before versions, to the last pixel and the last sample of sound: every test, hash and clip on record is of it.
 Every effect that draws chance (grain, cells, patches, blinks, the visits at the top of the DMT draft, knocks, tinnitus's
 crackle, voices) takes its seed from `versionSeed(version, place, name)` of `lib/seed.js`, which is `defaultSeed` for version
