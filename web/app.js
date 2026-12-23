@@ -16,7 +16,7 @@ import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
 import { makesSound } from './lib/sound/stream.js';
 import { readVoices, usesRecorded } from './lib/sound/voices.js';
-import { matchedProfile, matchedName, writeLink, readLink } from './lib/settings.js';
+import { matchedProfile, matchedName, writeLink, readLink, placeSliders } from './lib/settings.js';
 import modules from './effects/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1628,15 +1628,31 @@ function linkText() {
     soundOn: $('sound-on').checked,
     overrides: state.overrides,
     soundOverrides: state.soundOverrides,
+    effects: state.profile.effects,
+    sound: state.profile.sound,
     version: state.version,
   });
 }
 
 /**
+ * A link's slider in words, for the line that says it was left out of `profile`: a sound effect by the title its row has under
+ * Tune, and one of an effect that `profile` holds more than once by its row's number there, "(1 of 2)".
+ */
+function sliderWords({ sound: heard, effect, nth, param }, profile) {
+  const title = heard ? api.soundCatalogue.find((e) => e.name === effect)?.title : null;
+  const count = ((heard ? profile.sound : profile.effects) ?? []).filter((use) => use.effect.name === effect).length;
+  let which = '';
+  if (nth > count && nth > 1) which = ` (number ${nth})`; // there is no such row: the link was of a list with more of them
+  else if (count > 1) which = ` (${nth} of ${count})`;
+  return `${param} of ${title ? `"${title}"` : effect}${which}`;
+}
+
+/**
  * Applies the state after `#` in the page's address (`writeLink`): the profile, the intensity, the come-up, the sound
- * box and the sliders moved. A state that cannot be read, or that names a profile, a parameter or a value the page does
- * not have, changes nothing and is said in a line. Gives 'none', 'applied' or 'ignored', which the page also notes on
- * `#app` as `data-link` for the tests.
+ * box, the version and the sliders moved. A state that cannot be read, or that names a profile the page does not have, changes
+ * nothing and is said in a line. A slider that does not fit the profile as it is now is left out and the rest applied, which a
+ * line says too; so are all the sliders of a link of before, which does not say which effects they were of. Gives 'none',
+ * 'applied' or 'ignored', which the page also notes on `#app` as `data-link` for the tests.
  */
 async function applyLink(hash) {
   const result = await readAndApply(hash);
@@ -1666,20 +1682,10 @@ async function readAndApply(hash, remembered = false) {
   } catch (error) {
     return ignore(`the profile ${read.profile} could not be read (${error.message})`);
   }
-  const problems = [];
-  const check = (held, uses, kind) => {
-    for (const [place, values] of Object.entries(held)) {
-      const use = uses[Number(place)];
-      for (const [name, value] of Object.entries(values)) {
-        const param = use?.effect.params.find((p) => p.name === name);
-        if (!param) problems.push(`${read.profile} has no ${kind}parameter ${name} at place ${place}`);
-        else if (!(value >= param.low && value <= param.high)) problems.push(`${name} ${value} is outside ${param.low} to ${param.high}`);
-      }
-    }
-  };
-  check(read.overrides, parsed.effects, '');
-  check(read.soundOverrides, parsed.sound ?? [], 'sound ');
-  if (problems.length) return ignore(problems.join('; '));
+  const { overrides, soundOverrides, left } = placeSliders(read.sliders, parsed);
+  const said = [];
+  if (left.length) said.push(`The settings in this page's address were used, but the sliders that do not fit this profile as it is now were left out: ${left.map((slider) => sliderWords(slider, parsed)).join(', ')}.`);
+  if (read.placed) said.push('This link is from an earlier version of the page: its moved sliders were left out, and the rest of it was used.');
   state.version = read.version; // before adopt(), which draws and makes the sound again (WB-48): a link with no `v` is the first version
   state.profileSeq += 1; // a profile still being read from the list is dropped
   state.listValue = read.profile;
@@ -1691,10 +1697,10 @@ async function readAndApply(hash, remembered = false) {
   fillOf($('intensity'));
   setCourse(read.rise, read.fall);
   $('sound-on').checked = read.soundOn;
-  state.overrides = structuredClone(read.overrides);
-  state.soundOverrides = structuredClone(read.soundOverrides);
+  state.overrides = overrides;
+  state.soundOverrides = soundOverrides;
   showVersion();
-  if (!remembered) showMessage('');
+  if (!remembered) showMessage(said.join(' '));
   updateSliders();
   scheduleDraw();
   updateSound();

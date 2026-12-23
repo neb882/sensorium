@@ -1,7 +1,9 @@
 // WB-32: the page keeps what a visitor set, as a profile and as a link. Two picture sliders and a sound slider of a
 // listed profile are moved; the settings copied and loaded back as a file draw the same frame and make the same sound,
 // pass `sensorium check`, and are what "Save settings" downloads; a link opened in a new page gives the same state and
-// the same frame; a malformed or unknown state after `#` changes nothing. Nothing here is shown to a person.
+// the same frame; a malformed or unknown state after `#` changes nothing. A link names a slider by its effect: it moves the
+// same effects' sliders after the draft's list has changed, says which no longer fit, and one from before links named them
+// moves none. Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,6 +13,9 @@ import { openAndWait, chooseProfile, choosePicture, setSlider, lastPicture, draw
 import { loadClip } from './videotools.mjs';
 import { soundClip, soundMark, soundSettled, pageTrack, largestDifference } from './soundtools.mjs';
 import { interpolate } from '../lib/profile.js';
+import { writeLink, readLink, placeSliders } from '../lib/settings.js';
+import { prototypeEntries } from '../lib/prototypes.js';
+import modules from '../effects/index.js';
 
 const PROFILE = 'ketamine-draft'; // listed, with picture and sound effects, and none that can flash
 const INTENSITY = 0.63; // off the curves' points, so that a curve is scaled between them
@@ -184,14 +189,171 @@ pageTest('Copy link gives a link that a new page opens to the same state and the
   assert.equal(await clipboard(page), 'untouched');
 });
 
+// ---- how a link names a slider ----
+
+test('a link names each moved slider by its effect, counting a second one, in characters that no program changes, and reads back as it was', () => {
+  const few = (...names) => names.map((name) => ({ effect: EFFECTS.get(name) ?? SOUND_EFFECTS.get(name) }));
+  assert.equal(
+    writeLink({ profile: PROFILE, intensity: 0.5, effects: few('drifting', 'contrast', 'drifting'), sound: few('tinnitus'), overrides: { 0: { amount: 0.06 }, 2: { amount: 0.1 } }, soundOverrides: { 0: { drone: 0.2 } } }),
+    `p=${PROFILE}&i=0.5&e.drifting.amount=0.06&e.drifting%7E2.amount=0.1&s.tinnitus.drone=0.2`,
+  );
+  // Every slider of every effect the page has, with each effect three times in its list.
+  const thrice = (entries) => [...entries, ...entries, ...entries].map((effect) => ({ effect }));
+  const effects = thrice([...EFFECTS.values(), ...prototypeEntries(modules, [...EFFECTS.values()])]);
+  const sound = thrice([...SOUND_EFFECTS.values()]);
+  const third = (uses) => Object.fromEntries(uses.map((use, place) => [place, Object.fromEntries(use.effect.params.map((p) => [p.name, p.low + (p.high - p.low) / 3]))]));
+  const overrides = third(effects);
+  const soundOverrides = third(sound);
+  const text = writeLink({ profile: PROFILE, intensity: 0.5, effects, sound, overrides, soundOverrides });
+  // A program that looks for links in a message ends one at a mark such as `.` or `)`, and may read `_`, `*` and `~` as styling.
+  assert.match(text, /^[A-Za-z0-9.=&%-]+$/);
+  assert.match(text, /[A-Za-z0-9]$/);
+  const hash = new URL(`https://example.org/sensorium/#${text}`).hash;
+  assert.equal(hash, `#${text}`, 'an address keeps it as it is');
+  // Some programs write `%7E` as the `~` it stands for, or in small letters.
+  for (const way of [hash, hash.replaceAll('%7E', '~'), hash.replaceAll('%7E', '%7e')]) {
+    const read = readLink(way, ['none']);
+    assert.deepEqual(read.problems, []);
+    assert.equal(read.placed, false);
+    assert.deepEqual(placeSliders(read.sliders, { effects, sound }), { overrides, soundOverrides, left: [] });
+  }
+});
+
+test('a value at either end of a slider\'s range fits, and one just past it is left out', () => {
+  const effects = [...EFFECTS.values()].map((effect) => ({ effect }));
+  const sound = [...SOUND_EFFECTS.values()].map((effect) => ({ effect }));
+  for (const [heard, uses] of [[false, effects], [true, sound]]) {
+    for (const [place, { effect }] of uses.entries()) {
+      for (const { name, low, high } of effect.params) {
+        const placed = (value) => placeSliders([{ sound: heard, effect: effect.name, nth: 1, param: name, value }], { effects, sound });
+        const past = (high - low) / 100; // one step of the slider
+        for (const value of [low, high]) assert.deepEqual(placed(value)[heard ? 'soundOverrides' : 'overrides'], { [place]: { [name]: value } }, `${effect.name}.${name} at ${value}`);
+        for (const value of [low - past, high + past]) assert.equal(placed(value).left.length, 1, `${effect.name}.${name} at ${value}`);
+      }
+    }
+  }
+});
+
+/**
+ * A new page at the site's address with `hash` after it, `draft` (raw data) served as the profile where one is given. Gives
+ * what `body` gives, and closes the page, which must end with no console errors.
+ */
+async function visit(hash, body, draft = null) {
+  const opened = await openAndWait(browser, site, openPage);
+  const { page } = opened;
+  try {
+    if (draft) await page.route(`**/profiles/${PROFILE}.json`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(draft) }));
+    await page.goto('about:blank');
+    await page.goto(`${site.url}${hash}`);
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    const got = await body(page);
+    assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
+    return got;
+  } finally {
+    await page.close();
+  }
+}
+
+/** The sliders the page holds, as {'place effect.parameter': value}: a sound effect's place has an `s` before it. */
+const heldSliders = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.param.fixed, .sound-param.fixed')].map((row) => {
+  const kind = row.classList.contains('sound-param') ? 's' : '';
+  return [`${kind}${row.dataset.place} ${row.closest('.fx').dataset.effect}.${row.dataset.param}`, Number(row.querySelector('input').value)];
+})));
+
+/** What a link carries beside its sliders, as the page shows it. */
+const carried = (page) => page.evaluate(() => ({
+  link: document.getElementById('app').dataset.link,
+  profile: document.getElementById('profile-list').value,
+  intensity: document.getElementById('intensity').value,
+  rise: document.getElementById('rise').value,
+  fall: document.getElementById('fall').value,
+  sound: document.getElementById('sound-on').checked,
+  version: document.getElementById('version-words').textContent,
+}));
+const REST = `p=${PROFILE}&i=0.63&up=third&down=fifth&sound=off&v=5`;
+const CARRIED = { link: 'applied', profile: PROFILE, intensity: '0.63', rise: 'third', fall: 'fifth', sound: false, version: 'Version 5' };
+
+pageTest('a link copied before the draft\'s lists changed moves the same effects\' sliders after, and says which effect is gone', async (page) => {
+  const before = await draws(page);
+  await page.locator('#profile-list').selectOption(PROFILE);
+  await drawnAfter(page, before);
+  const placeOf = (list, name) => list.findIndex((use) => use.effect === name);
+  await setSlider(page, `#param-${placeOf(data.effects, 'magnification')}-zoom`, 0.3);
+  await setSlider(page, `#param-${placeOf(data.effects, 'contrast')}-amount`, 0.4);
+  await setSlider(page, `#sound-${placeOf(data.sound, 'pulse')}-pulse`, 0.5);
+  await page.locator('#copy-link').click();
+  await page.waitForFunction(() => /Copied a link/.test(document.getElementById('keep-note').textContent));
+  const copied = await clipboard(page);
+  // The draft as a later one might be: the last effect first, the contrast gone, and the sounds the other way round.
+  const later = structuredClone(data);
+  later.effects.unshift(later.effects.pop());
+  later.effects.splice(placeOf(later.effects, 'contrast'), 1);
+  later.sound.reverse();
+  await visit(copied.slice(copied.indexOf('#')), async (other) => {
+    assert.equal(await other.locator('#app').getAttribute('data-link'), 'applied');
+    assert.deepEqual(await heldSliders(other), {
+      [`${placeOf(later.effects, 'magnification')} magnification.zoom`]: 0.3,
+      [`s${placeOf(later.sound, 'pulse')} pulse.pulse`]: 0.5,
+    });
+    assert.equal(await messageOf(other), 'The settings in this page\'s address were used, but the sliders that do not fit this profile as it is now were left out: amount of contrast.');
+  }, later);
+});
+
+pageTest('a link with sliders that do not fit the draft is applied without them, and one line says which', async (page) => {
+  const odd = '&e.drifting.amount=0.06&e.magnification.nope=1&e.contrast.amount=99&e.contrast.pivot=0.1&e.magnification~2.zoom=0.1&s.auditory-enhancement.amount=0.2';
+  await visit(`#${REST}&e.magnification.zoom=0.3${odd}&s.tinnitus.drone=0.4`, async (other) => {
+    assert.deepEqual(await carried(other), CARRIED);
+    const fits = { '1 magnification.zoom': 0.3, 's3 tinnitus.drone': 0.4 };
+    assert.deepEqual(await heldSliders(other), fits);
+    assert.equal(await messageOf(other), 'The settings in this page\'s address were used, but the sliders that do not fit this profile as it is now were left out: '
+      + 'amount of drifting, nope of magnification, amount of contrast, pivot of contrast, zoom of magnification (number 2), amount of "Clearer, warmer, wider sound".');
+    // A link that fits, pasted into the same page, takes the line away.
+    await other.evaluate((hash) => { location.hash = hash; }, `#${REST}&e.magnification.zoom=0.2`);
+    await other.waitForFunction(() => document.getElementById('message').hidden, null, { timeout: 20000 });
+    assert.deepEqual(await heldSliders(other), { '1 magnification.zoom': 0.2 });
+  });
+  // Where the draft holds an effect twice, the line gives a row's number as its heading under Tune does.
+  const twice = structuredClone(data);
+  twice.effects.push(structuredClone(twice.effects.find((use) => use.effect === 'magnification')));
+  twice.sound.push(structuredClone(twice.sound.find((use) => use.effect === 'auditory-distortion')));
+  await visit(`#${REST}&e.magnification.zoom=9&e.magnification~2.nope=1&e.magnification~3.zoom=0.1&s.auditory-distortion.mix=9&s.auditory-distortion~2.mix=0.5`, async (other) => {
+    assert.deepEqual(await carried(other), CARRIED);
+    assert.deepEqual(await heldSliders(other), { [`s${twice.sound.length - 1} auditory-distortion.mix`]: 0.5 });
+    assert.equal(await messageOf(other), 'The settings in this page\'s address were used, but the sliders that do not fit this profile as it is now were left out: '
+      + 'zoom of magnification (1 of 2), nope of magnification (2 of 2), zoom of magnification (number 3), mix of "Sound warps and echoes" (1 of 2).');
+    const headings = await other.locator('.fx:is([data-effect="magnification"], [data-effect="auditory-distortion"]) .fx-head > span:first-child').allTextContents();
+    assert.deepEqual(headings, ['magnification, 1 of 2', 'magnification, 2 of 2', 'Sound warps and echoes, 1 of 2', 'Sound warps and echoes, 2 of 2']);
+  }, twice);
+  assert.equal(await messageOf(page), '');
+});
+
+test('a link of before, which gives a slider\'s place and no effect, is applied without its sliders, and one line says so', { timeout: 300000 }, async () => {
+  const picture = async (other) => Buffer.from((await lastPicture(other)).rgba).toString('base64');
+  const plain = await visit(`#${REST}`, async (other) => {
+    assert.deepEqual(await carried(other), CARRIED);
+    assert.equal(await messageOf(other), '', 'a link with no moved sliders is the same in both forms');
+    return picture(other);
+  });
+  // The last three were refused with the whole link: a place, a parameter and a value the draft does not have.
+  for (const sliders of ['&e1.zoom=0.3&s0.muffling=0.5', '&e99.zoom=0.1', '&e1.nope=1', '&e1.zoom=99']) {
+    await visit(`#${REST}${sliders}`, async (other) => {
+      assert.deepEqual(await carried(other), CARRIED, sliders);
+      assert.deepEqual(await heldSliders(other), {}, sliders);
+      assert.equal(await messageOf(other), 'This link is from an earlier version of the page: its moved sliders were left out, and the rest of it was used.', sliders);
+      assert.equal(await picture(other), plain, `${sliders}: the picture is the one with no slider moved`);
+    });
+  }
+});
+
 const BAD = [
   ['cannot be read', '#%zz'],
   ['an unknown profile', `#p=no-such-profile&i=0.5`],
-  ['an unknown parameter', `#p=${PROFILE}&i=0.5&e1.nope=1`],
-  ['an effect at a place the profile has not', `#p=${PROFILE}&i=0.5&e99.zoom=0.1`],
-  ['a value outside the range', `#p=${PROFILE}&i=0.5&e1.zoom=99`],
+  ['no profile', '#i=0.5&e.magnification.zoom=0.3'],
   ['an intensity outside 0 to 1', `#p=${PROFILE}&i=7`],
-  ['a value that is not a number', `#p=${PROFILE}&i=0.5&e1.zoom=lots`],
+  ['a value that is not a number', `#p=${PROFILE}&i=0.5&e.magnification.zoom=lots`],
+  ['a value that is not a number, in the form of before', `#p=${PROFILE}&i=0.5&e1.zoom=lots`],
+  ['a count that starts at 1', `#p=${PROFILE}&i=0.5&e.magnification~1.zoom=0.3`],
+  ['a slider with no effect', `#p=${PROFILE}&i=0.5&e.zoom=0.3`],
   ['an unknown part', `#p=${PROFILE}&i=0.5&what=1`],
   ['no intensity', `#p=${PROFILE}`],
   ['an unknown come-down', `#p=${PROFILE}&i=0.5&down=forever`], // WB-38
