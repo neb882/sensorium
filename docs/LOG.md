@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-23 (the main session)
 
+- 18:58 WB-65: every visit to the page is a version of its own, at the owner's word, so the figures, patterns and places fall otherwise each time. A copied link still brings back what it was copied from. After "Another version" the page offers the one before, press by press, in place of a first version nobody had seen.
 - 02:48 The mends of the independent review are on `main` (1f36262) and live. All 33 findings are dealt with. The whole suite passed on the same files, the rating page's jobs among it. 17 published files equal `main`, and the published page was opened as a first visit, by a link that cannot be used and by a link of before, with no error.
 - 02:24 WB-64: what a visitor chooses while the opening photograph loads is kept. A file that cannot be read or a camera refused then leaves the hillside on show, and not an empty picture. A link that cannot be used says so on a first visit too. A save under way is not started playing by the page, a substance pressed behind the notice is made ready next, and no name on the small pictures is cut with text twice as large.
 - 02:24 HK-35: the rating page's tests run on every push that changes the site or the renderer, about 29 of the last 40 landings against 8 before. A push that broke that page through a shared file could be published until now. A night that fails also voids the pass on record.

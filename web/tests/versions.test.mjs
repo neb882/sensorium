@@ -420,9 +420,9 @@ test('the page: v=N names version N\'s options and draws its pixels; no v names 
     const canvas = await lastPicture(page);
     assert.ok(same(Array.from(canvas.rgba), await drawSample(page, TEST, INTENSITY, 5, { 1: { amount: 0.8 } })), 'the canvas is version 5 with the moved slider held');
     before = await draws(page);
-    await page.locator('#first-version').click();
+    await page.locator('#version-back').click();
     await drawnAfter(page, before);
-    assert.equal(await text(page), lineOf(0), 'back to the first options');
+    assert.equal(await text(page), lineOf(0), 'back to the options of the one before');
     assert.equal(Number(await page.locator('#param-1-amount').inputValue()), 0.8);
     assert.deepEqual(opened.problems, []);
   } finally {

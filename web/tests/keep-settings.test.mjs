@@ -268,10 +268,10 @@ const carried = (page) => page.evaluate(() => ({
   rise: document.getElementById('rise').value,
   fall: document.getElementById('fall').value,
   sound: document.getElementById('sound-on').checked,
-  version: document.getElementById('version-words').textContent,
+  version: document.getElementById('app').dataset.version,
 }));
 const REST = `p=${PROFILE}&i=0.63&up=third&down=fifth&sound=off&v=5`;
-const CARRIED = { link: 'applied', profile: PROFILE, intensity: '0.63', rise: 'third', fall: 'fifth', sound: false, version: 'Version 5' };
+const CARRIED = { link: 'applied', profile: PROFILE, intensity: '0.63', rise: 'third', fall: 'fifth', sound: false, version: '5' };
 
 pageTest('a link copied before the draft\'s lists changed moves the same effects\' sliders after, and says which effect is gone', async (page) => {
   const before = await draws(page);

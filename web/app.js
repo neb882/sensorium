@@ -56,7 +56,8 @@ const state = {
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
-  version: 0, // the version of the draw (WB-48): 0 is the first version, the page as it was before versions; any other whole number gives other chances to every effect that draws any
+  version: 0, // the version of the draw (WB-48): `start` draws one for the visit (WB-65); 0 is the profile as written, any other whole number gives other chances to every effect that draws any
+  versionsLeft: [], // the versions left by a press of "Another version", the last left at the end (WB-65)
   shownVersion: 0, // the version the pixels on show were drawn with: between a press of "Another version" and the redraw the canvas still holds the old one
   shownFrom: null, // the frame `shown` was drawn from, kept with it for "With the original beside it" (WB-46)
   shown: null, // the ImageData on the canvas, 'canvas' for a video's frame (read from the canvas when it is saved), or null while what is on it is not what these settings give
@@ -994,10 +995,12 @@ function showVersionLine() {
   line.hidden = !words;
 }
 
-/** Shows the version line, which is hidden for the first version, and the button, which waits for something to draw. */
+/** Shows the version line, which is hidden until "Another version" has been pressed: before that there is none to go back to. The version is noted on `#app` for the tests. */
 function showVersion() {
-  $('version').hidden = state.version === 0;
-  $('version-words').textContent = state.version === 0 ? '' : `Version ${state.version}`;
+  $('app').dataset.version = String(state.version);
+  const left = state.versionsLeft.length > 0;
+  $('version').hidden = !left;
+  $('version-words').textContent = left ? `Version ${state.version}` : '';
 }
 
 /**
@@ -1022,12 +1025,21 @@ function setVersion(version) {
   updateSound();
 }
 
-/** A press of "Another version": a number from 1 to 2147483647, never 0 and never the one in use. Chance enters here and nowhere else. */
+/** A whole number by chance, from 0 up to and not including 2 to the 32nd. Chance enters the page here and nowhere else. */
+const chance = () => crypto.getRandomValues(new Uint32Array(1))[0];
+
+/** A press of "Another version": a number from 1 to 2147483647, never 0 and never the one in use. */
 function anotherVersion() {
   if ($('another').disabled) return;
   let version;
-  do version = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483647); while (version === state.version);
+  do version = 1 + (chance() % 2147483647); while (version === state.version);
+  state.versionsLeft.push(state.version);
   setVersion(version);
+}
+
+/** "Back to the one before": the version the last press of "Another version" left, and so on back to the one the visit opened on. */
+function versionBefore() {
+  if (state.versionsLeft.length) setVersion(state.versionsLeft.pop());
 }
 
 /** The button is pressed (`shut` true) or pressed again: the eyes close, or open. */
@@ -1658,8 +1670,8 @@ function sliderWords({ sound: heard, effect, nth, param }, profile) {
  * Applies the state after `#` in the page's address (`writeLink`): the profile, the intensity, the come-up, the sound
  * box, the version and the sliders moved. A state that cannot be read, or that names a profile the page does not have, changes
  * nothing and is said in a line. A slider that does not fit the profile as it is now is left out and the rest applied, which a
- * line says too; so are all the sliders of a link of before, which does not say which effects they were of. Gives 'none',
- * 'applied' or 'ignored', which the page also notes on `#app` as `data-link` for the tests.
+ * line says too; so are all the sliders of a link of before, which does not say which effects they were of. A link with no
+ * version is of version 0. Gives 'none', 'applied' or 'ignored', which the page also notes on `#app` as `data-link` for the tests.
  */
 async function applyLink(hash) {
   const result = await readAndApply(hash);
@@ -1678,6 +1690,7 @@ async function readAndApply(hash, remembered = false) {
   const option = [...$('profile-list').options].find((o) => o.value === read.profile && o.value !== '' && o.value !== '#file');
   if (!option) return ignore(`this page has no profile named ${read.profile}`);
   if (option.disabled) return ignore(`this page cannot draw ${read.profile} yet`);
+  const version = remembered ? state.version : read.version; // the memory keeps no version: a visit has its own (WB-65)
   let data;
   let parsed;
   let taken;
@@ -1685,7 +1698,7 @@ async function readAndApply(hash, remembered = false) {
     const response = await fetch(`profiles/${encodeURIComponent(read.profile)}.json`);
     if (!response.ok) throw new Error(`the answer was ${response.status}`);
     data = await response.json();
-    ({ parsed, taken } = versionParse(data, read.version, read.profile)); // the link's version of it (PF-02)
+    ({ parsed, taken } = versionParse(data, version, read.profile)); // the link's version of it (PF-02)
   } catch (error) {
     return ignore(`the profile ${read.profile} could not be read (${error.message})`);
   }
@@ -1693,7 +1706,8 @@ async function readAndApply(hash, remembered = false) {
   const said = [];
   if (left.length) said.push(`The settings in this page's address were used, but the sliders that do not fit this profile as it is now were left out: ${left.map((slider) => sliderWords(slider, parsed)).join(', ')}.`);
   if (read.placed) said.push('This link is from an earlier version of the page: its moved sliders were left out, and the rest of it was used.');
-  state.version = read.version; // before adopt(), which draws and makes the sound again (WB-48): a link with no `v` is the first version
+  state.version = version; // before adopt(), which draws and makes the sound again (WB-48)
+  state.versionsLeft = []; // a link is where its visitor starts: there is none before it
   state.profileSeq += 1; // a profile still being read from the list is dropped
   state.listValue = read.profile;
   $('profile-list').value = read.profile;
@@ -2755,7 +2769,7 @@ async function start() {
   });
   $('closed-eyes').addEventListener('click', () => setEyes(!eyes.held));
   $('another').addEventListener('click', anotherVersion);
-  $('first-version').addEventListener('click', () => setVersion(0));
+  $('version-back').addEventListener('click', versionBefore);
   const hold = $('compare');
   hold.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -2872,6 +2886,10 @@ async function start() {
   if (answer) setFlashMode(answer); else openNotice();
   const memory = readMemory();
   applyRememberedBoxes(memory);
+  // Every visit is a version of its own (WB-65, the owner's word of 2026-12-23), drawn before anything is. A link that is
+  // used puts its own in its place.
+  state.version = chance() % 2147483648;
+  showVersion();
   const linked = await applyLink(location.hash);
   $('app').dataset.memory = linked !== 'applied' && memory ? await applyRemembered(memory) : 'none';
   // The first visit (WB-36, step 4) starts with the first profile at the middle of the slider. A link or what was remembered

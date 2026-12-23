@@ -97,7 +97,7 @@ export async function launch() {
  * Opens the page in a new browser page. `problems` collects every console error, page error and failed
  * request, so a test can say that there were none. The page's own refusals are messages, never errors.
  */
-export async function openPage(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true, course = 'none', start = 'still' } = {}) {
+export async function openPage(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true, course = 'none', start = 'still', version = 0 } = {}) {
   const page = await browser.newPage({ viewport: { width, height } });
   page.setDefaultTimeout(15000);
   const problems = [];
@@ -114,8 +114,27 @@ export async function openPage(browser, site, { width = 1280, height = 800, init
   if (course) await rememberCourse(page, course);
   if (start) await startOn(page, start);
   if (init) await page.addInitScript(init);
+  if (version !== null) await openAtVersion(page, version); // after `init`, which may set the chances that follow
   await page.goto(site.url);
   return { page, problems, requests };
+}
+
+/**
+ * Makes the version a visit opens on `version` (WB-65), 0 unless given: the profile as written, which every test written before a
+ * visit drew its own is of. The page draws that number by its first call for chance, and this answers that one call with it. The
+ * calls after it go where they went before. `openPage` does this unless given `version: null`, a visit as a visitor has it.
+ */
+export function openAtVersion(page, version = 0) {
+  return page.addInitScript((number) => {
+    const after = crypto.getRandomValues.bind(crypto);
+    let first = true;
+    crypto.getRandomValues = (array) => {
+      if (!first) return after(array);
+      first = false;
+      array[0] = number;
+      return array;
+    };
+  }, version);
 }
 
 /**
