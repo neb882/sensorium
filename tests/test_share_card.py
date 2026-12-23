@@ -25,3 +25,9 @@ def test_a_shared_link_shows_a_picture_and_an_honest_line(name, address):
         assert image.size == (int(tags["og:image:width"]), int(tags["og:image:height"])) == (1200, 630)
         assert getattr(image, "n_frames", 1) == 1  # a card is shown with no warning, so it never moves
     assert picture.stat().st_size < 400_000
+
+
+def test_the_rating_page_names_no_substance_even_in_its_tags():
+    # A sitting is blind: `namesIn` in web/tests/ratepagetools.mjs holds the page as it runs to the same, minutes later.
+    text = (ROOT / "web/rate.html").read_text(encoding="utf-8")
+    assert re.findall("psilocybin|lsd|dmt|ketamine|deliriant|psychedelic|dissociative", text, re.IGNORECASE) == []
