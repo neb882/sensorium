@@ -46,6 +46,7 @@ const NEAR = 0.0045;     // the first blur of the lightness, of the height
 const GRAIN = 0.02;      // how far slopes are averaged for the grain, of the height
 const WHORL = 4.5;       // a whorl's cell, in ridges
 const ROUNDS = 4;
+const PATCH = 0.32;       // a patch of the swell, of the height
 const CHANGE = 9.0;      // seconds for one set of noise to give way to the next
 
 const FIELD = `
@@ -136,36 +137,264 @@ void main() {
   outColour = vec4(smoothstep(0.004, 0.014, sum / total), 0.0, 0.0, 1.0);
 }`;
 
-// The mean lightness of the lower half of the frame, where the ground is: what a sky is judged against. Against the whole
-// frame's mean, a sky that fills half of it would raise its own bar.
+// What the frame says of its sky: r the mean lightness of the lower half, where the ground is; g how surely the top of the
+// frame is a sky, 0 to 1; b the lightness of that sky. A sky is plain and even along most of the top edge, no warmer than
+// grey, not darker than the ground, and has something under it that is unlike it. A wall is warm, or is broken by things
+// along the top, or is all there is.
+const COOL_GLSL = `
+/** Blue's share of the light less red's: above 0 for a sky, about 0 for cloud, below it for most painted walls. */
+float coolness(vec3 light) { return (light.b - light.r) / (light.r + light.g + light.b + 1e-6); }
+`;
 const GROUND = `
 uniform sampler2D uNear;
+uniform sampler2D uTextured;
 out vec4 outColour;
+${COOL_GLSL}
 void main() {
   vec2 size = vec2(textureSize(uNear, 0));
   float sum = 0.0;
   for (int y = 0; y < 24; y++) for (int x = 0; x < 48; x++) {
     sum += texelFetch(uNear, ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.5 + (float(y) + 0.5) / 48.0)), 0).a;
   }
-  outColour = vec4(sum / 1152.0, 0.0, 0.0, 1.0);
+  float ground = sum / 1152.0;
+  float plain = 0.0, light = 0.0, square = 0.0, cool = 0.0;
+  for (int y = 0; y < 3; y++) for (int x = 0; x < 48; x++) {
+    ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.02 + 0.03 * float(y)));
+    vec4 near = texelFetch(uNear, p, 0);
+    float w = (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.75, 0.9, near.a / max(ground, 1e-3));
+    plain += w;
+    light += w * near.a;
+    square += w * near.a * near.a;
+    cool += w * coolness(near.rgb);
+  }
+  float top = light / max(plain, 1e-3);
+  float uneven = sqrt(max(0.0, square / max(plain, 1e-3) - top * top)) / max(top, 1e-3);
+  float unlike = 0.0;
+  for (int y = 0; y < 12; y++) for (int x = 0; x < 24; x++) {
+    ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 24.0, 0.5 + (float(y) + 0.5) / 24.0));
+    float off = abs(texelFetch(uNear, p, 0).a - top) / max(top, 1e-3);
+    unlike += max(texelFetch(uTextured, p, 0).r, smoothstep(0.08, 0.2, off));
+  }
+  float sure = smoothstep(0.4, 0.6, plain / 144.0) * smoothstep(-0.045, -0.01, cool / max(plain, 1e-3))
+    * (1.0 - smoothstep(0.1, 0.18, uneven)) * smoothstep(0.15, 0.35, unlike / 288.0);
+  outColour = vec4(ground, sure, top, 1.0);
+}`;
+
+// Where ridges may stand, 0 to 1 (x), and how surely the place is sky (y).
+const STAND_GLSL = `
+uniform sampler2D uNear;
+uniform sampler2D uTextured;
+uniform sampler2D uGround;
+uniform float uTexture;
+uniform float uCeiling;
+${COOL_GLSL}
+vec2 standing(ivec2 here) {
+  vec4 near = texelFetch(uNear, here, 0);
+  vec3 frame = texelFetch(uGround, ivec2(0), 0).rgb;
+  float textured = texelFetch(uTextured, here, 0).r;
+  // A plain and clearly blue place much lighter than the ground is sky wherever it stands in the frame.
+  float sky = smoothstep(1.3, 1.6, near.a / max(frame.r, 1e-3)) * smoothstep(0.055, 0.085, coolness(near.rgb));
+  // Else it is sky where the top of the frame is, and this place is like it all the way up: a trunk or two may cross.
+  if (frame.g > 0.0) {
+    float like = 0.0;
+    for (int i = 0; i < 12; i++) {
+      ivec2 p = ivec2(here.x, int(float(here.y) * (1.0 - float(i) / 12.0)));
+      vec4 up = texelFetch(uNear, p, 0);
+      like += (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.7, 0.82, up.a / max(frame.b, 1e-3)) * smoothstep(-0.06, -0.02, coolness(up.rgb));
+    }
+    float own = smoothstep(0.7, 0.82, near.a / max(frame.b, 1e-3)) * smoothstep(-0.06, -0.02, coolness(near.rgb));
+    sky = max(sky, frame.g * own * smoothstep(0.45, 0.7, like / 12.0));
+  }
+  float mask = mix(1.0, textured, max(uTexture, sky));
+  return vec2(mask * (1.0 - smoothstep(uCeiling, uCeiling + 0.12, near.a)), sky);
+}
+`;
+
+// The lattice of the whorls, in cells of the scene.
+const WHORL_GLSL = `
+float chance(ivec2 cell, int k) { return float(grainHash(cell.x, cell.y, 0, uSeed, k)) / 4294967296.0; }
+vec2 whorlOf(ivec2 cell) { return vec2(cell) + 0.5 + 0.7 * (vec2(chance(cell, 0), chance(cell, 1)) - 0.5); }
+`;
+
+// The whorls that are eyes, three texels a cell of the lattice from uBase on:
+//   (centre x, y on the screen, how far it is there, half its width), all in field pixels;
+//   (its angle, how far it is open as a part of its half width, how far a blink covers it, how fully it is formed);
+//   (where it looks x, y, 0, 0).
+// A whorl can be one when no whorl near it has a higher number, which keeps them apart and out of rows: about one in five.
+// Each has turns of 9 to 16 seconds of its own, and is another eye, or none, in each turn.
+// Where the surface has a grain, an eye lies along it as a knot lies in wood, and there is none where that would stand it up.
+const EYES = `
+uniform sampler2D uSlope;
+uniform ivec2 uBase;
+uniform float uCell;
+uniform float uWave;
+uniform float uGaze;
+uniform float uSeconds;
+uniform int uSeed;
+out vec4 outColour;
+${HASH_GLSL}
+${SCENE_GLSL}
+${WHORL_GLSL}
+${STAND_GLSL}
+void main() {
+  ivec2 texel = ivec2(gl_FragCoord.xy);
+  ivec2 cell = uBase + ivec2(texel.x / 3, texel.y);
+  int part = texel.x % 3;
+  outColour = vec4(0.0);
+  vec2 centre = whorlOf(cell);
+  float own = chance(cell, 10);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    ivec2 other = cell + ivec2(i, j);
+    if (other != cell && chance(other, 10) > own && distance(whorlOf(other), centre) < 1.15) return;
+  }
+  float period = 9.0 + 7.0 * chance(cell, 11);
+  float turns = uSeconds / period + chance(cell, 12);
+  int n = int(floor(turns));
+  float f = turns - floor(turns);
+  #define TURN(k) (float(grainHash(cell.x, cell.y, n + 1, uSeed, k)) / 4294967296.0)
+  float full = 0.4 + 0.6 * smoothstep(0.15, 0.6, TURN(13));
+  if (part == 2) {
+    // It looks at one place for a second or two, then at another.
+    float looks = uSeconds / 1.9 + 7.0 * chance(cell, 14);
+    int k = int(floor(looks));
+    #define LOOK(m, a) (float(grainHash(cell.x, cell.y, m, uSeed, a)) / 2147483648.0 - 1.0)
+    float to = smoothstep(0.75, 1.0, looks - floor(looks));
+    outColour = vec4(mix(vec2(LOOK(k, 15), LOOK(k, 16)), vec2(LOOK(k + 1, 15), LOOK(k + 1, 16)), to), 0.0, 0.0);
+    return;
+  }
+  float across = uWave * (1.5 + 1.9 * TURN(17) * TURN(18) + 0.5 * TURN(19)) * length(uInverse) / dot(uInverse, uInverse);
+  // Forward through the scene's move: scenePoint undone.
+  vec2 q = centre * uCell - uCentre;
+  vec2 screen = uCentre + uMoved + toScreen(q) / dot(uInverse, uInverse);
+  vec4 slope = texelFetch(uSlope, clamp(ivec2(floor(screen + 0.5)), ivec2(0), textureSize(uSlope, 0) - 1), 0);
+  float grain = smoothstep(0.3, 0.75, length(slope.rg) / (slope.b + 1e-6));
+  float lie = length(slope.rg) > 0.0 ? 0.5 * atan(-slope.g, -slope.r) : 0.0;
+  if (part == 0) {
+    ivec2 last = textureSize(uNear, 0) - 1;
+    float stand = 0.0, clear = 0.0, dark = 0.0, textured = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      ivec2 p = clamp(ivec2(floor(screen + 0.8 * across * vec2(i, j) + 0.5)), ivec2(0), last);
+      vec2 here = standing(p);
+      stand += here.x / 9.0;
+      clear += here.y / 9.0;
+      dark += (1.0 - smoothstep(0.3, 0.6, texelFetch(uNear, p, 0).a)) / 9.0;
+      textured += texelFetch(uTextured, p, 0).r / 9.0;
+    }
+    float likely = uGaze * mix(0.85, 1.0, max(dark, textured));
+    float chosen = smoothstep(0.0, 0.2, 1.2 * likely - TURN(20)) * (1.0 - grain * smoothstep(0.6, 0.95, abs(lie)));
+    float there = smoothstep(0.02, 0.28, f) * (1.0 - smoothstep(0.74, 0.98, f));
+    outColour = vec4(screen, chosen * there * smoothstep(0.15, 0.4, stand) * (1.0 - smoothstep(0.1, 0.3, clear)), across);
+    return;
+  }
+  float open = smoothstep(0.1, 0.36, f) * (1.0 - smoothstep(0.68, 0.9, f));
+  float since = (f - 0.44 - 0.14 * TURN(21)) * period;
+  float blink = TURN(22) < 0.6 ? smoothstep(0.0, 0.13, since) * (1.0 - smoothstep(0.17, 0.42, since)) : 0.0;
+  float angle = mix(0.9 * (TURN(23) - 0.5) + atan(uInverse.y, uInverse.x), clamp(lie, -0.8, 0.8), 0.85 * grain);
+  outColour = vec4(angle, max(0.04, (0.4 + 0.22 * TURN(24)) * full * open), blink, full * open);
+}`;
+
+// Each place's share in an eye: its height (r), its own light as a power of e (g), how far it is one (b), and the angle its
+// ridges run at, doubled (a). The eye is an almond of two arcs, and the rings round it are level lines of the distance to it.
+const EYE = `
+uniform sampler2D uEyes;
+uniform ivec2 uBase;
+uniform float uCell;
+uniform float uWave;
+out vec4 outColour;
+${SCENE_GLSL}
+float bump(float x, float at, float wide) { float d = (x - at) / wide; return exp(-d * d); }
+void main() {
+  vec2 here = floor(gl_FragCoord.xy);
+  ivec2 base = ivec2(floor(scenePoint(here) / uCell)) - uBase, count = textureSize(uEyes, 0) / ivec2(3, 1);
+  outColour = vec4(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    ivec2 cell = base + ivec2(i, j);
+    if (cell.x < 0 || cell.y < 0 || cell.x >= count.x || cell.y >= count.y) continue;
+    vec4 one = texelFetch(uEyes, ivec2(3 * cell.x, cell.y), 0);
+    if (one.z <= outColour.b) continue;
+    vec4 two = texelFetch(uEyes, ivec2(3 * cell.x + 1, cell.y), 0);
+    vec2 look = texelFetch(uEyes, ivec2(3 * cell.x + 2, cell.y), 0).xy;
+    float c = cos(two.x), s = sin(two.x);
+    vec2 d = here - one.xy;
+    vec2 v = vec2(c * d.x + s * d.y, -s * d.x + c * d.y) / one.w;
+    // No two are quite alike, and none is drawn with a compass.
+    v += 0.05 * sin(3.1 * v.yx + vec2(5.0, 9.0) * one.w + vec2(0.0, 1.7));
+    // The upper lid is arched more than the lower.
+    float tall = two.y * (v.y < 0.0 ? 1.15 : 0.85);
+    float radius = (1.0 + tall * tall) / (2.0 * tall), back = radius - tall;
+    vec2 p = abs(v);
+    vec2 away = (p.x - 1.0) * back > p.y ? p - vec2(1.0, 0.0) : p + vec2(0.0, back);
+    float far = ((p.x - 1.0) * back > p.y ? length(away) : length(away) - radius) * one.w / uWave;   // in ridges
+    float there = one.z * (1.0 - smoothstep(0.8, 1.9, far));
+    if (there <= outColour.b) continue;
+    away *= vec2(v.x < 0.0 ? -1.0 : 1.0, v.y < 0.0 ? -1.0 : 1.0);
+    // Rings: a groove at the lids' edge, a ridge for each lid, and the next ridges beyond.
+    float height = cos(6.2831853 * (far - 0.36));
+    float light = -0.35 * bump(far, -0.08, 0.14) * two.w;
+    float inside = smoothstep(0.02, -0.12, far);
+    if (inside > 0.0) {
+      vec2 e = v - vec2(0.22, 0.07) * look;
+      float r = length(e) / 0.44;
+      float bright = 0.6 * bump(r, 0.72, 0.17) - 0.55 * bump(r, 1.06, 0.13) + 0.12 * smoothstep(1.1, 1.3, r);
+      bright = mix(bright, -2.6, 1.0 - smoothstep(0.36, 0.54, r));
+      bright += 2.9 * exp(-dot(e + vec2(0.1, 0.13), e + vec2(0.1, 0.13)) / 0.0075);
+      bright -= 0.5 * smoothstep(-0.45, -0.1, far) * (v.y < 0.0 ? 1.0 : 0.3);
+      // A blink: the upper lid comes down over it, a ridge of its own.
+      float lid = mix(-1.15, 0.9, two.z) * two.y * (1.0 - v.x * v.x);
+      float seen = two.z > 0.0 ? smoothstep(-0.05, 0.05, v.y - lid) : 1.0;
+      light = mix(light, bright * two.w * seen, inside);
+      height = mix(height, 0.45 * (1.0 - seen), inside);
+      if (r < 1.1) away = e;
+    }
+    float angle = atan(away.y, away.x) + two.x + 1.5707963;
+    outColour = vec4(height, light, there, 2.0 * angle);
+  }
+}`;
+
+// The swell: how high the relief stands at each place, 0 to 1. Patches on a lattice of the scene take the same time over a
+// rise and fall and are spread evenly over it by the golden ratio, so that the frame as a whole never sinks. The middle of a
+// whorl goes a little before its rim, so that the ridges grow outward.
+const SWELL = `
+uniform float uPatch;
+uniform float uCell;
+uniform float uTurn;
+uniform int uSeed;
+out vec4 outColour;
+${HASH_GLSL}
+${SCENE_GLSL}
+${WHORL_GLSL}
+void main() {
+  vec2 point = scenePoint(floor(gl_FragCoord.xy));
+  vec2 at = point / uCell;
+  float nearest = 1.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) nearest = min(nearest, distance(at, whorlOf(ivec2(floor(at)) + ivec2(i, j))));
+  at = point / uPatch;
+  float sum = 0.0, total = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    ivec2 cell = ivec2(floor(at)) + ivec2(i, j);
+    vec2 d = at - (vec2(cell) + 0.5 + 0.7 * (vec2(chance(cell, 30), chance(cell, 31)) - 0.5));
+    float w = exp(-9.0 * dot(d, d)) + 1e-6;
+    float own = fract(0.618034 * float(cell.x)) + fract(0.754878 * float(cell.y)) + 0.15 * chance(cell, 32);
+    sum += w * smoothstep(0.1, 0.9, 0.5 - 0.5 * cos(6.2831853 * (uTurn + own - 0.16 * nearest)));
+    total += w;
+  }
+  outColour = vec4(0.03 + 0.97 * sum / total, 0.0, 0.0, 1.0);
 }`;
 
 // The way the ridges run: (r, g) its unit vector, b the outward share s of the way across, a where ridges may stand.
 const DIRECTION = `
 uniform sampler2D uSlope;
-uniform sampler2D uNear;
-uniform sampler2D uTextured;
+uniform sampler2D uEye;
 uniform int uSeed;
 uniform float uCell;
 uniform float uWhorls;
-uniform float uTexture;
-uniform float uCeiling;
-uniform sampler2D uGround;
 uniform float uTurns;
+uniform bool uGazing;
 out vec4 outColour;
 ${HASH_GLSL}
 ${SCENE_GLSL}
-float chance(ivec2 cell, int k) { return float(grainHash(cell.x, cell.y, 0, uSeed, k)) / 4294967296.0; }
+${WHORL_GLSL}
+${STAND_GLSL}
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   vec4 slope = texelFetch(uSlope, here, 0);
@@ -179,8 +408,7 @@ void main() {
   float total = 0.0;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     ivec2 cell = base + ivec2(i, j);
-    vec2 centre = vec2(cell) + 0.5 + 0.7 * (vec2(chance(cell, 0), chance(cell, 1)) - 0.5);
-    vec2 d = at - centre;
+    vec2 d = at - whorlOf(cell);
     float r = length(d);
     float w = exp(-5.0 * r * r) + 1e-5;
     // The angle of the ring here, wound by up to 40 degrees either way, a little more and less over time.
@@ -199,16 +427,15 @@ void main() {
   outward /= length(outward) + 1e-6;
   float grain = smoothstep(0.15, 0.6, agree);
   vec2 both = mix(along * agree, ring, uWhorls * (1.0 - 0.75 * grain));
+  vec4 eye = uGazing ? texelFetch(uEye, here, 0) : vec4(0.0);
+  if (eye.b > 0.0) both = mix(both, vec2(cos(eye.a), sin(eye.a)), smoothstep(0.0, 0.7, eye.b));
   float angle = 0.5 * atan(both.y, both.x);
   vec2 run = vec2(cos(angle), sin(angle));
   float s = dot(vec2(-run.y, run.x), outward);
-  // Where it may stand: on texture, and not on the brightest parts (a pale sky).
-  float light = texelFetch(uNear, here, 0).a;
-  // A plain place much lighter than the ground is taken for sky, at noon and at dusk, and keeps none. Measured on the
-  // trial pictures: skies stand at 2.6 times the ground's lightness and walls at 1.2 times or less.
-  float sky = smoothstep(1.3, 1.6, light / max(texelFetch(uGround, ivec2(0), 0).r, 1e-3));
-  float mask = mix(1.0, texelFetch(uTextured, here, 0).r, max(uTexture, sky));
-  mask *= 1.0 - smoothstep(uCeiling, uCeiling + 0.12, light);
+  vec2 stand = standing(here);
+  float mask = stand.x;
+  // An eye stands a little clearer than the coils round it, and never on a sky.
+  if (eye.b > 0.0) mask += 0.5 * eye.b * (1.0 - mask) * (1.0 - stand.y) * smoothstep(0.0, 0.3, mask);
   // Where the two ways cancel, the way turns about within a pixel or two: nothing stands there.
   mask *= smoothstep(0.02, 0.16, length(both));
   outColour = vec4(run, s, mask);
@@ -304,17 +531,39 @@ void main() {
   outColour = vec4(wave * (size > 0.0 ? tanh(size) / size : 1.0), 0.0, 1.0);
 }`;
 
-// The height drawn: the travelling wave (r) and where it may stand (g).
+// The height drawn: the travelling wave (r), where it may stand (g) and the light of its own an eye gives it (b).
 const HEIGHT = `
 uniform sampler2D uImage;
 uniform sampler2D uWay;
+uniform sampler2D uFirst;    // the wave after one round: broken pieces, not joined yet
+uniform sampler2D uSwelling;
+uniform sampler2D uEye;
 uniform vec2 uPhase;
+uniform float uSwell;
+uniform bool uGazing;
 out vec4 outColour;
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   vec2 wave = texelFetch(uImage, here, 0).rg;
   vec4 way = texelFetch(uWay, here, 0);
-  outColour = vec4(wave.x * uPhase.x + way.b * wave.y * uPhase.y, way.a, way.rg);
+  vec2 phase = uPhase;
+  float stand = 1.0;
+  if (uSwell > 0.0) {
+    stand = mix(1.0, texelFetch(uSwelling, here, 0).r, uSwell);
+    // Low, it is the broken pieces the grain gives; they join as it rises, and move outward by half a ridge.
+    wave = mix(texelFetch(uFirst, here, 0).rg, wave, smoothstep(0.0, 0.6, stand));
+    float out1 = 3.1415927 * (stand - 1.0);
+    phase = vec2(cos(out1) * phase.x - sin(out1) * phase.y, sin(out1) * phase.x + cos(out1) * phase.y);
+  }
+  float height = wave.x * phase.x + way.b * wave.y * phase.y, light = 0.0;
+  if (uGazing) {
+    vec4 eye = texelFetch(uEye, here, 0);
+    height = mix(height, eye.r, smoothstep(0.2, 0.8, eye.b));   // beyond the lids, the ridges are the surface's own
+    light = eye.g * eye.b;
+    // An eye sinks less than the coils round it: it lasts longer than a breath.
+    stand = mix(stand, max(stand, 0.3), eye.b);
+  }
+  outColour = vec4(height, way.a * stand, light, 1.0);
 }`;
 
 const FRAGMENT = `
@@ -361,6 +610,11 @@ void main() {
   vec3 stroke = sum / total;
   float lit = 0.55 * h + 0.16 * dot(g, vec2(-0.5, -0.85));
   vec3 relief = stroke * exp(1.1 * strength * lit);
+  if (m.b != 0.0) {
+    // An eye's own light, held where the strongest channel would clip, so that the hue stays.
+    float gain = exp(strength * m.b), most = max(relief.r, max(relief.g, relief.b));
+    relief *= gain > 1.0 ? min(gain, max(1.0, 0.9 / max(most, 1e-4))) : gain;
+  }
   float luminance = dot(relief, LUMINANCE);
   relief = max(vec3(0.0), luminance + (relief - luminance) * (1.0 + 0.35 * strength));
   if (uTint > 0.0) {
@@ -384,6 +638,18 @@ void main() {
   }
   outColour = vec4(clamp(linearToSrgb(clamp(relief, 0.0, 1.0)), 0.0, 1.0), 1.0);
 }`;
+
+/** The cells of the whorls' lattice that the frame shows, and one beyond them each way: the first, and how many. */
+export function cellsSeen({ uMoved, uInverse, uCentre }, width, height, cell) {
+  const xs = [], ys = [];
+  for (const x of [0, width]) for (const y of [0, height]) {
+    const dx = x - uCentre[0] - uMoved[0], dy = y - uCentre[1] - uMoved[1];
+    xs.push((uCentre[0] + uInverse[0] * dx + uInverse[1] * dy) / cell);
+    ys.push((uCentre[1] - uInverse[1] * dx + uInverse[0] * dy) / cell);
+  }
+  const base = [xs, ys].map((v) => Math.floor(Math.min(...v)) - 1);
+  return { base, count: [xs, ys].map((v, i) => Math.floor(Math.max(...v)) + 2 - base[i]) };
+}
 
 /** What the even kernel of ACROSS gives on a flat picture: its mean cosine. */
 export function levelOf(wave) {
@@ -421,6 +687,9 @@ export default {
     { name: 'speed', low: 0, high: 1, default: 0.15, does: 'How many ridges pass a point in a second.', strength: false, steady: true },
     { name: 'texture', low: 0, high: 1, default: 0.9, does: 'How far the relief keeps to textured places. At 0 it stands on plain ones too.', strength: false },
     { name: 'ceiling', low: 0, high: 1, default: 0.8, does: 'The lightness above which the relief fades out, so that a pale sky keeps none.', strength: false },
+    { name: 'swell', low: 0, high: 1, default: 0, does: 'How far the relief sinks and rises again, each patch of the scene in its own time. At 0 it stands all the time.', strength: false },
+    { name: 'breath', low: 2, high: 10, default: 4.3, does: 'The seconds of one rise and fall of the swell.', strength: false, steady: true },
+    { name: 'gaze', low: 0, high: 1, default: 0, does: 'How many whorls close into eyes made of the surface\'s own ridges and light. At 0 none do, at 1 about one in five.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },
   ],
   create(gpu, { seed }) {
@@ -435,6 +704,9 @@ export default {
       height: gpu.program('surface-relief/height', HEIGHT),
       textured: gpu.program('surface-relief/textured', TEXTURED),
       ground: gpu.program('surface-relief/ground', GROUND),
+      eyes: gpu.program('surface-relief/eyes', EYES),
+      eye: gpu.program('surface-relief/eye', EYE),
+      swell: gpu.program('surface-relief/swell', SWELL),
       linear: gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT),
       draw: gpu.program('surface-relief', FRAGMENT),
     };
@@ -458,7 +730,7 @@ export default {
         gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: b });
 
         const ground = gpu.acquire(1, 1, 'rgba32f');
-        gpu.pass({ program: programs.ground, inputs: { uNear: near }, target: ground });
+        gpu.pass({ program: programs.ground, inputs: { uNear: near, uTextured: b }, target: ground });
 
         const moved = movedOf(info);
         const scene = {
@@ -469,10 +741,21 @@ export default {
         const wave = values.size * high;
         const turns = values.speed * info.seconds;
         const place = turns - Math.floor(turns);
+        const cell = WHORL * wave;
+        const swell = values.swell ?? 0, gaze = values.gaze ?? 0;
+        const stand = { uTexture: values.texture, uCeiling: values.ceiling };
+        const eye = gaze > 0 ? take() : null;
+        if (eye) {
+          const { base, count } = cellsSeen(scene, fw, fh, cell);
+          const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');
+          gpu.pass({ program: programs.eyes, inputs: { uSlope: slope, uNear: near, uTextured: b, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uSeconds: info.seconds }, target: eyes });
+          gpu.pass({ program: programs.eye, inputs: { uEyes: eyes }, uniforms: { ...scene, uBase: base, uCell: cell, uWave: wave }, target: eye });
+          gpu.release(eyes);
+        }
         gpu.pass({
           program: programs.direction,
-          inputs: { uSlope: slope, uNear: near, uTextured: b, uGround: ground },
-          uniforms: { ...scene, uSeed: seed, uCell: WHORL * wave, uWhorls: values.whorls, uTexture: values.texture, uCeiling: values.ceiling, uTurns: 2 * (turns / 2 - Math.floor(turns / 2)) },
+          inputs: { uSlope: slope, uNear: near, uTextured: b, uGround: ground, uEye: eye ?? near },
+          uniforms: { ...scene, uSeed: seed, ...stand, uGazing: eye !== null, uCell: cell, uWhorls: values.whorls, uTurns: 2 * (turns / 2 - Math.floor(turns / 2)) },
           target: way,
         });
         gpu.release(mean);
@@ -482,11 +765,17 @@ export default {
         const m = sets - set;
         gpu.pass({ program: programs.noise, inputs: { uField: field, uNear: near }, uniforms: { ...scene, uSeed: seed, uGrain: 0.45 * wave, uSet: set, uMix: m * m * (3 - 2 * m) }, target: a });
         const level = levelOf(wave);
+        const [first, swelling] = swell > 0 ? [take(), take()] : [null, null];
         for (let i = 0; i < ROUNDS; i++) {
           gpu.pass({ program: programs.along, inputs: { uImage: a, uWay: way }, uniforms: { uReach: Math.max(2, Math.round(1.1 * wave)) }, target: b });
           gpu.pass({ program: programs.across, inputs: { uImage: b, uWay: way }, uniforms: { uWave: wave, uLevel: level, uGain: i === 0 ? 14 : 5 }, target: a });
+          if (first && i === 0) gpu.pass({ program: programs.across, inputs: { uImage: b, uWay: way }, uniforms: { uWave: wave, uLevel: level, uGain: 14 }, target: first });
         }
-        gpu.pass({ program: programs.height, inputs: { uImage: a, uWay: way }, uniforms: { uPhase: [Math.cos(2 * Math.PI * place), Math.sin(2 * Math.PI * place)] }, target: b });
+        if (swelling) {
+          const breaths = info.seconds / (values.breath ?? 4.3);
+          gpu.pass({ program: programs.swell, uniforms: { ...scene, uSeed: seed, uCell: cell, uPatch: PATCH * high, uTurn: breaths - Math.floor(breaths) }, target: swelling });
+        }
+        gpu.pass({ program: programs.height, inputs: { uImage: a, uWay: way, uEye: eye ?? near, uFirst: first ?? near, uSwelling: swelling ?? near }, uniforms: { uSwell: swell, uGazing: eye !== null, uPhase: [Math.cos(2 * Math.PI * place), Math.sin(2 * Math.PI * place)] }, target: b });
         const linear = gpu.acquire(width, height, 'rgba16f');
         gpu.pass({ program: programs.linear, inputs: { uImage: input }, target: linear });
         gpu.pass({

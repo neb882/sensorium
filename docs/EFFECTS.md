@@ -349,9 +349,14 @@ Parameters: `bend`, `speed`, `turn`, `far`, `end`, `x`, `y`. Missing: sources, a
 Nearest entry [environmental patterning](https://effectindex.com/effects/environmental-patterning), with a plain name.
 Page only, built, guessed. Rounded ridges run with the grain of each surface, wind into whorls where there is none,
 travel slowly and are lit as a relief in the scene's colours. `dye` turns whole ridges deep colours that cycle, and
-`tint` draws a thin coloured line beside each ridge. It sticks to the scene and dims a little on a fast move.
-Parameters: `amount`, `size`, `whorls`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `adapt`. Missing: ridges
-that follow a surface's depth.
+`tint` draws a thin coloured line beside each ridge. It sticks to the scene and dims a little on a fast move. `swell`
+lets each patch of the scene sink to nearly plain and rise again in its own time, one rise and fall every `breath`
+seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
+paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. A plain sky
+takes no ridges, also over snow or pale ground. The sky is told from a wall by the top edge of the frame, by its evenness
+and by its colour, so a white or grey wall along the whole top of the frame can still be taken for one.
+Parameters: `amount`, `size`, `whorls`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`, `breath`,
+`gaze`, `adapt`. Missing: ridges that follow a surface's depth.
 
 ### `long-shadows`
 
