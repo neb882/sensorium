@@ -18,7 +18,7 @@
 //  13. where the next stay shows the same place, the picture is the same to the byte with the clock held;
 //  14. what the draft's note says of `painted`, and what the page calls each way in, are what the draft draws;
 //  15. below the space, where the draft shows the tunnel's lines and dots, their colour does not jump either where their
-//      travel or their turn starts again.
+//      travel or their turn starts again, nor as the clock leaves 0.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import fs from 'node:fs';
@@ -414,9 +414,9 @@ test('15. the lines\' colour does not jump where their travel or their turn star
   };
   for (const [kind, values] of Object.entries(kinds)) {
     const { inward, turn } = speeds({ folds: 12, ...values });
-    // The first cells, those about the 50th, where the colour's own count starts again, and the first whole turns.
-    const moments = [...[1, 2, 7, 49, 50, 51].map((n) => n / Math.abs(inward)), ...[1, 2, 5, 10, 12].map((n) => n / Math.abs(turn))];
-    const infos = moments.flatMap((at) => [{ seconds: at - 1e-6 }, { seconds: at + 1e-6 }]);
+    // The start, the first cells, those about the 50th, where the colour's own count starts again, and the first whole turns.
+    const moments = [0, ...[1, 2, 7, 49, 50, 51].map((n) => n / Math.abs(inward)), ...[1, 2, 5, 10, 12].map((n) => n / Math.abs(turn))];
+    const infos = moments.flatMap((at) => [{ seconds: Math.max(0, at - 1e-6) }, { seconds: at + 1e-6 }]);
     const { drawn } = await draw(RED, values, infos);
     assert.ok(compare(drawn[0], RED).mean > 5, `${kind} is hardly drawn`);
     moments.forEach((at, i) => {

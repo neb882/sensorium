@@ -131,10 +131,10 @@ export function speeds(values) {
 /** The fractional part, for a phase worked out in 64-bit numbers before it goes to the shader. */
 const fract = (x) => x - Math.floor(x);
 
-/** The whole cells a pattern has gone in `cells`, counted from 0 on either side of 0, held under `period`: the number of
- *  cells after which the lines' colour is the same again (50 along the way: 11 turns of the hue and 45 of the white field's
- *  film; the folds round it). */
-const hueCells = (cells, period) => (Math.floor(cells) + (cells < 0 ? 1 : 0)) % period;
+/** The whole cells below `cells`, so that with the fractional part they make the way a pattern has gone, forward or back,
+ *  held under `period`: the number of cells after which the lines' colour is the same again (50 along the way: 11 turns of
+ *  the hue and 45 of the white field's film; the folds round it). */
+const hueCells = (cells, period) => Math.floor(cells) % period;
 
 /** FX-42: the rates (turns a second, at `morph` 1) of the nine phases that move the being's folds and parts. Each is
  *  0.17 times the square root of a different number (chosen so that no two are within 0.002 of a ratio of whole numbers up to 12), so that no two line up and the whole never comes back. */
