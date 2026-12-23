@@ -6,6 +6,9 @@ from before then means that file.
 
 ## 2026-12-23 (the main session)
 
+- 23:56 WB-65, WB-67 and the first part of DR-15 are on `main` (fe358e2) and live. The whole suite passed on the same files. 12 published files
+  equal `main`. The published page was opened as a first visit, by a link that cannot be used and by a link of before, with no error,
+  and three visits in a row each had a version of their own.
 - 19:22 WB-67: a shared link shows a picture, the page's name and one line that calls it an approximation, where it showed the bare
   word. Six statements in the documents that were no longer true are put right, the one on phones among them: nearly all can
   run the page.
