@@ -45,8 +45,9 @@ scene with no wall (2026-12-06). The pictures come from `docs/images/` and from 
 ## Drafts side by side
 
 `node tools/compare.mjs OUT.jpg --pictures web/scenes/room.jpg,web/scenes/hillside.jpg --profiles input,web/profiles/lsd-draft.json,out/trial.json`
-draws a sheet with a column a profile and a row a picture. `--levels`, `--seconds` and `--versions` take lists and add rows. It is
-for a trial beside the draft it would change, and for looking at a draft's versions. It writes nothing but the sheet and its tiles.
+draws a sheet with a column a profile and a row a picture. `--levels`, `--seconds` and `--versions` take lists and add rows, and
+`--eyes shut` draws what is behind closed eyes. It is for a trial beside the draft it would change, and for looking at a draft's
+versions. It writes nothing but the sheet and its tiles.
 
 ## Clips drawn in the page
 
