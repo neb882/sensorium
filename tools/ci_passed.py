@@ -9,7 +9,9 @@ lists an artifact of exactly that name, not expired and made in this repository.
 everything: GitHub not answering, an answer of another shape, no artifact, or one from a fork.
 
 The record is written by `whole.yml`'s last job after `judge` has read every job's result, so a run that failed, was
-cancelled or skipped its tests leaves none. A push is therefore never judged against a commit that failed.
+cancelled or skipped its tests leaves none. A push is therefore never judged against a commit that failed. Files that
+passed can fail later, at night or in a run by hand: such a run leaves `failed-code-DIGEST`, and a pass older than a failure
+of the same digest is no pass.
 
 The rating page's tests and counts have a digest of their own (`is_rating`), and run where it has no record, and nightly.
 
@@ -50,12 +52,18 @@ def is_document(path):
     return path in ("LICENSE", "LICENSE-DOCS.md") or ("/" not in path and path.endswith(".md"))
 
 
-# What the rating page has of its own: the page, the sets, the module and the clip it is built on, its tests, the tool that
-# makes a set, and what runs them on CI. The renderer and the effects are left out, since a push that changes an effect would then run the
-# counts, and most do: the nightly run holds the sets to those.
-RATING_FILES = ("web/rate.html", "web/rate.js", "web/rate.css", "web/lib/sitting.js", "web/lib/test-clip.js", "web/photo.png",
-                "web/tests/make_set.py", "tools/ci_passed.py", "tools/ci_shards.py")
-RATING_FOLDERS = ("web/rate/", "web/tests/rate", ".github/")
+# What the rating page's tests and counts run: the page, the sets, the renderer and the effects of the page and of the
+# Python it is held to, its tests and the tools they share, and what installs and runs them on CI. A push that changes one of
+# them does not pass before they do. In the last 40 commits of main at 2026-12-22 that is 27, where any code at all is 35 and
+# the rating page's own files were 8: until then the effects were left to the night, and a push that broke the rating page
+# through one of them was published. `tests/test_ci_passed.py` holds the list to what the tests load.
+RATING_FILES = ("web/rate.html", "web/rate.js", "web/rate.css", "web/photo.png", "web/effects.json", "web/prototypes.json",
+                *(f"web/tests/{name}" for name in (
+                    "support.mjs", "pagetools.mjs", "effecttools.mjs", "guardtools.mjs", "savetools.mjs", "tracertools.mjs",
+                    "pyclient.mjs", "pyhelper.py", "png_to_raw.py", "make_set.py")),
+                "package.json", "package-lock.json", "pyproject.toml", "uv.lock", "tools/make_test_clip.py", "tools/ci_passed.py",
+                "tools/ci_shards.py")
+RATING_FOLDERS = ("web/rate/", "web/tests/rate", "web/lib/", "web/effects/", "sensorium/", ".github/")
 
 
 def is_rating(path):
@@ -93,8 +101,8 @@ def documents_only(before, commit, root=ROOT):
         return False
 
 
-def record_name(kind, value):
-    return f"passed-{kind}-{value}"
+def record_name(kind, value, result="passed"):
+    return f"{result}-{kind}-{value}"
 
 
 def ask_github(path):
@@ -109,16 +117,26 @@ def ask_github(path):
 
 
 def has_passed(kind, value, ask=ask_github, say=print):
-    """Whether GitHub holds the record of a passed run for this digest. Any doubt is a no."""
+    """Whether GitHub holds the record of a passed run for this digest, and none of a failed run after it. Any doubt is a no."""
+    def listed(name):
+        artifacts = ask(f"actions/artifacts?per_page=100&name={urllib.parse.quote(name)}")["artifacts"]
+        return [artifact for artifact in artifacts if artifact["name"] == name]
+
     name = record_name(kind, value)
     try:
-        listed = ask(f"actions/artifacts?per_page=100&name={urllib.parse.quote(name)}")["artifacts"]
-        for artifact in listed:
+        passes = []
+        for artifact in listed(name):
             run = artifact["workflow_run"]
             ours = run["repository_id"] is not None and run["repository_id"] == run["head_repository_id"]
-            if artifact["name"] == name and artifact["expired"] is False and ours:
-                say(f"{name}: passed in run {run['id']} at {run['head_sha']}")
+            if artifact["expired"] is False and ours:
+                passes.append((artifact["created_at"], f"run {run['id']} at {run['head_sha']}"))
+        if passes:
+            passed_at, where = max(passes)
+            if all(artifact["created_at"] < passed_at for artifact in listed(record_name(kind, value, "failed"))):
+                say(f"{name}: passed in {where}")
                 return True
+            say(f"{name}: passed in {where}, and failed since")
+            return False
     except Exception as problem:  # noqa: BLE001 - whatever went wrong, the answer is to test
         say(f"{name}: GitHub gave no answer that can be read ({type(problem).__name__}: {problem})")
         return False
@@ -136,6 +154,9 @@ def decide(event, code, rating, passed):
     return not passed("code", code), not passed("rating", rating)
 
 
+KINDS = (("code", CODE_JOBS), ("rating", RATING_JOBS))
+
+
 def judge(needs):
     """The problems of a run, from the `needs` of whole.yml's last job: each job that had to run passed, and each that had
     not to was skipped. An empty list is a pass."""
@@ -143,7 +164,7 @@ def judge(needs):
     if made["result"] != "success":
         return [f"decide: {made['result']}"]
     problems = []
-    for kind, jobs in (("code", CODE_JOBS), ("rating", RATING_JOBS)):
+    for kind, jobs in KINDS:
         run = made["outputs"].get(f"run_{kind}")
         if run not in ("true", "false"):
             problems.append(f"decide gave no answer for the {kind}: {run!r}")
@@ -151,6 +172,15 @@ def judge(needs):
         wanted = "success" if run == "true" else "skipped"
         problems += [f"{job}: {needs[job]['result']}, not {wanted}" for job in jobs if needs[job]["result"] != wanted]
     return problems
+
+
+def failed_kinds(needs):
+    """Which of the two, the code and the rating page, this run tested and did not pass."""
+    made = needs["decide"]
+    if made["result"] != "success":
+        return []
+    return [kind for kind, jobs in KINDS
+            if made["outputs"].get(f"run_{kind}") == "true" and any(needs[job]["result"] != "success" for job in jobs)]
 
 
 def write(**answers):
@@ -168,10 +198,13 @@ def main(arguments):
     elif arguments == ["decide"]:
         code, rating = digest("HEAD"), digest("HEAD", is_rating)
         run_code, run_rating = decide(os.environ["GITHUB_EVENT_NAME"], code, rating, has_passed)
-        write(run_code=run_code, run_rating=run_rating, code_record=record_name("code", code), rating_record=record_name("rating", rating))
+        write(run_code=run_code, run_rating=run_rating, code_record=record_name("code", code), rating_record=record_name("rating", rating),
+              code_failure=record_name("code", code, "failed"), rating_failure=record_name("rating", rating, "failed"))
     elif arguments == ["judge"]:
         needs = json.loads(os.environ["NEEDS"])
         print("\n".join(f"{job}: {about['result']}" for job, about in needs.items()))
+        failed = failed_kinds(needs)
+        write(failed_code="code" in failed, failed_rating="rating" in failed)
         problems = judge(needs)
         for problem in problems:
             print(f"::error::{problem}")
