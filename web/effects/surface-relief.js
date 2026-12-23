@@ -418,7 +418,7 @@ export default {
     { name: 'paint', low: 0, high: 0.04, default: 0.012, does: 'Half the length of the strokes the picture is pulled into, as a part of the height.', strength: false },
     { name: 'tint', low: 0, high: 1, default: 0, does: 'How much colour of its own the relief takes, as a thin line along each side of a ridge. At 0 it keeps to the surface\'s colours.', strength: false },
     { name: 'dye', low: 0, high: 1, default: 0, does: 'How far whole ridges turn to deep colours of their own, the hue running from valley to crest and cycling, with the light of the scene kept. At 0 they keep to the surface\'s colours.', strength: false },
-    { name: 'speed', low: 0, high: 1, default: 0.15, does: 'How many ridges pass a point in a second.', strength: false },
+    { name: 'speed', low: 0, high: 1, default: 0.15, does: 'How many ridges pass a point in a second.', strength: false, steady: true },
     { name: 'texture', low: 0, high: 1, default: 0.9, does: 'How far the relief keeps to textured places. At 0 it stands on plain ones too.', strength: false },
     { name: 'ceiling', low: 0, high: 1, default: 0.8, does: 'The lightness above which the relief fades out, so that a pale sky keeps none.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },

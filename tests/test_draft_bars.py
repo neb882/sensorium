@@ -1,11 +1,14 @@
-"""What two drafts owe their row of the bar in docs/PLAN.md, read from their values (DR-13).
+"""What three drafts owe their row of the bar in docs/PLAN.md, read from their values (DR-13, DR-14).
 
-Ketamine: at half and at the top a moving thing leaves a trail. The copies of the picture come and go: seen at moments, and
-gone at others, so that the level slices and the scene's own detail read between them. Neither is there at intensity 0. The
-values are read as the renderer reads them, frame by frame over 28 seconds, which is two of the copies' slow swing.
+Ketamine: at half and at the top a moving thing leaves a trail, which takes long enough to fade to be seen. The copies of the
+picture, three of them, come and go: seen at moments, and gone at others, so that the level slices and the scene's own detail
+read between them. Neither is there at intensity 0. The values are read as the renderer reads them, frame by frame over 28
+seconds, which is two of the copies' slow swing. What the draft says of itself agrees with its notes: they tell of values
+timed to one video, so it does not say that it was fitted to none.
 
-Psilocybin: the sound swells with the picture's breathing. Both are at a crest at 0 seconds, and ten minutes later they are
-still within a hundredth of a swell of each other.
+Psilocybin: the sound swells with the picture's breathing, wherever on the slider the picture breathes. Both are at a crest at 0
+seconds, and ten minutes later they are still within a hundredth of a swell of each other. Every slow wave in the draft is
+that breathing.
 
 LSD: the ridges on surfaces and the drifting grow with the sound's level over ten seconds, and answer no sudden sound.
 """
@@ -16,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from sensorium.profile import load_profile
+from sensorium.profile import _read, load_profile
 
 PROFILES = Path(__file__).parents[1] / "web/profiles"
 DRAFT = load_profile(PROFILES / "ketamine-draft.json")
@@ -31,12 +34,17 @@ def _values(name: str, intensity: float) -> list[dict[str, float]]:
 
 @pytest.mark.parametrize("intensity", [0.5, 1.0])
 def test_moving_things_leave_a_trail(intensity):
-    assert min(v["opacity"] for v in _values("tracers", intensity)) >= 0.35
+    trails = _values("tracers", intensity)
+    assert min(v["opacity"] for v in trails) >= 0.35
+    # The seconds in which half of the trail is gone: at the least a profile may hold, 0.05, it lasts about a frame.
+    assert min(v["persistence"] for v in trails) >= 0.3
 
 
 @pytest.mark.parametrize("intensity", [0.3, 0.5, 1.0])
 def test_the_copies_come_and_go(intensity):
-    seen = [v["solidity"] * (v["reach"] > 0.005) for v in _values("stepped-copies", intensity)]
+    copies = _values("stepped-copies", intensity)
+    assert min(round(v["copies"]) for v in copies) >= 3, "three copies step outward, not one"
+    seen = [v["solidity"] * (v["reach"] > 0.005) for v in copies]
     assert max(seen) >= 0.3, "at moments the picture is plainly doubled"
     assert sum(value < 0.02 for value in seen) >= 0.15 * len(seen), "and for part of the time it is not doubled at all"
 
@@ -63,20 +71,25 @@ def test_neither_is_there_at_zero():
     assert {(v["reach"], v["solidity"]) for v in _values("stepped-copies", 0.0)} == {(0.0, 0.0)}
 
 
+def test_ketamines_own_words_agree_with_its_notes():
+    notes = [use.source for use in DRAFT.effects]
+    timed = [note for note in notes if "built to video 1's" in note or "Aligned to reach its deepest trough" in note]
+    assert timed, "no note tells of timing to video 1 in these words any more: read the notes, and mend this test or `about`"
+    assert "not fitted" not in DRAFT.about and "fitted to measurements of one of them" in DRAFT.about
+
+
 def test_psilocybins_sound_swells_with_the_picture():
     draft = load_profile(PROFILES / "psilocybin-draft.json")
     [pulse] = [use for use in draft.sound if use.effect.name == "pulse"]
     paces = {pulse.values(i / 4)["pace"] for i in range(5)}
     assert len(paces) == 1, "one pace at every intensity, so that the slider does not move the sound off the picture"
     [pace] = paces
-    breaths = [
-        wave
-        for use in draft.effects
-        if use.effect.name in ("surface-relief", "drifting", "stepped-copies", "colour-enhancement")
-        for waves in use.waves.values()
-        for wave in waves
-    ]
+    breaths = [wave for use in draft.effects for waves in use.waves.values() for wave in waves]
     assert len(breaths) >= 3, "the breathing is in several effects"
+    for step in range(1, 21):
+        if any(_read(wave.depth, step / 20) > 0 for wave in breaths):
+            assert pulse.values(step / 20)["pulse"] > 0, f"the picture breathes at {step / 20}, and the sound does not swell"
+    assert pulse.values(0.5)["pulse"] >= 0.1 and pulse.values(1.0)["pulse"] >= 0.1, "a swell of at least a tenth from half up"
     for wave in breaths:
         for seconds in (0.0, 30.0, 600.0):
             picture = seconds / wave.period + wave.phase  # a sine: its crest is a quarter of a swing in

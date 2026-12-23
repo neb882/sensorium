@@ -3,7 +3,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { uv, readPng, ROOT } from './support.mjs';
+import assert from 'node:assert/strict';
 import { compare } from './pagetools.mjs';
+import { parseProfile, profileValues, ProfileError } from '../lib/profile.js';
+import { prototypeEntries } from '../lib/prototypes.js';
+import modules from '../effects/index.js';
 
 export const MAX_LEVELS = 2;
 export const MEAN_LEVELS = 0.5;
@@ -17,6 +21,20 @@ export function profileOf(effect, params, name = 'made-for-a-test') {
     about: 'A profile written by a test. It stands for no substance and its figures mean nothing.',
     effects: [{ effect, standing: 'guessed', source: 'Chosen by a test to move one parameter.', params }],
   };
+}
+
+/**
+ * That a prototype's parameter, one it multiplies by the clock, is one value for a whole clip: the loader refuses a wave on
+ * it, and as a course falls (a frame's own intensity under the intensity set) `curve` is still read at the intensity set.
+ * Read at the frame's own, a change late in a clip is a change times all the seconds gone by.
+ */
+export function heldThroughAFall(effect, param, curve) {
+  const built = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
+  const parse = (value) => parseProfile(profileOf(effect, { [param]: value }), [...built, ...prototypeEntries(modules, built)], () => true);
+  const wave = { curve, waves: [{ period: 4, depth: [[0, 0], [1, 0.05]] }] };
+  assert.throws(() => parse(wave), (error) => error instanceof ProfileError && error.message.includes(`${param} is steady`));
+  const profile = parse(curve);
+  for (const now of [0.75, 0.5, 0.25]) assert.equal(profileValues(profile, now, {}, 50, 1)[0][param], curve.at(-1)[1], `${param} at ${now} of a fall from 1`);
 }
 
 /** Lower-case words joined by hyphens, which is what a profile's name and its file's name must be. */

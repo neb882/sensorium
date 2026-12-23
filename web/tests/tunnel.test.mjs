@@ -1,6 +1,6 @@
 // The tunnel (FX-48), a page prototype: its own `apply` at bend 0 hands the input on unchanged; it is repeatable and holds
-// nothing from one frame to the next; and at bend 1 it leaves no seam round the centre or along the depth. Nothing here is
-// shown to a person.
+// nothing from one frame to the next; at bend 1 it leaves no seam round the centre or along the depth; and its flight's
+// speed is one value for a whole clip. Nothing here is shown to a person.
 //
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Its own `apply`,
 // called directly at `bend` 0, gives the chart, the scene and a noisy picture back exactly at 0 and 3 seconds
@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
+import { heldThroughAFall } from './effecttools.mjs';
 import { LENGTH, placeAt } from '../effects/tunnel.js';
 
 let site, browser, session, folder;
@@ -199,4 +200,8 @@ test('the tunnel at bend 1 leaves no seam round the centre and none where one co
   const ringMean = atRing / nRing;
   const restMean = rest / nRest;
   assert.ok(ringMean <= 2 * restMean, `a line where copies meet: ${ringMean.toFixed(2)} (levels times pixels) a step there against ${restMean.toFixed(2)} elsewhere`);
+});
+
+test('the speed is steady: it takes no wave, and a fall leaves it as it was', () => {
+  heldThroughAFall('tunnel', 'speed', [[0, 0.2], [1, 1]]);
 });
