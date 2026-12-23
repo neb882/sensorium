@@ -353,6 +353,17 @@ travel slowly and are lit as a relief in the scene's colours. `dye` turns whole 
 Parameters: `amount`, `size`, `whorls`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `adapt`. Missing: ridges
 that follow a surface's depth.
 
+### `surface-geometry`
+
+[Index](https://effectindex.com/effects/geometry), the same entry as `geometry`, drawn another way: `geometry` hangs before
+the scene, and this lies on it. Page only, built, guessed. Thin straight lines in pastel colours interlace into stars,
+diamonds and hexagons, in patches on the surfaces of the scene and lit by their light. Each patch draws itself line by
+line, holds, slowly turns from stars to crosses, swells and withdraws. Plain places take less than textured ones, green
+foliage less than half as much as stone, and a sky none. `lift` carries one large pattern of 6 to 12 folds in from the
+frame's edges, over the air too. It sticks to the scene and dims a little on a fast move. Parameters: `amount`, `size`,
+`line`, `depth`, `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns that follow a surface's depth, and
+a way to tell a wall nearly twice as light as the ground from a sky.
+
 ### `long-shadows`
 
 No Index entry. Page only, built, guessed, to what viewers of deliriant replications call true to what they saw

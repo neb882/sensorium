@@ -1,0 +1,223 @@
+// Geometry on surfaces (FX-82), a page prototype. Its own `apply` is called on pictures made here:
+//   1. at `amount` 0 and `lift` 0 it hands the input on unchanged;
+//   2. it is repeatable, holds nothing from one frame to the next, and moves;
+//   3. no patch blinks: from one frame to the next no part of the picture changes by more than a small share of the effect;
+//   4. it stands on textured ground and leaves a plain bright sky exactly as it is while `lift` is 0; with `lift` it crosses it;
+//   5. textured green ground takes less than half of what the same ground in grey takes;
+//   6. the surface keeps its hue between the lines, to 3 degrees;
+//   7. it sticks to the scene: a wall that `info.moved` says moved, turned and zoomed carries its lines with it;
+//   8. `speed` is one value for a whole clip.
+// Nothing here is shown to a person.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { serve, launch, openPage } from './support.mjs';
+import { ready, pictureArgs, samePixels } from './pagetools.mjs';
+import { heldThroughAFall } from './effecttools.mjs';
+
+const WIDTH = 480, HEIGHT = 270;
+const DEFAULTS = { amount: 1, size: 0.085, line: 0.0026, depth: 0.9, tint: 0.8, speed: 1, texture: 0.65, ceiling: 0.85, adapt: 1, lift: 0 };
+
+/** A picture from a function of the place and a noise of -1 to 1 there (a whole-number hash, the same every run). */
+function picture(colourAt) {
+  const rgb = new Uint8Array(WIDTH * HEIGHT * 3);
+  let h = 12345;
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      h = (Math.imul(h ^ (h >>> 15), 2246822519) + 3266489917) >>> 0;
+      const colour = colourAt(x, y, (h & 0xffff) / 32768 - 1);
+      for (let c = 0; c < 3; c++) rgb[(y * WIDTH + x) * 3 + c] = Math.max(0, Math.min(255, Math.round(colour[c])));
+    }
+  }
+  return { width: WIDTH, height: HEIGHT, rgb };
+}
+
+const HORIZON = 120;
+const outdoors = () => picture((x, y, n) => (y < HORIZON ? [190, 205, 215] : [90 + 40 * n, 80 + 36 * n, 70 + 30 * n]));
+const grey = () => picture((x, y, n) => [1, 1, 1].map((v) => v * (90 + 40 * n)));
+const green = () => picture((x, y, n) => [0.55, 1.1, 0.4].map((v) => v * (90 + 40 * n)));
+const wall = () => picture(() => [120, 120, 120]);
+const redWall = () => picture(() => [150, 90, 70]);
+
+let site, browser, session;
+before(async () => {
+  site = await serve();
+  browser = await launch();
+  session = await openPage(browser, site);
+  await ready(session.page);
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+});
+
+/** The effect's `apply`, once for each of `infos` in turn on one instance; every output as RGB. */
+function drawAll(input, values, infos) {
+  return session.page.evaluate(async ({ input, values, infos }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const module = (await import('./effects/surface-geometry.js')).default;
+    const gpu = createGpu(document.createElement('canvas'));
+    const { width, height } = input;
+    const source = gpu.acquire(width, height, 'rgba8');
+    gpu.upload(source, width, height, Uint8Array.from(atob(input.base64), (c) => c.charCodeAt(0)));
+    const output = gpu.acquire(width, height, 'rgba8');
+    const instance = module.create(gpu, { width, height, seed: 7 });
+    const all = infos.map((info) => {
+      instance.apply({ input: source, output, values, info, width, height });
+      const out = gpu.readback(output), rgb = [];
+      for (let k = 0; k < out.length; k += 4) rgb.push(out[k], out[k + 1], out[k + 2]);
+      return { width, height, rgb };
+    });
+    instance.dispose();
+    return all;
+  }, { input: pictureArgs(input), values: { ...DEFAULTS, ...values }, infos });
+}
+const draw = async (input, values, ...infos) => (await drawAll(input, values, infos)).at(-1);
+
+/** The mean and the largest difference between two pictures over a box. */
+function change(a, b, top = 0, bottom = HEIGHT, left = 0, right = WIDTH) {
+  let sum = 0, most = 0;
+  for (let y = top; y < bottom; y++) for (let k = (y * WIDTH + left) * 3; k < (y * WIDTH + right) * 3; k++) {
+    const d = Math.abs(a.rgb[k] - b.rgb[k]);
+    sum += d;
+    most = Math.max(most, d);
+  }
+  return { mean: sum / ((bottom - top) * (right - left) * 3), most };
+}
+
+test('amount 0 and lift 0 give the input exactly', async () => {
+  for (const input of [outdoors(), wall()]) {
+    for (const seconds of [0, 3]) samePixels(await draw(input, { amount: 0, tint: 1, texture: 0 }, { seconds }), input, `amount 0 changed the picture at ${seconds} seconds`);
+  }
+});
+
+test('it is repeatable, holds nothing from frame to frame, and moves', async () => {
+  const input = outdoors();
+  for (const lift of [0, 1]) {
+    const first = await draw(input, { lift }, { seconds: 9 });
+    samePixels(await draw(input, { lift }, { seconds: 9 }), first, 'two instances drew different pixels at 9 seconds');
+    samePixels(await draw(input, { lift }, { seconds: 1 }, { seconds: 9 }), first, 'an instance that drew 1 second first drew different pixels at 9 seconds');
+    const whole = change(first, input, HORIZON), later = change(await draw(input, { lift }, { seconds: 12 }), first, HORIZON);
+    assert.ok(later.mean > 0.15 * whole.mean, `the ground hardly moves in 3 seconds: ${later.mean.toFixed(2)} levels of ${whole.mean.toFixed(2)}`);
+  }
+});
+
+test('no patch blinks: a frame differs little from the one before it, in every part of the picture', async () => {
+  const input = grey();
+  // 25 seconds hold the end of one life and the start of the next for most patches.
+  // Worked out in the page: a hundred frames are too many to send here.
+  const { worst, whole } = await session.page.evaluate(async ({ input, values }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const module = (await import('./effects/surface-geometry.js')).default;
+    const gpu = createGpu(document.createElement('canvas'));
+    const { width, height } = input;
+    const source = gpu.acquire(width, height, 'rgba8'), output = gpu.acquire(width, height, 'rgba8');
+    gpu.upload(source, width, height, Uint8Array.from(atob(input.base64), (c) => c.charCodeAt(0)));
+    const instance = module.create(gpu, { width, height, seed: 7 });
+    const at = (seconds, own = {}) => { instance.apply({ input: source, output, values: { ...values, ...own }, info: { seconds }, width, height }); return gpu.readback(output).slice(); };
+    /** The largest mean difference of a block of `w` by `h`. */
+    const most = (a, b, w, h) => {
+      let top = 0;
+      for (let y = 0; y + h <= height; y += h) for (let x = 0; x + w <= width; x += w) {
+        let sum = 0;
+        for (let v = y; v < y + h; v++) for (let k = (v * width + x) * 4; k < (v * width + x + w) * 4; k += 4) sum += Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]);
+        top = Math.max(top, sum / (w * h * 3));
+      }
+      return top;
+    };
+    const own = at(0, { amount: 0 });
+    let worst = 0, whole = 0;
+    for (let s = 0; s < 25; s += 0.5) {
+      const now = at(s);
+      whole = Math.max(whole, most(now, own, width, height));
+      worst = Math.max(worst, most(now, at(s + 1 / 24), 48, 45));
+    }
+    return { worst, whole };
+  }, { input: pictureArgs(input), values: DEFAULTS });
+  console.log(`the largest change of a block in a frame: ${worst.toFixed(2)} levels; the effect's own mean: ${whole.toFixed(2)}`);
+  assert.ok(worst < 0.35 * whole, `a block changed by ${worst.toFixed(2)} levels in one frame, against ${whole.toFixed(2)} for the whole effect`);
+});
+
+test('it stands on the ground and leaves the plain sky, until `lift` takes it across', async () => {
+  const input = outdoors();
+  for (const texture of [0, 0.65]) {
+    const got = await draw(input, { ceiling: 1, texture }, { seconds: 2 });
+    const sky = change(got, input, 0, HORIZON - 12), ground = change(got, input, HORIZON + 12);
+    console.log(`texture ${texture}: sky mean ${sky.mean.toFixed(3)}, most ${sky.most}; ground mean ${ground.mean.toFixed(2)}`);
+    assert.ok(ground.mean > 2, `the ground changed by ${ground.mean.toFixed(2)} levels`);
+    assert.equal(sky.most, 0, `the sky changed by up to ${sky.most} levels`);
+  }
+  const lifted = change(await draw(input, { lift: 1 }, { seconds: 2 }), input, 0, HORIZON - 12);
+  assert.ok(lifted.mean > 0.5, `at lift 1 the sky changed by ${lifted.mean.toFixed(2)} levels`);
+});
+
+test('leaves, moss and grass take less than half of what stone does', async () => {
+  const values = { tint: 0 };   // so that a line's own colour, further from green than from grey, is not counted
+  const [stone, moss] = [change(await draw(grey(), values, { seconds: 2 }), grey()), change(await draw(green(), values, { seconds: 2 }), green())];
+  console.log(`stone ${stone.mean.toFixed(2)}, moss ${moss.mean.toFixed(2)} levels`);
+  assert.ok(moss.mean < 0.5 * stone.mean, `moss ${moss.mean.toFixed(2)} against stone ${stone.mean.toFixed(2)}`);
+});
+
+test('between the lines the surface keeps its hue', async () => {
+  const input = redWall();
+  const linear = (v) => (v <= 10.31475 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const hueOf = (r, g, b) => Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b);
+  const own = hueOf(...[150, 90, 70].map(linear));
+  // Where the lines are is found with a second drawing: `tint` moves the lines' colour and nothing between them.
+  const [plain, tinted] = [await draw(input, { tint: 0, texture: 0 }, { seconds: 2 }), await draw(input, { tint: 1, texture: 0 }, { seconds: 2 })];
+  // The mean alone would let a turn one way on the light faces hide one the other way in the grooves: the shaded pixels are
+  // also taken one by one.
+  const turns = [];
+  let x = 0, y = 0, between = 0, on = 0, shaded = 0;
+  for (let k = 0; k < tinted.rgb.length; k += 3) {
+    if ([0, 1, 2].some((c) => Math.abs(plain.rgb[k + c] - tinted.rgb[k + c]) > 1)) { on++; continue; }
+    const hue = hueOf(...[0, 1, 2].map((c) => linear(tinted.rgb[k + c])));
+    x += Math.cos(hue - own); y += Math.sin(hue - own); between++;
+    if (Math.abs(tinted.rgb[k] - 150) > 3) { shaded++; turns.push(Math.abs(Math.atan2(Math.sin(hue - own), Math.cos(hue - own))) * (180 / Math.PI)); }
+  }
+  const turn = Math.abs(Math.atan2(y, x)) * (180 / Math.PI);
+  turns.sort((a, b) => a - b);
+  const most = turns[Math.floor(0.95 * turns.length)];
+  console.log(`${on} pixels on lines, ${between} between, ${shaded} of them shaded; mean hue turned by ${turn.toFixed(2)} degrees, that of a shaded pixel by ${most.toFixed(2)} at the 95th percentile`);
+  assert.ok(on > 3000 && shaded > 3000, `too little to judge by: ${on} on lines, ${shaded} shaded`);
+  assert.ok(turn <= 3 && most <= 3, `the hue between the lines turned by ${turn.toFixed(2)} degrees, ${most.toFixed(2)} at the 95th percentile`);
+});
+
+/** The correlation of the change on the grey wall in `other` with that of `first` moved by `move`, worked out here on its own. */
+function match(other, first, { x = 0, y = 0, turn = 0, zoom = 1 }) {
+  const [cx, cy] = [WIDTH / 2, HEIGHT / 2];
+  const at = (u, v) => first.rgb[(v * WIDTH + u) * 3] - 120;
+  let n = 0, a1 = 0, b1 = 0, ab = 0, aa = 0, bb = 0;
+  for (let v = 30; v < HEIGHT - 30; v++) for (let u = 30; u < WIDTH - 30; u++) {
+    const [dx, dy] = [(u - cx - x) / zoom, (v - cy - y) / zoom];
+    const px = cx + Math.cos(turn) * dx + Math.sin(turn) * dy, py = cy - Math.sin(turn) * dx + Math.cos(turn) * dy;
+    const i = Math.floor(px), j = Math.floor(py);
+    if (i < 0 || j < 0 || i > WIDTH - 2 || j > HEIGHT - 2) continue;
+    const [f, g] = [px - i, py - j];
+    const a = (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
+    const b = other.rgb[(v * WIDTH + u) * 3] - 120;
+    n++; a1 += a; b1 += b; ab += a * b; aa += a * a; bb += b * b;
+  }
+  return (ab - a1 * b1 / n) / Math.sqrt((aa - a1 * a1 / n) * (bb - b1 * b1 / n));
+}
+
+test('it goes with the scene: a wall that moved, turned or zoomed carries its lines along', async () => {
+  // Wide lines and no small pattern: what is checked is the place of the lines, which thin ones lose to resampling.
+  const values = { texture: 0, line: 0.01, depth: 0, size: 0.15 };
+  const first = await draw(wall(), values, { seconds: 2 });
+  for (const move of [{ x: 24, y: 14, turn: 0, zoom: 1 }, { x: 24, y: 14, turn: 0.2, zoom: 1 }, { x: 0, y: 0, turn: -0.35, zoom: 1 }, { x: -12, y: 8, turn: 0, zoom: 1.1 }, { x: 10, y: -6, turn: 0.2, zoom: 1.08 }]) {
+    const moved = await draw(wall(), values, { seconds: 2, moved: { ...move, speed: 0 } });
+    const carried = match(moved, first, move), stayed = match(moved, first, {});
+    const said = `${JSON.stringify(move)}: ${carried.toFixed(3)} carried with the wall, ${stayed.toFixed(3)} at the same place on the screen`;
+    console.log(said);
+    assert.ok(carried > 0.85, said);
+    assert.ok(Math.abs(stayed) < 0.4, said);
+  }
+});
+
+test('the speed is steady: it takes no wave, and a fall leaves it as it was', () => {
+  heldThroughAFall('surface-geometry', 'speed', [[0, 0.5], [1, 1.5]]);
+});
+
+test('no console errors while it was drawn', () => {
+  assert.deepEqual(session.problems, []);
+});
