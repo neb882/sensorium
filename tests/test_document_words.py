@@ -44,3 +44,13 @@ def test_the_swarm_says_of_the_reference_works_what_the_table_counts():
     [built_to] = re.findall(r"^  built_to: '(.*)',$", (ROOT / "web/effects/swarm.js").read_text(encoding="utf8"), re.M)
     for words in (note, built_to):
         assert "insects, spiders or swarming dark specks" in words and "three of the five sources" in words, words
+
+
+def test_profiles_md_names_each_way_a_draft_can_go_as_the_page_does():
+    # The page prints the name of the option a version takes. Until 2026-12-23 both called one of DMT's ways in after a
+    # wheel that the space had replaced.
+    text = (ROOT / "docs/PROFILES.md").read_text(encoding="utf8")
+    drafts = [json.loads(file.read_text(encoding="utf8")) for file in (ROOT / "web/profiles").glob("*-draft.json")]
+    names = [option["name"] for draft in drafts for choice in draft.get("choices", []) for option in choice["options"]]
+    assert names
+    assert [name for name in names if f"`{name}`" not in text] == []

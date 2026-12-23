@@ -463,8 +463,8 @@ Built in PF-02. Two keys let a profile differ from one version of the page to th
 "Versions"). Every figure a draft puts in them is a guess.
 
 The DMT draft has one choice, its way into the top (2026-12-07; shares 0.3, 0.35 and 0.35, guessed): `tunnel` (the draft as
-written), `a light opens` (no tunnel: the rimmed disc opens in the middle of the flat scene) and `the wheel blooms` (no tunnel,
-and `iris` 1: the wheel comes through the whole frame at once from about 0.62).
+written), `a light opens` (no tunnel: the rimmed disc opens in the middle of the flat scene) and `the whole view opens` (no
+tunnel, and `iris` 1: the space takes the whole frame at once from about 0.62).
 
 Each of the five drafts has spreads (2026-12-07, guessed): 8 to 11 figures a draft, each of a parameter whose curve is 0 at
 intensity 0 or of an effect whose strength is 0 there, so that intensity 0 stays the input in every version. A spread is held

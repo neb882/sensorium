@@ -131,6 +131,11 @@ export function speeds(values) {
 /** The fractional part, for a phase worked out in 64-bit numbers before it goes to the shader. */
 const fract = (x) => x - Math.floor(x);
 
+/** The whole cells below `cells`, so that with the fractional part they make the way a pattern has gone, forward or back,
+ *  held under `period`: the number of cells after which the lines' colour is the same again (50 along the way: 11 turns of
+ *  the hue and 45 of the white field's film; the folds round it). */
+const hueCells = (cells, period) => Math.floor(cells) % period;
+
 /** FX-42: the rates (turns a second, at `morph` 1) of the nine phases that move the being's folds and parts. Each is
  *  0.17 times the square root of a different number (chosen so that no two are within 0.002 of a ratio of whole numbers up to 12), so that no two line up and the whole never comes back. */
 export const MORPH_RATES = [1, 3, 5, 7, 8, 10, 13, 15, 17].map((k) => 0.17 * Math.sqrt(k + 0.3));
@@ -138,6 +143,23 @@ export const MORPH_RATES = [1, 3, 5, 7, 8, 10, 13, 15, 17].map((k) => 0.17 * Mat
 /** FX-42: the wheel's motion at `morph` 1: its flow inward in rings a second, its turn in turns a second, and the
  *  pods' swelling in swells a second. Not held to HELD_SWINGS (FX-42 lifts that hold for the new parts). */
 export const WHEEL_RATES = { flow: 0.45, spin: 0.035, swell: 0.6 };
+
+/** How many turns a clock runs before it starts again, where one turn does not bring everything drawn from it back to what
+ *  it was. The curved stripes slide by 2 for each turn and are laid on sines of 1.3, 0.7 and 1.7 times the slide, which
+ *  are all whole again, to within a thousandth, after 3,550 turns (the wheel's swelling and the being's first phase); the
+ *  colours of the being's spirals go in threes (its seventh). */
+export const STRIPES_WHOLE = 3550;
+const MORPH_WHOLE = [STRIPES_WHOLE, 1, 1, 1, 1, 1, 3, 1, 1];
+
+/** What is added to the place of a ring of the wheel to give its number, once the flow (in rings) has started again, so
+ *  that each ring keeps its number, and with it its pods' patterns and their swelling, all the way in: the rings gone in,
+ *  below 0. It is 0 again after a count of rings from which everything drawn is whole: the swells go by thousandths of a
+ *  ring's number, the patterns by threes, and a ring stands half a pod round from the next. */
+export function ringsFrom(flow, folds) {
+  let whole = 3000;
+  while (whole % (2 * folds) !== 0) whole += 3000;
+  return -((6 * Math.floor(flow / 6)) % whole);
+}
 
 /** FX-43: the gain on the scene's fine detail (the mean of |luminance minus the coarse light's luminance|, both as
  *  encoded light from 0 to 1, over seven points of a flat cell). Chosen on the forest clip (docs/reports/FX-43.md): about
@@ -651,6 +673,7 @@ uniform float uPiecemeal;
 uniform float uDetailGain;
 uniform float uTravelWhole;
 uniform float uTurnWhole;
+uniform vec2 uHueCells; // the whole cells travelled and turned since the clock began, for the colour of the lines
 uniform int uSeed;
 out vec4 outColour;
 ${COLOUR_GLSL}
@@ -777,12 +800,12 @@ vec3 pureHue(float h) {
 
 // The white-out (DR-05, bloom): a white field of yellow cells, the pattern's lines in iridescent colour that turns with
 // the distance from the centre and along the lines, as on a film of oil. g is the pattern's light, uv the cell
-// coordinates, hue the turning hue.
-vec3 bloomField(float g, vec2 uv, float hue) {
+// coordinates, along the first of them with the whole cells gone counted in, hue the turning hue.
+vec3 bloomField(float g, vec2 uv, float along, float hue) {
   // Inside a cell, pale yellow towards its middle and white at its rim.
   float inner = pow(cos(PI * toWhole(uv.x)) * cos(PI * toWhole(uv.y)), 2.0);
   vec3 field = mix(vec3(0.95, 0.93, 0.85), vec3(1.0, 0.82, 0.18), 0.75 * inner);
-  vec3 film = 0.55 + 0.45 * pureHue(hue + 0.9 * uv.x + 0.35 * g);
+  vec3 film = 0.55 + 0.45 * pureHue(hue + 0.9 * along + 0.35 * g);
   return mix(field, film, clamp(0.55 * g, 0.0, 0.85));
 }
 
@@ -904,6 +927,7 @@ uniform float uNest;
 uniform float uFlow;
 uniform float uSpin;
 uniform float uSwell;
+uniform float uRingsFrom; // added to a ring's place to give its number, once uFlow has started again (ringsFrom)
 uniform vec3 uMorphA;
 uniform vec3 uMorphB;
 uniform vec3 uMorphC;
@@ -1098,6 +1122,7 @@ Paint wheelPaint(vec2 d, float h) {
   float fy = fract(rp) - 0.5;
   // Every other ring turns the other way and sits half a pod round.
   float dir = mod(ring, 2.0) < 0.5 ? 1.0 : -1.0;
+  ring += uRingsFrom;
   float th = (a / TAU + dir * uSpin) * uFolds + 0.5 * ring;
   float idx = mod(floor(th), uFolds);
   float fx = fract(th) - 0.5;
@@ -1807,7 +1832,9 @@ void main() {
   }
 
   // The colour: a hue about grey with no luminance of its own, turning over time and across the pattern.
-  float hue = uHue + 0.22 * uv.x + 0.3 * sin(2.0 * PI * uv.y / max(uFolds, 1.0) * 2.0);
+  // It is laid on the cells as they travel and turn (uHueCells), so that it does not jump where uTravel or uTurn wraps.
+  vec2 along = uv + uHueCells;
+  float hue = uHue + 0.22 * along.x + 0.3 * sin(2.0 * PI * along.y / max(uFolds, 1.0) * 2.0);
   vec3 wheel = 0.5 + 0.5 * cos(2.0 * PI * (hue + vec3(0.0, 1.0 / 3.0, 2.0 / 3.0)));
   vec3 chroma = wheel - dot(wheel, LUMINANCE);
   vec3 tint = max(1.0 + 2.6 * chroma, 0.0);
@@ -1823,10 +1850,10 @@ void main() {
   // The white-out and the neon (DR-05): at 0 each leaves what is drawn as it was.
   if (uBloom > 0.0) {
     if (uFine <= 0.0 && uPiecemeal <= 0.0) {
-      drawn = mix(drawn, bloomField(g, uv, hue), uBloom);
+      drawn = mix(drawn, bloomField(g, uv, along.x, hue), uBloom);
     } else {
       // FX-43: the field in the cells the frame shows at this fine, and at piecemeal 1 cell by cell.
-      vec3 field = bloomField(g, uv, hue);
+      vec3 field = bloomField(g, uv, along.x, hue);
       if (uFine > 0.0) field = mix(field, flatField, uFine);
       float white = uBloom;
       if (uPiecemeal > 0.0) {
@@ -1964,7 +1991,7 @@ export default {
     { name: 'space', low: 0, high: 1, default: 0, does: 'FX-77: how far the place at the top is a space in three dimensions that the view flies through, in place of the drawn wheel, being, hall or chamber: surfaces folded into themselves so that every part holds smaller parts, lit from the far end, banded and edged with light, in the colours of the run\'s world. A wheel is rings round the way ahead, a being a body in the middle of it, a hall has columns on either hand, a chamber is a vault. It opens with `iris`. At 0 nothing changes.', strength: true },
     { name: 'painted', low: 0, high: 1, default: 0, does: 'FX-77: how far the space\'s surfaces carry the scene itself, repeated on every part of them, in place of the world\'s own colours. Only with `space` above 0.' },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
-    { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
+    { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42). FX-77: a space is as made up to 1.1, and brighter above it.' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
     { name: 'y', low: 0, high: 1, default: 0.5, does: 'The centre, down the height from the top.' },
   ],
@@ -1996,7 +2023,7 @@ export default {
         // FX-42: the being's phases, the wheel's motion and the look, worked out in 64-bit numbers. FX-57: the open list
         // (a frame whose info carries no place seed) takes the looks of the run's world; the closed list keeps its own.
         const morph = values.morph ?? 1;
-        const phase = MORPH_RATES.map((rate) => fract(rate * morph * seconds));
+        const phase = MORPH_RATES.map((rate, i) => (rate * morph * seconds) % MORPH_WHOLE[i]);
         const look = looksAt(values.restyle ?? 0, seconds, seed, lookWorldOf(at, info), Math.min(1, Math.max(0, values.places ?? 0)));
         // FX-49: a cover is scaled by what geometry draws, so that with nothing drawn the frame is the input.
         const solid = Math.min(1, Math.max(0, values.space ?? 0));
@@ -2028,10 +2055,11 @@ export default {
           uDetailGain: DETAIL_GAIN,
           uSeed: seed | 0,
           uNest: Math.round(values.nest ?? 3),
-          // The flow wraps after six rings, a whole number of the pods' patterns (3) and of the turning rings (2).
+          // The flow wraps after six rings, a whole number of the pods' patterns (3) and of the turning rings (2); the rest of
+          // a ring's number is uRingsFrom.
           uFlow: 6 * fract((WHEEL_RATES.flow * morph * seconds) / 6),
           uSpin: fract(WHEEL_RATES.spin * morph * seconds),
-          uSwell: fract(WHEEL_RATES.swell * morph * seconds),
+          uSwell: (WHEEL_RATES.swell * morph * seconds) % STRIPES_WHOLE,
           uMorphA: phase.slice(0, 3),
           uMorphB: phase.slice(3, 6),
           uMorphC: phase.slice(6, 9),
@@ -2060,6 +2088,9 @@ export default {
           const hall = place && wheelShare === 0 && !chamber ? Math.min(1, Math.max(0, values.hall ?? 0)) : 0;
           // FX-63: `info.pillars` (a boolean, for tests and sheets) stands over a chamber's own; the page never sets it.
           const pillars = chamber && (typeof info?.pillars === 'boolean' ? info.pillars : place.pillars);
+          // Where the hall's look, the wheel, the chamber or the space stands over the lines whole, their colour is left as it
+          // was: mixed out, it could still move a byte by its rounding.
+          const hidden = hall >= 1 || ((values.iris ?? 1) >= 1 && (solid >= 1 || ((values.wheel ?? 0) >= 1 && (wheelShare > 0 || chamber))));
           return {
             uFolds: Math.round(stay.folds),
             uTravel: fract(speed.inward * seconds),
@@ -2088,6 +2119,8 @@ export default {
             // The whole cells travelled and turned, so that a log-polar cell keeps its name when the travel wraps.
             uTravelWhole: Math.floor(speed.inward * seconds) % 65536,
             uTurnWhole: Math.floor(speed.turn * seconds) % 65536,
+            uRingsFrom: ringsFrom(WHEEL_RATES.flow * morph * seconds, Math.round(stay.folds)),
+            uHueCells: hidden ? [0, 0] : [hueCells(speed.inward * seconds, 50), hueCells(speed.turn * seconds, Math.round(stay.folds))],
           };
         };
         // FX-77: the spaces a frame shows (two in a dissolve), each drawn at its own size in linear light. Where the space is
@@ -2108,7 +2141,7 @@ export default {
           const target = gpu.acquire(size.width, size.height, 'rgba32f');
           kept.push(target);
           const stay = place ? stayValues(values, place) : values;
-          const uniforms = spaceOf({ who: place?.who ?? 0, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph });
+          const uniforms = spaceOf({ who: place?.who ?? 0, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph, shine: values.shine });
           gpu.pass({
             program: spaces,
             inputs: { uScene: scene },
