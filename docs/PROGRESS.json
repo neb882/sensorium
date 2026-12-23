@@ -1,9 +1,9 @@
 {
- "updated": "2026-12-22",
+ "updated": "2026-12-23",
  "about": "What is next, what is decided, what is open and what is known not to work. Only the main session edits it. No string is over 400 characters. The hard rules in CLAUDE.md are decisions too and are not repeated here. What landed is in docs/LOG.md; earlier decisions with their full reasons are in docs/history/PROGRESS-2026-12-22.json.",
  "next": [
-  "Mend what the independent review of the 2026-12-22 batch found: 33 findings, none of them refuted. Builders have the page, the DMT space, the scene effects and the links; docs/LOG.md says what landed.",
-  "The owner's look and listen. Read against its row of the bar in docs/PLAN.md on 2026-12-22, DMT's top no longer pulsed on the sound (being mended). LSD's light on a sudden sound and the deliriants' static in the picture were lines of the bar that the references do not bear out, and are struck from it. None of it is rated."
+  "Land what mends the independent review of the 2026-12-22 batch: all 33 findings are mended or said in docs/LOG.md.",
+  "The owner's look and listen. Read against its row of the bar in docs/PLAN.md on 2026-12-22, DMT's top no longer pulsed on the sound (mended on 2026-12-23). LSD's light on a sudden sound and the deliriants' static in the picture were lines of the bar that the references do not bear out, and are struck from it. None of it is rated."
  ],
  "decisions_in_force": [
   {"date": "2026-12-01", "what": "The goal is a tool that makes accurate hallucinogen replications from a person's images and videos, with a choice among psychedelics, dissociatives and deliriants, by substance where possible. Its name is sensorium.", "why": "The owner's statement of the project, and the owner's pick from a short list of names."},

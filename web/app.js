@@ -2893,11 +2893,13 @@ async function chooseFirstProfile(intensity = 0.5) {
   const option = [...$('profile-list').options].find((o) => o.value && o.value !== '#file' && !o.disabled);
   if (!option) return;
   const name = option.value;
+  const said = $('message').textContent; // why a link was not used, which a profile the visitor did not choose must not take away
   await loadProfile(async () => {
     const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
     if (!response.ok) throw new Error(`the page has no profile named ${name}`);
     return response.text();
   }, name, name, name);
+  if (said && !$('message').textContent) showMessage(said);
   // Not `setIntensity`, which keeps what a visitor chose by hand: nothing chosen for them is written to memory.
   state.intensity = intensity;
   $('intensity').value = String(intensity);

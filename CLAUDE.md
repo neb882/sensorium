@@ -59,8 +59,9 @@ SENSORIUM_UPDATE_GOLDEN=NAME uv run pytest -n 0 tests/test_golden.py       # wri
   `test_prototypes.py`, `test_file_sizes.py`.
 - **CI is the inspection.** It runs the whole suite on every push, or only the tests that read documents where the same code,
   documents aside, has already passed (`tools/ci_passed.py`): so a deploy of a branch that passed is quick. The rating page's
-  counts run at night, and on a push that changes that page. Read the run on your head commit yourself: its conclusion and its head
-  SHA. A failed job is never run again for a pass. [A local pass says nothing about a fresh checkout.]
+  tests and counts run at night, and on a push that changes the site, the Python renderer or their own tools. Read the run on
+  your head commit yourself: its conclusion and its head SHA. A failed job is never run again for a pass. [A local pass says
+  nothing about a fresh checkout.]
 - `main` takes only a commit whose whole suite passed in CI. A push to `main` publishes the page: open it afterwards.
 - Every fix comes with a test that fails without it.
 - A test that guards loudness, intensity 0 or repeatability is checked by breaking the code it covers. Set

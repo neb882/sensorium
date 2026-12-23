@@ -96,6 +96,24 @@ test('WB-62: a visit opens on the burnt hillside, says so, marks its button and 
   });
 });
 
+test('a first visit by a link that cannot be used opens as a first visit does, with the line that says why', async () => {
+  const opened = await openPage(browser, { url: `${site.url}#p=no-such-profile&i=0.5` }, { start: null, tune: false, course: null, flashing: null });
+  const { page } = opened;
+  try {
+    await ready(page);
+    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
+    assert.equal(await page.locator('#app').getAttribute('data-link'), 'ignored');
+    assert.equal(await page.locator('#profile-list').inputValue(), 'psilocybin-draft', 'the first profile was chosen for the visitor');
+    assert.match(await page.locator('#message').textContent(), /^The settings in this page's address were not used: /);
+    await page.locator('#flash-reduce').click();
+    await playing(page);
+    assert.equal(await page.locator('#message').isVisible(), true, 'the line is there once the notice is gone');
+    assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
+  } finally {
+    await page.close();
+  }
+});
+
 test('a tab that asks for the still picture opens on the sample picture, as the tests written for it do', async () => {
   const opened = await openPage(browser, site, { tune: false });
   const { page } = opened;
