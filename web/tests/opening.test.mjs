@@ -161,13 +161,15 @@ test('a choice made while the sample picture is still being fetched is kept: the
 
 /**
  * A visit whose opening photograph is held back until `arrive()`, or answered with an error then: a slow connection. `later`
- * gives a visit with the answer to the notice and a profile kept, and a first visit otherwise. With `early` the profile that the
+ * gives a visit with the answer to the notice and a profile kept, and a first visit otherwise. The profile is kept at 0, where
+ * nothing is drawn over the picture: these tests ask what is on show, and a frame of the profile from a live camera, drawn in
+ * software on a slow runner, kept a press on "Stop the camera" waiting past its 15 seconds (CI, 2026-12-23). With `early` the profile that the
  * visit opens with is held back too, so that the page has not asked for the photograph yet. `body` is given the page, once
  * its buttons are there, and `arrive()`, which lets what was held come and waits for what the page does with it. At the end the
  * line on show is `said`, or there is none, and the hillside is on show only with `scene`.
  */
 async function slowVisit(body, { on = browser, later = false, broken = false, early = false, init = null, said = null, scene = false } = {}) {
-  const memory = () => { try { localStorage.setItem('sensorium.settings', JSON.stringify({ profile: 'psilocybin-draft', intensity: 0.5, course: 2 })); } catch { /* blocked */ } };
+  const memory = () => { try { localStorage.setItem('sensorium.settings', JSON.stringify({ profile: 'psilocybin-draft', intensity: 0, course: 2 })); } catch { /* blocked */ } };
   const opened = await openPage(on, site, { start: null, tune: false, course: null, flashing: later ? 'reduce' : null, init: later ? memory : null });
   const { page } = opened;
   try {

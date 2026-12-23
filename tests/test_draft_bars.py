@@ -11,6 +11,10 @@ seconds, and ten minutes later they are still within a hundredth of a swell of e
 that breathing.
 
 LSD: the ridges on surfaces and the drifting grow with the sound's level over ten seconds, and answer no sudden sound.
+
+Psilocybin and LSD: with the eyes open nothing in either draft turns a hue, in any version (DR-15; the owner's word of
+2026-12-06, "psychedelics don't really "change" colors in my experience, they make them pop a lot more"). A red armchair had
+come out purple in one version and brown in another.
 """
 
 import json
@@ -64,6 +68,15 @@ def test_lsds_surfaces_swell_slowly_with_the_sound():
         for one in hears:
             depths = dict(one["depth"])
             assert depths[0] == 0 and depths[1] > 0, f"{where} grows with the sound at the top, and not at 0"
+
+
+@pytest.mark.parametrize("name", ["psilocybin", "lsd"])
+def test_no_hue_is_turned_with_the_eyes_open(name):
+    draft = json.loads((PROFILES / f"{name}-draft.json").read_text(encoding="utf-8"))
+    used = {use["effect"]: use["params"] for use in draft["effects"]}
+    assert "colour-shifting" not in used, "it turns the hue of whole patches of the scene, each version its own way"
+    assert "warmth" not in used["brightness-alteration"], "a warmer light turns a grey sky cyan once colours are made vivid"
+    assert "dye" not in used["surface-relief"], "the ridges keep the surface's own colour; colour of their own is in thin lines"
 
 
 def test_neither_is_there_at_zero():

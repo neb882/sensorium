@@ -6,6 +6,15 @@ from before then means that file.
 
 ## 2026-12-23 (the main session)
 
+- 19:22 WB-67: a shared link shows a picture, the page's name and one line that calls it an approximation, where it showed the bare
+  word. Six statements in the documents that were no longer true are put right, the one on phones among them: nearly all can
+  run the page.
+- 19:08 Colours stay their own on psilocybin and LSD, in every version (DR-15, first part). A red armchair had come out purple in one
+  version and brown in another, and a grey sky cyan. LSD is crisp to the borders, with thin fringes where there were thick
+  doubles, and psilocybin is clear at the low levels and painted only from 0.35 up. `tools/compare.mjs` draws drafts side by side.
+  Orders FX-82 to FX-84 are out for the heavy level the owner chose for 1.0.
+- 18:58 WB-65: every visit to the page is a version of its own, at the owner's word, so the figures, patterns and places fall otherwise each time. A copied link still brings back what it was copied from. After "Another version" the page offers the one before, press by press, in place of a first version nobody had seen.
+- 02:48 The mends of the independent review are on `main` (1f36262) and live. All 33 findings are dealt with. The whole suite passed on the same files, the rating page's jobs among it. 17 published files equal `main`, and the published page was opened as a first visit, by a link that cannot be used and by a link of before, with no error.
 - 02:24 WB-64: what a visitor chooses while the opening photograph loads is kept. A file that cannot be read or a camera refused then leaves the hillside on show, and not an empty picture. A link that cannot be used says so on a first visit too. A save under way is not started playing by the page, a substance pressed behind the notice is made ready next, and no name on the small pictures is cut with text twice as large.
 - 02:24 HK-35: the rating page's tests run on every push that changes the site or the renderer, about 29 of the last 40 landings against 8 before. A push that broke that page through a shared file could be published until now. A night that fails also voids the pass on record.
 - 02:24 FX-81: DMT's top follows the sound's level again, which FX-77 had lost, and the space, the tunnel's lines, the wheel and the being no longer change colour in one frame when a clock starts again. At its top the draft counts up to 4.5 flashes a second with a loud beat and 4.0 in silence, over the limit of 3, in five of ten versions tried; the figures given on 2026-12-22 were too low. Left: dragging the slider from 0.80 to 0.84 changes the place in steps, which a come-up does not do, and LSD behind closed eyes jumps once at 0.60.

@@ -267,7 +267,7 @@ pageTest('a video saved at version 5 is the frames of version 5 (within 3 levels
     assert.ok(far > 3 * 3, `frame ${index} is ${far.toFixed(2)} levels off the first version, which is not near enough to tell it apart`);
   });
   // A press of "Another version" after the save: the file is no longer offered, and the name is the plain one again.
-  await page.locator('#first-version').click();
+  await page.locator('#version-back').click();
   assert.equal(await page.locator('#save-video-link').isVisible(), false, 'the file of the old version is no longer offered');
   assert.equal(await page.locator('#save-video-link').getAttribute('download'), 'sensorium.webm');
 }, FIVE);
@@ -290,7 +290,7 @@ pageTest('saved names: sensorium.png at the first version and sensorium-v5.png a
   assert.equal(await name(), 'sensorium-v5.png');
   await page.locator('#save-file').selectOption('smaller');
   assert.equal(await name(), 'sensorium-v5.jpg');
-  await page.locator('#first-version').click();
+  await page.locator('#version-back').click();
   assert.equal(await name(), 'sensorium.jpg');
 }, FIVE);
 
@@ -323,11 +323,11 @@ const drawVersion = (page, version) => page.evaluate(async ({ name, version, int
   return Array.from(out.data);
 }, { name: LISTED, version, intensity: INTENSITY });
 
-pageTest('the button shows the version line and changes the picture; the canvas is the picture of that number; Copy link carries it and a new page opens the same pixels; V does the same; "Back to the first version" brings the first version\'s pixels back', async (page, opened) => {
+pageTest('the button shows the version line and changes the picture; the canvas is the picture of that number; Copy link carries it and a new page opens the same pixels; V does the same; "Back to the one before" brings the first version\'s pixels back', async (page, opened) => {
   assert.equal(await page.locator('#version').isHidden(), true);
   await pick(page);
   assert.equal(await page.locator('#another').isDisabled(), false);
-  assert.equal(await page.locator('#version').isHidden(), true, 'the first version has no line');
+  assert.equal(await page.locator('#version').isHidden(), true, 'the version a visit opens on has no line');
   const firstPicture = await lastPicture(page);
   const first = await shot(page);
   let before = await draws(page);
@@ -351,7 +351,7 @@ pageTest('the button shows the version line and changes the picture; the canvas 
   const reopened = await openAndWait(browser, { url: copied }, openPage);
   try {
     assert.equal(await reopened.page.locator('#app').getAttribute('data-link'), 'applied');
-    assert.equal(await reopened.page.locator('#version-words').textContent(), `Version ${number}`);
+    assert.equal(await reopened.page.locator('#version').isHidden(), true, 'a link is where its visitor starts');
     assert.equal(await shot(reopened.page), canvas, 'the link draws the same pixels');
     assert.deepEqual(reopened.problems, []);
   } finally {
@@ -364,11 +364,16 @@ pageTest('the button shows the version line and changes the picture; the canvas 
   const next = Number(/\d+/.exec(await page.locator('#version-words').textContent())[0]);
   assert.notEqual(next, number, 'V picks another version');
   assert.notEqual(next, 0);
-  // "Back to the first version".
+  // "Back to the one before", twice: the version V left, then the one the visit opened on, which has none before it.
   before = await draws(page);
-  await page.locator('#first-version').click();
+  await page.locator('#version-back').click();
   await drawnAfter(page, before);
-  assert.equal(await page.locator('#version').isHidden(), true);
+  assert.equal(await page.locator('#version-words').textContent(), `Version ${number}`, 'back to the one V left');
+  assert.equal(await shot(page), canvas, 'with its pixels exactly');
+  before = await draws(page);
+  await page.locator('#version-back').click();
+  await drawnAfter(page, before);
+  assert.equal(await page.locator('#version').isHidden(), true, 'at the version of the visit there is none to go back to');
   assert.equal(await shot(page), first, 'the first version\'s pixels come back exactly');
   // A link with no `v` pasted into an open page goes back to the first version.
   before = await draws(page);
@@ -405,7 +410,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
   }, { width, height, tune: false }, (site) => `${site.url}#p=${LISTED}&i=${INTENSITY}`);
 }
 
-pageTest('a link with v=0 draws the pixels of a link with no v; a reload with no link is the first version; bad versions are refused', async (page) => {
+pageTest('a link with v=0 draws the pixels of a link with no v; bad versions are refused', async (page) => {
   const hash = `#p=${LISTED}&i=${INTENSITY}`;
   const visit = async (suffix) => {
     const opened = await openAndWait(browser, { url: `${site.url}${hash}${suffix}` }, openPage);
@@ -425,19 +430,45 @@ pageTest('a link with v=0 draws the pixels of a link with no v; a reload with no
   assert.equal(zero.hidden, true);
   const five = await visit('&v=5');
   assert.notEqual(five.pixels, none.pixels);
-  assert.equal(five.hidden, false);
+  assert.equal(five.hidden, true, 'the version a link opens on has none before it');
   for (const bad of ['abc', '-1', '1e3', '0x10', '%205', '2147483648', '']) {
     const got = await visit(`&v=${bad}`);
     assert.equal(got.applied, 'ignored', `v=${bad}`);
     assert.match(got.message, /^The settings in this page's address were not used: /, `v=${bad}`);
   }
-  // The page's memory does not keep the version: a new visit with no link is the first version.
-  await pick(page);
-  await page.locator('#another').click();
-  await page.waitForFunction(() => !document.getElementById('version').hidden);
+});
+
+// WB-65: every visit is a version of its own (the owner's word of 2026-12-23). The page is opened as a visitor opens it, with
+// nothing standing in for chance: `version: null`.
+pageTest('two visits with no link are two versions, a first one and one with a memory; the link copied from a visit brings back its pixels; a link with no v is version 0 all the same; a link that is refused leaves the visit its version', async (page) => {
+  const hash = `#p=${LISTED}&i=${INTENSITY}`;
+  const number = async (from) => Number(await from.locator('#app').getAttribute('data-version'));
+  await pick(page); // which the page's memory keeps
+  const canvas = await shot(page);
+  const first = await number(page);
+  await page.locator('#copy-link').click();
+  await page.waitForFunction(() => /Copied a link/.test(document.getElementById('keep-note').textContent));
+  const address = await link(page);
+  assert.ok(first >= 1 && first <= MAX, `the first visit is version ${first}`); // 0 once in two thousand million visits
+  assert.equal(await page.locator('#version').isHidden(), true, 'and says nothing of it');
+  // The same visitor again: the profile and the intensity are remembered, and the version is another.
   await page.reload();
   await ready(page);
-  assert.equal(await page.locator('#version').isHidden(), true, 'a reload with no link is the first version');
-});
+  assert.equal(await page.locator('#app').getAttribute('data-memory'), 'applied');
+  assert.equal(await page.locator('#profile-list').inputValue(), LISTED);
+  const second = await number(page);
+  assert.ok(second >= 1 && second <= MAX && second !== first, `the second visit is version ${second}, the first was ${first}`);
+  assert.notEqual(await shot(page), canvas, 'and another picture');
+  const visit = async (url, check) => {
+    const opened = await openAndWait(browser, { url }, (b, s) => openPage(b, s, { version: null }));
+    try { await check(opened.page); assert.deepEqual(opened.problems, []); } finally { await opened.page.close(); }
+  };
+  await visit(address, async (other) => { assert.equal(await shot(other), canvas, 'the copied link brings back the visit it came from'); });
+  await visit(`${site.url}${hash}`, async (other) => { assert.equal(await number(other), 0, 'a link with no v is version 0'); });
+  await visit(`${site.url}${hash}&v=abc`, async (other) => {
+    assert.equal(await other.locator('#app').getAttribute('data-link'), 'ignored');
+    assert.ok(await number(other) >= 1, 'a refused link leaves the visit a version of its own');
+  });
+}, { version: null });
 
 import { ready } from './pagetools.mjs';

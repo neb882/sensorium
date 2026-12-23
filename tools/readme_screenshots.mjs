@@ -18,7 +18,7 @@
 // Pillow, as the page tests read pictures), and the browser Playwright pins (or CHROMIUM_EXECUTABLE, as for `npm test`).
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, readPng, ROOT } from '../web/tests/support.mjs';
+import { serve, launch, openPage, openAtVersion, readPng, ROOT } from '../web/tests/support.mjs';
 import { ready, pictureArgs } from '../web/tests/pagetools.mjs';
 import { choosePicture, setSlider } from '../web/tests/uitools.mjs';
 
@@ -107,6 +107,7 @@ async function screenshot(file, width, height) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   page.setDefaultTimeout(120000);
+  await openAtVersion(page); // version 0, so that the picture made again is the same one
   await page.goto(site.url);
   await ready(page);
   await page.locator('#flash-reduce').click();
