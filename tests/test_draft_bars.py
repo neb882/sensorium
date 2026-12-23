@@ -54,8 +54,8 @@ def test_neither_is_there_at_zero():
 def test_ketamines_own_words_agree_with_its_notes():
     notes = [use.source for use in DRAFT.effects]
     timed = [note for note in notes if "built to video 1's" in note or "Aligned to reach its deepest trough" in note]
-    if timed:
-        assert "not fitted" not in DRAFT.about and "fitted to measurements of one of them" in DRAFT.about
+    assert timed, "no note tells of timing to video 1 in these words any more: read the notes, and mend this test or `about`"
+    assert "not fitted" not in DRAFT.about and "fitted to measurements of one of them" in DRAFT.about
 
 
 def test_psilocybins_sound_swells_with_the_picture():
