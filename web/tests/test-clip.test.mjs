@@ -338,6 +338,7 @@ test('the clip\'s own flashing: all 240 frames at 24 a second are counted at mos
   console.log(`# the test video's own flashing, sensorium.flash.count: ${JSON.stringify(python.count)}, ${python.swings.length} swings of blocks`);
   assert.equal(python.count.frames, 240);
   assert.ok(python.count.worst_block <= 1.5, `the worst block flashes ${python.count.worst_block} times in a second`);
+  assert.equal(python.count.worst_block_at.toFixed(2), '2.46', 'docs/page/test-video.md, "Flashing", names this second');
   assert.equal(python.count.over, false);
   assert.equal(python.count.over_area, false);
 

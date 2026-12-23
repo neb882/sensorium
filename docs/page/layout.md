@@ -76,7 +76,7 @@ whatever the device's setting, and the picture is the page.
   `#app` carries `data-tune`.
 - **One look.** The system's font, one accent colour (`--accent`), the spacing steps `--s1` to `--s6`, and motion only where a
   panel opens or a row turns, none where the device asks for reduced motion. Every button, slider, list and tick box is at
-  least 40 pixels high (`--hit`). The page loads no picture or font of its own.
+  least 40 pixels high (`--hit`). The page loads no picture and no font from another site.
 - **The first visit** (WB-36, step 4). A visitor with no answer to the flash notice kept opens on the test video with the first
   profile of the list that the page can draw, at 0.5, paused behind the notice; it plays once the notice is answered. A link,
   or a profile remembered, wins over the first profile. Nothing chosen for the visitor is written to memory.

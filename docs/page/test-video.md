@@ -50,7 +50,7 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is a q
   on from the end of a video (`renderClipFrame` in `app.js`): the session is given up, so tracers' memory starts again at
   frame 0, as at a chosen video's own loop.
 - **Flashing.** The clip's own flashing, counted by `sensorium flash` over its 240 frames at 24 a second, is 1.5 flashes of
-  the worst block in a second (in the second from 0.62 seconds), with no block over the limit and the same over two loops
+  the worst block in a second (in the second from 2.46 seconds), with no block over the limit and the same over two loops
   back to back. The hillside's, which has no lights, is 0.5, in the second from 0.46 seconds (2026-12-22). The effects' frames are counted by the guard as a video's are.
 - **For tests.** `window.sensorium.testFrame(i)` is a promise of frame `i` as an ImageData (`testFrame(i, 'hillside')` of another scene), made by the code the test video
   plays with, so that a test can feed `clip(...)` the frames the page plays.
