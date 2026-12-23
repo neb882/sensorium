@@ -44,14 +44,13 @@ Noted when they were found and not all seen again since.
 |---|---|
 | Deliriant draft | The rim round a dark thing reads as a glowing outline over a dark scene (DR-11). It was not seen in the room clip of 2026-12-22. It waits on the owner's eye |
 | Deliriant draft's sound | `knocks` and `heartbeat` take their size from the sound after the muffling, not before it as the voices do (AU-19) |
-| DMT draft | After the come-down's dip the whole sky takes the draft's cycling tint at 0.25 |
 | Things put on a wall | They drift a few percent of the frame's width on a hand-held clip. At a cut they keep their place on the screen |
 | `tracers` | Nothing is drawn between two frames, so a fast object leaves separate copies and not a streak |
 | `dark-edge` | Measured from pixel coordinates, so two picture sizes differ by up to 4.5 levels at its steepest (FX-07) |
 | `chromatic-aberration` | Over fine foliage a spread of 0.01 and up gives false-colour speckle |
 | `visual-acuity-suppression` | Slow in Python on a 1920 by 1080 frame (FX-01) |
 | Python video | A file damaged part-way is rendered to its end without a word (IO-01). An `.mkv` with AAC sound reads back with its first picture repeated (AU-01) |
-| The page | It needs a card that draws into 32-bit float textures, which some phones cannot. Transparent pictures lose their colour where fully clear. A lost graphics context is not handled |
+| The page | It needs a card that draws into 32-bit float textures: 99.9 percent of the Android browsers and all of the iPhones that a public survey has tried can (<https://web3dsurvey.com/webgl2/extensions/EXT_color_buffer_float>, read 2026-12-23). Transparent pictures lose their colour where fully clear. A lost graphics context is not handled: the picture stays black until a reload |
 | "Drawn at" Auto | A video whose loop is shorter than about three of the page's draws is never judged (WB-51) |
 | Saving | A frame that the next follows by 2 ms can be left out (HK-15) |
 | The guard's page test | It fails on a runner that draws under about 5 frames a second (HK-08) |

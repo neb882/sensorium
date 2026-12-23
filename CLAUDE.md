@@ -56,7 +56,8 @@ SENSORIUM_UPDATE_GOLDEN=NAME uv run pytest -n 0 tests/test_golden.py       # wri
 - Before a commit on a branch, the tests of what you touched and the quick ones pass, in one command joined so that a
   failure stops the commit: `tests/test_effects.py`, `test_profile.py`, `test_render.py`, `test_golden.py`,
   `test_web_manifest.py`, `test_readme.py`, `test_rules.py`, `test_progress.py`, `test_cli.py`, `test_make_set.py`,
-  `test_prototypes.py`, `test_file_sizes.py`.
+  `test_prototypes.py`, `test_file_sizes.py`. After a change to a draft, also every test that reads it:
+  `grep -l NAME-draft tests/*.py web/tests/*.mjs`.
 - **CI is the inspection.** It runs the whole suite on every push, or only the tests that read documents where the same code,
   documents aside, has already passed (`tools/ci_passed.py`): so a deploy of a branch that passed is quick. The rating page's
   tests and counts run at night, and on a push that changes the site, the Python renderer or their own tools. Read the run on
@@ -122,8 +123,8 @@ Most give their reason in brackets, so that a rule can be dropped once its reaso
   page only, as a prototype (`web/prototypes.json`) held by page tests, and is owed no Python port. A profile that names one is
   drawn only by the page. [The owner's words of 2026-12-01 and 2026-12-04, "I'm not too worried about the python pipeline".
   Graphics cards do not give the same pixels as one another, so only the Python can be held to exact hashes.]
-- **Everything under `web/` runs in a browser from a subfolder:** relative URLs only, no build step, no framework, no script or
-  font from another site. What a visitor loads into the page stays on their device. [GitHub Pages serves the folder as it is.
+- **Everything under `web/` runs in a browser from a subfolder:** relative URLs only (the page's own address in the tags a
+  shared link's card is made from aside), no build step, no framework, no script or font from another site. What a visitor loads into the page stays on their device. [GitHub Pages serves the folder as it is.
   People put their own pictures and videos into the page.]
 - **Profiles are data, not code.** A substance is a file over shared effects. [It can then be tuned and reviewed without
   touching the renderer.]
