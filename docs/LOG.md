@@ -4,6 +4,10 @@ What happened, newest first, one line for each landing (`docs/PIPELINE.md`, "Lan
 it was written. The log up to 2026-12-12 is `docs/history/LOG-to-2026-12-12.md`; a document that gives a date and a time
 from before then means that file.
 
+## 2026-12-23 (the main session)
+
+- 00:43 WB-63: a link made with "Copy link" names each moved slider's effect, so it means the same slider after a draft's list has changed. A slider that no longer fits is left out and named in a line. A link of before is applied without its moved sliders, and says so. The independent review had found that a link of the morning moved another effect's slider without a word.
+
 ## 2026-12-22 (the main session)
 
 - 23:47 DR-14: in the LSD draft the ridges on surfaces grow a little with the sound's level over ten seconds, as the lines before them did; FX-76 had left that out. Two lines of the bar in `docs/PLAN.md` are corrected from the references: no light answers a sudden sound for LSD, and the deliriants' static is in the sound, not the picture. Guessed; nobody has rated it.
