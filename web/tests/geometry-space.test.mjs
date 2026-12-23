@@ -18,7 +18,9 @@
 //  13. where the next stay shows the same place, the picture is the same to the byte with the clock held;
 //  14. what the draft's note says of `painted`, and what the page calls each way in, are what the draft draws;
 //  15. below the space, where the draft shows the tunnel's lines and dots, their colour does not jump either where their
-//      travel or their turn starts again, nor as the clock leaves 0.
+//      travel or their turn starts again, nor as the clock leaves 0;
+//  16. nor do the drawn wheel, which the draft shows behind closed eyes below its space, in any of its forms, and the
+//      drawn being, where one of their clocks starts again.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import fs from 'node:fs';
@@ -26,7 +28,7 @@ import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
 import { SPACES, SPACE_COLOURS, SPACE_SHINE, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
-import { WHOS, WORLDS, changeKind, placesOf, spaceStayOf, speeds, stayValues, worldOf } from '../effects/geometry.js';
+import { MORPH_RATES, STRIPES_WHOLE, WHEEL_FORMS, WHEEL_RATES, WHOS, WORLDS, changeKind, placesOf, ringsFrom, spaceStayOf, speeds, stayValues, worldOf } from '../effects/geometry.js';
 
 const WIDTH = 160;
 const HEIGHT = 90;
@@ -34,15 +36,15 @@ const PROFILE = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/dmt-dra
 const GEOMETRY = PROFILE.effects.find((use) => use.effect === 'geometry');
 
 /** A picture made here: bands of one hue, light and dark, over a slope of light. */
-function scene([r, g, b]) {
-  const rgb = new Uint8Array(WIDTH * HEIGHT * 3);
-  for (let y = 0; y < HEIGHT; y++) {
-    for (let x = 0; x < WIDTH; x++) {
-      const light = (0.35 + (0.5 * y) / HEIGHT) * ((x >> 4) % 2 ? 1 : 0.4);
-      [r, g, b].forEach((v, c) => { rgb[3 * (y * WIDTH + x) + c] = Math.round(v * light); });
+function scene([r, g, b], width = WIDTH, height = HEIGHT) {
+  const rgb = new Uint8Array(width * height * 3);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const light = (0.35 + (0.5 * y) / height) * ((x >> 4) % 2 ? 1 : 0.4);
+      [r, g, b].forEach((v, c) => { rgb[3 * (y * width + x) + c] = Math.round(v * light); });
     }
   }
-  return { width: WIDTH, height: HEIGHT, rgb };
+  return { width, height, rgb };
 }
 const RED = scene([255, 40, 20]);
 const BLUE = scene([20, 90, 255]);
@@ -423,6 +425,43 @@ test('15. the lines\' colour does not jump where their travel or their turn star
       const { mean } = compare(drawn[2 * i], drawn[2 * i + 1]);
       assert.ok(mean < 0.5, `${kind}: ${mean.toFixed(1)} levels in one step at ${at.toFixed(2)} s`);
     });
+  }
+});
+
+test('16. the drawn wheel and the drawn being do not jump where a clock of theirs starts again', async () => {
+  const values = { ...TOP, space: 0, form: 1, neon: 1, nest: 4 };
+  // The first times each clock comes round, one an hour in, and the first at which it is handed on as 0 again.
+  const wheel = [...[1, 2, 3, 270, 500].map((n) => (6 * n) / WHEEL_RATES.flow), ...[1, 2, 3, 5, 2161, STRIPES_WHOLE].map((n) => n / WHEEL_RATES.swell)];
+  const being = MORPH_RATES.flatMap((rate) => [1, 2, 3].map((n) => n / rate));
+  // A stay of the wheel in each of its forms, and one of the being over it.
+  const seen = new Map();
+  for (let seed = 0; seen.size < WHEEL_FORMS.length + 1 && seed < 500; seed++) {
+    placesOf(seed, 1, 6, TOP.rooms).forEach((place, number) => {
+      const what = place.who === 0 ? `the wheel of ${WHEEL_FORMS[place.wheelForm ?? 0]}` : place.who === 1 ? 'the being' : null;
+      if (what && !seen.has(what)) seen.set(what, { seed, number });
+    });
+  }
+  assert.equal(seen.size, WHEEL_FORMS.length + 1);
+  const check = async (what, picture, moments) => {
+    const { seed, number } = seen.get(what);
+    const infos = moments.flatMap((at) => [at - 1e-6, at + 1e-6].map((seconds) => ({ seconds, sinceTop: (number + 0.5) * VISITS })));
+    const { drawn } = await draw(picture, what === 'the being' ? { ...values, face: 1 } : values, infos, seed);
+    assert.ok(compare(drawn[0], picture).mean > 20, `${what} is hardly drawn`);
+    moments.forEach((at, i) => {
+      const { mean } = compare(drawn[2 * i], drawn[2 * i + 1]);
+      assert.ok(mean < 0.3, `${what}: ${mean.toFixed(1)} levels in one step at ${at.toFixed(2)} s`);
+    });
+  };
+  for (const what of seen.keys()) await check(what, RED, what === 'the being' ? being : wheel);
+  // The stripes on the being's smaller heads, which its first clock slides, are too fine to be drawn at that size.
+  await check('the being', scene([255, 40, 20], 4 * WIDTH, 4 * HEIGHT), [1, STRIPES_WHOLE].map((n) => n / MORPH_RATES[0]));
+  // A ring keeps its number whatever the cells round the centre, and the numbers start again only where all is whole.
+  for (let folds = 4; folds <= 16; folds++) {
+    const names = [];
+    for (let flow = 1; flow < 80000; flow += 6) names.push(ringsFrom(flow, folds));
+    const whole = 6 * names.indexOf(0, 1);
+    assert.ok(whole >= 3000 && whole % 1000 === 0 && whole % (2 * folds) === 0, `folds ${folds}: ${whole}`);
+    names.forEach((name, n) => assert.equal((name + 6 * n) % whole, 0));
   }
 });
 

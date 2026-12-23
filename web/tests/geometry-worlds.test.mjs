@@ -24,9 +24,9 @@ const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/tests/dmt-flat.jso
 const GEOMETRY_PLACE = DRAFT.effects.findIndex((use) => use.effect === 'geometry');
 const BEFORE_FILE = path.join(ROOT, 'web/tests/geometry-places-before.mjs');
 // The text of geometry-places-before.mjs: web/effects/geometry.js at 8992ff4, before FX-57, with the header, import and
-// program keys its own header names. When a change is meant to move pixels at `places` 0, the copy and the tests of check 6
-// that load it are removed in that change.
-const BEFORE_SHA256 = '5f704d7fda5603a9bc688add806685eab92d548f79d3d9392c746664185ab30e';
+// program keys its own header names, and the mend of the wheel's and the being's clocks. When a change is meant to move
+// pixels at `places` 0, the copy and the tests of check 6 that load it are removed in that change.
+const BEFORE_SHA256 = '04fc47d1649e9161aabb983a9eb3b5a6d2fec90a78104e2afc55b94b6cf5fa0d';
 
 let site, browser, session, folder;
 const pictures = {};

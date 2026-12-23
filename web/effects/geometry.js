@@ -144,6 +144,23 @@ export const MORPH_RATES = [1, 3, 5, 7, 8, 10, 13, 15, 17].map((k) => 0.17 * Mat
  *  pods' swelling in swells a second. Not held to HELD_SWINGS (FX-42 lifts that hold for the new parts). */
 export const WHEEL_RATES = { flow: 0.45, spin: 0.035, swell: 0.6 };
 
+/** How many turns a clock runs before it starts again, where one turn does not bring everything drawn from it back to what
+ *  it was. The curved stripes slide by 2 for each turn and are laid on sines of 1.3, 0.7 and 1.7 times the slide, which
+ *  are all whole again, to within a thousandth, after 3,550 turns (the wheel's swelling and the being's first phase); the
+ *  colours of the being's spirals go in threes (its seventh). */
+export const STRIPES_WHOLE = 3550;
+const MORPH_WHOLE = [STRIPES_WHOLE, 1, 1, 1, 1, 1, 3, 1, 1];
+
+/** What is added to the place of a ring of the wheel to give its number, once the flow (in rings) has started again, so
+ *  that each ring keeps its number, and with it its pods' patterns and their swelling, all the way in: the rings gone in,
+ *  below 0. It is 0 again after a count of rings from which everything drawn is whole: the swells go by thousandths of a
+ *  ring's number, the patterns by threes, and a ring stands half a pod round from the next. */
+export function ringsFrom(flow, folds) {
+  let whole = 3000;
+  while (whole % (2 * folds) !== 0) whole += 3000;
+  return -((6 * Math.floor(flow / 6)) % whole);
+}
+
 /** FX-43: the gain on the scene's fine detail (the mean of |luminance minus the coarse light's luminance|, both as
  *  encoded light from 0 to 1, over seven points of a flat cell). Chosen on the forest clip (docs/reports/FX-43.md): about
  *  1 on its bark and dead trunks, near 0 on its flat sky. A guess fitted to one clip. */
@@ -910,6 +927,7 @@ uniform float uNest;
 uniform float uFlow;
 uniform float uSpin;
 uniform float uSwell;
+uniform float uRingsFrom; // added to a ring's place to give its number, once uFlow has started again (ringsFrom)
 uniform vec3 uMorphA;
 uniform vec3 uMorphB;
 uniform vec3 uMorphC;
@@ -1104,6 +1122,7 @@ Paint wheelPaint(vec2 d, float h) {
   float fy = fract(rp) - 0.5;
   // Every other ring turns the other way and sits half a pod round.
   float dir = mod(ring, 2.0) < 0.5 ? 1.0 : -1.0;
+  ring += uRingsFrom;
   float th = (a / TAU + dir * uSpin) * uFolds + 0.5 * ring;
   float idx = mod(floor(th), uFolds);
   float fx = fract(th) - 0.5;
@@ -2004,7 +2023,7 @@ export default {
         // FX-42: the being's phases, the wheel's motion and the look, worked out in 64-bit numbers. FX-57: the open list
         // (a frame whose info carries no place seed) takes the looks of the run's world; the closed list keeps its own.
         const morph = values.morph ?? 1;
-        const phase = MORPH_RATES.map((rate) => fract(rate * morph * seconds));
+        const phase = MORPH_RATES.map((rate, i) => (rate * morph * seconds) % MORPH_WHOLE[i]);
         const look = looksAt(values.restyle ?? 0, seconds, seed, lookWorldOf(at, info), Math.min(1, Math.max(0, values.places ?? 0)));
         // FX-49: a cover is scaled by what geometry draws, so that with nothing drawn the frame is the input.
         const solid = Math.min(1, Math.max(0, values.space ?? 0));
@@ -2036,10 +2055,11 @@ export default {
           uDetailGain: DETAIL_GAIN,
           uSeed: seed | 0,
           uNest: Math.round(values.nest ?? 3),
-          // The flow wraps after six rings, a whole number of the pods' patterns (3) and of the turning rings (2).
+          // The flow wraps after six rings, a whole number of the pods' patterns (3) and of the turning rings (2); the rest of
+          // a ring's number is uRingsFrom.
           uFlow: 6 * fract((WHEEL_RATES.flow * morph * seconds) / 6),
           uSpin: fract(WHEEL_RATES.spin * morph * seconds),
-          uSwell: fract(WHEEL_RATES.swell * morph * seconds),
+          uSwell: (WHEEL_RATES.swell * morph * seconds) % STRIPES_WHOLE,
           uMorphA: phase.slice(0, 3),
           uMorphB: phase.slice(3, 6),
           uMorphC: phase.slice(6, 9),
@@ -2099,6 +2119,7 @@ export default {
             // The whole cells travelled and turned, so that a log-polar cell keeps its name when the travel wraps.
             uTravelWhole: Math.floor(speed.inward * seconds) % 65536,
             uTurnWhole: Math.floor(speed.turn * seconds) % 65536,
+            uRingsFrom: ringsFrom(WHEEL_RATES.flow * morph * seconds, Math.round(stay.folds)),
             uHueCells: hidden ? [0, 0] : [hueCells(speed.inward * seconds, 50), hueCells(speed.turn * seconds, Math.round(stay.folds))],
           };
         };
