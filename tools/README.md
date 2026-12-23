@@ -42,6 +42,12 @@ them, one row a profile. `--intensity` and `--seconds` set what is drawn. Look a
 its effects changes: a draft tuned over one scene can draw nothing over another, as the deliriant draft did over a
 scene with no wall (2026-12-06). The pictures come from `docs/images/` and from code, and no file from outside.
 
+## Drafts side by side
+
+`node tools/compare.mjs OUT.jpg --pictures web/scenes/room.jpg,web/scenes/hillside.jpg --profiles input,web/profiles/lsd-draft.json,out/trial.json`
+draws a sheet with a column a profile and a row a picture. `--levels`, `--seconds` and `--versions` take lists and add rows. It is
+for a trial beside the draft it would change, and for looking at a draft's versions. It writes nothing but the sheet and its tiles.
+
 ## Clips drawn in the page
 
 `page_clip.mjs` is a tool, not a test: `node tools/page_clip.mjs --profile web/profiles/dmt-draft.json --video out/in.mp4
