@@ -1,9 +1,10 @@
 // Drafts side by side on the same pictures: one JPEG sheet, a column a profile, a row a picture, level and second.
 //   node tools/compare.mjs OUT.jpg --pictures A.png,B.jpg --profiles web/profiles/lsd-draft.json,out/trial.json
-//     [--levels 1] [--seconds 5] [--versions 0] [--height 360]
+//     [--levels 1] [--seconds 5] [--versions 0] [--height 360] [--eyes shut]
 // `input` as a profile is the picture unchanged. Each tile is drawn by the page's own API as the profile is made (its flashing
 // not reduced), at --height, and scaled to 360 rows of the sheet. A tool, not a test: look at the sheet. A row takes about a
-// second a profile where the drawing is done in software. It says what the page refused, and stops there.
+// second a profile where the drawing is done in software. It says what the page refused, and stops there. With `--eyes shut` it
+// is what the "Eyes closed" button shows once it has been held for ten seconds: the profile's `closed` list.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -11,9 +12,10 @@ import { launch, serve, openPage } from '../web/tests/support.mjs';
 import { ready } from '../web/tests/pagetools.mjs';
 
 const [out, ...rest] = process.argv.slice(2);
-const given = { levels: '1', seconds: '5', versions: '0', height: '360' };
+const given = { levels: '1', seconds: '5', versions: '0', height: '360', eyes: 'open' };
 for (let i = 0; i < rest.length; i += 2) given[rest[i].replace(/^--/, '')] = rest[i + 1];
-if (!out || !given.pictures || !given.profiles) throw new Error('node tools/compare.mjs OUT.jpg --pictures A,B --profiles P,Q [--levels 1] [--seconds 5] [--versions 0] [--height 360]');
+if (!out || !given.pictures || !given.profiles) throw new Error('node tools/compare.mjs OUT.jpg --pictures A,B --profiles P,Q [--levels 1] [--seconds 5] [--versions 0] [--height 360] [--eyes shut]');
+if (!['open', 'shut'].includes(given.eyes)) throw new Error(`--eyes is open or shut, not ${given.eyes}`);
 const listed = (name) => given[name].split(',');
 const tiles = path.join(path.dirname(out), `${path.basename(out, path.extname(out))}-tiles`);
 fs.mkdirSync(tiles, { recursive: true });
@@ -27,7 +29,7 @@ try {
   await ready(page);
   for (const picture of listed('pictures')) for (const level of listed('levels')) for (const seconds of listed('seconds')) for (const version of listed('versions')) {
     for (const name of listed('profiles')) {
-      const drawn = await page.evaluate(async ({ data, profile, level, seconds, version, height }) => {
+      const drawn = await page.evaluate(async ({ data, profile, level, seconds, version, height, shut }) => {
         const image = new Image();
         image.src = data;
         await image.decode();
@@ -38,7 +40,7 @@ try {
         context.imageSmoothingQuality = 'high';
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         try {
-          if (profile) context.putImageData(await window.sensorium.render(context.getImageData(0, 0, canvas.width, canvas.height), profile, level, {}, { allowFlicker: true, seconds, version }), 0, 0);
+          if (profile) context.putImageData(await window.sensorium.render(context.getImageData(0, 0, canvas.width, canvas.height), profile, level, {}, { allowFlicker: true, seconds, version, eyes: shut ? { p: 1, since: 10, seconds } : null }), 0, 0);
         } catch (error) {
           return { refused: error.message };
         }
@@ -46,7 +48,7 @@ try {
       }, {
         data: `data:image/${picture.endsWith('.png') ? 'png' : 'jpeg'};base64,${fs.readFileSync(picture).toString('base64')}`,
         profile: name === 'input' ? null : JSON.parse(fs.readFileSync(name, 'utf8')),
-        level: Number(level), seconds: Number(seconds), version: Number(version), height: Number(given.height),
+        level: Number(level), seconds: Number(seconds), version: Number(version), height: Number(given.height), shut: given.eyes === 'shut',
       });
       if (drawn.refused) throw new Error(`${name}: ${drawn.refused}`);
       const file = path.join(tiles, `${path.parse(picture).name}-${path.parse(name).name}-${level}-${seconds}-${version}.png`);

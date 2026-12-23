@@ -7,8 +7,8 @@ of the repository.
 ## Counting flashes
 
 The page can count, as it draws, the flashes the project counts in a finished render (`sensorium/flash.py`), so that a guard
-can act on them. This is built as numbers only (WB-09): nothing drawn differs and nothing is shown to the visitor. The guard
-that acts on the count (WB-10) is not built yet. The count is the Python's first try and has not been checked against an
+can act on them. The count is numbers only (WB-09): by itself it changes nothing drawn. The guard that acts on it (WB-10,
+`lib/guard.js`) runs in "Reduce flashing". The count is the Python's first try and has not been checked against an
 established flash tester (`sensorium/flash.py` says how); it does not count saturated red.
 
 **The area (FL-05).** A flash counts only over enough of the picture, as [WCAG 2.2's definition of the general flash

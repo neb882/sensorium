@@ -8,8 +8,7 @@ of the repository.
 
 The page changes a chosen video's sound, and the test video's, when the profile has a `sound` list (WB-28). It is built to
 the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listened to what it makes. The five drafts in
-`profiles/` have the `sound` lists of the drafts in `docs/drafts/` they copy, so their sound is heard on any video with sound
-and on the test video.
+`profiles/` have `sound` lists of their own, so their sound is heard on any video with sound and on the test video.
 
 - **The camera.** The camera has no sound to change. In camera mode a box plays the profile's made sounds alone (`knocks`,
   `heartbeat`, `tinnitus`, `static` and the voices) in headphones, at levels that follow the room the microphone hears, under a

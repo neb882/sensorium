@@ -18,7 +18,7 @@ the files"). They are not part of the `sensorium` package and have no tests, apa
 | `sound_try.py IN -o OUT.wav` | The second model's chain of plain sound steps (narrowing, a hollow ring, a distant room, a roll-off and a drop in level), with the defaults it matched by ear to the first reference video's ketamine sound (`docs/exchange/014-build-the-ketamine-sound-by-ear.reply.md`; matched by one model's ear and its measures, not rated). Every result goes through the loudness guard, and only a 16-bit WAV is written, so that no encoder touches the sound after the guard. It is held by `tests/test_sound_try.py`. Run it as `uv run python tools/sound_try.py`. |
 | `make_guides.py OUT_FOLDER [--size 224] [--colour]` | Six square pictures made in code for `dream_try.py --guide` to push a dream toward: a honeycomb lattice, a chessboard, a cobweb, a tunnel of rings, a spiral and stripes, in grey or with the hue turning across them. Every figure in them is guessed. It needs only NumPy and Pillow and writes the same bytes each time. |
 
-Flashing is counted by the command `uv run sensorium flash PATH [--fps N]` (`sensorium/flash.py`), which replaced the two scripts that counted it before. It is a first try. `sensorium render` counts the clips it writes by itself and keeps one that the effects made flash over the limit under another name; a clip made by the library alone is not counted, and nor is the page (not built yet).
+Flashing is counted by the command `uv run sensorium flash PATH [--fps N]` (`sensorium/flash.py`), which replaced the two scripts that counted it before. It is a first try. `sensorium render` counts each clip it writes, prints the count and warns over the limit; the clip keeps the name asked for. A clip made by the library alone is not counted. The page counts as it draws (`docs/page/flashing.md`).
 
 ## The README's pictures
 
@@ -42,11 +42,17 @@ them, one row a profile. `--intensity` and `--seconds` set what is drawn. Look a
 its effects changes: a draft tuned over one scene can draw nothing over another, as the deliriant draft did over a
 scene with no wall (2026-12-06). The pictures come from `docs/images/` and from code, and no file from outside.
 
+## The picture a shared link shows
+
+`node tools/share_card.mjs` draws `web/share.jpg`, 1200 by 630: the opening scene in six strips, as it is and through each draft. Run it
+after a change to a draft that a person would see, and look at it.
+
 ## Drafts side by side
 
 `node tools/compare.mjs OUT.jpg --pictures web/scenes/room.jpg,web/scenes/hillside.jpg --profiles input,web/profiles/lsd-draft.json,out/trial.json`
-draws a sheet with a column a profile and a row a picture. `--levels`, `--seconds` and `--versions` take lists and add rows. It is
-for a trial beside the draft it would change, and for looking at a draft's versions. It writes nothing but the sheet and its tiles.
+draws a sheet with a column a profile and a row a picture. `--levels`, `--seconds` and `--versions` take lists and add rows, and
+`--eyes shut` draws what is behind closed eyes. It is for a trial beside the draft it would change, and for looking at a draft's
+versions. It writes nothing but the sheet and its tiles.
 
 ## Clips drawn in the page
 

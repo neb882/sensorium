@@ -566,7 +566,9 @@ test('the page\'s files carry the rules: the policy, no inline script or style, 
   for (const file of sources) {
     const text = fs.readFileSync(file, 'utf8');
     // WB-45: a plain link to an Effect Index entry (a prototype's `index`) is the one address allowed; nothing is loaded from it.
-    assert.equal(/https?:\/\//.test(text.replaceAll('https://effectindex.com/effects/', '')), false, `${path.relative(WEB, file)} names another site`);
+    // And the page's own address in the tags a shared link's card is made from, which have to be whole (tests/test_share_card.py).
+    const own = text.replace(/<meta property="og:(?:url|image)" content="https:\/\/neb882\.github\.io\/sensorium\/[a-z.]*">/g, '');
+    assert.equal(/https?:\/\//.test(own.replaceAll('https://effectindex.com/effects/', '')), false, `${path.relative(WEB, file)} names another site`);
     assert.equal(/\.setAttribute\(\s*['"]style['"]/.test(text) || /\.cssText/.test(text) || /innerHTML\s*=/.test(text), false, `${path.relative(WEB, file)} sets a style attribute or HTML as a string`);
     assert.equal(/(?:src|href|url\()\s*=?\s*['"(]\//.test(text), false, `${path.relative(WEB, file)} has an absolute URL`);
   }

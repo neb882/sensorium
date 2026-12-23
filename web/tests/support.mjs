@@ -81,6 +81,9 @@ export const BROWSER_FLAGS = [
   '--use-angle=swiftshader',
   '--enable-unsafe-swiftshader',
   '--ignore-gpu-blocklist',
+  // Chrome keeps 16 WebGL contexts and takes the oldest away, which is the page's own. A test that makes one for each picture it
+  // draws passes 16 whenever the ones it has done with are not collected in time (test 7 of receding.test.mjs, 2026-12-23).
+  '--max-active-webgl-contexts=128',
 ];
 
 /** Launches the browser the default way first, and from CHROMIUM_EXECUTABLE only if that fails. */
