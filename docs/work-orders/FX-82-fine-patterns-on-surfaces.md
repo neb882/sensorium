@@ -39,6 +39,9 @@ FX-83 adds a prototype at the same time, so both touch `web/prototypes.json`, `w
    - **Laid on surfaces.** It stands in patches of about 0.2 to 0.5 of the height, each with its own tiling, size and turn, the
      turn following the surface's own grain where it has one. Lines bend a little with the light and shade beneath them, so that
      they sit in the bark or the cloth. No uniform grid over the frame, and no stencil's edge where two patches meet.
+   - **Hard surfaces first.** Walls, cloth, stone, bark, paving and floors carry the most. Leaves, moss and grass carry less than
+     half as much, because the maker the owner likes best draws curls there for LSD (the jungle path in `docs/REFERENCES.md`), and
+     the relief's coils already do that.
    - **Thin colour, own surface.** Lines in pastel pink, green, gold and violet, lit by the light of the surface they are on.
      Between the lines the surface keeps its own colour and light. 25 to 35 percent solid on textured places and under 12 on
      plain ones, as an exchange with a second model read it (`docs/exchange/040-*.reply.md`).
@@ -47,6 +50,8 @@ FX-83 adds a prototype at the same time, so both touch `web/prototypes.json`, `w
    - **`lift`,** from 0 to 1, for the top of the slider: the lines leave the surfaces and cross the air as well, from the frame's
      edges inward, falling into one large symmetry of 6 to 12 folds about the middle, while the scene is still read through them.
      At 0 a plain sky holds nothing.
+   Make a rough first version within the first hour, look at it on the three pictures beside today's draft, and commit that sheet. If
+   it cannot be made to sit in the surfaces, stop there and say so: a clear no is a good result.
 3. Parameters, names as in `surface-relief` where the meaning is the same: `amount` (strength), `size`, `line` (a line's width),
    `depth` (how many smaller patterns inside), `tint`, `texture`, `ceiling`, `adapt`, `speed` (steady), `lift` (strength). Add or
    leave out as the look needs. Every figure is guessed.
