@@ -190,23 +190,23 @@ test('a later visit makes a few ready, and then plays; a render there is the sam
 
 /**
  * A later visit with a profile remembered, on a page where each draw of a pass takes `slow` milliseconds once the first frame is
- * drawn: from then on only effects being made ready are drawn, until something plays.
+ * drawn: from then on only effects being made ready are drawn, until something plays. `init` runs in the page before it starts.
  */
-async function laterVisit(body, { slow, saving = false }) {
+async function laterVisit(body, { slow = 0, init = () => {} } = {}) {
   const opened = await openPage(browser, site, { flashing: 'made', tune: false, start: null, course: null, init: watchPrograms });
   const { page } = opened;
   page.setDefaultTimeout(60000);
   try {
-    await page.addInitScript(([slow, saving]) => {
+    await page.addInitScript((slow) => {
       document.addEventListener('DOMContentLoaded', () => {
         const drawn = new MutationObserver(() => { window.__slow = slow; drawn.disconnect(); });
         drawn.observe(document.getElementById('picture'), { attributes: true, attributeFilter: ['data-draws'] });
       });
       try {
         localStorage.setItem('sensorium.settings', JSON.stringify({ profile: 'psilocybin-draft', intensity: 0.5, course: 2 }));
-        if (saving) sessionStorage.setItem('sensorium.saving', 'open');
       } catch { /* blocked */ }
-    }, [slow, saving]);
+    }, slow);
+    await page.addInitScript(init);
     await page.goto('about:blank');
     opened.problems.length = 0; // a request of the first load ended by leaving it
     await page.goto(site.url);
@@ -234,25 +234,42 @@ test('a later visit\'s video plays after its moment, however long the effects ta
   }, { slow: 65 });
 });
 
+/**
+ * Presses "Save video" once, when the page says that an effect has been made ready: an observer's turn comes before the page can
+ * do anything more. From the moment the opening video is on show until then and after, the page's clock stands still, so the
+ * 1.5 seconds it may take are never over by themselves: what ends the preparing is the save. `__clock()` lets the clock go on.
+ */
+function saveAtTheFirstEffect() {
+  try { sessionStorage.setItem('sensorium.saving', 'open'); } catch { /* blocked */ }
+  document.addEventListener('DOMContentLoaded', () => {
+    const picture = document.getElementById('picture');
+    const shown = new MutationObserver(() => {
+      const at = performance.now();
+      performance.now = () => at;
+      window.__clock = () => { delete performance.now; };
+      shown.disconnect();
+    });
+    shown.observe(document.getElementById('transport'), { attributes: true, attributeFilter: ['hidden'] });
+    const ready = new MutationObserver(() => {
+      window.__pressed = { ready: Number(picture.dataset.prepared), play: document.getElementById('play').textContent };
+      document.getElementById('save-video').click();
+      ready.disconnect();
+    });
+    ready.observe(picture, { attributes: true, attributeFilter: ['data-prepared'] });
+  });
+}
+
 test('a save pressed while a later visit makes effects ready stops that, and the video stays paused at its start while the save runs', async () => {
   await laterVisit(async (page) => {
-    const pressed = await page.evaluate(() => new Promise((resolve) => {
-      const step = () => {
-        if (Number(document.getElementById('picture').dataset.prepared || 0) >= 1) {
-          document.getElementById('save-video').click();
-          window.__slow = 0;
-          resolve({ ready: Number(document.getElementById('picture').dataset.prepared), play: document.getElementById('play').textContent });
-        } else setTimeout(step, 0);
-      };
-      step();
-    }));
-    assert.equal(pressed.play, 'Play', 'the save was pressed before the video had started');
-    await page.waitForTimeout(3000); // twice as long as the page may take
+    await page.waitForFunction(() => Boolean(window.__pressed));
+    assert.deepEqual(await page.evaluate(() => window.__pressed), { ready: 1, play: 'Play' }, 'the save was pressed after the first effect and before the video had started');
+    await page.waitForTimeout(3000);
     assert.equal(await page.locator('#save-video-box').getAttribute('data-state'), 'saving');
+    assert.equal(await prepared(page), 1, 'no more effects were made ready');
     assert.equal(await page.locator('#play').textContent(), 'Play', 'the video was not started behind the save');
     assert.equal(await page.evaluate(() => window.sensorium.shownSeconds()), 0);
-    assert.ok(await prepared(page) <= pressed.ready + 1, 'and no more effects were made ready');
+    await page.evaluate(() => window.__clock());
     await page.locator('#save-video-stop').click();
     await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state === 'stopped');
-  }, { slow: 65, saving: true });
+  }, { init: saveAtTheFirstEffect });
 });
