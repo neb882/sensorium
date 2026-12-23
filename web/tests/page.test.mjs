@@ -26,3 +26,17 @@ test('the page opens from the test server and the browser can draw WebGL 2', asy
     await page.close();
   }
 });
+
+test('a test that makes many WebGL contexts does not take the page\'s own away', async () => {
+  const { page } = await openPage(browser, site);
+  try {
+    await page.waitForSelector('#status[data-state="ready"]', { state: 'attached' });
+    const lost = await page.evaluate(() => {
+      window.kept = Array.from({ length: 40 }, () => document.createElement('canvas').getContext('webgl2'));
+      return [document.querySelector('#picture').getContext('webgl2'), ...window.kept].filter((gl) => !gl || gl.isContextLost()).length;
+    });
+    assert.equal(lost, 0, `${lost} of 41 contexts were taken away`);
+  } finally {
+    await page.close();
+  }
+});
