@@ -9,7 +9,9 @@
 //   8. `amount` brings the figures in a few at a time;
 //   9. figures are whole: every point of each tiling lies inside the tile it is given to, and no line stands on the border
 //      of two patches, where it would be cut;
-//  10. `speed` is one value for a whole clip.
+//  10. a groove's strongest step is within the 25 to 45 levels read from video 21, the tiles are seen by their tones, and the
+//      surface's own texture runs on under them;
+//  11. `speed` is one value for a whole clip.
 // That lines pass over and under each other by turns is looked at and not tested.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
@@ -21,7 +23,7 @@ import { grainHash } from '../lib/hash.js';
 import { PATCH } from '../effects/surface-geometry.js';
 
 const WIDTH = 480, HEIGHT = 270;
-const DEFAULTS = { amount: 1, size: 0.15, line: 0.0036, depth: 0.2, tint: 0.8, speed: 1, texture: 0.65, ceiling: 0.85, adapt: 1, lift: 0 };
+const DEFAULTS = { amount: 1, size: 0.15, line: 0.0036, depth: 0.2, tone: 1, edge: 1, tint: 0.1, speed: 1, texture: 0.65, ceiling: 0.85, adapt: 1, lift: 0 };
 
 /** A picture from a function of the place and a noise of -1 to 1 there (a whole-number hash, the same every run). */
 function picture(colourAt) {
@@ -271,6 +273,24 @@ test('no line stands on the border of two patches', async () => {
     assert.equal(borders.filter((k) => Math.abs(out.rgb[k * 3] - 120) > 1).length, 0, 'pixels of a line on a border');
   }
   assert.ok(drawn > 10000, 'nothing was drawn to judge by');
+});
+
+test('grooves are slight, tiles are toned, and the texture runs on under them', async () => {
+  const steps = (await draw(wall(), { texture: 0, tone: 0, tint: 0 }, { seconds: 2 })).rgb.map((v) => Math.abs(v - 120));
+  const most = Math.max(...[0, 1, 2, 3].map((q) => steps.slice(q * steps.length / 4, (q + 1) * steps.length / 4).reduce((a, b) => Math.max(a, b), 0)));
+  const toned = (await draw(wall(), { texture: 0, edge: 0, tint: 0 }, { seconds: 2 })).rgb.filter((v) => Math.abs(v - 120) > 8).length / steps.length;
+  // The slope of a pixel to its neighbour, in the input and in the output: the same grain under the tiles gives a high correlation.
+  const input = grey(), out = await draw(input, {}, { seconds: 2 });
+  let ab = 0, aa = 0, bb = 0;
+  for (let k = 0; k + 3 < input.rgb.length; k += 3) {
+    const a = input.rgb[k + 3] - input.rgb[k], b = out.rgb[k + 3] - out.rgb[k];
+    ab += a * b; aa += a * a; bb += b * b;
+  }
+  const grain = ab / Math.sqrt(aa * bb);
+  console.log(`a groove's strongest step ${most} levels; ${(100 * toned).toFixed(1)} percent of the wall toned; grain kept ${grain.toFixed(3)}`);
+  assert.ok(most >= 25 && most <= 45, `a groove's strongest step is ${most} levels`);
+  assert.ok(toned > 0.08, `only ${(100 * toned).toFixed(1)} percent of the wall is toned`);
+  assert.ok(grain > 0.9, `the grain under the tiles is lost: ${grain.toFixed(3)}`);
 });
 
 test('the speed is steady: it takes no wave, and a fall leaves it as it was', () => {

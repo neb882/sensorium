@@ -1,8 +1,9 @@
-// Geometry on surfaces, a page prototype (HK-02): thin straight lines that interlace into stars, diamonds and hexagons, laid
-// in patches on the surfaces of the scene and lit by their light. It is a second way of drawing the Effect Index's `geometry`:
-// the effect of that name here draws forms that hang before the scene. Built to the descriptions of videos 18, 19 and 21 and of
-// the corridor replication in docs/REFERENCES.md: a fine, angular, half see-through lacework in pastel colours, over surfaces
-// that keep their own colour. Every figure here is guessed.
+// Geometry on surfaces, a page prototype (HK-02): inlaid tilework of stars, diamonds and hexagons, laid in patches on the
+// surfaces of the scene. Each tile is a tone of the surface's own colour, and a thin groove runs between them. It is a second
+// way of drawing the Effect Index's `geometry`: the effect of that name here draws forms that hang before the scene. Built to
+// the descriptions of videos 18, 19 and 21 and of the corridor replication in docs/REFERENCES.md: a fine, angular, half
+// see-through lacework over surfaces that keep their own colour. Coloured lines were tried first and read as wire laid on the
+// picture (FX-82, round 3). Every figure here is guessed.
 //
 // How it is drawn.
 //
@@ -16,14 +17,17 @@
 //   3. The pattern is Hankin's "polygons in contact": from the middle of every edge of the tiling two straight lines leave
 //      into each tile at a contact angle, and run on, crossing their neighbours, until they have made a star. The two sides of an
 //      edge use the same angle, so lines pass from tile to tile unbroken, at any angle: turning it slowly turns stars to crosses.
-//      Where two lines cross, one passes over and the other breaks for a hair on either side, over and under by turns, and a
-//      line has a dark edge on the side away from the light, so that it reads as laid in. `depth` puts the same tiling, a third
-//      the size, inside the stars, only where they are drawn large enough for its lines to stay apart.
+//      Where two lines cross, one passes over and the other breaks for a hair on either side, over and under by turns. A line
+//      is a groove, pressed in: its side toward the lamp is shaded and the far side lit. The shapes the lines cut a tile into
+//      are lighter and darker by turns; what lies between the stars keeps the surface's own tone. All of it works on each
+//      pixel's own light, so weave, wood and twigs run on under the tiles. `depth` puts the same tiling, a third the size,
+//      inside the stars, only where they are drawn large enough for its lines to stay apart.
 //   4. The turn of a patch follows the surface's grain at its middle, and the tiles are drawn out along it, as they would be on
 //      a floor seen from low down or on bark. The lines shift a little with the light beneath them.
 //
 // Whole figures. A tile's star stands only where all of it lies inside its own patch and off the sky, and it is as strong as the
 // surface under the whole of it, so that no star is cut, by a patch's border or by a thing's, and no two patches overlap.
+// One that lies over two surfaces of different light stands back. Toward a patch's border the tiles fade one after another.
 // `amount` says how many stand as well as how solid they are.
 //
 // A life. The figures of a patch are drawn one after another. Each line starts at the middle of its tile's edge and grows until
@@ -213,6 +217,8 @@ uniform float uSize;
 uniform float uLine;
 uniform float uDepth;
 uniform float uTint;
+uniform float uTone;
+uniform float uEdge;
 uniform float uLift;
 uniform float uTime;       // seconds at \`speed\`
 out vec4 outColour;
@@ -271,27 +277,36 @@ vec2 figure(Laid l, Tile t) {
   float mine = turnOf(2.3 * t.middle + 0.7);
   if (t.sides < 5.0) mine = 0.55 + 0.45 * mine;   // the small squares fill in after the stars they join
   // By \`amount\`, a figure is there faintly and whole before it is strong: never as a stub.
-  float shown = smoothstep(0.75 * mine, 0.75 * mine + 0.2, l.share) * smoothstep(0.0, 0.006, room);
+  float shown = smoothstep(0.75 * mine, 0.75 * mine + 0.2, l.share);
+  // A field ends by its tiles fading one after another toward the border, each from its own distance.
+  float from = 0.03 * turnOf(1.9 * t.middle + 1.7);
+  shown *= smoothstep(from, from + 0.04, room);
   // The surface under the whole figure: its middle and six places round it.
-  float stand = 0.0, clear = 1.0;
+  float stand = 0.0, clear = 1.0, sum = 0.0, squares = 0.0;
   for (int k = 0; k < 7; k++) {
     float a = float(k) * PI / 3.0;
     vec2 p = inScene(l, t.middle + (k == 6 ? vec2(0.0) : 0.75 * t.off * vec2(cos(a), sin(a)))) * uHigh;
     vec4 s = at(uStand, uCentre + uMoved + toScreen(p - uCentre) / dot(uInverse, uInverse));
     stand += s.r / 7.0;
     clear = min(clear, s.a);
+    sum += s.g / 7.0;
+    squares += s.g * s.g / 7.0;
   }
+  // A figure whose places differ much in light lies over the edge of a thing, and stands back: one field, one surface.
+  // Rough ground differs more within itself, and is allowed more.
+  float most = 0.08 + 0.2 * stand;
+  shown *= 1.0 - smoothstep(most, most + 0.1, sqrt(max(0.0, squares - sum * sum)));
   return vec2(clamp(l.grown * 3.0 - 2.0 * mine, 0.0, 1.0), shown * stand * smoothstep(0.3, 0.8, clear));
 }
 
-// The pattern at p: how far a line covers it (x), how far the dark edge along one side of a line does (y), and which side of
-// the star it is on, inside 1 and outside -1 (z); all by the strength of the surface under the figure.
-// \`px\` is one screen pixel and \`wide\` a line's half width, both in tiles.
-vec3 lines(Laid l, vec2 p, float contact, float px, float wide, out float inside) {
+// The pattern at p: the lit edge of the groove between two tiles (x) and its shaded edge (y), the tone of the tile (z), above 0
+// lighter and below 0 darker than the surface, and the groove itself (w); all by the strength of the surface under the figure.
+// \`px\` is one screen pixel and \`wide\` a groove's half width, both in tiles.
+vec4 lines(Laid l, vec2 p, float contact, float px, float wide, out float inside) {
   inside = 0.0;
   Tile t = tileOf(p, l.kind);
   vec2 drawn = figure(l, t);
-  if (drawn.x <= 0.0 || drawn.y <= 0.0) return vec3(0.0);
+  if (drawn.x <= 0.0 || drawn.y <= 0.0) return vec4(0.0);
   vec2 d = p - t.middle;
   float wedge = 2.0 * PI / t.sides;
   float k = floor((atan(d.y, d.x) - t.way) / wedge + 0.5);
@@ -315,10 +330,15 @@ vec3 lines(Laid l, vec2 p, float contact, float px, float wide, out float inside
     vec2 next = figure(l, tileOf(t.middle + 1.02 * t.off * vec2(cos(a), sin(a)), l.kind));
     crossed = next.x > 0.5 && next.y > 0.0;
   }
-  vec3 cover = vec3(0.0);
-  cover.z = smoothstep(0.6, 1.0, drawn.x) * clamp(dot(from - f, vec2(run.y, -run.x)) / px, -1.0, 1.0);
+  vec4 cover = vec4(0.0);
+  // The tones of the shapes within a tile, from the star's points inward: by turns lighter and darker, the middle by the kind of
+  // tile. What lies between the stars keeps the surface's own tone, so a field has no outline but its figures.
+  float tone = 0.0, own_ = 0.25 * (turnOf(2.9 * t.middle + 2.1) - 0.5);
   for (int i = 0; i < 3; i++) {
     if (i >= legs) break;
+    float past = clamp(0.5 + dot(from - f, vec2(run.y, -run.x) * (i % 2 == 0 ? 1.0 : -1.0)) / px, 0.0, 1.0);
+    float next = i == legs - 1 ? (t.sides < 5.0 ? -1.0 : t.sides < 7.0 ? 0.9 : t.sides < 9.0 ? 0.75 : 0.6) : i == 0 ? -0.8 : 1.0;
+    tone = mix(tone, next + own_, past);
     float leg = i % 2 == 0 ? -dot(from, wall) / dot(run, wall) : from.y / -run.y;
     float whose = i == 0 ? k : i == 1 ? k + side : k - side;
     float start = turnOf(3.1 * t.middle + 4.0 * vec2(cos(whose * wedge), sin(whose * wedge)));
@@ -339,10 +359,10 @@ vec3 lines(Laid l, vec2 p, float contact, float px, float wide, out float inside
         float apart = max(2.0 * c * sqrt(max(0.0, 1.0 - c * c)), 0.35);
         open *= clamp(0.5 + ((e == 0 ? along : leg - along) * apart - hair) / px, 0.0, 1.0);
       }
-      float faces = clamp(3.0 * dot(away, lamp) / max(off, 1e-5) , -1.0, 1.0);
-      float edge = (1.0 - smoothstep(wide + 0.5 * px, 2.6 * wide + px, off)) * (0.45 - 0.55 * faces);
-      vec2 c = vec2(clamp(0.5 + (wide - off) / px, 0.0, 1.0), clamp(edge, 0.0, 1.0));
-      cover.xy = max(cover.xy, open * c * clamp(reach / (3.0 * px), 0.0, 1.0));
+      // Pressed in: across the groove the side toward the lamp is in shade and the far side is lit.
+      float w = max(wide, 0.75 * px), slope = dot(away, lamp) / w;
+      float edge = slope * exp(0.5 - 0.5 * off * off / (w * w)), floor_ = exp(-off * off / (w * w));
+      cover.xyw = max(cover.xyw, open * clamp(reach / (3.0 * px), 0.0, 1.0) * vec3(max(-edge, 0.0), max(edge, 0.0) + 0.35 * floor_, floor_));
     }
     from += leg * run;
     run = i % 2 == 0 ? run - 2.0 * dot(run, wall) * wall : vec2(run.x, -run.y);
@@ -351,19 +371,20 @@ vec3 lines(Laid l, vec2 p, float contact, float px, float wide, out float inside
   // The clear middle of a star, where the smaller pattern goes.
   float clear = t.off * cos(contact);
   inside = drawn.y * drawn.x * (1.0 - smoothstep(0.8 * clear, clear, length(d))) * step(6.0, t.sides);
+  cover.z = tone * smoothstep(0.55, 1.0, drawn.x);
   return cover * drawn.y;
 }
 
-vec3 both(Laid l, vec2 p, float contact, float px, float wide) {
+vec4 both(Laid l, vec2 p, float contact, float px, float wide) {
   float inside, none;
-  vec3 c = lines(l, p, contact, px, wide, inside);
+  vec4 c = lines(l, p, contact, px, wide, inside);
   // The smaller pattern is a third of the size. It stands only where that leaves several pixels between its lines.
   float small = uDepth * inside * smoothstep(0.012, 0.006, px);
   if (small > 0.01) {
     l.all = true;
     l.grown = clamp(2.0 * l.grown - 1.0, 0.0, 1.0);
-    vec3 n = small * lines(l, 3.0 * p, contact, 3.0 * px, 2.0 * wide, none);
-    c = vec3(max(c.xy, n.xy), c.z + 0.5 * n.z);
+    vec4 n = small * lines(l, 3.0 * p, contact, 3.0 * px, 2.0 * wide, none);
+    c = vec4(max(c.xy, n.xy), c.z + 0.5 * n.z, max(c.w, n.w));
   }
   return c;
 }
@@ -383,7 +404,7 @@ void main() {
   vec4 stand = at(uStand, p);
   if (uAmount <= 0.0 && uLift <= 0.0) { outColour = vec4(own, 1.0); return; }
   float zoomed = 1.0 / length(uInverse);
-  vec3 cover = vec3(0.0);
+  vec4 cover = vec4(0.0);
   float hue = 0.0;
   if (uAmount > 0.0 && stand.a > 0.004) {
     vec2 s = scenePoint(p) / uHigh;
@@ -426,8 +447,6 @@ void main() {
       float px = 1.0 / (uScale * uHigh * l.tile * zoomed);
       float contact = radians(mix(l.kind == 0 ? 38.0 : 52.0, l.kind == 0 ? 70.0 : 68.0, 0.5 + 0.5 * sin(2.0 * PI * (uTime / 23.0 + chance(cell, life, 9)))));
       cover = both(l, local / l.tile, contact, px, 0.5 * max(uLine / l.tile, 0.9 * px));
-      // On a plain wall a star's face would read as a stencil: there it is mostly lines.
-      cover.z *= mix(0.2, 0.75, stand.b);
       cover *= sqrt(uAmount) * stand.a * (0.88 + 0.12 * swell);
       hue = chance(cell, life, 10) + 0.18 * (local.x + 0.6 * local.y) / 0.085 + uTime / 40.0;
     }
@@ -448,26 +467,34 @@ void main() {
     l.all = true;
     l.kind = 2;
     l.grown = clamp(grown, 0.0, 1.0);
-    l.lamp = vec2(0.0);
-    vec3 c = grown > 0.0 ? both(l, f / tile, contact, px, 0.5 * max(uLine / tile, 0.9 * px)) : vec3(0.0);
+    l.lamp = turned(vec2(-0.5, -0.85), 0.0);
+    vec4 c = grown > 0.0 ? both(l, f / tile, contact, px, 0.5 * max(uLine / tile, 0.9 * px)) : vec4(0.0);
     // None at the very middle: a hub of light there would read as the end of a tunnel.
-    c *= smoothstep(0.0, 0.15, uLift) * smoothstep(0.06, 0.3, r) * vec3(0.42, 0.3, 0.1);
-    if (c.x > cover.x) { hue = 1.3 * r + uTime / 40.0; }
-    cover = max(cover, c);
+    c *= smoothstep(0.0, 0.15, uLift) * smoothstep(0.06, 0.3, r) * vec4(0.8, 0.8, 0.2, 0.8);
+    if (c.w > cover.w) { hue = 1.3 * r + uTime / 40.0; }
+    cover = vec4(max(cover.xy, c.xy), cover.z + c.z, max(cover.w, c.w));
   }
-  if (max(cover.y, abs(cover.z)) <= 0.002) { outColour = vec4(own, 1.0); return; }
+  if (max(max(cover.x, cover.y), abs(cover.z)) <= 0.002) { outColour = vec4(own, 1.0); return; }
   vec3 linear = srgbToLinear(own);
-  // Lit by the surface: mostly the light round it, partly the pixel's own, so that the surface's detail runs through a line.
-  float round_ = dot(at(uNear, p).rgb, LUMINANCE), here_ = dot(linear, LUMINANCE);
-  float light = mix(round_, here_, 0.45);
-  // A line lies on what stands up and is lost in the dark gaps between: bark, weave and gravel break it.
-  cover.x *= mix(0.6, 1.0, smoothstep(0.35, 1.0, (here_ + 0.002) / (round_ + 0.002)));
-  vec3 ink = mix(linear / max(dot(linear, LUMINANCE), 1e-3), pastel(hue), uTint);
-  vec3 line = ink * (0.05 + 3.4 * light / (1.0 + 3.4 * light));
-  // Between the lines light is only multiplied, the same in each channel, so the surface keeps its hue: a groove along each
-  // line, and the faces of a star a little lighter than those round it.
-  linear *= exp(0.45 * cover.z - 0.75 * cover.y);
-  outColour = vec4(clamp(linearToSrgb(clamp(mix(linear, line, min(1.3 * cover.x, 1.0)), 0.0, 1.0)), 0.0, 1.0), 1.0);
+  // Everything here works on the pixel's own light, so weave, wood and twigs run on under the tiles. A tile is lighter or
+  // darker and a little more vivid; the groove has a shaded and a lit edge. The three channels are multiplied alike, and moved
+  // from or to their grey together, so the hue stays the surface's own.
+  // The steps are taken on the eye's scale and not as shares of the light, so that they are as strong on dark cloth as on
+  // plaster: a tile's by its tone, a groove's by its two edges.
+  vec3 made = linear;
+  float light = dot(linear, LUMINANCE), least = min(made.r, min(made.g, made.b));
+  float vivid = 1.0 + 0.45 * uTone * abs(cover.z);
+  if (light - least > 1e-5) vivid = min(vivid, light / (light - least));
+  made = light + (made - light) * vivid;
+  float now = max(pow(light, 1.0 / 2.4), 0.05);
+  float round_ = max(pow(dot(at(uNear, p).rgb, LUMINANCE), 1.0 / 2.4), 0.05);
+  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * uEdge * (cover.x - cover.y);
+  float then_ = max(now + step_, 0.3 * now);
+  made *= pow(then_ / now, 2.4);
+  if (uTint > 0.0) made = mix(made, pastel(hue) * dot(made, LUMINANCE), uTint * cover.w);
+  float most = max(made.r, max(made.g, made.b));
+  if (most > 1.0) made /= most;
+  outColour = vec4(clamp(linearToSrgb(max(made, 0.0)), 0.0, 1.0), 1.0);
 }`;
 
 export default {
@@ -479,13 +506,15 @@ export default {
   built_to: 'descriptions of videos 18, 19 and 21 and of a corridor replication in docs/REFERENCES.md, by a second model',
   follows: true,
   dims: 0.33,   // pinned to the scene, as surface-relief is
-  summary: 'Thin straight lines interlace into stars, diamonds and hexagons in patches on the surfaces of the scene, lit by their light.',
+  summary: 'Inlaid tiles of stars, diamonds and hexagons in tones of the surface\'s own colour, with thin grooves between them, in patches on the surfaces of the scene.',
   params: [
-    { name: 'amount', low: 0, high: 1, default: 0, does: 'How many figures stand on the surfaces and how solid their lines are. At 0 there are none.', strength: true },
+    { name: 'amount', low: 0, high: 1, default: 0, does: 'How many figures stand on the surfaces and how strongly they show. At 0 there are none.', strength: true },
     { name: 'size', low: 0.04, high: 0.3, default: 0.15, does: 'The width of one tile of the pattern, as a part of the height. Each patch is a little larger or smaller.', strength: false },
-    { name: 'line', low: 0.001, high: 0.01, default: 0.0036, does: 'The width of a line, as a part of the height. It is never drawn under nine tenths of a pixel.', strength: false },
+    { name: 'line', low: 0.001, high: 0.01, default: 0.0036, does: 'The width of a groove, as a part of the height. It is never drawn under nine tenths of a pixel.', strength: false },
     { name: 'depth', low: 0, high: 1, default: 0.2, does: 'How strongly a smaller pattern stands inside the stars, where they are drawn large enough to hold it. At 0 there is none.', strength: false },
-    { name: 'tint', low: 0, high: 1, default: 0.8, does: 'How far the lines take pastel colours of their own. At 0 they are the surface\'s colour, made lighter.', strength: false },
+    { name: 'tone', low: 0, high: 1.5, default: 1, does: 'How far the tiles differ in light and vividness from the surface\'s own colour. At 0 only the grooves are seen.', strength: false },
+    { name: 'edge', low: 0, high: 2, default: 1, does: 'How strongly the lit and the shaded edge of a groove show. At 0 there are only the tiles.', strength: false },
+    { name: 'tint', low: 0, high: 1, default: 0.1, does: 'How much pastel colour of its own runs along a groove. At 0 it keeps to the surface\'s colour.', strength: false },
     { name: 'speed', low: 0, high: 3, default: 1, does: 'How fast patches draw themselves in, swell, turn from stars to crosses and withdraw. At 1 a patch lasts 24 to 36 seconds; at 0 all stands still.', strength: false, steady: true },
     { name: 'texture', low: 0, high: 1, default: 0.65, does: 'How far the lines keep to textured places. At 0 they are as strong on plain ones; a sky takes none either way.', strength: false },
     { name: 'ceiling', low: 0, high: 1, default: 0.85, does: 'The lightness above which the lines on surfaces fade out.', strength: false },
@@ -534,7 +563,7 @@ export default {
             uInverse: [Math.cos(moved.turn) / moved.zoom, Math.sin(moved.turn) / moved.zoom],
             uCentre: [fw / 2, fh / 2],
             uSeed: seed, uScale: scale, uHigh: high, uAmount: values.amount, uSize: values.size, uLine: values.line, uDepth: values.depth,
-            uTint: values.tint, uLift: values.lift, uTime: values.speed * info.seconds,
+            uTint: values.tint, uTone: values.tone, uEdge: values.edge, uLift: values.lift, uTime: values.speed * info.seconds,
           },
           target: output,
         });
