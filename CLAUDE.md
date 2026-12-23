@@ -56,7 +56,8 @@ SENSORIUM_UPDATE_GOLDEN=NAME uv run pytest -n 0 tests/test_golden.py       # wri
 - Before a commit on a branch, the tests of what you touched and the quick ones pass, in one command joined so that a
   failure stops the commit: `tests/test_effects.py`, `test_profile.py`, `test_render.py`, `test_golden.py`,
   `test_web_manifest.py`, `test_readme.py`, `test_rules.py`, `test_progress.py`, `test_cli.py`, `test_make_set.py`,
-  `test_prototypes.py`, `test_file_sizes.py`.
+  `test_prototypes.py`, `test_file_sizes.py`. After a change to a draft, also every test that reads it:
+  `grep -l NAME-draft tests/*.py web/tests/*.mjs`.
 - **CI is the inspection.** It runs the whole suite on every push, or only the tests that read documents where the same code,
   documents aside, has already passed (`tools/ci_passed.py`): so a deploy of a branch that passed is quick. The rating page's
   tests and counts run at night, and on a push that changes the site, the Python renderer or their own tools. Read the run on
