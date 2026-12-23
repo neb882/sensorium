@@ -52,23 +52,24 @@ def is_document(path):
     return path in ("LICENSE", "LICENSE-DOCS.md") or ("/" not in path and path.endswith(".md"))
 
 
-# What the rating page's tests and counts run: the page, the sets, the renderer and the effects of the page and of the
-# Python it is held to, its tests and the tools they share, and what installs and runs them on CI. A push that changes one of
-# them does not pass before they do. In the last 40 commits of main at 2026-12-22 that is 27, where any code at all is 35 and
-# the rating page's own files were 8: until then the effects were left to the night, and a push that broke the rating page
-# through one of them was published. `tests/test_ci_passed.py` holds the list to what the tests load.
-RATING_FILES = ("web/rate.html", "web/rate.js", "web/rate.css", "web/photo.png", "web/effects.json", "web/prototypes.json",
-                *(f"web/tests/{name}" for name in (
+# What the rating page's tests and counts open, beside the site itself: the Python the page is held to, their own files and
+# the tools they share, and what installs and runs them on CI. All of the site is in, since they open the main page as well as
+# the rating page, and the browser asks for what it likes. A push that changes one of these files does not pass before they
+# do. In the last 40 commits of main at 2026-12-22 that is 29, where any code at all is 35 and the rating page's own files were
+# 8: until then the rest was left to the night, and a push that broke the rating page through it was published.
+# `tests/test_ci_passed.py` looks for a file that they name and this leaves out.
+RATING_FILES = (*(f"web/tests/{name}" for name in (
                     "support.mjs", "pagetools.mjs", "effecttools.mjs", "guardtools.mjs", "savetools.mjs", "tracertools.mjs",
-                    "pyclient.mjs", "pyhelper.py", "png_to_raw.py", "make_set.py")),
+                    "pyclient.mjs", "pyhelper.py", "png_to_raw.py", "make_set.py", "clips.py", "guardcount.py", "noise_seed.py", "tiny_png.py")),
                 "package.json", "package-lock.json", "pyproject.toml", "uv.lock", "tools/make_test_clip.py", "tools/ci_passed.py",
                 "tools/ci_shards.py")
-RATING_FOLDERS = ("web/rate/", "web/tests/rate", "web/lib/", "web/effects/", "sensorium/", ".github/")
+RATING_FOLDERS = ("web/tests/rate", "sensorium/", ".github/")
 
 
 def is_rating(path):
     """A path whose change runs the rating page's tests and counts on a push."""
-    return path in RATING_FILES or path.startswith(RATING_FOLDERS)
+    site = path.startswith("web/") and not path.startswith("web/tests/")
+    return site or path in RATING_FILES or path.startswith(RATING_FOLDERS)
 
 
 def is_code(path):

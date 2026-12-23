@@ -3,8 +3,8 @@ name: whole
 # The whole suite, called by test.yml and by nothing else. `decide` asks GitHub whether this code already passed
 # (tools/ci_passed.py); the jobs that test run only where it has not; `passed` judges them all and leaves the record that
 # the next `decide` looks for. The rating page's tests and counts have a record of their own: they run on a push that
-# changes anything they run (`is_rating`), and nightly on main. Files that passed and then fail leave a record of that too,
-# and their old pass no longer counts.
+# changes the site, the Python renderer or their own tools (`is_rating`), and nightly on main. Files that passed and then
+# fail leave a record of that too, and their old pass no longer counts.
 on:
   workflow_call:
 

@@ -101,8 +101,8 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   takes the Python about 14 minutes of one core. They run only with `SENSORIUM_RATE_COUNT=1` or `SENSORIUM_RATE_FULL=1`.
   On CI they run in jobs of their own, `rate-count`, one for each set of the list and each of its two scenes (`SENSORIUM_RATE_SET`, which `ratetools.mjs` reads; the first set of the list when it is not set; the step runs the file of its scene, WB-44), since with them the browser job
   ran past its 15 minutes on 2026-12-03, though they passed. They and the rating page's own tests run nightly on `main`, and on a
-  push that changes anything they run: the rating page, `lib/`, `effects/`, the Python renderer or the tests' own tools
-  (`is_rating` in `tools/ci_passed.py`). A night on which they fail voids the pass on record, so that the next push runs them. Run them locally after a change to a profile of the set, to an
+  push that changes a file of the site, the Python renderer, the tests' own tools or what installs and runs them on CI
+  (`is_rating` in `tools/ci_passed.py`): they open the main page as well as the rating page. A night on which they fail voids the pass on record, so that the next push runs them. Run them locally after a change to a profile of the set, to an
   effect it uses, or to `lib/sitting.js`), `tests/rate-refuse.test.mjs` (the short set: a made-up side flashing 4 times a second is counted over the limit and not refused, a
   wrong Python figure as `disagrees`; the counting canvas is not in the document and no canvas in it changes while counting;
   the parity frame within 2 levels) and `web/tests/rate-page-first-sitting.test.mjs`, `rate-page-set-skips.test.mjs`, `rate-page-start-flash.test.mjs` and `rate-page-two-sets.test.mjs` (whole sittings driven by the test on the short sets: one set, two sets with a skip, a stop and comments, a set left out, a list that fails, and the flashing choices; they share `ratepagetools.mjs`, which is not a test file).

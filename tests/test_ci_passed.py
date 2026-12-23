@@ -328,23 +328,29 @@ def night_and_day(repository, github):
     return run
 
 
-def test_a_push_that_breaks_an_effect_the_rating_page_draws_does_not_pass(repository):
+def test_a_push_that_breaks_what_the_rating_pages_tests_run_does_not_pass(repository):
     """Until the review of 2026-12-22 the rating page's tests were left to the night after a change of the effects, the
-    renderer or the test tools they run: the push passed, and main published it."""
+    renderer or the test tools they run: the push passed, and main published it. They open the main page too: one compares
+    its policy line with the rating page's, and most count on it with its drafts loaded."""
     run = night_and_day(repository, GitHub())
-    assert run("push", repository.commit({"web/effects/geometry.js": "1", "web/lib/api.js": "1"})) == (True, True)
-    for path in ("web/effects/geometry.js", "web/lib/api.js", "sensorium/a.py", "web/tests/support.mjs", "package-lock.json"):
+    paths = ("web/effects/geometry.js", "web/lib/api.js", "sensorium/a.py", "web/tests/support.mjs", "package-lock.json",
+             "web/index.html", "web/app.js", "web/profiles/dmt-draft.json", "web/sound-effects.json")
+    assert run("push", repository.commit(dict.fromkeys(paths, "1"))) == (True, True)
+    for path in paths:
+        # Each is broken while the files before it are on record as passed: after a failure alone, any push would run them.
         assert run("push", repository.commit({path: "broken"}), broken=RATING_JOBS) == (True, False), path
+        assert run("push", repository.commit({path: f"{path} mended"})) == (True, True), path
 
 
 def test_a_failed_night_is_not_followed_by_a_push_that_passes_on_an_old_record(repository):
     run = night_and_day(repository, GitHub())
     assert run("push", repository.first) == (True, True)
-    assert run("push", repository.commit({"web/app.js": "2"})) == (False, True)
+    other = "web/tests/opening.test.mjs"  # code that the rating page's tests do not run
+    assert run("push", repository.commit({other: "2"})) == (False, True)
     assert run("schedule", "HEAD", broken=["rate-count"]) == (True, False)
-    assert run("push", repository.commit({"web/app.js": "3"}), broken=["rate-count"]) == (True, False), "the same rating page, which failed at night"
-    assert run("push", repository.commit({"web/app.js": "4"})) == (True, True), "it passes again"
-    assert run("push", repository.commit({"web/app.js": "5"})) == (False, True)
+    assert run("push", repository.commit({other: "3"}), broken=["rate-count"]) == (True, False), "the same rating page, which failed at night"
+    assert run("push", repository.commit({other: "4"})) == (True, True), "it passes again"
+    assert run("push", repository.commit({other: "5"})) == (False, True)
 
 
 def run_tool(repository, argument, tmp_path, **environment):
@@ -428,39 +434,44 @@ def test_the_tool_ends_with_status_1_when_a_job_did_not_pass(repository, tmp_pat
     # The code it shares with the page and the tests, and what its frames are held to.
     "web/effects/geometry.js", "web/lib/render.js", "web/lib/flash.js", "sensorium/render.py", "sensorium/effects/drifting.py", "web/prototypes.json",
     "web/tests/support.mjs", "web/tests/pyhelper.py", "tools/make_test_clip.py", "package-lock.json", "uv.lock",
+    # The main page, which they open: the page they count on, and the policy line that the two pages share.
+    "web/index.html", "web/app.js", "web/style.css", "web/icon.svg", "web/sample.png", "web/scenes/hillside.jpg", "web/sound-effects.json",
+    "web/profiles/index.json", "web/profiles/dmt-draft.json", "web/profiles/previews/none.jpg",
 ])
 def test_a_push_that_changes_the_rating_page_or_what_its_tests_run_runs_them(path):
     assert is_rating(path) and (ROOT / path.split("/lsd-1/")[0]).exists()
 
 
-@pytest.mark.parametrize("path", ["web/app.js", "web/style.css", "web/index.html", "web/profiles/dmt-draft.json", "web/tests/opening.test.mjs", "web/tests/geometry-before.mjs", "docs/RATING.md"])
-def test_a_push_of_the_main_page_or_a_draft_alone_leaves_the_rating_page_to_the_night(path):
+@pytest.mark.parametrize("path", ["web/tests/opening.test.mjs", "web/tests/geometry-before.mjs", "tests/test_effects.py", "tools/sweep.mjs", "docs/drafts/README.md", "docs/RATING.md"])
+def test_a_push_of_other_tests_tools_or_documents_alone_leaves_the_rating_page_to_the_night(path):
     assert not is_rating(path) and (ROOT / path).exists()
 
 
-def test_every_file_the_rating_pages_tests_run_is_named():
-    """What rate.html and its tests load, and what those load: a push that changes one of them and does not run the tests
-    would publish a rating page that nothing had tested. A new file fails this until `is_rating` takes it."""
-    web, seen = (ROOT / "web").resolve(), set()
+def test_every_file_the_rating_pages_tests_open_is_in_their_key():
+    """What `web/tests/rate-*.test.mjs` open: a push that changes one of the files and does not run them would publish a page
+    they had not passed on. The browser may ask for any file of the site, so all of it is in the key. Beside it are the tests'
+    own modules, followed from import to import, and each file that one of them names in a string, but for the page tests and
+    the documents that only a comment names. A new file fails this until `is_rating` takes it."""
+    listed = subprocess.run(["git", "ls-files", "web"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+    site = [path for path in listed if not path.startswith("web/tests/")]
+    assert {"web/index.html", "web/rate.html", "web/lib/sitting.js", "web/profiles/dmt-draft.json"} <= set(site)
+    root, web = ROOT.resolve(), (ROOT / "web").resolve()
+    tests = web / "tests"
+    modules, named = set(), set()
 
-    def load(file):
-        if file in seen or not file.is_file():
+    def follow(module):
+        if module in modules or module.parent != tests:
             return
-        seen.add(file)
-        text = file.read_text(encoding="utf8")
-        # A module that a test loads in the page is named from the page's folder, not from the test's.
-        names = {".js": r"""(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]""", ".html": r"""<(?:script|link rel="stylesheet")[^>]* (?:src|href)="([^"]+)\""""}
-        for name in re.findall(names.get(file.suffix.replace(".mjs", ".js"), "$^"), text):
-            load((file.parent / name).resolve())
-            load((web / name).resolve())
-        # The Python they run. The other tools name scripts too, for functions that no test of the rating page calls.
-        if file.name.startswith(("rate", "support", "pyclient")):
-            for name in re.findall(r"""([\w-]+\.py)['"]""", text):
-                load(web / "tests" / name)
+        modules.add(module)
+        text = module.read_text(encoding="utf8")
+        for name in re.findall(r"""(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]""", text):
+            follow((module.parent / name).resolve())
+        for name in re.findall(r"""['"`]([\w./-]+\.\w+)['"`]""", text):
+            named.update((folder / name).resolve() for folder in (root, web, tests) if (folder / name).is_file())
 
-    load(web / "rate.html")
-    for file in web.glob("tests/rate-*.test.mjs"):
-        load(file)
-    named = {file.relative_to(ROOT.resolve()).as_posix() for file in seen}
-    assert {"web/rate.css", "web/lib/sitting.js", "web/lib/flash.js", "web/effects/geometry.js", "web/tests/pyhelper.py", "web/tests/make_set.py"} <= named
-    assert [path for path in sorted(named) if not is_rating(path)] == []
+    for file in tests.glob("rate-*.test.mjs"):
+        follow(file.resolve())
+    opened = {file.relative_to(root).as_posix() for file in modules | named if root in file.parents}
+    opened = {path for path in opened if not is_document(path) and not (path.endswith(".test.mjs") and "/rate-" not in path)}
+    assert {"web/index.html", "web/tests/support.mjs", "web/tests/pyhelper.py", "web/tests/rate-set-24b.json"} <= opened, "the search finds nothing"
+    assert [path for path in sorted({*site, *opened}) if not is_rating(path)] == []
