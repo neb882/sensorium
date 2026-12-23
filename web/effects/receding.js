@@ -58,13 +58,16 @@ const float SINKS = 0.35;   // how far from the scene a row begins to sink into 
 const int AGAIN = ${AGAIN};      // the rows after which the stone's grain comes round again
 
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-// The stone's grain, a noise that comes round again after 'again' of its cells along the hall (p.y, never below 0).
-float stone(vec2 p, int again) {
+// The stone's grain, a noise that comes round again after 'again' of its cells along the hall (p.y, never below 0). Across it,
+// the cells from 'last' on are the ones 'cells' before them.
+float stone(vec2 p, int again, float last, float cells) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  vec2 a = vec2(i.x, float(int(i.y) % again)), b = vec2(i.x, float((int(i.y) + 1) % again)), side = vec2(1.0, 0.0);
-  return mix(mix(hash(a), hash(a + side), f.x), mix(hash(b), hash(b + side), f.x), f.y);
+  vec2 x = vec2(i.x, i.x + 1.0), y = vec2(float(int(i.y) % again), float((int(i.y) + 1) % again));
+  x -= cells * step(last, x);
+  return mix(mix(hash(vec2(x.x, y.x)), hash(vec2(x.y, y.x)), f.x), mix(hash(vec2(x.x, y.y)), hash(vec2(x.y, y.y)), f.x), f.y);
 }
+float stone(vec2 p, int again) { return stone(p, again, 1e9, 0.0); }
 
 // How far out a point of the hall's cross-section is, 1 being its walls: upright sides below the middle, and an arch above
 // it that is rounder with 'round'. The floor is not counted.
@@ -146,9 +149,11 @@ void main() {
   } else if (side < end) {
     // A wall between two columns: lit by the part of the scene as far in from its edge as the wall is out from it.
     vec2 from = q * (1.0 - min(0.6 * away, 0.9));
-    float around = atan(q.y, q.x) * 7.0;
+    // The grain has 44 cells once round the hall and 114 finer ones: whole numbers, so that it closes on itself.
+    float turn = atan(q.y, q.x) / 6.2831853;   // -0.5 to 0.5, which meet at the middle of the left wall
     float row = meets * RINGS - uFall + uPast;
-    float grain = 0.6 * stone(vec2(around, row * 9.0) + 40.0, 9 * AGAIN) + 0.4 * stone(vec2(around * 2.6, row * 21.0) + 90.0, 21 * AGAIN);
+    float grain = 0.6 * stone(vec2(turn * 44.0, row * 9.0) + 40.0, 9 * AGAIN, 40.0 + 22.0, 44.0);
+    grain += 0.4 * stone(vec2(turn * 114.0, row * 21.0) + 90.0, 21 * AGAIN, 90.0 + 57.0, 114.0);
     float along = fract(meets * RINGS - uFall);
     seen = air + glowAt(0.5 * from + 0.5) * reaches * (0.12 + 0.3 * grain) * mix(1.0, smoothstep(0.02, 0.7, along), uRibs);
   } else {

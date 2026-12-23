@@ -11,7 +11,8 @@
 //   6. a picture and the same picture twice the size show the same hall;
 //   7. the ketamine draft at intensity 0 is the input, and uses the effect;
 //   8. at that draft's values nothing in the hall jumps: a millionth of a second either side of each time a row of columns
-//      passes out of the count, or comes to the scene, in the first 3 minutes, the picture is the same.
+//      passes out of the count, or comes to the scene, in the first 3 minutes, the picture is the same;
+//   9. at that draft's values the stone shows no line along the middle of the left wall, where the grain comes round again.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -208,6 +209,24 @@ for (const intensity of [1, 0.5]) test(`8. at the ketamine draft's values at ${i
   for (const [what, { seconds, mean, over }] of [['as the count of rows wrapped', found.wrap], ['as a row came to the scene', found.meeting]]) {
     assert.ok(mean < 0.02 && over < 0.001, `${what}, at ${seconds} s, the picture jumped by ${mean} levels, ${(100 * over).toFixed(2)} percent of it by more than 4`);
   }
+});
+
+for (const intensity of [1, 0.5]) test(`9. at the ketamine draft's values at ${intensity} no line crosses the left wall where the grain comes round again`, async () => {
+  const flat = made(320, 180, () => [200, 200, 200]);
+  const place = DRAFT.effects.findIndex((use) => use.effect === 'receding');
+  const times = Array.from({ length: 12 }, (_, i) => 1 + 1.7 * i);
+  const steps = new Array(flat.height - 1).fill(0); // from each row to the next over the left 16 columns, on the mean
+  for (const seconds of times) {
+    const values = await session.page.evaluate(({ profile, intensity, seconds, place }) => window.sensorium.values(profile, intensity, seconds)[place], { profile: DRAFT, intensity, seconds, place });
+    const { width, rgb } = await draw(flat, { ...values, sway: 0 }, seconds); // held level, so that the place is the middle row
+    for (let y = 0; y < steps.length; y++) for (let i = 0; i < 48; i++) steps[y] += Math.abs(rgb[3 * width * (y + 1) + i] - rgb[3 * width * y + i]) / (48 * times.length);
+  }
+  const middle = steps[flat.height / 2 - 1];
+  const others = steps.slice(45, 135).filter((_, i) => i !== 44).sort((a, b) => a - b);
+  const said = `the middle rows differ by ${middle.toFixed(2)} levels, other rows by ${others[44].toFixed(2)} and at most ${others.at(-1).toFixed(2)}`;
+  console.log(said);
+  assert.ok(others[44] > 0.1, `the wall shows its grain: ${said}`);
+  assert.ok(middle < 1.5 * others[44], said);
 });
 
 test('no console errors or failed requests while the hall was drawn', () => {
