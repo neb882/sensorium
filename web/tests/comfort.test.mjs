@@ -386,6 +386,18 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   assert.equal(await page.locator('#draw-size').inputValue(), '640');
 });
 
+pageTest('a link that is refused says so in a visit with something remembered, which is put back and does not take the line away', async (page) => {
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEPT, JSON.stringify({ profile: LIST[1], intensity: 0.7, course: 2 })]);
+  await page.goto('about:blank');
+  await page.goto(`${site.url}#p=${LIST[0]}&i=7`);
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  assert.equal(await page.locator('#app').getAttribute('data-link'), 'ignored');
+  assert.equal(await page.locator('#app').getAttribute('data-memory'), 'applied');
+  assert.equal(await page.locator('#profile-list').inputValue(), LIST[1]);
+  assert.equal(await page.locator('#intensity').inputValue(), '0.7');
+  assert.equal(await messageOf(page), 'The settings in this page\'s address were not used: the intensity 7 is outside 0 to 1.');
+});
+
 pageTest('AU-16\'s own key is read once into the page\'s one memory and dropped, and the memory wins where both hold a value', async (page) => {
   await page.evaluate(() => localStorage.setItem('sensorium.level-sound', 'off'));
   await page.reload();
@@ -409,12 +421,23 @@ pageTest('a draw size kept under `size`, before Auto, is not read; one kept unde
   }
 });
 
+/** Notes every line `#message` holds from the start of each load, one that is soon taken away among them: a screen reader says it. */
+const noteMessages = (page) => page.addInitScript(() => {
+  window.saidLines = [];
+  new MutationObserver(() => {
+    const text = document.getElementById('message')?.textContent;
+    if (text) window.saidLines.push(text);
+  }).observe(document, { subtree: true, childList: true, characterData: true });
+});
+
 pageTest('a remembered state that cannot be read, or names a profile the page does not have, is passed over without a word', async (page) => {
+  await noteMessages(page);
   for (const bad of ['{', '[1]', '"x"', JSON.stringify({ profile: 'no-such-profile', intensity: 0.3 }), JSON.stringify({ profile: LIST[0], intensity: 9, rise: 'forever', drawSize: '5' })]) {
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEPT, bad]);
     await page.reload();
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
     assert.equal(await page.locator('#message').isVisible(), false, `no message for ${bad}`);
+    assert.deepEqual(await page.evaluate(() => window.saidLines), [], `nor one that was taken away, for ${bad}`);
     // A memory that cannot be read, or has no mark of the course's version (one kept before WB-39), gives the course's defaults.
     assert.equal(await page.locator('#rise').inputValue(), 'third', bad);
     assert.equal(await page.locator('#fall').inputValue(), 'third', bad);

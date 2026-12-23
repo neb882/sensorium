@@ -1634,10 +1634,17 @@ function linkText() {
   });
 }
 
-/** A link's slider in words, for the line that says it was left out: a sound effect by the title its row has under Tune. */
-function sliderWords({ sound: heard, effect, nth, param }) {
+/**
+ * A link's slider in words, for the line that says it was left out of `profile`: a sound effect by the title its row has under
+ * Tune, and one of an effect that `profile` holds more than once by its row's number there, "(1 of 2)".
+ */
+function sliderWords({ sound: heard, effect, nth, param }, profile) {
   const title = heard ? api.soundCatalogue.find((e) => e.name === effect)?.title : null;
-  return `${param} of ${title ? `"${title}"` : effect}${nth > 1 ? ` (number ${nth})` : ''}`;
+  const count = ((heard ? profile.sound : profile.effects) ?? []).filter((use) => use.effect.name === effect).length;
+  let which = '';
+  if (nth > count && nth > 1) which = ` (number ${nth})`; // there is no such row: the link was of a list with more of them
+  else if (count > 1) which = ` (${nth} of ${count})`;
+  return `${param} of ${title ? `"${title}"` : effect}${which}`;
 }
 
 /**
@@ -1677,7 +1684,7 @@ async function readAndApply(hash, remembered = false) {
   }
   const { overrides, soundOverrides, left } = placeSliders(read.sliders, parsed);
   const said = [];
-  if (left.length) said.push(`The settings in this page's address were used, but the sliders that do not fit this profile as it is now were left out: ${left.map(sliderWords).join(', ')}.`);
+  if (left.length) said.push(`The settings in this page's address were used, but the sliders that do not fit this profile as it is now were left out: ${left.map((slider) => sliderWords(slider, parsed)).join(', ')}.`);
   if (read.placed) said.push('This link is from an earlier version of the page: its moved sliders were left out, and the rest of it was used.');
   state.version = read.version; // before adopt(), which draws and makes the sound again (WB-48): a link with no `v` is the first version
   state.profileSeq += 1; // a profile still being read from the list is dropped

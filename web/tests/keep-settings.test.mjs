@@ -219,6 +219,21 @@ test('a link names each moved slider by its effect, counting a second one, in ch
   }
 });
 
+test('a value at either end of a slider\'s range fits, and one just past it is left out', () => {
+  const effects = [...EFFECTS.values()].map((effect) => ({ effect }));
+  const sound = [...SOUND_EFFECTS.values()].map((effect) => ({ effect }));
+  for (const [heard, uses] of [[false, effects], [true, sound]]) {
+    for (const [place, { effect }] of uses.entries()) {
+      for (const { name, low, high } of effect.params) {
+        const placed = (value) => placeSliders([{ sound: heard, effect: effect.name, nth: 1, param: name, value }], { effects, sound });
+        const past = (high - low) / 100; // one step of the slider
+        for (const value of [low, high]) assert.deepEqual(placed(value)[heard ? 'soundOverrides' : 'overrides'], { [place]: { [name]: value } }, `${effect.name}.${name} at ${value}`);
+        for (const value of [low - past, high + past]) assert.equal(placed(value).left.length, 1, `${effect.name}.${name} at ${value}`);
+      }
+    }
+  }
+});
+
 /**
  * A new page at the site's address with `hash` after it, `draft` (raw data) served as the profile where one is given. Gives
  * what `body` gives, and closes the page, which must end with no console errors.
@@ -285,18 +300,30 @@ pageTest('a link copied before the draft\'s lists changed moves the same effects
 });
 
 pageTest('a link with sliders that do not fit the draft is applied without them, and one line says which', async (page) => {
-  const odd = '&e.drifting.amount=0.06&e.magnification.nope=1&e.contrast.amount=99&e.magnification~2.zoom=0.1&s.auditory-enhancement.amount=0.2';
+  const odd = '&e.drifting.amount=0.06&e.magnification.nope=1&e.contrast.amount=99&e.contrast.pivot=0.1&e.magnification~2.zoom=0.1&s.auditory-enhancement.amount=0.2';
   await visit(`#${REST}&e.magnification.zoom=0.3${odd}&s.tinnitus.drone=0.4`, async (other) => {
     assert.deepEqual(await carried(other), CARRIED);
     const fits = { '1 magnification.zoom': 0.3, 's3 tinnitus.drone': 0.4 };
     assert.deepEqual(await heldSliders(other), fits);
     assert.equal(await messageOf(other), 'The settings in this page\'s address were used, but the sliders that do not fit this profile as it is now were left out: '
-      + 'amount of drifting, nope of magnification, amount of contrast, zoom of magnification (number 2), amount of "Clearer, warmer, wider sound".');
+      + 'amount of drifting, nope of magnification, amount of contrast, pivot of contrast, zoom of magnification (number 2), amount of "Clearer, warmer, wider sound".');
     // A link that fits, pasted into the same page, takes the line away.
     await other.evaluate((hash) => { location.hash = hash; }, `#${REST}&e.magnification.zoom=0.2`);
     await other.waitForFunction(() => document.getElementById('message').hidden, null, { timeout: 20000 });
     assert.deepEqual(await heldSliders(other), { '1 magnification.zoom': 0.2 });
   });
+  // Where the draft holds an effect twice, the line gives a row's number as its heading under Tune does.
+  const twice = structuredClone(data);
+  twice.effects.push(structuredClone(twice.effects.find((use) => use.effect === 'magnification')));
+  twice.sound.push(structuredClone(twice.sound.find((use) => use.effect === 'auditory-distortion')));
+  await visit(`#${REST}&e.magnification.zoom=9&e.magnification~2.nope=1&e.magnification~3.zoom=0.1&s.auditory-distortion.mix=9&s.auditory-distortion~2.mix=0.5`, async (other) => {
+    assert.deepEqual(await carried(other), CARRIED);
+    assert.deepEqual(await heldSliders(other), { [`s${twice.sound.length - 1} auditory-distortion.mix`]: 0.5 });
+    assert.equal(await messageOf(other), 'The settings in this page\'s address were used, but the sliders that do not fit this profile as it is now were left out: '
+      + 'zoom of magnification (1 of 2), nope of magnification (2 of 2), zoom of magnification (number 3), mix of "Sound warps and echoes" (1 of 2).');
+    const headings = await other.locator('.fx:is([data-effect="magnification"], [data-effect="auditory-distortion"]) .fx-head > span:first-child').allTextContents();
+    assert.deepEqual(headings, ['magnification, 1 of 2', 'magnification, 2 of 2', 'Sound warps and echoes, 1 of 2', 'Sound warps and echoes, 2 of 2']);
+  }, twice);
   assert.equal(await messageOf(page), '');
 });
 
