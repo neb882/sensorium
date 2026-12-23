@@ -61,7 +61,7 @@ const state = {
   shownFrom: null, // the frame `shown` was drawn from, kept with it for "With the original beside it" (WB-46)
   shown: null, // the ImageData on the canvas, 'canvas' for a video's frame (read from the canvas when it is saved), or null while what is on it is not what these settings give
   listValue: '', // the entry of the profile list that is in use
-  pictureSeq: 0, // each load of a picture, a video, the test video or the camera takes a number; one that is no longer the latest is dropped
+  pictureSeq: 0, // each choice of a picture, a video, a scene or the camera takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
@@ -1913,25 +1913,48 @@ async function loadPicture(blob) {
 
 /**
  * Loads the test video (lib/test-clip.js) of a place (WB-60), as `loadPicture` loads a video: the newest choice wins, whether it is this or
- * a file chosen while the photograph is read, and what was loaded before is let go of. False where it could not be made and
- * nothing was chosen meanwhile.
+ * a file chosen while the photograph is read, and what was loaded before is let go of.
  */
-async function loadTestVideo(place = OPENING) {
+async function loadTestVideo(place) {
   const mine = ++state.pictureSeq;
   let clip;
   try {
     clip = await openTestClip(place);
   } catch {
-    if (mine !== state.pictureSeq) return true; // a later choice was made: it stays, and nothing takes its place
-    showMessage('The test video could not be made: its photograph could not be read.', 'picture');
-    return false;
+    if (mine === state.pictureSeq) showMessage('The test video could not be made: its photograph could not be read.', 'picture');
+    return;
   }
-  if (mine !== state.pictureSeq) { clip.dispose(); return true; } // a later choice was made while the photograph was read
+  if (mine !== state.pictureSeq) { clip.dispose(); return; } // a later choice was made while the photograph was read
   // Another scene goes on playing where a video was playing (WB-60); a press for the one on show starts it over, paused.
   const going = playing() && !state.clip.live && state.clip.place !== place;
   show(null, clip, true);
   if (going) togglePlay();
-  return true;
+}
+
+/**
+ * Loads what a visit opens on (WB-39): the test video of `OPENING`, or the sample picture where its photograph cannot be read and in
+ * a tab that asks for it (START_KEY). It is no choice of the visitor's, so it takes no number (`state.pictureSeq`) and is shown
+ * only while nothing is. What the visitor chose before or meanwhile stays, or takes its place once it is ready; a choice
+ * that comes to nothing, as a file that cannot be read or a camera refused, leaves it on show, with the line that says why.
+ */
+async function loadOpening() {
+  const empty = () => !state.image && !state.clip;
+  const put = (image, clip) => {
+    if (!empty()) { clip?.dispose(); return; }
+    const said = messageFrom === 'picture' ? $('message').textContent : '';
+    show(image, clip, Boolean(clip));
+    if (said) showMessage(said, 'picture');
+  };
+  if (!startsStill() && empty()) {
+    const clip = await openTestClip(OPENING).catch(() => null);
+    if (clip) { put(null, clip); return; }
+  }
+  if (!empty()) return;
+  try {
+    put(await decodePicture(await (await fetch('sample.png')).blob()), null);
+  } catch {
+    if (empty()) showMessage('The sample picture could not be read.');
+  }
 }
 
 /** Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video. */
@@ -2175,6 +2198,7 @@ async function stopCamera(why = '') {
   // A camera still on (the last input could not be read again) is stopped all the same, and the picture left empty.
   if (state.clip?.live) { ++state.pictureSeq; show(null, null, false); }
   if (why) showMessage(why, 'picture');
+  if (!before) await loadOpening(); // the camera came before anything else was on show
 }
 
 // ---- saving a video (WB-27) ----
@@ -2847,23 +2871,12 @@ async function start() {
   // The first visit (WB-36, step 4) starts with the first profile at the middle of the slider. A link or what was remembered
   // wins over it.
   if (firstVisit && linked !== 'applied' && !(memory && memory.profile)) await chooseFirstProfile();
-  // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`). The sample picture
-  // is shown where the test video cannot be made, and in a tab that asks for it (START_KEY).
-  if (!startsStill() && await loadTestVideo()) {
-    if (state.flashMode) await prepareAhead(PREPARE_AT_MOST);
-    onAnswered(); // the answer was kept, or given while the test video was made
-    if (!state.flashMode) await prepareAhead();
-    return;
-  }
-  // A choice the visitor makes while the sample picture is fetched wins over it (HK-09): the fetch holds no number of
-  // `state.pictureSeq`, so without this check the sample picture took the later number and replaced what was chosen.
-  const before = state.pictureSeq;
-  try {
-    const blob = await (await fetch('sample.png')).blob();
-    if (state.pictureSeq === before) await loadPicture(blob);
-  } catch {
-    if (state.pictureSeq === before) showMessage('The sample picture could not be read.');
-  }
+  // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`).
+  await loadOpening();
+  if (startsStill()) return;
+  if (state.flashMode) await prepareAhead(PREPARE_AT_MOST);
+  onAnswered(); // the answer was kept, or given while the test video was made
+  if (!state.flashMode) await prepareAhead();
 }
 
 /**

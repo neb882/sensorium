@@ -94,7 +94,10 @@ whatever the device's setting, and the picture is the page.
   owner's word of 2026-12-22; the moss path before). A later visit opens on it too, with what
   was remembered or linked put back first, and plays it at once, since the answer to the flash notice was kept. Where the
   device asks for reduced motion the video waits on its first frame, drawn through the effects, for a press of Play, on a first
-  visit as on a later one. The sample picture is shown only where the test video cannot be made. A browser holds sound back
+  visit as on a later one. The sample picture is shown only where the test video cannot be made. A picture, a video, a scene or
+  the camera chosen before either has come stays, or takes its place once it is ready. A choice that comes to nothing (a file
+  that cannot be read, a camera refused) leaves the visit to open as it would have, beside the line that says why
+  (`loadOpening`). A browser holds sound back
   until a press: every press anywhere on the page (a pointer down or up, a touch's end, a click, a key) asks for the sound from
   inside the press, until it runs (`startSoundOnPress`), so the first tap starts it and not only a press of Play.
   `soundState().context` gives the browser's state of the sound for the tests. Until WB-39 a later visit opened on the still
