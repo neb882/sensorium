@@ -91,7 +91,7 @@ def test_each_job_that_tests_runs_where_its_code_has_no_record_and_the_last_job_
     # Without `if` a job that needs a skipped one is skipped with it, and `always()` would run it after a newer push stopped the run.
     assert re.search(r"(?m)^    if: \$\{\{ !cancelled\(\) \}\}$", passed)
     outputs = job("decide")
-    for name in ("run_code", "run_rating", "code_record", "rating_record"):
+    for name in ("run_code", "run_rating", "code_record", "rating_record", "code_failure", "rating_failure"):
         assert f"{name}: ${{{{ steps.decide.outputs.{name} }}}}" in outputs
     assert "run: python3 tools/ci_passed.py decide" in outputs and "GITHUB_TOKEN: ${{ github.token }}" in outputs
 
@@ -101,16 +101,30 @@ def test_the_record_is_left_after_the_judging_and_only_for_what_ran():
     steps = re.split(r"(?m)^      - ", passed)[1:]
     judged = next(i for i, text in enumerate(steps) if "run: python3 tools/ci_passed.py judge" in text)
     assert "NEEDS: ${{ toJSON(needs) }}" in steps[judged] and "if:" not in steps[judged]
-    records = {i: text for i, text in enumerate(steps) if "actions/upload-artifact@" in text}
-    assert len(records) == 2 and min(records) > judged, "a record is left before the jobs are judged"
+    left = {i: text for i, text in enumerate(steps) if "actions/upload-artifact@" in text}
+    records = {i: text for i, text in left.items() if "_record }}" in text}
+    assert len(records) == 2 and min(left) > judged, "a record is left before the jobs are judged"
     for kind, text in zip(("code", "rating"), records.values()):
         # An `if` with no always() or failure() in it runs only while every step before it passed.
         assert re.search(rf"(?m)^        if: needs\.decide\.outputs\.run_{kind} == 'true'$", text)
         assert re.search(rf"(?m)^          name: \$\{{\{{ needs\.decide\.outputs\.{kind}_record \}}\}}$", text)
         assert re.search(r"(?m)^          if-no-files-found: error$", text) and "retention-days: 30" in text
-    # The record's name is a matter of this one job: an artifact of that name from anywhere else would be a pass.
+    # The records' names are a matter of this one job: an artifact of a pass's name from anywhere else would be a pass. The
+    # two others are the records of a failure, in the next test.
     everywhere = "".join(text_of(file) for file in WORKFLOWS.glob("*.yml"))
-    assert everywhere.count("actions/upload-artifact@") == 2
+    assert everywhere.count("actions/upload-artifact@") == len(left) == 4
+
+
+def test_a_run_that_fails_leaves_a_record_that_voids_an_older_pass():
+    passed = job("passed")
+    assert re.search(r"(?m)^        id: judge$", passed), "the steps after it cannot read what failed"
+    steps = re.split(r"(?m)^      - ", passed)[1:]
+    for kind in ("code", "rating"):
+        record = next((text for text in steps if f"name: ${{{{ needs.decide.outputs.{kind}_failure }}}}" in text), None)
+        assert record and "actions/upload-artifact@" in record, kind
+        # With no failure() in it the step would be skipped, since the judging before it failed.
+        assert re.search(rf"(?m)^        if: failure\(\) && steps\.judge\.outputs\.failed_{kind} == 'true'$", record)
+        assert "if-no-files-found: error" in record and "retention-days: 30" in record, "it must outlive the pass it voids"
 
 
 def test_the_documents_tests_run_on_every_push_and_the_result_judges_all_three():

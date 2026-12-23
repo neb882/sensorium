@@ -17,7 +17,8 @@ whatever the device's setting, and the picture is the page.
   gives no information on taking anything, the sources, and the keys (`#notice`, `#sources`, `#keys`).
 - **The picture.** On a phone it is as wide as the screen and held at the top while the rest scrolls under it, at most 45
   percent of the screen's height. On a desktop (900 pixels wide or more) it fills the width beside the strip of
-  substances, in a page up to 1560 pixels wide, with rounded corners, and is not held. A bar on the picture holds Play or Pause (`#play`, an icon whose words are for a reader of the
+  substances, in a page up to 1560 pixels wide, with rounded corners, and is not held. On a screen that is wide and low, a large phone held
+  sideways, it is at most three quarters of the screen's height, so that the bar on it is in view. A bar on the picture holds Play or Pause (`#play`, an icon whose words are for a reader of the
   screen), the position (`#position`), the time (`#time`, not on a phone under 480 pixels), compare (`#compare`), the changed
   sound on or off (`#sound-toggle`, as the `M` key does, shown where the box under Tune is) and full screen (`#full-screen`).
   Each is at least 40 pixels a side. While a video or the camera plays the bar fades, and comes back on a touch, a pointer over
@@ -26,7 +27,9 @@ whatever the device's setting, and the picture is the page.
 - **Two controls, always in view.** The substance as a strip of small pictures (`#substances`, WB-59): one for each draft of
   `profiles/index.json`, a profile loaded from a file, which has no picture, and "None". Each picture is the draft's own look
   over the hillside the page opens on (`profiles/previews/`, written by `tools/page_previews.mjs`). The strip is a column beside the
-  picture on a desktop, a row of six under it while Tune is open, and three across on a phone. A press chooses the entry of the profile list
+  picture on a desktop, and three across on a phone and under the picture while Tune is open, or there in one row of six where
+  the window is about 1040 pixels wide or more. No name is broken or cut, in a wide font and with the text twice as large: where
+  three do not fit side by side there are two across or one, and a button grows with its text. A press chooses the entry of the profile list
   (`#profile-list`), which stays the page's record of what is chosen, for the keys, a link and a file; the list itself is
   under Tune and holds the profiles that have no button (none today). The intensity is one wide slider. No profile gives
   named ranges yet, so none are marked along it (`#intensity-steps` stays hidden: not built yet).
@@ -73,14 +76,16 @@ whatever the device's setting, and the picture is the page.
   `#app` carries `data-tune`.
 - **One look.** The system's font, one accent colour (`--accent`), the spacing steps `--s1` to `--s6`, and motion only where a
   panel opens or a row turns, none where the device asks for reduced motion. Every button, slider, list and tick box is at
-  least 40 pixels high (`--hit`). The page loads no picture or font of its own.
+  least 40 pixels high (`--hit`). The page loads no picture and no font from another site.
 - **The first visit** (WB-36, step 4). A visitor with no answer to the flash notice kept opens on the test video with the first
   profile of the list that the page can draw, at 0.5, paused behind the notice; it plays once the notice is answered. A link,
   or a profile remembered, wins over the first profile. Nothing chosen for the visitor is written to memory.
 - **Effects are made ready while the notice is read** (WB-61, `lib/prepare.js`). A browser compiles an effect's programs the
   first time it is drawn, and the page answers nothing meanwhile. So behind the notice each effect of the opening profile, and
-  then of the other drafts, is drawn once at 96 by 54 and out of sight, one a turn, until the notice is answered. A later
-  visit does the same for its remembered profile for at most 1.5 seconds before the video plays. Nothing drawn this way is
+  then of the other drafts, is drawn once at 96 by 54 and out of sight, one a turn, until the notice is answered. A substance
+  pressed meanwhile is the next, and no draft is taken twice. A later visit does the same for its remembered profile for at
+  most 1.5 seconds before the video plays. A picture, a video, the camera or a save started meanwhile ends it, and the video a
+  save has paused stays paused. Nothing drawn this way is
   shown, counted or kept, and a render after it has the same bytes. Measured in the tests' browser held to one core, with the
   notice read for 3 seconds: the 14 seconds after the answer had 12 frames and a longest stop of 2.6 seconds, against 5 frames
   and 4.8 seconds before. Not measured on a graphics card. `data-prepared` on the canvas counts the effects made ready, for
@@ -89,7 +94,10 @@ whatever the device's setting, and the picture is the page.
   owner's word of 2026-12-22; the moss path before). A later visit opens on it too, with what
   was remembered or linked put back first, and plays it at once, since the answer to the flash notice was kept. Where the
   device asks for reduced motion the video waits on its first frame, drawn through the effects, for a press of Play, on a first
-  visit as on a later one. The sample picture is shown only where the test video cannot be made. A browser holds sound back
+  visit as on a later one. The sample picture is shown only where the test video cannot be made. A picture, a video, a scene or
+  the camera chosen before either has come stays, or takes its place once it is ready. A choice that comes to nothing (a file
+  that cannot be read, a camera refused) leaves the visit to open as it would have, beside the line that says why
+  (`loadOpening`). A browser holds sound back
   until a press: every press anywhere on the page (a pointer down or up, a touch's end, a click, a key) asks for the sound from
   inside the press, until it runs (`startSoundOnPress`), so the first tap starts it and not only a press of Play.
   `soundState().context` gives the browser's state of the sound for the tests. Until WB-39 a later visit opened on the still

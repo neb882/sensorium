@@ -3,7 +3,8 @@ name: whole
 # The whole suite, called by test.yml and by nothing else. `decide` asks GitHub whether this code already passed
 # (tools/ci_passed.py); the jobs that test run only where it has not; `passed` judges them all and leaves the record that
 # the next `decide` looks for. The rating page's tests and counts have a record of their own: they run on a push that
-# changes what the rating page has of its own, and nightly on main.
+# changes the site, the Python renderer or their own tools (`is_rating`), and nightly on main. Files that passed and then
+# fail leave a record of that too, and their old pass no longer counts.
 on:
   workflow_call:
 
@@ -20,6 +21,8 @@ jobs:
       run_rating: ${{ steps.decide.outputs.run_rating }}
       code_record: ${{ steps.decide.outputs.code_record }}
       rating_record: ${{ steps.decide.outputs.rating_record }}
+      code_failure: ${{ steps.decide.outputs.code_failure }}
+      rating_failure: ${{ steps.decide.outputs.rating_failure }}
     steps:
       - uses: actions/checkout@v7
       - id: decide
@@ -135,24 +138,26 @@ jobs:
   passed:
     # Every job that had to run passed, or this fails. A job that ran out of time counts as not passed. Only then is the
     # record left, under the digest that `decide` worked out, and only for what ran: the record says that the tests ran.
+    # Where a job failed, a record of the failure is left for what it tests, so that no older pass of the same files stands.
     needs: [decide, test, browser, auto, rate-page, rate-count]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      - name: What a record holds
+        run: echo "$GITHUB_SHA in run $GITHUB_RUN_ID" > run.txt
       - name: Judge the jobs
+        id: judge
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: python3 tools/ci_passed.py judge
-      - name: What the record holds
-        run: echo "$GITHUB_SHA passed in run $GITHUB_RUN_ID" > passed.txt
       - name: Record that the code passed
         if: needs.decide.outputs.run_code == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ needs.decide.outputs.code_record }}
-          path: passed.txt
+          path: run.txt
           if-no-files-found: error
           overwrite: true
           # After this the same code is tested once more, on the runner of the day.
@@ -162,7 +167,25 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ needs.decide.outputs.rating_record }}
-          path: passed.txt
+          path: run.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+      - name: Record that the code failed
+        if: failure() && steps.judge.outputs.failed_code == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.decide.outputs.code_failure }}
+          path: run.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+      - name: Record that the rating page failed
+        if: failure() && steps.judge.outputs.failed_rating == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.decide.outputs.rating_failure }}
+          path: run.txt
           if-no-files-found: error
           overwrite: true
           retention-days: 30

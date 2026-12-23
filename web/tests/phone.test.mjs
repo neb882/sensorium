@@ -1,6 +1,7 @@
 // The page on a phone and on a desk: no sideways scroll at 360 and 320 pixels wide, controls a finger can press,
 // the picture held in view while the controls scroll, two columns at 1280, enough contrast in light and in
-// dark, and "Reset" only where there is something to go back to.
+// dark, and "Reset" only where there is something to go back to. The name on each small picture is whole at eight widths,
+// with Tune open and closed, in two fonts and with the text twice as large. On a screen wide and low the play button is in view.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -256,6 +257,93 @@ pageTest('at 1440 by 900 with Tune open the substances are one row under the pic
   assert.ok(chips.every((chip) => Math.abs(chip.top - chips[0].top) < 1 && chip.top >= picture.bottom && chip.bottom <= controls.top + 0.5));
   await assertNoSideways(page, '1440 by 900, Tune open');
 }, { width: 1440, height: 900 });
+
+// ---- the names on the small pictures ----
+
+/** Sets every text on the page to `scale` times the size the style gives it at this width, in `font` where one is given. */
+const setText = (page, scale, font) => page.evaluate(([scale, font]) => {
+  document.body.style.fontFamily = font ?? '';
+  const all = [document.body, ...document.body.querySelectorAll('*')];
+  for (const element of all) element.style.fontSize = '';
+  if (scale === 1) return;
+  const sizes = all.map((element) => parseFloat(getComputedStyle(element).fontSize));
+  all.forEach((element, k) => { element.style.fontSize = `${sizes[k] * scale}px`; });
+}, [scale, font]);
+
+/**
+ * What is wrong with the names on the small pictures and with the height of the buttons, as a list of words. A name is whole
+ * when no word of it is broken over two lines, but for a file's name, which may be longer than any line, and unclipped when
+ * every line of it is inside its button. A button is inside the page's own column, not under Tune or off the screen.
+ */
+const namesAt = (page) => page.evaluate(() => {
+  const wrong = [];
+  const chips = [...document.querySelectorAll('.chip')];
+  const tune = document.getElementById('tune').getBoundingClientRect(); // nothing by nothing while it is closed
+  // Tune's column begins where the page's own ends, but on a phone Tune is over the page from edge to edge.
+  const edge = tune.left > 0 ? tune.left : document.documentElement.clientWidth;
+  for (const chip of chips) {
+    const box = chip.getBoundingClientRect();
+    if (box.left < 0 || box.right > edge) wrong.push(`the button "${chip.textContent}" is from ${box.left.toFixed(1)} to ${box.right.toFixed(1)}, past the edge at ${edge}`);
+    const walker = document.createTreeWalker(chip, NodeFilter.SHOW_TEXT);
+    const text = walker.nextNode();
+    for (const { 0: word, index } of text.data.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(text, index);
+      range.setEnd(text, index + word.length);
+      const lines = [...range.getClientRects()];
+      const at = `"${word}" of "${text.data}" in a button of ${box.width.toFixed(1)} by ${box.height.toFixed(1)}`;
+      if (lines.length !== 1 && chip.dataset.profile !== '#file') wrong.push(`${at} is on ${lines.length} lines`);
+      for (const line of lines) {
+        if (line.top < box.top || line.bottom > box.bottom || line.left < box.left || line.right > box.right) wrong.push(`${at} is cut: ${line.left.toFixed(1)} to ${line.right.toFixed(1)} across, ${(line.top - box.top).toFixed(1)} to ${(line.bottom - box.top).toFixed(1)} down`);
+      }
+    }
+  }
+  for (const button of document.querySelectorAll('button, label.btn')) {
+    const box = button.getBoundingClientRect();
+    if (box.width > 0 && box.height < 40 - 0.01) wrong.push(`the button "${button.textContent.trim()}" is ${box.height.toFixed(1)} high`);
+  }
+  return { wrong, names: chips.map((chip) => chip.textContent) };
+});
+
+for (const [size, scale] of [['', 1], [' with its text twice as large', 2]]) {
+  pageTest(`the name on each small picture is whole and unclipped, and each button at least 40 pixels high, from 320 to 1600 wide${size}, with Tune open and closed, in two fonts`, async (page) => {
+    // A profile from a file is a button too, and its name is long: the one "Save settings" gives a file of the psilocybin draft.
+    await chooseProfile(page, { ...clone(example), name: 'psilocybin-draft-matched' }, 'psilocybin-draft-matched.json');
+    await page.locator('#substances .chip[data-profile="#file"]').waitFor();
+    await page.locator('#own-open').click(); // the page's three scenes
+    const wrong = [];
+    for (const width of [320, 390, 900, 960, 1024, 1100, 1280, 1600]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const tune of [true, false]) {
+        await page.evaluate((open) => { if (open === document.getElementById('tune').hidden) document.getElementById('tune-open').click(); }, tune);
+        assert.equal(await page.locator('#tune').isVisible(), tune);
+        for (const font of [null, '"DejaVu Sans"']) {
+          await setText(page, scale, font);
+          const found = await namesAt(page);
+          assert.equal(found.names.length, 10, `five drafts, the file, None and three scenes: ${found.names}`);
+          wrong.push(...found.wrong.map((words) => `${width} wide, Tune ${tune ? 'open' : 'closed'}, ${font ?? 'the browser\'s font'}: ${words}`));
+        }
+        await setText(page, 1, null);
+      }
+    }
+    assert.equal(wrong.length, 0, `${wrong.length} faults, of which the first:\n${wrong.slice(0, 12).join('\n')}`);
+  });
+}
+
+for (const [width, height] of [[945, 396], [900, 375]]) {
+  pageTest(`on a screen of ${width} by ${height}, a large phone held sideways, the play button is in view, with Tune closed and open`, async (page) => {
+    await loadClip(page, clip);
+    for (const tune of ['open', 'closed']) {
+      if (tune === 'closed') await page.locator('#tune-close').click();
+      const { top, bottom } = await page.evaluate(() => {
+        window.scrollTo(0, 0); // as the page opens
+        const { top, bottom } = document.getElementById('play').getBoundingClientRect();
+        return { top, bottom };
+      });
+      assert.ok(top >= 0 && bottom <= height, `with Tune ${tune} the play button is from ${top} to ${bottom} of ${height}`);
+    }
+  }, { width, height });
+}
 
 // ---- contrast ----
 
