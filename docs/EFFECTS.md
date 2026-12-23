@@ -357,8 +357,9 @@ that follow a surface's depth.
 
 [Index](https://effectindex.com/effects/geometry), the same entry as `geometry`, drawn another way: `geometry` hangs before
 the scene, and this lies on it. Page only, built, guessed. Thin straight lines in pastel colours interlace into stars,
-diamonds and hexagons, in patches on the surfaces of the scene and lit by their light. Each patch draws itself line by
-line, holds, slowly turns from stars to crosses, swells and withdraws. Plain places take less than textured ones, green
+diamonds and hexagons, in patches on the surfaces of the scene and lit by their light. Where two
+lines cross, one passes over the other, and every figure is whole. Each patch draws itself figure by figure, holds, slowly
+turns from stars to crosses, swells and withdraws. A larger `amount` brings more figures. Plain places take less than textured ones, green
 foliage less than half as much as stone, and a sky none. `lift` carries one large pattern of 6 to 12 folds in from the
 frame's edges, over the air too. It sticks to the scene and dims a little on a fast move. Parameters: `amount`, `size`,
 `line`, `depth`, `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns that follow a surface's depth, and

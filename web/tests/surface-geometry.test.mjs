@@ -6,16 +6,22 @@
 //   5. textured green ground takes less than half of what the same ground in grey takes;
 //   6. the surface keeps its hue between the lines, to 3 degrees;
 //   7. it sticks to the scene: a wall that `info.moved` says moved, turned and zoomed carries its lines with it;
-//   8. `speed` is one value for a whole clip.
+//   8. `amount` brings the figures in a few at a time;
+//   9. figures are whole: every point of each tiling lies inside the tile it is given to, and no line stands on the border
+//      of two patches, where it would be cut;
+//  10. `speed` is one value for a whole clip.
+// That lines pass over and under each other by turns is looked at and not tested.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { heldThroughAFall } from './effecttools.mjs';
+import { grainHash } from '../lib/hash.js';
+import { PATCH } from '../effects/surface-geometry.js';
 
 const WIDTH = 480, HEIGHT = 270;
-const DEFAULTS = { amount: 1, size: 0.085, line: 0.0026, depth: 0.9, tint: 0.8, speed: 1, texture: 0.65, ceiling: 0.85, adapt: 1, lift: 0 };
+const DEFAULTS = { amount: 1, size: 0.15, line: 0.0036, depth: 0.2, tint: 0.8, speed: 1, texture: 0.65, ceiling: 0.85, adapt: 1, lift: 0 };
 
 /** A picture from a function of the place and a noise of -1 to 1 there (a whole-number hash, the same every run). */
 function picture(colourAt) {
@@ -103,7 +109,7 @@ test('it is repeatable, holds nothing from frame to frame, and moves', async () 
 
 test('no patch blinks: a frame differs little from the one before it, in every part of the picture', async () => {
   const input = grey();
-  // 25 seconds hold the end of one life and the start of the next for most patches.
+  // 25 seconds hold the end of one life and the start of the next for many patches.
   // Worked out in the page: a hundred frames are too many to send here.
   const { worst, whole } = await session.page.evaluate(async ({ input, values }) => {
     const { createGpu } = await import('./lib/gpu.js');
@@ -212,6 +218,59 @@ test('it goes with the scene: a wall that moved, turned or zoomed carries its li
     assert.ok(carried > 0.85, said);
     assert.ok(Math.abs(stayed) < 0.4, said);
   }
+});
+
+test('a small amount shows a first few figures, and 1 many more', async () => {
+  const touched = async (amount) => (await draw(wall(), { amount, texture: 0 }, { seconds: 2 })).rgb.filter((v) => Math.abs(v - 120) > 4).length;
+  const [few, many] = [await touched(0.35), await touched(1)];
+  console.log(`${few} values moved at 0.35, ${many} at 1`);
+  assert.ok(few > 0 && few < 0.6 * many, `${few} at 0.35 against ${many} at 1`);
+});
+
+test('every point of a tiling lies inside its tile', async () => {
+  const outside = await session.page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { TILES_GLSL } = await import('./effects/surface-geometry.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const program = gpu.program('made-for-a-test/tiles', `uniform int uKind; out vec4 outColour; ${TILES_GLSL}
+void main() {
+  vec2 p = (gl_FragCoord.xy - 128.0) / 40.0;
+  Tile t = tileOf(p, uKind);
+  vec2 d = p - t.middle;
+  float w = 6.2831853 / t.sides, a = t.way + floor((atan(d.y, d.x) - t.way) / w + 0.5) * w;
+  outColour = vec4(dot(d, vec2(cos(a), sin(a))) > t.off + 1e-3 ? 1.0 : 0.0, 0.0, 0.0, 1.0);
+}`);
+    const target = gpu.acquire(256, 256, 'rgba8');
+    return [0, 1, 2].map((kind) => {
+      gpu.pass({ program, inputs: {}, uniforms: { uKind: kind }, target });
+      return gpu.readback(target).filter((v, i) => i % 4 === 0 && v > 0).length;
+    });
+  });
+  assert.deepEqual(outside, [0, 0, 0], 'points outside the tile they are given to, by tiling');
+});
+
+test('no line stands on the border of two patches', async () => {
+  const chance = (c, k) => grainHash(c[0], c[1], 0, 7, k) / 4294967296;
+  const middle = (c) => [c[0] + 0.5 + 0.5 * (chance(c, 0) - 0.5), c[1] + 0.5 + 0.5 * (chance(c, 1) - 0.5)];
+  const borders = [];
+  for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+    const q = [x / HEIGHT / PATCH, y / HEIGHT / PATCH];
+    const near = [];
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const m = middle([Math.floor(q[0]) + i, Math.floor(q[1]) + j]);
+      near.push({ m, r: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2 });
+    }
+    near.sort((a, b) => a.r - b.r);
+    const off = (near[1].r - near[0].r) / (2 * Math.hypot(near[0].m[0] - near[1].m[0], near[0].m[1] - near[1].m[1]));
+    if (off * PATCH * HEIGHT < 0.6) borders.push(y * WIDTH + x);
+  }
+  assert.ok(borders.length > 500, `only ${borders.length} pixels on borders`);
+  let drawn = 0;
+  for (const out of await drawAll(wall(), { texture: 0 }, [{ seconds: 2 }, { seconds: 9 }, { seconds: 16 }])) {
+    drawn += out.rgb.filter((v) => Math.abs(v - 120) > 4).length;
+    assert.equal(borders.filter((k) => Math.abs(out.rgb[k * 3] - 120) > 1).length, 0, 'pixels of a line on a border');
+  }
+  assert.ok(drawn > 10000, 'nothing was drawn to judge by');
 });
 
 test('the speed is steady: it takes no wave, and a fall leaves it as it was', () => {
