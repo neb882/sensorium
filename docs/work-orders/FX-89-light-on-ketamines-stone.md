@@ -16,8 +16,9 @@ voids between slabs whose faces are softly lit and grooved, the brightest near 1
 
 ## Files
 
-May touch: `web/effects/corridor.js`, `web/effects.json` only as the generator writes it, `web/tests/corridor.test.mjs`, the `closed` list
-of `web/profiles/ketamine-draft.json`, `docs/EFFECTS.md` and `docs/page/prototypes.md` (on `corridor`).
+May touch: `web/effects/corridor.js`, `web/tests/corridor.test.mjs`, the `closed` list
+of `web/profiles/ketamine-draft.json`, `docs/EFFECTS.md` and `docs/page/prototypes.md` (on `corridor`), `docs/reports/FX-89.md` and
+its folder.
 
 May not touch: the draft's open list, `web/effects/geometry.js`, the renderer in `web/lib/`.
 
@@ -30,8 +31,10 @@ May not touch: the draft's open list, `web/effects/geometry.js`, the renderer in
    in the dark, some leaning, some hanging. The view passes close by one now and then. By the first look it is a place without an
    end, not a corridor with a ceiling. Three arrangements at least, by version: a row of slabs, a field of pillars, a stair or a
    well that goes down.
-3. Outlines are smooth at 1280 by 720: draw at full size to a set number of rows as `spaceSize` in `web/lib/fractal-space.js` does, or
-   soften the edge, whichever costs less.
+3. Outlines are smooth at 1280 by 720. Export the size the hall is drawn at: either every row up to 720, or fewer with a named
+   softening of the edge, whichever costs less.
+   The draft's list also cuts this picture into level slices (`scenery-slicing`, `shift` 0.09 at 1), which steps every outline however
+   smooth it is drawn. Take the slicing out of the `closed` list, and out of what the note says of it.
 4. The glide stays steady, with no pulsing. It stays nearly without colour, in greys and slate.
 5. Set the draft's `closed` figures to the new look, each guessed, each with its `source`. `amount` may stay under 1 only if the look
    asks for it: say why.
@@ -42,11 +45,15 @@ A grey tunnel. A video game's level. A lit room. Anything that pulses.
 
 ## Done when
 
-- `node --test web/tests/corridor.test.mjs` passes, its tests 1 and 4 unchanged, with these added or changed: in four versions at 4, 12
-  and 20 seconds the mean stays between 8 and 34 of 255, at least half the frame is under 12, and the brightest twentieth is over
-  60; on the near slabs the light is not one tone (say how the test finds one, for example from a mask the module can draw); at
-  1280 by 720 no outline runs in steps of two pixels or more; over 10 seconds no pair of frames in a row changes a block far more
-  than the usual pair, as test 3 has it.
+- `node --test web/tests/corridor.test.mjs` passes. Its tests 1 and 4 are unchanged. Test 2 is replaced by these bounds, measured on
+  `corridor` alone at `amount` 1 and its defaults, at 320 by 180, over black and over a grey of 0.1, in versions 0 to 3 with no `seeds`
+  given (a given seed wins over a version), at 4, 12 and 20 seconds: the mean is between 8 and 34 of 255, at least half the frame
+  is under 12, the 95th percentile is between 35 and 130 (the reference's is 44), and the channels part by at most 0.08.
+  Test 3's `MEASURED` is measured again, and its bound may fall with a darker picture if a hall that stands still is still caught.
+  - On each face near the view, found by a mask the module can draw, after a mean over 9 by 9 pixels the 90th and 10th percentiles
+    are at least 15 levels apart (guessed).
+  - At 1280 by 720 the hall is drawn at the size the module says, and across an outline in the mask no two neighbouring pixels
+    are further apart than a number of levels the test names, which today's picture fails.
 - `node --test` on `closed-eyes`, `prototype`, `seeing`, `prepare` and `receding` in `web/tests/`, and the quick Python tests in `CLAUDE.md`,
   "Checks". Take the new light out and say which test failed. CI on the branch's head, read.
 

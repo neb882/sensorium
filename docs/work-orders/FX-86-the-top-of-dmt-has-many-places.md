@@ -18,9 +18,9 @@ sets to 2.5 there.
 
 May touch: `web/lib/fractal-space.js`, `web/effects/geometry.js` (the space's part of it only), `web/tests/geometry-space.test.mjs`,
 `web/profiles/dmt-draft.json` (`restyle`, the note on `geometry` and `about`), `docs/EFFECTS.md` and `docs/page/prototypes.md` (on the
-space), `web/profiles/previews/dmt-draft.jpg`.
+space), `web/profiles/previews/dmt-draft.jpg`, `docs/reports/FX-86.md` and its folder.
 
-May not touch: what `placesOf` draws below `space`, the wheel, the way in (0.52 to 0.65), the flight's path and pace (FX-87 has
+May not touch: `placesOf`, the flat drawn wheel, the way in (0.52 to 0.65), the flight's path and pace (FX-87 has
 those), the closed list (FX-88 has it).
 
 ## Do
@@ -31,14 +31,20 @@ those), the closed list (FX-88 has it).
    `shift` [-0.51, -0.33], `size` 1.52 (a cavern). Sizes of about 1.35 to 1.65 are where the dense, filled ones are; look for the
    mask, the portal and others by drawing a few dozen random entries at a small size and then the best ones large.
    - The family comes from a draw of its own from the seed and the stay's number, not from the who, so that `placesOf` is unchanged.
-     A stay that follows another is of another family. The first stay varies by version.
+     At `places` 1 no two stays in a row share a family, by the number `spaceStayOf` gives (test 7 and 13: below 1, equal places in
+     a row are one stay and one space). The first stay varies by version.
+   - The wheel's entries in `SPACES` are the space's and may be changed or dropped: at 0 seconds three of the four leave 14 to 21
+     percent of the frame black, by a reader's own port of the shader, and `mirror` 2, `shift` [0.85, 0.3] leaves 10.
    - Look at every entry over its slow change (0 to 40 seconds) before it goes in. Leave out one that turns into the hall, goes
      black, or falls into noise finer than a pixel.
 2. **The ball.** The light in the middle is one family's, not every place's. Where it is gone, the far end is lit surface or haze in
    the place's colour, never a flat black hole.
-3. **The last stretch.** From 0.85 up the place changes its colours whole, and how its surface is drawn (at least three ways, such
-   as filled, outlined in light, in one colour), at each change of look, as `looksAt` already does for the wheel. It grows with
-   `restyle` from 0.85 to 1, so 1 is the strongest. A change is of colour and drawing: the forms stay where they were.
+3. **The last stretch.** The place changes its colours whole, and how its surface is drawn (at least three ways, such as filled,
+   outlined in light, in one colour), at each change of look. `looksAt` gives the count, the mix and the time of a change; the
+   space draws its own colours and drawing from the seed and that count, so that every change differs from the last in both, in
+   every world. The gold world stays within golds, reds and black: its own look gives one palette and two drawings. Nothing of
+   this at `restyle` 1.7 and under, where the draft stands at 0.85, and it grows to full at 2.5, where it stands at 1. The forms
+   stay where they were. A drawing that is mostly black is not one of them.
 4. Look as you go: `node tools/compare.mjs` draws a draft by level, second and version.
 
 ## What would be wrong
@@ -51,17 +57,21 @@ as a real person or a known character.
 - A sheet of versions 0 to 11 at 3, 14 and 26 seconds, on the hillside and on the room, shows at least five kinds of place, the
   hall in under a quarter of the frames.
 - `node --test web/tests/geometry-space.test.mjs` passes, with these added or changed:
-  - the module exports the family of a stay; over 2,000 seeds and four stays each, every family has at least 8 percent of the stays
-    and none over 25, and no two stays in a row share one;
-  - in every shape of the table, at 0, 10, 20 and 30 seconds, less than a tenth of the pixels have a linear-light luminance under
-    0.004, and test 3's figures for light, detail and colour hold;
-  - at `restyle` 0 the space is as it is without it, and at 2.5 two frames on either side of a change of look differ in colour more
-    than two frames as far apart with none between;
-  - the frame is the same reached at once or after others. Test 9 (no jump where a clock starts again) still holds; say how a
-    change of look is told from a jump there.
+  - tests 3, 4, 7 and 9 loop over who today and are written again over families: 4 asserts likeness by each shape's `mirror`;
+  - the table has at least six families of two or more shapes; at `places` 1, over 2,000 seeds and four stays each, every family
+    has at least 8 percent of the stays and none over 25, and no two stays in a row share one;
+  - in every shape and every world, `painted` 0 over a flat grey, seed 0, number 0, at 0, 10, 20 and 30 seconds, and in every
+    drawing at `restyle` 2.5, less than a tenth of the pixels have a linear-light luminance under 0.004; test 3's figures for
+    light, detail and colour hold;
+  - up to `restyle` 1.7 the space is as it is at 0; at 2.5, in every world, two frames 0.3 seconds apart with a change of look
+    between them differ in their mean colour, and in their detail, by more than twice what two frames 0.3 seconds apart with none
+    between do;
+  - the frame is the same reached at once or after others;
+  - test 9 (no jump where a clock starts again) runs at `restyle` 0 and at 2.5. A change of look fades over `LOOK_FADE`, so the
+    frames on either side of its boundary match there too. Test 10 (brighter with the sound) holds in every drawing.
 - `node --test` on `geometry.test.mjs`, `geometry-worlds.test.mjs`, `geometry-forms.test.mjs`, `geometry-rooms*.test.mjs`,
   `draft-dmt.test.mjs` and `prototype.test.mjs` in `web/tests/`, and the quick Python tests in `CLAUDE.md`, "Checks".
-- Take one family out of the table and say which test failed.
+- Take one family out of the table, and hold the look still at 2.5, and say which test failed for each.
 - CI on the branch's head, read.
 
 ## Report
