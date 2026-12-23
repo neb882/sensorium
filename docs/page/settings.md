@@ -13,11 +13,17 @@ WB-32. With a profile chosen, three buttons sit under the profile list. Nothing 
   send the settings to whoever tunes the profiles. Where the browser does not let the page copy, the text is shown in a
   box to copy by hand.
 - **Copy link** copies the page's address with its state after `#`: the profile's name, the intensity, the come-up, the
-  come-down (WB-38), the sound box and each moved slider (`p=ketamine-draft&i=0.63&up=third&down=third&sound=off&e1.zoom=0.3&s0.muffling=0.5`, where
-  `e1.zoom` is `zoom` of the picture effect at place 1 and `s0` a sound effect) and, where it is not the first version,
-  the version (`v=1234567`, WB-48, "Versions"). The part of an address after `#` is
-  never sent to the server. A link can name only a profile from the list: for a profile loaded from a file the button
-  says so and copies nothing.
+  come-down (WB-38), the sound box, the version where it is not the first (`v=1234567`, WB-48, "Versions") and each moved
+  slider. One reads `p=ketamine-draft&i=0.63&up=third&down=third&sound=off&e.magnification.zoom=0.3&s.tinnitus.drone=0.5`. The
+  part of an address after `#` is never sent to the server. A link can name only a profile from the list: for a profile loaded
+  from a file the button says so and copies nothing.
+
+**How a link names a moved slider** (`writeLink` in `lib/settings.js`). By its effect: `e.magnification.zoom` is `zoom` of the
+picture effect `magnification`, and `s.` stands before the name of a sound effect. Where a list holds an effect twice, the second
+is `e.magnification~2.zoom`, and so on. In the address the `~` is written `%7E`, and the page reads both. A link holds only
+letters, digits and the marks `.`, `-`, `=`, `&` and `%`, and ends in a letter or a digit, so that a program that looks for links
+in a message takes the whole of it. A link of before gave the effect's place in the list instead (`e1.zoom`). Once the draft's
+list had changed, such a link moved another effect's slider, or was refused whole.
 
 **How a moved slider is written** (`scaledCurve` in `lib/settings.js`). A slider moved in the page holds its value at
 every intensity and every time. In the copy, the parameter's curve passes through the set value at the intensity set,
@@ -35,16 +41,41 @@ and no slider is held. Under a come-up the copy gives the set value only at the 
 it all the way up: a come-up of a copy climbs through the scaled curve.
 
 **A link opened.** The page applies the state after `#` before it draws its first picture, and again when only that part
-of the address changes. A state that cannot be read, or that names a profile the list does not have (or one the page
-cannot draw yet), a parameter or a place the profile does not have, a value outside its range, an intensity outside 0 to
-1, an unknown part or no intensity, changes nothing, and a line on the page says why.
+of the address changes.
+
+- **A slider that no longer fits the profile** is left out: its effect or its parameter is gone, or its value is outside the
+  range. Everything else in the link is applied, and a line on the page says which sliders were left out. Where the profile holds
+  an effect twice, the line gives the number of the slider's row under Tune: "(1 of 2)".
+- **A link from before links named the effect** cannot say which effect a slider was of. None of its sliders is moved. Everything
+  else in it is applied, and a line on the page says so.
+- **A link that is broken in another way** changes nothing, and a line on the page says why: it cannot be read, it has no profile
+  or no intensity, it names a profile the list does not have or one the page cannot draw yet, its intensity is outside 0 to 1, a
+  slider's value is not a number, its come-up, come-down, sound box or version is none the page knows, or it has a part the page
+  does not know.
+
+**What a link cannot promise.** A link holds the profile's name and not its figures. The drafts and the effects still change.
+
+- The same link can show another picture and make another sound after a draft has changed. A slider that was not moved takes the
+  draft's new figures.
+- The same version number can show another version. What a number gives depends on the draft's spreads and choices, and on each
+  effect's place in the list.
+- Where a list holds an effect twice, the link only counts them. If the first is taken out of the draft, its slider moves the one
+  that is left, and the second's slider is left out.
+- An effect or a parameter that was renamed counts as gone.
+- A copy of the page from before links named the effect refuses a new link with moved sliders, as it does any part it does not
+  know.
+
+Settings that were copied or saved hold the profile's own figures, so a later change to the draft does not reach them.
 
 **Tests** (`tests/keep-settings.test.mjs`): `ketamine-draft` at 0.63 with a strength parameter whose curve is scaled, one
 the profile leaves at its default and a sound parameter moved; the copy passes `sensorium check`, is the file "Save
 settings" downloads, and loaded back gives the same sound sample for sample on a clip and the same frame byte for byte,
 with every slider showing what it showed; a link opened in a new page gives the same profile, intensity, come-up, sound
-box, held sliders and frame; nine malformed states change nothing. Without the scaling of a moved curve the first test
-fails (checked).
+box, held sliders and frame; every slider of every effect, with each effect three times in its list, is written into a link and
+read back; a value at either end of a slider's range fits, and one a step past it does not; a link copied before the draft's two
+lists are changed moves the same effects' sliders after; a link with six sliders that do not fit is applied without them and
+says which, with the row's number where the draft holds an effect twice; four links of the form of before are applied with no
+slider moved; eleven malformed states change nothing. Without the scaling of a moved curve the first test fails (checked).
 
 ## Compare, keys and what the page remembers
 
@@ -101,6 +132,6 @@ the effects frame back, for a picture, by key and by mouse on the button; on a v
 while held (the draw count does not move), the sound heard is the sound the effects start from, sample for sample (the levelled input for a quiet clip with the box ticked, the clip's own sound when it is unticked, also when it is unticked during the hold), and after release the sound
 heard is the one heard before with no new ask and no new track; on a flashing video the guard's words and `d` are as they
 were after a hold, playing and paused; each key does its action and none does while a field is typed in; a reload restores
-what is remembered and not `#flash-ok`, with the answer about flashing kept under its own key (FL-07) and only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; storage that throws leaves
+what is remembered and not `#flash-ok`, with the answer about flashing kept under its own key (FL-07) and only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; a link that is refused says so, and what was remembered is then put back with no line of its own, not even one soon taken away; storage that throws leaves
 a working page; full screen and its bar; and the new buttons are at least 40 pixels high and sit on the picture at 360 by 640 and 320 by 568.
 Break check (before FL-07): letting `#guard-off` be written to memory failed the reload test.

@@ -213,6 +213,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
 
   return {
     catalogue,
+    soundCatalogue: soundEffects ?? [],
     parse,
     versionOf,
     versioned,

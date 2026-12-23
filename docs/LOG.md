@@ -4,8 +4,18 @@ What happened, newest first, one line for each landing (`docs/PIPELINE.md`, "Lan
 it was written. The log up to 2026-12-12 is `docs/history/LOG-to-2026-12-12.md`; a document that gives a date and a time
 from before then means that file.
 
+## 2026-12-23 (the main session)
+
+- 02:24 WB-64: what a visitor chooses while the opening photograph loads is kept. A file that cannot be read or a camera refused then leaves the hillside on show, and not an empty picture. A link that cannot be used says so on a first visit too. A save under way is not started playing by the page, a substance pressed behind the notice is made ready next, and no name on the small pictures is cut with text twice as large.
+- 02:24 HK-35: the rating page's tests run on every push that changes the site or the renderer, about 29 of the last 40 landings against 8 before. A push that broke that page through a shared file could be published until now. A night that fails also voids the pass on record.
+- 02:24 FX-81: DMT's top follows the sound's level again, which FX-77 had lost, and the space, the tunnel's lines, the wheel and the being no longer change colour in one frame when a clock starts again. At its top the draft counts up to 4.5 flashes a second with a loud beat and 4.0 in silence, over the limit of 3, in five of ten versions tried; the figures given on 2026-12-22 were too low. Left: dragging the slider from 0.80 to 0.84 changes the place in steps, which a come-up does not do, and LSD behind closed eyes jumps once at 0.60.
+- 02:24 FX-80: the insects over surfaces are whole and none is cut at a cell's edge, and ketamine's dark hall has no seam down its left wall and no column that comes or goes in one frame. Both are guessed; the before and after were looked at.
+- 00:43 WB-63: a link made with "Copy link" names each moved slider's effect, so it means the same slider after a draft's list has changed. A slider that no longer fits is left out and named in a line. A link of before is applied without its moved sliders, and says so. The independent review had found that a link of the morning moved another effect's slider without a word.
+
 ## 2026-12-22 (the main session)
 
+- 23:47 DR-14: in the LSD draft the ridges on surfaces grow a little with the sound's level over ten seconds, as the lines before them did; FX-76 had left that out. Two lines of the bar in `docs/PLAN.md` are corrected from the references: no light answers a sudden sound for LSD, and the deliriants' static is in the sound, not the picture. Guessed; nobody has rated it.
+- 23:39 WB-62 is on `main` (b6a8455) and live. 13 published files equal `main`, and the published page was opened as a first visit: it opens on the hillside, plays, and fetches no moss picture.
 - 22:44 WB-62: the page opens on the burnt hillside, at the owner's word, and the pictures on the substance buttons are drawn over it. The moss path is still offered, second. The clip flashes less than the moss one did (0.5 against 1.5 in a second), since it has no lights.
 - 22:35 The day's work is on `main` (0942fb9) and live. The deploy took two minutes, since it found the record that the same files had passed. 22 published files equal `main`, and the published page was opened as a first visit, with four drafts tried in the bedroom and no error.
 - 22:12 DR-13: psilocybin's sound swells in step with its picture, once in 4.3 seconds. It had swelled once in 3.3, since `pace` could go no slower. In the page a picture's swell now runs on through the loops of a course, as its sound does and as the Python reads it; it had started again at each loop.

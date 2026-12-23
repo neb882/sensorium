@@ -14,7 +14,7 @@ from conftest import ROOT
 
 sys.path.insert(0, str(ROOT / "tools"))
 import ci_passed  # noqa: E402
-from ci_passed import CODE_JOBS, NO_COMMIT, RATING_JOBS, decide, digest, documents_only, has_passed, is_document, is_rating, judge, record_name  # noqa: E402
+from ci_passed import CODE_JOBS, NO_COMMIT, RATING_JOBS, decide, digest, documents_only, failed_kinds, has_passed, is_document, is_rating, judge, record_name  # noqa: E402
 
 
 class Repository:
@@ -42,16 +42,23 @@ class Repository:
 
 
 class GitHub:
-    """The artifacts of one repository, answered as `GET /repos/OWNER/NAME/actions/artifacts?name=NAME` answers."""
+    """The artifacts of one repository, answered as `GET /repos/OWNER/NAME/actions/artifacts?name=NAME` answers. Each is a
+    minute younger than the one before it."""
 
     def __init__(self):
         self.artifacts = []
 
     def passed(self, kind, value, **changes):
+        self.leave(record_name(kind, value), **changes)
+
+    def failed(self, kind, value, **changes):
+        self.leave(record_name(kind, value, "failed"), **changes)
+
+    def leave(self, name, **changes):
         run = {"id": 7, "repository_id": 1, "head_repository_id": 1, "head_branch": "work", "head_sha": "abc"}
-        artifact = {"id": 5, "name": record_name(kind, value), "expired": False, "workflow_run": run}
+        artifact = {"id": 5, "name": name, "expired": False, "created_at": f"2026-12-22T04:{len(self.artifacts):02}:11Z", "workflow_run": run}
         run.update(changes.pop("workflow_run", {}))
-        self.artifacts.append(artifact | changes)
+        self.artifacts.insert(0, artifact | changes)  # the API lists the newest first
 
     def ask(self, path):
         name = re.fullmatch(r"actions/artifacts\?per_page=100&name=([\w-]+)", path).group(1)
@@ -221,6 +228,26 @@ def test_any_doubt_about_githubs_answer_is_a_no(answer):
     assert has_passed("code", "aa", ask=ask, say=lambda line: None) is False
 
 
+def test_a_failure_voids_the_passes_before_it_and_a_pass_after_it_counts():
+    github = GitHub()
+    github.passed("rating", "r1")
+    github.failed("rating", "r1")
+    assert not github("rating", "r1"), "the pass is older than the failure"
+    assert not has_passed("rating", "r1", ask=lambda path: {"artifacts": github.artifacts[::-1]}, say=lambda line: None), "in the other order too"
+    github.passed("rating", "r1")
+    assert github("rating", "r1")
+    github.failed("rating", "r2")
+    github.failed("code", "r1")
+    assert github("rating", "r1"), "a failure of other files, or of the other tests, voids nothing"
+
+
+def test_a_failure_whose_time_cannot_be_read_voids_the_pass():
+    github = GitHub()
+    github.failed("code", "aa", created_at=None)
+    github.passed("code", "aa")
+    assert not github("code", "aa")
+
+
 # ---- what a run tests ----
 
 
@@ -267,9 +294,63 @@ def test_a_job_that_failed_ran_out_of_time_or_was_skipped_when_it_had_to_run_fai
     assert problems == [f"{job}: {result}, not success"]
 
 
+def test_the_failure_is_of_the_tests_that_ran_and_did_not_pass():
+    assert failed_kinds(needs("true", "true")) == []
+    assert failed_kinds(needs("true", "true", rate_count="failure")) == ["rating"]
+    assert failed_kinds(needs("true", "true", auto="cancelled", rate_page="skipped")) == ["code", "rating"]
+    assert failed_kinds(needs("false", "true", rate_page="failure")) == ["rating"]
+    assert failed_kinds(needs("false", "false", browser="failure")) == [], "it had not to run: the run fails, and says nothing of the code"
+    assert failed_kinds(needs("false", "false", decide="failure")) == []
+
+
 def test_a_run_whose_decision_failed_or_is_missing_fails():
     assert judge(needs("false", "false", decide="failure"))
     assert judge(needs("", "false")) and judge(needs("true", None))
+
+
+def night_and_day(repository, github):
+    """`run(event, commit, broken)`: a run of whole.yml, which leaves its records as the last job does. `broken` names the
+    jobs that fail if they run. Returns whether the rating page's tests ran and whether the run passed."""
+    def run(event, commit, broken=()):
+        values = {"code": digest(commit, root=repository.folder), "rating": digest(commit, is_rating, root=repository.folder)}
+        ran = dict(zip(("code", "rating"), decide(event, *values.values(), github)))
+        ended = needs(*(str(ran[kind]).lower() for kind in ("code", "rating")))
+        for job in broken:
+            if ended[job]["result"] == "success":
+                ended[job]["result"] = "failure"
+        for kind in failed_kinds(ended):
+            github.failed(kind, values[kind])
+        passed = judge(ended) == []
+        for kind in ran:
+            if passed and ran[kind]:
+                github.passed(kind, values[kind])
+        return ran["rating"], passed
+    return run
+
+
+def test_a_push_that_breaks_what_the_rating_pages_tests_run_does_not_pass(repository):
+    """Until the review of 2026-12-22 the rating page's tests were left to the night after a change of the effects, the
+    renderer or the test tools they run: the push passed, and main published it. They open the main page too: one compares
+    its policy line with the rating page's, and most count on it with its drafts loaded."""
+    run = night_and_day(repository, GitHub())
+    paths = ("web/effects/geometry.js", "web/lib/api.js", "sensorium/a.py", "web/tests/support.mjs", "package-lock.json",
+             "web/index.html", "web/app.js", "web/profiles/dmt-draft.json", "web/sound-effects.json")
+    assert run("push", repository.commit(dict.fromkeys(paths, "1"))) == (True, True)
+    for path in paths:
+        # Each is broken while the files before it are on record as passed: after a failure alone, any push would run them.
+        assert run("push", repository.commit({path: "broken"}), broken=RATING_JOBS) == (True, False), path
+        assert run("push", repository.commit({path: f"{path} mended"})) == (True, True), path
+
+
+def test_a_failed_night_is_not_followed_by_a_push_that_passes_on_an_old_record(repository):
+    run = night_and_day(repository, GitHub())
+    assert run("push", repository.first) == (True, True)
+    other = "web/tests/opening.test.mjs"  # code that the rating page's tests do not run
+    assert run("push", repository.commit({other: "2"})) == (False, True)
+    assert run("schedule", "HEAD", broken=["rate-count"]) == (True, False)
+    assert run("push", repository.commit({other: "3"}), broken=["rate-count"]) == (True, False), "the same rating page, which failed at night"
+    assert run("push", repository.commit({other: "4"})) == (True, True), "it passes again"
+    assert run("push", repository.commit({other: "5"})) == (False, True)
 
 
 def run_tool(repository, argument, tmp_path, **environment):
@@ -320,6 +401,8 @@ def test_the_tool_tests_everything_when_github_cannot_be_reached(repository, tmp
     assert (answers["run_code"], answers["run_rating"]) == ("true", "true")
     assert answers["code_record"] == record_name("code", digest("HEAD", root=repository.folder))
     assert answers["rating_record"] == record_name("rating", digest("HEAD", is_rating, root=repository.folder))
+    for kind in ("code", "rating"):
+        assert answers[f"{kind}_failure"] == answers[f"{kind}_record"].replace("passed-", "failed-", 1)
     run, answers = run_tool(repository, "decide", folder, GITHUB_EVENT_NAME="schedule")
     assert (answers["run_code"], answers["run_rating"]) == ("false", "true")
 
@@ -335,8 +418,10 @@ def test_the_tool_says_which_push_holds_documents_alone(repository, tmp_path_fac
 
 def test_the_tool_ends_with_status_1_when_a_job_did_not_pass(repository, tmp_path_factory):
     folder = tmp_path_factory.mktemp("answers")
-    assert run_tool(repository, "judge", folder, NEEDS=json.dumps(needs("true", "false")))[0].returncode == 0
-    assert run_tool(repository, "judge", folder, NEEDS=json.dumps(needs("true", "false", auto="failure")))[0].returncode == 1
+    run, answers = run_tool(repository, "judge", folder, NEEDS=json.dumps(needs("true", "false")))
+    assert run.returncode == 0 and answers == {"failed_code": "false", "failed_rating": "false"}
+    run, answers = run_tool(repository, "judge", folder, NEEDS=json.dumps(needs("true", "false", auto="failure")))
+    assert run.returncode == 1 and answers == {"failed_code": "true", "failed_rating": "false"}
 
 
 # ---- the rating page ----
@@ -346,29 +431,47 @@ def test_the_tool_ends_with_status_1_when_a_job_did_not_pass(repository, tmp_pat
     "web/rate.html", "web/rate.js", "web/rate.css", "web/rate/sets/index.json", "web/rate/sets/lsd-1/lsd-draft.json", "web/lib/sitting.js",
     "web/lib/test-clip.js", "web/photo.png", "web/tests/rate-refuse.test.mjs", "web/tests/ratetools.mjs", "web/tests/rate_frames.py",
     "web/tests/rate-set-24/parity.png", ".github/workflows/whole.yml", "tools/ci_shards.py",
+    # The code it shares with the page and the tests, and what its frames are held to.
+    "web/effects/geometry.js", "web/lib/render.js", "web/lib/flash.js", "sensorium/render.py", "sensorium/effects/drifting.py", "web/prototypes.json",
+    "web/tests/support.mjs", "web/tests/pyhelper.py", "tools/make_test_clip.py", "package-lock.json", "uv.lock",
+    # The main page, which they open: the page they count on, and the policy line that the two pages share.
+    "web/index.html", "web/app.js", "web/style.css", "web/icon.svg", "web/sample.png", "web/scenes/hillside.jpg", "web/sound-effects.json",
+    "web/profiles/index.json", "web/profiles/dmt-draft.json", "web/profiles/previews/none.jpg",
 ])
-def test_a_push_that_changes_the_rating_page_runs_its_tests(path):
+def test_a_push_that_changes_the_rating_page_or_what_its_tests_run_runs_them(path):
     assert is_rating(path) and (ROOT / path.split("/lsd-1/")[0]).exists()
 
 
-@pytest.mark.parametrize("path", ["web/app.js", "web/effects/geometry.js", "web/lib/render.js", "sensorium/render.py", "web/profiles/dmt-draft.json", "docs/RATING.md"])
-def test_a_push_of_an_effect_or_the_main_page_leaves_the_rating_page_to_the_night(path):
-    assert not is_rating(path)
+@pytest.mark.parametrize("path", ["web/tests/opening.test.mjs", "web/tests/geometry-before.mjs", "tests/test_effects.py", "tools/sweep.mjs", "docs/drafts/README.md", "docs/RATING.md"])
+def test_a_push_of_other_tests_tools_or_documents_alone_leaves_the_rating_page_to_the_night(path):
+    assert not is_rating(path) and (ROOT / path).exists()
 
 
-def test_every_file_the_rating_page_has_of_its_own_is_named():
-    """What rate.html and rate.js load and app.js and the modules it shares do not: a new module of the rating page's own
-    fails this until it is in RATING_FILES."""
-    def loads(file, seen):
-        if file in seen or not file.is_file():
-            return seen
-        seen.add(file)
-        for name in re.findall(r"""(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]""", file.read_text(encoding="utf8")):
-            loads((file.parent / name).resolve(), seen)
-        return seen
+def test_every_file_the_rating_pages_tests_open_is_in_their_key():
+    """What `web/tests/rate-*.test.mjs` open: a push that changes one of the files and does not run them would publish a page
+    they had not passed on. The browser may ask for any file of the site, so all of it is in the key. Beside it are the tests'
+    own modules, followed from import to import, and each file that one of them names in a string, but for the page tests and
+    the documents that only a comment names. A new file fails this until `is_rating` takes it."""
+    listed = subprocess.run(["git", "ls-files", "web"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+    site = [path for path in listed if not path.startswith("web/tests/")]
+    assert {"web/index.html", "web/rate.html", "web/lib/sitting.js", "web/profiles/dmt-draft.json"} <= set(site)
+    root, web = ROOT.resolve(), (ROOT / "web").resolve()
+    tests = web / "tests"
+    modules, named = set(), set()
 
-    web = (ROOT / "web").resolve()
-    own = loads(web / "rate.js", set()) - loads(web / "app.js", set())
-    named = {file.relative_to(ROOT.resolve()).as_posix() for file in own}
-    assert "web/lib/sitting.js" in named
-    assert [path for path in named if not is_rating(path)] == []
+    def follow(module):
+        if module in modules or module.parent != tests:
+            return
+        modules.add(module)
+        text = module.read_text(encoding="utf8")
+        for name in re.findall(r"""(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]""", text):
+            follow((module.parent / name).resolve())
+        for name in re.findall(r"""['"`]([\w./-]+\.\w+)['"`]""", text):
+            named.update((folder / name).resolve() for folder in (root, web, tests) if (folder / name).is_file())
+
+    for file in tests.glob("rate-*.test.mjs"):
+        follow(file.resolve())
+    opened = {file.relative_to(root).as_posix() for file in modules | named if root in file.parents}
+    opened = {path for path in opened if not is_document(path) and not (path.endswith(".test.mjs") and "/rate-" not in path)}
+    assert {"web/index.html", "web/tests/support.mjs", "web/tests/pyhelper.py", "web/tests/rate-set-24b.json"} <= opened, "the search finds nothing"
+    assert [path for path in sorted({*site, *opened}) if not is_rating(path)] == []

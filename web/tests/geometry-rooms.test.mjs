@@ -21,9 +21,9 @@ after(tearDown);
 
 const BEFORE_FILE = path.join(ROOT, 'web/tests/geometry-rooms-before.mjs');
 // The text of geometry-rooms-before.mjs: web/effects/geometry.js at 772da04, before FX-63, with the header, import and
-// program keys its own header names. When a change is meant to move pixels at `rooms` 0, the copy and the tests of check 1
-// that load it are removed in that change.
-const BEFORE_SHA256 = '286f8c1ec8f7daac617ab0de0c6a93b6498e4bb2eb39535c9ec0a24994509a03';
+// program keys its own header names, and the mend of the wheel's and the being's clocks. When a change is meant to move
+// pixels at `rooms` 0, the copy and the tests of check 1 that load it are removed in that change.
+const BEFORE_SHA256 = '1ee296e5f89508ddcbe1d2cbcc8939f67a3133860d540180164fd3d3b6214d1e';
 
 /** Geometry alone at intensity 1, drawn through a Session of the page's renderer with its seed and the frame's info
  *  (`sinceTop`, `topLasts`, and `pillars` where given), as RGB. */

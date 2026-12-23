@@ -13,7 +13,8 @@
 // - Each keeps to the surface it was put on as the camera moves (`info.moved`, lib/follow.js), like the things of `apparitions`.
 //
 // The paths are worked out in script from the hash (lib/hash.js) when a pour begins and depend on the clock alone, so a clip
-// can be sought. The shader finds the insects near a pixel from a grid of cells, each with a short list. Every figure is
+// can be sought. The shader finds the insects near a pixel from a grid of cells: each cell says where its part of one long list
+// begins and how many insects it names, so that a cell is never full and no insect is cut along its edge. Every figure is
 // guessed; nobody has rated it.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { grainHash } from '../lib/hash.js';
@@ -33,8 +34,11 @@ export const STILL_AT = 5;
 /** The largest insect, in parts of `size`, and how far one reaches from its middle, in parts of its own length. */
 const LARGEST = 1.6;
 const REACHES = 0.85;
-/** The insects a cell of the grid can list: one more in a crowd is cut where it lies in that cell. At 8 whole ones went missing round a nest. */
-const SLOTS = 20;
+/** A cell's side, in parts of the longest insect: smaller cells name fewer insects each and take more of the list. */
+const CELL = 0.3;
+/** The texels in a row of the list, two insects each, and its rows. An insect reaches 49 cells at most, and 1020 can be out. */
+const ROW = 512;
+const ROWS = 64;
 /** The seconds between two points of a stray's path, and the parts of the height between two of a trail's. */
 const TICK = 0.1;
 const PACE = 0.01;
@@ -199,10 +203,10 @@ void main() { outColour = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0); }`;
 
 const FRAGMENT = `
 uniform sampler2D uImage;
-uniform sampler2D uCells;    // for each cell, SLOTS insects in SLOTS / 2 rows of texels, two numbers of two bytes each, 65535 for none
+uniform sampler2D uCells;    // for each cell, where its insects begin in the list and how many they are, two numbers of two bytes each
+uniform sampler2D uList;     // the numbers of the insects, cell after cell, two in a texel
 uniform sampler2D uInsects;  // three texels an insect: its place; its heading, size and step; its look, share and light
 uniform int uCell;           // a cell's side, pixels
-uniform int uRows;           // the rows of cells
 uniform float uPlace;        // pixels in one step of a stored place
 uniform float uMost;         // the largest insect's length, pixels
 uniform float uSoft, uShine, uDark;
@@ -215,14 +219,15 @@ float segment(vec2 p, vec2 a, vec2 b) {
 }
 float oval(vec2 p, float x, vec2 r) { vec2 q = (p - vec2(x, 0.0)) / r; return (length(q) - 1.0) * min(r.x, r.y); }
 void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), cell = here / uCell;
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  vec4 mine = texelFetch(uCells, here / uCell, 0);
+  int from = int(two(mine.rg)), end = from + int(two(mine.ba));
   vec4 first = texelFetch(uImage, here, 0);
   vec3 c = srgbToLinear(first.rgb);
   bool any = false;
-  for (int s = 0; s < ${SLOTS}; s++) {
-    vec4 pair = texelFetch(uCells, ivec2(cell.x, cell.y + (s / 2) * uRows), 0);
+  for (int s = from; s < end; s++) {
+    vec4 pair = texelFetch(uList, ivec2(s / 2 % ${ROW}, s / ${2 * ROW}), 0);
     int i = int(two(s % 2 == 0 ? pair.rg : pair.ba));
-    if (i == 65535) break;
     vec4 place = texelFetch(uInsects, ivec2(i, 0), 0), pose = texelFetch(uInsects, ivec2(i, 1), 0), kind = texelFetch(uInsects, ivec2(i, 2), 0);
     vec2 middle = vec2(two(place.rg), two(place.ba)) * uPlace - 64.0;
     float size = pose.b * uMost, angle = two(pose.rg) / 65536.0 * 6.2831853, gait = pose.a * 6.2831853;
@@ -276,7 +281,7 @@ export default {
   title: 'Swarm',
   summary: 'Small dark insects by the hundred pour out of a dark place in the scene, run over its surfaces in a file and in strays, and are gone, again and again from somewhere else.',
   flicker: false,
-  built_to: 'the insects the sources name first for the class (docs/SUBSTANCES.md) and the swarming dark specks in three reference works (docs/REFERENCES.md)',
+  built_to: 'the insects the sources name first for the class (docs/SUBSTANCES.md) and the insects, spiders or swarming dark specks in three of the five sources of the reference table (docs/REFERENCES.md)',
   index: null,
   follows: true,
   params: [
@@ -294,7 +299,8 @@ export default {
     const kept = new Map(); // `${g} ${n}` -> { key, nest, at, trail, insects, grid }: a pour, from the frame it is first drawn in
     let moved = { x: 0, y: 0, turn: 0, zoom: 1 };
     let table = null; // the insects, three rows of texels
-    let cells = null; // the grid's lists
+    let cells = null; // the grid: where each cell's insects are in the list
+    let list = null; // the numbers of the insects, cell after cell
     const most = GROUPS.length * 2 * POUR;
     const words = new Uint8Array(most * 3 * 4);
 
@@ -366,38 +372,45 @@ export default {
         });
         table ??= gpu.create(most, 3, 'rgba8');
         gpu.upload(table, most, 3, words);
-        // The cells: each insect is listed in every cell it can reach.
-        const cell = Math.max(8, Math.ceil(longest * 0.6));
-        const across = Math.ceil(width / cell);
-        const down = Math.ceil(height / cell);
-        const lists = new Uint8Array(across * down * SLOTS * 2).fill(255);
-        const full = new Uint8Array(across * down);
-        drawn.forEach((d, i) => {
-          const r = REACHES * d.size + 1;
-          for (let y = Math.max(0, Math.floor((d.y - r) / cell)); y <= Math.min(down - 1, Math.floor((d.y + r) / cell)); y++) {
-            for (let x = Math.max(0, Math.floor((d.x - r) / cell)); x <= Math.min(across - 1, Math.floor((d.x + r) / cell)); x++) {
-              const n = full[y * across + x];
-              if (n >= SLOTS) continue;
-              const at = 4 * ((y + (n >> 1) * down) * across + x) + 2 * (n & 1);
-              lists[at] = i >> 8;
-              lists[at + 1] = i & 255;
-              full[y * across + x] = n + 1;
-            }
-          }
+        // The cells: each insect is listed in every cell it can reach. They are counted first, so that each cell's part of the
+        // list is as long as it needs.
+        const side = Math.max(8, Math.ceil(longest * CELL));
+        const across = Math.ceil(width / side);
+        const down = Math.ceil(height / side);
+        const count = new Uint16Array(across * down);
+        for (const d of drawn) reached(d, side, across, down, (c) => { count[c] += 1; });
+        const begins = new Uint8Array(across * down * 4);
+        const next = new Uint16Array(across * down);
+        let long = 0;
+        count.forEach((n, c) => {
+          next[c] = long;
+          begins.set([long >> 8, long & 255, n >> 8, n & 255], 4 * c);
+          long += n;
         });
-        if (cells && (cells.width !== across || cells.height !== (down * SLOTS) / 2)) { gpu.release(cells); cells = null; }
-        cells ??= gpu.acquire(across, (down * SLOTS) / 2, 'rgba8');
-        gpu.upload(cells, across, (down * SLOTS) / 2, lists);
+        const rows = Math.max(1, Math.ceil(long / (2 * ROW)));
+        const listed = new Uint8Array(rows * ROW * 4);
+        drawn.forEach((d, i) => reached(d, side, across, down, (c) => {
+          const at = 2 * next[c];
+          listed[at] = i >> 8;
+          listed[at + 1] = i & 255;
+          next[c] += 1;
+        }));
+        if (cells && (cells.width !== across || cells.height !== down)) { gpu.release(cells); cells = null; }
+        cells ??= gpu.acquire(across, down, 'rgba8');
+        gpu.upload(cells, across, down, begins);
+        list ??= gpu.create(ROW, ROWS, 'rgba8');
+        gpu.upload(list, ROW, rows, listed);
         gpu.pass({
           program: draw,
-          inputs: { uImage: input, uCells: cells, uInsects: table },
-          uniforms: { uCell: cell, uRows: down, uPlace: place, uMost: longest, uSoft: 0, uShine: values.shine, uDark: values.dark },
+          inputs: { uImage: input, uCells: cells, uList: list, uInsects: table },
+          uniforms: { uCell: side, uPlace: place, uMost: longest, uSoft: 0, uShine: values.shine, uDark: values.dark },
           target: output,
         });
       },
       dispose() {
         if (table) gpu.release(table);
         if (cells) gpu.release(cells);
+        if (list) gpu.release(list);
       },
     };
   },
@@ -406,4 +419,16 @@ export default {
 /** How much longer than `largest` the longest insect is drawn, where the view has zoomed in on it. */
 function since2(drawn, largest) {
   return Math.max(1, ...drawn.map((d) => d.size / largest));
+}
+
+/** Calls `each` with the number of every cell of the grid that an insect can reach. */
+function reached({ x, y, size }, side, across, down, each) {
+  const r = REACHES * size + 1;
+  for (let row = Math.max(0, Math.floor((y - r) / side)); row <= Math.min(down - 1, Math.floor((y + r) / side)); row++) {
+    const dy = y - clamp(y, row * side, (row + 1) * side);
+    for (let column = Math.max(0, Math.floor((x - r) / side)); column <= Math.min(across - 1, Math.floor((x + r) / side)); column++) {
+      const dx = x - clamp(x, column * side, (column + 1) * side);
+      if (dx * dx + dy * dy <= r * r) each(row * across + column);
+    }
+  }
 }

@@ -35,8 +35,9 @@ of the video it runs over, and that a saved video is one pass. It is the command
   the browser presented from before the move, whose callback runs after it, is passed over and does not send the course
   back a loop. The limit left: if the video wraps before any frame near the time moved to has been counted, that wrap is
   not counted, and the course stays a loop behind until the next wrap. A new video starts its course from the start.
-- **The picture.** Each frame is drawn at the intensity of its own time in the course, with the waves read at the frame's own
-  time in the video (not the course's) and at that intensity, and the steady parameters at the intensity set
+- **The picture.** Each frame is drawn at the intensity of its own time in the course, with the waves read at the time in the
+  course too, as the sound's are, and at that intensity: a wave runs on from loop to loop and does not start again
+  ([timing.md](timing.md), "Waves and time"). The steady parameters are read at the intensity set
   (`profileValues(..., hold)`), as the Python's `use.values(now, seconds, intensity)` does. A steady parameter that is also
   a strength (`march` of `colour-shifting`) is handed its share as well, `march_share` (`valuesOf`): its curve at the
   frame's intensity over its curve at the intensity set. `colour-shifting` weights the march's turn by it, so that a

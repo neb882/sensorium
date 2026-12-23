@@ -25,9 +25,9 @@ after(tearDown);
 
 const COLOURS_BEFORE_FILE = path.join(ROOT, 'web/tests/geometry-colours-before.mjs');
 // The text of geometry-colours-before.mjs: web/effects/geometry.js at 68f26f5, before FX-73, with the header, import and
-// program keys its own header names, and round 2's hook (`info.figures`). When a change is meant to move these pixels,
-// the copy and the FX-73 tests go with it.
-const COLOURS_BEFORE_SHA256 = 'ebc9a3f9ee6ff9e8a4414fa78938fbdc1d845824f5f2738e3e61617b2ecf5f75';
+// program keys its own header names, round 2's hook (`info.figures`) and the mend of the wheel's and the being's clocks.
+// When a change is meant to move these pixels, the copy and the FX-73 tests go with it.
+const COLOURS_BEFORE_SHA256 = 'dc64668445eeddd7e6e0546b5febefd52dd2306f373967c29a2446989b149b64';
 const BEFORE_FX73 = './tests/geometry-colours-before.mjs';
 // The order's five chamber frames: version and seconds, and the world each is in.
 const FX73_FRAMES = [[0, 20, 'cold'], [2, 70, 'neon'], [3, 70, 'rainbow'], [9, 20, 'gold'], [13, 35, 'ember']];

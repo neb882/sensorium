@@ -150,7 +150,7 @@ export default {
     'reported accounts of going through a tunnel on the way into a DMT breakthrough, by the owner\'s word of 2026-12-06; sources asked for in exchange request 043',
   params: [
     { name: 'bend', low: 0, high: 1, default: 0, does: 'How far the scene is bent into the tunnel. At 0 nothing changes.', strength: true },
-    { name: 'speed', low: 0, high: 4, default: 0.6, does: 'The flight: how many of the wall\'s lengths pass in a second (one length is the stretch of wall between one copy of the scene and the next).' },
+    { name: 'speed', low: 0, high: 4, default: 0.6, does: 'The flight: how many of the wall\'s lengths pass in a second (one length is the stretch of wall between one copy of the scene and the next).', steady: true },
     { name: 'turn', low: -30, high: 30, default: 4, does: 'The walls\' turn about the centre, in degrees a second at `bend` 1.' },
     { name: 'far', low: 0, high: 1, default: 0.6, does: 'How dark the walls get toward the far end (a fog). At 0 they keep their light.' },
     { name: 'end', low: 0.03, high: 0.3, default: 0.08, does: 'The far end\'s size at `bend` 1, across, as a part of the frame\'s height.' },

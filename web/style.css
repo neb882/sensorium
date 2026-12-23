@@ -102,10 +102,14 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 .head label { color: inherit; }
 .head output { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
 /* The substances: a strip of small pictures, each the profile's own look over one photograph (WB-59). Three across on a phone;
-   on a desktop a column beside the picture, as tall as it. */
-.substance { padding: var(--s4) var(--s4) 0; min-width: 0; }
-.chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
-.chip { position: relative; display: flex; align-items: flex-end; min-width: 0; min-height: 64px; padding: 6px 9px; overflow: hidden; border: 0; border-radius: 10px; background: var(--raised); color: #fff; font-size: 13.5px; font-weight: 600; line-height: 1.25; text-align: left; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); overflow-wrap: anywhere; isolation: isolate; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+   on a desktop a column beside the picture, as tall as it. The page's three scenes are the same buttons.
+   A name is never broken or cut. --text is the width of the longest, Psilocybin or Bedroom, in a wide font (DejaVu Sans): there
+   are three across where three such names fit and fewer where the text is larger. The padding beside a name gives way before
+   the name does. A button grows with its text: that needs `clip`, as a box that is `hidden` keeps its shape and cuts the text. */
+.substance { padding: var(--s4) var(--s4) 0; min-width: 0; font-size: 13.5px; container-type: inline-size; }
+.chips, .places { --text: 5.75em; --pad: 9px; --across: repeat(auto-fill, minmax(min(100%, max(var(--text) + 12px, (100% - 2 * var(--s2)) / 3 - 0.5px)), 1fr)); display: grid; grid-template-columns: var(--across); gap: var(--s2); }
+.places { --text: 5.1em; flex-basis: 100%; min-width: 0; font-size: 13.5px; }
+.chip { position: relative; display: flex; align-items: flex-end; min-width: 0; min-height: 64px; padding: 6px clamp(6px, (100% - var(--text)) / 2, var(--pad)); overflow: hidden; overflow: clip; border: 0; border-radius: 10px; background: var(--raised); color: #fff; font-weight: 600; line-height: 1.25; text-align: left; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); overflow-wrap: anywhere; isolation: isolate; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .chip img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
 .chip:has(img)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 30%, rgba(0, 0, 0, 0.78)); }
 .chip:hover:not(:disabled) img { transform: scale(1.06); }
@@ -140,8 +144,6 @@ input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); out
 .own { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .own .btn { flex: 1 1 10rem; }
 .own .note { flex-basis: 100%; }
-.places { display: grid; flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
-.places .chip { min-height: 64px; aspect-ratio: auto; }
 #saving #save-video-box { flex-basis: 100%; margin: 0; }
 #saving .save-choices { flex-basis: 100%; margin: 0; }
 #saving .save-choices select { flex: 1 1 8rem; }
@@ -252,23 +254,25 @@ kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--
   #status { margin: 0 var(--s6) var(--s3); }
   /* The picture with the substances beside it, then the slider and the buttons under it. The strip is as tall as the picture. */
   .shell { max-width: 1560px; margin: 0 auto; padding: 0 var(--s6) var(--s6); }
-  #app { display: grid; grid-template-columns: minmax(0, 1fr) clamp(128px, 12.4vw, 196px); gap: 0 var(--s3); align-items: start; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) max(clamp(128px, 12.4vw, 196px), 5.6em + 12px); gap: 0 var(--s3); align-items: start; }
   #output { grid-column: 1; grid-row: 1; }
   .substance { grid-column: 2; grid-row: 1; padding: 0; }
+  .substance, .places { font-size: 14.5px; }
+  .chips, .places { --pad: 11px; }
   .chips { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .chip { min-height: 0; aspect-ratio: 16 / 9; padding: 8px 11px; font-size: 14.5px; }
+  .chip { min-height: auto; aspect-ratio: 16 / 9; padding-block: 8px; }
   #controls, #tune, #about-panel { grid-column: 1 / -1; }
   #preview-note, #test-video-note { display: inline-block; padding: 0 var(--s4) 0 0; }
   #output { position: static; }
   #frame { border-radius: 14px; overflow: hidden; }
-  #picture { max-height: max(420px, calc(100vh - 216px)); }
+  /* At least 420 pixels, but on a low screen (a phone held sideways) no more than leaves the bar on the picture in view. */
+  #picture { max-height: max(min(420px, 75vh), calc(100vh - 216px)); }
   #stage-bar { padding: 40px var(--s4) var(--s3); }
   #time { display: block; }
   #guard-note, #video-flash-note { margin-top: var(--s2); border-radius: 0 8px 8px 0; }
   #controls { padding: var(--s4) 0 0; grid-template-columns: minmax(200px, 1fr) auto; align-items: end; gap: var(--s4) var(--s5); }
   .actions .btn { flex: none; }
-  .places { grid-template-columns: repeat(3, minmax(0, 220px)); }
-  .places .chip { aspect-ratio: 16 / 9; }
+  .places { max-width: calc(660px + 2 * var(--s2)); }
   #own, #saving, #message, .wide { grid-column: 1 / -1; }
   /* The profile's words on the left, the caution on the right, and the fold of effects on a row of its own under them: beside
      the words in one row it was squeezed to a column one word wide. */
@@ -277,12 +281,17 @@ kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--
   .wide #caution { grid-column: 2; grid-row: 1; }
   .wide .seeing { grid-column: 1 / -1; grid-row: 2; }
   #tune, #about-panel { border: 1px solid var(--line); border-radius: 14px; margin-top: var(--s5); }
-  /* With Tune open the column is Tune's, and the strip lies under the picture. */
+  /* With Tune open the column is Tune's, and the strip lies under the picture: three across, as on a phone, or in one row where
+     six names fit side by side. */
   #app[data-tune="open"] { max-width: none; grid-template-columns: minmax(0, 1fr) 380px; gap: 0 var(--s5); }
   #app[data-tune="open"] :is(#output, .substance, #controls, #about-panel) { grid-column: 1; grid-row: auto; }
-  #app[data-tune="open"] .substance { padding: var(--s3) 0 0; }
-  #app[data-tune="open"] .chips { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s2); }
-  #app[data-tune="open"] .chip { font-size: 13px; }
+  #app[data-tune="open"] .substance { padding: var(--s3) 0 0; font-size: 13px; }
+  #app[data-tune="open"] .chips { grid-template-columns: var(--across); gap: var(--s2); }
+  #app[data-tune="open"] .chips .chip { min-height: 64px; aspect-ratio: auto; }
+  @container (min-width: 43.2em) {
+    #app[data-tune="open"] .chips { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #app[data-tune="open"] .chips .chip { min-height: auto; aspect-ratio: 16 / 9; }
+  }
   #app[data-tune="open"] #tune { grid-column: 2; grid-row: 1 / span 4; margin-top: 0; position: sticky; top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); overflow: auto; }
   #app[data-tune="open"] #tune .tabs { position: sticky; top: 0; z-index: 1; }
   #app[data-tune="open"] #controls { grid-template-columns: 1fr; }

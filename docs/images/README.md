@@ -34,7 +34,7 @@ standing and fallen, green young trees at the left and a cloudy sky. It shows no
 | Read | 2026-12-04, through the Internet Archive's metadata (`https://archive.org/metadata/postfire15years`) |
 
 The frame is the one at 8 seconds, scaled to 640 by 360 with Lanczos: `ffmpeg -ss 8 -i postfire2.webm -frames:v 1 -vf
-scale=640:360:flags=lanczos -pix_fmt rgb24 forest.png`. One other part of the video is in the repository: the nine seconds from 4 seconds in, shrunk and at a quarter of its
+scale=640:360:flags=lanczos -pix_fmt rgb24 forest.png`. Two other parts of the video are in the repository: the frame at 4 seconds, as `web/scenes/hillside.jpg` (`web/scenes/SOURCES.md`), and the nine seconds from 4 seconds in, shrunk and at a quarter of its
 frames, in the left pane of `hero.webp` (below).
 
 ## The pictures made from them
