@@ -6,6 +6,9 @@ from before then means that file.
 
 ## 2026-12-23 (the main session)
 
+- 19:22 WB-67: a shared link shows a picture, the page's name and one line that calls it an approximation, where it showed the bare
+  word. Six statements in the documents that were no longer true are put right, the one on phones among them: nearly all can
+  run the page.
 - 19:08 Colours stay their own on psilocybin and LSD, in every version (DR-15, first part). A red armchair had come out purple in one
   version and brown in another, and a grey sky cyan. LSD is crisp to the borders, with thin fringes where there were thick
   doubles, and psilocybin is clear at the low levels and painted only from 0.35 up. `tools/compare.mjs` draws drafts side by side.
