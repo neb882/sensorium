@@ -12,6 +12,8 @@
 // 5. `object-alteration` and `peripheral-information-misinterpretation` keep what they drew on the scene while the camera
 //    pans, within 2 pixels, at 960 by 540: a bent thing taken at the second blink, over the second after it, and the first
 //    misreading over its frames.
+// 6. `info.moved.cuts` counts the cuts to another picture: 0 before one, 1 from its very frame on, the same at a redraw of that
+//    frame, and counted for an effect that was off when the cut came.
 // The pan tests of `apparitions`, `long-shadows`, `projections` and `twitches` are in their own files, through the session.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -250,4 +252,47 @@ test('each effect is given the frame as it came in, as source, beside what the e
 
 test('no console errors or failed requests', () => {
   assert.deepEqual(session.problems, []);
+});
+
+test('6. an effect is told how many cuts the run has had, from the frame of the cut on, though it was off when the cut came', { timeout: 300000 }, async () => {
+  const told = await session.page.evaluate(() => {
+    const seen = [];
+    window.sensorium.register(
+      { name: 'test-cuts', params: [{ name: 'on', low: 0, high: 1, default: 0, strength: true }] },
+      {
+        follows: true,
+        create(gpu) {
+          const program = gpu.program('test-cuts', 'uniform sampler2D uImage; out vec4 outColour; void main() { outColour = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0); }');
+          return { apply({ input, output, info }) { seen.push(info.moved.cuts); gpu.pass({ program, inputs: { uImage: input }, target: output }); }, dispose() {} };
+        },
+      },
+    );
+    const profile = { format: 1, name: 'cuts', class: 'test', about: 'Made by a test.', effects: [{ effect: 'test-cuts', standing: 'guessed', source: 'a test', params: { on: [[0, 0], [1, 1]] } }] };
+    const upside = (image) => {
+      const out = new ImageData(image.width, image.height);
+      const row = image.width * 4;
+      for (let y = 0; y < image.height; y++) out.data.set(image.data.subarray(y * row, (y + 1) * row), (image.height - 1 - y) * row);
+      return out;
+    };
+    const one = window.panAt(500, 300);
+    const other = upside(one);
+    const runs = {};
+    for (const [name, frames] of Object.entries({
+      cut: [[one, 1], [one, 1], [other, 1], [other, 1, true], [other, 1], [one, 1]],
+      away: [[one, 1], [other, 0], [other, 1]],
+    })) {
+      seen.length = 0;
+      const clip = window.sensorium.clip(profile, { allowFlicker: true });
+      let k = -1;
+      for (const [image, level, repeat = false] of frames) {
+        if (!repeat) k += 1;
+        clip.frame(image, level, {}, { seconds: k / 24, repeat });
+      }
+      clip.dispose();
+      runs[name] = [...seen];
+    }
+    return runs;
+  });
+  assert.deepEqual(told.cut, [0, 0, 1, 1, 1, 2], 'none before the cut, one from its frame on, and one more for the next');
+  assert.deepEqual(told.away, [0, 1], 'an effect that was off at the cut is told of it when it comes on');
 });
