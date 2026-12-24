@@ -485,6 +485,20 @@ def test_a_settle_that_does_not_hold_its_shape_is_refused_with_these_words(settl
     assert says in str(caught.value)
 
 
+def test_a_profile_may_say_where_the_pages_slider_opens_and_one_that_does_not_opens_at_the_middle():
+    # WB-69: read by the page. `web/tests/opens.test.mjs` holds the page to the same refusals in the same words.
+    assert parse_profile({**GOOD, "opens": 0.85}).opens == 0.85
+    assert parse_profile({**GOOD, "opens": 1}).opens == 1.0
+    assert parse_profile(GOOD).opens == 0.5
+
+
+@pytest.mark.parametrize("opens", [0, 1.1, "0.5", True])
+def test_an_opens_out_of_its_range_is_refused_with_these_words(opens):
+    with pytest.raises(ProfileError) as caught:
+        parse_profile({**GOOD, "opens": opens})
+    assert str(caught.value) == "opens: must be a number above 0 and at most 1"
+
+
 def test_check_names_settle_as_page_only_and_the_render_ignores_it(tmp_path, capsys):
     from sensorium.cli import main
 

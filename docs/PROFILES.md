@@ -39,6 +39,7 @@ tests draw it in the page through the file chooser. The other profiles in `tests
 | `comedown` | May be left out. How a course comes down (WB-40, below, "The come-down by way of black"): `{"from": F, "dip": D}`. |
 | `comeup` | May be left out. A stretch of the slider that a come-up takes its time over (WB-47, below, "A come-up that slows over a stretch"): `{"from": A, "to": B, "share": S}`. |
 | `settle` | May be left out. Read by the page only. A view that builds while it rests and falls back at a blink or a move, with one swell for picture and sound (FX-51, below, "A view that builds at rest"): `{"build": B, "floor": F, "swell": S, "period": P}`. |
+| `opens` | May be left out: 0.5. Read by the page only. Where the slider stands when the profile is chosen (WB-69, below, "Where the slider opens"): a number above 0 and at most 1. |
 
 Each entry of `effects`:
 
@@ -331,6 +332,19 @@ come-up the slider crosses 0.52 to 0.78 in under 2 seconds. With `comeup` that s
 Standing: guessed. The DMT draft has the key since 2026-12-06, `{"from": 0.52, "to": 0.78, "share": 0.5}`: its way into the top,
 the tunnel and the opening light (FX-48), takes half the come-up, 5 seconds of a 10-second one. In five makers' clips the
 passage runs 8 to 30 seconds (described by a second model, `docs/REFERENCES.md`, "Clips that show a way into the top of DMT").
+
+## Where the slider opens
+
+A profile may hold one more key, `opens` (WB-69): `0.85`. The page puts its slider there when the profile is chosen, until the
+visitor has set the slider by hand ([page/settings.md](page/settings.md), "Where the slider stands"). Without the key the slider
+stands at 0.5. It changes no render: the Python loader checks it, and `sensorium render` takes its intensity from `-i`.
+
+- It is a number above 0 and at most 1. Anything else is refused: `opens: must be a number above 0 and at most 1`. The page
+  refuses the same in the same words.
+- Three drafts have it: DMT 0.85, ketamine 0.7 and deliriants 0.7. Psilocybin and LSD stand at 0.5 without it.
+
+Standing: guessed. The main session chose the levels on 2026-12-23 after looking at three levels of each draft on two scenes.
+DMT's place opens at about 0.62, which a slider at 0.5 never reached.
 
 ## A view that builds at rest
 
