@@ -48,6 +48,7 @@
   {"date": "2026-12-02", "what": "The code is under MIT (LICENSE), the documents and the project's own pictures under CC BY 4.0 (LICENSE-DOCS.md). Files made by others keep the licence noted beside them.", "why": "The owner's choice."}
  ],
  "open_questions": [
+  "When another substance is tapped, does the page stop for a moment that is felt, on the owner's own phone or computer? PF-04, which makes the next substance ready out of sight, waits on its branch for the answer: without a graphics card it made most presses slower.",
   "Owed looks and listens by the owner: the page's own sounds in headphones with the camera (nobody has listened), the drafts behind closed eyes, and things moved and misread in the deliriant draft (FX-65).",
   "How does the ketamine draft look? A video-reading model found the first version close to its reference at 0.5 and too grey, soft and hazy at 1 (docs/reports/PR-01.md). The draft was rebuilt since, and the owner has not said.",
   "On which profile and video was the come-down missing (reported 2026-12-08), and was it live play or a save? A chosen video loops through its whole course since.",
@@ -60,6 +61,7 @@
   "The repository's \"About\" box on GitHub has no description and no website. The owner has a line for each."
  ],
  "dead_ends": [
+  "Making a chosen substance ready out of sight before it is shown (PF-04, 2026-12-24). In software most presses then stop the page for longer, and \"Another version\" takes 3.8 to 5.1 seconds where it took 0.5 to 1.5. Holding the old picture while its frames are slow helped later versions and gave no clear gain on a first press.",
   "Tracers as a brighter-only trail (2026-12-01). A dark object moving over a bright ground is lost, because the ground's fading light covers it. The trail is held against a learned ground instead.",
   "Drifting as a sum of a few random waves moving every point (2026-12-01). From a move of 0.03 of the height up, a fifth to a half of the picture folds over itself and turns into marbling.",
   "Measuring the first reference's warp against one still of its scene (2026-12-01): the hand-held shot shakes as much as the warp. Compare each altered frame with the unaltered frame of the same moment (tools/warp_pair.py). It reaches the first 15.4 seconds of a state.",
