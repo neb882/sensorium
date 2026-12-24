@@ -104,7 +104,7 @@ async function giveCrowd(page) {
       return scenes.get(key);
     };
     window.hashOfBytes = (bytes) => { let h = 2166136261; for (const b of bytes) h = Math.imul(h ^ b, 16777619) >>> 0; return h; };
-    // A sheet with its skin red, what is worn above green and what is worn below blue, by where on the person and by colour, for `parts`.
+    // A sheet with its skin red, what is worn above green and what is worn below blue, by where on the person: the skin from web/tests/parts, which the sheets' tool draws from the figures themselves, for `parts`.
     const marked = new Map();
     const markedOf = async (name, gpu) => {
       if (marked.has(name)) return marked.get(name);
@@ -113,14 +113,15 @@ async function giveCrowd(page) {
       const context = new OffscreenCanvas(W, 2 * H).getContext('2d', { willReadFrequently: true, alpha: false });
       context.drawImage(await createImageBitmap(await (await fetch(`./scenes/people/${name}.webp`)).blob(), { colorSpaceConversion: 'none' }), 0, 0);
       const { data } = context.getImageData(0, 0, W, 2 * H);
+      context.drawImage(await createImageBitmap(await (await fetch(`./tests/parts/${name}.png`)).blob(), { colorSpaceConversion: 'none' }), 0, 0);
+      const skins = context.getImageData(0, 0, W, H).data;
       const sits = name.endsWith('sit');
       const out = new Uint8Array(4 * W * H);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = 4 * (y * W + x);
         const q = (feet - (y % h) / h) / (feet - head);
-        const [r, g, b] = data.subarray(i, i + 3);
-        const skin = r > 100 && r > 1.2 * g && g > 1.02 * b && r - b > 0.28 * r;
-        const part = skin ? (q > (sits ? 0.3 : 0.34) && q < 0.62 ? 0 : 3) : q > (sits ? 0.5 : 0.56) && q < 0.78 ? 1 : q > 0.14 && q < (sits ? 0.36 : 0.4) ? 2 : 3;
+        const near = [-2, 0, 2].some((v) => [-2, 0, 2].some((u) => skins[i + 4 * (v * W + u)] > 0)); // its rim is neither
+        const part = skins[i] > 0 && q > 0.2 ? 0 : near ? 3 : q > (sits ? 0.5 : 0.58) && q < 0.78 ? 1 : q > 0.14 && q < (sits ? 0.34 : 0.4) ? 2 : 3;
         if (part < 3) out[i + part] = 255; else out.fill(110, i, i + 3);
         out[i + 3] = data[4 * W * H + i];
       }
@@ -728,16 +729,16 @@ test('nobody seems unclothed: of the six, wherever they come behind closed eyes 
   }, { jobs: wherever(), spell: PRESSED, names });
   const open = await session.page.evaluate(async ({ seeds, names }) => {
     const all = new Map();
-    for (const seed of seeds) for (const f of await window.crowd({ width: 640, height: 360, seed, times: [5, 13], parts: names })) f.found.forEach((p) => { if (!all.has(p.sheet)) all.set(p.sheet, { key: `open ${p.sheet}`, ...p }); });
+    for (const seed of seeds) for (const f of await window.crowd({ width: 640, height: 360, seed, times: [5, 13], parts: names })) f.found.forEach((p, i) => { if (f.seen[i].share === 1 && !all.has(p.sheet)) all.set(p.sheet, { key: `open ${p.sheet}`, ...p }); });
     return [...all.values()];
   }, { seeds: VERSIONS.slice(0, 24).map(openSeed), names });
+  if (process.env.SENSORIUM_TABLE) fs.writeFileSync(process.env.SENSORIUM_TABLE, JSON.stringify([...closed, ...open]));
   assert.ok(closed.length >= 50 && new Set(closed.map((p) => p.key.split(' ')[0])).size === PLACES.length + 1, `${closed.length} were looked at`);
   assert.equal(new Set(open.map((p) => p.sheet.replace(/-(walk|stand)$/, ''))).size, 6);
   const near = [...closed, ...open].flatMap((p) => [['top', 18], ['legs', 18], ['between', 8]].filter(([key, least]) => p[key] !== null && !(p[key] >= least - 0.5)).map(([key]) => `${p.key}, ${key}: ${p[key].toFixed(1)}`));
   assert.deepEqual(near, []);
   // Trousers that are near black in the library stay the darker part: a lift of them had made tan of them, near skin.
   for (const p of [...closed, ...open]) if (/jumper|cardigan/.test(p.sheet) && p.labs[2]) assert.ok(p.labs[2][0] < 0.88 * p.labs[1][0], `${p.key}: legs of lightness ${p.labs[2][0].toFixed(0)} under a top of ${p.labs[1][0].toFixed(0)}`);
-  if (process.env.SENSORIUM_TABLE) fs.writeFileSync(process.env.SENSORIUM_TABLE, JSON.stringify([...closed, ...open]));
 });
 
 test('a person has a part of the light\'s colour, its grain and its softness, and no more of it than the place has', async () => {
