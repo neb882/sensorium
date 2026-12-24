@@ -42,7 +42,7 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { meanLightness } from '../lib/adapt.js';
-import { AT_GLSL, BLUR, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
+import { AT_GLSL, BLUR, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -435,6 +435,7 @@ export default {
     const programs = {
       field: gpu.program('textured/field', FIELD),
       blur: gpu.program('textured/blur', BLUR),
+      pairs: gpu.program('textured/blur-pairs', BLUR_PAIRS),
       slope: gpu.program('textured/slope', SLOPE),
       textured: gpu.program('textured', TEXTURED),
       ground: gpu.program('surface-geometry/ground', GROUND),
@@ -449,8 +450,9 @@ export default {
         const held = [];
         const take = (w = fw, h = fh) => { const t = gpu.acquire(w, h, 'rgba16f'); held.push(t); return t; };   // half floats, which the card can filter
         const blur = (source, spare, target, sigma, stride = 1) => {
-          gpu.pass({ program: programs.blur, inputs: { uImage: source }, uniforms: { uStep: [stride, 0], uSigma: sigma / stride }, target: spare });
-          gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, stride], uSigma: sigma / stride }, target });
+          const program = stride === 1 ? programs.pairs : programs.blur;
+          gpu.pass({ program, inputs: { uImage: source }, uniforms: { uStep: [stride, 0], uSigma: sigma / stride }, target: spare });
+          gpu.pass({ program, inputs: { uImage: spare }, uniforms: { uStep: [0, stride], uSigma: sigma / stride }, target });
         };
         const [field, near, slope, soft, stand, a, b] = [take(), take(), take(), take(), take(), take(), take()];
         const textured = take(Math.ceil(fw / 2), Math.ceil(fh / 2));

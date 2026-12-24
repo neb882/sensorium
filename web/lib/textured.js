@@ -54,6 +54,28 @@ void main() {
   outColour = sum / total;
 }`;
 
+// The same blur for a step of one pixel and an 'rgba16f' picture, its taps read two at a time: the filter mixes a pair by where
+// between the two the read falls, which is set so that each counts by its own weight. Beyond the edge a pair is the edge twice.
+export const BLUR_PAIRS = `
+uniform sampler2D uImage;
+uniform ivec2 uStep;
+uniform float uSigma;
+out vec4 outColour;
+void main() {
+  vec2 size = vec2(textureSize(uImage, 0));
+  int reach = int(ceil(2.5 * uSigma));
+  vec4 sum = vec4(0.0);
+  float total = 0.0;
+  for (int i = -reach; i <= reach; i += 2) {
+    float a = exp(-0.5 * float(i * i) / (uSigma * uSigma));
+    float b = i < reach ? exp(-0.5 * float((i + 1) * (i + 1)) / (uSigma * uSigma)) : 0.0;
+    float w = a + b;
+    sum += w * texture(uImage, (gl_FragCoord.xy + (float(i) + b / w) * vec2(uStep)) / size);
+    total += w;
+  }
+  outColour = sum / total;
+}`;
+
 // How much larger the slope's map holds its squares than they are: they run down to a millionth and less, which a half float
 // keeps coarsely as it is, and as finely as any other number once scaled.
 export const SLOPE_SCALE = 4096;

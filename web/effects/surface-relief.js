@@ -50,7 +50,7 @@ import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { meanLightness } from '../lib/adapt.js';
-import { AT_GLSL, BLUR, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
+import { AT_GLSL, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -648,7 +648,7 @@ export default {
   create(gpu, { seed }) {
     const programs = {
       field: gpu.program('textured/field', FIELD),
-      blur: gpu.program('textured/blur', BLUR),
+      blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
       slope: gpu.program('textured/slope', SLOPE),
       direction: gpu.program('surface-relief/direction', DIRECTION),
       noise: gpu.program('surface-relief/noise', NOISE),
