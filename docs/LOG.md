@@ -6,6 +6,8 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 03:08 LSD behind closed eyes is a little less neon: leaf green for highlighter green, rose for hot pink, and the other colours nearly as strong. Over 12 versions 1.4% of the picture is near a pure screen colour, where it was 7.9%. The
+  owner's word on the closed-eye clip. Of the sounds, heard one after another on the hillside, they said that each seems right so far, subject to change.
 - 03:02 FX-88: behind closed eyes DMT is now sharp, cut splinters that stream out of a dark oval, and from about 0.6 wide patterned plates that fill the view, where it was one soft rainbow net. Four arrangements by version, and
   colours of their own. From 0.8 the draft's own places follow, unchanged. Guessed. 1.5 flashes a second at most over a quarter of the view. No graphics card has drawn it.
 - 02:55 FX-90, round 3: a person the camera goes close to is gone within a second, and is no longer a coat with no head or a dark skirt that fills the frame.

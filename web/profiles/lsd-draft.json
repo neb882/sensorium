@@ -1099,7 +1099,7 @@
       {
         "effect": "closed-forms",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. The owner's word on them (2026-12-24): a little too neon. The effect's crisp colours stop short of a screen's pure ones and nothing in this list boosts them. No rating.",
         "params": {
           "amount": [
             [
@@ -1115,27 +1115,6 @@
             [
               0,
               0
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "colour-enhancement",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
-        "params": {
-          "vividness": [
-            [
-              0,
-              0
-            ],
-            [
-              0.3,
-              0.15
-            ],
-            [
-              1,
-              0.3
             ]
           ]
         }

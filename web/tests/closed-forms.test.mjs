@@ -6,7 +6,8 @@
 // portrait frame and a frame of one pixel are drawn. Read from the uniforms, with no browser: `amount` moves no clock, each clock
 // starts again only after its own whole round, the three layers go at three speeds, cells are measured by the short side, each
 // pass has its own scene's figures, and no texture is kept. By picture: the fine detail, the front layer and the walls and ribs
-// each add at least a measured floor, and the next scene grows from the place it is told. No module of the page squares by
+// each add at least a measured floor, and the next scene grows from the place it is told. The LSD draft's colours behind closed
+// eyes stay rich and short of neon. No module of the page squares by
 // `pow`. Nothing here is shown to a person.
 //
 // Broken to prove it (FX-85): 25 ways, each noticed. docs/reports/FX-85.md has the table.
@@ -397,6 +398,31 @@ test('the next scene grows from the place it is told', async () => {
     for (const { grown } of shares) assert.ok(grown > 0.03 && grown < 0.8, told);
     assert.ok(shares[0].near + shares[1].near > 1.2, told);
   }
+});
+
+test('behind closed eyes at 1 the LSD draft is rich and not neon: few pixels near a colour the screen gives pure', async () => {
+  // The owner found the first colours a little too neon. A pixel counts where its strongest and weakest colours are over 200 levels apart.
+  const profile = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/lsd-draft.json'), 'utf8'));
+  const shares = await session.page.evaluate(async (profile) => {
+    const [width, height] = [320, 180];
+    const grey = new ImageData(new Uint8ClampedArray(width * height * 4).map((_, i) => (i % 4 === 3 ? 255 : 128)), width, height);
+    const found = [];
+    for (let version = 0; version < 12; version++) {
+      const { data } = await window.sensorium.render(grey, profile, 1, {}, { allowFlicker: true, seconds: 30, version, eyes: { p: 1, since: 26, seconds: 6 } });
+      let pure = 0, spread = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const apart = Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]);
+        pure += apart > 200;
+        spread += apart;
+      }
+      found.push({ pure: pure / (width * height), spread: spread / (width * height) });
+    }
+    return found;
+  }, profile);
+  const mean = (key) => shares.reduce((sum, one) => sum + one[key], 0) / shares.length;
+  const told = shares.map(({ pure, spread }) => `${pure.toFixed(3)} ${spread.toFixed(0)}`).join(', ');
+  assert.ok(mean('pure') < 0.03, `${mean('pure').toFixed(3)} of the picture is near a pure colour (0.079 was too neon, 0.014 is what it draws): ${told}`);
+  assert.ok(mean('spread') > 65, `the colours are ${mean('spread').toFixed(0)} levels from grey, and 77 is what it draws: ${told}`);
 });
 
 test('no console errors or failed requests while the closed forms were drawn', () => {
