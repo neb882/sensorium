@@ -64,7 +64,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    *  number; each that is given goes into the frame's `info` under its own name (FX-44).
    *  `eyes` (FX-47, none unless given) is the visitor's closed-eyes button, `{ p, since, seconds, press }` (`press`, FX-91, the number of the press, 0 unless given): the page passes it while
    *  the button is down over a still picture. The profile's `closed` list is drawn with values made as the main list's are. */
-  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null, version = 0 } = {}) {
+  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null, version = 0, waited = false } = {}) {
     asImage(image);
     checkSeconds(seconds);
     if (hold !== null && !(typeof hold === 'number' && hold >= 0 && hold <= 1)) throw new ProfileError(`hold is the intensity set, from 0 to 1, not ${hold}`);
@@ -85,7 +85,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     if (sinceTop !== null) info.sinceTop = sinceTop;
     if (topLasts !== null) info.topLasts = topLasts;
     const closed = profile.closed ?? null;
-    const frameOptions = { eyes, intensity };
+    const frameOptions = { eyes, intensity, waited };
     if (closed) Object.assign(frameOptions, { closedValues: closedValues(profile, intensity, seconds, hold), light: closedLight(profile, intensity) });
     const out = renderer.render(image, steps, info, seeds ?? undefined, closed, frameOptions, version);
     last = new ImageData(out.data, out.width, out.height);
@@ -108,7 +108,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     if (!(intensity > 0)) return renderParsed(image, parsed, intensity, overrides, options);
     const closed = Boolean(options.eyes); // only closed eyes show the closed list
     await readyFor(parsed, closed);
-    try { return renderParsed(image, parsed, intensity, overrides, options); } finally { picturesDone(parsed, (name) => moduleMap.get(name), closed); }
+    try { return renderParsed(image, parsed, intensity, overrides, { ...options, waited: closed }); } finally { picturesDone(parsed, (name) => moduleMap.get(name), closed); }
   }
 
   /**
@@ -151,13 +151,14 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     let frames = 0; // the new frames taken in so far, which is the index the next one gets
     let index = 0;
     let disposed = false;
-    let waited = 0; // how often `ready` was asked for: what it holds is let go of with the clip
+    let holds = 0; // how often `ready` was asked for: what it holds is let go of with the clip
+    let waited = false; // `ready` has been waited for
     const guarding = guard ? new Guard() : null;
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
     return {
       guard: guarding,
       /** Waits for the pictures the clip's effects load, eyes open (FX-93) or closed (FX-91), so that its frames do not depend on how fast they come. `signal` (an AbortSignal) ends the wait. */
-      ready: ({ signal = null } = {}) => { waited += 1; return readyFor(parsed, true, signal); },
+      ready: async ({ signal = null } = {}) => { holds += 1; await readyFor(parsed, true, signal); waited = !signal?.aborted; },
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);
@@ -176,6 +177,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
           gpu.trim();
           session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined, parsed.closed ?? null, version);
         }
+        session.waited = waited;
         if (!repeat) index = frames++;
         const info = { index, seconds, repeat };
         const damp = guarding ? guarding.begin(seconds, repeat) : 1;
@@ -193,7 +195,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
       },
       dispose() {
         disposed = true;
-        for (; waited > 0; waited--) picturesDone(parsed, (name) => moduleMap.get(name));
+        for (; holds > 0; holds--) picturesDone(parsed, (name) => moduleMap.get(name));
         session?.dispose();
         session = null;
       },

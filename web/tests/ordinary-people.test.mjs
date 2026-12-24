@@ -135,6 +135,14 @@ async function giveCrowd(page) {
         for (let y = Math.max(Math.round(ay - 0.19 * tall), 0); y < ay - 0.09 * tall; y++) for (let x = Math.max(Math.round(ax - 0.035 * tall), 0); x < Math.min(ax + 0.035 * tall, width); x++) {
           [[skull, after], [wall, before]].forEach(([sum, from]) => { const k = 4 * (y * width + x); sum[0] += 0.2126 * lin(from[k]) + 0.7152 * lin(from[k + 1]) + 0.0722 * lin(from[k + 2]); sum[1] += 1; });
         }
+        // Under the waist: how far what they wear is from what is behind it, colour and light.
+        const legs = [0, 0];
+        for (let y = Math.max(Math.round(ay + 0.42 * tall), 0); y < Math.min(ay + 0.66 * tall, height); y++) for (let x = Math.max(Math.round(ax - 0.4 * tall), 0); x < Math.min(ax + 0.4 * tall, width); x++) {
+          const k = 4 * (y * width + x);
+          if (through[y * width + x] > 0) continue;
+          legs[0] += after[k] + after[k + 1] + after[k + 2];
+          legs[1] += before[k] + before[k + 1] + before[k + 2];
+        }
         const tell = Math.abs(Math.log2((skull[0] / skull[1] + 0.004) / (wall[0] / wall[1] + 0.004)));
         // How many pixels wide an edge is, from a tenth covered to nine tenths, at the sides of the hair and of the upper arms.
         const edgeOf = (from, to) => {
@@ -170,7 +178,7 @@ async function giveCrowd(page) {
           round[0] += (before[k] + before[k + 1] + before[k + 2]) / 3;
           round[1] += 1;
         }
-        found.push({ eyes: (first + 0.068 * tall) / height, tell, edges: [edgeOf(-0.185, -0.14), edgeOf(0.08, 0.2)], covers: through.reduce((n, _, i) => n + 1 - lin(on[1][4 * i + 1]) + lin(on[0][4 * i + 1]), 0), leaks, level: sums.after / sums.pixels, head: head.length ? [Math.min(...head), Math.max(...head)] : null, back: behind[1] / behind[0], pixels: sums.pixels, ratio: sums.after / sums.before, round: (sums.after / sums.pixels) / (round[0] / round[1]), sides: [sums.left[0] / sums.left[1], sums.right[0] / sums.right[1]] });
+        found.push({ eyes: (first + 0.068 * tall) / height, tell, legs: legs[0] / legs[1], edges: [edgeOf(-0.185, -0.14), edgeOf(0.08, 0.2)], covers: through.reduce((n, _, i) => n + 1 - lin(on[1][4 * i + 1]) + lin(on[0][4 * i + 1]), 0), leaks, level: sums.after / sums.pixels, head: head.length ? [Math.min(...head), Math.max(...head)] : null, back: behind[1] / behind[0], pixels: sums.pixels, ratio: sums.after / sums.before, round: (sums.after / sums.pixels) / (round[0] / round[1]), sides: [sums.left[0] / sums.left[1], sums.right[0] / sums.right[1]] });
       };
       const kept = times.map((time, i) => {
         found = [];
@@ -601,17 +609,21 @@ test('the page\'s own clip tells the people when the lids are shut: over the dra
   for (const [most, people] of [half.slice(0, 2), half.slice(2)]) assert.ok(people >= 3 && most <= 8, `${people} stood, and one was half there in ${most} frames of a twelfth of a second, as they came and as they went`);
 });
 
-test('one who sits throws a shadow on what is behind them', async () => {
+test('one who sits throws a shadow on what is behind them, and their trousers are told from it', async () => {
   const wanted = [];
   for (let version = 0; wanted.length < 4; version++) for (let n = 0; n < 6; n++) if (personOf(closedSeed(version), PRESSED, n)?.act === 'sits' && planOf(closedSeed(version), PRESSED, changeAt(closedSeed(version), PRESSED, n) + 3, 480, 270).who?.person.act === 'sits') wanted.push([closedSeed(version), n]);
   const got = await session.page.evaluate(async ({ wanted, spell }) => {
     const { changeAt } = await import('./effects/internal-hallucination.js');
     const all = [];
-    for (const [seed, n] of wanted) all.push(...(await window.crowd({ eyes: 'closed', seed, times: [[spell, changeAt(seed, spell, n) + 3]], measure: true })).map((f) => ({ act: f.seen.person?.act, back: f.found[0]?.back })));
+    for (const [seed, n] of wanted) all.push(...(await window.crowd({ eyes: 'closed', seed, times: [[spell, changeAt(seed, spell, n) + 3]], measure: true })).map((f) => ({ act: f.seen.person?.act, back: f.found[0]?.back, ordinary: f.seen.person?.ordinary, wrong: f.seen.wrong, sheet: f.seen.person?.sheet, legs: f.found[0]?.legs, leaks: f.found[0]?.leaks, pixels: f.found[0]?.pixels })));
     return all;
   }, { wanted: wanted.slice(0, 4), spell: PRESSED });
   // Cast once: of a shadow cast twice only the thin rim lets enough by to be counted here, and has over half of its light.
   for (const p of got) assert.ok(p.act === 'sits' && p.back < 0.5, `what is behind them has ${p.back} of its light`);
+  // Their trousers are lighter than the seat in that shadow, or they would seem to let it through. The shaded are darker than it.
+  const plain = got.filter((p) => p.ordinary);
+  assert.ok(plain.length >= 2 && new Set(plain.map((p) => p.sheet)).size === 2);
+  for (const p of plain) assert.ok(p.legs > 1.2 * p.back, `the ${p.sheet} has legs of ${p.legs} of the light behind them, where the shadow leaves ${p.back}`);
 });
 
 test('a sheet nobody has asked for in a minute is let go of, but not while a render that is not live holds it, and it comes again', async () => {

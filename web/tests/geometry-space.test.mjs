@@ -8,8 +8,8 @@
 //   5. below `iris` 1 the space is seen inside the disc alone, and the picture beyond the rim is as with `iris` 0;
 //   6. `painted` brings the scene onto the surfaces, in every drawing: two scenes differ in a space at 1 and not at 0;
 //   7. the stay a space is drawn from is the first of a row of equal places, so that nothing jumps with no cover over it; the
-//      families are dealt evenly and never the same twice in a row at `places` 1; the seed reaches every shape; a passage, a
-//      flower and a cage are laid their own way, the light in the middle is the rose's, and the way ends in haze;
+//      families are dealt evenly and never the same twice in a row at `places` 1; the seed reaches every shape; a passage and
+//      a flower are laid their own way, the light in the middle is the rose's, and the way ends in haze;
 //   8. the draft at intensity 0 is the input in the middle of the top;
 //   9. where a clock of the space starts again (its hue, its flight, its turn, its bands) the picture does not jump, in any
 //      world, in the first three minutes, nor where a look begins;
@@ -23,14 +23,21 @@
 //  15. below the space, where the draft shows the tunnel's lines and dots, their colour does not jump either where their
 //      travel or their turn starts again, nor as the clock leaves 0;
 //  16. nor do the drawn wheel, which the draft shows behind closed eyes from 0.8 until its space is there, in any of its forms, and the
-//      drawn being, where one of their clocks starts again.
+//      drawn being, where one of their clocks starts again;
+//  17. FX-87, the flight: the way ahead winds out of the middle of the picture and the view tips into the bends, but not where the
+//      place is a pair of eyes; its pace swells; it is worked out from the seed, the family and the time alone;
+//      Its waves share no few repeats with the surface. The shader draws that way: the tip is the roll and the bank together, and the far point is where its own rays see it;
+//  18. no surface comes near the view in two minutes of any shape, by a distance that is the shader's own;
+//  19. no gate comes round the same: a repeat of the surface further on, the picture is about as changed as half a repeat on;
+//  20. the march's steps are short enough: with steps of a quarter the picture is the same to under 3 levels;
+//  21. the light at the far end stands where the way's far point is seen, and a wall before it hides most of it.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
-import { DRAWINGS, FAMILIES, LOOK_PALETTES, SKINS, SPACE_COLOURS, SPACE_SHINE, familyOf, spaceLookOf, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
+import { DRAWINGS, FAMILIES, LOOK_PALETTES, SKINS, SPACE_COLOURS, SPACE_SHINE, PACE, STEPS, STRIDE, WINDS, clearanceOf, familyOf, flightOf, spaceLookOf, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
 import { MORPH_RATES, STRIPES_WHOLE, WHEEL_FORMS, WHEEL_RATES, WHOS, WORLDS, changeKind, looksAt, placesOf, ringsFrom, spaceStayOf, speeds, stayValues, worldOf } from '../effects/geometry.js';
 
 const WIDTH = 160;
@@ -208,8 +215,8 @@ test('3. every shape in every world has light, detail and colour and no black, a
 
 test('4. a shape is the same left and right where it is mirrored, and top and bottom where it is mirrored twice', async () => {
   const mirrored = SHAPES.filter(({ family, shape }) => FAMILIES[family].shapes[shape].mirror > 0);
-  // In flat panes, where the light from above weighs least.
-  const level = { uRoll: 0, uSway: [0, 0], uPulse: 0, uDrawn: [0, 0, 1] };
+  // In flat panes, where the light from above weighs least, on a straight way.
+  const level = { uRoll: 0, uSway: [0, 0], uPulse: 0, uDrawn: [0, 0, 1], uBend: 0, uLean: [0, 0], uBank: 0, uEnd: [0, 0], uFar: [0, 0] };
   const drawn = mirrored.map((one) => spaceOf({ ...one, number: 2, seed: 9, seconds: 4 }));
   const got = await spaces(drawn, level);
   // Lit from above, a shape's two halves differ by their light alone: they are held to the same shape mirrored once.
@@ -358,17 +365,17 @@ test('7. the families are dealt evenly from the seed and the stay, and never the
   for (let seed = 0; seed < 300; seed++) for (let n = 1; n < 40; n++) assert.notEqual(familyOf(seed, n), familyOf(seed, n - 1), `seed ${seed}, stay ${n}`);
   const shares = count.map((n) => n / (4 * SEEDS));
   console.log(FAMILIES.map(({ name }, i) => `${name} ${(100 * shares[i]).toFixed(1)}`).join(', '));
-  assert.ok(shares.every((share) => share >= 0.08 && share <= 0.25), JSON.stringify(shares));
+  assert.ok(shares.every((share) => share >= 0.1 && share <= 0.125), JSON.stringify(shares));
   assert.ok(firsts.size >= 6, `the first stay of 40 versions shows ${firsts.size} families`);
 });
 
 test('7. the table has its families and every world its colours, and a space is drawn at no more than its rows', () => {
   // By name, so that one taken out is missed: a kind of place is what a version is told apart by.
-  assert.deepEqual(FAMILIES.map(({ name }) => name), ['hall', 'eyes', 'cavern', 'star', 'flower', 'rose', 'portal', 'passage', 'cage', 'plain']);
+  assert.deepEqual(FAMILIES.map(({ name }) => name), ['hall', 'eyes', 'cavern', 'star', 'flower', 'rose', 'portal', 'passage', 'plain']);
   assert.ok(FAMILIES.every(({ shapes, skin }) => shapes.length >= 2 && SKINS.includes(skin)));
   assert.equal(FAMILIES.filter(({ ball }) => ball).length, 1, 'the light in the middle is one family\'s');
   // What the shader is handed for each: how its surface lies (an index of SKINS) and whether the light is there.
-  const LIES = { passage: 'sides', flower: 'faces', cage: 'threads' };
+  const LIES = { passage: 'sides', flower: 'faces' };
   FAMILIES.forEach(({ name }, family) => {
     const { uSkin, uBall } = spaceOf({ family });
     assert.deepEqual([name, SKINS[uSkin], uBall], [name, LIES[name] ?? 'floors', name === 'rose' ? 1 : 0]);
@@ -389,11 +396,11 @@ test('7. the table has its families and every world its colours, and a space is 
   assert.deepEqual(spaceSize(320, 180), { width: 320, height: 180 });
 });
 
-test('7. a passage, a flower and a cage are not the floors their figures would give, and the light in the middle is the rose\'s', async () => {
+test('7. a passage and a flower are not the floors their figures would give, and the light in the middle is the rose\'s', async () => {
   const seconds = [2, 9, 23];
   const list = SHAPES.flatMap((one) => seconds.map((at) => ({ one, uniforms: spaceOf({ ...one, number: 1, seed: 3, seconds: at }) })));
   const uniforms = list.map(({ uniforms: u }) => u);
-  const [own, floors, dark] = [await spaces(uniforms, {}, true), await spaces(uniforms, { uSkin: 0 }, true), await spaces(uniforms, { uBall: 0 })];
+  const [own, floors, dark] = [await spaces(uniforms, {}, true), await spaces(uniforms, { uSkin: 0 }, true), await spaces(uniforms, { uBall: 0 }, true)];
   // The forms themselves too, not their paint alone.
   const [deep, flat] = [await spaces(uniforms, DEPTH, true), await spaces(uniforms, { ...DEPTH, uSkin: 0 }, true)];
   const forms = new Map(SHAPES.map((one) => [named(one), []]));
@@ -401,14 +408,226 @@ test('7. a passage, a flower and a cage are not the floors their figures would g
   list.forEach(({ one }, i) => {
     by.get(named(one)).push(own[i].rgb.reduce((sum, v, k) => sum + Math.abs(v - floors[i].rgb[k]), 0) / own[i].rgb.length);
     forms.get(named(one)).push(alike(deep[i].rgb, flat[i].rgb));
-    const ball = own[i].middle - dark[i].middle;
-    assert.ok(FAMILIES[one.family].name === 'rose' ? ball > 0.05 : ball === 0, `${named(one)}: the light adds ${ball} to its middle`);
+    // By how much it changes the picture, in levels: a way's end can be out of sight, where little of it is seen.
+    const ball = own[i].rgb.reduce((sum, v, k) => sum + Math.abs(v - dark[i].rgb[k]), 0) / own[i].rgb.length;
+    assert.ok(FAMILIES[one.family].name === 'rose' ? ball > 1 : ball === 0, `${named(one)}: the light adds ${ball} to its picture`);
   });
   const others = SHAPES.filter(({ family }) => FAMILIES[family].skin !== 'floors').map(named);
   console.log(others.map((name) => `${name} ${by.get(name).map((v) => v.toFixed(0))}`).join('; '), 'levels from floors');
   console.log(others.map((name) => `${name} ${forms.get(name).map((v) => v.toFixed(2))}`).join('; '), 'alike in depth');
   for (const name of others) assert.ok(Math.min(...by.get(name)) > 15, `${name} is drawn as floors: ${by.get(name)}`);
   for (const name of others) assert.ok(Math.max(...forms.get(name)) < 0.95, `${name} has the forms of floors: ${forms.get(name)}`);
+});
+
+const WINDING = FAMILIES.map((family, i) => ({ ...family, family: i })).filter(({ straight }) => !straight);
+const over = (seconds, step) => Array.from({ length: Math.round(seconds / step) + 1 }, (_, k) => k * step);
+/** How far ahead a point is taken as far down the way: about where the picture's walls give way to haze. */
+const DOWN = 5.5;
+
+test('17. the way winds out of the middle and the view tips into it, but not in a pair of eyes', () => {
+  assert.deepEqual(FAMILIES.filter(({ straight }) => straight).map(({ name }) => name), ['eyes']);
+  const DEGREES = 180 / Math.PI;
+  for (const { name, family } of WINDING) {
+    let winding = 0;
+    for (let seed = 0; seed < 6; seed++) {
+      let [aside, bank] = [0, 0];
+      for (const seconds of over(6, 0.05)) {
+        const flight = flightOf({ seed, family, seconds });
+        const { uRoll, uBank, uBend } = spaceOf({ seed, family, seconds });
+        assert.deepEqual([uBank, uBend], [flight.bank, 1]);
+        const [x, y] = flight.seen(DOWN, uRoll + uBank);
+        aside = Math.max(aside, Math.abs(x) / (16 / 9), Math.abs(y));
+        bank = Math.max(bank, DEGREES * Math.abs(flight.bank));
+        // Into the bend: to the side the way is turning to.
+        const turning = flight.slope(0.01)[0] - flight.slope(-0.01)[0];
+        assert.ok(turning * flight.bank >= 0, `${name}, seed ${seed}, ${seconds} s: tipped out of the bend`);
+      }
+      if (aside > 1 / 3 && bank > 20) winding += 1;
+    }
+    assert.ok(winding >= 4, `${name}: ${winding} of six versions wind and tip`);
+  }
+  const eyes = FAMILIES.findIndex(({ straight }) => straight);
+  for (const seconds of over(20, 0.5)) {
+    const { uBend, uLean, uBank, uEnd, uFar } = spaceOf({ family: eyes, seed: 3, seconds });
+    assert.ok([uBend, uBank, ...uLean, ...uEnd, ...uFar].every((v) => v === 0), 'the way of the eyes bends');
+  }
+});
+
+test('17. the pace swells to twice its slowest and more, and the flight is the seed\'s, the family\'s and the time\'s alone', () => {
+  FAMILIES.forEach(({ name }, family) => {
+    for (let seed = 0; seed < 6; seed++) {
+      const flights = over(30, 0.05).map((seconds) => flightOf({ seed, family, seconds }));
+      const paces = flights.map(({ pace }) => pace);
+      assert.ok(Math.min(...paces) > 0.2 * PACE.mean && Math.max(...paces) >= 2 * Math.min(...paces), `${name}, seed ${seed}: ${Math.min(...paces)} to ${Math.max(...paces)}`);
+      // The pace is how fast the way is gone along.
+      for (let k = 1; k < flights.length - 1; k++) assert.ok(Math.abs((flights[k + 1].along - flights[k - 1].along) / 0.1 - paces[k]) < 0.01);
+    }
+    // Another stay of the same family flies the same way.
+    const way = ({ uAhead, uAcross, uUp, uShape, uBank }) => [uAhead, uAcross, uUp, uShape, uBank];
+    assert.deepEqual(way(spaceOf({ family, seed: 2, number: 1, seconds: 9 })), way(spaceOf({ family, seed: 2, number: 7, seconds: 9 })));
+    assert.notDeepEqual(way(spaceOf({ family, seed: 2, seconds: 9 })), way(spaceOf({ family, seed: 3, seconds: 9 })));
+  });
+});
+
+/** What the shader's own functions give: `body` sets `c` for the pixel, whose place in the picture is `uv`. */
+const shaderSays = (list, body, [w, h] = [1, 1]) => session.page.evaluate(async ({ list, body, w, h }) => {
+  const { createGpu } = await import('./lib/gpu.js');
+  const { SPACE_DISTANCE } = await import('./lib/fractal-space.js');
+  const gpu = createGpu(document.createElement('canvas'));
+  const target = gpu.create(w, h, 'rgba32f');
+  const program = gpu.program('made-for-a-test/says', `${SPACE_DISTANCE}\nuniform vec3 uAt; out vec4 c; void main() { vec2 uv = 2.0 * (gl_FragCoord.xy - uCentre) / uSize.y; ${body} }`);
+  return list.map((uniforms) => {
+    gpu.pass({ program, uniforms: { ...uniforms, uSize: [w, h], uCentre: [w / 2, h / 2] }, target });
+    return Array.from(gpu.readFloats(target));
+  });
+}, { list, body, w, h });
+
+test('17. no wave of the way or of the shape comes round with the surface, nor in three of its repeats', () => {
+  const REPEAT = 2;
+  const { twist, ...waves } = WINDS;
+  for (const every of [...Object.values(waves).flatMap((wave) => wave.every), twist]) {
+    for (const times of [1, 2, 3]) {
+      const repeats = (times * every) / REPEAT;
+      assert.ok(Math.abs(repeats - Math.round(repeats)) > 0.05, `${times} of the wave of ${every} are ${repeats} repeats of the surface`);
+    }
+  }
+});
+
+test('17. the shader tips the view by the roll and the bank together, into the bend', async () => {
+  const list = WINDING.map(({ family }) => {
+    // Its most tipped second of the first six.
+    const at = over(6, 0.25).map((seconds) => spaceOf({ family, seed: 1, seconds }));
+    return at.reduce((a, b) => (Math.abs(b.uBank) > Math.abs(a.uBank) ? b : a));
+  });
+  const own = await spaces(list, {}, true);
+  const summed = await spaces(list.map((space) => ({ ...space, uRoll: space.uRoll + space.uBank, uBank: 0 })), {}, true);
+  const level = await spaces(list, { uBank: 0 }, true);
+  own.forEach((g, i) => {
+    const { name } = WINDING[i];
+    assert.ok(apart(g, summed[i]) < 0.05, `${name}: ${apart(g, summed[i])} levels from the same tip given as roll`);
+    assert.ok(apart(g, level[i]) > 10, `${name}: the bank changes the picture by ${apart(g, level[i])} levels`);
+  });
+  // With no roll, on a straight stretch: the top of the view leans to the side the way turns to.
+  const tops = await shaderSays(list.map((space) => ({ ...space, uRoll: 0, uLean: [0, 0] })), 'c = vec4(rayAt(vec2(0.0, 0.5)), 1.0);');
+  tops.forEach(([x], i) => assert.ok(x * list[i].uBank > 0, `${WINDING[i].name}: tipped by ${list[i].uBank}, its top leans ${x}`));
+});
+
+test('17. the way\'s far point is where the shader\'s own way and rays have it', async () => {
+  const [w, h] = [96, 54];
+  const list = WINDING.flatMap(({ family }) => [1, 2].flatMap((seed) => [2, 5].map((seconds) => spaceOf({ family, seed, seconds }))));
+  const ends = await shaderSays(list, `c = vec4(wayAt(${DOWN.toFixed(1)}), 0.0, 1.0);`);
+  ends.forEach((end, i) => assert.ok(Math.hypot(end[0] - list[i].uEnd[0], end[1] - list[i].uEnd[1]) < 1e-3, `the way stands at ${end.slice(0, 2)}, and uEnd is ${list[i].uEnd}`));
+  const seen = list.filter(({ uFar: [x, y] }) => Math.abs(x) < 1.7 && Math.abs(y) < 0.95);
+  assert.ok(seen.length >= 12, `${seen.length} far points in the picture`);
+  const nearness = await shaderSays(seen, `c = vec4(distance(rayAt(uv), normalize(vec3(uEnd, ${DOWN.toFixed(1)}))));`, [w, h]);
+  nearness.forEach((f, i) => {
+    let best = 0;
+    for (let k = 0; k < w * h; k++) if (f[4 * k] < f[4 * best]) best = k;
+    const at = [(2 * ((best % w) + 0.5) - w) / h, (2 * (Math.floor(best / w) + 0.5) - h) / h];
+    assert.ok(Math.hypot(at[0] - seen[i].uFar[0], at[1] - seen[i].uFar[1]) < 0.03, `the ray to it is at ${at}, and uFar is ${seen[i].uFar}`);
+  });
+});
+
+/** The least distance to a surface, as the shader estimates it, that the view ever has. */
+const CLEARANCE = 0.01;
+
+test('18. no surface comes near the view in any shape over two minutes, by the shader\'s own distance', async () => {
+  const least = SHAPES.map((one) => {
+    let nearest = Infinity;
+    for (let seed = 0; seed < 40; seed++) for (const seconds of over(120, 0.02)) nearest = Math.min(nearest, clearanceOf(spaceOf({ ...one, seed, number: seed % 7, folds: 4 + (seed % 13), seconds })));
+    return nearest;
+  });
+  console.log(SHAPES.map((one, i) => `${named(one)} ${least[i].toFixed(3)}`).join(', '));
+  SHAPES.forEach((one, i) => assert.ok(least[i] > CLEARANCE, `${named(one)}: a surface comes within ${least[i]} of the view`));
+  // The distance above is worked out here: it is held to the shader's, at the view and at points about the way.
+  const points = SHAPES.flatMap((one, i) => [0, 1, 2, 3].map((k) => {
+    const space = spaceOf({ ...one, seed: i, number: k, folds: 4 + ((i + 3 * k) % 13), seconds: 7 * k + i });
+    const [x, y] = space.uSway;
+    return { space, at: k === 0 ? [x, y, space.uAhead] : [x + 0.21 * k, y - 0.13 * k, space.uAhead + 0.7 * k] };
+  }));
+  const drawn = (await shaderSays(points.map(({ space, at }) => ({ ...space, uAt: at })), 'c = vec4(distanceAt(uAt));')).map(([v]) => v);
+  points.forEach(({ space, at }, i) => assert.ok(Math.abs(clearanceOf(space, at) - drawn[i]) < 1e-3, `point ${i}: ${clearanceOf(space, at)} here and ${drawn[i]} in the shader`));
+});
+
+const apart = (a, b) => a.rgb.reduce((sum, v, i) => sum + Math.abs(v - b.rgb[i]), 0) / a.rgb.length;
+
+test('19. a repeat of the surface further on, the picture is about as changed as half a repeat on', async () => {
+  // The clocks that are not the flight's, held.
+  const still = { uHueAt: 0.3, uPulse: 0, uRoll: 0, uBank: 0, uSway: [0, 0] };
+  const cases = SHAPES.flatMap((one, i) => [0, 1].map((k) => ({ ...one, seed: 10 * k + i, number: k, start: 3 + 5 * k })));
+  assert.ok(cases.length >= 24);
+  const list = cases.flatMap(({ start, ...one }) => {
+    const { along } = flightOf({ ...one, seconds: start });
+    // When the view has come this much further.
+    const when = (further) => {
+      let [low, high] = [start, start + 60];
+      while (high - low > 1e-6) { const at = (low + high) / 2; if (flightOf({ ...one, seconds: at }).along - along < further) low = at; else high = at; }
+      return low;
+    };
+    return [0, 1, 2, 4, 6].map((further) => spaceOf({ ...one, seconds: when(further) }));
+  });
+  const got = await spaces(list, still, true);
+  const sharesOf = (some) => {
+    const sums = [1, 2, 3, 4].map((k) => cases.reduce((sum, one, i) => sum + (some(one) ? apart(got[5 * i], got[5 * i + k]) : 0), 0));
+    return sums.slice(1).map((v) => v / sums[0]);
+  };
+  const all = sharesOf(() => true);
+  // Where the way is straight it is the change of the shape along it alone that keeps the gates apart.
+  const straight = sharesOf(({ family }) => FAMILIES[family].straight);
+  console.log(`one, two and three repeats on, of half a repeat: ${all.map((v) => v.toFixed(2))}; on a straight way ${straight.map((v) => v.toFixed(2))}`);
+  assert.ok(all.every((share) => share >= 0.9), `the gates come round the same: ${all}`);
+  assert.ok(straight.every((share) => share >= 0.78), `the gates come round the same on a straight way: ${straight}`);
+});
+
+test('20. with steps of a quarter the picture is the same', async () => {
+  const list = SHAPES.flatMap((one, i) => [0, 1].map((k) => spaceOf({ ...one, seed: i, number: k, seconds: 3 + 8 * k + i })));
+  const [own, fine] = [await spaces(list, {}, true), await spaces(list, { uStride: STRIDE / 4, uSteps: 4 * STEPS }, true)];
+  const levels = own.map((g, i) => apart(g, fine[i]));
+  console.log(`${(levels.reduce((a, b) => a + b) / levels.length).toFixed(2)} levels on average, ${Math.max(...levels).toFixed(2)} at most`);
+  levels.forEach((v, i) => assert.ok(v < 3, `${named(SHAPES[i >> 1])}: ${v} levels`));
+});
+
+test('21. the light at the far end stands where the way\'s far point is seen', async () => {
+  const family = FAMILIES.findIndex(({ ball }) => ball);
+  const list = [0, 1, 2, 3, 4, 5].flatMap((seed) => [2, 6].map((seconds) => spaceOf({ family, seed, seconds })));
+  const [lit, dark] = [await spaces(list, {}, true), await spaces(list, { uBall: 0 }, true)];
+  const [w, h] = [112, 63];
+  let [met, furthest] = [0, 0];
+  list.forEach(({ uFar }, i) => {
+    if (Math.abs(uFar[0]) > 1.4 || Math.abs(uFar[1]) > 0.7) return; // at the edge or out of sight
+    let [x, y, all] = [0, 0, 0];
+    for (let k = 0; k < w * h; k++) {
+      const added = Math.max(0, lit[i].rgb[3 * k + 1] - dark[i].rgb[3 * k + 1]) ** 2;
+      x += added * ((2 * ((k % w) + 0.5) - w) / h);
+      y += added * ((2 * (Math.floor(k / w) + 0.5) - h) / h);
+      all += added;
+    }
+    met += 1;
+    furthest = Math.max(furthest, Math.hypot(...uFar));
+    assert.ok(Math.hypot(x / all - uFar[0], y / all - uFar[1]) < 0.15, `case ${i}: the light is at ${[x / all, y / all]} and the far point at ${uFar}`);
+  });
+  assert.ok(met >= 5 && furthest > 0.4, `${met} far points in sight, the furthest at ${furthest}`);
+});
+
+test('21. a wall that stands before the light hides most of it', async () => {
+  const [w, h] = [112, 63];
+  const family = FAMILIES.findIndex(({ ball }) => ball);
+  const list = Array.from({ length: 14 }, (_, seed) => seed).flatMap((seed) => [2, 5, 9].map((seconds) => spaceOf({ family, seed, seconds })))
+    .filter(({ uFar: [x, y] }) => Math.abs(x) < 1.6 && Math.abs(y) < 0.9);
+  // How far the ray to the far point goes, and how much of the light there is left to be added is added.
+  const march = 'float t = 0.02; for (int i = 0; i < uSteps; i++) { float d = distanceAt(vec3(uSway, uAhead) + rayAt(uFar) * t); if (d < 0.0006 * t) break; t += uStride * d; if (t > FAR) break; } c = vec4(t);';
+  const far = (await shaderSays(list, march)).map(([t]) => t);
+  const [lit, dark] = [await spaces(list, {}, true), await spaces(list, { uBall: 0 }, true)];
+  const added = list.map(({ uFar }, i) => {
+    const k = 3 * (Math.floor((uFar[1] * h + h) / 2) * w + Math.floor((uFar[0] * h + w) / 2)) + 1;
+    const [a, b] = [lit[i], dark[i]].map((g) => (g.rgb[k] / 255) ** 2.2);
+    return (a - b) / (1.02 - b);
+  });
+  const mean = (some) => { const of = added.filter((_, i) => some(far[i])); return [of.length, of.reduce((x, y) => x + y, 0) / of.length]; };
+  const [[walls, hidden], [ways, open]] = [mean((t) => t < 2.2), mean((t) => t > 5.5)];
+  console.log(`${walls} behind a wall: ${hidden.toFixed(2)}; ${ways} with the way open: ${open.toFixed(2)}`);
+  assert.ok(walls >= 4 && ways >= 10);
+  assert.ok(hidden < 0.7 * open, `behind a wall the light adds ${hidden}, and ${open} with the way open`);
 });
 
 test('the way ends in haze and not in black', async () => {
@@ -439,8 +658,8 @@ for (const restyle of [0, 2.5]) test(`9. the picture does not jump where a clock
   const pairs = [];
   let looks = 0;
   WORLDS.forEach(({ name: world }, w) => {
-    // Five families folded round the way or not, each in a world: between them all ten, and every way a clock is used.
-    for (const family of [w, w + 5]) {
+    // Five families folded round the way or not, each in a world: between them all of them, and every way a clock is used.
+    for (const family of [w, (w + 5) % FAMILIES.length]) {
       const one = { family, number: w, seed: 20 + w, world };
       // Where one look gives way to the next: every ninth, over the whole run.
       for (let count = 1; restyle > 0 && count < restyle * RUN; count += 9) {
@@ -450,10 +669,13 @@ for (const restyle of [0, 2.5]) test(`9. the picture does not jump where a clock
         looks += 1;
       }
       let before = numbers(one, 0);
+      // Every third fall of each number is drawn: the flight's own come every second or so.
+      const falls = before.map(() => 0);
       for (let k = 1; k * STEP <= RUN; k++) {
         const after = numbers(one, k * STEP);
         for (let i = 0; i < after.length; i++) {
           if (Math.abs(after[i] - before[i]) < 0.5) continue;
+          if (falls[i]++ % 3 > 0) continue;
           let [low, high] = [(k - 1) * STEP, k * STEP];
           const middle = (before[i] + after[i]) / 2;
           const early = before[i] > middle;
@@ -559,8 +781,8 @@ test('11. each stay is drawn as its own space, in the colours of the run\'s worl
   for (const { name } of WORLDS) {
     let seed = 0;
     while (worldOf(seed).name !== name) seed += 1;
-    // The first ten stays are dealt each family once.
-    const numbers = FAMILIES.map((_, n) => n);
+    // The first ten stays are dealt every family, and one of them twice.
+    const numbers = Array.from({ length: FAMILIES.length + 1 }, (_, n) => n);
     assert.equal(new Set(numbers.map((n) => familyOf(seed, spaceStayOf(seed, 1, TOP.rooms, n)))).size, FAMILIES.length);
     const infos = numbers.map((number) => ({ seconds: 3.1 + number, sinceTop: (number + 0.5) * VISITS, stays: [number] }));
     const values = { ...TOP, restyle: 2.5 };

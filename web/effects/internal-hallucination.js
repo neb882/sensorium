@@ -15,7 +15,7 @@
 //   picture of a three-dimensional figure in the light of the place (lib/people.js, FX-93), two times in three an ordinary man or
 //   woman and otherwise the same in deep shade, with no face. A person may be carried over a change: they stay where they stand
 //   while the place round them changes. Until their picture has come a drawn dark figure (apparitions.js) stands in for them, and
-//   for one who would sit nobody does.
+//   for one who would sit nobody does. Carried over a change they are lit by both places, mixed by how far it has gone.
 // - One thing not right (`wrongOf`): the place the other way round, a thing in it there twice, one part far too large, or the
 //   light from the other side. At times a page hangs in the place, with writing that is no writing and is new every spell.
 // - The view (`viewOf`) wanders closer and to one side, slowly.
@@ -312,7 +312,7 @@ export function standsAt(seed, spell, s, person, t, width, height) {
     const [v, high, from, to] = place.walk;
     const size = high * TALL[person.who];
     const right = person.facing > 0;
-    const pace = Math.min(0.5, 0.26 / size); // heights a second: somebody near, who fills the frame, strolls
+    const pace = Math.min(0.5, 0.23 / size); // heights a second: somebody near, who fills the frame, strolls
     const wide = s.i < 0 ? width / height : WIDTH / HEIGHT;
     // Already on the way when the eyes shut, a little inside the window.
     const edge = right ? s.win.u - s.win.wide * (0.5 - person.along) : s.win.u + s.win.wide * (0.5 - person.along);
@@ -420,8 +420,8 @@ function readyPlaces() {
 /** Fetches the photographs and the pictures of the people, and resolves when each has come or failed. */
 export const ready = () => Promise.all([readyPlaces(), readyPeople()]).then(() => undefined);
 
-/** For the tests: the last frame drawn, { spell, stretch, place, person, wrong, page, change }. */
-export const seen = { spell: null, stretch: null, place: null, person: null, wrong: null, page: false, change: 1 };
+/** For the tests: the last frame drawn, { spell, shutFor, stretch, place, person, wrong, page, change }. */
+export const seen = { spell: null, shutFor: null, stretch: null, place: null, person: null, wrong: null, page: false, change: 1 };
 
 // ---- the shaders ----
 
@@ -729,11 +729,12 @@ export default {
       return shapes.get(key);
     };
 
-    /** Whether the photograph of a stretch can be drawn in this look: it had come when the stretch was first drawn. */
-    const lookBy = (spell, shutFor) => {
+    /** Whether the photograph of a stretch can be drawn in this look: it had come when the stretch was first drawn, or it was `waited` for and has come. */
+    const lookBy = (spell, shutFor, waited) => {
       let look = looks.get(seed);
       if (!look || look.spell !== spell || shutFor < look.shutFor) looks.set(seed, (look = { spell, late: new Set(), sheets: new Map() })); // another look
       look.shutFor = shutFor;
+      if (waited) return { has: (n, i) => i < 0 || Boolean(photographs[i].bytes), sheet: (person) => (has(sheetOf(person)) ? sheetOf(person) : null) };
       return {
         has: (n, i) => {
           if (i >= 0 && !photographs[i].bytes) look.late.add(n);
@@ -786,20 +787,20 @@ export default {
           warm = true;
           crowd.warmUp(input, output);
         }
-        const look = lookBy(spell, shutFor);
+        const look = lookBy(spell, shutFor, info?.waited === true);
 
         const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, look.has);
 
         let home = null;
         const sourceOf = (i) => (i >= 0 ? photograph(i) : (home ??= readied(scene, width, height, take)));
 
-        /** Somebody drawn on `ground`. */
-        const withPerson = (ground, found) => {
+        /** Somebody drawn on `ground`, in the light of `places`, the picture of each place with nobody in it: the one, or the one that goes and the one that comes, mixed by how far the change has gone. */
+        const withPerson = (ground, found, places = [ground]) => {
           if (!found?.spot) return ground;
           const { person, spot, t, sheet } = found;
           const target = take(width, height, 'rgba16f');
           if (sheet) {
-            const lit = crowd.lightOf(ground);
+            const lit = places.length > 1 ? crowd.lightBetween(...places, gone) : crowd.lightOf(ground);
             const [, shift, phase] = person.breath;
             crowd.draw({
               image: ground, ground, target, lit, name: sheet, x: spot.x, y: spot.y - 0.8 * spot.size, size: spot.size, loop: spot.loop, facing: spot.facing, shade: !person.ordinary,
@@ -861,12 +862,12 @@ export default {
           const before = drawStretch(last, same ? found : spotOf(whoLast), same);
           const target = take(width, height, 'rgba16f');
           gpu.pass({ program: turn, inputs: { uImage: before, uNext: dream }, uniforms: { uSize: [width, height], uGone: gone, uSeed: grainHash(spell, n, 47, seed, K) & 0x7fffffff }, target });
-          dream = same ? withPerson(target, found) : target;
+          dream = same ? withPerson(target, found, [before, dream]) : target;
         }
         gpu.pass({ program: lay, inputs: { uImage: input, uDream: dream }, uniforms: { uAmount: amount }, target: output });
         temps.forEach((t) => gpu.release(t));
         Object.assign(seen, {
-          spell, stretch: now.n, place: placeAt(now.i).name, wrong: now.wrong, page: now.paged, change: gone,
+          spell, shutFor, stretch: now.n, place: placeAt(now.i).name, wrong: now.wrong, page: now.paged, change: gone,
           person: found?.spot ? { who: found.person.who, ordinary: found.person.ordinary, sheet: found.sheet, loop: found.spot.loop, build: found.person.build, act: found.person.act, from: found.person.from, carried: who.carried, x: found.spot.x, y: found.spot.y, size: found.spot.size } : null,
           // While a change runs, who is still there of the place before it, where that is another person.
           leaving: last && !same && whoLast ? whoLast.person.who : null,

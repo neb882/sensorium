@@ -35,6 +35,9 @@ const CAMERA = 0.975 * EYES;
 /** How far under the picture's eye line the eyes of somebody `size` tall are, in the units of `size`: a man's a little over it, a woman's a little under, the more the nearer. */
 export const underLine = (who, size) => -size * EYES + (size / (TALL[who] ?? 1)) * CAMERA;
 
+/** How many times lighter the darkest cloth under the waist of one who sits is made, beside a sheet's own `tone` (guessed). */
+const TROUSERS = 13;
+
 /** How much of the light their hair gives back, read off the sheets, and how much a head in deep shade does. */
 const HAIR = [0.04, 0.05, 0.035, 0.22, 0.11, 0.21];
 const SHADED = 0.018;
@@ -277,7 +280,8 @@ uniform float uTone;          // how much dark clothes and hair are lifted
 uniform float uReach;         // the most a point moves between two, in cell heights
 uniform vec3 uFit;            // the crown, the feet and the hips in the cell
 uniform bool uShade;          // in deep shade
-uniform vec2 uSeat;           // for one who sits: how dark their shadow is, and 0 for the others
+uniform bool uSlow;           // the sheet's frames are far apart in time: somebody who stands or sits
+uniform vec2 uSeat;           // for one who sits: how dark their shadow is and how much lighter their dark trousers are, and 0 for the others
 uniform vec2 uSmoke;
 uniform float uTime;
 out vec4 outColour;
@@ -343,20 +347,20 @@ void main() {
   }
   vec4 one = area(a, uFrames.x, wide), two = area(b, uFrames.y, wide);
   // A place whose own way does not lead here is what a hand has just left or will come to: it counts for nothing. Where the two do not agree,
-  // the nearer frame alone.
+  // the nearer frame alone; but one who stands or sits has a frame for half a second, and there the one goes over into the other, so that nothing jumps.
   vec2 onA = gone(a, uFrames.x), onB = gone(b, uFrames.y);
   float wa = (1.0 - uBetween) * (1.02 - smoothstep(0.003, 0.009, length(a + uBetween * onA - p) / uCell.y));
   float wb = uBetween * (1.02 - smoothstep(0.003, 0.009, length(b - (1.0 - uBetween) * onB - p) / uCell.y));
   float apart = length(a + onA - b) + length(b - onB - a) + 0.05 * uCell.y * abs(one.a - two.a);
   float between = wb / max(wa + wb, 1e-5);
-  between = mix(between, step(0.5, between), smoothstep(0.006, 0.016, apart / uCell.y));
+  between = mix(between, uSlow ? smoothstep(0.1, 0.9, between) : step(0.5, between), smoothstep(0.006, 0.016, apart / uCell.y));
   vec4 cloth = mix(one, two, between);
   float cover = cloth.a;
   // Hair is cut from sheets with holes, and so hard: its edge is a pixel and a half of a frame 720 high softer than the body's.
   float hair = smoothstep(0.835, 0.87, q.y);
   if (hair > 0.0) {
     float loose = wide + 1.8 * body / size * float(textureSize(uImage, 0).y) / 720.0;
-    vec4 round = between < 0.5 ? area(a, uFrames.x, loose) : area(b, uFrames.y, loose);
+    vec4 round = uSlow ? mix(area(a, uFrames.x, loose), area(b, uFrames.y, loose), between) : between < 0.5 ? area(a, uFrames.x, loose) : area(b, uFrames.y, loose);
     float soft = mix(cover, round.a, hair);
     if (cloth.a < 0.02) cloth = round;
     cover = cloth.a > 0.0 ? soft : 0.0;
@@ -384,7 +388,9 @@ void main() {
   vec3 lit = 0.6 * there + 0.8 * max(-n.x, 0.0) * light(at - vec2(off, 0.0)) + 0.8 * max(n.x, 0.0) * light(at + vec2(off, 0.0)) + 0.5 * max(n.y, 0.0) * light(at - vec2(0.0, off));
   // Never far over the light where they stand, however bright it is beside them.
   lit *= min(1.0, ${MOST.toFixed(2)} * dot(there, LUMINANCE) / max(dot(lit, LUMINANCE), 1e-5));
-  vec3 seen = ${EXPOSURE.toFixed(3)} * cloth.rgb / cloth.a * (1.0 + uTone * exp(-dot(cloth.rgb / cloth.a, LUMINANCE) / 0.08)) * lit;
+  // Of one who sits dark trousers are lighter still, or they are as dark as the shadowed seat and seem to let it through.
+  float dim = uTone + uSeat.y * (1.0 - smoothstep(0.4, 0.5, q.y)) * smoothstep(0.1, 0.16, q.y);
+  vec3 seen = ${EXPOSURE.toFixed(3)} * cloth.rgb / cloth.a * (1.0 + dim * exp(-dot(cloth.rgb / cloth.a, LUMINANCE) / 0.08)) * lit;
   if (uShade) {
     // What they wear is only just told, and the lit side of it; on the head nothing is lighter than hair, so that there is no face.
     float left = max(-n.x, 0.0) * dot(light(at - vec2(off, 0.0)), LUMINANCE), right = max(n.x, 0.0) * dot(light(at + vec2(off, 0.0)), LUMINANCE);
@@ -412,12 +418,21 @@ void main() {
 const HELD = 4;
 const CARDS = new WeakMap(); // a gpu -> Map of a sheet's name -> { colour, ways }
 
+// Two lights mixed, and the same of how fine the two pictures are.
+const BETWEEN = `
+uniform sampler2D uImage;
+uniform sampler2D uNext;
+uniform float uGone;          // 0 for the first, 1 for the second
+out vec4 outColour;
+void main() { ivec2 here = ivec2(gl_FragCoord.xy); outColour = mix(texelFetch(uImage, here, 0), texelFetch(uNext, here, 0), uGone); }`;
+
 /** What draws ordinary people with `gpu`. */
 export function createPeople(gpu) {
   const small = gpu.program('people/small', SMALL);
   const spread = gpu.program('people/spread', SPREAD);
   const fine = gpu.program('people/fine', FINE);
   const lay = gpu.program('people/ordinary', ORDINARY);
+  const between = gpu.program('people/between', BETWEEN);
   if (!CARDS.has(gpu)) CARDS.set(gpu, new Map());
   const held = CARDS.get(gpu);
 
@@ -468,14 +483,24 @@ export function createPeople(gpu) {
     return { light, detail, release: () => { gpu.release(light); gpu.release(detail); } };
   };
 
+  /** The light of two pictures, `was` and `now`, mixed by `gone`, how far the one has become the other: for somebody who stays while the place changes. */
+  const lightBetween = (was, now, gone) => {
+    const [a, b] = [lightOf(was), lightOf(now)];
+    const [light, detail] = [gpu.acquire(LIGHT_W, LIGHT_H, 'rgba16f'), gpu.acquire(1, 1, 'rgba16f')];
+    for (const [key, target] of [['light', light], ['detail', detail]]) gpu.pass({ program: between, inputs: { uImage: a[key], uNext: b[key] }, uniforms: { uGone: gone }, target });
+    for (const lit of [a, b]) lit.release();
+    return { light, detail, release: () => { gpu.release(light); gpu.release(detail); } };
+  };
+
   return {
     lightOf,
+    lightBetween,
     /**
      * Lays one person on `image` into `target`. `name` is their sheet, `share` how solid they are, `at` the middle of the
      * shoulders and `size` the height in pixels, `loop` how far through the sheet's loop they are (1 a whole one), and `lit` what `lightOf` gave.
      */
     draw({ image, ground, target, lit, name, x, y, size, loop, facing = 1, shade = false, seated = false, turn = 0, slim = 1, longer = 1, move = [0, 0], share = 1, haze = 0, soft = 0, smoke = [0, 0], time = 0 }) {
-      const { cell, columns, frames, head, feet, middle, reach, tone } = SHEETS[name];
+      const { cell, columns, frames, seconds, head, feet, middle, reach, tone } = SHEETS[name];
       const { colour, ways } = texturesOf(name);
       const at = (((loop % 1) + 1) % 1) * frames;
       const k = Math.min(Math.floor(at), frames - 1);
@@ -485,7 +510,7 @@ export function createPeople(gpu) {
         uniforms: {
           uAnchor: [x, y, size], uTurn: turn, uFacing: facing, uSlim: slim, uLonger: longer, uMove: move, uShare: share, uHaze: haze, uSoft: soft,
           uCell: cell, uGrid: [columns, Math.ceil(frames / columns)], uFrames: [k, (k + 1) % frames], uBetween: at - k, uReach: reach, uTone: tone,
-          uFit: [head, feet, middle], uShade: shade, uSeat: [seated ? 0.8 : 0, 0], uSmoke: smoke, uTime: time,
+          uFit: [head, feet, middle], uShade: shade, uSlow: seconds / frames > 0.25, uSeat: seated ? [0.8, TROUSERS] : [0, 0], uSmoke: smoke, uTime: time,
         },
         target,
       });
@@ -495,13 +520,13 @@ export function createPeople(gpu) {
       const lit = lightOf(input);
       const blank = gpu.acquire(2, 2, 'rgba8');
       gpu.upload(blank, 2, 2, new Uint8Array(16));
-      const between = gpu.acquire(2, 2, 'rgba16f');
+      const middle = gpu.acquire(2, 2, 'rgba16f');
       const end = gpu.acquire(2, 2, output.format);
       const uniforms = { uAnchor: [1, 1, 2], uFacing: 1, uSlim: 1, uLonger: 1, uCell: [2, 2], uGrid: [1, 1], uFit: [0, 1, 0.5] };
-      for (const [from, target] of [[input, end], [input, between], [between, end]]) {
+      for (const [from, target] of [[input, end], [input, middle], [middle, end]]) {
         gpu.pass({ program: lay, inputs: { uImage: from, uGround: input, uColour: blank, uWays: blank, uLight: lit.light, uFine: lit.detail }, uniforms, target });
       }
-      for (const t of [blank, between, end]) gpu.release(t);
+      for (const t of [blank, middle, end]) gpu.release(t);
       lit.release();
     },
   };

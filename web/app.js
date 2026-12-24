@@ -2303,6 +2303,9 @@ function photoFrame(clip, original, profile, width, height) {
   const seconds = clip.frameTime;
   const heard = heardNow(seconds);
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, state.version);
+  // Behind closed eyes the file goes on from what is on show: a press during a blink carries on what the blink showed (FX-91).
+  const showing = state.session?.session.look;
+  if (showing) session.look = structuredClone(showing);
   try {
     const values = settledValues(profile, intensity, intensity, state.overrides, seconds, intensity, heard);
     const closing = profile.closed ? { closedValues: closedValues(profile, intensity, seconds, intensity, heard), light: closedLight(profile, intensity) } : {};

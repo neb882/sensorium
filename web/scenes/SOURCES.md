@@ -23,7 +23,8 @@ was read. No page was looked at in a browser. Every page answered, with status 2
 day, the second time to check. Beside the download button each page of theirs says "CC0", and at its foot "Beautiful, high-resolution
 stock photos. Free to use under the Creative Commons CC0 license. No attribution required." The site's licence page,
 <https://stocksnap.io/license>, says that "every single image on StockSnap are governed exclusively by the generous terms of the
-Creative Commons CC0 license". That is the site's word for what its contributors gave it. The makers' own pages were not asked.
+Creative Commons CC0 license". That is the site's word for what its contributors gave it. The makers' own pages were not asked. The project's
+owner opened the licence page in a browser on the same day: it is headed "StockSnap's CC0 License".
 
 | File | Source | Maker, as the page names them | Licence, as the page states it | What else was done |
 |---|---|---|---|---|

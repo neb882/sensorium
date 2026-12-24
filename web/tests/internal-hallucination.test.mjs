@@ -13,7 +13,11 @@
 //   - No place is folded: at no second drawn, before, in and after a change, for every place with every wrong thing it can have, is the
 //     frame symmetric about a vertical line. The fine detail to the left of each column is held against the detail to its right,
 //     read backwards: 1 is a mirror. Real places come to 0.72 (a corridor's door frames), so the bound is 0.8.
-//   - It moves on without a cut: two frames 1/24 of a second apart differ by a mean of 4 levels at most through a whole spell.
+//   - It moves on without a cut, in a wide, an upright and a 4 to 1 frame, with somebody carried over a change and with somebody who
+//     walks through the shop: no step between frames 1/24 of a second apart is over 1.6 times the larger of the two beside it, and
+//     none is over 4 levels in a wide frame or 6 in an upright one, where a near walker fills most of it.
+//   - Somebody carried over a change is drawn all through it; in a phone held upright they stand inside the frame.
+//   - The page's own button pressed and let go during a blink carries on what the blink shows, over a photo and a video.
 //   - The same frame, seed, spell and second give the same bytes twice and out of order, and `amount` 0 gives the input back.
 //   - Every photograph failing leaves the viewer's own scene, with no page error and no message.
 //   - Two presses of the page's own button in a row give another place or another person, by the module's record.
@@ -28,11 +32,13 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
+import { openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.mjs';
 import { encodeClip } from './savetools.mjs';
+import { loadClip } from './videotools.mjs';
 import { versionSeed } from '../lib/seed.js';
 import { PLACES, OWN, WRONGS, CHANGE, work, changeAt, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame } from '../effects/internal-hallucination.js';
 
@@ -75,15 +81,16 @@ async function giveDream(page) {
       return scenes.get(key);
     };
     /** One frame: { bytes, seen, scene }. */
-    const draw = async ({ scene = 'hillside', version = 0, spell = 0, t = 1, W = 896, H = 504, amount = null, fresh = false }) => {
+    const draw = async ({ scene = 'hillside', version = 0, spell = 0, t = 1, W = 896, H = 504, amount = null, fresh = false, waited = false }) => {
       const bytes = await sceneOf(scene, W, H);
       const source = gpu.acquire(W, H, 'rgba8');
       gpu.upload(source, W, H, bytes);
       const key = `${version} ${W} ${H}`;
       if (fresh || !sessions.has(key)) sessions.set(key, new Session(renderer, W, H, [], [], parsed.closed, version));
+      sessions.get(key).waited = waited;
       const values = closedValues(parsed, 1, t);
       if (amount !== null) values.forEach((v) => { for (const name of ['amount', 'insects']) if (name in v) v[name] = name === 'amount' ? amount : 0; });
-      const drawn = sessions.get(key).closedPicture(20, values, { index: 0, seconds: 20 * (spell % 1000) + 6 + t, repeat: false }, null, { scene: source, spell, shutFor: t });
+      const drawn = sessions.get(key).closedPicture(20, values, { index: 0, seconds: 20 * (spell % 1000) + 6 + t, repeat: false }, null, { scene: source, spell, shutFor: t, waited });
       const result = gpu.acquire(W, H, 'rgba8');
       gpu.pass({ program: renderer.present, inputs: { uImage: drawn }, uniforms: { uFlip: false, uDark: 0 }, target: result });
       const out = gpu.readback(result);
@@ -379,24 +386,82 @@ test('it is vivid: the spread of the colours and the step from pixel to pixel ke
   }
 });
 
-for (const [scene, version, spell] of [['hillside', 0, 0], ['room', 1, 0], ['hillside', 2, 1], ['room', 5, 0], ['room', 7, 1], ['room', 4, 2], ['room', 2, 3], ['room', 5, 1], ['room', 8, 2]]) {
-  test(`no cut: frames 1/24 of a second apart are a mean of 4 levels apart at most through spell ${spell} of version ${version} on the ${scene}`, async () => {
-    const got = await session.page.evaluate(async (job) => {
-      let last = null;
-      const out = [];
-      for (let n = 0; n <= 7 * 24; n++) {
-        const { bytes, seen } = await window.dream.draw({ ...job, t: n / 24, W: 448, H: 252 });
-        if (last) out.push({ t: n / 24, apart: window.dream.apart(last, bytes), place: seen.place });
-        last = bytes;
-      }
-      return out;
-    }, { scene, version, spell });
+/** The steps between frames 1/24 of a second apart from `from` to `to` seconds of a spell: { t, apart, place }. */
+const stepsOf = (job) => session.page.evaluate(async ({ from, to, ...j }) => {
+  let last = null;
+  const out = [];
+  for (let n = Math.round(from * 24); n <= to * 24; n++) {
+    const { bytes, seen } = await window.dream.draw({ ...j, t: n / 24 });
+    if (last) out.push({ t: n / 24, apart: window.dream.apart(last, bytes), place: seen.place });
+    last = bytes;
+  }
+  return out;
+}, job);
+
+// A step stands out where it is over 1.6 times the larger of the two beside it. Steps under a third of a level count as that.
+const standsOut = (steps) => steps.slice(1, -1).map((s, i) => ({ t: s.t, apart: s.apart, times: s.apart / Math.max(steps[i].apart, steps[i + 2].apart, 1 / 3) })).reduce((a, b) => (b.times > a.times ? b : a));
+
+const WIDE = [448, 252];
+const TALL = [252, 546];
+for (const [scene, version, spell, [W, H], what, change = 1] of [
+  ['hillside', 0, 0, WIDE, ''], ['room', 1, 0, WIDE, ''], ['hillside', 2, 1, WIDE, ''], ['room', 5, 0, WIDE, ''], ['room', 7, 1, WIDE, ''], ['room', 4, 2, WIDE, ''], ['room', 2, 3, WIDE, ''], ['room', 5, 1, WIDE, ''], ['room', 8, 2, WIDE, ''],
+  ['room', 27, 1, TALL, 'somebody carried'], ['room', 88, 0, TALL, 'somebody carried'], ['room', 5, 1000003, TALL, 'somebody carried, the button held', 3], ['room', 3, 3, TALL, 'somebody carried'], ['room', 9, 2, TALL, 'somebody carried, in the shade'], ['room', 13, 1000000, WIDE, 'somebody carried, the button held'],
+  ['room', 4360198, 1000003, WIDE, 'a walker crosses the middle of the shop'], ['room', 96, 0, WIDE, 'a walker crosses the middle of the shop'], ['room', 12, 3, WIDE, 'a walker crosses the middle of the shop'], ['room', 147, 2, WIDE, 'a walker crosses the middle of the shop'],
+  ['room', 4, 2, TALL, 'a near walker'], ['room', 4, 2, [800, 200], 'a near walker'],
+]) {
+  test(`no cut: spell ${spell} of version ${version} on the ${scene}, ${W} by ${H}${what ? `, ${what}` : ''}`, async () => {
+    const begins = changeAt(seedOf(version), spell, change);
+    const got = await stepsOf({ scene, version, spell, W, H, ...(change === 1 ? { from: 0, to: 7 } : { from: begins - 1, to: begins + 3.5 }) });
+    const plan = planOf(seedOf(version), spell, begins + 1, W, H);
+    if (what.startsWith('somebody carried')) assert.ok(plan.who.carried, 'somebody is carried over the change');
+    if (what.includes('walker')) assert.ok([plan.who, plan.whoLast].some((w) => w?.person.act === 'walks'), 'somebody walks');
     const most = got.reduce((a, b) => (b.apart > a.apart ? b : a));
+    const jump = standsOut(got);
+    console.log(`# steps ${W}x${H}: most ${most.apart.toFixed(2)} at ${most.t.toFixed(2)} s, ${jump.times.toFixed(2)} times its neighbours at ${jump.t.toFixed(2)} s`);
     assert.ok(new Set(got.map((g) => g.place)).size === 2, 'the place changes in the spell');
-    console.log(`# most ${most.apart.toFixed(2)} at ${most.t.toFixed(2)} s`);
-    assert.ok(most.apart <= 4, `${most.apart.toFixed(2)} levels at ${most.t.toFixed(2)} seconds`);
+    assert.ok(jump.times <= 1.6, `the step at ${jump.t.toFixed(2)} seconds is ${jump.apart.toFixed(2)} levels, ${jump.times.toFixed(2)} times those beside it`);
+    assert.ok(most.apart <= (H > W ? 6 : 4), `${most.apart.toFixed(2)} levels at ${most.t.toFixed(2)} seconds`);
   });
 }
+
+test('somebody carried over a change is drawn all through it', async () => {
+  const [W, H] = [448, 252];
+  let looked = 0;
+  for (let version = 0; version < 400 && looked < 5; version++) for (let spell = 0; spell < 4 && looked < 5; spell++) {
+    const seed = seedOf(version);
+    const c = changeAt(seed, spell, 1);
+    const { who } = planOf(seed, spell, c + 1, W, H);
+    if (!who?.carried) continue;
+    const times = [c - 0.1, ...[0.05, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 1.95].map((d) => c + d), c + 2.2];
+    const chests = times.map((t) => { const s = standsAt(seed, spell, who.home, who.person, t, W, H); return { t, x: Math.round(s.x), y: Math.round(s.y - 0.62 * s.size), aside: Math.round(0.24 * s.size) }; });
+    const got = await session.page.evaluate(async ({ chests, ...job }) => {
+      const out = [];
+      for (const { t, x, y, aside } of chests) {
+        const { bytes } = await window.dream.draw({ ...job, scene: 'room', t, amount: 1 });
+        const light = (at) => { let sum = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) sum += bytes[4 * ((y + j) * job.W + Math.min(Math.max(at + i, 0), job.W - 1)) + 1]; return sum / 49; };
+        out.push({ t, chest: light(x), beside: Math.min(light(x - aside), light(x + aside)) });
+      }
+      return out;
+    }, { chests, version, spell, W, H });
+    const ends = Math.max(got[0].chest, got.at(-1).chest);
+    if (got.some((g) => g.beside < 2.2 * ends)) continue; // only where the place behind them is plainly brighter than they are
+    looked += 1;
+    for (const g of got) assert.ok(g.chest < 1.5 * ends, `version ${version}, spell ${spell}, ${(g.t - c).toFixed(2)} s into the change: the chest is at ${g.chest.toFixed(0)}, ${ends.toFixed(0)} before and after it`);
+  }
+  assert.ok(looked >= 3, `${looked} were looked at`);
+});
+
+test('in a phone held upright, 390 by 844, somebody who stands is inside the frame', () => {
+  const [W, H] = [390, 844];
+  let people = 0;
+  for (const { seed, version, spell, t, plan: { now, who } } of plans(W, H, [0.2, 1.8, 'after'])) {
+    if (!who || who.person.act === 'walks') continue;
+    people += 1;
+    const spot = standsAt(seed, spell, who.home, who.person, t - changeAt(seed, spell, who.home.n), W, H);
+    assert.ok(spot.x > 0.12 * W && spot.x < 0.88 * W && spot.y - spot.size > 0 && spot.y - 0.5 * spot.size < H, `version ${version}, spell ${spell}, ${t.toFixed(1)} s, ${now.i < 0 ? 'own' : PLACES[now.i].name}: they stand at ${(spot.x / W).toFixed(2)} of the width, their head at ${((spot.y - spot.size) / H).toFixed(2)} of the height`);
+  }
+  assert.ok(people > 300, `${people} were looked at`);
+});
 
 test('the same frame, seed, spell and second give the same bytes, twice and out of order, and at amount 0 the input comes back', async () => {
   const got = await session.page.evaluate(async () => {
@@ -441,6 +506,15 @@ test('the session tells the closed list the scene, the spell and how long the ey
       press: frame(1, { p: 1, since: 2, seconds: 500, press: 0 }), later: frame(1, { p: 1, since: 3.5, seconds: 501.5, press: 0 }),
       gone: frame(1, { p: 0.5, since: 4, seconds: 502.1, press: 0, from: 1, gone: 0.1 }), again: frame(1, { p: 1, since: 1, seconds: 510, press: 1 }), untold: frame(1, { p: 1, since: 1, seconds: 520 }),
     };
+    // The button during the second blink: the frame's time stands still for a second (a paused video), then the button is let go
+    // while the lids are shut, and once they are open the next press is its own.
+    frame(1);
+    const at = second + v.close + 1.5;
+    out.during = [frame(at), frame(at + 0.04, { p: 0.2, since: 0, seconds: 800, press: 5 }), frame(at + 0.04, { p: 1, since: 0.75, seconds: 801, press: 5 }),
+      frame(at + 0.08, { p: 0.9, since: 0.8, seconds: 801.1, press: 5, from: 1, gone: 0.02 }), frame(at + 0.28), frame(at + 0.32, { p: 0.1, since: 0, seconds: 802, press: 6 }), frame(at + 0.4)];
+    // Held from before the blink, and let go in it: the press's own dream goes on.
+    frame(1);
+    out.before = [frame(second - 0.2, { p: 1, since: 2, seconds: 900, press: 7 }), frame(at, { p: 1, since: 4, seconds: 902, press: 7 }), frame(at + 0.04), frame(at + 0.54)];
     made.dispose();
     return out;
   });
@@ -455,6 +529,11 @@ test('the session tells the closed list the scene, the spell and how long the ey
   assert.equal(got.again.spell, got.press.spell + 1);
   assert.equal(got.untold.spell, got.press.spell, 'a caller that counts no presses gets the first, whatever was drawn before');
   assert.ok(got.press.spell >= 1000000, 'a press is never taken for a blink');
+  assert.deepEqual(got.during.map((d) => d.spell), Array(7).fill(1), 'a press during a blink carries on its spell');
+  [1.5, 1.54, 2.54, 2.64, 2.64, 2.68, 2.76].forEach((wanted, i) => assert.ok(Math.abs(got.during[i].shutFor - wanted) < 0.06 || (i > 3 && Math.abs(got.during[i].shutFor - got.during[i - 1].shutFor) < 0.25), `${i}: ${got.during[i].shutFor}, not about ${wanted}`));
+  got.during.slice(1).forEach((d, i) => assert.ok(d.shutFor >= got.during[i].shutFor, 'its seconds never go back'));
+  assert.deepEqual(got.before.map((d) => d.spell), Array(4).fill(1000007), 'a press held from before a blink keeps its own, let go in it too');
+  near(got.before[3].shutFor - got.before[2].shutFor, 0.5, 'by the frame\'s clock');
   near(got.press.shutFor, 2, 'a press'); near(got.later.shutFor, 3.5, 'held'); near(got.gone.shutFor, 4.1, 'let go');
 });
 
@@ -492,6 +571,71 @@ test('two presses of the page\'s own button in a row are another place or anothe
     await page.close();
   }
 });
+
+for (const kind of ['a photo', 'a video']) {
+  test(`the page's own button pressed and let go during a blink, over ${kind}, cuts nowhere`, async () => {
+    const opened = await openAndWait(browser, site, openPage);
+    const { page } = opened;
+    const file = path.join(os.tmpdir(), `dream-${process.pid}.png`);
+    try {
+      await page.evaluate(async () => { const { ready, seen } = await import('./effects/internal-hallucination.js'); window.record = seen; await ready(); });
+      // The draft with nothing but blinks before the eyelids: shut from 0.65 seconds for 9.
+      const flat = (v) => [[0, v]];
+      const blinks = { effect: 'blinks', standing: 'guessed', source: 'For a test.', params: { closed: [[0, 0], [0.01, 1]], every: flat(20), uneven: flat(0), close: flat(0.6), shut: flat(9), lids: flat(1), first: flat(0.05) } };
+      await chooseProfile(page, { ...DRAFT, sound: [], effects: [blinks] }, 'deliriants-draft.json');
+      await page.locator('#intensity').waitFor({ state: 'visible' });
+      await setSlider(page, '#intensity', 1);
+      if (kind === 'a photo') {
+        const png = await page.evaluate(async () => { const b = await createImageBitmap(await (await fetch('./scenes/room.jpg')).blob()); const c = new OffscreenCanvas(256, 144); c.getContext('2d').drawImage(b, 0, 0, 256, 144); return Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer())); });
+        fs.writeFileSync(file, Buffer.from(png));
+        await choosePicture(page, file);
+      } else {
+        const rgb = await page.evaluate(async () => { const b = await createImageBitmap(await (await fetch('./scenes/room.jpg')).blob()); const c = new OffscreenCanvas(256, 144).getContext('2d'); c.drawImage(b, 0, 0, 256, 144); return Array.from(c.getImageData(0, 0, 256, 144).data).filter((_, i) => i % 4 !== 3); });
+        await loadClip(page, await encodeClip(page, { count: 1, width: 256, height: 144, rgb: [Uint8Array.from(rgb)] }, { fps: 24, repeat: 288 }), 'room.webm');
+        await page.locator('#play').click();
+      }
+      const steps = await page.evaluate(() => new Promise((resolve, reject) => {
+        const canvas = document.querySelector('#picture canvas') ?? document.querySelector('canvas');
+        const small = new OffscreenCanvas(64, 36).getContext('2d', { willReadFrequently: true });
+        const button = document.getElementById('closed-eyes');
+        const out = [];
+        let last = null;
+        let pressed = null;
+        let let_go = null;
+        const began = performance.now();
+        const look = () => {
+          const now = performance.now();
+          if (now - began > 40000) { reject(new Error(`no blink: ${JSON.stringify(window.record)}`)); return; }
+          const { spell, shutFor } = window.record;
+          if (spell === null || (pressed === null && shutFor < 0.9)) { requestAnimationFrame(look); return; }
+          if (last === null || shutFor !== out.at(-1).shutFor) {
+            small.drawImage(canvas, 0, 0, 64, 36);
+            const { data } = small.getImageData(0, 0, 64, 36);
+            let apart = 0;
+            if (last) for (let i = 0; i < data.length; i += 4) apart += (Math.abs(data[i] - last[i]) + Math.abs(data[i + 1] - last[i + 1]) + Math.abs(data[i + 2] - last[i + 2])) / 3 / 2304;
+            last = data;
+            out.push({ spell, shutFor, apart, held: pressed !== null && let_go === null, after: let_go !== null });
+          }
+          if (pressed === null && out.length > 2) { pressed = now; button.click(); } else if (pressed !== null && let_go === null && now - pressed > 1200) { let_go = now; button.click(); }
+          if (let_go !== null && now - let_go > 1200) resolve(out);
+          else requestAnimationFrame(look);
+        };
+        look();
+      }));
+      assert.ok(steps.filter((s) => s.held).length > 3 && steps.filter((s) => s.after).length > 3, `${steps.length} frames were looked at`);
+      assert.ok(steps.at(-1).shutFor < 9, 'all of it while the lids were shut');
+      assert.deepEqual([...new Set(steps.map((s) => s.spell))], [0], 'the blink\'s spell all along');
+      steps.slice(1).forEach((s, i) => assert.ok(s.shutFor > steps[i].shutFor && s.shutFor - steps[i].shutFor < 1.2, `from ${steps[i].shutFor.toFixed(2)} to ${s.shutFor.toFixed(2)} seconds`));
+      const most = Math.max(...steps.map((s) => s.apart));
+      console.log(`# button over ${kind}: ${most.toFixed(1)} levels at most, ${steps.length} frames`);
+      assert.ok(most < 25, `${most.toFixed(1)} levels between two frames shown`);
+      assert.deepEqual(opened.problems, []);
+    } finally {
+      fs.rmSync(file, { force: true });
+      await page.close();
+    }
+  });
+}
 
 /** The deliriant draft at the top of the slider, on the page's own controls. */
 async function chooseDraft(page) {
@@ -669,6 +813,7 @@ test('a photograph that comes late is not cut in on a still picture, which has a
     open();
     await page.evaluate(() => window.dream.effect.ready());
     assert.equal(await look(0, at + 0.4), 'own', 'they have come, and this stretch goes on without');
+    assert.notEqual(await page.evaluate(async (t) => (await window.dream.draw({ version: 1, spell: 0, t, W: 160, H: 90, fresh: true, waited: true })).seen.place, at + 0.5), 'own', 'a draw that waited for them has them');
     assert.notEqual(await look(1, 1), 'own', 'the next spell has them');
     assert.notEqual(await look(0, 6), 'own', 'and so has another look at the first');
   } finally {
