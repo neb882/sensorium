@@ -7,7 +7,7 @@
 // at 10 seconds, no single sound near the join, and no step or gap across it in any scene. How long a scene takes to make is
 // printed, and not held. Nobody listens to anything here.
 //
-// Broken to prove it: `closeLoop` without its crossfade fails the tone, the noise and the scenes' join; a movement whose
+// Broken to prove it: `closeLoop` without its crossfade fails the tone's test and the scenes' join; a movement whose
 // values do not come round fails the movements' test; an attack of 5 ms fails the calls' test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
