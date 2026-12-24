@@ -36,7 +36,7 @@ export const FAMILIES = [
   ] },
   { name: 'eyes', skin: 'floors', straight: true, shapes: [
     { mirror: 2, shift: [-0.88, -0.91], size: 1.63 },
-    { mirror: 2, shift: [-0.61, -1.02], size: 1.55 },
+    { mirror: 2, shift: [-0.72, -0.99], size: 1.55 },
   ] },
   { name: 'cavern', skin: 'floors', shapes: [
     { mirror: 1, shift: [-0.571, -0.399], size: 1.465, weave: [-0.082, -0.037, -0.099, -0.031] },
@@ -266,8 +266,9 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
   const kind = shapes[shape ?? Math.min(shapes.length - 1, Math.floor(u(0) * shapes.length))];
   const t = morph * seconds;
   const flight = flightOf({ seed, family, seconds, morph });
-  // Where the way has to weave it is narrower, and the shape changes less along it.
-  const roam = kind.weave ? 0.6 : 1;
+  // How much the shape changes along the way: less where the way has to weave, since it is narrower there, and more where it is
+  // straight, since nothing else then keeps the gates from being alike.
+  const roam = kind.weave ? 0.6 : flight.bend ? 1 : 2;
   const roll = kind.mirror === 0 ? TAU * ((0.02 * t + u(6)) % 1) : 0.07 * wave(0.041, t, u(6));
   const own = SPACE_COLOURS[world] ?? SPACE_COLOURS.rainbow;
   let colours = own;

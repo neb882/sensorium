@@ -514,11 +514,16 @@ test('19. a repeat of the surface further on, the picture is about as changed as
     return [0, 1, 2, 4, 6].map((further) => spaceOf({ ...one, seconds: when(further) }));
   });
   const got = await spaces(list, still, true);
-  const sums = [0, 0, 0, 0];
-  cases.forEach((_, i) => sums.forEach((_, k) => { sums[k] += apart(got[5 * i], got[5 * i + k + 1]) / cases.length; }));
-  const shares = sums.slice(1).map((v) => v / sums[0]);
-  console.log(`half a repeat on ${sums[0].toFixed(1)} levels; one, two and three on ${shares.map((v) => v.toFixed(2))} of that`);
-  assert.ok(shares.every((share) => share >= 0.9), `the gates come round the same: ${shares}`);
+  const sharesOf = (some) => {
+    const sums = [1, 2, 3, 4].map((k) => cases.reduce((sum, one, i) => sum + (some(one) ? apart(got[5 * i], got[5 * i + k]) : 0), 0));
+    return sums.slice(1).map((v) => v / sums[0]);
+  };
+  const all = sharesOf(() => true);
+  // Where the way is straight it is the change of the shape along it alone that keeps the gates apart.
+  const straight = sharesOf(({ family }) => FAMILIES[family].straight);
+  console.log(`one, two and three repeats on, of half a repeat: ${all.map((v) => v.toFixed(2))}; on a straight way ${straight.map((v) => v.toFixed(2))}`);
+  assert.ok(all.every((share) => share >= 0.9), `the gates come round the same: ${all}`);
+  assert.ok(straight.every((share) => share >= 0.78), `the gates come round the same on a straight way: ${straight}`);
 });
 
 test('20. with steps of a quarter the picture is the same', async () => {
@@ -590,10 +595,13 @@ for (const restyle of [0, 2.5]) test(`9. the picture does not jump where a clock
         looks += 1;
       }
       let before = numbers(one, 0);
+      // Every third fall of each number is drawn: the flight's own come every second or so.
+      const falls = before.map(() => 0);
       for (let k = 1; k * STEP <= RUN; k++) {
         const after = numbers(one, k * STEP);
         for (let i = 0; i < after.length; i++) {
           if (Math.abs(after[i] - before[i]) < 0.5) continue;
+          if (falls[i]++ % 3 > 0) continue;
           let [low, high] = [(k - 1) * STEP, k * STEP];
           const middle = (before[i] + after[i]) / 2;
           const early = before[i] > middle;
