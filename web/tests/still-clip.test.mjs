@@ -482,7 +482,7 @@ for (const [how, refuse] of Object.entries({
   });
 }
 
-pageTest('graphics lost while the picture is read back: nothing is saved, and the line says to reload and choose a smaller size', async (page) => {
+pageTest('graphics lost while the picture is read back: nothing is saved, and the line says so and to choose a smaller size', async (page) => {
   await pickEffect(page);
   await choose(page, large);
   await page.evaluate(() => {
@@ -496,7 +496,7 @@ pageTest('graphics lost while the picture is read back: nothing is saved, and th
   page.on('download', () => { downloads += 1; });
   await page.locator('#save').click();
   await page.waitForFunction(() => !document.getElementById('message').hidden);
-  const words = 'This device ran out of graphics memory. Reload the page and choose a smaller size.';
+  const words = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
   assert.equal(await messageOf(page), words);
   await page.waitForTimeout(800); // the photo goes on asking for its frames
   assert.equal(await messageOf(page), words, 'and no other line takes its place');

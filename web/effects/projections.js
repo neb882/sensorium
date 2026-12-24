@@ -37,8 +37,8 @@
 //   much it leans grows with its distance from the middle across (`leanOf`): none at the middle, where a back wall is
 //   seen straight on, and `lean` (up to 0.3) from 0.3 of the width off it, on the side walls.
 // - What a panel holds, in turns from the hash: writing with no words (rows of made-up marks in words of 2 to 9, with
-//   headings and bulleted lists, in one or two columns), a diagram (a circle with chords and dots, a grid, or boxes
-//   joined by lines, under two rows of writing), or a plate (a rectangle of slow coloured cloud in a border, over a
+//   headings and bulleted lists, in one or two columns), a diagram (a grid, or boxes joined by lines, under two rows
+//   of writing; until 2026-12-24 also a circle with chords, which read as a pentagram), or a plate (a rectangle of slow coloured cloud in a border, over a
 //   caption). Most pages are pale with dark marks; some are dark with pale marks.
 // - How it moves. The writing scrolls up at `scroll`; each panel cross-fades to new content every 6 to 12 seconds (the
 //   hash), over 1.5 seconds. Nothing holds the scroll's speed: flashing is warned of, not capped (the owner's word of
@@ -556,29 +556,12 @@ float cloud(vec2 p, int k) {
   return 0.5 * noise(p, k) + 0.3 * noise(2.03 * p + 5.1, k + 1) + 0.2 * noise(4.1 * p + 9.7, k + 2);
 }
 
-// A diagram: a circle with chords and dots, a grid, or boxes joined by lines, in the box [x0, x1] by [y0, y1].
+// A diagram: a grid, or boxes joined by lines, in the box [x0, x1] by [y0, y1].
 float diagram(vec2 P, int e, float x0, float x1, float y0, float y1, float pp) {
   float lw = 0.0025;
   float form = h(e, 0, 0, 20);
   float ink = 0.0;
-  if (form < 0.4) {
-    vec2 c = vec2(0.5 * (x0 + x1), 0.5 * (y0 + y1));
-    float r = 0.45 * min(x1 - x0, y1 - y0);
-    float d = ring(P, c, r);
-    if (h(e, 0, 1, 21) < 0.6) d = min(d, ring(P, c, r * (0.45 + 0.2 * h(e, 0, 2, 21))));
-    int n = 6 + int(5.0 * h(e, 0, 3, 21));
-    float dots = 1e3;
-    for (int i = 0; i < 10; i++) {
-      if (i >= n) break;
-      float a = 2.0 * PI * (float(i) + 0.6 * h(e, i, 4, 21)) / float(n);
-      float b = 2.0 * PI * (float(i + 2 + int(3.0 * h(e, i, 5, 21))) + 0.6 * h(e, i, 6, 21)) / float(n);
-      vec2 pa = c + r * vec2(cos(a), sin(a));
-      vec2 pb = c + r * vec2(cos(b), sin(b));
-      d = min(d, seg(P, pa, pb));
-      dots = min(dots, spot(P, pa, 0.012));
-    }
-    ink = max(cover(d, lw, pp), cover(dots, 0.0, pp));
-  } else if (form < 0.7) {
+  if (form < 0.2 || (form >= 0.4 && form < 0.7)) { // below 0.4 was the circle; the other pages stay as they were
     float nx = 3.0 + floor(5.0 * h(e, 0, 1, 22));
     float ny = 5.0 + floor(6.0 * h(e, 0, 2, 22));
     vec2 q = (P - vec2(x0, y0)) / vec2(x1 - x0, y1 - y0);

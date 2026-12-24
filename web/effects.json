@@ -60,6 +60,15 @@
         "does": "At 0 the whole frame darkens evenly. At 1 two lids close from the top and the bottom edges toward the middle with a soft rim, and the middle is the last to go dark. Between, a mix of the two.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "first",
+        "low": 0.0,
+        "high": 20.0,
+        "default": 0.0,
+        "does": "The seconds before the first blink begins to close, so that a clip opens on its scene. At 0 a clip opens from closed eyes, at the end of a blink.",
+        "strength": false,
+        "steady": true
       }
     ]
   },

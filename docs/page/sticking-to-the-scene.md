@@ -13,11 +13,13 @@ the camera moves, and with depth") and of one maker's clip (reply 048). Nobody h
 - **One follow a run.** A `Session` (`lib/render.js`) one of whose effects' modules says `follows: true` or `dims: true`, or
   whose `frame` is asked with `follow: true`, keeps one follow (`createFollow` of `lib/follow.js`, FX-45) and one
   `createMotion`. It feeds the follow every new frame's input before the early return of a frame whose effects are all off,
-  so that the total is right when an effect comes on. Each effect gets `info.moved = { x, y, turn, zoom, speed }` and the
+  so that the total is right when an effect comes on. Each effect gets `info.moved = { x, y, turn, zoom, speed, cuts }` and the
   frame's result has `moved = { x, y, speed, cut }`, the early return included: `x` and `y` the move of the frame's middle
   since the run's first frame, in pixels (x to the right, y down; a camera that pans right moves the scene left), `turn` (in
   radians, clockwise on the screen) and `zoom` the scene's turn and zoom about the frame's middle since then (FX-72),
-  `speed` how fast it moves in frame heights a second, and `cut` whether the follow saw a cut. An effect given no
+  `speed` how fast it moves in frame heights a second, `cut` whether the follow saw a cut at this frame, and `cuts` how many it
+  has seen in the run: an effect that keeps a place found in an earlier frame lets go of it where the count has gone up. [After a
+  cut the total stands still, so a kept place would stay where it was on a picture it was not found in.] An effect given no
   `info.moved` reads 0 and a zoom of 1; `movedOf` gives `{ x, y, turn, zoom }`, so an effect that reads only x and y is as
   it was. `carry(then, now, point, width, height)` gives where a point found when the total was `then` is now. The closed list's session
   makes none, and the closed list is given the frame's `info` as it was. Since WB-52 the six effects that stick a thing to

@@ -990,7 +990,7 @@ const begins = beginsOf(i, many);
           uniforms[`uLit${i}`] = [now.dark0, now.dark1, now.side];
           uniforms[`uRun${i}`] = [(0.12 + 0.88 * climbed) * (len + pitch), passes * len, pitch];
           uniforms[`uSelf${i}`] = [solid, 0, slot.shift * zoom];
-          drawn.set(slot, { slot: i, foot, top, bow: now.bow * zoom, half, pitch, solid, present: slot.present, climbed, len });
+          drawn.set(slot, { slot: i, foot, top, bow: now.bow * zoom, half, pitch, solid, present: slot.present, here: slot.here, climbed, len });
         }
         // The loose ones. Each comes off one thing, chosen as it sets out, and is that thing's until it has gone out.
         const out = [];
