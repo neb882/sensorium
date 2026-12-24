@@ -91,7 +91,8 @@ after(async () => {
 
 /**
  * One instance takes each of `frames` in turn: { picture, info, values, off, keep }, `picture` a place in `sources`, `values`
- * over the call's, `off` a frame where the effect is off. Gives { pictures, seen }: the output of each frame drawn (null where
+ * over the call's, `off` a frame where the effect is off. A frame that is not kept is taken in but not drawn, the drawing being
+ * nearly all of its cost where there is no graphics card. Gives { pictures, seen }: the output of each frame drawn (null where
  * `keep` is false) as RGB, and what the effect says it drew.
  */
 async function run(sources, frames, values = {}, seed = 7, below = under(sources[0].width, sources[0].height)) {
@@ -104,12 +105,14 @@ async function run(sources, frames, values = {}, seed = 7, below = under(sources
     const bytesOf = (p) => Uint8Array.from(atob(p.base64), (c) => c.charCodeAt(0));
     const bytes = sources.map(bytesOf);
     gpu.upload(input, width, height, bytesOf(below));
-    const instance = module.create(gpu, { width, height, seed }), pictures = [], said = [];
+    const instance = module.create(gpu, { width, height, seed }), pictures = [], said = [], pass = gpu.pass;
     frames.forEach(({ picture, info, values: own, off, keep }, index) => {
       gpu.upload(source, width, height, bytes[picture]);
       const given = { input, source, output, values: { ...values, ...own }, info: { index, ...info }, width, height };
       if (off) { instance.observe?.(given); return; }
+      gpu.pass = keep === false ? (one) => { if (one.uniforms?.uKinds === undefined) pass(one); } : pass;   // uKinds: the drawing's own
       instance.apply(given);
+      gpu.pass = pass;
       said.push(JSON.parse(JSON.stringify({ drawn: seen.drawn, loose: seen.loose, slices: seen.slices })));
       if (keep === false) { pictures.push(null); return; }
       const out = gpu.readback(output);
@@ -467,6 +470,8 @@ const letGo = (scene, shaken) => session.page.evaluate(async ({ scene, shaken })
   const [source, output] = [0, 1].map(() => gpu.acquire(width, height, 'rgba8'));
   const versions = [0, 1, 2, 3, 4, 5, 6], of = versions.map((v) => module.create(gpu, { width, height, seed: versionSeed(v, 5, 'climbing-figures') }));
   const [still, moving] = [0, 1].map(() => new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true }));
+  const pass = gpu.pass;
+  gpu.pass = (one) => { if (one.uniforms?.uKinds === undefined) pass(one); };   // where the columns stand, and no drawing of them
   const were = versions.map(() => new Map()), gone = versions.map(() => 0), columns = versions.map(() => 0);
   let n = 5, strayed = 0;
   for (let i = 0; i < 15 * rate; i++) {
@@ -502,6 +507,7 @@ const letGo = (scene, shaken) => session.page.evaluate(async ({ scene, shaken })
       were[v] = now;
     });
   }
+  gpu.pass = pass;
   of.forEach((instance) => instance.dispose());
   for (const t of [source, output]) gpu.release(t);
   return { gone, columns, strayed };
