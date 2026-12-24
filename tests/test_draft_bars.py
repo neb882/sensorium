@@ -15,6 +15,9 @@ LSD: the ridges on surfaces and the drifting grow with the sound's level over te
 Psilocybin and LSD: with the eyes open nothing in either draft turns a hue, in any version (DR-15; the owner's word of
 2026-12-06, "psychedelics don't really "change" colors in my experience, they make them pop a lot more"). A red armchair had
 come out purple in one version and brown in another.
+
+Every draft: colours are parted after the ridges are drawn, never before. A ridge smooths and stretches what is under it, so a
+thin fringe of colour drawn first became the colour of the whole thing: dark tree trunks came out blue, red and purple.
 """
 
 import json
@@ -77,6 +80,16 @@ def test_no_hue_is_turned_with_the_eyes_open(name):
     assert "colour-shifting" not in used, "it turns the hue of whole patches of the scene, each version its own way"
     assert "warmth" not in used["brightness-alteration"], "a warmer light turns a grey sky cyan once colours are made vivid"
     assert "dye" not in used["surface-relief"], "the ridges keep the surface's own colour; colour of their own is in thin lines"
+
+
+@pytest.mark.parametrize("name", ["psilocybin", "lsd", "dmt", "ketamine", "deliriants"])
+def test_colours_are_parted_after_the_ridges(name):
+    draft = json.loads((PROFILES / f"{name}-draft.json").read_text(encoding="utf-8"))
+    order = [use["effect"] for use in draft["effects"]]
+    if "surface-relief" in order and "chromatic-aberration" in order:
+        assert order.index("chromatic-aberration") > order.index("surface-relief"), "a ridge spreads a fringe over a thin thing"
+    else:
+        assert name in ("ketamine", "deliriants"), "the other three have both"
 
 
 def test_neither_is_there_at_zero():

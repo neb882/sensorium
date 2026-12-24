@@ -319,10 +319,12 @@ following a camera that walks forward, and things lit by the room.
 
 ### `corridor`
 
-No Index entry. Page only, built, guessed, to a second model's description of an eyes-closed dissociative clip and
-video 3. A dark stone hall of slabs and fluted pillars, carved with shallow panels, glides past toward a murky fog.
-Parameters: `amount`, `speed`, `scale`, `carve`, `fog`, `roll`, `tint`, `light`. Missing: shadows, a moving light,
-figures in relief, and a hall that turns or branches.
+No Index entry. Page only, built, guessed, to a second model's description of an eyes-closed dissociative clip. The view
+glides through a dark place without an end, among heavy slabs and pillars, some leaning and some hanging, with black
+between them. A dim light goes with the view and others wait along the way. Grooves, worn edges and grain show where the
+light grazes them, and the stones throw shadows on one another. By version it is a row of slabs, a field of pillars or a
+stair going down (FX-89). Parameters: `amount`, `speed`, `scale`, `carve`, `fog`, `roll`, `tint`, `light`. Missing: round
+pillars, broken outlines, a slab that shatters into tiles, and a way that turns or branches.
 
 ### `swarm`
 
