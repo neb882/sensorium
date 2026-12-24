@@ -6,6 +6,9 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 01:53 FX-90: on the deliriant slider's upper half, solid people stand in the room or walk through it: whole figures with clothes, legs and a
+  shadow, in five builds, one or two at a time. They replace the see-through ones. Guessed. A second round is out for tall
+  phones, where most visits see nobody walk, and for a short stall when a new build first shows.
 - 01:41 FX-89: behind closed eyes on ketamine there is carved stone in the dark, lit from beside the viewer: a row of slabs, a field of
   pillars or a stair going down, by version. The flat grey hall is gone. It costs about what the hall did, and counts 1.0 flash a second at
   most. Guessed, after one maker's clip as a second model described it. Seen in three versions, at full size and in motion.
