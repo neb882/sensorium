@@ -9,6 +9,9 @@
 // within 50 dB of its loudest. It says how much changes, and not whether the change is like anything. With `--wav DIR` it
 // also writes what goes in as DIR/SCENE.wav (DIR under out/: no sound file is committed), to draw or to listen to.
 //
+// A second table (AU-26) says how far apart the drafts are from one another at 1: the same measure between two outputs, the
+// first-named draft's as the reference.
+//
 // A cell is the energy of a Hann window of 4096 samples round its 0.1 second, summed over the third's bins; a third narrower
 // than a bin takes the bin nearest its middle. It needs uv, for the four readings the deliriant draft's voices are cut from.
 // The renders run on every core, a worker a scene and draft: about half a minute on four.
@@ -34,13 +37,14 @@ const SIZE = 4096;
 const SCENES = ['old room', ...Object.keys(SOUNDS)];
 const DRAFTS = ['psilocybin', 'lsd', 'dmt', 'ketamine', 'deliriants'];
 const INTENSITIES = [0.5, 1];
+const APART = [['lsd', 'psilocybin'], ['lsd', 'ketamine'], ['psilocybin', 'ketamine']];
 const THIRDS = Array.from({ length: 24 }, (_, k) => 50 * 2 ** (k / 3)).filter((hertz) => hertz <= 12000);
 
 const read = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, 'web', file), 'utf8'));
 const input = (scene) => level((scene === 'old room' ? room(RATE, SECONDS, 2) : sceneSound(scene, RATE, SECONDS, 2)).map((x) => Float64Array.from(x)), RATE).samples;
 
 /** The level in dB of each cell: channel, then 0.1 second, then third. The whole is first set to an RMS of 1. */
-function cells(sound) {
+export function cells(sound) {
   let energy = 0;
   for (const x of sound) for (const v of x) energy += v * v;
   const scale = 1 / Math.sqrt(energy / (sound.length * sound[0].length));
@@ -63,7 +67,8 @@ function cells(sound) {
   return out;
 }
 
-function difference(a, b) {
+/** The mean difference in dB between two sounds' cells, over the cells of `a` within 50 dB of its loudest. */
+export function difference(a, b) {
   const most = a.reduce((x, y) => Math.max(x, y), -Infinity);
   let sum = 0;
   let count = 0;
@@ -92,7 +97,8 @@ function readings() {
   return head.lengths.map((n) => all.slice(at, (at += n)));
 }
 
-if (isMainThread) {
+// Its `cells` and `difference` are read by web/tests/scenetools.mjs, so nothing runs unless this file is what was started.
+if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const folder = process.argv[2] === '--wav' ? process.argv[3] : null;
   if (process.argv.length > 2 && !folder) {
     console.error('usage: node tools/scene_sounds.mjs [--wav DIR]');
@@ -108,7 +114,7 @@ if (isMainThread) {
   const next = async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const got = await new Promise((resolve, reject) => {
-        const worker = new Worker(new URL(import.meta.url), { workerData: { ...job, recordings } });
+        const worker = new Worker(new URL(import.meta.url), { workerData: { tool: 'scene_sounds', ...job, recordings } });
         worker.once('message', resolve);
         worker.once('error', reject);
       });
@@ -119,13 +125,19 @@ if (isMainThread) {
   console.log(`| Draft | Intensity | ${SCENES.join(' | ')} |`);
   console.log(`|---|---|${SCENES.map(() => '---').join('|')}|`);
   for (const draft of DRAFTS) {
-    INTENSITIES.forEach((intensity, k) => console.log(`| ${draft} | ${intensity} | ${SCENES.map((scene) => found.get(`${draft} ${scene}`)[k].toFixed(2)).join(' | ')} |`));
+    INTENSITIES.forEach((intensity, k) => console.log(`| ${draft} | ${intensity} | ${SCENES.map((scene) => found.get(`${draft} ${scene}`).changed[k].toFixed(2)).join(' | ')} |`));
   }
-} else {
+  console.log(`\n| At 1, one from the other | ${SCENES.join(' | ')} |`);
+  console.log(`|---|${SCENES.map(() => '---').join('|')}|`);
+  for (const [one, other] of APART) {
+    console.log(`| ${one}, ${other} | ${SCENES.map((scene) => difference(found.get(`${one} ${scene}`).top, found.get(`${other} ${scene}`).top).toFixed(2)).join(' | ')} |`);
+  }
+} else if (!isMainThread && workerData?.tool === 'scene_sounds') {
   const { draft, scene, recordings } = workerData;
   const effects = read('effects.json');
   const profile = parseProfile(read(`profiles/${draft}-draft.json`), [...effects, ...prototypeEntries(modules, effects)], (name) => modules.some((m) => m.name === name), null, read('sound-effects.json'));
   const sound = input(scene);
   const before = cells(sound);
-  parentPort.postMessage(INTENSITIES.map((intensity) => difference(before, cells(renderSound(sound, RATE, profile, intensity, { recordings }).samples))));
+  const after = INTENSITIES.map((intensity) => cells(renderSound(sound, RATE, profile, intensity, { recordings }).samples));
+  parentPort.postMessage({ changed: after.map((made) => difference(before, made)), top: after[INTENSITIES.indexOf(1)] });
 }

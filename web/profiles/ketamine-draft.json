@@ -1090,7 +1090,7 @@
     {
       "effect": "pulse",
       "standing": "guessed",
-      "source": "docs/SOUND.md, `pulse` (AU-17): a swell in the level every 2.2 to 2.6 seconds in the first reference video's lysergamide and ketamine states (docs/REFERENCES.md, described by a second model). Ketamine's row asks for a slow pulsing, 0.5 to 1.5 a second: 0.8 here, its troughs muffled by the low-pass. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md, `pulse` (AU-17): a swell in the level every 2.2 to 2.6 seconds in the first reference video's lysergamide and ketamine states (docs/REFERENCES.md, described by a second model). Ketamine's row asks for a slow pulsing, 0.5 to 1.5 a second: 0.8 here, its troughs muffled by the low-pass. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it. AU-26 (2026-12-24): one swell every 2.6 seconds (was 0.8 a second, three times as fast), toward video 1's ketamine state as a second model measured it (docs/REFERENCES.md, 'The reference sound, measured by a second model'); `pulse` 0.45 at 1 (was 0.35), 0.22 at 0.5 (was 0.18) and 0.08 at 0.25 (was 0.06). Guessed; nobody has listened to it.",
       "params": {
         "pulse": {
           "curve": [
@@ -1100,15 +1100,15 @@
             ],
             [
               0.25,
-              0.06
+              0.08
             ],
             [
               0.5,
-              0.18
+              0.22
             ],
             [
               1,
-              0.35
+              0.45
             ]
           ],
           "spread": 0.3
@@ -1116,7 +1116,7 @@
         "pace": [
           [
             0,
-            0.8
+            0.3846154
           ]
         ],
         "wah": [
@@ -1142,7 +1142,7 @@
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. ketamine-20's deep drone (docs/drafts/ketamine-20.json), here held back to the top of the slider, where the row asks that the scene fall away under it. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. ketamine-20's deep drone (docs/drafts/ketamine-20.json), here held back to the top of the slider, where the row asks that the scene fall away under it. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it. AU-26 (2026-12-24): `edge` 0.6 (was 0.3), so that some of the drone lies above 150 Hz; it stays at 45 Hz. Guessed; nobody has listened to it.",
       "params": {
         "drone": [
           [
@@ -1171,7 +1171,7 @@
         "edge": [
           [
             0,
-            0.3
+            0.6
           ]
         ],
         "beat": [

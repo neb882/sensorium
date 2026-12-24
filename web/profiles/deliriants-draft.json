@@ -968,7 +968,7 @@
     {
       "effect": "knocks",
       "standing": "guessed",
-      "source": "docs/SOUND.md: video 5's sudden knocks, and the Effect Index's own example of auditory hallucination, a knock. AU-10: none below intensity 0.3, then up to 0.9 at 1 (at 1 an event's largest sample is half the clip's own largest over the 3 seconds before), an event about every 20 seconds at 0.3 and every 10 at 1, a third of them steps, fairly far off. Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md: video 5's sudden knocks, and the Effect Index's own example of auditory hallucination, a knock. AU-10: none below intensity 0.3, then up to 0.9 at 1 (at 1 an event's largest sample is half the clip's own largest over the 3 seconds before), an event about every 20 seconds at 0.3 and every 10 at 1, a third of them steps, fairly far off. Guessed; nobody has listened to it. AU-26 (2026-12-24): the knocks take their size from the room before it is muffled, which made them louder; `amount` 1 at 1 (was 0.9). Guessed; nobody has listened to it.",
       "params": {
         "amount": [
           [
@@ -985,7 +985,7 @@
           ],
           [
             1,
-            0.9
+            1
           ]
         ],
         "every": {
@@ -1077,7 +1077,7 @@
     {
       "effect": "heartbeat",
       "standing": "guessed",
-      "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, quickening from 72 to 84 beats a minute (slowing from 55 to 48 until 2026-12-07; reply 048, part C, measured about 76 a minute, 67 to 92, in the references' heartbeats, by the second model's reading). Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, quickening from 72 to 84 beats a minute (slowing from 55 to 48 until 2026-12-07; reply 048, part C, measured about 76 a minute, 67 to 92, in the references' heartbeats, by the second model's reading). Guessed; nobody has listened to it. AU-26 (2026-12-24): the heart takes its size from the room before it is muffled, which made it louder, and each beat has a soft knock at 300 to 370 Hz above its thump, for a small speaker; `amount` 0.7 at 1 (was 0.8). Guessed; nobody has listened to it.",
       "params": {
         "amount": {
           "curve": [
@@ -1095,7 +1095,7 @@
             ],
             [
               1,
-              0.8
+              0.7
             ]
           ],
           "spread": 0.2
