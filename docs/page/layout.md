@@ -83,7 +83,8 @@ whatever the device's setting, and the picture is the page.
   panel opens or a row turns, none where the device asks for reduced motion. Every button, slider, list and tick box is at
   least 40 pixels high (`--hit`). The page loads no picture and no font from another site.
 - **The first visit** (WB-36, step 4). A visitor with no answer to the flash notice kept opens on the test video with the first
-  profile of the list that the page can draw, at 0.5, paused behind the notice; it plays once the notice is answered. A link,
+  profile of the list that the page can draw, where that profile opens (settings.md, "Where the slider stands"), paused behind
+  the notice; it plays once the notice is answered. A link,
   or a profile remembered, wins over the first profile. Nothing chosen for the visitor is written to memory.
 - **Effects are made ready while the notice is read** (WB-61, `lib/prepare.js`). A browser compiles an effect's programs the
   first time it is drawn, and the page answers nothing meanwhile. So behind the notice each effect of the opening profile, and
