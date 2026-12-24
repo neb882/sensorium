@@ -25,7 +25,8 @@
 //   - Where the effects before have greyed the frame, a person is greyed as much.
 //   - The same frame, version and second give the same bytes, and out of order too.
 //   - With no sheet to be had the dark kind is drawn, eyes open and closed, and nothing throws.
-//   - `render`, a saved video and a clip's `ready` wait for the sheets. A person whose sheet comes late stays dark for as long as they are on.
+//   - `render`, a saved video and a clip's `ready` wait for the sheets. While a sheet is on its way its person is not there: in a clip that plays they fade in once it
+//     has come, and on a picture that stands still they are there at the next draw. The dark kind is on only where a sheet has failed for good.
 //   - A first visit fetches nothing under scenes/people/ on any of the other four drafts, the making ready behind the notice included,
 //     which draws the deliriant draft too; and on the deliriant draft it does.
 //   - A walker who stops stays side-on with the legs still. Behind closed eyes a walker goes one stride's length for each stride.
@@ -1175,37 +1176,38 @@ test('sheets that come slowly all come, and one that stops half way is given up 
   await ready(page);
   await page.evaluate(async () => {
     const people = await import('./lib/people.js');
-    const real = window.fetch;
     const bytes = new Map();
-    for (const name of Object.keys(people.SHEETS)) bytes.set(name, new Uint8Array(await (await real(`./scenes/people/${name}.webp`)).arrayBuffer()));
+    for (const name of Object.keys(people.SHEETS)) bytes.set(name, new Uint8Array(await (await fetch(`./scenes/people/${name}.webp`)).arrayBuffer()));
     // Eight parts, one each 15 seconds, so 105 seconds in all. `window.stops` never gives its fifth.
     window.stops = null;
-    window.fetch = (url, options) => {
-      const name = String(url).match(/people\/(.*)\.webp/)?.[1];
-      if (!name) return real(url, options);
-      const all = bytes.get(name);
-      const part = Math.ceil(all.length / 8);
-      let k = 0;
-      return Promise.resolve(new Response(new ReadableStream({
-        start(control) { options.signal.addEventListener('abort', () => control.error(options.signal.reason)); },
-        pull(control) {
-          return new Promise((done) => {
-            if (name === window.stops && k === 4) return;
-            setTimeout(() => { control.enqueue(all.subarray(k * part, (k + 1) * part)); k++; if (k === 8) control.close(); done(); }, k ? 15000 : 0);
-          });
-        },
-      }, { highWaterMark: 0 })));
+    window.XMLHttpRequest = class {
+      open(way, url) { this.name = String(url).match(/people\/(.*)\.webp/)[1]; }
+      abort() { clearTimeout(this.timer); this.onabort?.(); }
+      send() {
+        let k = 0;
+        const part = () => {
+          if (this.name === window.stops && k === 4) return;
+          k += 1;
+          this.onprogress?.();
+          if (k < 8) { this.timer = setTimeout(part, 15000); return; }
+          this.status = 200;
+          this.response = new Blob([bytes.get(this.name)], { type: 'image/webp' });
+          this.onload();
+        };
+        this.timer = setTimeout(part, 0);
+      }
     };
     window.done = false;
-    people.ready().then(() => { window.done = true; people.letGo(); });
+    // Counted as they are all there, since nobody asks for them afterwards and they are let go of.
+    people.ready().then(() => { window.had = Object.keys(people.SHEETS).filter(people.has).length; window.done = true; people.letGo(); });
   });
-  const pass = async (seconds) => { for (let i = 0; i < seconds; i += 5) { await page.clock.fastForward(5000); await page.evaluate(() => new Promise((r) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = r; port2.postMessage(0); })); } };
+  const pass = async (seconds) => { for (let i = 0; i < seconds; i += 1) { await page.clock.fastForward(1000); await page.evaluate(() => new Promise((r) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = r; port2.postMessage(0); })); } };
   const has = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return [window.done, Object.keys(people.SHEETS).filter(people.has).length]; });
   await pass(80);
   assert.deepEqual(await has(), [false, 0], 'after 80 seconds they are on their way');
   await pass(60);
   for (let i = 0; i < 100 && !(await has())[0]; i++) await page.clock.runFor(200); // unpacking takes turns with the page, by timers
-  assert.deepEqual(await has(), [true, 14]);
+  assert.deepEqual([(await has())[0], await page.evaluate(() => window.had)], [true, 14]);
   // One alone that stops.
   await wait80(page);
   assert.deepEqual(await has(), [true, 0]);
@@ -1214,6 +1216,31 @@ test('sheets that come slowly all come, and one that stops half way is given up 
   assert.deepEqual(await has(), [false, 0], 'ten seconds after its last byte');
   await pass(20);
   assert.deepEqual(await has(), [true, 0]);
+  await page.close();
+});
+
+test('a page held by its drawing does not give up a sheet whose bytes it has had no turn to hear of', async () => {
+  const { page } = await openPage(browser, site);
+  await page.clock.install();
+  await ready(page);
+  await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const blob = await (await fetch('./scenes/people/man-shirt-walk.webp')).blob();
+    window.gaveUp = 0;
+    window.XMLHttpRequest = class {
+      open() {}
+      abort() { window.gaveUp += 1; this.onabort?.(); }
+      send() { window.come = () => { this.onprogress?.(); this.status = 200; this.response = blob; this.onload(); }; }
+    };
+    window.done = false;
+    people.want(['man-shirt-walk']).then(() => { window.done = true; });
+  });
+  // Five turns of the page, 16 seconds apart, as where each is a long draw: 80 seconds by the clock, and five looks.
+  await wait80(page);
+  assert.equal(await page.evaluate(() => window.gaveUp), 0);
+  await page.evaluate(() => window.come());
+  for (let i = 0; i < 100 && !(await page.evaluate(() => window.done)); i++) await page.clock.runFor(200);
+  assert.ok(await page.evaluate(async () => (await import('./lib/people.js')).has('man-shirt-walk')), 'it is there');
   await page.close();
 });
 
@@ -1248,7 +1275,7 @@ test('a sheet that failed is asked for once more, a minute later; the sheets go 
   await page.close();
 });
 
-test('with no sheet to be had the dark kind is drawn, eyes open and closed, and one whose sheet comes late stays dark', async () => {
+test('with no sheet to be had the dark kind is drawn, eyes open and closed', async () => {
   const opened = await openPage(browser, site);
   const { page } = opened;
   await page.route('**/scenes/people/**', (route) => route.abort());
@@ -1263,34 +1290,176 @@ test('with no sheet to be had the dark kind is drawn, eyes open and closed, and 
   assert.ok(got.open.flat().length >= 3 && got.open.flat().every((p) => p.ordinary && p.sheet === null && p.share > 0));
   assert.ok(got.closed.length >= 5 && got.closed.every((p) => p.sheet === null));
   await page.close();
+});
 
-  // The sheets come once the first person is on.
-  const late = await openPage(browser, site);
+/** A page whose sheets come only once `go` is called, with `window.make(eyes, seed)`: an instance that is drawn at given seconds and tells who is on. */
+async function lateSheets() {
+  const { page } = await openPage(browser, site);
   let go;
   const held = new Promise((done) => { go = done; });
-  await late.page.route('**/scenes/people/**', async (route) => { await held; await route.continue(); });
-  await ready(late.page);
-  await giveCrowd(late.page);
-  await late.page.evaluate(async () => {
-    const gate = await window.crowd({ seed: 1, times: [5], wait: false });
-    window.first = gate[0].seen;
-    const { default: effect, ready: all, seen } = await import('./effects/apparitions.js');
+  await page.route('**/scenes/people/**', async (route) => { await held; await route.continue(); });
+  await ready(page);
+  await page.evaluate(async () => {
+    const open = await import('./effects/apparitions.js');
+    const closed = await import('./effects/internal-hallucination.js');
+    const people = await import('./lib/people.js');
     const { createGpu } = await import('./lib/gpu.js');
-    const gpu = createGpu(document.createElement('canvas'));
-    const [input, output] = [gpu.create(96, 54, 'rgba8'), gpu.create(96, 54, 'rgba8')];
-    gpu.upload(input, 96, 54, new Uint8Array(4 * 96 * 54).fill(200));
-    const one = effect.create(gpu, { seed: 1 });
-    const draw = (seconds) => { one.apply({ input, output, values: { figures: 0, walkers: 0, spiders: 0, insects: 0, people: 1, ordinary: 1, busy: 1, blur: 0.004, dark: 0.2, stir: 0, cross: 0, scuttle: 0, against: 0 }, info: { seconds, repeat: false }, width: 96, height: 54 }); return seen.people.map((p) => ({ key: p.key, sheet: p.sheet })); };
-    window.steps = [draw(5)];
-    window.goOn = async () => { await all(); window.steps.push(draw(5.1)); for (let t = 6; t < 24; t++) window.steps.push(draw(t)); return window.steps; };
+    window.make = (eyes, seed) => {
+      const gpu = createGpu(document.createElement('canvas'));
+      const [input, output] = [gpu.create(96, 54, 'rgba8'), gpu.create(96, 54, 'rgba8')];
+      gpu.upload(input, 96, 54, new Uint8Array(4 * 96 * 54).fill(200));
+      const one = (eyes === 'open' ? open : closed).default.create(gpu, { seed });
+      const values = eyes === 'open' ? { figures: 0, walkers: 0, spiders: 0, insects: 0, people: 1, ordinary: 1, busy: 1, blur: 0.004, dark: 0.2, stir: 0, cross: 0, scuttle: 0, against: 0 } : { amount: 1 };
+      const draw = (seconds, repeat = false, spell = 0) => {
+        gpu.begin();
+        one.apply({ input, output, values, info: eyes === 'open' ? { seconds, repeat } : { seconds, repeat, spell, shutFor: seconds, scene: input }, width: 96, height: 54 });
+        gpu.pass({ program: gpu.program('test/show', 'uniform sampler2D uImage; out vec4 o; void main() { o = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); }'), inputs: { uImage: output }, target: null });
+        if (eyes === 'open') return open.seen.people.map((p) => ({ key: p.key, sheet: p.sheet, share: p.share }));
+        const { person } = closed.seen;
+        return person ? [{ key: String(person.from), sheet: person.sheet, share: person.here }] : [];
+      };
+      return { draw, owed: () => people.owed(gpu), bytes: () => Array.from(gpu.readback(output)) };
+    };
   });
+  return { page, go, come: () => page.evaluate(async () => { await (await import('./lib/people.js')).ready(); }) };
+}
+
+test('nobody is there while their sheet is on its way, eyes open and closed; in a clip that plays they fade in once it has come, and the dark kind is never on', async () => {
+  const { page, go, come } = await lateSheets();
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+  const before = await page.evaluate((all) => {
+    window.runs = ['open', 'closed'].flatMap((eyes) => all.map((seed) => ({ eyes, seed, one: window.make(eyes, seed), frames: [] })));
+    // Fifteen frames a second: six seconds with the sheets on their way.
+    for (const run of window.runs) for (let i = 0; i < 90; i++) run.frames.push(run.one.draw(i / 15, false, 1000000));
+    return window.runs.map(({ frames }) => frames.flat().length);
+  }, seeds);
+  assert.ok(before.every((n) => n === 0), `${before} drawn before a sheet had come`);
   go();
-  const steps = await late.page.evaluate(() => window.goOn());
-  const first = steps[0].find((p) => p.key === '0 0');
-  assert.equal(first.sheet, null);
-  assert.equal(steps[1].find((p) => p.key === '0 0').sheet, null, 'the same person, once the sheet is there');
-  assert.ok(steps.flat().some((p) => p.key !== '0 0' && p.sheet), 'whoever comes later is ordinary');
-  await late.page.close();
+  await come();
+  const after = await page.evaluate(() => window.runs.map(({ eyes, seed, one }) => ({ eyes, seed, frames: Array.from({ length: 75 }, (_, i) => one.draw(6 + i / 15, false, 1000000)) })));
+  for (const eyes of ['open', 'closed']) {
+    let came = 0;
+    for (const { seed, frames } of after.filter((run) => run.eyes === eyes)) {
+      assert.ok(frames.flat().every((p) => p.sheet), `${eyes} ${seed}: the dark kind`);
+      for (const { key } of frames[1]) { // on the first they have only begun to come
+        const shares = frames.map((f) => f.find((p) => p.key === key)?.share ?? 0);
+        const steps = shares.slice(1).map((v, i) => v - shares[i]);
+        assert.ok(shares[0] < 0.1 && Math.max(...steps) < 0.15, `${eyes} ${seed}: ${shares.map((v) => v.toFixed(2))}`);
+        if (Math.max(...shares) > 0.8) came += 1;
+      }
+    }
+    assert.ok(came >= 3, `${came} faded in, eyes ${eyes}`);
+  }
+  await page.close();
+});
+
+test('on a picture that stands still somebody whose sheet comes late is wholly there at the next draw, as in a render of that moment', async () => {
+  const { page, go, come } = await lateSheets();
+  const first = await page.evaluate(() => { window.one = window.make('open', 1); return [window.one.draw(5), window.one.owed()]; });
+  assert.deepEqual(first, [[], false], 'nobody, and nothing to draw again for yet');
+  go();
+  await come();
+  const got = await page.evaluate(() => {
+    const owed = window.one.owed();
+    const again = window.one.draw(5, true);
+    const bytes = window.one.bytes();
+    const fresh = window.make('open', 1);
+    return { owed, again, fresh: fresh.draw(5), apart: fresh.bytes().filter((v, i) => v !== bytes[i]).length, then: window.one.owed() };
+  });
+  assert.equal(got.owed, true, 'the frame on show lacks somebody who can be drawn now');
+  assert.ok(got.again.length >= 1 && got.again.every((p) => p.sheet));
+  assert.deepEqual([got.again, got.apart, got.then], [got.fresh, 0, false]);
+  await page.close();
+});
+
+test('live, a sheet that has failed once has nobody in its place, and one that has failed twice the dark kind', async () => {
+  const { page } = await openPage(browser, site);
+  await page.route('**/scenes/people/**', (route) => route.abort());
+  await ready(page);
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const name = 'man-shirt-walk';
+    const gpu = { frame: 1, shown: 1 };
+    const out = [];
+    const share = (late = {}) => people.lateShare(gpu, name, late, 0, false);
+    out.push(share());
+    const now = performance.now();
+    await people.want([name], now, gpu);
+    const met = {};
+    out.push(share(met));
+    await people.want([name], now + 200000, gpu);
+    out.push(share(), share(met));
+    return out;
+  });
+  assert.deepEqual(got, [0, 0, 1, 0], 'one who was waited for does not turn into the dark kind while they are on');
+  await page.close();
+});
+
+test('a render that has waited for a sheet that failed does not ask for it again, however long it runs: who is drawn does not change in the middle', async () => {
+  const { page } = await openPage(browser, site);
+  await page.route('**/scenes/people/**', (route) => route.abort());
+  await ready(page);
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    await people.ready();
+    const gpu = { frame: 1, shown: 1 };
+    const count = people.asked.length;
+    await people.want(['man-shirt-walk'], performance.now() + 200000, gpu);
+    return [people.asked.length - count, people.lateShare(gpu, 'man-shirt-walk', {}, 0, false)];
+  });
+  assert.deepEqual(got, [0, 1]);
+  await page.close();
+});
+
+test('a sheet on show is not pushed out when more than MANY are kept', async () => {
+  const { page } = await openPage(browser, site);
+  await ready(page);
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const names = Object.keys(people.SHEETS);
+    const gpu = { frame: 1, shown: 1 };
+    const now = performance.now();
+    await people.want([names[0]], now, gpu); // the frame on show
+    gpu.frame = 2; // and others drawn off the screen
+    for (let i = 1; i < 9; i++) await people.want([names[i]], now + 5000 * i, gpu);
+    const on = people.has(names[0]);
+    gpu.shown = 2;
+    await people.want([names[9]], now + 50000, gpu);
+    return { on, then: people.has(names[0]), kept: names.filter(people.has).length };
+  });
+  assert.equal(got.on, true);
+  assert.equal(got.then, false, 'it goes once another frame is on show');
+  await page.close();
+});
+
+test('the input shown for a while leaves the frame on show what it was, and a clip that is done with lets its people go', async () => {
+  const { page } = await openPage(browser, site);
+  await page.clock.install();
+  await ready(page);
+  const got = await page.evaluate(async (draft) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const renderer = createRenderer(gpu, () => null);
+    const picture = new ImageData(new Uint8ClampedArray(4 * 96 * 54).fill(200), 96, 54);
+    gpu.begin();
+    renderer.showInput(picture, true);
+    const first = [gpu.frame, gpu.shown];
+    gpu.begin(); // a frame drawn off the screen
+    renderer.showInput(picture);
+    const input = gpu.shown;
+    renderer.showInput(picture, true);
+    const clip = window.sensorium.clip({ ...draft, sound: [] }, { allowFlicker: true });
+    await clip.ready();
+    clip.frame(picture, 1, {}, { seconds: 5 });
+    clip.dispose();
+    return { first, input, drawn: gpu.shown };
+  }, DRAFT);
+  assert.deepEqual(got, { first: [1, 1], input: 1, drawn: 2 });
+  await wait80(page);
+  await wait80(page);
+  assert.equal(await page.evaluate(async () => (await import('./lib/people.js')).bytesKept()), 0);
+  await page.close();
 });
 
 test('a saved video waits for the sheets, however late they come', async () => {

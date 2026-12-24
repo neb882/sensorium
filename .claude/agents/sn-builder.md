@@ -22,6 +22,8 @@ You build one change to sensorium. The orchestrating session wrote your work ord
 4. Prove it with the checks the order's "Done when" lists, and iterate until they pass.
    - Check a test that guards loudness, intensity 0 or repeatability by breaking the code it covers: the break
      must fail it. Set `PYTHONDONTWRITEBYTECODE=1` for these runs (`CLAUDE.md`, "Checks", says why).
+   - Run browser tests as `CHROMIUM_HEADLESS_SHELL=playwright node --test web/tests/NAME.test.mjs`: it starts the
+     browser CI has (`docs/page/tests.md` says why).
    - After pushing, read your branch's CI run and say in the report whether it passed.
    - A CI job that fails is never run again to make it pass. Say which test failed and with what message,
      and whether your change could have caused it. [A test that fails one run in twenty is a fault, and a

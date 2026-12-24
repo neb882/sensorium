@@ -97,7 +97,7 @@ const LIGHT_H = 36;
 
 const kept = new Map(); // a sheet's name -> { colour, ways, done, coming, asked, failed }, the bytes null until it has come, `failed` when and `tries` how often it was asked for
 const queue = [];
-const shown = new Map(); // a gpu -> the names asked for by the frame on show and by the one being drawn: [{ frame, names }], by the card's own numbers
+const shown = new Map(); // a gpu -> the names asked for by the frame on show and by the one being drawn: [{ frame, names, lacks }], by the card's own numbers, `lacks` those not wholly there for want of their sheet
 let running = null;
 let holds = 0; // the renders that are not live and wait for no sheet
 
@@ -106,6 +106,7 @@ export const KEPT_FOR = 60000;
 /** How many sheets are kept beside those asked for now: one is about 10 MB unpacked. */
 export const MANY = 5;
 const WAIT = 20000;
+const LOOK = 1000;
 
 /** For the tests and the report: the bytes of the sheets kept unpacked now. */
 export const bytesKept = () => [...kept.values()].reduce((sum, s) => sum + (s.colour ? s.colour.length + s.ways.length : 0), 0);
@@ -157,36 +158,43 @@ async function unpack(name, blob) {
   return { colour, ways };
 }
 
-let heard = 0; // when a byte of any sheet last came
+const listeners = new Set();
+/** Calls `listener` with a sheet's name each time one has come. */
+export const onCome = (listener) => { listeners.add(listener); };
 
-/** Fetches a sheet, once however many ask. It gives up once nothing has come for WAIT, of it or of any other: some browsers make one wait for another. */
+let heard = 0; // how often bytes of any sheet have come
+
+/** Fetches a sheet, once however many ask. It gives up once nothing has come for WAIT, of it or of any other: some browsers make one wait for another.
+ *  Only time in which the page could have heard of bytes counts: a look each second adds a second at the most, however long the page was held by its drawing or asleep. */
 function load(name) {
   const sheet = kept.get(name);
   sheet.coming ??= (async () => {
-    const stop = new AbortController();
-    const from = performance.now();
-    let timer = null;
+    // Not `fetch`: read part by part to its end, which is what counts the bytes, a request was at times reported as aborted all the same.
+    const request = new XMLHttpRequest();
+    let [timer, last, known, waited] = [null, performance.now(), heard, 0];
     const watch = () => {
-      const left = Math.max(from, heard) + WAIT - performance.now();
-      if (left > 0) timer = setTimeout(watch, left); else stop.abort();
+      const now = performance.now();
+      waited = heard === known ? waited + Math.min(now - last, LOOK) : 0;
+      [last, known] = [now, heard];
+      if (waited < WAIT) timer = setTimeout(watch, LOOK); else request.abort();
     };
     watch();
     try {
-      const answer = await fetch(new URL(`../scenes/people/${name}.webp`, import.meta.url), { signal: stop.signal });
-      heard = performance.now();
-      const parts = [];
-      if (answer.ok) for (const reader = answer.body.getReader(); ;) {
-        const { done, value } = await reader.read();
-        heard = performance.now();
-        if (done) break;
-        parts.push(value);
-      }
+      const blob = await new Promise((resolve) => {
+        request.open('GET', new URL(`../scenes/people/${name}.webp`, import.meta.url));
+        request.responseType = 'blob';
+        request.onprogress = () => { heard += 1; };
+        request.onload = () => resolve(request.status === 200 ? request.response : null);
+        request.onerror = request.onabort = () => resolve(null);
+        request.send();
+      });
       clearTimeout(timer);
-      if (parts.length) Object.assign(sheet, await unpack(name, new Blob(parts, { type: 'image/webp' })));
+      if (blob) Object.assign(sheet, await unpack(name, blob));
     } catch { /* the dark kind goes on in their place */ } finally {
       clearTimeout(timer);
       sheet.done = true;
       if (!sheet.colour) sheet.failed = performance.now();
+      else for (const listener of listeners) listener(name);
     }
   })();
   return sheet.coming;
@@ -231,7 +239,7 @@ function listed(name, now) {
 export function want(names, now = performance.now(), gpu = null) {
   if (gpu) {
     const frames = (shown.get(gpu) ?? []).filter(({ frame }) => frame === gpu.shown || frame === gpu.frame);
-    if (frames.at(-1)?.frame !== gpu.frame) frames.push({ frame: gpu.frame, names: new Set() });
+    if (frames.at(-1)?.frame !== gpu.frame) frames.push({ frame: gpu.frame, names: new Set(), lacks: new Set() });
     for (const name of names) frames.at(-1).names.add(name);
     shown.set(gpu, frames);
   }
@@ -242,7 +250,8 @@ export function want(names, now = performance.now(), gpu = null) {
     // since two lists take turns to ask, the open eyes' and the closed eyes'.
     for (const [name, sheet] of idle) if (now - sheet.asked > KEPT_FOR || (count > MANY && now - sheet.asked > 2000)) { kept.delete(name); count -= 1; }
   }
-  for (const name of names) if (listed(name, now)) queue.push(name);
+  // A render that has waited does not ask again for one that failed: who is drawn would change in the middle of it.
+  for (const name of names) if (!(holds > 0 && kept.get(name)?.failed) && listed(name, now)) queue.push(name);
   if (names.length) tidyLater();
   if (!running && queue.length) {
     running = (async () => { while (queue.length) { const name = queue.shift(); if (kept.has(name)) await load(name); } })().then(() => { running = null; });
@@ -264,6 +273,31 @@ export function reachOf(name) {
 
 /** Whether a sheet can be drawn. */
 export const has = (name) => Boolean(kept.get(name)?.colour);
+
+/** Whether a sheet will not come: it has failed twice, or once for a render, which has waited for it and does not wait again. Only then is the drawn kind on in its place. */
+export const gone = (name) => { const sheet = kept.get(name); return Boolean(sheet?.failed) && (sheet.tries > 1 || holds > 0); };
+
+/** The seconds in which somebody fades in whose sheet came while they were on (guessed). */
+export const COMES = 1;
+
+/** How much of somebody is there, 0 to 1, by the sheet `name` and by `late`, what is kept of them for as long as they are on: nobody while the sheet is on its
+ *  way, and once it has come they fade in over COMES seconds of `at`, or are there at once on a picture that stands `still`. `gpu`'s frame is
+ *  noted as one that lacks them until they are wholly there (`owed`). One who comes on with their sheet there is there as they come. */
+export function lateShare(gpu, name, late, at, still) {
+  let share = 1;
+  if (has(name)) {
+    if (late.missed && (still || at < late.came)) late.missed = false;
+    if (late.missed) share = Math.min((at - (late.came ??= at)) / COMES, 1);
+  } else if (late.missed || !gone(name)) {
+    Object.assign(late, { missed: true, came: undefined });
+    share = 0;
+  }
+  if (share < 1) shown.get(gpu)?.find(({ frame }) => frame === gpu.frame)?.lacks.add(name);
+  return share;
+}
+
+/** Whether the frame on show lacks somebody whose sheet is there now, so that a picture that stands still is to be drawn once more. */
+export const owed = (gpu) => (shown.get(gpu) ?? []).some(({ frame, lacks }) => frame === gpu.shown && [...lacks].some(has));
 
 /** Every sheet of the kinds, fetched and made ready; resolves when each has come or failed. They are held until `letGo`. */
 export function ready(kinds = ['walk', 'stand', 'sit']) {

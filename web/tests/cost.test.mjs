@@ -6,7 +6,7 @@
 //   node tools/count_reads.mjs web/scenes/room.jpg --profile web/profiles/NAME-draft.json
 // put the `in all` figure in MOST, and say in the commit what the reads buy. Lower it the same way after a change that saves.
 //
-// FX-97: `colour-cells` adds 16.2 reads to the DMT draft. The rest of the rise from 491.7 to 568.5 is a blink: the
+// FX-97: `colour-cells` adds 25.0 reads to the DMT draft. The rest of the rise from 491.7 to 577.2 is a blink: the
 // second counted, 14, now falls in one, where the scene and what is behind the eyelids are both drawn. The draft read 551 in its
 // blinks before, at second 18.
 import { test } from 'node:test';
@@ -15,7 +15,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { ROOT } from './support.mjs';
 
-const MOST = { lsd: 545, psilocybin: 774, dmt: 569 };
+const MOST = { lsd: 545, psilocybin: 774, dmt: 577 };
 
 for (const [name, reached] of Object.entries(MOST)) {
   test(`the ${name} draft at 1 reads its textures no more than a tenth above ${reached} times a pixel`, async () => {

@@ -172,13 +172,14 @@ pageTest('over a chosen photo, which moves on', async (page, t) => {
 /** The page's photograph of a room, chosen as a visitor chooses a photo, with the deliriant draft at 1, played until everybody on is wholly there, and paused (FX-93). */
 async function somebodyPaused(page) {
   await page.evaluate(async () => { const people = await import('./lib/people.js'); await people.ready(); people.letGo(); });
-  await page.locator('#profile-list').selectOption('deliriants-draft');
-  await page.locator('#intensity').waitFor({ state: 'visible' });
-  await setSlider(page, '#intensity', 1);
   await choosePicture(page, path.join(ROOT, 'web/scenes/room.jpg'));
   await page.waitForFunction(() => document.getElementById('play').offsetParent !== null);
   // One size, chosen by hand: Auto would draw the paused photo again, larger (WB-70).
+  // Before the draft is on: its first frames at Auto's size held a slow machine's page past the 15 seconds a step has.
   await page.locator('#draw-size').evaluate((select) => { select.value = '640'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
   await page.evaluate(() => { if (document.getElementById('play').getAttribute('aria-label') === 'Play') document.getElementById('play').click(); });
   // Watched as each frame is drawn, since a person is on for some seconds alone.
   await page.evaluate(async () => {
@@ -251,6 +252,96 @@ pageTest('the same under Auto, which draws a paused photo once more, larger: who
   assert.ok(await page.evaluate(async () => (await import('./effects/apparitions.js')).seen.people.every((p) => p.sheet)), 'nobody is the drawn stand-in');
 }, { flashing: 'made' });
 
+pageTest('a photo paused in the middle of a blink with somebody in it has them still when it is drawn again minutes later (FX-93)', async (page) => {
+  await page.clock.install();
+  await somebodyPaused(page);
+  await page.evaluate(async () => { await (await import('./lib/people.js')).ready(); });
+  await page.evaluate(async () => {
+    const { seen } = await import('./effects/internal-hallucination.js');
+    await new Promise((done) => {
+      let last = `${seen.spell} ${seen.shutFor}`;
+      new MutationObserver((_, watch) => {
+        const now = `${seen.spell} ${seen.shutFor}`;
+        if (now === last) return; // the lids are open: nothing was drawn behind them
+        last = now;
+        if (!seen.person?.sheet || seen.change !== 1) return;
+        watch.disconnect();
+        document.getElementById('play').click();
+        done();
+      }).observe(document.getElementById('picture'), { attributes: true, attributeFilter: ['data-draws'] });
+      document.getElementById('play').click();
+    });
+    (await import('./lib/people.js')).letGo();
+  });
+  await page.waitForTimeout(800);
+  const again = async () => {
+    const n = await draws(page);
+    await setSlider(page, '#intensity', 1);
+    await drawnAfter(page, n);
+    return [(await canvasPixels(page)).hash, await page.evaluate(async () => (await import('./effects/internal-hallucination.js')).seen.person?.sheet)];
+  };
+  const before = await again();
+  assert.ok(before[1], 'somebody is in the blink');
+  await wait80(page);
+  await wait80(page);
+  assert.deepEqual(await again(), before);
+}, { flashing: 'made' });
+
+/** Notes, of every frame drawn, who was on, eyes open and shut: `window.met` is a list of [who, whether by a sheet, how much of them is there]. */
+const noteWho = (page) => page.evaluate(async () => {
+  const [{ seen: open }, { seen: closed }] = await Promise.all([import('./effects/apparitions.js'), import('./effects/internal-hallucination.js')]);
+  window.met = [];
+  open.people = []; // those of an earlier draw
+  let last = '';
+  new MutationObserver(() => {
+    for (const p of open.people) window.met.push([p.key, Boolean(p.sheet), p.share]);
+    const now = `${closed.spell} ${closed.shutFor}`;
+    if (now !== last && closed.person) window.met.push([`shut ${closed.person.from}`, Boolean(closed.person.sheet), closed.person.here]);
+    last = now;
+  }).observe(document.getElementById('picture'), { attributes: true, attributeFilter: ['data-draws'] });
+});
+
+for (const [name, size, shut] of [['at a size chosen by hand', '640', false], ['under Auto', 'auto', false], ['with the eyes held shut', '640', true]]) pageTest(`another substance for longer than the sheets are kept and back, on a paused photo, ${name}: nobody is on without their sheet, and once it has come the picture on show has who the saved one has (FX-93)`, async (page) => {
+  await page.clock.install();
+  await somebodyPaused(page);
+  await page.locator('#profile-list').selectOption('lsd-draft');
+  await setSlider(page, '#intensity', 1);
+  for (let i = 0; i < 2; i++) await wait80(page);
+  assert.equal(await page.evaluate(async () => (await import('./lib/people.js')).bytesKept()), 0, 'they were let go of');
+  let go;
+  const held = new Promise((done) => { go = done; });
+  await page.route('**/scenes/people/**', async (route) => { await held; await route.continue(); });
+  if (size === 'auto') await page.locator('#draw-size').evaluate((select) => { select.value = 'auto'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await noteWho(page);
+  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await setSlider(page, '#intensity', 1);
+  if (shut) await page.locator('#closed-eyes').click();
+  await drawnAfter(page, await draws(page) - 1);
+  await page.waitForTimeout(1500);
+  assert.deepEqual(await page.evaluate(() => window.met.filter(([, , share]) => share > 0)), [], 'nobody before their sheet');
+  go();
+  const who = () => page.evaluate(async (closed) => {
+    const { seen } = await import(closed ? './effects/internal-hallucination.js' : './effects/apparitions.js');
+    return closed ? seen.person && [[String(seen.person.from), seen.person.sheet, seen.person.here]] : seen.people.map((p) => [p.key, p.sheet, p.share]);
+  }, shut);
+  // Nothing is touched: the sheet's coming draws the picture once more.
+  await page.waitForFunction(() => window.met.some(([, , share]) => share > 0.8), null, { timeout: 100000 });
+  if (!shut) {
+    await page.waitForTimeout(1500); // under Auto the sharper picture has come by then
+    const on = [await who(), (await canvasPixels(page)).hash];
+    const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('save').click())]);
+    await file.path();
+    assert.deepEqual(await who(), on[0], 'the saved picture has the same people');
+    const n = await draws(page);
+    await setSlider(page, '#intensity', 1);
+    await drawnAfter(page, n);
+    assert.deepEqual(await who(), on[0], 'and so has the next draw');
+    await page.waitForTimeout(1500);
+    assert.equal((await canvasPixels(page)).hash, on[1], 'nothing changes places when a slider is touched');
+  }
+  assert.ok((await page.evaluate(() => window.met)).every(([, sheet]) => sheet), 'the dark kind is on no frame');
+}, { flashing: 'made' });
+
 for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eyes ${shut ? 'held shut' : 'open'}: the first frame after the loss has them as before (FX-93)`, async (page) => {
   await page.clock.install();
   await somebodyPaused(page);
@@ -259,10 +350,25 @@ for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eye
     return closed ? now.person?.sheet : now.people.map((p) => p.sheet).join();
   }, shut);
   if (shut) {
+    // Every sheet held until somebody is on: one whose sheet is late, as on a slow machine, comes later than their time.
+    await page.evaluate(async () => { await (await import('./lib/people.js')).ready(); });
     await page.locator('#closed-eyes').click();
-    await page.evaluate(async () => { const { seen: now } = await import('./effects/internal-hallucination.js'); while (!now.person?.sheet || now.change < 1) await new Promise((next) => { setTimeout(next, 50); }); });
-    // The eyes' own seconds stand still, so that two frames can be held against each other.
+    // The eyes' own seconds stand still, so that two frames can be held against each other, and go on by steps until somebody is there from their sheet, in a photograph, which is a texture that goes with the loss too.
     await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2000));
+    const there = () => page.evaluate(async () => { const { seen: now } = await import('./effects/internal-hallucination.js'); return Boolean(now.person?.sheet) && now.place !== 'own' && now.change === 1; });
+    // One frame a step (`runFor` draws every one, which took a slow machine the test's four minutes).
+    for (let i = 0; i < 200 && !(await there()); i++) await page.clock.fastForward(500);
+    // And stop at the very moment a frame is drawn, a millisecond at a time.
+    const drawn = () => page.locator('#picture').getAttribute('data-draws');
+    for (const from = await drawn(); await drawn() === from;) await page.clock.runFor(1);
+    await page.evaluate(async () => { (await import('./lib/people.js')).letGo(); });
+  } else {
+    // What an effect keeps from frame to frame goes with the loss, so the frame before it is the first of a session as well: another size, and back.
+    for (const size of ['0', '640']) {
+      const n = await draws(page);
+      await page.locator('#draw-size').evaluate((select, to) => { select.value = to; select.dispatchEvent(new Event('change', { bubbles: true })); }, size);
+      await drawnAfter(page, n);
+    }
   }
   const before = { hash: (await canvasPixels(page)).hash, sheet: await seen() };
   assert.ok(before.sheet, 'somebody is on, from their sheet');

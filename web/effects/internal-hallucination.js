@@ -14,7 +14,7 @@
 // - Somebody (`personOf` here), seen whole on the floor of the place, standing or walking through, or in the living room seated: a
 //   picture of a three-dimensional figure in the light of the place (lib/people.js, FX-93), two times in three an ordinary man or
 //   woman and otherwise the same in deep shade, with no face. A person may be carried over a change: they stay where they stand
-//   while the place round them changes. Until their picture has come a drawn dark figure (apparitions.js) stands in for them, and
+//   while the place round them changes. Until their picture has come they are not there. Where it has failed for good a drawn dark figure (apparitions.js) stands in, and
 //   for one who would sit nobody does. Carried over a change they are lit by both places, mixed by how far it has gone.
 // - One thing not right (`wrongOf`): the place the other way round, a thing in it there twice, one part far too large, or the
 //   light from the other side. At times a page hangs in the place, with writing that is no writing and is new every spell.
@@ -29,7 +29,7 @@
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { buildOf, eyeLineOf, PERSON, personUniforms, strideOf, shapeTexels, SHAPE_W, SHAPE_H, LEG, TURNED } from './apparitions.js';
-import { WHO, SEATED, TALL, TOLD, told, lightRound, SHEETS, createPeople, sheetName, reachOf, has, want, ready as readyPeople, letGo } from '../lib/people.js';
+import { WHO, SEATED, TALL, TOLD, told, lightRound, SHEETS, createPeople, sheetName, reachOf, has, want, lateShare, ready as readyPeople, letGo } from '../lib/people.js';
 
 export const prototype = true;
 
@@ -768,18 +768,19 @@ export default {
     const lookBy = (spell, shutFor, waited) => {
       let look = looks.get(seed);
       if (!look || look.spell !== spell || shutFor < look.shutFor) looks.set(seed, (look = { spell, late: new Set(), sheets: new Map() })); // another look
+      const still = look.shutFor === shutFor;
       look.shutFor = shutFor;
-      if (waited) return { has: (n, i) => i < 0 || Boolean(photographs[i].bytes), sheet: (person) => (has(sheetOf(person)) ? sheetOf(person) : null) };
+      if (waited) return { has: (n, i) => i < 0 || Boolean(photographs[i].bytes), sheet: (person) => ({ name: has(sheetOf(person)) ? sheetOf(person) : null, here: 1 }) };
       return {
         has: (n, i) => {
           if (i >= 0 && !photographs[i].bytes) look.late.add(n);
           return i < 0 || !look.late.has(n);
         },
-        /** The same of a person's picture, by the stretch they came with: its name, or null for one that had not come. */
+        /** A person's picture: its `name`, or null where it is not there, and how much of them is `here` (`lateShare`), kept by the stretch they came with. */
         sheet: (person) => {
           const name = sheetOf(person);
-          if (!look.sheets.has(person.from)) look.sheets.set(person.from, has(name));
-          return look.sheets.get(person.from) && has(name) ? name : null;
+          if (!look.sheets.has(person.from)) look.sheets.set(person.from, {});
+          return { here: lateShare(gpu, name, look.sheets.get(person.from), shutFor, still), name: has(name) ? name : null };
         },
       };
     };
@@ -832,14 +833,14 @@ export default {
         /** Somebody drawn on `ground`, in the light of `places`, the picture of each place with nobody in it: the one, or the one that goes and the one that comes, mixed by how far the change has gone. */
         const withPerson = (ground, found, places = [ground]) => {
           if (!found?.spot) return ground;
-          const { person, spot, t, sheet } = found;
+          const { person, spot, t, sheet, here } = found;
           const target = take(width, height, 'rgba16f');
           if (sheet) {
             const lit = places.length > 1 ? crowd.lightBetween(...places, gone) : crowd.lightOf(ground);
             const [, shift, phase] = person.breath;
             crowd.draw({
               image: ground, ground, target, lit, name: sheet, x: spot.x, y: spot.y - 0.8 * spot.size, size: spot.size, slim: spot.slim ?? 1, longer: spot.longer ?? 1, loop: spot.loop, facing: spot.facing, shade: !person.ordinary,
-              move: ['walks', 'sits'].includes(person.act) ? [0, 0] : [0.004 * Math.sin((2 * Math.PI * t) / shift + phase), 0], share: BODY, seated: person.act === 'sits',
+              move: ['walks', 'sits'].includes(person.act) ? [0, 0] : [0.004 * Math.sin((2 * Math.PI * t) / shift + phase), 0], share: BODY * here, seated: person.act === 'sits',
             });
             lit.release();
             return target;
@@ -852,10 +853,10 @@ export default {
         const spotOf = (found) => {
           if (!found) return null;
           const t = shutFor - changeAt(seed, spell, found.home.n);
-          const sheet = look.sheet(found.person);
+          const { name: sheet, here } = look.sheet(found.person);
           // Nobody stands in for one who sits.
-          const spot = sheet || found.person.act !== 'sits' ? standsAt(seed, spell, found.home, found.person, t, width, height) : null;
-          return { person: found.person, t, sheet, spot };
+          const spot = here === 0 ? null : sheet || found.person.act !== 'sits' ? standsAt(seed, spell, found.home, found.person, t, width, height) : null;
+          return { person: found.person, t, sheet, here, spot };
         };
 
         /** One stretch drawn, with `found` in it where they are given. */
@@ -882,7 +883,7 @@ export default {
               uOther: s.wrong === 'light' ? 1 : 0,
               uPaged: paged, uCorner: place.page?.[0] ?? [0, 0], uAcross: place.page?.[1] ?? [1, 0], uDown: place.page?.[2] ?? [0, 1],
               uWriting: grainHash(spell, s.n, 46, seed, K) & 0x7fffffff,
-              uFeet: spot ? [spot.x + (found.person.act === 'sits' ? 0.42 * spot.facing * spot.size : 0), spot.y - 0.005 * spot.size, spot.size] : [0, 0, 0], uFootDark: 0.55,
+              uFeet: spot ? [spot.x + (found.person.act === 'sits' ? 0.42 * spot.facing * spot.size : 0), spot.y - 0.005 * spot.size, spot.size] : [0, 0, 0], uFootDark: 0.55 * (found?.here ?? 1),
             },
             target,
           });
@@ -903,7 +904,7 @@ export default {
         temps.forEach((t) => gpu.release(t));
         Object.assign(seen, {
           spell, shutFor, stretch: now.n, place: placeAt(now.i).name, wrong: now.wrong, page: now.paged, change: gone,
-          person: found?.spot ? { who: found.person.who, ordinary: found.person.ordinary, sheet: found.sheet, loop: found.spot.loop, build: found.person.build, act: found.person.act, from: found.person.from, carried: who.carried, x: found.spot.x, y: found.spot.y, size: found.spot.size } : null,
+          person: found?.spot ? { who: found.person.who, ordinary: found.person.ordinary, sheet: found.sheet, here: found.here, loop: found.spot.loop, build: found.person.build, act: found.person.act, from: found.person.from, carried: who.carried, x: found.spot.x, y: found.spot.y, size: found.spot.size } : null,
           // While a change runs, who is still there of the place before it, where that is another person.
           leaving: last && !same && whoLast ? whoLast.person.who : null,
         });

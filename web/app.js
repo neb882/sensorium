@@ -11,6 +11,7 @@ import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOf
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { createSettle, createEyes } from './lib/settle.js';
+import { onCome, owed } from './lib/people.js';
 import { prepareProfile } from './lib/prepare.js';
 import { saveVideo, Stopped, sizeFor, openingHeight, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
@@ -829,7 +830,7 @@ function sharpen(clip) {
     for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++); // an error from before is not this draw's
     const picture = photoFrame(clip, clip.at(width, height), current(), width, height, state.guard.off ? 1 : state.guard.d);
     if (memoryLeft() && picture.data[3] === 255) { // graphics lost during the read give an empty picture
-      renderer.showInput(picture);
+      renderer.showInput(picture, true);
       drawn = memoryLeft();
     }
   } catch { /* the smaller picture stays */ }
@@ -1262,6 +1263,9 @@ function scheduleDraw() {
     draw();
   });
 }
+
+// A person's picture has come that the frame on show was drawn without: a picture that stands still is drawn once more, with them in it (FX-93).
+onCome(() => { if (api && owed(api.gpu)) scheduleDraw(); });
 
 // ---- the controls for the current profile or effect ----
 
@@ -2518,6 +2522,8 @@ async function savePicture() {
       if (focused && document.activeElement === document.body) $('save').focus({ preventScroll: true });
       sharpenSoon(); // the half second may have passed meanwhile
     }
+    // Why it failed stands under the panel, which on a phone is below the edge of the screen. In sight already, nothing moves.
+    if (messageFrom === 'save') $('message').scrollIntoView({ block: 'nearest' });
   }
 }
 

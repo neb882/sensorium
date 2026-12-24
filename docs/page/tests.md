@@ -12,6 +12,11 @@ npx playwright install chromium   # once: the browser it drives
 npm test          # about a minute and a quarter (it was about two and a half before WB-07); needs `uv` on PATH and the project's Python set up (`uv sync --locked`)
 ```
 
+In a cloud container, run them as `CHROMIUM_HEADLESS_SHELL=playwright npm test`, or `CHROMIUM_HEADLESS_SHELL=playwright node --test
+web/tests/NAME.test.mjs`. The container starts a newer build of Chromium in place of the one Playwright names, and this setting
+starts the one CI has. [On 2026-12-24 a change passed its tests in a container on Chromium 158 and failed more than a dozen in CI on
+153: files read piece by piece, though they came whole, were told as failed requests by 153 alone (CI run 51650394703, FX-93).]
+
 The tests serve this folder on a free port and open it in Chromium with software WebGL 2. They make their
 reference pictures at test time by running the Python code (`uv run sensorium synth` and `render`), and commit
 none of them. Each test file starts Python once, not once for every picture (WB-07): `uv(...)` in `tests/support.mjs`
