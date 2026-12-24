@@ -651,6 +651,113 @@ test('with corners and gaze some figures close into eyes', async () => {
   assert.ok(dark(eyes) >= 4 && dark(none) === 0, `${dark(eyes)} cells with a dark middle at gaze 1 and ${dark(none)} at 0`);
 });
 
+// The module as it was at 6787cdd, before `corners`.
+const BEFORE_FILE = new URL('./surface-relief-before.mjs', import.meta.url);
+const BEFORE_SHA256 = '5d30c6e7f6a00ebc5f53bc001cbc4a1e13edf55bc97e980a1b892895484a9946';
+
+/** What a draft gives the relief at a level: each curve read there, waves and versions aside. */
+function draftValues(name, level) {
+  const draft = JSON.parse(fs.readFileSync(new URL(`../profiles/${name}-draft.json`, import.meta.url), 'utf8'));
+  const { params } = draft.effects.find(({ effect }) => effect === 'surface-relief');
+  return Object.fromEntries(Object.entries(params).map(([key, given]) => {
+    const points = given.curve ?? given;
+    const i = points.findIndex(([at]) => at >= level);
+    if (i <= 0) return [key, points[i === 0 ? 0 : points.length - 1][1]];
+    const [[x0, y0], [x1, y1]] = [points[i - 1], points[i]];
+    return [key, y0 + ((y1 - y0) * (level - x0)) / (x1 - x0)];
+  }));
+}
+
+test('with corners 0 it draws the bytes it drew before there were corners, as psilocybin and DMT ask', async () => {
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(BEFORE_FILE)).digest('hex'), BEFORE_SHA256, 'the kept module is not the one it was');
+  const sets = [{}, ...['psilocybin', 'dmt'].flatMap((name) => [0.5, 1].map((level) => draftValues(name, level)))].map((values) => ({ ...DEFAULTS, ...values }));
+  for (const values of sets) assert.equal(values.corners, 0, 'a draft asks for corners');
+  const inputs = [outdoors(1), await photograph('hillside.jpg'), await photograph('room.jpg')].map(pictureArgs);
+  // Each module on a context of its own: programs are kept by name, so on one the second would draw with the first's.
+  const differ = await session.page.evaluate(async ({ inputs, sets }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const hold = [];
+    for (const path of ['./tests/surface-relief-before.mjs', './effects/surface-relief.js']) {
+      const module = (await import(path)).default;
+      const gpu = createGpu(document.createElement('canvas'));
+      const { width, height } = inputs[0];
+      const [source, output] = [gpu.acquire(width, height, 'rgba8'), gpu.acquire(width, height, 'rgba8')];
+      const drawn = [];
+      for (const seed of [7, 8]) {
+        const instance = module.create(gpu, { width, height, seed });
+        for (const { base64 } of inputs) {
+          gpu.upload(source, width, height, Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
+          for (const values of sets) for (const seconds of [2, 11.3]) {
+            instance.apply({ input: source, output, values, info: { seconds }, width, height });
+            drawn.push(gpu.readback(output).slice());
+          }
+        }
+      }
+      hold.push(drawn);
+    }
+    const [before, now] = hold;
+    return { frames: now.length, unlike: now.map((one, i) => one.reduce((n, v, k) => n + (v !== before[i][k]), 0)), moved: now.filter((one, i) => i % 2 && one.some((v, k) => v !== now[i - 1][k])).length };
+  }, { inputs, sets });
+  assert.equal(differ.frames, 60);
+  assert.equal(differ.moved, 30, 'two times give the same frame, so nothing was drawn to judge by');
+  assert.deepEqual(differ.unlike, Array(60).fill(0), 'bytes that differ from the module as it was, frame by frame');
+});
+
+/**
+ * How far the sides of the ridges in `got` gather on six directions 30 degrees apart: of the slope of its light, weighed by its
+ * strength, the share within 5 degrees of one of them. Directions spread evenly give a third.
+ */
+function gathered(got) {
+  const { width, height } = got;
+  // Averaged over 3 by 3, so that the picture's own grain does not count for the ridges.
+  const at = (x, y) => {
+    let sum = 0;
+    for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) sum += got.rgb[((y + v) * width + x + u) * 3 + 1];
+    return sum / 9;
+  };
+  let near = 0, all = 0;
+  for (let y = 3; y < height - 3; y++) for (let x = 3; x < width - 3; x++) {
+    const [gx, gy] = [at(x + 1, y) - at(x - 1, y), at(x, y + 1) - at(x, y - 1)];
+    const strong = Math.hypot(gx, gy);
+    if (strong < 12) continue;
+    const turn = ((Math.atan2(gy, gx) * 180) / Math.PI + 375) % 30;
+    all += strong;
+    if (Math.abs(turn - 15) <= 5) near += strong;
+  }
+  return near / all;
+}
+
+test('with corners the ridges run in six directions, and without them every way', async () => {
+  const ground = picture((x, y, n) => [120 + 8 * n, 120 + 8 * n, 120 + 8 * n]);   // flat and textured
+  const shares = [];
+  for (const corners of [0, 1]) shares.push(gathered(await draw(ground, { corners, texture: 0, size: 0.045, paint: 0.002 }, { seconds: 2 })));
+  console.log(`within 5 degrees of the six directions: ${shares.map((v) => v.toFixed(3)).join(' at corners 0, ')} at corners 1`);
+  assert.ok(shares[0] < 0.42, `the round ridges gather on them too: ${shares[0].toFixed(3)}`);
+  assert.ok(shares[1] > 0.62, `the straight ridges do not gather on them: ${shares[1].toFixed(3)}`);
+});
+
+test('nothing jumps as corners rises from 0 to 1, or from one frame to the next at 1', async () => {
+  const input = outdoors(1), values = { texture: 0, tint: 1, swell: 0.45, gaze: 0.4 };
+  const steps = [];
+  for (const corners of [0, 0.001, 0.25, 0.5, 0.75, 0.999, 1]) steps.push(await draw(input, { ...values, corners }, { seconds: 7 }));
+  const jumps = steps.slice(1).map((now, i) => change(now, steps[i], HORIZON).mean), whole = change(steps[0], steps.at(-1), HORIZON).mean;
+  console.log(`from step to step ${jumps.map((v) => v.toFixed(2)).join(', ')} levels, ${whole.toFixed(2)} from end to end`);
+  assert.ok(jumps[0] < 0.02 * whole && jumps.at(-1) < 0.05 * whole, `at an end it jumps: ${jumps[0].toFixed(2)}, ${jumps.at(-1).toFixed(2)} of ${whole.toFixed(2)}`);
+  const run = await frames(input, { ...values, corners: 1 }, Array.from({ length: 12 }, (_, k) => ({ seconds: 5 + k / 24 })));
+  const most = Math.max(...run.slice(1).map((now, i) => change(now, run[i], HORIZON).mean));
+  console.log(`at most ${most.toFixed(2)} levels between two frames`);
+  assert.ok(most > 0.05 && most < 0.15 * whole, `${most.toFixed(2)} levels between two frames`);
+});
+
+test('with corners a portrait frame and a frame of one pixel draw', async () => {
+  const tall = { width: 180, height: 320, rgb: new Uint8Array(180 * 320 * 3).fill(120) };
+  const drawn = await draw(tall, { corners: 1, texture: 0, gaze: 1, swell: 1 }, { seconds: 7 });
+  const moved = drawn.rgb.filter((v) => Math.abs(v - 120) > 4).length / drawn.rgb.length;
+  assert.ok(moved > 0.3, `only ${moved.toFixed(2)} of the portrait frame has ridges`);
+  const one = await draw({ width: 1, height: 1, rgb: new Uint8Array([120, 90, 60]) }, { corners: 1, texture: 0, gaze: 1, swell: 1 }, { seconds: 7 });
+  assert.equal(one.rgb.length, 3);
+});
+
 test('every texture it takes is given back', async () => {
   const left = await session.page.evaluate(async (values) => {
     const { createGpu } = await import('./lib/gpu.js');
