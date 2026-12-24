@@ -260,9 +260,20 @@ for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eye
   }, shut);
   if (shut) {
     await page.locator('#closed-eyes').click();
-    await page.evaluate(async () => { const { seen: now } = await import('./effects/internal-hallucination.js'); while (!now.person?.sheet || now.change < 1) await new Promise((next) => { setTimeout(next, 50); }); });
-    // The eyes' own seconds stand still, so that two frames can be held against each other.
+    // The eyes' own seconds stand still, so that two frames can be held against each other, and go on by steps until somebody is there from their sheet.
     await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2000));
+    const there = () => page.evaluate(async () => { const { seen: now } = await import('./effects/internal-hallucination.js'); return Boolean(now.person?.sheet) && now.change === 1; });
+    for (let i = 0; i < 200 && !(await there()); i++) await page.clock.runFor(250);
+    // And stop at the very moment a frame is drawn, a millisecond at a time.
+    const drawn = () => page.locator('#picture').getAttribute('data-draws');
+    for (const from = await drawn(); await drawn() === from;) await page.clock.runFor(1);
+  } else {
+    // What an effect keeps from frame to frame goes with the loss, so the frame before it is the first of a session as well: another size, and back.
+    for (const size of ['0', '640']) {
+      const n = await draws(page);
+      await page.locator('#draw-size').evaluate((select, to) => { select.value = to; select.dispatchEvent(new Event('change', { bubbles: true })); }, size);
+      await drawnAfter(page, n);
+    }
   }
   const before = { hash: (await canvasPixels(page)).hash, sheet: await seen() };
   assert.ok(before.sheet, 'somebody is on, from their sheet');

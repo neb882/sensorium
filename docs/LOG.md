@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 20:11 The whole run on the batch failed: the pictures of the people were read piece by piece, and the browser CI has told whole ones as failed requests (51653967993). They load by a request that counts its own bytes now (FX-93). Two tests of lost graphics stood only on a fast machine and are mended. Containers start a newer browser, which hid it: `docs/page/tests.md` says how to start CI's.
 - 19:35 FX-97's own run failed on the test of "Save picture" in a blink, no fault of its cells or of the page: where a slow machine paused the photo on its first frame, the canvas held that frame, as ketamine's stutter does, and the file does not. Forced here with the same figure (104 levels); the test now moves back to the blink from a later second.
 - 19:24 Found as FX-93 and WB-70 were tried together: under Auto a paused photo is shown larger as a plain picture, which counted as a frame with nobody in it, so after a minute "Save picture" still gave the grey hooded figure. A plain picture begins no frame now; a test under Auto fails without it.
 - 19:14 FX-93 round 7: whoever is on a paused picture stays the same person however long it stands, and in a picture saved from it (after a minute it was a grey hooded figure); they are there in the first frame after lost graphics; on an upright phone somebody who walks off behind closed eyes is gone only once no leg is in the frame.
