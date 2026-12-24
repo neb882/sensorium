@@ -288,7 +288,7 @@ void main() {
     vec2 centre = 0.5 * vec2(textureSize(uWide, 0));
     vec2 d = vec2(here) + to.xy * uRows - centre - uMoved;
     vec2 p = (vec2(uInverse.x * d.x + uInverse.y * d.y, -uInverse.y * d.x + uInverse.x * d.y)) / uRows / 0.22;
-    vec4 w = exp(9.0 * vec4(value(p, 1), value(p, 2), value(p, 3), value(p, 4)));
+    vec4 w = exp(36.0 * vec4(value(p, 1), value(p, 2), value(p, 3), value(p, 4)));
     outColour = w / dot(w, vec4(1.0));
     return;
   }
