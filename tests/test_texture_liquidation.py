@@ -114,7 +114,7 @@ def test_new_grain_on_a_still_does_not_make_pixels_jump():
 # --- FX-70: edges kept at night -------------------------------------------------------------------------------------
 # The scenes are tools/scenes.py's own, made by importing `scenes()` from the file by its path (tools/ is not a package).
 # The figures are the psilocybin draft's at intensity 1: amount 0.75, radius 0.01, sharpness at its default 8.
-DRAFT = {"amount": 0.45, "radius": 0.01, "sharpness": 8.0}
+DRAFT = {"amount": 0.55, "radius": 0.01, "sharpness": 8.0}
 
 
 def scenes():
@@ -146,8 +146,8 @@ def test_the_psilocybin_drafts_figures_are_these():
 
 
 def test_a_night_scene_with_adapt_keeps_its_edges_as_a_lit_one_does():
-    # Measured at the draft's 0.45 (DR-15): kept 0.7897 on moss, 0.7529 on night with adapt 1 (4.7 percent under) and 0.6515
-    # with adapt 0 (17.5 percent under). At its earlier 0.75 (FX-70) these were 5.0 and 26.2 percent under and the bound 15.
+    # Measured at the draft's 0.55 (DR-17): kept 0.7478 on moss, 0.7119 on night with adapt 1 (4.8 percent under) and 0.5957
+    # with adapt 0 (20.3 percent under). At 0.45 (DR-15) these were 4.7 and 17.5 percent under. At its earlier 0.75 (FX-70) these were 5.0 and 26.2 percent under and the bound 15.
     found = scenes()
     on_moss = kept(*adapted(found["moss"], 1.0))
     at_night = kept(*adapted(found["night"], 1.0))
