@@ -14,6 +14,7 @@
 //   7. over 60 seconds at 12 frames a second no step between frames is more than twice the median of those round it, the
 //      scene's middle stays within 0.2 of the height of the frame's, the scene is always seen, and no moment comes again;
 //   8. portrait, square, 4 to 1 and one pixel draw;
+//  15. a shape's unlit side keeps at least three tenths of the light of the clouds behind it, and a slab's corners are rounded;
 //  10. to 13. each part of the picture is seen in it: the torn opening and its width, the clouds' banks, fields and hues, the
 //      scene's blurred edge, its light on the mist, its averaging and the dither, the shapes before and behind it, a tall frame;
 //   9. the ketamine draft takes the hall in version 0 and this place in about half of the versions, and draws the one it took;
@@ -549,6 +550,40 @@ test('14. no crease shows on a slab, a pillar or a stair: along each its light c
   }
   console.log(`the sharpest bend in the light, of the brightest on the line: ${JSON.stringify(worst)}`);
   for (const [kind, [count, bend]] of Object.entries(worst)) assert.ok(count >= 2 && bend < CREASE, `kind ${kind}: a bend of ${bend} over ${count} lines`);
+});
+
+/** The least part of the light of the clouds behind it that a shape's unlit side keeps. */
+const SHARE = 0.3;
+test('15. a shape\'s unlit side is a darker body in the same air and no hole in the clouds, and a slab has no corner', async () => {
+  const sides = [], corners = [];
+  for (const seed of range(16, (i) => i + 1)) for (let t = 0; t < 900; t += 9) {
+    const hung = hangs(1, DRIFT, t, seed), all = shapesAt(t, DRIFT, seed);
+    for (const one of all) {
+      if (one.kind > 1 || one.there < 0.97 || [...sides, ...corners].filter((s) => s.seed === seed).length >= 6) continue;
+      const a = one.turn + 0.7 * hung.roll, middle = [0, 1].map((k) => one.at[k] + 0.5 * one.near * hung.at[k]);
+      const place = (x, y) => [middle[0] + Math.cos(a) * x * one.wide - Math.sin(a) * y * one.long, middle[1] + Math.sin(a) * x * one.wide + Math.cos(a) * y * one.long];
+      const clear = (at) => Math.abs(at[0]) < 0.86 && Math.abs(at[1]) < 0.48 && Math.hypot(at[0] - hung.at[0], at[1] - hung.at[1]) > 0.3 && all.every((s) => s === one || !near(s, at, hung));
+      const away = -Math.sign((hung.at[0] - middle[0]) * Math.cos(a) + (hung.at[1] - middle[1]) * Math.sin(a));
+      for (const y of [-0.5, 0, 0.5]) if (clear(place(away * 0.6, y))) sides.push({ seed, t, at: place(away * 0.6, y) });
+      if (one.kind === 1) for (const [x, y] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) if (clear(place(x, y))) corners.push({ seed, t, at: place(x, y) });
+    }
+  }
+  // Under a black scene, which lights neither the shapes nor the mist, so that the clouds are all the light there is.
+  const black = made(320, 180, () => [0, 0, 0]);
+  const compared = async (list) => {
+    const out = [];
+    for (const { seed, t, at } of list) {
+      const [on, off] = await drawn(black, [1, 0].map((shapes) => ({ values: { distance: 1, drift: DRIFT, shapes }, seconds: t })), seed);
+      // The light of all three colours over 5 by 5 pixels, where a cloud is there to be hidden.
+      const light = (picture) => mean(range(75, (i) => lightAt(picture, [at[0] + ((Math.floor(i / 3) % 5) - 2) / 180, at[1] + (Math.floor(i / 15) - 2) / 180], i % 3)));
+      if (light(off) > 0.008) out.push(light(on) / light(off));
+    }
+    return out;
+  };
+  const kept = await compared(sides.slice(0, 60)), atCorners = await compared(corners.slice(0, 40));
+  console.log(`unlit sides keep ${Math.min(...kept).toFixed(2)} to ${Math.max(...kept).toFixed(2)} of the light behind them over ${kept.length} places; a slab's corners keep ${Math.min(...atCorners).toFixed(2)} or more over ${atCorners.length}`);
+  assert.ok(kept.length >= 8 && Math.min(...kept) >= SHARE, `an unlit side keeps ${Math.min(...kept)} of the clouds' light, over ${kept.length} places`);
+  assert.ok(atCorners.length >= 4 && Math.min(...atCorners) > 0.9, `a slab's corner hides the clouds: ${Math.min(...atCorners)} is left, over ${atCorners.length}`);
 });
 
 test('no console errors or failed requests while the dark was drawn', () => {

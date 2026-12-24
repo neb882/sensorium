@@ -10,7 +10,8 @@
 // - The dark holds clouds: three slow fields of noise, very large, each in a dim hue of the version's own, and two
 //   banks on opposite sides, so that some colour is in the frame at every moment.
 // - Great shapes (KINDS) pass, two to four at a time, each a flat distance field lit as a round body.
-//   They are blurred and half transparent. The side turned to the scene takes its light, and the other is darker than the dark.
+//   They are blurred and half transparent. The side turned to the scene takes its light, and the other is darker than the
+//   clouds behind it and takes some of their colour.
 //   Some pass before the scene. One begins every 6 to 12 seconds, fades in, passes, and fades out. One in four
 //   is there only toward the top of `distance`.
 // - The view floats: sines of periods that share no multiple move the scene, the clouds and the shapes, the near ones most.
@@ -139,6 +140,8 @@ ${slots.map((i) => `uniform vec3 uPlace${i}, uForm${i}, uMood${i};   // x, y, tu
 out vec4 outColour;
 ${COLOUR_GLSL}
 const float TEARS = 0.5;    // how far the opening's edge is torn, out and in together, in halves of the scene
+const float TAKES = 0.4;     // how much of the clouds' light a great shape's unlit side takes
+const vec3 NOTHING = vec3(0.0012, 0.0014, 0.002);   // the light where nothing is
 const float EYE = 1.5;       // how far the eye is from the frame, in heights
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 
@@ -160,7 +163,7 @@ float outside(vec2 p, vec2 form, int kind) {
     float head = box(vec2(p.x, abs(p.y) - form.y + 0.09 * form.y), vec2(1.45 * form.x, 0.09 * form.y));
     return min(box(p, form * vec2(1.0 - 0.12 * p.y / form.y, 1.0)), head);
   }
-  if (kind == 1) return box(p, form);
+  if (kind == 1) { float round_ = 0.6 * form.x; return box(p, form - round_) - round_; }
   if (kind == 2) {
     vec2 round_ = vec2(0.42, 1.0) * form.y, q = p / round_;
     float k = length(q);
@@ -177,7 +180,7 @@ float outside(vec2 p, vec2 form, int kind) {
 }
 
 // A great shape at a point: how much of what is behind it it hides, and the light it gives back.
-vec4 great(vec2 p, vec3 place, vec3 form, vec3 mood, vec3 lit) {
+vec4 great(vec2 p, vec3 place, vec3 form, vec3 mood, vec3 lit, vec3 beside) {
   if (mood.y <= 0.0) return vec4(0.0);
   float c = cos(place.z), s = sin(place.z);
   mat2 turn = mat2(c, -s, s, c);
@@ -202,12 +205,15 @@ vec4 great(vec2 p, vec3 place, vec3 form, vec3 mood, vec3 lit) {
     leans *= clamp(1.0 + d / form.x, 0.0, 1.0);
   }
   // The scene lights the whole side that is turned to it. One beyond the scene is lit from the front as well, and one before
-  // it a little from behind. What is turned away is black, so that it stands dark against the dark.
+  // it a little from behind. What is turned away takes TAKES of the colour of the clouds round it: a darker body in the same air.
   vec2 toScene = uAt - p;
   float far = length(toScene), beyond = mix(0.45, -0.1, mood.z);
   float turned = clamp(dot(leans, turn * toScene / max(far, 1e-3)) + beyond * sqrt(max(1.0 - dot(leans, leans), 0.0)), 0.0, 1.0);
   far = max(far - 0.45 * uShown, 0.0);
-  return vec4(lit * whole * turned / (1.0 + 11.0 * far * far), whole) * mood.y;
+  // The clouds are read here and halfway to the shape's middle, so that they lie on it smeared and are not seen through it.
+  vec2 half_ = mix(p, place.xy, 0.5) * uSize.y / uSize;
+  vec3 air = NOTHING + TAKES * uCloudy * 0.5 * (beside + smoothly(uClouds, vec2(0.5 + half_.x, 0.5 - half_.y)).rgb);
+  return vec4((lit * turned / (1.0 + 11.0 * far * far) + air) * whole, whole) * mood.y;
 }
 
 void main() {
@@ -229,13 +235,13 @@ void main() {
   open *= mix(1.0, open, uGone);   // the eye sees a light fade evenly when it falls as its square
   vec3 blurred = smoothly(uGlow, clamp(vec2(at.x, -at.y) * 0.5 + 0.5, 0.0, 1.0)).rgb;
   vec3 all = texelFetch(uAll, ivec2(0), 0).rgb;
-  vec3 dark = vec3(0.0012, 0.0014, 0.002) + mist.rgb * uCloudy;
+  vec3 dark = NOTHING + mist.rgb * uCloudy;
   // The light a great shape takes nearest the scene: about 0.1, for a dark scene somewhat less, and none from a black one.
   float strong = dot(all, LUMINANCE);
   vec3 lit = all * 0.14 / (strong + 0.05);
   dark += all * 0.07 * exp(-2.6 * max(length(at) - 0.5, 0.0) * uShown) * mist.a;
-  vec4 s0 = great(p, uPlace0, uForm0, uMood0, lit), s1 = great(p, uPlace1, uForm1, uMood1, lit);
-  vec4 s2 = great(p, uPlace2, uForm2, uMood2, lit), s3 = great(p, uPlace3, uForm3, uMood3, lit);
+  vec4 s0 = great(p, uPlace0, uForm0, uMood0, lit, mist.rgb), s1 = great(p, uPlace1, uForm1, uMood1, lit, mist.rgb);
+  vec4 s2 = great(p, uPlace2, uForm2, uMood2, lit, mist.rgb), s3 = great(p, uPlace3, uForm3, uMood3, lit, mist.rgb);
   // From the furthest to the nearest, with the scene among them.
   vec3 seen = dark;
   ${slots.map((i) => `if (uMood${i}.z < 0.5) seen = seen * (1.0 - 0.93 * s${i}.a) + s${i}.rgb;`).join('\n  ')}
