@@ -155,8 +155,10 @@ export function createGpu(canvas) {
     const count = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < count; i++) {
       const info = gl.getActiveUniform(handle, i);
+      if (!info) check(); // lost since the link
       uniforms.set(info.name, { location: gl.getUniformLocation(handle, info.name), type: info.type });
     }
+    check(); // a lost context counts no uniforms
     found = { handle, uniforms };
     programs.set(key, found);
     return found;

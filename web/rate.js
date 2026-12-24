@@ -49,7 +49,8 @@ function fail(text) {
 
 /**
  * The graphics are gone and the browser gives no others (WB-68): the sitting ends here. The answers so far can be saved, those of
- * the substance under way among them; one with no answer yet is `not-reached`, as where the rater stops. False where there is no answer to save.
+ * the substance under way among them. One with no answer yet, and each after it, is `not-reached` in the file (`sittingFile`). False
+ * where there is no answer to save.
  */
 function endWithoutGraphics() {
   const { part, trial } = state;
@@ -57,14 +58,11 @@ function endWithoutGraphics() {
   state.trial = null;
   if (state.records.length) {
     Object.assign(part, { orderSeed: state.orderSeed, parity: state.parity, refused: state.refused, differs: state.differs, records: state.records, comment: null, status: 'rated' });
-  } else {
-    part.status = 'not-reached';
   }
-  for (const other of pending()) other.status = 'not-reached';
   if (!state.parts.some((one) => one.status === 'rated')) return false;
   $('counting').hidden = true;
   $('trial').hidden = true;
-  status.textContent = 'This device took the graphics back and gives no others, so the sitting ends here. Your answers so far can be saved below.';
+  $('ended-early').hidden = false;
   finish();
   return true;
 }
@@ -235,8 +233,8 @@ async function startPlay() {
     }, () => { if (state.trial === record) $('play-note').textContent = GRAPHICS_WAIT_WORDS; });
   } catch (error) {
     // An error of the api names effects, so it is not shown or logged: the trial is marked as not shown whole.
-    stopPlay();
     if (state.trial !== record) return; // the rater went on meanwhile, and that trial has its own play
+    stopPlay();
     if (error instanceof GraphicsLost && endWithoutGraphics()) return;
     fail('Something went wrong drawing the clips, so this sitting cannot go on. Nothing was sent anywhere.');
     return;

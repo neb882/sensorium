@@ -12,17 +12,22 @@
 // needs is replaced; a camera's warm-up that was cut short starts again, and to the guard the time without graphics is a move
 // (`jump()`); a save that waits in a hidden tab stops at the loss; a call the graphics were lost under is made good by the next;
 // the keyboard's focus stays on the picture's buttons; and a rater whose browser gives no graphics can save the answers so far.
+// Round 3: that rater sees why on the closing screen and keeps every answer, in a sitting of several sets and under "Play again"; a
+// photo's save lost as the largest texture is asked for does not blame the photo; the focus goes to the flash notice while it is
+// open; a loss while a program's uniforms are read is a GraphicsLost.
 // Broken to prove it: docs/reports/WB-68.md. SENSORIUM_SHOT=FILE writes the picture of the message at phone size.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { ready } from './pagetools.mjs';
 import { serve, launch, openPage, tempFolder, uv, useOwn, ROOT, BROWSER_FLAGS } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, draws, messageOf } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
 import { saveAndWait } from './savetools.mjs';
 import { playedOnly } from './decodetools.mjs';
+import { registerSquare } from './guardtools.mjs';
 import * as rating from './ratepagetools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
@@ -228,6 +233,7 @@ pageTest('lost during a save: it says it stopped, offers no file, and a second s
   });
   const first = await saveAndWait(page);
   assert.equal(first.state, 'stopped', first.words);
+  assert.equal(await page.locator('#save-video-status').isVisible(), true);
   assert.match(first.words, /took the graphics back\. No file was made/);
   assert.equal(await page.locator('#save-video-link').isVisible(), false);
   assert.equal(await page.locator('#save-video-link').getAttribute('href'), null);
@@ -343,26 +349,112 @@ test('the rating page: lost while a clip is counted and while one plays, the cou
   }
 });
 
+/**
+ * From now on every read loses the graphics and every new canvas is refused, until `window.__give()`. The waits of the page for
+ * them take 50 milliseconds, or, `held`, are kept in `window.__waits` until the test lets them end.
+ */
+const takeForGood = (page, held = false) => page.evaluate((hold) => {
+  let gone = true;
+  window.__give = () => { gone = false; };
+  window.__waits = [];
+  const later = window.setTimeout.bind(window);
+  window.setTimeout = (call, ms, ...rest) => {
+    if (ms !== 3000) return later(call, ms, ...rest);
+    if (!hold) return later(call, 50);
+    window.__waits.push(call);
+    return 0;
+  };
+  const read = WebGL2RenderingContext.prototype.readPixels;
+  WebGL2RenderingContext.prototype.readPixels = function (...args) { if (gone) this.getExtension('WEBGL_lose_context')?.loseContext(); return read.apply(this, args); };
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return gone && kind === 'webgl2' ? null : get.call(this, kind, ...rest); };
+}, held);
+
+/** The closing screen of a sitting the graphics ended: it says why, where the rater can see it. Gives the saved file's sets. */
+async function endedEarly(page) {
+  await page.locator('#done').waitFor({ state: 'visible', timeout: 30000 });
+  assert.equal(await page.locator('#ended-early').isVisible(), true, 'the rater sees why');
+  assert.match(await page.locator('#ended-early').innerText(), /gives no others.*answers so far can be saved/);
+  assert.equal(await page.locator('#trial').isVisible(), false);
+  assert.equal(await page.locator('#counting').isVisible(), false);
+  return (await rating.saveFile(page)).data.sets;
+}
+
+test('the rating page: a later substance whose count loses the graphics for good leaves the answers before it, and the rest not reached', { timeout: 400000 }, async () => {
+  const set = await rating.agreeing();
+  const flashing = { name: 'flashing-1', bytes: set.bytes, files: { 'squarewave.json': set.profileBytes } };
+  const { context, page, look } = await rating.openRating({ sets: [flashing, rating.SECOND, rating.KETAMINE] });
+  try {
+    await page.evaluate(() => { window.sensorium = { register: window.rating.register }; });
+    await registerSquare(page);
+    await rating.beginSitting(page, look, 'as-made', rating.FLASH_TOTAL);
+    await rating.answerAll(page, look);
+    await rating.comment(page, 'kept');
+    await takeForGood(page);
+    await page.locator('#between-start').click();
+    const sets = await endedEarly(page);
+    assert.deepEqual(sets.map((one) => one.basis), ['rather-not-say', 'not-reached', 'not-reached']);
+    assert.deepEqual([sets[0].trials.length, sets[0].comment], [4, 'kept']);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the rating page: an answered pair whose "Play again" loses the graphics for good is in the file', { timeout: 400000 }, async () => {
+  const { context, page, look } = await rating.openFlashing();
+  try {
+    await rating.beginSitting(page, look, 'as-made', rating.FLASH_TOTAL);
+    await rating.waitForAnswers(page);
+    await page.locator('#answer-left').click();
+    await takeForGood(page);
+    await page.locator('#play-again').click();
+    const [entry] = await endedEarly(page);
+    assert.deepEqual(entry.trials.map((one) => one.answer), ['left']);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the rating page: a "Play again" that gives up after the rater went on does not end or stop the next pair', { timeout: 400000 }, async () => {
+  const { context, page, look } = await rating.openFlashing();
+  try {
+    await rating.beginSitting(page, look, 'as-made', rating.FLASH_TOTAL);
+    await rating.waitForAnswers(page);
+    await page.locator('#answer-left').click();
+    await takeForGood(page, true);
+    await page.locator('#play-again').click();
+    const waits = (n) => page.waitForFunction((count) => window.__waits.length === count, n);
+    const endWaits = () => page.evaluate(() => { for (const end of window.__waits.splice(0)) end(); });
+    for (let n = 1; n <= 8; n++) { await waits(1); await endWaits(); }
+    await waits(1); // the ninth: the tenth try is the last
+    await page.locator('#next').click();
+    await waits(2); // and the next pair's first
+    await endWaits();
+    await waits(1); // the old play has given up, and the next pair waits on
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#done').isVisible(), false, 'the sitting goes on');
+    await page.evaluate(() => window.__give());
+    await endWaits();
+    await rating.answerAll(page, look);
+    await rating.comment(page);
+    const { data } = await rating.saveFile(page);
+    assert.equal(data.sets[0].trials.length, 4);
+    assert.equal(await page.locator('#ended-early').isVisible(), false);
+  } finally {
+    await context.close();
+  }
+});
+
 test('the rating page: with no graphics to be had after an answer, the sitting ends and the answer can be saved', { timeout: 400000 }, async () => {
   const { context, page, look } = await rating.openFlashing();
   try {
     await rating.beginSitting(page, look, 'as-made', rating.FLASH_TOTAL);
     await rating.waitForAnswers(page);
-    await page.evaluate(() => {
-      const later = window.setTimeout.bind(window);
-      window.setTimeout = (call, ms, ...rest) => later(call, ms === 3000 ? 50 : ms, ...rest); // the ten waits, made short
-      const read = WebGL2RenderingContext.prototype.readPixels;
-      WebGL2RenderingContext.prototype.readPixels = function (...args) { this.getExtension('WEBGL_lose_context')?.loseContext(); return read.apply(this, args); };
-      const get = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === 'webgl2' ? null : get.call(this, kind, ...rest); };
-    });
+    await takeForGood(page);
     await page.locator('#answer-none').click();
     await page.locator('#next').click();
-    await page.locator('#done').waitFor({ state: 'visible', timeout: 30000 });
-    assert.match(await page.locator('#status').innerText(), /gives no others.*answers so far can be saved/);
-    assert.equal(await page.locator('#trial').isVisible(), false);
-    const { data } = await rating.saveFile(page);
-    assert.deepEqual([data.sets[0].basis, data.sets[0].trials.map((one) => one.answer)], ['rather-not-say', ['none']]);
+    const [entry] = await endedEarly(page);
+    assert.deepEqual([entry.basis, entry.trials.map((one) => one.answer)], ['rather-not-say', ['none']]);
   } finally {
     await context.close();
   }
@@ -422,6 +514,69 @@ pageTest('a photo\'s "Save picture", lost and given back after 300 ms: a line sa
   assert.equal(downloads, 0);
   await Promise.all([page.waitForEvent('download', { timeout: 60000 }), press(page, 'save')]);
   assert.equal(await messageOf(page), '');
+});
+
+pageTest('a photo\'s "Save picture", lost as the largest texture is asked for: the line blames the graphics and not the photo\'s size', async (page) => {
+  await pickDraft(page, 'psilocybin-draft', 0.5);
+  await choosePicture(page, photo);
+  await page.waitForFunction(() => window.sensorium.shownSeconds() > 0.2);
+  const size = await page.locator('#save-size').inputValue();
+  const count = await draws(page);
+  await page.evaluate(() => {
+    const { getParameter } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      if (name === this.MAX_TEXTURE_SIZE) {
+        WebGL2RenderingContext.prototype.getParameter = getParameter;
+        const ext = this.getExtension('WEBGL_lose_context');
+        ext.loseContext();
+        setTimeout(() => ext.restoreContext(), 300);
+      }
+      return getParameter.call(this, name);
+    };
+    document.getElementById('save').click(); // in the same turn, so that no draw asks first
+  });
+  const words = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
+  assert.equal(await messageOf(page), words);
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws) > n + 1, count, { timeout: 30000 });
+  assert.equal(await messageOf(page), words);
+  assert.equal(await page.locator('#save-size').inputValue(), size, 'the size chosen is left alone');
+});
+
+test('with the flash notice open, the focus of "Start again" goes to the notice', { timeout: 120000 }, async () => {
+  const { page, problems } = await openPage(browser, site, { flashing: null });
+  try {
+    await ready(page);
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) > 0);
+    await lose(page);
+    await page.locator('#graphics-again').click();
+    await page.locator('#graphics-note').waitFor({ state: 'hidden' });
+    assert.equal(await focused(page), 'flash-notice-title');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await lose(page);
+    await page.locator('#graphics-again').waitFor({ state: 'visible' });
+    await page.locator('#graphics-again').focus();
+    await giveBack(page);
+    await page.locator('#graphics-note').waitFor({ state: 'hidden' });
+    assert.equal(await focused(page), 'flash-reduce', 'given back by the browser, with reduced motion asked for');
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+pageTest('lost between a program\'s link and the reading of its uniforms: GraphicsLost, and no other error', async (page) => {
+  const names = await page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const out = [];
+    for (const [call, when] of [['getActiveUniform', () => true], ['getProgramParameter', (gl, args) => args[1] === gl.ACTIVE_UNIFORMS]]) {
+      const gpu = createGpu(document.createElement('canvas'));
+      const real = gpu.gl[call];
+      gpu.gl[call] = function (...args) { if (when(this, args)) this.getExtension('WEBGL_lose_context')?.loseContext(); return real.apply(this, args); };
+      try { gpu.program('one', 'uniform float uA; out vec4 o; void main() { o = vec4(uA); }'); out.push('none'); } catch (error) { out.push(error.name); }
+    }
+    return out;
+  });
+  assert.deepEqual(names, ['GraphicsLost', 'GraphicsLost']);
 });
 
 pageTest('the play button does what it says while the graphics are lost, over a video that played', async (page) => {
@@ -532,6 +687,7 @@ pageTest('lost while a save waits in a hidden tab: it stops at once, with its ow
   await page.waitForTimeout(500); // what was on its way is done: the save only waits
   await lose(page);
   await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 5000 });
+  assert.equal(await page.locator('#save-video-status').isVisible(), true);
   assert.match(await page.locator('#save-video-status').textContent(), /took the graphics back\. No file was made/);
 }, { init: playedOnly() });
 
@@ -568,6 +724,19 @@ test('the camera: a warm-up cut short starts again, and the time without graphic
     await giveBack(page);
     assert.equal((await page.evaluate(() => window.__first)).guardClock, guardClock, 'the guard\'s clock does not take in the time without graphics');
     assert.equal(await page.evaluate(() => window.__first.then((s) => s.warm.done)), true, 'a warm-up that was done is not made again');
+
+    // Stopped and started: the new camera's warm-up is timed from its own start.
+    await useOwn(page, '#camera');
+    await page.waitForFunction(() => !window.sensorium.cameraState().on);
+    await page.evaluate(() => {
+      const canvas = document.getElementById('picture');
+      window.__done = new Promise((resolve) => {
+        new MutationObserver(() => { if (canvas.dataset.warm === 'done') resolve(window.sensorium.cameraState().seconds); }).observe(canvas, { attributes: true, attributeFilter: ['data-warm'] });
+      });
+    });
+    await useOwn(page, '#camera');
+    const again = await page.evaluate(() => window.__done);
+    assert.ok(again < first.seconds + 2.9, `3 seconds and not ${first.seconds} more: ${again}`);
     assert.deepEqual(problems, []);
   } finally {
     await eye.close();

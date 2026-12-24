@@ -855,8 +855,9 @@ async function graphicsBack() {
   showPosition();
 }
 
-/** The focus of a button that goes away moves to Play, or, over a picture that has none, to the first button on the picture. */
+/** The focus of a button that goes away moves to Play, or, over a picture that has none, to the first button on the picture. While the flash notice hides those it goes to the notice. */
 function focusPicture() {
+  if (!$('flash-notice').hidden) { focusNotice(); return; }
   const play = $('play');
   (play.offsetParent ? play : $('compare')).focus({ preventScroll: true });
 }
@@ -916,6 +917,10 @@ function openNotice() {
   $('flash-notice').hidden = false;
   $('flash-mode-group').hidden = true;
   $('stage').dataset.notice = 'open';
+  focusNotice();
+}
+
+function focusNotice() {
   (reducedMotion() ? $('flash-reduce') : $('flash-notice-title')).focus({ preventScroll: true });
 }
 
@@ -2390,10 +2395,12 @@ function drawPhoto(clip) {
   if (needsFlashBox(profile) && !$('flash-ok').checked) return say('This can flash, so nothing is saved until you tick the box under Tune.');
   const { gl } = api.gpu;
   if (api.gpu.lost) return say(GRAPHICS_GONE);
-  const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   const { width, height } = sizeFor(clip.width, clip.height, Number($('save-size').value));
-  let large = width > limit || height > limit;
+  let limit = 0;
+  let large = false;
   try {
+    limit = api.gpu.limit(); // throws where the graphics go at this very read
+    large = width > limit || height > limit;
     if (!large) {
       api.gpu.trim();
       for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++); // an error from before is not this draw's
