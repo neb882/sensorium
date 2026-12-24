@@ -63,7 +63,7 @@
 // where each is; nothing else on screen comes or goes at another time for them.
 // They are drawn from pictures of three-dimensional figures set in the light of the room by lib/people.js (FX-93): the share `ordinary`
 // of them everyday men and women, the others the same in deep shade, with no face. None turns to the viewer. Until the picture of one
-// has come, a dark figure drawn by this module stands in for as long as they are there. Where the profile's blinks shut the
+// has come they are not there; a dark figure drawn by this module is on only where it has failed for good (`lateShare`). Where the profile's blinks shut the
 // view fully, one who stands comes and goes behind them (`stayOf`).
 //
 // Flashing: nothing but an insect (under 0.04 of the height) comes or goes in under 0.4 seconds.
@@ -71,7 +71,7 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { movedOf, carry, carried } from '../lib/follow.js';
-import { WHO, TALL, EYES, TOLD, told, lightRound, underLine, SHEETS, createPeople, sheetName, has, want, ready as readySheets, letGo as letGoSheets } from '../lib/people.js';
+import { WHO, TALL, EYES, TOLD, told, lightRound, underLine, SHEETS, createPeople, sheetName, has, want, lateShare, ready as readySheets, letGo as letGoSheets } from '../lib/people.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
@@ -1847,7 +1847,7 @@ export const GOES_IN = 1;
  * edge: from then they go, whatever the camera does next. Like the place, it depends on the frames drawn before, as the follow
  * does: a saved video and a played one agree to within a frame, and a frame reached directly after a zoom does not know of it.
  */
-function peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places, shuts = null }) {
+function peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places, shuts = null, gpu, still = false }) {
   const strength = values.people ?? 0;
   if (!(strength > 0)) return [];
   const narrow = width < height;
@@ -1912,16 +1912,14 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const turnAt = e.fin + 0.5 + e.looksAt * Math.max(e.hold - e.looksFor - 1, 0);
     const looked = kept.walks ? 1 : e.looks ? smooth((t - turnAt) / e.looksFor) : 0;
     const away = e.turned || kept.walks ? 0 : e.looks ? 1 : 0;
-    // A person's picture must be there before they are seen. One whose picture is late is a drawn figure for as long as they are on.
-    if (!kept.sheet) {
-      const name = sheetName(e.who, kept.walks ? 'walk' : 'stand');
-      if (kept.sheet === undefined && has(name)) kept.sheet = name;
-      else if (crossing ? crossing.share > 0.5 : come * there > 0.25) kept.sheet = null;
-    }
-    const sheet = kept.sheet && has(kept.sheet) ? kept.sheet : null;
+    // Nobody is there before their picture is, and the drawn figure is on only where it will not come (`lateShare`).
+    const name = sheetName(e.who, kept.walks ? 'walk' : 'stand');
+    const here = lateShare(gpu, name, (kept.late ??= {}), seconds, still);
+    const sheet = has(name) ? name : null;
     found.push({
       e, key: `${e.s} ${e.n}`, x: at.x, y: at.y, top, size, turn, slim: built.slim, come, lum: kept.place.light, lit: kept.place.lit,
-      share: (crossing ? crossing.share : hazeShare(come)) * there * (sheet ? bodyOf(weight) : weight * e.solid),
+      share: (crossing ? crossing.share : hazeShare(come)) * there * here * (sheet ? bodyOf(weight) : weight * e.solid),
+      absent: here === 0,
       sheet,
       loop: !sheet ? 0 : crossing ? strideThrough(e, crossing, SHEETS[sheet]) : t / SHEETS[sheet].seconds + e.smoke[1],
       walks: kept.walks,
@@ -2280,9 +2278,11 @@ export default {
         const drawn = [];
         const laid = []; // the things drawn, and the figures whose place a person takes: these keep their places too, so that for people nothing else comes or goes at another time; other things do keep clear of a person
         seen.placed = [];
-        const near = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null });
+        const all = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null, gpu, still: info?.repeat === true });
+        const near = all.filter((d) => !d.absent);
         seen.people = near;
-        const boxes = near.map((d) => ({ x: d.x, half: d.size / 8, top: d.top }));
+        // Whoever is still to come keeps their place, so that nothing else stands in it by then.
+        const boxes = all.map((d) => ({ x: d.x, half: d.size / 8, top: d.top }));
         for (const t of things) {
           const key = `${t.e.s} ${t.e.n}`;
           if (!places.has(key)) {

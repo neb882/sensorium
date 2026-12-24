@@ -231,6 +231,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         disposed = true;
         for (; holds > 0; holds--) picturesDone(parsed, (name) => moduleMap.get(name));
         session?.dispose();
+        if (session) gpu.leave?.(); // its last frame holds nobody's sheet any more (FX-93)
         session = null;
       },
     };

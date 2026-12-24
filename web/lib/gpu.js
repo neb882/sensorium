@@ -230,9 +230,10 @@ export function createGpu(canvas) {
 
   /**
    * Draws the whole picture once with a fragment shader. `inputs` maps sampler names to textures, `uniforms`
-   * maps names to numbers or arrays of them, and `target` is a texture, or null for the visible canvas.
+   * maps names to numbers or arrays of them, and `target` is a texture, or null for the visible canvas. With `input` it is the
+   * input that goes there, for a while and over the frame on show, which stays the one on show.
    */
-  function pass({ program: prog, inputs = {}, uniforms = {}, target }) {
+  function pass({ program: prog, inputs = {}, uniforms = {}, target, input = false }) {
     if (target) {
       if (!target.framebuffer) {
         target.framebuffer = gl.createFramebuffer();
@@ -245,7 +246,7 @@ export function createGpu(canvas) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
       gl.viewport(0, 0, target.width, target.height);
     } else {
-      shown = frame;
+      if (!input) shown = frame;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
     }
@@ -302,6 +303,8 @@ export function createGpu(canvas) {
     get lost() { return isLost(); },
     /** A frame begins (FX-93): `frame` is its number, and `shown` the number of the one on the visible canvas, so that what the frame on show was drawn with can be kept (lib/people.js). */
     begin() { frame += 1; },
+    /** No frame is on show any more: what drew it is done with (`clip` of api.js). */
+    leave() { shown = -1; },
     get frame() { return frame; },
     get shown() { return shown; },
     onLost: (listener) => lostListeners.push(listener),

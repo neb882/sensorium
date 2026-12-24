@@ -344,6 +344,7 @@ test('11. a person and a figure are lit by the picture they are drawn on, and pl
   const got = await session.page.evaluate(async ({ W, H }) => {
     const { gpu, crop } = window.kit;
     const { default: apparitions, seen } = await import('./effects/apparitions.js');
+    await (await import('./lib/people.js')).ready(); // nobody is there before their picture is (FX-93)
     const [room, dim] = [crop('room', [0, 0, 1, 1]), crop('room', [0, 0, 1, 1])];
     for (let i = 0; i < dim.data.length; i++) if (i % 4 !== 3) dim.data[i] = Math.round(0.5 * dim.data[i]);
     const texture = (image) => { const t = gpu.create(W, H, 'rgba8'); gpu.upload(t, W, H, image.data); return t; };

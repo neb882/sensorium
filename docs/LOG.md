@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 22:48 FX-93 round 8: with deliriants nobody is there before their picture has come. On a paused photo or clip a grey hooded figure stood in for them until Play, though "Save picture" had the person; now a paused picture is drawn once more with them in it, and in a clip that plays they fade in over a second. The hooded figure is left only where a picture fails for good. A page held by its own drawing no longer gives up a picture that has come, which had failed three tests on CI's slower machines.
 - 21:41 WB-70 round 3: on a phone the line that says why a picture could not be saved is brought into sight; it stood below the edge of the screen. The rules by which a slider counts as held have a test each, as has the room kept for a save's words.
 - 21:41 FX-97 round 3: in a dark, grainy video DMT's cells no longer come and go. The most a small square changes between two frames is 0.073, by the report (0.176 before, the order allows 0.1). On DMT at 0.50 the page's room now has more cells than it did and the hillside fewer. The documents call a cell's rim what it is, a thin pale line.
 - 20:11 The whole run on the batch failed: the pictures of the people were read piece by piece, and the browser CI has told whole ones as failed requests (51653967993). They load by a request that counts its own bytes now (FX-93). Two tests of lost graphics stood only on a fast machine and are mended. Containers start a newer browser, which hid it: `docs/page/tests.md` says how to start CI's.

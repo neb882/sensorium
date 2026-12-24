@@ -44,6 +44,7 @@ before(async () => {
   await session.page.route('**/scenes/people/**', (route) => route.abort());
   await ready(session.page);
   await session.page.evaluate(async () => {
+    await (await import('./lib/people.js')).ready(); // each has failed, for a render: only then is the dark kind drawn (FX-93)
     const { createGpu } = await import('./lib/gpu.js');
     const now = await import('./effects/apparitions.js');
     const old = await import('./tests/apparitions-before.mjs');
