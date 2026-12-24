@@ -117,12 +117,13 @@ and `camera.test.mjs` check where it shows.
   (both with `bitrateMode: 'quantizer'`), else VP8 with a bit rate of half a bit for each pixel of each frame at 30 a second
   (at least 2 and at most 40 million a second), as before WB-37. Each frame keeps its own time. The page turns each frame into
   YUV itself (`toI420`): BT.601's matrix at limited range, which is what a player assumes of a video that says nothing, and
-  the file says so in its Colour element. A fixed dither of under one level (0.9 of a level from crest to trough, the same
+  the file says so in its Colour element. A fixed dither of about one level (1.15 from crest to trough since DR-18, 0.9 before; the same
   pattern on every frame, from a whole-number hash of the place) is added to the luma before it is rounded.
   [VP8 at its bit rate left smooth, dim surfaces in flat 8 by 8 patches with hard edges: its rate control spent a tenth of
   the bit rate asked and the detail under a level went (DR-05). On a dim wall through `deliriants-draft` at 0.05, frame 25,
   VP8 left 0.43 of the blocks flat, VP9 at 16 with the dither 0.15, and AV1 at 12 with the dither 0.02, at 1.5 times VP8's
-  size (`docs/reports/WB-37.md`). On a busy clip AV1 at 12 came to 3 times VP8's size.] [The encoder's own conversion of RGBA wrote full
+  size (`docs/reports/WB-37.md`). With the lighter draft of DR-18 the dither of 0.9 left 0.052 for AV1, and 1.15 leaves 0.021
+  (0.138 for VP9), at 1.07 times the bytes on a moving hillside (`docs/reports/DR-18.md`). On a busy clip AV1 at 12 came to 3 times VP8's size.] [The encoder's own conversion of RGBA wrote full
   range, which ffmpeg read as limited, 14 levels dark.] The file's frame rate is the frames over the time they span, taken as
   23.976, 24, 25, 29.97, 30, 48, 50, 59.94 or 60 when it is within 0.2 percent of one.
 - **The sound.** The chosen file is read again with `decodeAudioData` at 48,000 a second, cut to the picture's length (the
@@ -170,6 +171,10 @@ While a photo plays it is drawn within "Drawn at", which is smaller than a phone
 size the Save panel gives (WB-66, `drawPhoto` of `app.js`), at the second on show and with the sliders, the version, the closed eyes
 and the flash box as they are. It is drawn off the screen, so the canvas stays as it was.
 
+- **It says so first** (WB-70, `savePicture`). "Saving the picture..." shows under the button, in a place kept for it so that nothing moves, a frame is painted with it, and only then
+  is the photo drawn: the page stands still while it is. The button is off until the file is made. A file that cannot be
+  written is told in a line, which the next save that works takes away. The line is brought into sight,
+  since on a phone it stands below the open panel.
 - **It is the frame on show, drawn by itself.** `photoFrame` draws it through a `Session` of its own as a clip's frame, so a blink on
   show is in the file. A photo that has not been played or moved is drawn alone, as it is on show.
 - **What still differs from the canvas:** it has no trails, nothing of an effect that needs the frames before it, none of the slow

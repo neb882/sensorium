@@ -98,6 +98,10 @@ const whileWarming = (page) => page.evaluate(`new Promise((resolve) => {
 pageTest('the camera is drawn: its first seconds as they are and counted, then through the effects, at 0 unchanged; Stop ends its track', async (page) => {
   await chooseProfile(page, PROFILE);
   await setSlider(page, '#intensity', 0.6);
+  // The draft's blinks are held open. Its first one begins about 5 seconds in (FX-91), which is when a slow runner comes to the
+  // comparison below, and a softened frame goes toward the grey of closed eyes there and not toward the camera's frame.
+  const place = JSON.parse(fs.readFileSync(path.join(ROOT, `web/profiles/${PROFILE}.json`), 'utf8')).effects.findIndex((use) => use.effect === 'blinks');
+  await setSlider(page, `#param-${place}-closed`, 0);
   await draws(page);
   const picture = await canvasPixels(page);
   // The camera is drawn at 640 on its longer side, the draw size a visitor can pick, so that software drawing on a shared runner

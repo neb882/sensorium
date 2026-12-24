@@ -35,9 +35,14 @@ import blinks from './blinks.js';
 import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
+import adrift from './adrift.js';
 import apparitions from './apparitions.js';
+import climbingFigures from './climbing-figures.js';
 import closedForms from './closed-forms.js';
+import colourCells from './colour-cells.js';
 import corridor from './corridor.js';
+import insects from './insects.js';
+import internalHallucination from './internal-hallucination.js';
 import longShadows from './long-shadows.js';
 import melting from './melting.js';
 import objectAlteration from './object-alteration.js';
@@ -82,10 +87,15 @@ export default [
   jolts,
   scenerySlicing,
   visualDisconnection,
+  adrift,
   apparitions,
+  climbingFigures,
   closedForms,
+  colourCells,
   corridor,
   geometry,
+  insects,
+  internalHallucination,
   longShadows,
   melting,
   objectAlteration,

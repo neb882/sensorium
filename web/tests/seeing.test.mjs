@@ -128,10 +128,15 @@ test('with no profile one effect is listed once a slider of it is moved, and the
     assert.equal(await line(page), 'What am I seeing: 1 effect');
     const have = await page.evaluate(() => window.sensorium.effects.filter((e) => e.prototype).map((e) => [e.name, e.index]));
     assert.deepEqual(Object.fromEntries(have), {
+      adrift: 'https://effectindex.com/effects/visual-disconnection',
       apparitions: null,
+      'climbing-figures': null,
       'closed-forms': 'https://effectindex.com/effects/geometry',
+      'colour-cells': null,
       corridor: null,
       geometry: 'https://effectindex.com/effects/geometry',
+      insects: null,
+      'internal-hallucination': 'https://effectindex.com/effects/internal-hallucination',
       'long-shadows': null,
       melting: 'https://effectindex.com/effects/drifting',
       'object-alteration': 'https://effectindex.com/effects/object-alteration',

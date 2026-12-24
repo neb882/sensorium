@@ -77,6 +77,27 @@ lists are changed moves the same effects' sliders after; a link with six sliders
 says which, with the row's number where the draft holds an effect twice; four links of the form of before are applied with no
 slider moved; eleven malformed states change nothing. Without the scaling of a moved curve the first test fails (checked).
 
+## Where the slider stands
+
+WB-69. Choosing a substance puts the intensity slider at the profile's `opens` ([PROFILES.md](../PROFILES.md), "Where the slider
+opens"), or at 0.5 where it has none, on the first visit and on any later one.
+
+- **Until the visitor sets the slider by hand.** A move of the slider, the Up and Down keys and a link that was used each count.
+  From then on the slider is the visitor's, and another substance leaves it where it is.
+- **A profile loaded from a file** is chosen like any other. "Save settings" writes the file's `opens` as the draft has it, not the
+  intensity the slider stands at.
+- **The slider moves before the profile is taken**, in the same step, so no frame of the new substance is drawn at the old level.
+- **What is remembered** says whether the intensity was set by hand (`byHand`, below). A hand is put back on the next visit.
+  Without one the remembered substance stands at its own level.
+- **Two tabs.** A hand is written once, when it is made or, for a link, at the visitor's next change of a setting. Any other
+  write leaves an intensity that the memory holds as set by hand where it is. So a tab with no hand does not undo another tab's,
+  and between two hands the last wins.
+
+**Tests** (`tests/opens.test.mjs`): the five drafts on a fresh page; a hand, an arrow key and a link before the next substance;
+the next visit with a hand and with none; memories from before the mark; two tabs; a file with `opens` and four refused ones; and a
+playing video, where every frame of the new substance is at the new level. With the check for a hand taken out of `loadProfile` six
+tests fail, with the slider moved 150 ms late nine, and with the other tab's hand overwritten one (checked).
+
 ## Compare, keys and what the page remembers
 
 WB-31. Tuning by eye and ear needs a quick before and after, and a page that does not forget everything on a reload.
@@ -110,11 +131,12 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   | 1 to 9 | The profiles in the list's order, passing over one the page cannot draw yet |
 
 - **What the page remembers.** In this browser's own `localStorage` under `sensorium.settings`, and nowhere else: the
-  profile (from the list; a profile from a file is not kept), the intensity, the come-up, the come-down (WB-38), the sound box, the levelling box ("Level the sound") and the size a
-  video is drawn at (under the key `drawSize` since WB-51; a `size` kept before Auto is not read), with the mark of the course's version, `course: 2` (WB-39, [course.md](course.md), "The course"). They are written when the visitor changes them by hand, and put back as the page starts. Never
+  profile (from the list; a profile from a file is not kept), the intensity and whether it was set by hand (`byHand`, WB-69), the come-up, the come-down (WB-38), the sound box, the levelling box ("Level the sound") and the size a
+  video is drawn at (under the key `drawSize` since WB-51; a `size` kept before Auto is not read), with the mark of the course's version, `course: 2` (WB-39, [course.md](course.md), "The course"). They are written when the visitor changes one of them, and put back as the page starts, the intensity only where it was set by
+  hand. A memory from before `byHand` counts as set by hand unless its intensity is exactly 0.5, missing or outside 0 to 1. Never
   remembered: the box that lets a flashing effect be drawn (`#flash-ok`), which is
   asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
-  remembers nothing. A value out of range is passed over without a word. So is a remembered profile name the list does not have (the first ketamine version left the list in HK-07, so a visitor who chose it before has that name): the page opens on the first listed profile, at the remembered intensity, with no message and no error.
+  remembers nothing. A value out of range is passed over without a word. So is a remembered profile name the list does not have (the first ketamine version left the list in HK-07, so a visitor who chose it before has that name): the page opens on the first listed profile, at an intensity that was set by hand or at the profile's own, with no message and no error.
   Where a link (`#p=...`, "Keeping your settings") and the remembered settings disagree the link wins, in everything it
   carries; the draw size and the levelling box, which a link does not carry, are put back either way. AU-16 kept the levelling box
   under a key of its own, `sensorium.level-sound`: it is read once for a visitor who has it and whose settings hold no value for it,
@@ -132,6 +154,6 @@ the effects frame back, for a picture, by key and by mouse on the button; on a v
 while held (the draw count does not move), the sound heard is the sound the effects start from, sample for sample (the levelled input for a quiet clip with the box ticked, the clip's own sound when it is unticked, also when it is unticked during the hold), and after release the sound
 heard is the one heard before with no new ask and no new track; on a flashing video the guard's words and `d` are as they
 were after a hold, playing and paused; each key does its action and none does while a field is typed in; a reload restores
-what is remembered and not `#flash-ok`, with the answer about flashing kept under its own key (FL-07) and only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; a link that is refused says so, and what was remembered is then put back with no line of its own, not even one soon taken away; storage that throws leaves
+what is remembered and not `#flash-ok`, with the answer about flashing kept under its own key (FL-07) and only nine keys stored (the levelling box and `byHand` among them); AU-16's own key read once and dropped; a link wins; a link that is refused says so, and what was remembered is then put back with no line of its own, not even one soon taken away; storage that throws leaves
 a working page; full screen and its bar; and the new buttons are at least 40 pixels high and sit on the picture at 360 by 640 and 320 by 568.
 Break check (before FL-07): letting `#guard-off` be written to memory failed the reload test.

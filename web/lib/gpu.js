@@ -28,20 +28,106 @@ precision highp sampler2D;
 
 export class CannotDraw extends Error {}
 
-export function createGpu(canvas) {
+/** The browser took the context away (WB-68), or gave it back since the session or clip that is asked to draw began. */
+export class GraphicsLost extends Error {
+  constructor() {
+    super('the graphics were taken away by the browser or the device, so this was not drawn. Try again; a clip has to begin again from its first frame');
+    this.name = 'GraphicsLost';
+  }
+}
+
+function contextOf(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: true });
   if (!gl) throw new CannotDraw('WebGL 2 is not available');
   if (!gl.getExtension('EXT_color_buffer_float')) throw new CannotDraw('drawing into floating-point textures (EXT_color_buffer_float) is not available');
+  return gl;
+}
+
+/**
+ * The layer on `canvas`. A browser may take the context away and give it back (WB-68). The layer stays the same object through
+ * that: what it kept is forgotten and made again as it is asked for, and `generation` goes up by one, so that a session or a
+ * texture from before is told from one made since. `gl` and `canvas` are read afresh, since `restart` puts others in their place.
+ */
+export function createGpu(canvas) {
+  let gl = contextOf(canvas);
+  let generation = 0;
+  let usable = true; // false where the browser gave the context back without the extension the page needs
+  const lostListeners = [];
+  const backListeners = [];
 
   const programs = new Map();
   const pool = [];
   let vertex = null;
+  let frame = 0; // the number of the frame being drawn, or drawn last, on show or not
+  let shown = -1; // and of the one on the visible canvas
+
+  /** Whether the context is lost, or came back as one the page cannot draw with. */
+  const isLost = () => !usable || gl.isContextLost();
+
+  /** Throws where it is: nothing is made, read or said from the zeros and nulls a lost context gives. */
+  function check() {
+    if (isLost()) throw new GraphicsLost();
+  }
+
+  function onLost(event) {
+    event.preventDefault(); // without this the browser never gives the context back
+    for (const listener of lostListeners) listener();
+  }
+
+  /** A context that holds nothing yet is in use: what was made in the one before is forgotten. */
+  function renew() {
+    generation += 1;
+    programs.clear();
+    pool.length = 0;
+    vertex = null;
+    for (const listener of [...backListeners]) listener(); // a copy: one may take itself off
+  }
+
+  function onRestored() {
+    usable = Boolean(gl.getExtension('EXT_color_buffer_float')); // an extension is asked for again in a restored context
+    if (usable) renew(); // otherwise it stays as lost, and `restart` makes another
+  }
+
+  function listen(on) {
+    const change = on ? 'addEventListener' : 'removeEventListener';
+    canvas[change]('webglcontextlost', onLost);
+    canvas[change]('webglcontextrestored', onRestored);
+  }
+  listen(true);
+
+  /** Puts a new canvas with a new context in the place of one whose context is lost. False, with nothing changed, where the browser refuses. */
+  function restart() {
+    if (!isLost()) return true;
+    const fresh = canvas.cloneNode(false);
+    let next;
+    try {
+      next = contextOf(fresh);
+    } catch {
+      return false;
+    }
+    listen(false); // the old context may still come back, to a canvas nobody sees
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+    gl = next;
+    usable = true;
+    listen(true);
+    renew();
+    return true;
+  }
+
+  /** The longest side of a picture this browser's graphics can hold, in pixels. */
+  function limit() {
+    const most = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    check(); // a lost context gives null
+    return most;
+  }
 
   function compile(type, source) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      check();
       const log = gl.getShaderInfoLog(shader);
       gl.deleteShader(shader);
       throw new Error(`a shader did not compile: ${log}`);
@@ -53,6 +139,7 @@ export function createGpu(canvas) {
   function program(key, fragmentBody) {
     let found = programs.get(key);
     if (found) return found;
+    check();
     vertex ??= compile(gl.VERTEX_SHADER, VERTEX);
     const fragment = compile(gl.FRAGMENT_SHADER, HEADER + fragmentBody);
     const handle = gl.createProgram();
@@ -61,6 +148,7 @@ export function createGpu(canvas) {
     gl.linkProgram(handle);
     gl.deleteShader(fragment);
     if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) {
+      check();
       const log = gl.getProgramInfoLog(handle);
       gl.deleteProgram(handle);
       throw new Error(`a shader program did not link: ${log}`);
@@ -69,8 +157,10 @@ export function createGpu(canvas) {
     const count = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < count; i++) {
       const info = gl.getActiveUniform(handle, i);
+      if (!info) check(); // lost since the link
       uniforms.set(info.name, { location: gl.getUniformLocation(handle, info.name), type: info.type });
     }
+    check(); // a lost context counts no uniforms
     found = { handle, uniforms };
     programs.set(key, found);
     return found;
@@ -93,6 +183,7 @@ export function createGpu(canvas) {
   }
 
   function create(width, height, format) {
+    check();
     const spec = FORMATS[format](gl);
     const handle = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, handle);
@@ -103,7 +194,7 @@ export function createGpu(canvas) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    return { handle, framebuffer: null, width, height, format, spec };
+    return { handle, framebuffer: null, width, height, format, spec, generation };
   }
 
   /** A texture of this size and format, from the pool if one is free. Give it back with `release`. */
@@ -113,7 +204,7 @@ export function createGpu(canvas) {
   }
 
   function release(texture) {
-    if (texture && !pool.includes(texture)) pool.push(texture);
+    if (texture && texture.generation === generation && !pool.includes(texture)) pool.push(texture); // one from a lost context is gone
   }
 
   function destroy(texture) {
@@ -139,20 +230,23 @@ export function createGpu(canvas) {
 
   /**
    * Draws the whole picture once with a fragment shader. `inputs` maps sampler names to textures, `uniforms`
-   * maps names to numbers or arrays of them, and `target` is a texture, or null for the visible canvas.
+   * maps names to numbers or arrays of them, and `target` is a texture, or null for the visible canvas. With `input` it is the
+   * input that goes there, for a while and over the frame on show, which stays the one on show.
    */
-  function pass({ program: prog, inputs = {}, uniforms = {}, target }) {
+  function pass({ program: prog, inputs = {}, uniforms = {}, target, input = false }) {
     if (target) {
       if (!target.framebuffer) {
         target.framebuffer = gl.createFramebuffer();
         gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target.handle, 0);
         const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        if (status !== gl.FRAMEBUFFER_COMPLETE) check();
         if (status !== gl.FRAMEBUFFER_COMPLETE) throw new Error(`a framebuffer is not complete (${status})`);
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
       gl.viewport(0, 0, target.width, target.height);
     } else {
+      if (!input) shown = frame;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
     }
@@ -175,6 +269,7 @@ export function createGpu(canvas) {
     const out = new Uint8Array(texture.width * texture.height * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, texture.framebuffer);
     gl.readPixels(0, 0, texture.width, texture.height, gl.RGBA, gl.UNSIGNED_BYTE, out);
+    check();
     return out;
   }
 
@@ -184,6 +279,7 @@ export function createGpu(canvas) {
     const out = new Float32Array(texture.width * texture.height * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, texture.framebuffer);
     gl.readPixels(0, 0, texture.width, texture.height, gl.RGBA, gl.FLOAT, out);
+    check();
     return out;
   }
 
@@ -192,6 +288,7 @@ export function createGpu(canvas) {
     const out = new Uint8Array(4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, texture.framebuffer);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
+    check();
     return out;
   }
 
@@ -199,5 +296,25 @@ export function createGpu(canvas) {
     gl.finish();
   }
 
-  return { gl, canvas, program, pass, acquire, release, trim, create, upload, readback, readPixel, readFloats, finish };
+  return {
+    get gl() { return gl; },
+    get canvas() { return canvas; },
+    get generation() { return generation; },
+    get lost() { return isLost(); },
+    /** A frame begins (FX-93): `frame` is its number, and `shown` the number of the one on the visible canvas, so that what the frame on show was drawn with can be kept (lib/people.js). */
+    begin() { frame += 1; },
+    /** No frame is on show any more: what drew it is done with (`clip` of api.js). */
+    leave() { shown = -1; },
+    get frame() { return frame; },
+    get shown() { return shown; },
+    onLost: (listener) => lostListeners.push(listener),
+    /** `listener` is called each time a context, the old one or a new one, can be drawn with again. Returns a function that takes it off. */
+    onBack(listener) {
+      backListeners.push(listener);
+      return () => { const at = backListeners.indexOf(listener); if (at >= 0) backListeners.splice(at, 1); };
+    },
+    restart,
+    limit,
+    program, pass, acquire, release, trim, create, upload, readback, readPixel, readFloats, finish,
+  };
 }

@@ -53,7 +53,7 @@
 // first frame, a move, a play to the next frame, a read of a frame not yet drawn, the test video's turn between frames) runs
 // while the page is shown: where the page turns hidden, the step is called off at once (the save's video paused, its timers
 // cleared), and it is done again from the start, with fresh timers, once the page is shown. No timer counts hidden time.
-import { Session } from './render.js';
+import { Session, picturesReady, picturesDone } from './render.js';
 import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
 import { heardAt } from './sound/features.js';
@@ -88,7 +88,9 @@ const CLOSEST = 0.001; // seconds: a search whose moves either side of the frame
  * codec string, at level 4.0 for a picture of at most 2048 by 1152 and at level 5.1 for a larger one (`big`).
  * [Measured in WB-37 on a dim wall through deliriants-draft at 0.05, frame 25 (docs/reports/WB-37.md): VP8 left 0.43 of
  * its blocks flat, VP9 at quantizer 16 with the dither 0.15, AV1 at 12 with the dither 0.02, at 1.5 times VP8's size. AV1
- * at 14 and 16 gave the same file as each other, 0.06 flat; at 10 the same as at 12.]
+ * at 14 and 16 gave the same file as each other, 0.06 flat; at 10 the same as at 12. Measured again in DR-18, the draft
+ * lighter: AV1 at 12 with the dither of 0.9 left 0.052, at 9 to 11 gave the same file, and at 8 left 0.035 at 12 times the
+ * bytes. The dither was raised instead (`DITHER`): 0.021 for AV1 at 12, 0.138 for VP9 at 16 (docs/reports/DR-18.md).]
  */
 export const VIDEO_CODECS = [
   { name: 'AV1', track: 'V_AV1', option: 'av1', quantizer: 12, codec: (big) => (big ? 'av01.0.13M.08' : 'av01.0.08M.08') },
@@ -97,13 +99,14 @@ export const VIDEO_CODECS = [
 ];
 
 /**
- * The dither added to the luma before it is rounded (`toI420`), in levels from crest to trough: under one level, so that
- * no pixel moves by more than half a level. It is the same fixed pattern on every frame (`ditherAt`, a whole-number hash
+ * The dither added to the luma before it is rounded (`toI420`), in levels from crest to trough: at most 0.575 of a level
+ * either way, so that no pixel is rounded more than one level from where it would be. It is the same fixed pattern on every frame (`ditherAt`, a whole-number hash
  * of the place), so a save stays repeatable and a still picture stays still. [It breaks the runs of equal values that a
  * smooth dim surface rounds to, which the encoders otherwise keep as flat blocks (WB-37). A pattern that changed every frame
- * cost more bits and left more flat blocks than a fixed one.]
+ * cost more bits and left more flat blocks than a fixed one. 1.15 since DR-18, 0.9 before: the smallest tried that leaves
+ * the dim wall at 0.03 flat or less, at 1.07 times the bytes on a moving hillside.]
  */
-export const DITHER = 0.9;
+export const DITHER = 1.15;
 // Changed sound is written this much under the guard's caps in a lossy file: 0.25 dB, the command line's `LOSSY_MARGIN`
 // (sensorium/io.py), measured once there to bring every Opus and AAC file it tried back under the caps.
 export const LOSSY_MARGIN = 10 ** (-0.25 / 20);
@@ -1403,9 +1406,16 @@ async function encodeSound(file, seconds, signal, change = null) {
  * `onFrame(out, seconds, index)`, when given, is handed each drawn frame (`{ width, height, data }`) before it is encoded.
  */
 async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0 }) {
+  // People (FX-93) and what is behind closed eyes (FX-91) are pictures to load: a saved file waits for them, until the visitor stops it.
+  await picturesReady(profile, renderer.moduleFor, signal);
+  if (signal?.aborted) {
+    picturesDone(profile, renderer.moduleFor);
+    throw new Stopped();
+  }
   await frames.open();
   const codedWidth = beside ? width * 2 : width;
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
+  session.waited = true;
   // A view that builds at rest (FX-51, the profile's `settle`): made here, since a retry calls this again with a new session.
   // A saved video has no button, so only the profile's blinks open its eyes.
   const calm = profile.settle ? { rest: createSettle(profile.settle, version), eyes: createEyes() } : null;
@@ -1476,6 +1486,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
   } finally {
     if (encoder.state !== 'closed') encoder.close();
     session.dispose();
+    picturesDone(profile, renderer.moduleFor);
     frames.close();
   }
   return { chunks, times, worst: counter.worst.output, input };

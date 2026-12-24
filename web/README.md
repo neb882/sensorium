@@ -24,7 +24,7 @@ on taking anything.
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `share.jpg` | The picture a shared link shows, which both documents name in their heads: the opening hillside (CC0, `scenes/SOURCES.md`) in six strips, one a draft and one as it is. `node tools/share_card.mjs` draws it |
 | `icon.svg`, `icon-32.png`, `apple-touch-icon.png` | The page's icon, which both documents name in their heads: an iris in the page's amber shading to violet at the rim, with dark rays, a dark pupil and a glint, drawn by hand in SVG for this project. The two PNGs are made from the SVG by `node tools/page_icons.mjs`: 32 by 32 for a browser that does not draw an SVG icon, and 180 by 180 for a phone's home screen. |
-| `scenes/` | The burnt hillside every visit opens on (WB-62), and the bedroom a visitor can start from (WB-60), one JPEG each, with `SOURCES.md` for where they come from: a public-domain National Park Service video and a CC0 drone flight. No people. |
+| `scenes/` | The burnt hillside every visit opens on (WB-62), and the bedroom a visitor can start from (WB-60), one JPEG each, with `SOURCES.md` for where they come from: a public-domain National Park Service video and a CC0 drone flight. No people. `dream/` holds the eight photographs of ordinary places that `internal-hallucination` draws behind closed eyes (FX-91), in the public domain or CC0, fetched only when they are first needed |
 | `photo.png` | The photograph of the moss path, which the test video is made from ([docs/page/test-video.md](../docs/page/test-video.md), "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original) made smaller and written without its colour profile, so that a browser and Pillow read the same numbers and the file is under the repository's 400,000 bytes (`tests/test_file_sizes.py`): `Image.open("docs/images/source.png").convert("RGB").resize((512, 288), Image.LANCZOS).save("web/photo.png", optimize=True, icc_profile=None)`, which `tests/photo_resize.py` does (342,282 bytes). The test video is still 640 by 360: `frame_at` reads a picture of any size. The file has the pixels that call gives with the Pillow on record in `uv.lock`, and no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
 | `tests/` | The browser tests, run by `npm test`. |
 
@@ -64,7 +64,7 @@ A place that names a section of `web/README.md` by its title, and does not find 
 | Sections | File |
 |---|---|
 | "The effects in the page", "Magnification and drifting", "Stepped copies", "Symmetrical texture repetition" | [docs/page/effects.md](../docs/page/effects.md) |
-| "How a render is computed", "Keeping pictures from one frame to the next" | [docs/page/rendering.md](../docs/page/rendering.md) |
+| "How a render is computed", "When the device takes the graphics away", "Keeping pictures from one frame to the next" | [docs/page/rendering.md](../docs/page/rendering.md) |
 | "Seeds and time", "Waves and time" | [docs/page/timing.md](../docs/page/timing.md) |
 | "The course" | [docs/page/course.md](../docs/page/course.md) |
 | "Counting flashes", "The flash guard" | [docs/page/flashing.md](../docs/page/flashing.md) |
@@ -73,7 +73,7 @@ A place that names a section of `web/README.md` by its title, and does not find 
 | "Sound" | [docs/page/sound.md](../docs/page/sound.md) |
 | "The test video" | [docs/page/test-video.md](../docs/page/test-video.md) |
 | "Saving a video" | [docs/page/saving.md](../docs/page/saving.md) |
-| "Keeping your settings", "Compare, keys and what the page remembers" | [docs/page/settings.md](../docs/page/settings.md) |
+| "Keeping your settings", "Where the slider stands", "Compare, keys and what the page remembers" | [docs/page/settings.md](../docs/page/settings.md) |
 | "Versions" | [docs/page/versions.md](../docs/page/versions.md) |
 | "Closed eyes" | [docs/page/closed-eyes.md](../docs/page/closed-eyes.md) |
 | "The camera" | [docs/page/camera.md](../docs/page/camera.md) |

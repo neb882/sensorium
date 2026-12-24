@@ -273,8 +273,9 @@ These are prototypes (`web/prototypes.json`). Each is guessed, and none has a Py
 17). Symmetrical geometry fills the frame, drawn about a centre as a tunnel (honeycomb, rings and ribs, spiral or
 cobweb) lit by the scene's coarse light, its travel and turn slowed so that no point swings more than 1.5 times a
 second. At the top it adds a white field, a wheel of nested pods, a being, a hall, a chamber with depth and, with
-`space`, a three-dimensional fractal space the view flies through. The space is one of ten kinds of place (hall, eyes,
-cavern, star, flower, rose, portal, passage, cage, plain), dealt from the seed, and above a `restyle` of 1.7 it changes
+`space`, a three-dimensional fractal space the view flies through. The space is one of nine kinds of place (hall, eyes,
+cavern, star, flower, rose, portal, passage, plain), dealt from the seed. The flight winds, tips into its bends and gathers
+and loses speed, except in the eyes, where it is straight and level (FX-87; guessed). Above a `restyle` of 1.7 the space changes
 its colours and its drawing whole (filled, outlined, one colour, panes) with each change of look. With `visits` and `places` the seed chooses a
 series of places in worlds of colour, and the being, the wheel, the space, the changes of place and `burst` flash,
 not held to that limit. Main parameters: `amount`, `takeover`, `form`, `folds`,
@@ -320,6 +321,17 @@ and growing with the scene, with a faint line drawing of a head and a row of pal
 `panels`, `drawing`, `frames`, `solid`, `lean`, `scroll`. Missing: pages that follow a wall's real angle or a camera
 that walks forward, a moving drawing, and content that matches the scene.
 
+### `adrift`
+
+Built to [visual disconnection](https://effectindex.com/effects/visual-disconnection), with a plain name, as `receding` is.
+Page only, built, guessed (FX-96); what it holds, a dark without an end, dim clouds and great shapes, is described there and on
+PsychonautWiki's page of the same name. The dark closes in from the frame's edges, and then the scene grows smaller and hangs
+in it, turning slowly, seen through an uneven round opening that dissolves at its edge. Very large dim clouds drift behind, and
+enormous blurred pillars, slabs, rings and stairs pass by, lit on the side that faces the scene and black on the other, with one
+more of them near the top. The ketamine draft shows it
+in about half of its versions, in place of the hall. Parameters: `distance`, `drift`, `clouds`, `shapes`, `soft`. Missing: a
+drift that turns right round, and shapes seen from more than one side.
+
 ### `apparitions`
 
 A plain name; it draws things of [external hallucination](https://effectindex.com/effects/external-hallucination).
@@ -328,13 +340,29 @@ small figures walking away, pale spiders and darting insects come and go in the 
 their places in the room when the camera moves. With `stir`, `cross` and `scuttle` figures move, walk across the
 room and spiders run, and `against` stands figures before walls, windows and skylines. With `people` (FX-90) the
 standing figures give way to people in clothes, near and cut off by the lower edge of the frame, who come out of haze
-over 2 to 4 seconds, take nearly all the light behind them and now and then have two dull red points for eyes; with
-`cross` some walk from one edge of the frame to the other instead, and may stop and turn to the viewer. Their
-height on show, solidity and haze, and that some have red points for eyes, are described by a second model; the eyes'
-share, size and light and the people's clothes, times and places are guessed.
-Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
-`against`. Missing: faces, following a camera that walks forward, things lit by the room, and people who stand behind the
-furniture.
+over 2 to 4 seconds; with `cross` some walk from one edge of the frame to the other instead, and may stop on the way. None
+turns to the viewer. They are pictures of three-dimensional figures set in the light of the room (FX-93): the share
+`ordinary` of them everyday men and women, the others the same people in deep shade, nearly black and with no face. Where the
+profile's `blinks` shut the view fully, one who stands comes and goes while the lids are shut, if they are near that moment, and
+otherwise within a third of a second. The eyes of all who stand or walk in one version are on about one line, and they stand where
+the head is told from what is behind it. That both kinds are seen, and that people are gone on a second look, is described
+(`docs/research/people-who-are-not-there.md`); their height on show is described by a second model; how many of each, how they are
+lit, their clothes, times and places are guessed.
+Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `ordinary`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
+`against`. Missing: faces, somebody the viewer knows, people who talk or do something, following a camera that walks forward,
+and people who stand behind the furniture.
+
+### `internal-hallucination`
+
+[Index](https://effectindex.com/effects/internal-hallucination). Page only, built, guessed (FX-91), to the owner's word of
+2026-12-24: a waking dream, vivid and like real life, dreamlike and disorienting, and not as a horror film is. It is made for
+a profile's `closed` list. The whole frame is one lit place with somebody in it who is not there and one thing that is not
+right: the place is the other way round, a thing in it is there twice beside itself, one part is far too large, or the light comes from the
+other side. The first time the eyes close it is the viewer's own scene. After 2 to 3 seconds it becomes another place over 2
+seconds, first at the sides and where the two are alike in brightness. The other places are eight photographs of ordinary
+places. A page may hang in one, with marks that only look like writing. Two times in three the person is an everyday man or woman in the
+light of the place, standing, walking or, in the living room, seated (FX-93, guessed), and otherwise somebody in deep shade. Parameters: `amount`. Missing: faces, people who
+do something, people behind the furniture, a place that is not one of the eight, and a view that walks.
 
 ### `corridor`
 
@@ -344,6 +372,18 @@ between them. A dim light goes with the view and others wait along the way. Groo
 light grazes them, and the stones throw shadows on one another. By version it is a row of slabs, a field of pillars or a
 stair going down (FX-89). Parameters: `amount`, `speed`, `scale`, `carve`, `fog`, `roll`, `tint`, `light`. Missing: round
 pillars, broken outlines, a slab that shatters into tiles, and a way that turns or branches.
+
+### `insects`
+
+No Index entry. Page only, built, guessed, to what people tell of spiders and insects that are not there
+(`docs/research/things-that-are-not-there.md`). A house spider, a ground beetle or a cockroach, a solid body in the picture's
+own light with a shadow on the wall, sits on a calm surface for seconds, runs a short way and sits again. It comes as a small
+soft dark mark that turns out to have legs, and goes as a mark again, in a run, or behind a blink. Up to an `amount` of 0.5
+there is at most one, and up to three at 1. None stands on cluttered ground or where it would not show, and where a
+picture has no calm surface nothing is drawn. A sky is left out where it is told from a wall: by being lighter than rough
+ground under it, by paling toward the horizon, or by cool grey clouds. In eleven versions each on thirteen pictures with a
+sky none stood on twelve of them; a sky of one even grey is taken for a wall. They keep their places as the camera moves. Parameters: `amount`, `size`.
+Missing: one that walks round a corner or behind a thing, wings and flight, and the feeling of them on the skin.
 
 ### `swarm`
 
@@ -367,7 +407,7 @@ Built to [visual disconnection](https://effectindex.com/effects/visual-disconnec
 built, guessed. The scene draws away to the far end of a long dark hall and is its only light, glowing on the walls
 and a wet floor, with rows of columns sliding past toward it. The scene keeps its size up to a `distance` of about 0.11,
 while the walls come in from outside the frame, so no edge of it is seen twice; its light on the hall is near grey (DR-16).
-Parameters: `distance`, `walls`, `ribs`, `pace`, `sway`, `round`, `soft`. Missing: other places than a hall.
+Parameters: `distance`, `walls`, `ribs`, `pace`, `sway`, `round`, `soft`. Missing: walls that turn or branch. Another place is `adrift`.
 
 ### `tunnel`
 
@@ -380,7 +420,9 @@ Parameters: `bend`, `speed`, `turn`, `far`, `end`, `x`, `y`. Missing: sources, a
 Nearest entry [environmental patterning](https://effectindex.com/effects/environmental-patterning), with a plain name.
 Page only, built, guessed. Rounded ridges run with the grain of each surface, wind into whorls where there is none,
 travel slowly and are lit as a relief in the scene's colours. `dye` turns whole ridges deep colours that cycle, and
-`tint` draws a thin coloured line beside each ridge. It sticks to the scene and dims a little on a fast move. `swell`
+`tint` draws a thin coloured line beside each ridge. `corners` makes the ridges straight runs that keep to six directions and
+turn at sharp corners: nests of hexagons and diamonds where the whorls would be, long lozenges along a grain, eyes with
+straight lids, and one line of cyan, magenta, violet or gold on each crest (described of reference video 19). It sticks to the scene and dims a little on a fast move. `swell`
 lets each patch of the scene sink to nearly plain and rise again in its own time, one rise and fall every `breath`
 seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
 paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. A plain sky
@@ -389,8 +431,8 @@ place is left clean, since a sky full of coils is seen at once. So a pale plain 
 unless the frame shows a room by four things together: the wall runs down past the middle, the floor is smooth, the top is
 broken by hangings, and the wall's colour differs from side to side. A pale wall over a rough floor of its own light, or a
 grey or white one over any pale floor, stays clean too.
-Parameters: `amount`, `size`, `whorls`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`, `breath`,
-`gaze`, `adapt`. Missing: ridges that follow a surface's depth.
+Parameters: `amount`, `size`, `whorls`, `corners`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`,
+`breath`, `gaze`, `adapt`. Missing: ridges that follow a surface's depth.
 
 ### `surface-geometry`
 
@@ -398,12 +440,39 @@ Parameters: `amount`, `size`, `whorls`, `paint`, `tint`, `dye`, `speed`, `textur
 the scene, and this is inlaid in it. Page only, built, guessed. Tiles of stars, diamonds and hexagons lie in patches on the
 surfaces of the scene. Each tile is a lighter, darker or slightly more vivid tone of the surface's own colour, and the
 surface's texture runs on under it. The groove between two tiles has a lit and a shaded edge; grooves pass over and under
-each other. Every figure is whole, and a field ends by its tiles fading. Each patch draws itself figure by figure, holds,
-slowly turns from stars to crosses, swells and withdraws. A larger `amount` brings more figures. Plain places take less than
-textured ones, green foliage less than half as much as stone, and a sky none. `lift` carries one large pattern of 6 to 12
+each other. Every figure is whole, and small whole stars stand at a patch's edge where a tile would be cut. Each patch slowly
+turns from stars to crosses and swells, and now and then a front crosses it, behind which it has another tiling. A larger
+`amount` brings more figures. Plain places take less than textured ones, green foliage about as much as stone, and a sky
+none. `tint` lays cyan, magenta, violet and gold in the grooves. `lift` carries one large pattern of 6 to 12
 folds in from the frame's edges, over the air too. It sticks to the scene and dims a little on a fast move. Parameters:
 `amount`, `size`, `line`, `depth`, `tone`, `edge`, `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns
 that follow a surface's depth, and a way to tell a wall nearly twice as light as the ground from a sky.
+
+### `climbing-figures`
+
+No Index entry. Page only, built, guessed, to a second model's description of "That moment when forest start to turn into
+DMT hyperspace" by Symmetric Vision (`docs/exchange/047`, part E.1). Columns of stepped figures in saturated colours climb
+what stands upright in the scene: trunks, posts, curtains, the sides of a frame. They come first at the foot and climb as
+`amount` rises, and more things carry them. Each lies along its thing, bends round it, is cut into it and takes its shading
+and its texture. A band of light passes along each thing every 5 to 8 seconds. `spill` lets some come loose, float off beside
+their thing and go out. The drawings are this project's own, made by script from the seed; a version uses three or four. It
+sticks to the scene. Where nothing stands upright the longest edges carry them, and on a plain picture a few faint columns
+stand free. Parameters: `amount`, `size`, `spill`, `speed`. Missing: figures as wide as a trunk wider than 0.12 of the
+height, which carries a narrow column down one side; figures over the ground; and the smear of the wood behind them.
+
+### `colour-cells`
+
+No Index entry. Page only, built, guessed, to 49 to 54 seconds of the longer Symmetric Vision DMT replication
+(`docs/REFERENCES.md`, "A second, longer Symmetric Vision DMT replication"), as the main session described it from frames.
+Small cells of every colour grow over the scene as `cover` rises, each from a point, patch by patch: first over what is busy,
+such as leaves, stones and folds, and last over plain walls and the sky. From 0.85 they are all there is, and above it their
+light swells. A cell has one saturated colour, a brighter middle and a thin, faint line, paler than the cell, along one side. Its light is
+the scene's coarse light, so the scene's large masses can still be read at 1. Cells of three reaches are mixed: the median is
+0.010 of the height across, and nine in ten are from 0.0035 to 0.022. Neighbours share a hue in patches of some twenty, one cell in five is of a far hue, and the hues
+travel through the scene and go round once in 6 seconds. With `live` the cells swell and shrink by about a fifth of their area, and a few part in two and close
+again. It sticks to the scene; as the scene grows by a factor of 1.6, finer cells grow over the ones before. Parameters:
+`cover`, `size`, `live`, `speed`. Missing: cells that lie flatter and smaller toward the horizon, since nothing here tells the
+lie of the ground cheaply.
 
 ### `long-shadows`
 
@@ -526,7 +595,7 @@ still, and a dash where it does not say. "Built" says where sensorium draws an e
 | `visual-exposure-to-semantic-concept-network` | Geometric Patterns | A branching web of geometric forms, like a mind map. | yes | not built yet |
 | `autonomous-entity` | Hallucinatory States | Beings that seem to act on their own appear, from faint outlines to lifelike figures. | yes | not built yet |
 | `external-hallucination` | Hallucinatory States | Things that are not there appear in the real room, from fleeting shapes to realistic figures. | yes | Python and page |
-| `internal-hallucination` | Hallucinatory States | Imagery appears behind closed eyes and can build into whole scenes. | yes | not built yet |
+| `internal-hallucination` | Hallucinatory States | Imagery appears behind closed eyes and can build into whole scenes. | yes | page only |
 | `visual-disconnection` | Hallucinatory States | Sight feels distant, as if watched on a screen. At high levels a dark void replaces it. | yes | Python and page |
 | `magnification` | Hallucinatory States | Distant details look close and enlarged. | yes | Python and page |
 | `object-activation` | Hallucinatory States | Objects seem to move, tilt or come alive on their own. | yes | not built yet |
@@ -554,7 +623,7 @@ Flash figures quoted in the orders' reports are old measurements and are no long
 | Entry | Why it can flash | What holds it |
 |---|---|---|
 | `visual-strobing` | The entry is a fast, bright flashing light. | Not built yet. If built it sets `flicker`. |
-| `geometry` | The entry's level 2 has sudden flashes (not built yet). A moving pattern swings each point as its lines pass, and the wheel, the being, the space, changes of place and `burst` change the whole frame. | The page slows travel and turn so a point swings at most 1.5 times a second. A `hall` stay can swing up to about 3 (worked out, not measured). The wheel, the being, the space and the changes are not held. Measured on 2026-12-23 with `sensorium flash`, ten versions of the DMT draft at 1 with the eyes open, 5 seconds each: 1.5 to 4.0 flashes a second in silence and 2.0 to 4.5 under a sound that beats twice a second. After FX-86, on 2026-12-24, ten versions in silence, 8 seconds each: 2.0 to 5.0 (`docs/reports/FX-86.md`). The limit is 3. |
+| `geometry` | The entry's level 2 has sudden flashes (not built yet). A moving pattern swings each point as its lines pass, and the wheel, the being, the space, changes of place and `burst` change the whole frame. | The page slows travel and turn so a point swings at most 1.5 times a second. A `hall` stay can swing up to about 3 (worked out, not measured). The wheel, the being, the space and the changes are not held. Measured on 2026-12-23 with `sensorium flash`, ten versions of the DMT draft at 1 with the eyes open, 5 seconds each: 1.5 to 4.0 flashes a second in silence and 2.0 to 4.5 under a sound that beats twice a second. After FX-86, on 2026-12-24, ten versions in silence, 8 seconds each: 2.0 to 5.0 (`docs/reports/FX-86.md`). After FX-87, the same way: 4.5 to 6.5 (`docs/reports/FX-87.md`). The limit is 3. |
 | `frame-rate-suppression` | The entry compares it to a strobe light. | It holds frames and changes no brightness. A fast clip under long holds jumps further at each change. |
 | `transformations` | Veins crawl and follow edges that slide. | Not held. Each eye rises once and falls once. |
 | `apparitions` | A dark thing that came in one frame would be a flash. | Figures, walkers and spiders fade in and out. Only small insects come and go in a twentieth of a second. |

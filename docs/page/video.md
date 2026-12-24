@@ -89,6 +89,13 @@ settings of that moment. A slider moved while it plays changes the next frame dr
     slow for is skipped. Left and Right move its second by 5, not below 0 and with no top.
   - It has no length, so it has no course, no position slider, no time, no "Save video" and no note on the preview. It has no sound.
   - It is drawn within "Drawn at", Auto included, as a video is. It is decoded once, and made smaller once for each size.
+  - **Paused, it is drawn sharp** (WB-70, `sharpen` of `app.js`). Where Auto has made it smaller, a photo that has stood paused for
+    half a second (guessed) with nothing changed is drawn once more at its own size or 1280 pixels on the longer side, whichever is
+    less. It is drawn by itself, as "Save picture" draws it, off the screen, and then shown. So the paused, sharper picture has no trails and none
+    of the slow swell of a profile's `settle`. It is softened as the flash guard left it. A change draws at Auto's size at once, and the half
+    second starts again. Nothing is redrawn while Compare or "Eyes closed" is held or the graphics are lost, and a size chosen by
+    hand stays. Play goes on at Auto's size, in the session it had, trails included.
+  - Where the device cannot draw the larger one, the smaller stays, nothing is said, and it is not tried again for that photo.
   - To a clip, second 0 is in the middle of a blink. So a photo that has been neither played nor moved is drawn alone, as the
     sample picture is (`fresh`), and does not wait in the dark. Once played, its first frames open from that blink.
   - "Save picture" draws it at the size the Save panel gives ([saving.md](saving.md), "Saving a chosen picture").

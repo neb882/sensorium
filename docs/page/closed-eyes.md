@@ -24,6 +24,20 @@ Python does not (a prototype by HK-02's rule).
   (`sinceTop`, `topLasts`; `closedInfoOf` of `lib/render.js`), so its place is the open view's stay there too. Until 2026-12-06 it
   was told neither, and a press at the top showed another stay. One limit: a visitor who fixes `places` or `visits` under Tune
   changes only the open list.
+- **What the closed list is told** (FX-91). Beside the frame's info each effect of the list gets `scene`, the frame that came in, as
+  a texture (its `input` and `source` stay the field's grey); `spell`, the number of this closing of the eyes; and `shutFor`, the
+  seconds since they were shut, which goes on while they open and linger (`behindOf` of `lib/render.js`). For a blink both come
+  from the blinks' own schedule. For the button the spell is `PRESSED` (1,000,000) and `eyes.press`, the number of the press from 0,
+  which the caller counts: `app.js` does, and a press let go before the eyes were shut showed nothing and gives its number to the
+  next. `window.sensorium.render` takes 0 where `eyes` has no `press`, so that the same call gives the same picture whatever was
+  drawn before it. `eyeLine` (FX-93) is how far down the frame the open view's people have their eyes, where the open list has `apparitions`.
+- **What loads** (FX-91). A module may say `ready`, a promise that is done when what it loads has come or failed;
+  `internal-hallucination` gives each photograph 20 seconds. `picturesReady` of `lib/render.js` waits for those of the main list and of the `closed` list, or
+  until an AbortSignal it is given is aborted. A saved video waits so, and Stop ends the wait. `window.sensorium.render` does, for the `closed` list when it is
+  given `eyes`. A clip of `window.sensorium.clip` has `ready({ signal })`, and the rating page waits for it before the first frame of its
+  two sides and of its counts. `tools/page_clip.mjs` draws through the save. A frame that plays waits for nothing: a stretch that begins
+  before its photograph has come goes on in the place before it to its end, over a still picture too. A draw that waited is told so
+  (`waited`) and takes no notice of such a stretch.
 - **How shut the view is.** Two numbers a frame. `w_b = c * s(e / arrive)` from the main list's first active `blinks`, whose
   instance hands out `c` (its closedness times `closed`) and `e` (the seconds since the blink became fully shut) by its `view`
   method, from the frame's own values and seconds: a frame drawn twice, or out of order, is the same. `p` and `w_p = p *
@@ -52,8 +66,11 @@ Python does not (a prototype by HK-02's rule).
   a release (guessed). `e_p` is the wall seconds since `p` reached 1 in this hold: a press starts it again from 0, and it holds
   its value after a release, so the closed picture leaves with `p`. While `p` is above 0 the closed picture's clock is the wall
   seconds since the page loaded and its effects are told every frame is new, so that it moves over a paused video or a still,
-  which the page then draws again every animation frame. A press during one of the profile's own spells so moves that clock
-  once. With every effect off, at intensity 0 or with no profile, the button still takes the picture to the field. A profile
+  which the page then draws again every animation frame. A press during one of the
+  profile's own spells carries on what that spell shows, its `spell`, its seconds and its clock (FX-91, `look` of `behindOf`), over
+  a paused video by the wall clock; and letting go while a blink still holds the lids shut changes nothing, whether the press began in
+  it or before it. What was on show is over once the lids are open. "Save picture" hands the
+  session it draws with the same `look`, so that the file is the canvas. With every effect off, at intensity 0 or with no profile, the button still takes the picture to the field. A profile
   without `closed` shows the field at 0.03. The button changes no sound.
 - **Where it is drawn.** The live video (`renderClipFrame` of `app.js`), a still (`api.renderParsed`, with `eyes` while the button
   is down), `clip` of `lib/api.js` (and so the rating page) and Save video (`drawAll` of `lib/save-video.js`) all build their

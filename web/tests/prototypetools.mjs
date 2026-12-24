@@ -19,8 +19,8 @@ const FPS = 24;
 
 /** Runs the checks in `page` for the prototype `name`. `modulePath` is the module's address from the page's folder
  *  (a fixture), or null for the page's own list of modules. Returns the figures. */
-export function measurePrototype(page, name, modulePath) {
-  return page.evaluate(async ({ name, modulePath, fps }) => {
+export function measurePrototype(page, name, modulePath, scene) {
+  return page.evaluate(async ({ name, modulePath, fps, scene }) => {
     const { createApi } = await import('./lib/api.js');
     const { createGpu } = await import('./lib/gpu.js');
     const modules = modulePath ? [(await import(modulePath)).default] : (await import('./effects/index.js')).default;
@@ -31,7 +31,7 @@ export function measurePrototype(page, name, modulePath) {
     const curves = {};
     for (const p of entry.params) if (p.strength) curves[p.name] = [[0, p.default], [1, p.high]];
     const profile = { format: 1, name: 'prototype-check', class: 'test', about: 'Made by the prototype tests.', effects: [{ effect: name, standing: 'guessed', source: 'For a test.', params: curves }] };
-    const first = await api.testFrame(60);
+    const first = await api.testFrame(60, scene);
     const same = (a, b) => a.width === b.width && a.height === b.height && a.data.every((v, i) => v === b.data[i]);
     const diff = (a, b) => { let max = 0; a.data.forEach((v, i) => { max = Math.max(max, Math.abs(v - b.data[i])); }); return max; };
     const drawOnce = (intensity, seconds = 2.5) => {
@@ -47,10 +47,10 @@ export function measurePrototype(page, name, modulePath) {
       repeatable: same(one, again),
       changedAtOne: diff(one, first),
     };
-  }, { name, modulePath, fps: FPS });
+  }, { name, modulePath, fps: FPS, scene });
 }
 
-/** The tests, for a list of `{ name, modulePath, needsBlinks }`. */
+/** The tests, for a list of `{ name, modulePath, needsBlinks, scene }`, `scene` being the test video's (moss where it is not given). */
 export function prototypeTests(list) {
   let site, browser, session;
   before(async () => {
@@ -63,9 +63,9 @@ export function prototypeTests(list) {
     await browser?.close();
     await site?.close();
   });
-  for (const { name, modulePath, needsBlinks = false } of list) {
+  for (const { name, modulePath, needsBlinks = false, scene } of list) {
     test(`prototype ${name}: unchanged at 0, the same twice, ${needsBlinks ? 'unchanged at 1 with no blinks' : 'changed at 1'}`, async () => {
-      const got = await measurePrototype(session.page, name, modulePath);
+      const got = await measurePrototype(session.page, name, modulePath, scene);
       assert.equal(got.error, undefined, got.error);
       assert.equal(got.entry.prototype, true, 'the catalogue marks it a prototype');
       assert.equal(got.unchangedAtZero, 0, 'at intensity 0 the picture is the input');

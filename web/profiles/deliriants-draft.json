@@ -1,8 +1,9 @@
 {
   "format": 1,
   "name": "deliriants-draft",
+  "opens": 0.7,
   "class": "deliriant",
-  "about": "A dim brown room fills with things that are not there. Low on the slider the room is soft and dark at the edges, with mist on the floor. In the middle come the first things at the edge of sight: small dark insects, a pale spider, pages on a wall. At the top, insects pour out of dark places by the hundred, shadow figures stand by windows, on skylines and in dark corners, writing scrolls on the walls, smoke surges in from the edges, and now and then the whole picture jolts. A dark thing at the edge may be taken for a person until the view turns to it, and after a blink something in the room may have moved. It is built on Stas Constantine's replications of a deliriant room, so try it on a video of a dim room. With sound on, the room goes muffled, with whispers that hold no words (cut from public-domain LibriVox readings), rare knocks and footsteps, a slow heartbeat and bursts of static, never louder than the video's own loudest moment. Every figure is a guess that nobody has rated: an approximation.",
+  "about": "An ordinary place, in its own light and colours, in which things are not as they were: a waking dream. Low on the slider sight is a little soft, more so at the edges, and the walls sway slightly. From the middle, things come that are not there: a small dark mark on a wall that turns out to be a spider, a beetle or a cockroach that sits still and then runs, pages of writing on a wall, somebody standing in the room. A dark thing at the edge may be taken for a person until the view turns to it, and after a blink something in the room may hang crooked or have moved. At the top there is nearly always somebody there, and now and then one of them walks across. With sound on, the room goes muffled, as a house with people in it: voices that say no words (cut from public-domain LibriVox readings), a step, a rare knock and a heartbeat, never louder than the video's own loudest moment. Until 2026-12-24 it was a dark, smoky room, built on Stas Constantine's replications; what comes and goes in it still follows them. Every figure is a guess that nobody has rated: an approximation.",
   "effects": [
     {
       "effect": "drifting",
@@ -144,7 +145,7 @@
     {
       "effect": "object-alteration",
       "standing": "guessed",
-      "source": "Reply 044's design 2B (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-62: after the draft's own blinks hold the view fully shut, a thing in the scene hangs crooked, is stretched or squeezed, or has moved, and while the eyes are open nothing moves. Built to the Effect Index's entry for object alteration. Added 2026-12-08 by the main session from the order's first values, before `projections`, so that it bends the room's own things and not the pages and figures drawn after it: placed before `apparitions` at first, it bent the page of writing on the wall (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see a thing moved in a clip of the draft at 1 (reply 057, part B): `tilt` 12, `stretch` 0.2 and `shift` 0.05 (were the module's 6, 0.08 and 0.03; each at the module's stop), each drawn between 0.75 and the whole (`least`; was a third), squares from 0.16 to 0.3 of the height on a side (`smallest` and `largest`; were 0.08 and 0.22), no thing kept from one blink to the next (`keep` 0; was 0.5, and a kept one could have been carried out of the frame by the camera's move), and `whole` 1, so that a thing set apart from the wall on all four sides (a framed picture, a door's panel) is chosen over a line that runs through the square (the foot of a wall). The entry keeps its place. Guessed; nobody has rated it.",
+      "source": "Reply 044's design 2B (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-62: after the draft's own blinks hold the view fully shut, a thing in the scene hangs crooked, is stretched or squeezed, or has moved, and while the eyes are open nothing moves. Built to the Effect Index's entry for object alteration. Added 2026-12-08 by the main session from the order's first values, before `projections`, so that it bends the room's own things and not the pages and figures drawn after it: placed before `apparitions` at first, it bent the page of writing on the wall (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see a thing moved in a clip of the draft at 1 (reply 057, part B): `tilt` 12, `stretch` 0.2 and `shift` 0.05 (were the module's 6, 0.08 and 0.03; each at the module's stop), each drawn between 0.75 and the whole (`least`; was a third), squares from 0.16 to 0.3 of the height on a side (`smallest` and `largest`; were 0.08 and 0.22), no thing kept from one blink to the next (`keep` 0; was 0.5, and a kept one could have been carried out of the frame by the camera's move), and `whole` 1, so that a thing set apart from the wall on all four sides (a framed picture, a door's panel) is chosen over a line that runs through the square (the foot of a wall). The entry keeps its place. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: a blink changes more, and from lower on the slider: `amount` 0.6 at 0.35, where the blinks first shut the view fully, and 0.85 at 0.5 (was 0.4), and up to three things a blink from 0.5 up (`patches`; was the effect's own 2). `keep` stays 0, so that at each blink the things changed before go back and others change: a kept one would take the place of a new one. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -152,12 +153,16 @@
             0
           ],
           [
-            0.3,
+            0.25,
             0
           ],
           [
-            0.6,
+            0.35,
             0.6
+          ],
+          [
+            0.5,
+            0.85
           ],
           [
             1,
@@ -210,6 +215,16 @@
           [
             0,
             0
+          ]
+        ],
+        "patches": [
+          [
+            0,
+            2
+          ],
+          [
+            0.5,
+            3
           ]
         ]
       }
@@ -285,9 +300,9 @@
       }
     },
     {
-      "effect": "swarm",
+      "effect": "insects",
       "standing": "guessed",
-      "source": "FX-79 (2026-12-22): small dark insects by the hundred that pour out of a dark place, run over the room in a file and in strays, and are gone, again and again from somewhere else. Insects are the theme the sources name first for the class (docs/SUBSTANCES.md), and insects, spiders or swarming dark specks are in three of the five sources of the reference table, crawling out of a wall in under a second (docs/REFERENCES.md). `apparitions` drew them one at a time, and outdoors the draft showed almost nothing. From 0.35 of the slider, all of them at 1. Laid on before the greying, the dimming and the mist, so that they are in the same light as the room. A page prototype. Drawn over five scenes and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "FX-95 (2026-12-24), in the place of `swarm`, whose strength here was 0, so that the entries after it keep their seeds. Spiders and insects that pass for real ones, few and of natural size, on calm surfaces, still for seconds and then quick: they are among the things most often told and drawn of the class (docs/research/things-that-are-not-there.md, which counts them and says how they come and go), and the owner's word is that these hallucinations look and feel like reality. `amount` from 0.25 of the slider, 0.5 at 0.5, where at most one is there and about half the time, and 1 at 1, where there are up to three. `size` 0.09: a spider is 0.11 to 0.16 of the shorter side across, as the largest of the trial of the same day (docs/research/deliriant/insects-try/), since a smaller one read as a fly, and a beetle or a cockroach 0.07 to 0.1 long. Before the greying, the dimming and the mist, so that they are in the same light as the room. A page prototype. Every figure is guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -295,12 +310,12 @@
             0
           ],
           [
-            0.35,
+            0.25,
             0
           ],
           [
-            0.6,
-            0.45
+            0.5,
+            0.5
           ],
           [
             1,
@@ -310,13 +325,7 @@
         "size": [
           [
             0,
-            0.02
-          ]
-        ],
-        "shine": [
-          [
-            0,
-            0.5
+            0.09
           ]
         ]
       }
@@ -324,7 +333,7 @@
     {
       "effect": "colour-suppression",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a muted brown or grey-brown room. Most of the colour goes (0.45 at 0.2, 0.7 at 0.5, 0.8 at 1); the warm cast is laid on after it by brightness-alteration. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a muted brown or grey-brown room. Most of the colour goes (0.45 at 0.2, 0.7 at 0.5, 0.8 at 1); the warm cast is laid on after it by brightness-alteration. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: the room keeps its colours. `greyness` 0.12 at 1 (was 0.8), 0.09 at 0.5 (was 0.7) and 0.05 at 0.2 (was 0.45). Guessed; nobody has rated it.",
       "params": {
         "greyness": [
           [
@@ -333,15 +342,15 @@
           ],
           [
             0.2,
-            0.45
+            0.05
           ],
           [
             0.5,
-            0.7
+            0.09
           ],
           [
             1,
-            0.8
+            0.12
           ]
         ]
       }
@@ -349,7 +358,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): very dim and steady. The light is taken down by half a stop at 0.2, 0.9 of a stop at 0.5 and 1.2 stops at 1, and lit warmer (warmth 0.4 at 0.2, 0.6 at 0.5, 0.8 at 1) for the brown cast. No swell: his rooms are steady. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops -0.95 at 1 (was -1.2), -0.75 at 0.5 (was -0.9), -0.4 at 0.2 (was -0.5), so that the ground of a night scene can still be seen. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): very dim and steady. The light is taken down by half a stop at 0.2, 0.9 of a stop at 0.5 and 1.2 stops at 1, and lit warmer (warmth 0.4 at 0.2, 0.6 at 0.5, 0.8 at 1) for the brown cast. No swell: his rooms are steady. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops -0.95 at 1 (was -1.2), -0.75 at 0.5 (was -0.9), -0.4 at 0.2 (was -0.5), so that the ground of a night scene can still be seen. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: the room keeps its light. `stops` -0.18 at 1 (was -0.95), -0.13 at 0.5 (was -0.75) and -0.08 at 0.2 (was -0.4), and `warmth` 0.25 at 1 (was 0.8), 0.18 at 0.5 (was 0.6) and 0.08 at 0.2 (was 0.4), since in a light room the old warmth laid one brown tint over everything. Guessed; nobody has rated it.",
       "params": {
         "stops": [
           [
@@ -358,15 +367,15 @@
           ],
           [
             0.2,
-            -0.4
+            -0.08
           ],
           [
             0.5,
-            -0.75
+            -0.13
           ],
           [
             1,
-            -0.95
+            -0.18
           ]
         ],
         "warmth": [
@@ -376,15 +385,15 @@
           ],
           [
             0.2,
-            0.4
+            0.08
           ],
           [
             0.5,
-            0.6
+            0.18
           ],
           [
             1,
-            0.8
+            0.25
           ]
         ]
       }
@@ -392,20 +401,12 @@
     {
       "effect": "contrast",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a flat, low room. Contrast down a little about a dark pivot. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a flat, low room. Contrast down a little about a dark pivot. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `amount` 0 at every intensity (was -0.18 at 1): a flattened room is a grey one. The entry stays, so that the entries after it keep their seeds. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
             0,
             0
-          ],
-          [
-            0.5,
-            -0.12
-          ],
-          [
-            1,
-            -0.18
           ]
         ],
         "pivot": [
@@ -419,7 +420,7 @@
     {
       "effect": "visual-haze",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a low dark brown mist along the floor, drifting slowly. A dark veil (lightness 0.25) in banks, kept to the bottom (floor 0.8): density 0.2 at 0.2, 0.4 at 0.5, 0.5 at 1, rising slowly. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a low dark brown mist along the floor, drifting slowly. A dark veil (lightness 0.25) in banks, kept to the bottom (floor 0.8): density 0.2 at 0.2, 0.4 at 0.5, 0.5 at 1, rising slowly. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: a thin haze on the floor that stands still: `density` 0.2 at 1 (was 0.5), 0.15 at 0.5 (was 0.4) and 0.08 at 0.2 (was 0.2), and `rise` 0 (was 0.03). Guessed; nobody has rated it.",
       "params": {
         "density": {
           "curve": [
@@ -429,15 +430,15 @@
             ],
             [
               0.2,
-              0.2
+              0.08
             ],
             [
               0.5,
-              0.4
+              0.15
             ],
             [
               1,
-              0.5
+              0.2
             ]
           ],
           "spread": 0.2
@@ -458,14 +459,6 @@
           [
             0,
             0
-          ],
-          [
-            0.2,
-            0.02
-          ],
-          [
-            1,
-            0.03
           ]
         ],
         "floor": [
@@ -479,78 +472,30 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it. 2026-12-24, FX-90: `people`, from 0.5 of the slider and whole at 1: people in clothes, near and cut off by the lower edge, take the place of the standing and crossing figures, which had read as shop mannequins one can see through. Their height on show, solidity, haze and that some have red points for eyes are described by the second model (docs/REFERENCES.md, video 5); the eyes' share, size and light and the rest are guessed. `cross` rises from 0.2 at 0.5 to 0.4 at 1, so that two people in five walk across, and the first of the second stream always does. Nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it. 2026-12-24, FX-90: `people`, from 0.5 of the slider and whole at 1: people in clothes, near and cut off by the lower edge, take the place of the standing and crossing figures, which had read as shop mannequins one can see through. Their height on show, solidity, haze and that some have red points for eyes are described by the second model (docs/REFERENCES.md, video 5); the eyes' share, size and light and the rest are guessed. `cross` rises from 0.2 at 0.5 to 0.4 at 1, so that two people in five walk across, and the first of the second stream always does. Nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `blur` 0.003 (was 0.005), about 1 pixel at 360 lines, so that what is not there is no softer than the room. Guessed; nobody has rated it. 2026-12-24, FX-93: `ordinary` 0.5, so that about half of those people are ordinary men and women in the light of the room and the others the same people in deep shade, without a face, since makers mostly draw the dark person and reports mostly tell of an ordinary one (docs/research/people-who-are-not-there.md). Nobody has a hood, a hat or eyes that glow any more. One who stands comes and goes while the blinks hold the eyes shut, where they do near that moment. `walkers` and `figures` 0: nobody is drawn far off or small, since the page cannot tell whether a picture has room for them and a small one in a near room reads as a sign on a door, and all who stand or walk have their eyes on one line, as before a camera held at eye height. The half is a guess between the two counts. Guessed; nobody has rated it. FX-95 (2026-12-24): `insects` and `spiders` 0 at every intensity (were 1 at 1): a flat grey spider with stroke legs and a dark oval, whose place the effect `insects` takes with bodies that pass for real ones (docs/research/things-that-are-not-there.md). They still hold their places under `busy`, so that the figures and people come when they did. Guessed; nobody has rated it. With the same order the places of people and figures are found on the frame as it came in, before the draft's own sway and softening, so that no insect moves them and none moves with the second it is found at: at 0.7 on the room, over 40 versions, 27 of 192 stand elsewhere than before, with no insect there (a reviewer counted 17 of 83). Guessed; nobody has rated it.",
       "params": {
         "insects": [
           [
             0,
             0
-          ],
-          [
-            0.3,
-            0
-          ],
-          [
-            0.5,
-            0.6
-          ],
-          [
-            1,
-            1
           ]
         ],
         "spiders": [
           [
             0,
             0
-          ],
-          [
-            0.4,
-            0
-          ],
-          [
-            0.6,
-            0.6
-          ],
-          [
-            1,
-            1
           ]
         ],
         "walkers": [
           [
             0,
             0
-          ],
-          [
-            0.45,
-            0
-          ],
-          [
-            0.7,
-            0.7
-          ],
-          [
-            1,
-            1
           ]
         ],
         "figures": [
           [
             0,
             0
-          ],
-          [
-            0.5,
-            0
-          ],
-          [
-            0.75,
-            0.8
-          ],
-          [
-            1,
-            1
           ]
         ],
         "busy": [
@@ -562,7 +507,7 @@
         "blur": [
           [
             0,
-            0.005
+            0.003
           ]
         ],
         "dark": [
@@ -620,6 +565,12 @@
             1
           ]
         ],
+        "ordinary": [
+          [
+            0,
+            0.5
+          ]
+        ],
         "against": [
           [
             0,
@@ -631,7 +582,7 @@
     {
       "effect": "dark-edge",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 2's edge is soft and still, 0.12 to 0.20 of the height deep; video 4's is thick smoke at the top and sides, 0.18 to 0.30 deep, that surges in every 10.0 seconds. The edge grows from the first to the second: smoke from 0.2, the surge from 0.4, loop 10 seconds, the bottom's middle spared. The edge is a vignette from the centre to the corners, so it is deepest in the corners and cannot make his band of even depth along the top: at 1 it reaches nearly as far as the effect allows. 2026-12-22: at 1 `darkness` 0.97 and `smoke` 0.6 (both were 1): the smoke had stood in the top corners as two solid black shapes with a hard rim, which hid the scene and the things in it. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 2's edge is soft and still, 0.12 to 0.20 of the height deep; video 4's is thick smoke at the top and sides, 0.18 to 0.30 deep, that surges in every 10.0 seconds. The edge grows from the first to the second: smoke from 0.2, the surge from 0.4, loop 10 seconds, the bottom's middle spared. The edge is a vignette from the centre to the corners, so it is deepest in the corners and cannot make his band of even depth along the top: at 1 it reaches nearly as far as the effect allows. 2026-12-22: at 1 `darkness` 0.97 and `smoke` 0.6 (both were 1): the smoke had stood in the top corners as two solid black shapes with a hard rim, which hid the scene and the things in it. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: a soft, still falling-off of the light and no more: `darkness` 0.3 at 1 (was 0.97), 0.22 at 0.5 (was 0.85) and 0.12 at 0.2 (was 0.6), and `smoke` and `surge` 0 at every intensity (were 0.6 each at 1). Guessed; nobody has rated it.",
       "params": {
         "darkness": [
           [
@@ -640,15 +591,15 @@
           ],
           [
             0.2,
-            0.6
+            0.12
           ],
           [
             0.5,
-            0.85
+            0.22
           ],
           [
             1,
-            0.97
+            0.3
           ]
         ],
         "reach": {
@@ -672,18 +623,6 @@
           [
             0,
             0
-          ],
-          [
-            0.2,
-            0.2
-          ],
-          [
-            0.5,
-            0.6
-          ],
-          [
-            1,
-            0.6
           ]
         ],
         "drift": [
@@ -696,18 +635,6 @@
           [
             0,
             0
-          ],
-          [
-            0.4,
-            0
-          ],
-          [
-            0.7,
-            0.4
-          ],
-          [
-            1,
-            0.6
           ]
         ],
         "loop": [
@@ -727,7 +654,7 @@
     {
       "effect": "peripheral-information-misinterpretation",
       "standing": "guessed",
-      "source": "Reply 044's design 2A (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-61: now and then a dark thing at the edge of the view is taken for a head and shoulders behind it or a spider's legs from it, and goes when the camera brings it to the middle. Built to the Effect Index's entry for peripheral information misinterpretation. Added 2026-12-08 by the main session from the order's first values, before `apparitions` (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see the spider's legs at the draft's own brightness and saw the head and shoulders on the top border (reply 057, part B): a dark thing is misread only where the ground the shape grows into is at least 0.02 in linear light as the effect reads it (`ground`; the walls of a dim room drawn by the draft read about 0.04, its doors and floor about 0.01), no part of a shape reaches within 0.03 of the height of the top or bottom border (`margin`), and a spider's legs are 2.5 times as thick (`thick`). The entry moves to just after `dark-edge` (it stood before `apparitions`): drawn before the dark edge, its shapes stood in the edge's near-black and could not be made out in a clip of the dim room, and after it the ground it reads is the light the viewer sees. The move gives `apparitions`, `dark-edge` and this entry other seeds. Guessed; nobody has rated it. 2026-12-08, FX-67, after the reader of that order saw every misreading of this entry drawn over the dark edge's own smoke on an even wall with nothing on it: a dark thing is misread only where the frame has an edge round it, on three of the four sides of the window's middle a step of light, lighter away from the middle, as large over 0.006 of the height as over 0.03 in its own place, at least 0.6 of the side's steepest step over 0.03 of the height (`sharp` 0.6; over an even wall the smoke reached 0.38 at most on that measure, a window of smoke over a floor's thin boards 0.24, a hard edge about 1, the window's frame in a clip of the dim room, softened by the draft's blur, 0.81, and a window of smoke at the left border of that clip 0.50, which 0.5 let through); with `sharp` set, a window whose ring does not lie wholly in the frame is left out, since at 0.6 windows touching a side border over the smoke still passed (0.61 to 0.68). The `margin` of 0.03 holds a spider off the left and right borders as well, its longest legs drawn shorter, to no less than 0.6 of the window's side, where that lets it stand. A spider's legs stay as FX-65 left them (`thick` 2.5): at the size the side margin leaves (a window of 70 pixels at 360 lines in the made test scene) they show as separate legs bent at the knee, not a blot. Guessed; nobody has rated it. FX-67, second round: `every` is 4 seconds at the top of the slider (7 before), 14 at the bottom as before, since most tries now find no thing with an edge: over the panned dim room at intensity 1 the eight versions drew 5 misreadings in all from about four tries each (guessed; nobody has rated it).",
+      "source": "Reply 044's design 2A (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-61: now and then a dark thing at the edge of the view is taken for a head and shoulders behind it or a spider's legs from it, and goes when the camera brings it to the middle. Built to the Effect Index's entry for peripheral information misinterpretation. Added 2026-12-08 by the main session from the order's first values, before `apparitions` (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see the spider's legs at the draft's own brightness and saw the head and shoulders on the top border (reply 057, part B): a dark thing is misread only where the ground the shape grows into is at least 0.02 in linear light as the effect reads it (`ground`; the walls of a dim room drawn by the draft read about 0.04, its doors and floor about 0.01), no part of a shape reaches within 0.03 of the height of the top or bottom border (`margin`), and a spider's legs are 2.5 times as thick (`thick`). The entry moves to just after `dark-edge` (it stood before `apparitions`): drawn before the dark edge, its shapes stood in the edge's near-black and could not be made out in a clip of the dim room, and after it the ground it reads is the light the viewer sees. The move gives `apparitions`, `dark-edge` and this entry other seeds. Guessed; nobody has rated it. 2026-12-08, FX-67, after the reader of that order saw every misreading of this entry drawn over the dark edge's own smoke on an even wall with nothing on it: a dark thing is misread only where the frame has an edge round it, on three of the four sides of the window's middle a step of light, lighter away from the middle, as large over 0.006 of the height as over 0.03 in its own place, at least 0.6 of the side's steepest step over 0.03 of the height (`sharp` 0.6; over an even wall the smoke reached 0.38 at most on that measure, a window of smoke over a floor's thin boards 0.24, a hard edge about 1, the window's frame in a clip of the dim room, softened by the draft's blur, 0.81, and a window of smoke at the left border of that clip 0.50, which 0.5 let through); with `sharp` set, a window whose ring does not lie wholly in the frame is left out, since at 0.6 windows touching a side border over the smoke still passed (0.61 to 0.68). The `margin` of 0.03 holds a spider off the left and right borders as well, its longest legs drawn shorter, to no less than 0.6 of the window's side, where that lets it stand. A spider's legs stay as FX-65 left them (`thick` 2.5): at the size the side margin leaves (a window of 70 pixels at 360 lines in the made test scene) they show as separate legs bent at the knee, not a blot. Guessed; nobody has rated it. FX-67, second round: `every` is 4 seconds at the top of the slider (7 before), 14 at the bottom as before, since most tries now find no thing with an edge: over the panned dim room at intensity 1 the eight versions drew 5 misreadings in all from about four tries each (guessed; nobody has rated it). DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: what disorients is what changes unnoticed. From 0.25 of the slider (was 0.35), `amount` 0.55 at 0.5 (was 0.3), and a try every 6 seconds at 0.5 (was 9) and 3.5 at 1 (was 4). `legs` 0.15 (was the effect's own 0.4): in a light room a spider as wide as a chair stood out as a horror film's, so most misreadings are a head and shoulders. `ground` 0.04 (was 0.02): the room is about twice as light as it was, and at 0.02 a shape could grow into near-black, where it cannot be made out. Guessed; nobody has rated it. FX-95 (2026-12-24): `legs` 0 (was 0.15): its spider is a flat dark shape as wide as a chair with a stroke for each leg, and beside the spiders of `insects`, which have bodies and a shadow, it reads as a drawing laid on the picture. A dark thing is still taken for a head and shoulders as often as a try finds one. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -735,12 +662,12 @@
             0
           ],
           [
-            0.35,
+            0.25,
             0
           ],
           [
-            0.6,
-            0.5
+            0.5,
+            0.55
           ],
           [
             1,
@@ -753,14 +680,22 @@
             14
           ],
           [
+            0.25,
+            10
+          ],
+          [
+            0.5,
+            6
+          ],
+          [
             1,
-            4
+            3.5
           ]
         ],
         "ground": [
           [
             0,
-            0.02
+            0.04
           ]
         ],
         "margin": [
@@ -780,30 +715,24 @@
             0,
             0.6
           ]
+        ],
+        "legs": [
+          [
+            0,
+            0
+          ]
         ]
       }
     },
     {
       "effect": "jolts",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): in video 2, five times in a minute the whole picture is torn or pinched by 0.25 to over 0.40 of the height for 0.1 to 0.4 seconds and snaps back, one jolt and no flicker. Jolts knocks the whole picture and stops at 0.05 of the height, a fifth of his smallest tear; it is at the top of its range at 1, about every 12 seconds, settling in 0.3 seconds. None below 0.3. Last, so that the things are knocked with the room. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): in video 2, five times in a minute the whole picture is torn or pinched by 0.25 to over 0.40 of the height for 0.1 to 0.4 seconds and snaps back, one jolt and no flicker. Jolts knocks the whole picture and stops at 0.05 of the height, a fifth of his smallest tear; it is at the top of its range at 1, about every 12 seconds, settling in 0.3 seconds. None below 0.3. Last, so that the things are knocked with the room. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `size` 0 at every intensity (was 0.05 at 1): the picture is not knocked. The entry stays, so that the blinks after it keep their seed. Guessed; nobody has rated it.",
       "params": {
         "size": [
           [
             0,
             0
-          ],
-          [
-            0.3,
-            0
-          ],
-          [
-            0.6,
-            0.025
-          ],
-          [
-            1,
-            0.05
           ]
         ],
         "every": [
@@ -829,7 +758,7 @@
     {
       "effect": "blinks",
       "standing": "guessed",
-      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating. 2026-12-07: `every` 20 (was 14) and `uneven` 0.35 (was 0.7). With a shut of up to 6 seconds and 0.6 to close and open, blinks 14 seconds apart left the eyes open about 7 seconds at the top, and a gap could shrink to about 4, where reply 041 timed open stretches of 10 to 30; the second model's clips of reply 050 had the eyes shut for 32 and 42 percent of their length, which hid most of the moving figures. Now the eyes stay open 6 to 20 seconds at the top between blinks (20 is the most `every` takes). Guessed; nobody has rated it.",
+      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating. 2026-12-07: `every` 20 (was 14) and `uneven` 0.35 (was 0.7). With a shut of up to 6 seconds and 0.6 to close and open, blinks 14 seconds apart left the eyes open about 7 seconds at the top, and a gap could shrink to about 4, where reply 041 timed open stretches of 10 to 30; the second model's clips of reply 050 had the eyes shut for 32 and 42 percent of their length, which hid most of the moving figures. Now the eyes stay open 6 to 20 seconds at the top between blinks (20 is the most `every` takes). Guessed; nobody has rated it. FX-91 (2026-12-24): `first` 6, so that a clip and a saved video open on their scene and the first blink comes about 6 seconds in; `spread` moves it by version. Guessed; nobody has rated it.",
       "params": {
         "closed": [
           [
@@ -878,7 +807,16 @@
             0,
             1
           ]
-        ]
+        ],
+        "first": {
+          "curve": [
+            [
+              0,
+              6
+            ]
+          ],
+          "spread": 0.15
+        }
       }
     }
   ],
@@ -1040,7 +978,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where deliriants-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it. deliriants-15 (2026-12-03): the room 0.2 at intensity 0.5 (was 0.07) and 0.6 at 1 (was 0.35), its tail 3.5 seconds at 1 (was 2.5), so that the clip's own sound, the voices and the knocks sit far off in one dark room. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. Since AU-19 (2026-12-04) the voices are added after this entry and do not pass through its room: the owner could not hear them through it. AU-24 (2026-12-24): `keep` 1 at every intensity, so that the room is as loud as the sound it trails. At `keep` 0 the muffled scene fell by about 7 dB at 1 as the room came in (measured). The muffling and the quieting before it are as they were. Nobody has listened to it.",
+      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where deliriants-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it. deliriants-15 (2026-12-03): the room 0.2 at intensity 0.5 (was 0.07) and 0.6 at 1 (was 0.35), its tail 3.5 seconds at 1 (was 2.5), so that the clip's own sound, the voices and the knocks sit far off in one dark room. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. Since AU-19 (2026-12-04) the voices are added after this entry and do not pass through its room: the owner could not hear them through it. AU-24 (2026-12-24): `keep` 1 at every intensity, so that the room is as loud as the sound it trails. At `keep` 0 the muffled scene fell by about 7 dB at 1 as the room came in (measured). The muffling and the quieting before it are as they were. Nobody has listened to it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: the room 0.2 at 1 (was 0.6) and 0.1 at 0.5 (was 0.2): the sound is in a house and not in a vault. Guessed; nobody has listened to it.",
       "params": {
         "room": [
           [
@@ -1053,11 +991,11 @@
           ],
           [
             0.5,
-            0.2
+            0.1
           ],
           [
             1,
-            0.6
+            0.2
           ]
         ],
         "decay": [
@@ -1140,94 +1078,14 @@
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 4's sound breaks into harsh static for about 6 seconds on a loop of about 39 seconds, near full scale (measured by the second model). Here the crackle alone, dense (60 clicks a second), in bursts: four waves on a loop of 39 seconds that add up above 0 for about 7 seconds of each loop, centred at 16 seconds and then every 39, with nothing between. The crackle is at most 20 dB under the clip's own level and fades in and out over at least a second (the effect's own limits), so a burst is far under his. Depth 0.1 a wave at 0.5 and 0.25 at 1. After the room, so the static is dry. Guessed; nobody has listened to it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 4's sound breaks into harsh static for about 6 seconds on a loop of about 39 seconds, near full scale (measured by the second model). Here the crackle alone, dense (60 clicks a second), in bursts: four waves on a loop of 39 seconds that add up above 0 for about 7 seconds of each loop, centred at 16 seconds and then every 39, with nothing between. The crackle is at most 20 dB under the clip's own level and fades in and out over at least a second (the effect's own limits), so a burst is far under his. Depth 0.1 a wave at 0.5 and 0.25 at 1. After the room, so the static is dry. Guessed; nobody has listened to it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `crackle` 0 at every intensity: a house has no bursts of static. Its four waves are taken out with it. The entry stays, so that the voices keep their seed. Guessed; nobody has listened to it.",
       "params": {
-        "crackle": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              0
-            ]
-          ],
-          "waves": [
-            {
-              "period": 39.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.1
-                ],
-                [
-                  1,
-                  0.25
-                ]
-              ],
-              "phase": 0.8397
-            },
-            {
-              "period": 19.5,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.1
-                ],
-                [
-                  1,
-                  0.25
-                ]
-              ],
-              "phase": 0.4295
-            },
-            {
-              "period": 13.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.1
-                ],
-                [
-                  1,
-                  0.25
-                ]
-              ],
-              "phase": 0.0192
-            },
-            {
-              "period": 9.75,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.1
-                ],
-                [
-                  1,
-                  0.25
-                ]
-              ],
-              "phase": 0.609
-            }
+        "crackle": [
+          [
+            0,
+            0
           ]
-        },
+        ],
         "rate": [
           [
             0,
@@ -1392,20 +1250,12 @@
     {
       "effect": "static",
       "standing": "guessed",
-      "source": "AU-22 (2026-12-07): bursts of band-limited static, built to the shape of the second deliriant reference's sound (about 6 seconds of harsh static on a loop of about 39 seconds, docs/REFERENCES.md; described and measured), never to its level. None below intensity 0.45, then at most 0.5 at 1: the loudness guard's step for held high tones took 0.1 to 1.2 dB at 0.5 over three real clips, and up to 6.6 dB at 1 (the main session's measure). A burst every 40 seconds on average at 0.45, every 26 at 1, each 5 seconds long; 800 to 4500 Hz, rough (grit 0.6), wide (0.7). It is listed last, after the room, so it is heard dry, as a set in the room would be. Every figure guessed; nobody has listened to it in this draft.",
+      "source": "AU-22 (2026-12-07): bursts of band-limited static, built to the shape of the second deliriant reference's sound (about 6 seconds of harsh static on a loop of about 39 seconds, docs/REFERENCES.md; described and measured), never to its level. None below intensity 0.45, then at most 0.5 at 1: the loudness guard's step for held high tones took 0.1 to 1.2 dB at 0.5 over three real clips, and up to 6.6 dB at 1 (the main session's measure). A burst every 40 seconds on average at 0.45, every 26 at 1, each 5 seconds long; 800 to 4500 Hz, rough (grit 0.6), wide (0.7). It is listed last, after the room, so it is heard dry, as a set in the room would be. Every figure guessed; nobody has listened to it in this draft. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `amount` 0 at every intensity (was 0.5 at 1): a house with people in it has no harsh static. Guessed; nobody has listened to it.",
       "params": {
         "amount": [
           [
             0,
             0
-          ],
-          [
-            0.45,
-            0
-          ],
-          [
-            1,
-            0.5
           ]
         ],
         "low": [
@@ -1465,265 +1315,9 @@
     "arrive": 0.6,
     "effects": [
       {
-        "effect": "visual-haze",
+        "effect": "internal-hallucination",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "density": [
-            [
-              0,
-              0
-            ],
-            [
-              0.15,
-              0.4
-            ],
-            [
-              1,
-              0.6
-            ]
-          ],
-          "lightness": [
-            [
-              0,
-              0.35
-            ]
-          ],
-          "patchy": [
-            [
-              0,
-              1
-            ]
-          ],
-          "rise": [
-            [
-              0,
-              0.05
-            ]
-          ],
-          "floor": [
-            [
-              0,
-              0.3
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "projections",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "panels": [
-            [
-              0,
-              0
-            ],
-            [
-              0.4,
-              0
-            ],
-            [
-              0.6,
-              1
-            ],
-            [
-              1,
-              1.5
-            ]
-          ],
-          "drawing": [
-            [
-              0,
-              0
-            ],
-            [
-              0.4,
-              0
-            ],
-            [
-              0.6,
-              0.6
-            ],
-            [
-              1,
-              0.9
-            ]
-          ],
-          "solid": [
-            [
-              0,
-              0.5
-            ]
-          ],
-          "scroll": [
-            [
-              0,
-              0.02
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "apparitions",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "spiders": [
-            [
-              0,
-              0
-            ],
-            [
-              0.3,
-              0
-            ],
-            [
-              0.5,
-              0.7
-            ],
-            [
-              1,
-              1
-            ]
-          ],
-          "figures": [
-            [
-              0,
-              0
-            ],
-            [
-              0.4,
-              0
-            ],
-            [
-              0.7,
-              0.8
-            ]
-          ],
-          "insects": [
-            [
-              0,
-              0
-            ],
-            [
-              0.3,
-              0
-            ],
-            [
-              0.5,
-              0.6
-            ]
-          ],
-          "busy": [
-            [
-              0,
-              1
-            ]
-          ],
-          "blur": [
-            [
-              0,
-              0.008
-            ]
-          ],
-          "dark": [
-            [
-              0,
-              0
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "colour-suppression",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "greyness": [
-            [
-              0,
-              0
-            ],
-            [
-              0.15,
-              0.6
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "brightness-alteration",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "warmth": [
-            [
-              0,
-              0
-            ],
-            [
-              0.15,
-              0.8
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "dark-edge",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "darkness": [
-            [
-              0,
-              0
-            ],
-            [
-              0.15,
-              0.9
-            ]
-          ],
-          "reach": [
-            [
-              0,
-              0.8
-            ]
-          ],
-          "smoke": [
-            [
-              0,
-              1
-            ]
-          ],
-          "drift": [
-            [
-              0,
-              0.05
-            ]
-          ],
-          "surge": [
-            [
-              0,
-              0
-            ],
-            [
-              0.3,
-              0.6
-            ]
-          ],
-          "loop": [
-            [
-              0,
-              4
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "visual-noise",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "source": "FX-91 (2026-12-24): the owner's word, that it feels like dreaming while awake, vivid and like real life, dreamlike and disorienting, and not as a horror film is; and descriptions of closed-eye scenes that are solid, believed and everyday (the order links them). The viewer's own scene goes on behind the lids with somebody in it who is not there, and becomes another place. It takes the place of the brown fog, the pages, the drawn head and the see-through figures. Every figure is a guess; nobody has rated it. 2026-12-24, FX-93: two times in three the person is an ordinary man or woman in the light of the place, walking, standing or seated, and otherwise a dark one, as reports mostly tell of ordinary people and makers mostly draw dark ones (docs/research/people-who-are-not-there.md). Guessed; nobody has rated it.",
         "params": {
           "amount": [
             [
@@ -1731,30 +1325,47 @@
               0
             ],
             [
-              0.1,
-              0.14
+              0.5,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "apparitions",
+        "standing": "guessed",
+        "source": "FX-91 (2026-12-24): the owner's word, that it feels like dreaming while awake, vivid and like real life, dreamlike and disorienting, and not as a horror film is; and descriptions of closed-eye scenes that are solid, believed and everyday (the order links them). A few small dark insects, solid, two at once at the most; no spiders and no figures of its own. Guessed; nobody has rated it.",
+        "params": {
+          "insects": [
+            [
+              0,
+              0
             ],
             [
-              1,
-              0.24
+              0.5,
+              0
+            ],
+            [
+              0.8,
+              0.5
             ]
           ],
-          "colour": [
+          "busy": [
             [
               0,
-              0.1
+              0.25
             ]
           ],
-          "patchy": [
+          "blur": [
             [
               0,
-              0.4
+              0.001
             ]
           ],
-          "size": [
+          "dark": [
             [
               0,
-              0.003
+              0
             ]
           ]
         }

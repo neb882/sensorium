@@ -103,6 +103,9 @@ try {
       } });
       return made.get(name);
     };
+    // What the effects load, or the stand-ins would be counted: the people's pictures and the photographs.
+    const holds = [...parsed.effects, ...(parsed.closed?.effects ?? [])].map((use) => map.get(use.effect.name));
+    await Promise.all(holds.map((module) => module?.ready?.()));
     const session = new R.Session(R.createRenderer(gpu, watched), W, H, parsed.effects.map((use) => use.effect), [], parsed.closed ?? null, 0);
     frames.forEach((frame, k) => {
       on = k === frames.length - 1;

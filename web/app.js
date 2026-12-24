@@ -1,5 +1,5 @@
 // The page: controls on top of window.sensorium. Every name, range and default comes from effects.json.
-import { createGpu, CannotDraw } from './lib/gpu.js';
+import { createGpu, CannotDraw, GraphicsLost } from './lib/gpu.js';
 import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
@@ -11,6 +11,7 @@ import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOf
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { createSettle, createEyes } from './lib/settle.js';
+import { onCome, owed } from './lib/people.js';
 import { prepareProfile } from './lib/prepare.js';
 import { saveVideo, Stopped, sizeFor, openingHeight, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
@@ -28,7 +29,7 @@ const PLACE_CREDITS = {
   moss: 'Photograph: "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0.',
   room: 'Picture: a frame of a National Park Service video of a guest room, public domain.',
 };
-const canvas = $('picture');
+let canvas = $('picture'); // a new one takes its place where its graphics are lost and do not come back (WB-68)
 
 const state = {
   image: null, // the sample picture's raw pixels, {width, height, data}; null while a clip is loaded, as a chosen picture is (WB-66)
@@ -49,6 +50,7 @@ const state = {
   rawName: null, // the name `raw` was checked against (its file's), which each version of it is checked against too (PF-02)
   taken: [], // what each of the profile's choices took in the version on show, [{choice, option}] (PF-02); none without choices
   intensity: 0.5,
+  hand: null, // whether the intensity was set by hand (WB-69): 'new' until it is in the page's memory, 'kept' once it is or where it came from there, null while a profile's `opens` sets it
   rise: 0, // the come-up of a video: the share of its course over which the intensity climbs from 0 to `intensity` (WB-30, WB-38); 0 for none
   fall: 0, // the come-down: the share of the course, at its end, over which the intensity comes down to 0 (WB-38); 0 for none
   lap: 0, // the loop of the video's course that the frame on show is in, from 0 (WB-38)
@@ -68,10 +70,12 @@ const state = {
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
   saveSize: null, // the height the visitor chose in the Save panel's list, 0 for "Full size", or null while they have chosen none (WB-66)
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
+  savingPhoto: false, // "Save picture" is at work on a chosen photo (WB-70): the button stays off until it is done
   saved: null, // the last saved video: what saveVideo gave, with `url`, its object address; kept to be offered
   compare: false, // the visitor holds "compare with the original" (WB-31): the input is on show, and nothing else here moves
   before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} (a video or a picture) or {test: its place}
   warm: null, // the camera's first WARM seconds (WB-33): {worstArea, frames}, the input's own worst window counted while it is shown as it is
+  warmFrom: 0, // the camera's second the warm-up is timed from: 0, or that at which lost graphics came back during it (WB-68)
   cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them, and the microphone's after them (AU-20)
   microphone: null, // the camera's last Microphone (AU-20), heard while "Let the picture hear the room" is ticked; kept, stopped, until the next tick or camera
   microphoneNote: '', // the line the camera's note adds when the microphone stopped by itself or could not be used
@@ -89,7 +93,7 @@ let renderer = null; // the renderer a video's sessions are made with (lib/rende
 const sound = new SoundPlayer(); // a video's changed sound, played in step with it (lib/sound/player.js, WB-28)
 sound.lapAt = (seconds) => lapAt(seconds); // the sound of a course over several loops plays at the loop the picture is in (WB-38)
 
-// Who wrote the message: a draw ('draw'), a picture that could not be read ('picture'), or a load or the like. A draw that works takes away only a
+// Who wrote the message: a draw ('draw'), a picture that could not be read ('picture'), "Save picture" ('save'), or a load or the like. A draw that works takes away only a
 // message from a draw, so that the refusal of a profile is not wiped by a draw that was already on its way.
 let messageFrom = 'load';
 function showMessage(text, from = 'load') {
@@ -419,8 +423,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // the refusal that `api.renderParsed` makes.
   const flash = api.flashing(profile);
   if (flash.length && !allowFlicker) throw new Error(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
-  const { gl } = api.gpu;
-  const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const limit = api.gpu.limit();
   if (image.width > limit || image.height > limit) throw new Error(`the ${state.clip.still ? 'photo' : 'video'} is larger than this browser's graphics limit of ${limit} pixels on a side`);
   // Time only goes back when the video was moved back or started again. The move's own event may come after the
   // first frame of the new place has been presented (playing on from the end does), so a frame whose time is
@@ -453,7 +456,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
-  const warming = Boolean(state.clip?.live) && seconds < WARM;
+  const warming = Boolean(state.clip?.live) && seconds < state.warmFrom + WARM;
   const guardD = state.guard.begin(seconds, repeat);
   const damp = warming ? 0 : guardD;
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
@@ -752,6 +755,7 @@ function draw(fromFrame = false) {
   $('another').disabled = !profile; // there is a version only while something is drawn through a profile or an effect (WB-48)
   if (!profile) return;
   if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
+  if (api.gpu.lost) return; // `graphicsBack` draws once they are back (WB-68)
   if (state.compare) { drawInput(); return; }
   if (!state.flashMode) { drawUnanswered(); return; } // the flash notice is up: the input as it is, and no effect (FL-07)
   const gate = needsFlashBox(profile);
@@ -779,27 +783,135 @@ function draw(fromFrame = false) {
     state.shownFrom = source; // the very frame that was drawn from, set in the same step as `shown`
     if (alone) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
-    $('save').disabled = false;
+    $('save').disabled = state.savingPhoto;
     $('save-note').hidden = true;
     if (messageFrom === 'draw') showMessage('');
+    sharpenSoon();
   } catch (error) {
     // A refusal is a message on the page. Nothing new is drawn, and nothing goes to the console.
     const { clip } = state;
-    if (clip?.still && api.gpu.gl.isContextLost()) { holdBack(GRAPHICS_GONE); return; }
+    if (error instanceof GraphicsLost) return; // lost during this draw: `graphicsLost` says so
     const large = clip?.still && tooLarge(error, clip.drawWidth, clip.drawHeight);
     const smaller = large && [...$('draw-size').options].map((o) => Number(o.value)).find((cap) => cap > 0 && cap < Math.max(clip.drawWidth, clip.drawHeight));
     holdBack(smaller ? `This device cannot draw this photo at ${clip.drawWidth} by ${clip.drawHeight}. Choose ${smaller} under Tune, "Drawn at".` : error.message);
   }
 }
 
-/** Said of a photo once the browser has taken the page's graphics away (WB-66). Bringing them back is not built yet (WB-68). */
-const GRAPHICS_GONE = 'This device ran out of graphics memory. Reload the page and choose a smaller size.';
+// ---- a paused photo drawn sharp (WB-70) ----
+
+const SHARPEN_AFTER = 500; // milliseconds a photo stands paused, with nothing changed, before it is drawn larger. Guessed (WB-70)
+let sharpTimer = null;
+const sliding = new Set(); // the pointers that are down on a slider: the page must not stand still in the middle of a drag
+
+/** The photo has been drawn at Auto's size: if it stands paused, the larger picture comes half a second after the last such draw. */
+function sharpenSoon() {
+  const { clip } = state;
+  clearTimeout(sharpTimer);
+  if (clip?.still && clip.paused) sharpTimer = setTimeout(() => sharpen(clip), SHARPEN_AFTER);
+}
+
+/**
+ * Under Auto, which makes the picture smaller while it plays, a paused photo is drawn once more at Auto's first size: by itself, as
+ * "Save picture" draws it (`photoFrame`), off the screen and then shown, softened as the flash guard left it. The play's own
+ * session, the guard and the count of draws are not touched, so the next draw is at the size Auto had. Where the photo is drawn
+ * that large already nothing is done: a second draw would only take the trails away.
+ */
+function sharpen(clip) {
+  if (state.clip !== clip || !clip.paused || !clip.sharpens || !state.shown || $('draw-size').value !== 'auto') return;
+  // The half second is counted again once these are over: from a draw of their own, or, for a slider let go, a save that ended and a
+  // photo that waited for the graphics and is paused, from the call of `sharpenSoon` there.
+  if (sliding.size || state.compare || eyes.held || eyesFrame || pending || state.jump || state.savingPhoto || api.gpu.lost || resumeClip === clip) return;
+  const { width, height } = clip.sizeWithin(RUNGS[0]);
+  if (canvas.width === width && canvas.height === height) return; // Auto draws it that large, or it is on show already
+  const { gl } = api.gpu;
+  const memoryLeft = () => !api.gpu.lost && gl.getError() !== gl.OUT_OF_MEMORY;
+  let drawn = false;
+  try {
+    for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++); // an error from before is not this draw's
+    const picture = photoFrame(clip, clip.at(width, height), current(), width, height, state.guard.off ? 1 : state.guard.d);
+    if (memoryLeft() && picture.data[3] === 255) { // graphics lost during the read give an empty picture
+      renderer.showInput(picture, true);
+      drawn = memoryLeft();
+    }
+  } catch { /* the smaller picture stays */ }
+  api.gpu.trim(); // the larger textures are not kept
+  if (drawn) return;
+  clip.sharpens = false; // not tried again for this photo: a draw that costs a phone its graphics would do so at every pause
+  if (canvas.width !== clip.drawWidth) draw(); // it failed as it was shown
+}
+
+// ---- the graphics taken away and given back (WB-68) ----
+
+/** Said where the graphics are lost while "Save picture" draws a photo (WB-66). It stays once they are back: the file did not come. */
+const GRAPHICS_GONE = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
+
+const GRAPHICS_WAIT = 3000; // milliseconds without the graphics before "Start again" is offered
+const SAVE_LOST = 'Saving stopped, because this device took the graphics back. No file was made. Save again once the picture is back.';
+let graphicsTimer = null;
+let resumeClip = null; // the clip that plays once they are back: it was playing when they were lost, or was asked to play since
+
+/**
+ * The browser took the graphics away: nothing is drawn, a save stops, and the video and its sound stop as a pause stops them, so
+ * that the place is kept. The camera has no pause and runs on.
+ */
+function graphicsLost() {
+  state.saving?.abort(); // `startSave` says why
+  if (playing() && !state.clip.live) {
+    resumeClip = state.clip;
+    state.clip.pause();
+    showPosition(); // the button goes on saying "Pause", which takes the playing on back
+  }
+  state.shown = null; // what is on the canvas is no longer the picture
+  state.shownFrom = null;
+  $('save').disabled = true;
+  $('graphics-again').hidden = true;
+  $('graphics-note').hidden = false;
+  $('stage').dataset.graphics = 'lost'; // hides the canvas, which Chrome shows as a white box: the last picture is gone with the graphics
+  clearTimeout(graphicsTimer);
+  graphicsTimer = setTimeout(() => { $('graphics-again').hidden = false; }, GRAPHICS_WAIT);
+}
+
+/**
+ * They are back, on the same canvas or a new one: a new session draws the picture with everything as it was set. To the flash
+ * guard this is a move in the video: its `d`, stay and count are kept. The effects are made ready again before the video plays on.
+ */
+async function graphicsBack() {
+  canvas = api.gpu.canvas;
+  clearTimeout(graphicsTimer);
+  if (document.activeElement === $('graphics-again')) focusPicture();
+  $('graphics-note').hidden = true;
+  delete $('stage').dataset.graphics;
+  dropSession();
+  if (state.clip) state.guard.jump();
+  if (state.clip?.live && !state.warm?.done) {
+    // The room was not counted to the end of the warm-up, so that starts again before any effect is drawn over it (WB-33).
+    state.warm = null;
+    state.warmFrom = state.clip.frameTime;
+  }
+  draw();
+  if (!state.flashMode) { prepareAhead(); return; }
+  const clip = resumeClip;
+  if (!clip) return;
+  await prepareAhead(PREPARE_AT_MOST);
+  if (api.gpu.lost || resumeClip !== clip) return; // lost again: it plays on after that
+  resumeClip = null;
+  showPosition();
+  if (state.clip !== clip || !clip.paused || state.saving) return;
+  try { await clip.play(); } catch { /* the browser wants a press first: Play is on the picture */ }
+  showPosition();
+}
+
+/** The focus of a button that goes away moves to Play, or, over a picture that has none, to the first button on the picture. While the flash notice hides those it goes to the notice. */
+function focusPicture() {
+  if (!$('flash-notice').hidden) { focusNotice(); return; }
+  const play = $('play');
+  (play.offsetParent ? play : $('compare')).focus({ preventScroll: true });
+}
 
 /** Whether `error` came of a picture of `width` by `height` being more than the device's graphics can hold (WB-66). */
 function tooLarge(error, width, height) {
-  const { gl } = api.gpu;
-  if (gl.isContextLost()) return false; // the graphics have stopped, and a smaller size does not bring them back
-  return Math.max(width, height) > gl.getParameter(gl.MAX_TEXTURE_SIZE) || error instanceof RangeError || /framebuffer is not complete/.test(error.message);
+  if (api.gpu.lost) return false; // the graphics have stopped, and a smaller size does not bring them back
+  return Math.max(width, height) > api.gpu.limit() || error instanceof RangeError || /framebuffer is not complete/.test(error.message);
 }
 
 /**
@@ -813,6 +925,7 @@ function drawInput() {
     renderer.showInput(source);
     canvas.dataset.compareDraws = String(Number(canvas.dataset.compareDraws || 0) + 1);
   } catch (error) {
+    if (error instanceof GraphicsLost) return;
     showMessage(`The original could not be shown: ${error.message}`, 'draw');
   }
 }
@@ -825,6 +938,7 @@ function drawUnanswered() {
     renderer.showInput(source);
     canvas.dataset.unanswered = String(Number(canvas.dataset.unanswered || 0) + 1);
   } catch (error) {
+    if (error instanceof GraphicsLost) return;
     showMessage(`The picture could not be shown: ${error.message}`, 'draw');
   }
 }
@@ -849,6 +963,10 @@ function openNotice() {
   $('flash-notice').hidden = false;
   $('flash-mode-group').hidden = true;
   $('stage').dataset.notice = 'open';
+  focusNotice();
+}
+
+function focusNotice() {
   (reducedMotion() ? $('flash-reduce') : $('flash-notice-title')).focus({ preventScroll: true });
 }
 
@@ -897,7 +1015,8 @@ async function prepareAhead(most = null) {
   const { clip } = state;
   if (!clip) return; // a picture, or something still being read, was chosen while the photograph was on its way
   const end = performance.now() + (most ?? Infinity);
-  const going = () => state.clip === clip && clip.paused && !state.saving && performance.now() < end && (most !== null || !state.flashMode);
+  const { generation } = api.gpu; // graphics lost and back start this again themselves (WB-68)
+  const going = () => !api.gpu.lost && api.gpu.generation === generation && state.clip === clip && clip.paused && !state.saving && performance.now() < end && (most !== null || !state.flashMode);
   // A turn for the page between two effects, so that the picture shows and a press is answered.
   const pause = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
   let count = 0;
@@ -927,7 +1046,7 @@ async function prepareAhead(most = null) {
 function playStill() {
   const { clip } = state;
   if (!clip?.still || !clip.paused || !state.flashMode || reducedMotion()) return;
-  clip.play();
+  if (api.gpu.lost) resumeClip = clip; else clip.play(); // unseen, it would run on under a dark picture (WB-68)
   showPosition();
 }
 
@@ -970,7 +1089,9 @@ function startSoundOnPress() {
 const EYES_RAMP = 0.25;
 // The button's state: held or not, `p` at the last press or release (`from`) and its wall time in seconds (`at`), and `e_p`
 // as it was at the last release (`since`). It is kept in no link and no memory, and nothing but the button changes it.
-const eyes = { held: false, from: 0, at: 0, since: 0 };
+// `press` is the number of the press, from 0 (FX-91): what is behind the eyelids may differ from one to the next. A press let go before
+// the eyes were shut showed nothing, and the next one has its number.
+const eyes = { held: false, from: 0, at: 0, since: 0, press: -1 };
 let eyesFrame = 0;
 
 /**
@@ -985,9 +1106,9 @@ function eyesState(now = performance.now() / 1000) {
   const gone = Math.max(now - eyes.at, 0);
   if (eyes.held) {
     const reached = eyes.at + (1 - eyes.from) * EYES_RAMP;
-    return { p: Math.min(1, eyes.from + gone / EYES_RAMP), since: now >= reached ? now - reached : 0, seconds: now };
+    return { p: Math.min(1, eyes.from + gone / EYES_RAMP), since: now >= reached ? now - reached : 0, seconds: now, press: eyes.press };
   }
-  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now, from: eyes.from, gone };
+  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now, press: eyes.press, from: eyes.from, gone };
 }
 
 /** The chosen profile's `closed.linger` in seconds (WB-50), 0 with none (a single effect has no `closed`). */
@@ -1080,7 +1201,8 @@ function versionBefore() {
 function setEyes(shut) {
   const now = performance.now() / 1000;
   const was = eyesState(now);
-  Object.assign(eyes, { held: shut, from: was.p, at: now, since: shut ? 0 : was.since });
+  const press = shut && (eyes.press < 0 || eyes.since > 0) ? eyes.press + 1 : eyes.press;
+  Object.assign(eyes, { held: shut, from: was.p, at: now, since: shut ? 0 : was.since, press });
   const button = $('closed-eyes');
   const words = shut ? 'Open your eyes' : 'Close your eyes';
   button.setAttribute('aria-pressed', String(shut));
@@ -1141,6 +1263,9 @@ function scheduleDraw() {
     draw();
   });
 }
+
+// A person's picture has come that the frame on show was drawn without: a picture that stands still is drawn once more, with them in it (FX-93).
+onCome(() => { if (api && owed(api.gpu)) scheduleDraw(); });
 
 // ---- the controls for the current profile or effect ----
 
@@ -1476,12 +1601,18 @@ function adopt(profile, name, raw = null, rawName = null, taken = []) {
   updateSound();
 }
 
-/** Sets the intensity, as the slider does: its number, its words, the picture and the sound. */
-function setIntensity(value) {
+/** Puts the slider, its number and its words at an intensity. It draws nothing and keeps nothing. */
+function placeIntensity(value) {
   state.intensity = value;
   $('intensity').value = String(value);
   $('intensity-value').textContent = value.toFixed(2);
   fillOf($('intensity'));
+}
+
+/** Sets the intensity by hand, as the slider and the arrow keys do: the slider, the picture, the sound and the memory. */
+function setIntensity(value) {
+  state.hand = 'new'; // no profile's `opens` moves it from here on (WB-69)
+  placeIntensity(value);
   scheduleDraw();
   updateSound();
   remember();
@@ -1495,13 +1626,17 @@ const MEMORY = 'sensorium.settings';
  * What a visitor chose by hand is kept in this browser's own storage: the profile (from the list), the intensity, the come-up, the sound
  * box and the size a video is drawn at. Never the box that lets a flashing effect be drawn (`#flash-ok`): it is asked each visit. The
  * answer to the flash notice is kept beside these, under its own key (FL-07, `setFlashMode`).
+ * `byHand` says whether the intensity was set by hand (WB-69). An intensity set by hand since the last write is written; otherwise
+ * one that the memory holds as set by hand stays there, so that a tab nobody set does not undo another tab's.
  * Every read and write may fail (a private window, blocked storage), and the page then goes on without.
  */
 function remember() {
   try {
+    const kept = state.hand === 'new' ? null : handOf(readMemory());
     localStorage.setItem(MEMORY, JSON.stringify({
       profile: state.listValue === '#file' ? '' : state.listValue,
-      intensity: state.intensity,
+      intensity: kept ?? state.intensity,
+      byHand: kept !== null || state.hand !== null,
       rise: $('rise').value,
       fall: $('fall').value,
       soundOn: $('sound-on').checked,
@@ -1509,7 +1644,18 @@ function remember() {
       drawSize: $('draw-size').value, // under a key of its own since Auto (WB-51): a `size` kept before was never a choice against it
       course: COURSE_MARK, // the come-up and come-down were chosen on a page with the course on by default (WB-39)
     }));
+    if (state.hand) state.hand = 'kept';
   } catch { /* nothing is kept, and nothing is wrong */ }
+}
+
+/**
+ * The intensity a memory holds as set by hand (WB-69), or null. A memory from before the mark `byHand` counts as set by hand
+ * unless its intensity is exactly 0.5, where the slider stood until it was moved.
+ */
+function handOf(memory) {
+  const value = memory?.intensity;
+  if (!(typeof value === 'number' && value >= 0 && value <= 1)) return null;
+  return (typeof memory.byHand === 'boolean' ? memory.byHand : value !== 0.5) ? value : null;
 }
 
 function readMemory() {
@@ -1547,25 +1693,26 @@ function applyRememberedBoxes(memory) {
 /**
  * The rest of what was remembered, put back when no link has set the page (a link wins where the two disagree). A remembered
  * profile is read and checked as a link's is. One the page does not have (it left the list, HK-07, or the name was never one) is
- * passed over without a word, and the page opens on the first listed profile at the remembered intensity.
+ * passed over without a word, and the page opens on the first listed profile. An intensity set by hand is put back; without one
+ * the profile stands at its own `opens` (WB-69).
  */
 async function applyRemembered(memory) {
   if (!memory) return 'none';
-  const intensity = typeof memory.intensity === 'number' && memory.intensity >= 0 && memory.intensity <= 1 ? memory.intensity : 0.5;
+  const hand = handOf(memory);
+  if (hand !== null) {
+    state.hand = 'kept';
+    placeIntensity(hand);
+  }
   const { rise, fall } = rememberedCourse(memory);
   const soundOn = memory.soundOn !== false;
   let missing = false;
   if (typeof memory.profile === 'string' && memory.profile) {
-    const result = await readAndApply(writeLink({ profile: memory.profile, intensity, rise, fall, soundOn }), true);
+    const result = await readAndApply(writeLink({ profile: memory.profile, intensity: state.intensity, rise, fall, soundOn }), true);
     if (result === 'applied') return 'applied';
     missing = true;
   }
-  state.intensity = intensity;
-  $('intensity').value = String(intensity);
-  $('intensity-value').textContent = intensity.toFixed(2);
-  fillOf($('intensity'));
   setCourse(rise, fall);
-  if (missing) await chooseFirstProfile(intensity);
+  if (missing) await chooseFirstProfile();
   return 'applied';
 }
 
@@ -1745,11 +1892,9 @@ async function readAndApply(hash, remembered = false) {
   state.profileSeq += 1; // a profile still being read from the list is dropped
   state.listValue = read.profile;
   $('profile-list').value = read.profile;
+  if (!remembered) state.hand = 'new'; // a link's intensity is its visitor's, as one set by hand is (WB-69)
+  placeIntensity(state.hand ? read.intensity : parsed.opens);
   adopt(parsed, read.profile, data, read.profile, taken);
-  state.intensity = read.intensity;
-  $('intensity').value = String(read.intensity);
-  $('intensity-value').textContent = read.intensity.toFixed(2);
-  fillOf($('intensity'));
   setCourse(read.rise, read.fall);
   $('sound-on').checked = read.soundOn;
   state.overrides = overrides;
@@ -2031,6 +2176,7 @@ function show(image, clip, test) {
   // What is on show now is what "Stop the camera" goes back to (WB-33).
   if (!live) state.before = image ? { image } : clip?.file ? { file: clip.file } : clip ? { test: clip.place } : null;
   state.warm = null;
+  state.warmFrom = 0;
   delete canvas.dataset.warm;
   state.image = image;
   state.clip = clip;
@@ -2052,6 +2198,7 @@ function show(image, clip, test) {
   // The camera's video is not saved in this order (WB-33): "Save picture" saves the frame on show.
   $('save-video-note').hidden = !hasLength();
   $('save-video').hidden = !hasLength(); // nor is a chosen picture (WB-66)
+  $('save-picture-status').hidden = !still; // its place under the button is kept, so that nothing moves as the words come (WB-70)
   $('draw-size').hidden = !clip || test; // the test video is 512 by 288, within every cap
   $('draw-size-group').hidden = $('draw-size').hidden;
   $('draw-size').setAttribute('aria-label', `The size the ${still ? 'photo' : 'video'} is drawn at`);
@@ -2082,7 +2229,7 @@ function show(image, clip, test) {
   $('preview-note').hidden = !hasLength();
   $('preview-size').hidden = !hasLength() || test;
   showPreviewSize();
-  if (messageFrom === 'picture') showMessage('');
+  if (['picture', 'save'].includes(messageFrom)) showMessage('');
   scheduleDraw();
 }
 
@@ -2272,18 +2419,21 @@ async function stopCamera(why = '') {
 /**
  * One frame of the photo at the second on show and `width` by `height`, with the settings as they are, off the screen. It is drawn
  * as a clip's frame, so that a blink on show is in it, by a session of its own, so it has no trails and none of the swell of
- * `settle`. A photo that waits for its first Play is drawn alone, as it is on show.
+ * `settle`. A photo that waits for its first Play is drawn alone, as it is on show. `damp` is the flash guard's softening (`Session.frame`).
  */
-function photoFrame(clip, original, profile, width, height) {
+function photoFrame(clip, original, profile, width, height, damp = 1) {
   const intensity = state.profile ? state.intensity : 0;
   const seconds = clip.frameTime;
   const heard = heardNow(seconds);
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, state.version);
+  // Behind closed eyes the file goes on from what is on show: a press during a blink carries on what the blink showed (FX-91).
+  const showing = state.session?.session.look;
+  if (showing) session.look = structuredClone(showing);
   try {
     const values = settledValues(profile, intensity, intensity, state.overrides, seconds, intensity, heard);
     const closing = profile.closed ? { closedValues: closedValues(profile, intensity, seconds, intensity, heard), light: closedLight(profile, intensity) } : {};
     const info = clip.fresh ? { index: 0, seconds } : { index: 0, seconds, repeat: false };
-    const out = session.frame(original, values, info, { show: false, ...closing, eyes: eyesNow(), intensity });
+    const out = session.frame(original, values, info, { show: false, damp, ...closing, eyes: eyesNow(), intensity });
     return new ImageData(out.data, width, height);
   } finally {
     session.dispose();
@@ -2297,26 +2447,28 @@ function photoFrame(clip, original, profile, width, height) {
  */
 function drawPhoto(clip) {
   const profile = current();
-  const say = (words) => { showMessage(words, 'picture'); return null; }; // it goes with the next picture chosen, or a save that works
+  const say = (words) => { showMessage(words, 'save'); return null; }; // it goes with the next picture chosen, or a save that works
   if (needsFlashBox(profile) && !$('flash-ok').checked) return say('This can flash, so nothing is saved until you tick the box under Tune.');
   const { gl } = api.gpu;
-  if (gl.isContextLost()) return say(GRAPHICS_GONE);
-  const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  if (api.gpu.lost) return say(GRAPHICS_GONE);
   const { width, height } = sizeFor(clip.width, clip.height, Number($('save-size').value));
-  let large = width > limit || height > limit;
+  let limit = 0;
+  let large = false;
   try {
+    limit = api.gpu.limit(); // throws where the graphics go at this very read
+    large = width > limit || height > limit;
     if (!large) {
       api.gpu.trim();
       for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++); // an error from before is not this draw's
       const original = clip.at(width, height);
       const picture = photoFrame(clip, original, profile, width, height);
       // Graphics lost while the picture is read back give one that is empty: a drawn picture has no transparent pixel.
-      if (gl.isContextLost() || picture.data[3] !== 255) return say(GRAPHICS_GONE);
+      if (api.gpu.lost || picture.data[3] !== 255) return say(GRAPHICS_GONE);
       if (gl.getError() !== gl.OUT_OF_MEMORY) return { picture, original };
       large = true;
     }
   } catch (error) {
-    if (gl.isContextLost()) return say(GRAPHICS_GONE);
+    if (api.gpu.lost) return say(GRAPHICS_GONE);
     if (!tooLarge(error, width, height)) return say(`The picture could not be saved: ${error.message}.`);
   } finally {
     api.gpu.trim(); // the large textures are not kept while it plays on
@@ -2327,6 +2479,52 @@ function drawPhoto(clip) {
   clip.saveHeight = next;
   showSaveSizes(saveHeight());
   return say(`This device cannot draw this photo at ${width} by ${height}. The next size down, ${next} pixels high, is chosen now: press "Save picture" again.`);
+}
+
+/**
+ * "Save picture": the picture on show as a file. A chosen photo is drawn at the size to be saved (WB-66), which can take many
+ * seconds in which the page stands still. So the words come first, a frame is painted with them, and then it is drawn (WB-70).
+ */
+async function savePicture() {
+  if (!state.shown) { showMessage('There is no picture to save yet.', 'save'); return; }
+  const clip = state.clip?.still ? state.clip : null;
+  const focused = document.activeElement === $('save'); // a button that is turned off loses the focus
+  try {
+    if (clip) {
+      state.savingPhoto = true;
+      $('save').disabled = true;
+      $('save-picture-status').textContent = 'Saving the picture...';
+      await new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); }); // the task after a frame's callback runs once it is painted
+      if (state.clip !== clip) return; // something else was chosen meanwhile
+    }
+    const photo = clip && drawPhoto(clip);
+    if (clip && !photo) return;
+    const version = photo ? state.version : state.shownVersion;
+    const link = document.createElement('a');
+    // The picture and the frame it was drawn from are taken in one step, with nothing awaited between: the page keeps the
+    // frame each draw was made from (`shownFrom`), so a later frame is never set beside an earlier one (WB-46).
+    const picture = photo?.picture ?? (state.shown === 'canvas' ? canvasPicture() : state.shown);
+    const original = $('save-beside').checked ? photo?.original ?? state.shownFrom : null;
+    const jpeg = $('save-file').value === 'smaller';
+    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
+    const tag = version ? `-v${version}` : '';
+    link.download = `sensorium${tag}.${jpeg ? 'jpg' : 'png'}`;
+    link.click();
+    if (messageFrom === 'save') showMessage(''); // the line of a save before this one
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (error) {
+    showMessage(`The picture could not be saved: ${error.message}.`, 'save');
+  } finally {
+    if (clip) {
+      state.savingPhoto = false;
+      $('save-picture-status').textContent = '';
+      $('save').disabled = !state.shown; // off still where nothing is drawn: the next draw turns it on
+      if (focused && document.activeElement === document.body) $('save').focus({ preventScroll: true });
+      sharpenSoon(); // the half second may have passed meanwhile
+    }
+    // Why it failed stands under the panel, which on a phone is below the edge of the screen. In sight already, nothing moves.
+    if (messageFrom === 'save') $('message').scrollIntoView({ block: 'nearest' });
+  }
 }
 
 // ---- saving a video (WB-27) ----
@@ -2404,6 +2602,8 @@ async function startSave() {
   const version = state.version; // taken at the press of Save, and kept with the file (WB-48)
   const controller = new AbortController();
   state.saving = controller;
+  const { generation } = api.gpu;
+  const lost = () => api.gpu.lost || api.gpu.generation !== generation; // the graphics went during this save (WB-68)
   $('save-video').disabled = true;
   $('save-video-progress').value = 0;
   // The progress text, kept while the save waits for the tab to be shown (HK-16) and put back when it goes on.
@@ -2443,12 +2643,14 @@ async function startSave() {
       },
     });
     if (state.saving !== controller) return; // given up: something else was loaded meanwhile
+    if (lost()) throw new GraphicsLost();
     state.saved = { ...result, version, soundWords: clip.file ? result.sound : 'test', url: URL.createObjectURL(result.blob) };
     $('save-video-progress').value = 1;
     offerSaved();
   } catch (error) {
     if (state.saving !== controller) return;
-    if (error instanceof Stopped) saveBox('stopped', error.message);
+    if (error instanceof GraphicsLost || lost()) saveBox('stopped', SAVE_LOST);
+    else if (error instanceof Stopped) saveBox('stopped', error.message);
     else saveBox('failed', /^This browser|^The browser|^No frame/.test(error.message) ? error.message : `The video could not be saved: ${error.message}.`);
   } finally {
     if (state.saving === controller) {
@@ -2484,13 +2686,14 @@ function showPosition() {
   if (!state.scrubbing) $('position').value = String(clip.time);
   $('time').textContent = `${clock(clip.time)} / ${clock(clip.duration)}`;
   fillOf($('position'));
-  const words = clip.paused ? 'Play' : 'Pause';
+  const stands = clip.paused && resumeClip !== clip; // one that waits for the graphics to play on is one to pause (WB-68)
+  const words = stands ? 'Play' : 'Pause';
   const play = $('play');
   if (play.querySelector('.words').textContent !== words) {
     play.querySelector('.words').textContent = words;
     play.setAttribute('aria-label', words);
   }
-  play.dataset.playing = String(!clip.paused);
+  play.dataset.playing = String(!stands);
 }
 
 function watchClip(clip) {
@@ -2535,7 +2738,12 @@ function watchClip(clip) {
 async function togglePlay() {
   if (!state.clip || state.clip.live || !state.flashMode) return; // nothing plays behind the flash notice (FL-07)
   sound.resume(); // the visitor's own press lets the browser start the sound
-  if (state.clip.paused) await state.clip.play(); else state.clip.pause();
+  if (resumeClip === state.clip) { // "Pause": it does not play on once the graphics are back (WB-68)
+    resumeClip = null;
+    sharpenSoon(); // they may be back, and the photo drawn, already
+  }
+  else if (api.gpu.lost && state.clip.paused) resumeClip = state.clip; // "Play": it plays once they are
+  else if (state.clip.paused) await state.clip.play(); else state.clip.pause();
   showPosition();
 }
 
@@ -2589,6 +2797,7 @@ async function loadProfile(read, fileName, label, entry) {
   if (entry === '#file') showFileEntry(label);
   state.listValue = entry;
   $('profile-list').value = entry;
+  if (!state.hand) placeIntensity(parsed.opens); // before adopt(), so that nothing is drawn or heard at the old level (WB-69)
   adopt(parsed, label, data, fileName, taken);
   showMessage('');
 }
@@ -2684,6 +2893,10 @@ async function start() {
   // are known here, and an effect added through `register` is noted as it goes by.
   const known = new Map(modules.map((m) => [m.name, m]));
   renderer = createRenderer(gpu, (name) => known.get(name));
+  gpu.onLost(graphicsLost);
+  gpu.onBack(graphicsBack);
+  if (gpu.lost) graphicsLost(); // lost while the lists were being read, before anyone was listening
+  $('graphics-again').addEventListener('click', () => gpu.restart()); // where the browser refuses, the line and the button stay
   window.sensorium = { ...api.public, register: (entry, module) => { const made = api.public.register(entry, module); known.set(entry.name, module); return made; } };
   // For the tests (WB-28): where the sound stands, and a copy of a track the worker holds, as base64 of 32-bit floats.
   window.sensorium.soundState = () => ({
@@ -2878,6 +3091,10 @@ async function start() {
   $('closed-eyes').addEventListener('click', () => setEyes(!eyes.held));
   $('another').addEventListener('click', anotherVersion);
   $('version-back').addEventListener('click', versionBefore);
+  document.addEventListener('pointerdown', (event) => { if (event.button === 0 && event.target instanceof HTMLElement && event.target.matches('input[type="range"]')) sliding.add(event.pointerId); }, true);
+  const letGo = (event) => { if (sliding.delete(event.pointerId) && !sliding.size) sharpenSoon(); };
+  for (const end of ['pointerup', 'pointercancel']) document.addEventListener(end, letGo, true);
+  window.addEventListener('blur', () => { if (sliding.size) { sliding.clear(); sharpenSoon(); } }); // a release outside the page may never be told
   const hold = $('compare');
   hold.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -2955,24 +3172,7 @@ async function start() {
   });
   $('save-size').addEventListener('change', () => { state.saveSize = Number($('save-size').value); showSaveSizes(saveHeight()); });
   $('save-beside').addEventListener('change', () => showSaveSizes(saveHeight()));
-  $('save').addEventListener('click', async () => {
-    if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
-    const photo = state.clip?.still ? drawPhoto(state.clip) : null; // a chosen picture is drawn at the size to be saved (WB-66)
-    if (state.clip?.still && !photo) return;
-    if (photo && messageFrom === 'picture') showMessage('');
-    const version = photo ? state.version : state.shownVersion;
-    const link = document.createElement('a');
-    // The picture and the frame it was drawn from are taken in one step, with nothing awaited between: the page keeps the
-    // frame each draw was made from (`shownFrom`), so a later frame is never set beside an earlier one (WB-46).
-    const picture = photo?.picture ?? (state.shown === 'canvas' ? canvasPicture() : state.shown);
-    const original = $('save-beside').checked ? photo?.original ?? state.shownFrom : null;
-    const jpeg = $('save-file').value === 'smaller';
-    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
-    const tag = version ? `-v${version}` : '';
-    link.download = `sensorium${tag}.${jpeg ? 'jpg' : 'png'}`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  });
+  $('save').addEventListener('click', savePicture);
 
   try {
     const names = await (await fetch('profiles/index.json')).json();
@@ -3005,7 +3205,7 @@ async function start() {
   showVersion();
   const linked = await applyLink(location.hash);
   $('app').dataset.memory = linked !== 'applied' && memory ? await applyRemembered(memory) : 'none';
-  // The first visit (WB-36, step 4) starts with the first profile at the middle of the slider. A link or what was remembered
+  // The first visit (WB-36, step 4) starts with the first profile, where it opens. A link or what was remembered
   // wins over it.
   if (firstVisit && linked !== 'applied' && !(memory && memory.profile)) await chooseFirstProfile();
   // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`).
@@ -3017,10 +3217,10 @@ async function start() {
 }
 
 /**
- * Chooses the first profile of the list that the page can draw, at the middle of the slider, as a press of its button does.
- * A returning visitor whose remembered profile the list no longer has gets it at the intensity they had.
+ * Chooses the first profile of the list that the page can draw, as a press of its button does: at its `opens`, or at the
+ * intensity a returning visitor had set by hand (WB-69). Nothing chosen for a visitor is written to memory.
  */
-async function chooseFirstProfile(intensity = 0.5) {
+async function chooseFirstProfile() {
   const option = [...$('profile-list').options].find((o) => o.value && o.value !== '#file' && !o.disabled);
   if (!option) return;
   const name = option.value;
@@ -3031,12 +3231,6 @@ async function chooseFirstProfile(intensity = 0.5) {
     return response.text();
   }, name, name, name);
   if (said && !$('message').textContent) showMessage(said);
-  // Not `setIntensity`, which keeps what a visitor chose by hand: nothing chosen for them is written to memory.
-  state.intensity = intensity;
-  $('intensity').value = String(intensity);
-  $('intensity-value').textContent = intensity.toFixed(2);
-  fillOf($('intensity'));
-  updateSound();
 }
 
 start().catch((error) => stop('failed', `This page stopped: ${error.message}`));

@@ -8,8 +8,8 @@
 //      same places;
 //   6. a figure placed by `against` stands with its feet on darker ground and its upper half before something lighter, smaller the
 //      higher its feet are; where nothing is lighter behind, there is no such place;
-//   7. the deliriant draft uses both, and at intensity 0 is the input;
-//   8. in the thick of a pour no insect is cut: at the draft's size and at the largest, each has its head, waist and tail;
+//   7. the deliriant draft uses `against`, and at intensity 0 is the input;
+//   8. in the thick of a pour no insect is cut: at 0.02 and at the largest, each has its head, waist and tail;
 //   9. on the page `against` sets where a figure stands and how tall it is: before the one window of a dark room, the smaller
 //      the higher its feet are, and at 0 in the dark.
 import test, { before, after } from 'node:test';
@@ -178,14 +178,13 @@ test('6. a figure placed by `against` has darker ground at its feet and somethin
   assert.equal(standAgainst(eventOf(3, 0, 1), grid(() => 0.3), 640, 360, [], 3), null, 'nothing is lighter behind on a plain wall');
 });
 
-test('7. the deliriant draft uses both, and at intensity 0 is the input', async () => {
+test('7. the deliriant draft uses `against`, and at intensity 0 is the input', async () => {
   const use = (name) => DRAFT.effects.find((e) => e.effect === name)?.params;
-  assert.ok(use('swarm')?.amount && use('apparitions')?.against);
+  assert.ok(use('apparitions')?.against);
   samePixels(await pageRender(session.page, WALL, DRAFT, 0, undefined, { seconds: 7 }), WALL);
 });
 
-for (const [size, name] of [[0.02, 'the draft\'s size'], [0.06, 'the largest']]) test(`8. in the thick of a pour no insect is cut, at ${name}`, async () => {
-  assert.deepEqual(DRAFT.effects.find((e) => e.effect === 'swarm').params.size, [[0, 0.02]]);
+for (const [size, name] of [[0.02, 'a small size, 0.02'], [0.06, 'the largest']]) test(`8. in the thick of a pour no insect is cut, at ${name}`, async () => {
   // 80 frames over 40 seconds, for three seeds, on a pale wall of 1280 by 720 with one grey place. Along the middle of a whole
   // insect, from head to tail, no point is nearly as light as the wall: one cut off along a line has points that are.
   const found = await session.page.evaluate(async (size) => {

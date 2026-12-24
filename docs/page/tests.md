@@ -12,6 +12,11 @@ npx playwright install chromium   # once: the browser it drives
 npm test          # about a minute and a quarter (it was about two and a half before WB-07); needs `uv` on PATH and the project's Python set up (`uv sync --locked`)
 ```
 
+In a cloud container, run them as `CHROMIUM_HEADLESS_SHELL=playwright npm test`, or `CHROMIUM_HEADLESS_SHELL=playwright node --test
+web/tests/NAME.test.mjs`. The container starts a newer build of Chromium in place of the one Playwright names, and this setting
+starts the one CI has. [On 2026-12-24 a change passed its tests in a container on Chromium 158 and failed more than a dozen in CI on
+153: files read piece by piece, though they came whole, were told as failed requests by 153 alone (CI run 51650394703, FX-93).]
+
 The tests serve this folder on a free port and open it in Chromium with software WebGL 2. They make their
 reference pictures at test time by running the Python code (`uv run sensorium synth` and `render`), and commit
 none of them. Each test file starts Python once, not once for every picture (WB-07): `uv(...)` in `tests/support.mjs`
@@ -50,7 +55,7 @@ from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothi
 that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
 flash by design. They are counted and never shown.
 
-`still-clip.test.mjs` holds a picture the visitor chooses, which plays as a clip of one frame (WB-66). Another test that chooses a
+`still-clip.test.mjs` holds a picture the visitor chooses, which plays as a clip of one frame (WB-66), is drawn sharp once it is paused, and says when it is being saved (WB-70). Another test that chooses a
 picture and compares it asks for reduced motion first, so that the photo waits at second 0, and reads the canvas (`shownPicture` in
 `tests/videotools.mjs`), since `lastRender()` does not see a clip's frames. `loadTestVideo` in `tests/uitools.mjs` waits for a draw of
 the scene itself.
@@ -114,4 +119,5 @@ wait that times out prints the trace's last ten draws and each played video's `c
 
 People who are not there (FX-90) have `people.test.mjs`: with `people` at 0 the module is the one before (`tests/apparitions-before.mjs`) byte
 for byte, and the other kinds come and go at the same times at any `people`, though they may stand elsewhere, clear of a person; then the schedule, the outlines, the place, the coming and
-going, the lower end, the eyes and those who walk across, on pictures the test draws with the module's own instance.
+going, the lower end and those who walk across, on pictures the test draws with the module's own instance. Since FX-93 these are the
+drawn figures that stand in until a person's picture has come, so that file lets none come; the pictures have `ordinary-people.test.mjs`.

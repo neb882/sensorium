@@ -218,6 +218,19 @@ def _comeup(raw, problems: list[str]) -> Comeup | None:
     return Comeup(float(start), float(end), float(share)) if good else None
 
 
+# Where the page's slider stands when a profile without `opens` is chosen (WB-69). The same as OPENS of `web/lib/profile.js`.
+OPENS = 0.5
+
+
+def _opens(raw, problems: list[str]) -> float:
+    """The profile's `opens` (WB-69), checked: where the page's slider stands when the profile is chosen. The page's
+    `checkOpens` refuses the same things in the same words. A render does not use it."""
+    if _number(raw) and 0 < raw <= 1:
+        return float(raw)
+    problems.append("opens: must be a number above 0 and at most 1")
+    return OPENS
+
+
 # A view that builds at rest (FX-51, the profile's `settle`): the range of each key, both ends allowed. The same figures as
 # SETTLE_RANGES of `web/lib/settle.js`. Guessed.
 SETTLE_RANGES = {"build": (1, 60), "floor": (0.3, 1), "swell": (0, 0.5), "period": (1, 30)}
@@ -347,6 +360,8 @@ class Profile:
     # A view that builds at rest and one swell for picture and sound (FX-51): drawn only by the page. None for a profile
     # without the key.
     settle: Settle | None = None
+    # Where the page's slider stands when the profile is chosen (WB-69). No render uses it.
+    opens: float = OPENS
 
     @property
     def hears(self) -> bool:
@@ -630,10 +645,10 @@ def parse_profile(data, name: str | None = None) -> Profile:
     problems: list[str] = []
     if not isinstance(data, dict):
         raise ProfileError("a profile is a JSON object")
-    # `sound`, `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47), `settle` (FX-51) and `choices` (PF-02) are allowed and not
-    # needed. There is no key that switches the loudness guard off, and an unknown key is refused.
+    # `sound`, `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47), `settle` (FX-51), `opens` (WB-69) and `choices` (PF-02)
+    # are allowed and not needed. There is no key that switches the loudness guard off, and an unknown key is refused.
     needed = {"format", "name", "class", "about", "effects"}
-    known = needed | {"sound", "comedown", "closed", "comeup", "settle", "choices"}
+    known = needed | {"sound", "comedown", "closed", "comeup", "settle", "opens", "choices"}
     for key in sorted(set(data) - known):
         problems.append(f"unknown key {key!r}")
     for key in sorted(needed - set(data)):
@@ -678,7 +693,10 @@ def _body(data: dict, name: str | None, problems: list[str]) -> Profile:
     closed = _closed(data["closed"], problems) if "closed" in data else None
     comeup = _comeup(data["comeup"], problems) if "comeup" in data else None
     settle = _settle(data["settle"], problems) if "settle" in data else None
-    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown, closed, comeup, settle)
+    opens = _opens(data["opens"], problems) if "opens" in data else OPENS
+    return Profile(
+        data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown, closed, comeup, settle, opens
+    )
 
 
 # ---- versions: spreads and choices (PF-02) ----

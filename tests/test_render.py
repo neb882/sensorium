@@ -121,7 +121,7 @@ def test_the_steady_parameters_are_the_ones_their_effects_multiply_time_by_and_n
 
     steady = {(name, p.name) for name, effect in all_effects().items() for p in effect.params if p.steady}
     assert steady == {
-        ("blinks", "every"), ("blinks", "uneven"), ("blinks", "close"), ("blinks", "shut"),
+        ("blinks", "every"), ("blinks", "uneven"), ("blinks", "close"), ("blinks", "shut"), ("blinks", "first"),
         ("jolts", "every"), ("jolts", "uneven"), ("jolts", "settle"),
         ("brightness-alteration", "period"), ("colour-shifting", "speed"), ("colour-shifting", "march"), ("drifting", "speed"), ("environmental-patterning", "speed"),
         ("dark-edge", "drift"), ("dark-edge", "loop"),

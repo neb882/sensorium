@@ -68,6 +68,10 @@
         <p id="guard-words"></p>
         <button type="button" id="guard-retry" class="btn" hidden>Try the effects again</button>
       </div>
+      <div id="graphics-note" role="status" hidden>
+        <p>This device took the graphics back, so the picture has stopped. The page is waiting to get them again.</p>
+        <button type="button" id="graphics-again" class="btn" hidden>Start again</button>
+      </div>
       <p id="video-flash-note" role="status" hidden></p>
       <p id="timing" hidden></p>
       <p id="preview-note" hidden>A live preview: a slower device skips frames. "Save video" draws every one.<span id="preview-size"> A smaller size under Tune, "Drawn at", plays more smoothly.</span></p>
@@ -113,6 +117,7 @@
     <div id="saving" class="own" hidden>
       <button type="button" id="save" class="btn" disabled>Save picture</button>
       <button type="button" id="save-video" class="btn" hidden>Save video</button>
+      <span id="save-picture-status" role="status" hidden></span>
       <div class="group save-choices">
         <label for="save-size" id="save-size-label" hidden>Size</label>
         <select id="save-size" hidden><option value="0">Full size</option></select>

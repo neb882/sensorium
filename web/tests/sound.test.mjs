@@ -831,7 +831,7 @@ test('the four drafts of AU-26 through the page, each a hum that glides or a hea
   for (const name of ['lsd', 'psilocybin', 'ketamine', 'deliriants']) {
     // Its sound alone: the Python does not know the picture effects that only the page draws.
     const file = path.join(folder, `${name}-draft.json`);
-    const { settle, closed, ...draft } = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}-draft.json`), 'utf8'));
+    const { settle, closed, choices, ...draft } = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}-draft.json`), 'utf8'));
     fs.writeFileSync(file, JSON.stringify({ ...draft, effects: [] }));
     const theirs = pythonRender(sound, 44100, file, 1);
     const mine = renderSound(sound, 44100, profileOf(file), 1, { seeds: theirs.seeds, recordings: readings() });
