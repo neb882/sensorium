@@ -146,6 +146,7 @@ input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); out
 .own .btn { flex: 1 1 10rem; }
 .own .note { flex-basis: 100%; }
 #saving #save-video-box { flex-basis: 100%; margin: 0; }
+#save-picture-status { align-self: center; }
 #saving .save-choices { flex-basis: 100%; margin: 0; }
 #saving .save-choices select { flex: 1 1 8rem; }
 .actions .btn { padding-inline: var(--s3); white-space: nowrap; }
@@ -187,7 +188,7 @@ select { min-height: var(--hit); padding: 0 var(--s3); border: 1px solid var(--l
 #intensity-now { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
 #sound-note, #level-note, #rise-note, #flash-mode-note, #keep-words, #reset-note, #save-note, #save-video-note { margin: 0 0 var(--s1); flex: 1 1 100%; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 #save-video-progress { flex: 1 1 8rem; min-width: 0; height: 6px; accent-color: var(--accent); }
-#save-video-status { min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
+#save-video-status, #save-picture-status { min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
 #save-video-warning { flex: 1 1 100%; margin: 0; padding: var(--s2) var(--s3); border-left: 3px solid var(--warn-line); background: var(--warn-bg); font-size: 13px; overflow-wrap: anywhere; }
 #keep-note { font-size: 13px; color: var(--muted); }
 #keep-text { flex-basis: 100%; width: 100%; min-height: 8rem; font-family: monospace; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
