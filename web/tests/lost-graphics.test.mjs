@@ -172,13 +172,14 @@ pageTest('over a chosen photo, which moves on', async (page, t) => {
 /** The page's photograph of a room, chosen as a visitor chooses a photo, with the deliriant draft at 1, played until everybody on is wholly there, and paused (FX-93). */
 async function somebodyPaused(page) {
   await page.evaluate(async () => { const people = await import('./lib/people.js'); await people.ready(); people.letGo(); });
-  await page.locator('#profile-list').selectOption('deliriants-draft');
-  await page.locator('#intensity').waitFor({ state: 'visible' });
-  await setSlider(page, '#intensity', 1);
   await choosePicture(page, path.join(ROOT, 'web/scenes/room.jpg'));
   await page.waitForFunction(() => document.getElementById('play').offsetParent !== null);
   // One size, chosen by hand: Auto would draw the paused photo again, larger (WB-70).
+  // Before the draft is on: its first frames at Auto's size held a slow machine's page past the 15 seconds a step has.
   await page.locator('#draw-size').evaluate((select) => { select.value = '640'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
   await page.evaluate(() => { if (document.getElementById('play').getAttribute('aria-label') === 'Play') document.getElementById('play').click(); });
   // Watched as each frame is drawn, since a person is on for some seconds alone.
   await page.evaluate(async () => {
@@ -259,14 +260,17 @@ for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eye
     return closed ? now.person?.sheet : now.people.map((p) => p.sheet).join();
   }, shut);
   if (shut) {
+    // Every sheet held until somebody is on: one who comes before their sheet, as on a slow machine, is the drawn stand-in for as long as they stay.
+    await page.evaluate(async () => { await (await import('./lib/people.js')).ready(); });
     await page.locator('#closed-eyes').click();
-    // The eyes' own seconds stand still, so that two frames can be held against each other, and go on by steps until somebody is there from their sheet.
+    // The eyes' own seconds stand still, so that two frames can be held against each other, and go on by steps until somebody is there from their sheet, in a photograph, which is a texture that goes with the loss too.
     await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2000));
-    const there = () => page.evaluate(async () => { const { seen: now } = await import('./effects/internal-hallucination.js'); return Boolean(now.person?.sheet) && now.change === 1; });
+    const there = () => page.evaluate(async () => { const { seen: now } = await import('./effects/internal-hallucination.js'); return Boolean(now.person?.sheet) && now.place !== 'own' && now.change === 1; });
     for (let i = 0; i < 200 && !(await there()); i++) await page.clock.runFor(250);
     // And stop at the very moment a frame is drawn, a millisecond at a time.
     const drawn = () => page.locator('#picture').getAttribute('data-draws');
     for (const from = await drawn(); await drawn() === from;) await page.clock.runFor(1);
+    await page.evaluate(async () => { (await import('./lib/people.js')).letGo(); });
   } else {
     // What an effect keeps from frame to frame goes with the loss, so the frame before it is the first of a session as well: another size, and back.
     for (const size of ['0', '640']) {

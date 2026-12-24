@@ -106,6 +106,7 @@ export const KEPT_FOR = 60000;
 /** How many sheets are kept beside those asked for now: one is about 10 MB unpacked. */
 export const MANY = 5;
 const WAIT = 20000;
+const LOOK = 1000;
 
 /** For the tests and the report: the bytes of the sheets kept unpacked now. */
 export const bytesKept = () => [...kept.values()].reduce((sum, s) => sum + (s.colour ? s.colour.length + s.ways.length : 0), 0);
@@ -157,26 +158,28 @@ async function unpack(name, blob) {
   return { colour, ways };
 }
 
-let heard = 0; // when a byte of any sheet last came
+let heard = 0; // how often bytes of any sheet have come
 
-/** Fetches a sheet, once however many ask. It gives up once nothing has come for WAIT, of it or of any other: some browsers make one wait for another. */
+/** Fetches a sheet, once however many ask. It gives up once nothing has come for WAIT, of it or of any other: some browsers make one wait for another.
+ *  Only time in which the page could have heard of bytes counts: a look each second adds a second at the most, however long the page was held by its drawing or asleep. */
 function load(name) {
   const sheet = kept.get(name);
   sheet.coming ??= (async () => {
     // Not `fetch`: read part by part to its end, which is what counts the bytes, a request was at times reported as aborted all the same.
     const request = new XMLHttpRequest();
-    const from = performance.now();
-    let timer = null;
+    let [timer, last, known, waited] = [null, performance.now(), heard, 0];
     const watch = () => {
-      const left = Math.max(from, heard) + WAIT - performance.now();
-      if (left > 0) timer = setTimeout(watch, left); else request.abort();
+      const now = performance.now();
+      waited = heard === known ? waited + Math.min(now - last, LOOK) : 0;
+      [last, known] = [now, heard];
+      if (waited < WAIT) timer = setTimeout(watch, LOOK); else request.abort();
     };
     watch();
     try {
       const blob = await new Promise((resolve) => {
         request.open('GET', new URL(`../scenes/people/${name}.webp`, import.meta.url));
         request.responseType = 'blob';
-        request.onprogress = () => { heard = performance.now(); };
+        request.onprogress = () => { heard += 1; };
         request.onload = () => resolve(request.status === 200 ? request.response : null);
         request.onerror = request.onabort = () => resolve(null);
         request.send();

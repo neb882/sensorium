@@ -1197,15 +1197,16 @@ test('sheets that come slowly all come, and one that stops half way is given up 
       }
     };
     window.done = false;
-    people.ready().then(() => { window.done = true; people.letGo(); });
+    // Counted as they are all there, since nobody asks for them afterwards and they are let go of.
+    people.ready().then(() => { window.had = Object.keys(people.SHEETS).filter(people.has).length; window.done = true; people.letGo(); });
   });
-  const pass = async (seconds) => { for (let i = 0; i < seconds; i += 5) { await page.clock.fastForward(5000); await page.evaluate(() => new Promise((r) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = r; port2.postMessage(0); })); } };
+  const pass = async (seconds) => { for (let i = 0; i < seconds; i += 1) { await page.clock.fastForward(1000); await page.evaluate(() => new Promise((r) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = r; port2.postMessage(0); })); } };
   const has = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return [window.done, Object.keys(people.SHEETS).filter(people.has).length]; });
   await pass(80);
   assert.deepEqual(await has(), [false, 0], 'after 80 seconds they are on their way');
   await pass(60);
   for (let i = 0; i < 100 && !(await has())[0]; i++) await page.clock.runFor(200); // unpacking takes turns with the page, by timers
-  assert.deepEqual(await has(), [true, 14]);
+  assert.deepEqual([(await has())[0], await page.evaluate(() => window.had)], [true, 14]);
   // One alone that stops.
   await wait80(page);
   assert.deepEqual(await has(), [true, 0]);
@@ -1214,6 +1215,31 @@ test('sheets that come slowly all come, and one that stops half way is given up 
   assert.deepEqual(await has(), [false, 0], 'ten seconds after its last byte');
   await pass(20);
   assert.deepEqual(await has(), [true, 0]);
+  await page.close();
+});
+
+test('a page held by its drawing does not give up a sheet whose bytes it has had no turn to hear of', async () => {
+  const { page } = await openPage(browser, site);
+  await page.clock.install();
+  await ready(page);
+  await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const blob = await (await fetch('./scenes/people/man-shirt-walk.webp')).blob();
+    window.gaveUp = 0;
+    window.XMLHttpRequest = class {
+      open() {}
+      abort() { window.gaveUp += 1; this.onabort?.(); }
+      send() { window.come = () => { this.onprogress?.(); this.status = 200; this.response = blob; this.onload(); }; }
+    };
+    window.done = false;
+    people.want(['man-shirt-walk']).then(() => { window.done = true; });
+  });
+  // Five turns of the page, 16 seconds apart, as where each is a long draw: 80 seconds by the clock, and five looks.
+  await wait80(page);
+  assert.equal(await page.evaluate(() => window.gaveUp), 0);
+  await page.evaluate(() => window.come());
+  for (let i = 0; i < 100 && !(await page.evaluate(() => window.done)); i++) await page.clock.runFor(200);
+  assert.ok(await page.evaluate(async () => (await import('./lib/people.js')).has('man-shirt-walk')), 'it is there');
   await page.close();
 });
 
