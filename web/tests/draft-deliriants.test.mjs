@@ -46,7 +46,7 @@ const entry = (name) => data.effects.find((e) => e.effect === name);
 // 2026-12-08: the row of wire frames (projections' `frames`) was taken out of the draft; it read as shopping carts.
 // 2026-12-08: things misread at the edge of sight (FX-61) and things moved while the eyes are shut (FX-62) joined it.
 const STRENGTHS = {
-  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects'], projections: ['panels', 'drawing'],
+  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects', 'people'], projections: ['panels', 'drawing'],
   'object-alteration': ['amount'], 'peripheral-information-misinterpretation': ['amount'],
 };
 
