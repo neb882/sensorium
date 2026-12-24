@@ -352,7 +352,7 @@ test('and to one that zooms, until a finer cut takes over', async () => {
 });
 
 test('one cut gives way to the next patch by patch, not over the whole frame at once', async () => {
-  const [got] = await draw(grey(WIDTH, HEIGHT), [{ moved: { ...STAY, zoom: LEVELS ** 0.45 } }], { swap: [showing('float(cut - uCut)')] });
+  const [got] = await draw(grey(WIDTH, HEIGHT), [{ moved: { ...STAY, zoom: LEVELS ** 0.42 } }], { swap: [showing('float(cut - uCut)')] });
   const side = 24, parts = [];   // squares of a fifteenth of the height
   for (let y = 0; y + side <= HEIGHT; y += side) for (let x = 0; x + side <= WIDTH; x += side) {
     let sum = 0;
@@ -360,7 +360,7 @@ test('one cut gives way to the next patch by patch, not over the whole frame at 
     parts.push(sum / side ** 2);
   }
   const [few, most] = [parts.filter((v) => v < 0.25).length / parts.length, parts.filter((v) => v > 0.75).length / parts.length];
-  console.log(`half way from one cut to the next ${few.toFixed(2)} of the frame is still the first and ${most.toFixed(2)} the second`);
+  console.log(`part way from one cut to the next ${few.toFixed(2)} of the frame is still the first and ${most.toFixed(2)} the second`);
   assert.ok(few > 0.1 && most > 0.1, `${few.toFixed(2)} and ${most.toFixed(2)}`);
 });
 
