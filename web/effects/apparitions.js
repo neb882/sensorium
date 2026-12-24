@@ -392,7 +392,7 @@ export function standAgainst(e, grid, width, height, others, seed) {
 }
 
 /** For the tests: where things are drawn on the last frame drawn, { key, kind, x, y, light, limit, pose, kept } each (`key`
- *  the thing's own name in `places`, `pose` how it moves by `postureOf`, `kept` `kept` what it kept when its place was found), and the people (FX-90) apart. */
+ *  the thing's own name in `places`, `pose` how it moves by `postureOf`, `kept` what it kept when its place was found), and the people (FX-90) apart. */
 export const seen = { placed: [], people: [] };
 
 // The input in linear light, averaged over boxes of uStep by uStep pixels (the part of a box outside the frame is left out).
@@ -1363,30 +1363,75 @@ function asSeen([x, y, corner], head, turned) {
 /** How far to its side a quarter-turned person's head sits, in parts of its height. */
 const TURNED = 0.013;
 
-/** The signed distance (negative inside) from a closed outline whose corners are laid end to end, x then y; 1 where it is surely over `near`. */
-function polygonDistance(p, x, y, near) {
-  if (x < p.box[0] - near || x > p.box[1] + near || y < p.box[2] - near || y > p.box[3] + near) return 1;
-  let d = Infinity;
-  let inside = false;
-  let bx = p[p.length - 2];
-  let by = p[p.length - 1];
-  for (let i = 0; i < p.length; i += 2) {
-    const ax = p[i];
-    const ay = p[i + 1];
-    const ex = bx - ax;
-    const ey = by - ay;
-    const wx = x - ax;
-    const wy = y - ay;
-    let h = (wx * ex + wy * ey) / (ex * ex + ey * ey || 1);
-    h = h < 0 ? 0 : h > 1 ? 1 : h;
-    const ux = wx - ex * h;
-    const uy = wy - ey * h;
-    const here = ux * ux + uy * uy;
-    if (here < d) d = here;
-    if (ay > y !== by > y && wx < (ex * wy) / ey) inside = !inside;
-    bx = ax;
-    by = ay;
+/** How many of an outline's edges are passed over together where their box is further off than an edge already found. */
+const RUN = 8;
+
+/** A closed outline made ready for `polygonDistance`: its corners laid end to end, x then y, its box and the boxes of its runs of edges. */
+function readied(points) {
+  const p = Float64Array.from(points.flatMap(([x, y]) => [x, y]));
+  const edges = p.length / 2;
+  const boxed = (from, to) => {
+    const box = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let i = from; i < to; i++) {
+      for (const k of [i, (i + edges - 1) % edges]) {
+        box[0] = Math.min(box[0], p[2 * k]);
+        box[1] = Math.max(box[1], p[2 * k]);
+        box[2] = Math.min(box[2], p[2 * k + 1]);
+        box[3] = Math.max(box[3], p[2 * k + 1]);
+      }
+    }
+    return box;
+  };
+  const runs = [];
+  for (let from = 0; from < edges; from += RUN) runs.push({ from, to: Math.min(from + RUN, edges), box: boxed(from, Math.min(from + RUN, edges)) });
+  // `y` is the row its crossings (a corner's x and how far right of it the edge is) are worked out for, `last` the run that was nearest.
+  return { p, edges, box: boxed(0, edges), runs, y: NaN, crossings: [], last: 0 };
+}
+
+/** The signed distance (negative inside) from an outline made ready; 1 where it is over `near`. */
+function polygonDistance(o, x, y, near) {
+  const { p, edges, box, runs } = o;
+  if (x < box[0] - near || x > box[1] + near || y < box[2] - near || y > box[3] + near) return 1;
+  if (y !== o.y) {
+    o.y = y;
+    o.crossings.length = 0;
+    for (let i = 0, j = edges - 1; i < edges; j = i++) {
+      const ay = p[2 * i + 1];
+      const by = p[2 * j + 1];
+      if (ay > y !== by > y) o.crossings.push(p[2 * i], ((p[2 * j] - p[2 * i]) * (y - ay)) / (by - ay));
+    }
   }
+  let inside = false;
+  for (let k = 0; k < o.crossings.length; k += 2) if (x - o.crossings[k] < o.crossings[k + 1]) inside = !inside;
+  let d = inside ? Infinity : near * near;
+  let nearest = -1;
+  // The run that was nearest last time first, so that most of the others are passed over by their boxes.
+  for (let n = 0; n < runs.length; n++) {
+    const at = (o.last + n) % runs.length;
+    const { from, to, box: b } = runs[at];
+    const off = Math.max(b[0] - x, x - b[1], 0) ** 2 + Math.max(b[2] - y, y - b[3], 0) ** 2;
+    if (off > d) continue;
+    for (let i = from; i < to; i++) {
+      const j = i ? i - 1 : edges - 1;
+      const ax = p[2 * i];
+      const ay = p[2 * i + 1];
+      const ex = p[2 * j] - ax;
+      const ey = p[2 * j + 1] - ay;
+      const wx = x - ax;
+      const wy = y - ay;
+      let h = (wx * ex + wy * ey) / (ex * ex + ey * ey || 1);
+      h = h < 0 ? 0 : h > 1 ? 1 : h;
+      const ux = wx - ex * h;
+      const uy = wy - ey * h;
+      const here = ux * ux + uy * uy;
+      if (here < d) {
+        d = here;
+        nearest = at;
+      }
+    }
+  }
+  if (nearest < 0) return 1;
+  o.last = nearest;
   return inside ? -Math.sqrt(d) : Math.sqrt(d);
 }
 
@@ -1419,13 +1464,13 @@ export function shapeOf(build, view) {
   const turned = view === 'turned';
   const side = view === 'side';
   const { parts, folds } = side ? BUILDS[build].side : BUILDS[build];
-  const outlines = parts.map((q) => Float64Array.from(rounded(q.points.map((p) => (side ? p : asSeen(p, q.head, turned)))).flatMap(([x, y]) => [x, y])));
-  for (const o of outlines) {
-    const xs = o.filter((_, i) => i % 2 === 0);
-    const ys = o.filter((_, i) => i % 2 === 1);
-    o.box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  }
-  const lines = folds.map((f) => ({ ...f, points: f.points.map((p) => (side ? p : asSeen(p, f.head, turned))) }));
+  const outlines = parts.map((q) => readied(rounded(q.points.map((p) => (side ? p : asSeen(p, q.head, turned))))));
+  const lines = folds.map((f) => {
+    const points = f.points.map((p) => (side ? p : asSeen(p, f.head, turned)));
+    const xs = points.map((q) => q[0]);
+    const ys = points.map((q) => q[1]);
+    return { ...f, points, box: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] };
+  });
   return {
     distance(x, y) {
       let d = 1;
@@ -1439,6 +1484,8 @@ export function shapeOf(build, view) {
     fold(x, y) {
       let most = 0;
       for (const f of lines) {
+        const far = 8 * f.w; // nothing of it is left there
+        if (x < f.box[0] - far || x > f.box[1] + far || y < f.box[2] - far || y > f.box[3] + far) continue;
         const [d, along] = lineDistance(f.points, x, y);
         most = Math.max(most, f.k * Math.exp(-((d / (1.5 * f.w)) ** 2)) * smooth(along / 0.2) * smooth((1 - along) / 0.3));
       }
@@ -1453,25 +1500,72 @@ export const SHAPE_H = 272;
 const CELL = 1 / 256;
 const FAR = 0.25;
 
-const TEXELS = new Map();
+const TEXELS = new Map(); // a build and its view -> { bytes, row, shape }: the rows under `row` are worked out
+
+/** For the tests: how many rows of shapes have been worked out in all. */
+export const shapeRows = { made: 0 };
+
+/** Works out up to `rows` more rows of a shape; true once it is whole. */
+function shapeAhead(build, view, rows) {
+  const key = `${build} ${view}`;
+  let kept = TEXELS.get(key);
+  if (!kept) TEXELS.set(key, (kept = { bytes: new Uint8Array(4 * SHAPE_W * SHAPE_H), row: 0, shape: shapeOf(build, view) }));
+  for (const to = Math.min(kept.row + rows, SHAPE_H); kept.row < to; kept.row++) {
+    const y = (SHAPE_H - 8 - kept.row - 0.5) * CELL;
+    for (let i = 0; i < SHAPE_W; i++) {
+      const x = (i + 0.5 - SHAPE_W / 2) * CELL;
+      const d = kept.shape.distance(x, y);
+      const word = Math.round(65535 * clamp01(0.5 + d / (2 * FAR)));
+      const at = 4 * (kept.row * SHAPE_W + i);
+      kept.bytes[at] = word >> 8;
+      kept.bytes[at + 1] = word & 255;
+      kept.bytes[at + 2] = d < 0 ? Math.round(200 * kept.shape.fold(x, y)) : 0;
+      kept.bytes[at + 3] = 255;
+    }
+    shapeRows.made += 1;
+  }
+  if (kept.row === SHAPE_H) kept.shape = null;
+  return kept.row === SHAPE_H;
+}
 
 /** A shape as texels, row 0 at its top: the distance in the first two bytes, the fold in the third. Kept once worked out. */
 export function shapeTexels(build, view) {
-  const key = `${build} ${view}`;
-  if (TEXELS.has(key)) return TEXELS.get(key);
-  const shape = shapeOf(build, view);
-  const bytes = new Uint8Array(4 * SHAPE_W * SHAPE_H);
-  for (let j = 0; j < SHAPE_H; j++) {
-    for (let i = 0; i < SHAPE_W; i++) {
-      const x = (i + 0.5 - SHAPE_W / 2) * CELL;
-      const y = (SHAPE_H - 8 - j - 0.5) * CELL;
-      const d = shape.distance(x, y);
-      const word = Math.round(65535 * clamp01(0.5 + d / (2 * FAR)));
-      bytes.set([word >> 8, word & 255, d < 0 ? Math.round(200 * shape.fold(x, y)) : 0, 255], 4 * (j * SHAPE_W + i));
-    }
+  shapeAhead(build, view, SHAPE_H);
+  return TEXELS.get(`${build} ${view}`).bytes;
+}
+
+/** The rows of shapes worked out ahead in one frame of a clip: a shape in 17 frames, and the second person is a second off at the least. */
+export const ROWS_A_FRAME = 16;
+
+/**
+ * Works out the shapes of the people on and of those who come next (FX-90), the soonest first, a few rows a frame, so that no
+ * frame waits for a whole one. `opening` is an instance's first frame: whoever comes within a second is made ready there.
+ * What is drawn does not depend on it: a shape that is not ready when it is drawn is finished then.
+ */
+function readyShapes(people, seconds, cross, narrow, opening) {
+  const wanted = [];
+  const on = people.at(seconds);
+  // Whoever comes next is not yet counted among those shown alone: the first to come once the last of them has gone will be.
+  const alone = people.next.filter((e) => e.start >= people.free).sort((p, q) => p.start - q.start)[0];
+  const coming = people.next.map((e) => (e === alone ? { ...e, shown: people.alone } : e));
+  for (const e of [...on, ...coming]) {
+    if (walksAcross(e, cross, narrow)) {
+      wanted.push([e.start, e.build, 'side']);
+      if (e.stops) wanted.push([e.start + SETS_OFF, e.build, 'front']);
+    } else wanted.push([e.start, e.build, e.turned ? 'turned' : 'front']);
   }
-  TEXELS.set(key, bytes);
-  return bytes;
+  wanted.sort((p, q) => p[0] - q[0]);
+  let rows = ROWS_A_FRAME;
+  for (const [when, build, view] of wanted) {
+    if (opening && when < seconds + 1) {
+      shapeTexels(build, view);
+      continue;
+    }
+    const before = shapeRows.made;
+    shapeAhead(build, view, rows);
+    rows -= shapeRows.made - before;
+    if (rows <= 0) return;
+  }
 }
 
 /** The streams of people, numbered after those of STREAMS, and so the most on at once. */
@@ -1510,7 +1604,7 @@ export function personOf(seed, s, n) {
  * The people's schedule (FX-90): two streams, every time from the hash alone, so that it is never laid again. The first
  * stream's first person has wholly arrived and still stands at STILL_AT, so that a still picture shows one; the second
  * stream's first starts between 1 and 6 seconds. `alone` marks those that start while no other so marked is on: in a
- * frame narrower than it is tall only they are shown.
+ * frame narrower than it is tall only they are shown, and `shown` counts them from 0.
  */
 export class People {
   constructor(seed) {
@@ -1523,6 +1617,7 @@ export class People {
       return e;
     });
     this.free = -Infinity;
+    this.alone = 0;
   }
 
   /** The people on at `seconds`, in order of their start. */
@@ -1533,6 +1628,7 @@ export class People {
       if (e.start > seconds) break;
       e.end = e.start + e.fin + e.hold + e.fout;
       e.alone = e.start >= this.free;
+      e.shown = e.alone ? this.alone++ : null;
       if (e.alone) this.free = e.end;
       this.events.push(e);
       const then = personOf(this.seed, s, e.n + 1);
@@ -1609,8 +1705,11 @@ const PIVOT = 0.8;
 /**
  * Whether a person walks across (FX-90): the share `cross` of them do, and the first of the second stream, which comes
  * between 1 and 6 seconds, wherever `cross` is above 0. The first of the first stream, whom a still picture shows, never does.
+ * In a frame narrower than it is tall the first of the second stream is mostly not shown, so there the second person shown
+ * walks as well, about 8 to 20 seconds in.
  */
-export const walksAcross = (e, cross) => cross > 0 && !(e.s === 0 && e.n === 0) && ((e.s === 1 && e.n === 0) || e.cross < cross);
+export const walksAcross = (e, cross, narrow = false) => cross > 0 && !(e.s === 0 && e.n === 0)
+  && ((e.s === 1 && e.n === 0) || (narrow && e.shown === 1) || e.cross < cross);
 
 /** How long a walker takes to show and to go, outside the frame, and to come to a stop or set off (seconds). */
 const SHOWS_IN = 0.4;
@@ -1671,7 +1770,7 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
   for (const [key, kept] of stands) if (kept.end < seconds - 60 || kept.start > seconds) stands.delete(key);
   const placeFor = (e) => {
     const key = `${e.s} ${e.n}`;
-    if (!stands.has(key) && walksAcross(e, values.cross ?? 0)) {
+    if (!stands.has(key) && walksAcross(e, values.cross ?? 0, narrow)) {
       // A walker has no place across, and keeps the level it walks at and the light along it.
       const { size, top } = buildOf(e, width, height);
       const y = top + (1 - PIVOT) * size;
@@ -1904,8 +2003,8 @@ void main() {
     float band = smoothstep(0.0, 0.5 * soft, d) * (1.0 - smoothstep(soft, 2.0 * soft, d));
     rim = min(${RIM_LIGHT.toFixed(4)} * (1.0 - uLum / ${RIM_UNTIL.toFixed(4)}) * band * uShare, ${RIM_GROUND.toFixed(4)} * dot(lin, LUMINANCE));
   }
-  // What little light comes through is the light round there and not the picture's own detail, so that it is a body and
-  // nothing is seen through it.
+  // What little light comes through is the light round there and not the picture's own detail, so that it is a body
+  // and no detail is seen through it. A bright skyline behind it still shows as a slow change across it.
   float whole = smoothstep(0.45, 0.85, share);
   if (whole > 0.0) {
     vec3 about = vec3(0.0);
@@ -2004,6 +2103,32 @@ export default {
     const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
     let moved = { x: 0, y: 0, turn: 0, zoom: 1 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
 
+    let opened = false;
+    /** The people's shapes made ready for a new frame of a clip, `people` on or still to come in. */
+    const ahead = (seconds, values, narrow) => {
+      readyShapes(people, seconds, values.cross ?? 0, narrow, !opened && values.people > 0);
+      opened = true;
+    };
+
+    let warm = false;
+    /**
+     * The people's shader drawn once on a few pixels nobody sees, on a clip's first frame with `people` on, for each kind of
+     * picture it reads and draws into for one person and for two: a browser makes a shader ready again for each such kind,
+     * and that held up the first frame with two people on it.
+     */
+    const warmUp = (input, output) => {
+      warm = true;
+      const between = gpu.acquire(2, 2, 'rgba16f');
+      const end = gpu.acquire(2, 2, output.format);
+      const blank = gpu.acquire(2, 2, 'rgba8');
+      gpu.upload(blank, 2, 2, new Uint8Array(16));
+      const uniforms = { uAnchor: [1, 1, 2], uFacing: 1, uSlim: 1, uLonger: 1, uShare: 1, uSoft: 1 };
+      for (const [from, target] of [[input, end], [input, between], [between, end]]) {
+        gpu.pass({ program: drawPerson, inputs: { uImage: from, uGround: input, uShape: blank, uSide: blank }, uniforms, target });
+      }
+      for (const t of [between, end, blank]) gpu.release(t);
+    };
+
     /** The outline of a build in a view, made on its first use and kept. */
     const shapeTexture = (build, view) => {
       const key = `${build} ${view}`;
@@ -2022,18 +2147,21 @@ export default {
         return { x: moved.x, y: moved.y };
       },
       /** For a frame where the effect is off: the scene's move is still kept. */
-      observe({ input, info, width, height }) {
+      observe({ input, info, values, width, height }) {
         moved = movedOf(info);
+        if (info?.repeat === false) ahead(info.seconds, values ?? {}, width < height);
       },
       apply({ input, output, values, info, width, height }) {
         moved = movedOf(info);
         const seconds = info?.repeat === undefined ? STILL_AT : info.seconds;
+        if (info?.repeat === false) ahead(seconds, values, width < height);
+        if (info?.repeat === false && !warm && values.people > 0) warmUp(input, output);
         const things = onScreen(schedule, seconds, values);
         // Forget the places of things gone.
         for (const [key, kept] of places) if (kept.end < seconds - 1 || kept.end - LONGEST - 1 > seconds) places.delete(key);
         let grid = null;
         const drawn = [];
-        const laid = []; // the things drawn, and the figures whose place a person takes: these keep their places too, so that people move nothing else
+        const laid = []; // the things drawn, and the figures whose place a person takes: these keep their places too, so that for people nothing else comes or goes at another time; other things do keep clear of a person
         seen.placed = [];
         const near = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light: () => (grid ??= coarseLight(input, width, height)) });
         seen.people = near;
@@ -2129,7 +2257,7 @@ export default {
           const last = i === near.length - 1;
           const target = last ? output : gpu.acquire(width, height, 'rgba16f');
           if (!last) temps.push(target);
-          gpu.pass({ program: drawPerson, inputs: { uImage: from, uGround: ground, uShape: shapeTexture(d.e.build, d.view), uSide: shapeTexture(d.e.build, d.walks ? 'side' : d.view) }, uniforms: personUniforms(d, values.blur * height, height), target });
+          gpu.pass({ program: drawPerson, inputs: { uImage: from, uGround: ground, uShape: shapeTexture(d.e.build, d.walks && !d.e.stops ? 'side' : d.view), uSide: shapeTexture(d.e.build, d.walks ? 'side' : d.view) }, uniforms: personUniforms(d, values.blur * height, height), target });
           from = target;
         });
         temps.forEach((t) => gpu.release(t));

@@ -317,7 +317,8 @@ room and spiders run, and `against` stands figures before walls, windows and sky
 standing figures give way to people in clothes, near and cut off by the lower edge of the frame, who come out of haze
 over 2 to 4 seconds, take nearly all the light behind them and now and then have two dull red points for eyes; with
 `cross` some walk from one edge of the frame to the other instead, and may stop and turn to the viewer. Their
-height on show, solidity, haze and eyes are described by a second model; their clothes, times and places are guessed.
+height on show, solidity and haze, and that some have red points for eyes, are described by a second model; the eyes'
+share, size and light and the people's clothes, times and places are guessed.
 Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
 `against`. Missing: faces, following a camera that walks forward, things lit by the room, and people who stand behind the
 furniture.

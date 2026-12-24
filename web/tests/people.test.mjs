@@ -9,8 +9,12 @@
 //   - It comes over 2 seconds or more with no share growing by over 0.15 a frame; its lower end stays under the frame's
 //     lower edge when the scene is carried up; its eyes are on one in four, once it has stood a second.
 //   - Those who walk (`cross`): from outside one edge to outside the other within 8 seconds, whole wherever they are in the
-//     frame, a planted foot still on the floor, some stopping once and turning to the viewer; one who passes before another
+//     frame, legs under the coat, a planted foot still on the floor, some stopping once and turning to the viewer; one who passes before another
 //     hides them. In the deliriant draft at 1 a person walks in the first 15 seconds of most versions.
+//     In a tall frame a walker comes within 24 seconds as well.
+//   - Its head turns, it breathes and leans with `stir`, its folds are just told, it is slimmer where `buildOf` says, it grows
+//     with the scene's zoom, and other things keep clear of it.
+//   - No frame of a clip after the first works out more than ROWS_A_FRAME rows of shapes, and `dispose` gives every texture back.
 //   - A still picture shows a person who has wholly come; a frame reached directly is the frame reached in order; the same
 //     seed gives the same picture and another seed another.
 //
@@ -21,7 +25,7 @@ import fs from 'node:fs';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import {
-  People, personOf, crossingOf, walksAcross, footOf, shapeOf, buildOf, standOf, hazeShare, arrivedOf, weightOf, SHOULDERS, LIT, STILL_AT,
+  People, personOf, ROWS_A_FRAME, SHAPE_H, crossingOf, walksAcross, footOf, shapeOf, buildOf, standOf, hazeShare, arrivedOf, weightOf, SHOULDERS, LIT, STILL_AT,
 } from '../effects/apparitions.js';
 
 const SEEDS = Array.from({ length: 10 }, (_, i) => i);
@@ -52,18 +56,35 @@ before(async () => {
     };
     /** Draws `times` (or a still picture where it is null) in order with one instance; `each(bytes, seen, i)` is what is kept of a frame. */
     window.drawPeople = ({ module = 'now', kind = 'plain', at, width = 480, height = 270, seed = 0, set = {}, times, moved = () => undefined }, each) => {
-      const tools = module === 'now' ? now : old;
+      const tools = module === 'now' ? now : module === 'before' ? old : module;
       const gpu = createGpu(document.createElement('canvas'));
+      const out = new Set(); // the pool's textures the module holds
+      const { acquire, release } = gpu;
+      gpu.acquire = (...a) => { const t = acquire(...a); out.add(t); return t; };
+      gpu.release = (t) => { out.delete(t); return release(t); };
+      // The kinds of picture the people's shader has read and drawn into, by the frame it first did.
+      const kinds = new Map();
+      const { pass } = gpu;
+      gpu.pass = (p) => {
+        if (p.inputs?.uShape) {
+          const kind = [p.inputs.uImage.format, p.inputs.uGround.format, p.target.format].join(' ');
+          if (!kinds.has(kind)) kinds.set(kind, window.frameNow);
+        }
+        return pass(p);
+      };
+      window.kindsFrom = kinds;
       const effect = tools.default.create(gpu, { seed });
       const input = gpu.create(width, height, 'rgba8');
       const output = gpu.create(width, height, 'rgba8');
       gpu.upload(input, width, height, paint(kind, width, height, at));
       const kept = (times ?? [null]).map((seconds, i) => {
+        window.frameNow = i;
         const info = seconds === null ? {} : { seconds, repeat: false, moved: moved(i) };
         effect.apply({ input, output, values: { ...values, ...set }, info, width, height });
         return each(gpu.readback(output), tools.seen, i);
       });
       effect.dispose();
+      window.stillHeld = out.size;
       gpu.gl.getExtension('WEBGL_lose_context')?.loseContext();
       return kept;
     };
@@ -430,6 +451,162 @@ test('a walker\'s head stays 0.12 to 0.4 of the way down however far the scene i
     (_, seen) => seen.people.filter((p) => p.walks).map((p) => p.top / 180),
   ).flat())), { seeds: SEEDS });
   assert.ok(tops.length > 60 && tops.every((t) => t >= 0.12 - 1e-9 && t <= 0.4 + 1e-9), `from ${Math.min(...tops)} to ${Math.max(...tops)}`);
+});
+
+test('a walker has legs under its coat', async () => {
+  // Those whose hem (0.36 or 0.45 of the height up) is well on show, looked at half way across.
+  const runs = Array.from({ length: 200 }, (_, seed) => {
+    const e = new People(seed).at(6.01).find((o) => o.s === 1);
+    const { top, size } = buildOf(e, 480, 270);
+    const under = (e.build === 4 ? 0.45 : 0.36) - 0.05;
+    return { seed, e, y: Math.round(top + (1 - under) * size) };
+  }).filter(({ e, y }) => [2, 4].includes(e.build) && y < 266).slice(0, 8).map(({ seed, e, y }) => ({ seed, y, times: [0.2, 0.3, 0.7, 0.8].map((f) => e.start + f * e.lasts) }));
+  assert.equal(runs.length, 8);
+  const got = await session.page.evaluate((runs) => runs.flatMap(({ seed, y, times }) => window.drawPeople(
+    { seed, set: { people: 1, cross: 0.01 }, times }, (bytes, seen) => {
+      const p = seen.people.find((q) => q.key === '1 0');
+      if (seen.people.some((q) => q !== p && Math.abs(q.x - p.x) < 0.4 * q.size)) return null;
+      let dark = 0;
+      for (let x = Math.max(0, Math.round(p.x - 0.2 * p.size)); x < Math.min(480, p.x + 0.2 * p.size); x++) if (window.takenAt(bytes, 480, x, y) > 0.6) dark++;
+      return dark / p.size;
+    },
+  ).filter((d) => d !== null)), runs);
+  assert.ok(got.length >= 8, `${got.length} were looked at`);
+  assert.ok(got.every((d) => d > 0.05), `the least is ${Math.min(...got)} of its height`);
+});
+
+test('in a tall frame at least nine versions in ten show a walker within 24 seconds', () => {
+  let walked = 0;
+  for (let seed = 0; seed < 1000; seed++) {
+    const people = new People(seed);
+    people.at(24);
+    if (people.events.some((e) => e.alone && walksAcross(e, 0.4, true) && [1, 2, 3, 4].some((t) => {
+      const { size } = buildOf(e, 360, 640);
+      const at = crossingOf(e, t, 360, size);
+      return e.start + t <= 24 && at && at.share > 0.99 && at.x > 0 && at.x < 360;
+    }))) walked++;
+    assert.ok(!people.events.some((e) => e.shown === 0 && e.s === 0 && walksAcross(e, 1, true)), 'the still\'s person stands');
+  }
+  assert.ok(walked >= 900, `${walked} of 1000`);
+});
+
+test('no frame of a clip but the first works out more than a few rows of a shape, and the first one shape at the most', async () => {
+  const got = await session.page.evaluate(async (runs) => {
+    const { shapeRows } = await import('./effects/apparitions.js');
+    // A copy of the module of its own for each run, so that no shape is there from another.
+    const kept = [];
+    for (const { seed, width, height } of runs) {
+      const tools = await import(`./effects/apparitions.js?rows=${seed}-${width}`);
+      kept.push(window.drawPeople({ module: tools, seed, width, height, set: { people: 1, cross: 0.4 }, times: Array.from({ length: 24 * 24 }, (_, i) => i / 24) }, () => tools.shapeRows.made));
+    }
+    return { kept, shared: shapeRows.made };
+  }, [[0, 96, 54], [1, 96, 54], [2, 96, 54], [3, 54, 96], [4, 54, 96]].map(([seed, width, height]) => ({ seed, width, height })));
+  for (const made of got.kept) {
+    const each = made.map((m, i) => m - (made[i - 1] ?? 0));
+    assert.ok(each[0] <= SHAPE_H + ROWS_A_FRAME, `the first frame works out ${each[0]} rows`);
+    assert.ok(mostOf(each.slice(1)) <= ROWS_A_FRAME, `frame ${each.indexOf(mostOf(each.slice(1)))} works out ${mostOf(each.slice(1))}`);
+    assert.ok(made.at(-1) >= 3 * SHAPE_H);
+  }
+});
+
+test('the people\'s shader has read and drawn into every kind of picture it will by the end of the first frame', async () => {
+  const got = await session.page.evaluate(() => {
+    let two = 0;
+    window.drawPeople({ seed: 1, width: 96, height: 54, set: { people: 1 }, times: Array.from({ length: 24 }, (_, i) => i / 2) }, (_, seen) => { if (seen.people.length === 2) two++; });
+    return { two, kinds: [...window.kindsFrom] };
+  });
+  assert.ok(got.two > 0 && got.kinds.length >= 3);
+  for (const [kind, frame] of got.kinds) assert.equal(frame, 0, `${kind} first on frame ${frame}`);
+});
+
+test('dispose gives back every texture the module took', async () => {
+  const held = await session.page.evaluate(() => { window.drawPeople({ seed: 1, set: { people: 1 }, times: [5, 6] }, () => 0); return window.stillHeld; });
+  assert.equal(held, 0);
+});
+
+test('other things stand clear of a person where they can', async () => {
+  const got = await session.page.evaluate(({ set, seeds }) => seeds.map((seed) => [1, 0].map((people) => window.drawPeople(
+    { kind: 'mottle', seed, width: 320, height: 180, set: { ...set, people }, times: Array.from({ length: 72 }, (_, i) => i / 3) },
+    (_, seen) => ({ people: seen.people.map((p) => ({ x: p.x, half: p.size / 8, top: p.top })), placed: seen.placed.filter((p) => p.kind !== 'figures').map((p) => ({ key: p.key, x: p.x, y: p.y })) }),
+  ))), { set: EVERY, seeds: SEEDS });
+  const inside = [0, 0];
+  for (const [on, off] of got) {
+    const known = new Set();
+    on.forEach((frame, i) => {
+      for (const p of frame.placed) {
+        if (known.has(p.key)) continue;
+        known.add(p.key);
+        const before = off[i].placed.find((q) => q.key === p.key);
+        [p, before].forEach((q, k) => { if (q && frame.people.some((b) => Math.abs(q.x - b.x) < b.half && q.y > b.top)) inside[k]++; });
+      }
+    });
+  }
+  assert.ok(inside[1] >= 10 && inside[0] < 0.4 * inside[1], `${inside[0]} begin behind a person, ${inside[1]} would with no regard for them`);
+});
+
+/** Draws the person of the first stream alone on a plain ground, 960 by 540, at `times`, and measures it: `head` and `chest` the
+ *  middle of its dark there, `wide` its breadth under the shoulders, `levels` the lightest and darkest of its middle. */
+function measured(options) {
+  return session.page.evaluate((options) => {
+    const [width, height] = [options.width ?? 960, options.height ?? 540];
+    return window.drawPeople({ ...options, width, height, set: { people: 1, stir: 0, ...options.set }, moved: options.zooms ? (i) => ({ x: 0, y: 0, turn: 0, zoom: options.zooms[i] }) : undefined }, (bytes, seen) => {
+      const p = seen.people.find((q) => q.key === '0 0');
+      const row = (up) => {
+        const y = Math.round(p.y + (0.8 - up) * p.size);
+        let sum = 0;
+        let of = 0;
+        for (let x = Math.max(0, Math.round(p.x - 0.25 * p.size)); x < Math.min(width, p.x + 0.25 * p.size); x++) {
+          const taken = Math.max(window.takenAt(bytes, width, x, y), 0);
+          sum += taken * x;
+          of += taken;
+        }
+        return { middle: sum / of, wide: of / p.e.solid };
+      };
+      // How much of the column over its middle is dark, down to its shoulders: how high its head is.
+      let up = 0;
+      for (let y = Math.max(0, Math.round(p.y - 0.25 * p.size)); y < p.y; y++) up += window.takenAt(bytes, width, p.x, y) / p.e.solid;
+      const levels = [];
+      for (let up = 0.6; up < 0.8; up += 0.005) for (let across = -0.08; across <= 0.08; across += 0.004) levels.push(bytes[4 * (Math.round(p.y + (0.8 - up) * p.size) * width + Math.round(p.x + across * p.size)) + 1]);
+      return { head: row(0.93).middle, chest: row(0.65).middle, wide: row(0.65).wide, up, size: p.size, slim: p.slim, build: p.e.build, facing: p.facing, view: p.view, levels: [Math.min(...levels), Math.max(...levels)] };
+    });
+  }, options);
+}
+/** A seed whose first person is as `like` says, and that person. */
+const firstLike = (like) => {
+  const seed = Array.from({ length: 400 }, (_, i) => i).find((s) => like(new People(s).at(STILL_AT).find((e) => e.s === 0)));
+  return { seed, e: new People(seed).at(STILL_AT).find((o) => o.s === 0) };
+};
+
+test('it turns its head once, leans and breathes with stir, and its folds are just told from the rest', async () => {
+  const { seed, e } = firstLike((o) => o.looks && !o.turned && o.build === 4 && o.start > 0 && o.in > 0);
+  const whole = [e.start + e.fin + 0.2, e.start + e.fin + e.hold - 0.1];
+  const [before, after] = await measured({ seed, times: whole });
+  const turned = (before.head - before.chest - after.head + after.chest) / before.size;
+  assert.ok(Math.abs(turned) > 0.009 && Math.abs(turned) < 0.02, `its head moves ${turned} of its height`);
+  const many = Array.from({ length: 12 }, (_, i) => whole[0] + (i * (whole[1] - whole[0])) / 11);
+  const at = (frames) => frames.map((f) => (f.head - f.chest) / f.size);
+  const swaying = await measured({ seed, times: many, set: { stir: 1 } });
+  const calm = await measured({ seed, times: many });
+  const stirred = at(swaying);
+  const still = at(calm);
+  const apart = stirred.map((v, i) => Math.abs(v - still[i]));
+  assert.ok(mostOf(apart) > 0.0008 && mostOf(apart) < 0.01, `it leans by ${mostOf(apart)}`);
+  const highs = (frames) => frames.map((f) => f.up / f.size);
+  const breaths = highs(swaying).map((v, i) => Math.abs(v - highs(calm)[i]));
+  assert.ok(mostOf(breaths) > 0.002 && mostOf(breaths) < 0.01, `it rises by ${mostOf(breaths)}`);
+  const [low, high] = before.levels;
+  assert.ok(high - low >= 4 && high - low <= 30, `its middle runs from level ${low} to ${high}`);
+});
+
+test('it is drawn as slim as buildOf says in a narrow frame, and grows with the scene\'s zoom', async () => {
+  const { seed } = firstLike((o) => o.build === 4 && !o.turned && o.top < 0.3);
+  const [wide] = await measured({ seed, times: [5] });
+  const [narrow] = await measured({ seed, times: [5], width: 360, height: 640 });
+  assert.ok(wide.slim === 1 && narrow.slim < 0.9);
+  const ratio = narrow.wide / narrow.size / (wide.wide / wide.size);
+  assert.ok(Math.abs(ratio - narrow.slim) < 0.02, `it is ${ratio} as wide for its height, not ${narrow.slim}`);
+  const [first, zoomed] = await measured({ seed, times: [5, 5 + 1 / 24], zooms: [1, 1.12] });
+  assert.ok(Math.abs(zoomed.wide / first.wide - 1.12) < 0.02, `it grew by ${zoomed.wide / first.wide}`);
 });
 
 test('the deliriant draft at 1: in at least eight of versions 0 to 9 a person walks in the frame in the first 15 seconds', async () => {
