@@ -48,6 +48,7 @@ p { overflow-wrap: anywhere; }
 .small { color: var(--muted); font-size: 0.9rem; }
 section { margin: 0 0 16px; }
 #intro, #done { max-width: 44rem; }
+#ended-early { margin: 0 0 16px; font-weight: 600; }
 
 button {
   min-height: var(--hit);
