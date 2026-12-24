@@ -8,7 +8,8 @@
 //   5. below `iris` 1 the space is seen inside the disc alone, and the picture beyond the rim is as with `iris` 0;
 //   6. `painted` brings the scene onto the surfaces, in every drawing: two scenes differ in a space at 1 and not at 0;
 //   7. the stay a space is drawn from is the first of a row of equal places, so that nothing jumps with no cover over it; the
-//      families are dealt evenly and never the same twice in a row at `places` 1;
+//      families are dealt evenly and never the same twice in a row at `places` 1; the seed reaches every shape; a passage, a
+//      flower and a cage are laid their own way, the light in the middle is the rose's, and the way ends in haze;
 //   8. the draft at intensity 0 is the input in the middle of the top;
 //   9. where a clock of the space starts again (its hue, its flight, its turn, its bands) the picture does not jump, in any
 //      world, in the first three minutes, nor where a look begins;
@@ -120,9 +121,10 @@ test('2. the same seed, time and place draw the same pixels twice, and half a se
 });
 
 /** Spaces drawn from their uniforms: for each, its light, its spread, the shares near black, its colour, its mean colour and
- *  its detail (the mean step between neighbours). `black` counts what is dark to the eye, `none` a linear light under 0.004. */
-function spaces(list, extra = {}) {
-  return session.page.evaluate(async ({ list, extra }) => {
+ *  its detail (the mean step between neighbours), the light of its middle (the inner eighth each way) and, with `keep`, its
+ *  colours. `black` counts what is dark to the eye, `none` a linear light under 0.004. */
+function spaces(list, extra = {}, keep = false) {
+  return session.page.evaluate(async ({ list, extra, keep }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const { spaceProgram } = await import('./lib/fractal-space.js');
     const gpu = createGpu(document.createElement('canvas'));
@@ -140,6 +142,8 @@ function spaces(list, extra = {}) {
       let ends = 0;
       let none = 0;
       let detail = 0;
+      const middle = [];
+      const rgb = [];
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const at = 4 * (y * w + x);
@@ -147,6 +151,8 @@ function spaces(list, extra = {}) {
           const c = [f[at], f[at + 1], f[at + 2]].map((v) => Math.max(v, 0) ** (1 / 2.2));
           c.forEach((v, i) => { mean3[i] += v / (w * h); });
           light.push(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+          if (Math.abs(x + 0.5 - w / 2) < w / 16 && Math.abs(y + 0.5 - h / 2) < h / 16) middle.push(light.at(-1));
+          if (keep) rgb.push(...c.map((v) => 255 * Math.min(1, v)));
           if (x > 0) detail += Math.abs(light.at(-1) - light.at(-2));
           colour += Math.max(...c) - Math.min(...c);
           sides += Math.abs(f[at + 1] - f[4 * (y * w + (w - 1 - x)) + 1]);
@@ -155,12 +161,24 @@ function spaces(list, extra = {}) {
       }
       const n = light.length;
       const mean = light.reduce((a, b) => a + b, 0) / n;
-      return { mean, mean3, detail: detail / n, none: none / n, spread: Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / n), black: light.filter((v) => v < 0.06).length / n, colour: colour / n, sides: sides / n, ends: ends / n, finite: light.every(Number.isFinite) };
+      return { mean, mean3, rgb, middle: middle.reduce((a, b) => a + b, 0) / middle.length, detail: detail / n, none: none / n, spread: Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / n), black: light.filter((v) => v < 0.06).length / n, colour: colour / n, sides: sides / n, ends: ends / n, finite: light.every(Number.isFinite) };
     });
-  }, { list, extra });
+  }, { list, extra, keep });
 }
 
 const TIMES = [0, 10, 20, 30];
+
+/** Every colour off and the outlined drawing alone: the surfaces give no light then, nor does the glow about them, and what is
+ *  left is the haze's own small grey, by how far each ray went: a picture of depth. */
+const DEPTH = { uMid: [0, 0, 0], uSwing: [0, 0, 0], uEdgeLight: [0, 0, 0], uDrawn: [1, 0, 0], uBall: 0 };
+
+/** How alike two pictures are, whatever their brightness and contrast: 1 where one is the other. */
+function alike(a, b) {
+  const [ma, mb] = [a, b].map((v) => v.reduce((x, y) => x + y, 0) / v.length);
+  let [ab, aa, bb] = [0, 0, 0];
+  a.forEach((v, i) => { ab += (v - ma) * (b[i] - mb); aa += (v - ma) ** 2; bb += (b[i] - mb) ** 2; });
+  return ab / Math.sqrt(aa * bb);
+}
 
 test('3. every shape in every world has light, detail and colour and no black, as it was made and in every drawing', async () => {
   const list = [];
@@ -214,6 +232,16 @@ test('a change of look: none up to restyle 1.7, and whole at 2.5, in colour and 
       const still = spaceOf({ ...one, seconds });
       for (const restyle of [0.4, 1, 1.7]) assert.deepEqual(spaceAt(one, seconds, restyle), still, `${world}, restyle ${restyle}`);
       assert.notDeepEqual(spaceAt(one, seconds, 2), still);
+    }
+    // Whole: once a change is over, nothing is left of the world's own colours or of any other drawing.
+    for (const count of [0, 1, 2, 7, 30]) {
+      const { palette, drawing } = spaceLookOf(6, count, world);
+      const { mid, swing, apart, edge } = LOOK_PALETTES[world][palette];
+      const got = spaceAt({ number: 1, seed: 6, world }, (count + 0.6) / 2.5, 2.5);
+      // To the rounding of the mix.
+      const off = Math.max(...[got.uMid, got.uSwing, got.uApart, got.uEdgeLight].flat().map((v, i) => Math.abs(v - [mid, swing, apart, edge].flat()[i])));
+      assert.ok(off < 1e-9, `${world}, look ${count}: ${off} from its palette`);
+      assert.deepEqual(got.uDrawn, [1, 2, 3].map((d) => (d === drawing ? 1 : 0)), `${world}, look ${count}: not its drawing alone`);
     }
     for (let seed = 0; seed < 50; seed++) {
       for (let count = 0; count < 40; count++) {
@@ -339,10 +367,56 @@ test('7. the table has its families and every world its colours, and a space is 
   assert.deepEqual(FAMILIES.map(({ name }) => name), ['hall', 'eyes', 'cavern', 'star', 'flower', 'rose', 'portal', 'passage', 'cage', 'plain']);
   assert.ok(FAMILIES.every(({ shapes, skin }) => shapes.length >= 2 && SKINS.includes(skin)));
   assert.equal(FAMILIES.filter(({ ball }) => ball).length, 1, 'the light in the middle is one family\'s');
+  // What the shader is handed for each: how its surface lies (an index of SKINS) and whether the light is there.
+  const LIES = { passage: 'sides', flower: 'faces', cage: 'threads' };
+  FAMILIES.forEach(({ name }, family) => {
+    const { uSkin, uBall } = spaceOf({ family });
+    assert.deepEqual([name, SKINS[uSkin], uBall], [name, LIES[name] ?? 'floors', name === 'rose' ? 1 : 0]);
+  });
+  // The seed alone reaches every shape of every family.
+  const reached = new Set();
+  for (let seed = 0; seed < 200; seed++) {
+    for (let number = 0; number < 4; number++) {
+      const family = familyOf(seed, number);
+      const of = (shape) => JSON.stringify(spaceOf({ seed, number, ...shape }));
+      FAMILIES[family].shapes.forEach((_, shape) => { if (of({}) === of({ shape })) reached.add(`${FAMILIES[family].name} ${shape}`); });
+    }
+  }
+  assert.deepEqual(SHAPES.map(named).filter((name) => !reached.has(name)), [], 'no seed of 200 shows these');
   assert.deepEqual(Object.keys(LOOK_PALETTES).sort(), WORLDS.map((w) => w.name).sort());
   assert.deepEqual(Object.keys(SPACE_COLOURS).sort(), WORLDS.map((w) => w.name).sort());
   assert.deepEqual(spaceSize(1920, 1080), { width: 800, height: SPACE_ROWS });
   assert.deepEqual(spaceSize(320, 180), { width: 320, height: 180 });
+});
+
+test('7. a passage, a flower and a cage are not the floors their figures would give, and the light in the middle is the rose\'s', async () => {
+  const seconds = [2, 9, 23];
+  const list = SHAPES.flatMap((one) => seconds.map((at) => ({ one, uniforms: spaceOf({ ...one, number: 1, seed: 3, seconds: at }) })));
+  const uniforms = list.map(({ uniforms: u }) => u);
+  const [own, floors, dark] = [await spaces(uniforms, {}, true), await spaces(uniforms, { uSkin: 0 }, true), await spaces(uniforms, { uBall: 0 })];
+  // The forms themselves too, not their paint alone.
+  const [deep, flat] = [await spaces(uniforms, DEPTH, true), await spaces(uniforms, { ...DEPTH, uSkin: 0 }, true)];
+  const forms = new Map(SHAPES.map((one) => [named(one), []]));
+  const by = new Map(SHAPES.map((one) => [named(one), []]));
+  list.forEach(({ one }, i) => {
+    by.get(named(one)).push(own[i].rgb.reduce((sum, v, k) => sum + Math.abs(v - floors[i].rgb[k]), 0) / own[i].rgb.length);
+    forms.get(named(one)).push(alike(deep[i].rgb, flat[i].rgb));
+    const ball = own[i].middle - dark[i].middle;
+    assert.ok(FAMILIES[one.family].name === 'rose' ? ball > 0.05 : ball === 0, `${named(one)}: the light adds ${ball} to its middle`);
+  });
+  const others = SHAPES.filter(({ family }) => FAMILIES[family].skin !== 'floors').map(named);
+  console.log(others.map((name) => `${name} ${by.get(name).map((v) => v.toFixed(0))}`).join('; '), 'levels from floors');
+  console.log(others.map((name) => `${name} ${forms.get(name).map((v) => v.toFixed(2))}`).join('; '), 'alike in depth');
+  for (const name of others) assert.ok(Math.min(...by.get(name)) > 15, `${name} is drawn as floors: ${by.get(name)}`);
+  for (const name of others) assert.ok(Math.max(...forms.get(name)) < 0.95, `${name} has the forms of floors: ${forms.get(name)}`);
+});
+
+test('the way ends in haze and not in black', async () => {
+  const list = SHAPES.flatMap((one) => TIMES.map((seconds) => ({ what: `${named(one)}, ${seconds} s`, uniforms: spaceOf({ ...one, seconds }) })));
+  const got = await spaces(list.map((one) => one.uniforms), DEPTH);
+  const middles = got.map((g) => g.middle);
+  console.log(`haze alone in the middle: ${Math.min(...middles).toFixed(3)} to ${Math.max(...middles).toFixed(3)}`);
+  got.forEach((g, i) => assert.ok(g.middle > 0.02, `${list[i].what}: ${g.middle} of haze down the way`));
 });
 
 test('8. the draft at intensity 0 is the input in the middle of the top, and at the top its space is not the wheel it was', async () => {
