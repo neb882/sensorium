@@ -11,7 +11,7 @@ At 1 the deliriant draft has its eyes shut for about 6 seconds of every 20. What
 page, on brown fog. It is the same drawing in every version and it reads as a doodle. A clip also starts with its eyes shut, so this is
 the picture a saved video shows before it is played.
 
-The owner's word on what it should be (2026-12-24): it feels like dreaming while awake. Things look and feel like real life, yet dreamlike and
+The owner's word on what it should be (2026-12-24): it feels like dreaming while awake. Things are vivid, and look and feel like real life, yet dreamlike and
 disorienting. It is nightmarish on the surface only, not as a horror film is. Spiders, people and faces do not feel frightening as they would to
 somebody sober, and exaggerated horror-film things are not typical.
 
@@ -44,7 +44,7 @@ One effect that draws a whole scene over its input by `amount`. It keeps no stat
 The first scene of a version is **the viewer's own scene, still there behind the lids**. `closedPicture` in `web/lib/render.js` gives its list a flat grey today. Hand it the frame that came in as
 well, in `info`, only for this effect. The scene is drawn from it:
 
-- As it is, in the light of an evening indoors, a little soft toward the edges, its colours muted and still there. The view wanders in it slowly, closer and to one side, as a dream's does.
+- Vivid: as clear and as detailed as the scene itself in the middle of the view, in its own colours, in the light of an evening indoors. What is dreamlike is what happens in it, not a blur over it. The view wanders in it slowly, closer and to one side, as a dream's does.
 - With somebody in it who is not there when the eyes are open: one of FX-90's people, its own builds and shading, standing on the ground or walking through, busy with something of their own.
 - With one thing not right that is not pointed at. By version: the scene is the other way round; a part of it is there twice; one part is far too large or too near; the light comes from the other side.
 
@@ -74,7 +74,7 @@ draft 5, both spread by version, so that the first frame of a clip and of a save
 
 ## What would be wrong
 
-A grin, hollow eyes, fangs, blood, a thing that jumps at the viewer. A haunted house. A drawing in lines. A slide show of photographs. A place so dark that nothing is seen. Smoke over everything. A person who poses for the viewer.
+A grin, hollow eyes, fangs, blood, a thing that jumps at the viewer. A haunted house. A drawing in lines. A slide show of photographs. A place so dark that nothing is seen. Smoke, blur or grey over everything. A person who poses for the viewer.
 
 ## Done when
 

@@ -7,7 +7,7 @@
 ## Decides
 
 At 1 the draft is nearly a full stop darker, four fifths grey and black at the edges, with smoke surging in, insects by the hundred, jolts, static and a heartbeat. Those are a
-horror film's means. The owner's word of 2026-12-24 (`docs/PROGRESS.json`): the state looks and feels like real life, and is dreamlike and disorienting. Exaggerated
+horror film's means. The owner's word of 2026-12-24 (`docs/PROGRESS.json`): the state is vivid, looks and feels like real life, and is dreamlike and disorienting. Exaggerated
 horror-film things are not typical. The people of FX-90 are the part the owner has called good.
 
 ## Files
@@ -20,7 +20,7 @@ May not touch: any effect's code. The look of the people. The `closed` list and 
 
 1. **The room is a room.** Less dark, less grey, less black at the edges, so that a viewer believes the place. Sight stays bad, as every source says: blurred near by, doubled now and then, soft.
 2. **The smoke is a haze.** It lies on the floor and in corners, and does not surge in on a loop.
-3. **Fewer things, each more solid.** A few insects on a surface in place of hundreds, a spider now and then, people more often than either. Nothing pours out of anywhere.
+3. **Fewer things, each vivid and solid.** What is not there is seen more clearly than the room, which bad sight blurs. A few insects on a surface in place of hundreds, a spider now and then, people more often than either. Nothing pours out of anywhere.
 4. **What disorients is what changes unnoticed.** Things moved, swapped or misread after a blink or a look away come earlier on the slider and more often (`object-alteration`, `peripheral-information-misinterpretation`). `jolts` are rare or gone.
 5. **The sound is a house with people in it.** Voices in the next room, a step, a knock. The static, the heartbeat and the long tail of the room go down or out. The tail is kept if it is as a real room's: the owner kept it "as long as it's accurate".
 6. No strength parameter falls from 0.5 to 1. Each figure is guessed and carries its `source`.
