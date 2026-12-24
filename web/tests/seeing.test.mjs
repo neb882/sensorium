@@ -132,6 +132,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
       corridor: null,
       geometry: 'https://effectindex.com/effects/geometry',
       'long-shadows': null,
+      melting: 'https://effectindex.com/effects/drifting',
       'object-alteration': 'https://effectindex.com/effects/object-alteration',
       'peripheral-information-misinterpretation': 'https://effectindex.com/effects/peripheral-information-misinterpretation',
       projections: null,
