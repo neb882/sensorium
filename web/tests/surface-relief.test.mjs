@@ -16,7 +16,8 @@
 //      and an eye opens over many frames, not between two;
 //  11. the swell and the eyes keep to a scene that moved, and an eye is whole when the scene is zoomed out;
 //  12. `breath` and `gaze` are used at the values given, the eyes follow the seed, blink and look elsewhere;
-//  13. every texture taken is given back, and no zoom asks for more eyes than MOST_CELLS each way.
+//  13. every texture taken is given back, and no zoom asks for more eyes than MOST_CELLS each way;
+//  14. the copy it works on has one of three heights over the whole range of `size`, and never fewer rows for finer ridges.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +27,7 @@ import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
 import { heldThroughAFall } from './effecttools.mjs';
 import { MOST } from '../lib/follow.js';
-import relief, { cellsSeen, MOST_CELLS } from '../effects/surface-relief.js';
+import relief, { cellsSeen, fieldRows, FIELD_HEIGHTS, MOST_CELLS } from '../effects/surface-relief.js';
 
 const WIDTH = 480, HEIGHT = 270;
 const DEFAULTS = { amount: 1, size: 0.03, whorls: 0.8, paint: 0.012, tint: 0, speed: 0.15, texture: 0.9, ceiling: 0.8, swell: 0, breath: 4.3, gaze: 0, adapt: 1 };
@@ -493,6 +494,13 @@ test('an eye blinks, and looks from one place to another', async () => {
   console.log(`the middle moved ${far(a, b).toFixed(1)}, ${far(b, c).toFixed(1)} and ${far(c, d).toFixed(1)} pixels`);
   assert.ok(far(b, c) > 4, `it looks the same way still: ${far(b, c).toFixed(1)} pixels`);
   assert.ok(Math.max(far(a, b), far(c, d)) < 1, 'it does not hold its look before and after');
+});
+
+test('the copy it works on has one of three heights, and as many rows as fine ridges need', () => {
+  const { low, high } = relief.params.find((p) => p.name === 'size');
+  const rows = Array.from({ length: 200 }, (_, k) => fieldRows(low + ((high - low) * k) / 199));
+  assert.deepEqual([...new Set(rows)], [...FIELD_HEIGHTS].reverse(), 'the heights met as ridges widen');
+  assert.deepEqual([0.016, 0.024, 0.03].map(fieldRows), [360, 288, 240], 'the heights of the three drafts at 1');
 });
 
 test('no zoom or turn leaves out an eye that the frame may show, or asks for more than can be drawn', () => {

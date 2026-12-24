@@ -6,8 +6,9 @@
 // patterns in the scene's own mossy greens, gold and bronze come out of the grass and leaves and keep to them", the sky left
 // clean. Every figure here is guessed.
 //
-// How it is drawn. Everything but the last pass is worked out on a small copy of the picture, at most FIELD_HEIGHT pixels
-// high, so that a ridge is the same part of the frame's height at every size and the cost hardly grows with the picture.
+// How it is drawn. Everything but the last pass is worked out on a small copy of the picture, at most 360 pixels high,
+// so that a ridge is the same part of the frame's height at every size and the cost hardly grows with the picture. Wide
+// ridges are drawn on a lower copy (FIELD_HEIGHTS): what they cost goes by the cube of its height.
 //
 //   1. The picture averaged down in linear light, with its lightness (the cube root of luminance), and that lightness
 //      blurred a little.
@@ -54,7 +55,10 @@ import { AT_GLSL, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, T
 
 export const prototype = true;
 
-export const FIELD_HEIGHT = 360;
+// The rows the copy may have: the first of these on which a ridge is RIDGE pixels wide, or the last. Few and fixed, since each
+// is a set of textures of its own, which the pool in lib/gpu.js keeps. At 192 rows DMT's ridges were softer (docs/reports/PF-03.md).
+export const FIELD_HEIGHTS = [240, 288, 360];
+const RIDGE = 6.9;
 const NEAR = 0.0045;     // the first blur of the lightness, of the height
 const GRAIN = 0.02;      // how far slopes are averaged for the grain, of the height
 const WHORL = 4.5;       // a whorl's cell, in ridges
@@ -616,6 +620,9 @@ export function levelOf(wave) {
   return sum / total;
 }
 
+/** The rows of the copy for ridges `size` of the height wide. */
+export const fieldRows = (size) => FIELD_HEIGHTS.find((rows) => size * rows >= RIDGE) ?? FIELD_HEIGHTS.at(-1);
+
 export default {
   name: 'surface-relief',
   prototype: true,
@@ -665,7 +672,7 @@ export default {
     };
     return {
       apply({ input, output, values, info, width, height }) {
-        const scale = Math.max(1, height / FIELD_HEIGHT);
+        const scale = Math.max(1, height / fieldRows(values.size));
         const fw = Math.ceil(width / scale), fh = Math.ceil(height / scale);
         const high = height / scale;
         const held = [];
