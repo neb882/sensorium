@@ -355,7 +355,7 @@ void main() {
   // Hair is cut from sheets with holes, and so hard: its edge is a pixel and a half of a frame 720 high softer than the body's.
   float hair = smoothstep(0.835, 0.87, q.y);
   if (hair > 0.0) {
-    float loose = wide + 3.0 * body / size * float(textureSize(uImage, 0).y) / 720.0;
+    float loose = wide + 1.8 * body / size * float(textureSize(uImage, 0).y) / 720.0;
     vec4 round = between < 0.5 ? area(a, uFrames.x, loose) : area(b, uFrames.y, loose);
     float soft = mix(cover, round.a, hair);
     if (cloth.a < 0.02) cloth = round;
@@ -368,16 +368,9 @@ void main() {
     texel = linearToSrgb(srgbToLinear(texel) * (1.0 - dark));
     outColour = vec4(texel, 1.0);
   }
-  if (uSeat.x > 0.0) {
-    // One who sits throws a soft shadow on what is behind and under them: their own shape, spread and moved back and down.
-    vec4 thrown = area(p + vec2(0.05, -0.035) * uCell.y, uFrames.x, 0.16 * uCell.y);
-    float dark = uSeat.x * smoothstep(0.0, 0.5, thrown.a) * (1.0 - smoothstep(0.62, 0.86, q.y));
-    texel = linearToSrgb(srgbToLinear(texel) * (1.0 - dark));
-    outColour = vec4(texel, 1.0);
-  }
-  // Where a limb passes the body a point can be led off it: what is body in both frames as they are is body between them.
+  // Where a limb passes the body a point can be led off it: what is body in both frames as they are is body between them. Not the hair, whose edge this would cut hard again.
   vec4 before = texture(uColour, sheetAt(p, uFrames.x, 0.5)), after = texture(uColour, sheetAt(p, uFrames.y, 0.5));
-  float within = smoothstep(0.5, 0.86, min(before.a, after.a));
+  float within = smoothstep(0.5, 0.86, min(before.a, after.a)) * (1.0 - hair);
   if (within > cover) {
     cloth += (within - cover) * vec4(srgbToLinear(mix(before.rgb, after.rgb, between)), 1.0);
     cover = within;

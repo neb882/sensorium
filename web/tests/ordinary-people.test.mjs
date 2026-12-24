@@ -368,7 +368,7 @@ test('the edge of the hair is softer than the body\'s, by about a pixel and a ha
   }, VERSIONS.slice(0, 8).map(openSeed));
   assert.ok(got.length >= 4, `${got.length} people`);
   const mean = (k) => got.reduce((sum, e) => sum + e[k], 0) / got.length;
-  assert.ok(mean(0) - mean(1) > 1 && mean(0) - mean(1) < 4 && mean(1) < 3.5, `the hair\'s edge is ${mean(0).toFixed(1)} pixels, the body\'s ${mean(1).toFixed(1)}`);
+  assert.ok(mean(0) - mean(1) > 1.2 && mean(0) - mean(1) < 2.3 && mean(1) < 1.5, `the hair\'s edge is ${mean(0).toFixed(1)} pixels, the body\'s ${mean(1).toFixed(1)}`);
 });
 
 test('a person is lit from the brighter side, whichever way they face', async () => {
@@ -573,7 +573,8 @@ test('one who sits throws a shadow on what is behind them', async () => {
     for (const [seed, n] of wanted) all.push(...(await window.crowd({ eyes: 'closed', seed, times: [[spell, changeAt(seed, spell, n) + 3]], measure: true })).map((f) => ({ act: f.seen.person?.act, back: f.found[0]?.back })));
     return all;
   }, { wanted: wanted.slice(0, 4), spell: PRESSED });
-  for (const p of got) assert.ok(p.act === 'sits' && p.back < 0.8, `what is behind them has ${p.back} of its light`);
+  // Cast once: of a shadow cast twice only the thin rim lets enough by to be counted here, and has over half of its light.
+  for (const p of got) assert.ok(p.act === 'sits' && p.back < 0.5, `what is behind them has ${p.back} of its light`);
 });
 
 test('a sheet nobody has asked for in a minute is let go of, but not while a render that is not live holds it, and it comes again', async () => {
