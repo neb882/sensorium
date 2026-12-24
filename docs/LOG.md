@@ -6,6 +6,8 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 01:33 CI: the rating page's tests, 12 of a run's 25 jobs, no longer run on the branch of one order. The branch it is merged into
+  runs them, and so does `main` before it publishes. With nine builders at work a run had waited two hours for its turn.
 - 01:19 DR-17: thin dark tree trunks came out blue, red and purple at the top of psilocybin. Its colours are parted after the ridges
   now, so that a trunk stays dark and keeps a thin fringe. A test holds the order in every draft.
 - 01:03 DR-17: the top of psilocybin and LSD is a heavy level. On psilocybin things swell, sag and drip from about a quarter of the
