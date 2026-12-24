@@ -1,6 +1,6 @@
 # FX-89: behind closed eyes on ketamine, slabs and pillars with light on them
 
-> **Status 2026-12-24:** with a builder. Read against the code after it was sent, and mended from what the reader found; the builder was told.
+> **Status 2026-12-24:** built and merged into the session branch. What it measured is in `docs/reports/`.
 
 **Branch:** `fx-89`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** three
 hours. Stop and report when the look is reached or the time is out.

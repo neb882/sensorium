@@ -1,6 +1,6 @@
 # PF-03: the ridges, the stars, the melting and the paint effect made lighter, with the same look
 
-> **Status 2026-12-24:** written, read against the code and mended from what the reader found, not started.
+> **Status 2026-12-24:** with a builder.
 
 **Branch:** `pf-03`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four
 hours. Stop and report when the targets are met or the time is out.

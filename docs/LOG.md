@@ -6,7 +6,10 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
-- 01:33 CI: the rating page's tests, 12 of a run's 25 jobs, no longer run on the branch of one order. The branch it is merged into
+- 01:41 FX-89: behind closed eyes on ketamine there is carved stone in the dark, lit from beside the viewer: a row of slabs, a field of
+  pillars or a stair going down, by version. The flat grey hall is gone. It costs about what the hall did, and counts 1.0 flash a second at
+  most. Guessed, after one maker's clip as a second model described it. Seen in three versions, at full size and in motion.
+- 01:26 CI: the rating page's tests, 12 of a run's 25 jobs, no longer run on the branch of one order. The branch it is merged into
   runs them, and so does `main` before it publishes. With nine builders at work a run had waited two hours for its turn.
 - 01:19 DR-17: thin dark tree trunks came out blue, red and purple at the top of psilocybin. Its colours are parted after the ridges
   now, so that a trunk stays dark and keeps a thin fringe. A test holds the order in every draft.
