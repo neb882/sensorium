@@ -524,6 +524,7 @@ uniform sampler2D uHeight;
 uniform sampler2D uWay;
 uniform float uScale;
 uniform float uWave;       // a ridge's length in field pixels
+uniform float uApart;      // how far off the relief's slope is taken, in field pixels: the same part of the height on every copy
 uniform float uAmount;
 uniform float uPaint;      // half a stroke, in full pixels
 uniform float uTint;
@@ -542,8 +543,8 @@ void main() {
   if (strength <= 0.002) { outColour = vec4(own, 1.0); return; }
   float h = m.r;
   // The slope of the relief for one ridge's length: about 6 at its steepest.
-  vec2 g = 0.5 * uWave * vec2(at(uHeight, p + vec2(1.0, 0.0)).r - at(uHeight, p - vec2(1.0, 0.0)).r,
-                              at(uHeight, p + vec2(0.0, 1.0)).r - at(uHeight, p - vec2(0.0, 1.0)).r);
+  vec2 g = 0.5 * uWave / uApart * vec2(at(uHeight, p + vec2(uApart, 0.0)).r - at(uHeight, p - vec2(uApart, 0.0)).r,
+                                       at(uHeight, p + vec2(0.0, uApart)).r - at(uHeight, p - vec2(0.0, uApart)).r);
   // The stroke, from a point drawn in toward the crest.
   vec2 from = here + strength * 0.035 * uWave * uScale * g;
   vec2 start = texelFetch(uWay, clamp(ivec2(floor(p + 0.5)), ivec2(0), textureSize(uWay, 0) - 1), 0).rg;
@@ -742,7 +743,7 @@ export default {
         gpu.pass({
           program: programs.draw,
           inputs: { uImage: input, uLinear: linear, uHeight: b, uWay: way },
-          uniforms: { uScale: scale, uWave: wave, uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uDye: values.dye ?? 0, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) },
+          uniforms: { uScale: scale, uWave: wave, uApart: high / Math.min(height, FIELD_HEIGHTS.at(-1)), uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uDye: values.dye ?? 0, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) },
           target: output,
         });
         gpu.release(linear);
