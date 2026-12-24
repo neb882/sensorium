@@ -488,7 +488,7 @@ under the top of its parameter's range, so that it scales the figure both ways.
 | --- | --- | --- |
 | psilocybin | tracers `opacity` 0.2; surface-relief `amount` 0.1; drifting `amount` 0.25 and `size` 0.2; stepped-copies `reach` 0.2; symmetrical-texture-repetition `solidity` 0.2; brightness-alteration `stops` 0.2 | auditory-distortion `mix` 0.2; tinnitus `drone` 0.25 |
 | LSD | tracers `opacity` 0.2; surface-relief `amount` 0.2; drifting `amount` 0.25 and `size` 0.2; chromatic-aberration `spread` 0.2; symmetrical-texture-repetition `solidity` 0.2 | auditory-distortion `mix` 0.2; orbit `orbit` 0.25 |
-| DMT | surface-relief `amount` 0.15; drifting `amount` 0.25; magnification `zoom` 0.25; tracers `opacity` 0.2; chromatic-aberration `spread` 0.2; geometry `turn` 0.25 and `glow` 0.15; tunnel `speed` 0.2 | pulse `pulse` 0.2; tinnitus `whine` 0.1; orbit `orbit` 0.3 |
+| DMT | surface-relief `amount` 0.15; drifting `amount` 0.25; climbing-figures `amount` 0.15 and `size` 0.25; magnification `zoom` 0.25; tracers `opacity` 0.2; chromatic-aberration `spread` 0.2; geometry `turn` 0.25 and `glow` 0.15; tunnel `speed` 0.2 | pulse `pulse` 0.2; tinnitus `whine` 0.1; orbit `orbit` 0.3 |
 | ketamine | perspective-distortion `stretch` 0.15; scenery-slicing `shift` 0.2; tracers `opacity` 0.2; stepped-copies `reach` 0.25; visual-haze `density` 0.2; receding `distance` 0.15; frame-rate-suppression `hold` 0.25 | auditory-distortion `mix` 0.2; pulse `pulse` 0.3 |
 | Deliriants | visual-haze `density` 0.2; long-shadows `amount` 0.15; apparitions `cross` 0.4, `stir` 0.3 and `scuttle` 0.3; projections `drawing` 0.1; dark-edge `reach` 0.1 | auditory-hallucination `amount` 0.25; knocks `every` 0.3; heartbeat `amount` 0.2 and `rate` 0.07 |
 

@@ -1,15 +1,16 @@
 // Climbing figures (FX-94), a page prototype: columns of stepped figures in saturated colours climb what stands upright in
-// the scene, and bands of light travel along them. It has no Effect Index entry. It is built to a second model's description
-// of "That moment when forest start to turn into DMT hyperspace" by Symmetric Vision (docs/exchange/047, part E.1). The
-// drawings are made here, by script: nothing is copied from it or from any culture's work. Every figure is guessed; nobody
-// has rated it.
+// the scene, and bands of light travel along them. It has no Effect Index entry. It is built to a second model's
+// description of "That moment when forest start to turn into DMT hyperspace" by Symmetric Vision (docs/exchange/047, part
+// E.1). The drawings are made here, by script: nothing is copied from it or from any culture's work. Every figure is
+// guessed; nobody has rated it.
 //
-// What stands upright (`findThings`, plain script over a small copy of `source`, the frame as it came in, since `input` has
-// ridges all over it by then): the slopes of the log of the light, their products gathered over a tall, thin window; a place
-// is upright by how much its slopes agree, how near their line is to upright and how strong they are for this picture. The
-// crests of that are joined row by row into edges, two edges side by side into one thing with a foot, a top, a lean, a bow
-// and a width. Where nothing stands upright the longest edges of any direction carry the figures (`searched`), and where
-// there is no edge a few faint columns stand free. A version takes three to seven of the ten strongest (`pickedOf`).
+// What stands upright (`searched`, plain script over a small copy of `source`, the frame as it came in, since `input` has
+// ridges all over it by then): the slopes of the log of the light, their products gathered over a tall, thin window; a
+// place is upright by how much its slopes agree, how near their line is to upright and how strong they are for this
+// picture. The crests of that are joined row by row into edges, those that are no step of light dropped (a lit wall, a
+// glow), two edges side by side into one thing with a foot, a top, a lean, a bow and a width. Where nothing stands upright
+// the longest edges of any direction carry the figures (`searched`), and where there is no edge a few faint columns stand
+// free. A version takes three to seven of the ten strongest (`pickedOf`).
 //
 // The drawings (`drawingsOf`): grids of GRID by GRID cells, the same left and right, a shape and a finer drawing inside it.
 // One that holds four arms from one middle that all turn the same way is thrown out (`turning`), alone or stacked. They are
@@ -21,9 +22,10 @@
 // from `info.seconds` and the values alone.
 //
 // In a moving picture: things are kept as places of the scene and carried by `info.moved` (lib/follow.js). The picture is
-// searched again every AGAIN seconds. A thing found again near where it was goes toward where it is now, its figures
-// staying where they are along it; one that is found or lost comes or goes over COMING seconds. On a first frame, or a
-// moment out of order, everything found is there whole.
+// searched again every AGAIN seconds, a slice of the search a frame, so that no frame stops for it. A thing found again
+// near where it was goes toward where it is now, its figures staying where they are along it; one that is found comes over
+// COMING seconds, and one missed by two searches running goes so. On a first frame, or a moment out of order, everything
+// found is there whole. While the effect is off it forgets what it knew.
 //
 // Flashing: a band passes a place every 5 to 8 seconds at `speed` 1, so nothing flashes; it sets no `flicker`.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
@@ -43,22 +45,51 @@ const K = 61;
 /** The rows of the small copy that is searched, the least and most width of a band, the least way between two things, the
  *  shortest thing, all but the first as parts of the height, and how many of the strongest a version chooses among. */
 export const ROWS = 192;
+/** The most columns of the small copy, so that a very wide frame is not dearer to search than a plain one. */
+export const COLUMNS = 384;
 export const NARROW = 0.03;
 export const WIDE = 0.12;
 export const APART = 0.07;
 export const LEAST_LONG = 0.13;
 export const STRONGEST = 10;
+/** The most edges that are paired and joined. */
+export const MOST_EDGES = 60;
+/** What makes an edge a step: the least change of the log of the light within 0.01 of the height either side of it, and the
+ *  least part of the change within 0.04 either side that this must be. */
+const LEAST_STEP = 0.25, SHARP = 0.45;
+
+// ---- the search ----
+//
+// It runs in slices, so that no frame has to do it all: every function of it that takes long is a generator that stops after
+// about SLICE units of work, counted and not timed, so that the same frames give the same pixels on any machine.
+
+/** The units of work in one slice; a unit is about a nanosecond on the machine it was set on. */
+const SLICE = 3e6;
+/** Whether a slice is full once `units` more have been done. */
+const spent = (work, units) => {
+  work.done += units;
+  if (work.done < SLICE) return false;
+  work.done = 0;
+  return true;
+};
+
+/** Runs a search to its end at once. */
+export function whole(steps) {
+  for (;;) {
+    const { done, value } = steps.next();
+    if (done) return value;
+  }
+}
 
 /** A Gaussian blur, `sx` and `sy` its widths across and down in pixels, the ends repeated; `sy` 0 leaves the columns alone. */
-function blurred(source, w, h, sx, sy) {
+function* blurred(source, w, h, sx, sy, work) {
   const kernel = (s) => {
     const r = Math.max(1, Math.ceil(2.5 * s)), k = [];
     let t = 0;
     for (let i = -r; i <= r; i++) { const v = Math.exp(-0.5 * i * i / (s * s)); k.push(v); t += v; }
     return { r, k: k.map((v) => v / t) };
   };
-  const a = new Float32Array(w * h), b = new Float32Array(w * h);
-  const kx = kernel(sx), ky = kernel(sy || 1);
+  const a = new Float32Array(w * h), kx = kernel(sx);
   const row = new Float32Array(w + 2 * kx.r), wide = 2 * kx.r;   // a row with its two ends repeated
   for (let y = 0; y < h; y++) {
     row.fill(source[y * w], 0, kx.r);
@@ -69,17 +100,22 @@ function blurred(source, w, h, sx, sy) {
       for (let i = 0; i <= wide; i++) s += kx.k[i] * row[x + i];
       a[y * w + x] = s;
     }
+    if (spent(work, w * 3 * (wide + 1))) yield;
   }
   if (!(sy > 0)) return a;
-  for (let y = 0; y < h; y++) for (let i = -ky.r; i <= ky.r; i++) {
-    const k = ky.k[i + ky.r], from = clamp(y + i, 0, h - 1) * w, to = y * w;
-    for (let x = 0; x < w; x++) b[to + x] += k * a[from + x];
+  const b = new Float32Array(w * h), ky = kernel(sy);
+  for (let y = 0; y < h; y++) {
+    for (let i = -ky.r; i <= ky.r; i++) {
+      const k = ky.k[i + ky.r], from = clamp(y + i, 0, h - 1) * w, to = y * w;
+      for (let x = 0; x < w; x++) b[to + x] += k * a[from + x];
+    }
+    if (spent(work, w * 3 * (2 * ky.r + 1))) yield;
   }
   return b;
 }
 
 /** The mean of each place's column over 2 * reach + 1 rows, twice, the ends repeated: a tall window whatever its height costs. */
-function tall(source, w, h, reach) {
+function* tall(source, w, h, reach, work) {
   let from = source;
   for (let again = 0; again < 2; again++) {
     const to = new Float32Array(w * h), sum = new Float64Array(w);
@@ -91,136 +127,174 @@ function tall(source, w, h, reach) {
         to[y * w + x] = sum[x] / (2 * reach + 1);
         sum[x] += from[into + x] - from[out + x];
       }
+      if (spent(work, w * 8)) yield;
     }
     from = to;
   }
   return from;
 }
 
-/** The edges of a small picture that run near upright, each { sign, top, xs: [x of each row from top], strength }. */
-export function edgesOf({ w, h, lum }, any = false) {
+/**
+ * The edges of a small picture that run near upright (with `any`, whatever their direction up to about 50 degrees from it),
+ * the strongest MOST_EDGES of them, each { sign, top, foot, xs, count, step, sharp, strength }: `xs` its place across in each
+ * row of the picture, NaN where it has none.
+ */
+function* edgesOf({ w, h, lum }, any, work) {
   const log = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) log[i] = Math.log(lum[i] + 0.01);
-  const near = blurred(log, w, h, 0.004 * h, 0.004 * h);
+  for (let y = 0; y < h; y++) {
+    for (let i = y * w; i < y * w + w; i++) log[i] = Math.log(lum[i] + 0.01);
+    if (spent(work, w * 15)) yield;
+  }
+  const near = yield* blurred(log, w, h, 0.004 * h, 0.004 * h, work);
   const gx = new Float32Array(w * h), xx = new Float32Array(w * h), yy = new Float32Array(w * h), xy = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x;
-    const u = 0.5 * (near[y * w + Math.min(w - 1, x + 1)] - near[y * w + Math.max(0, x - 1)]);
-    const v = 0.5 * (near[Math.min(h - 1, y + 1) * w + x] - near[Math.max(0, y - 1) * w + x]);
-    gx[i] = u; xx[i] = u * u; yy[i] = v * v; xy[i] = u * v;
+  for (let y = 0; y < h; y++) {
+    const above = Math.max(0, y - 1) * w, below = Math.min(h - 1, y + 1) * w, own = y * w;
+    for (let x = 0; x < w; x++) {
+      const i = own + x, u = 0.5 * (near[own + Math.min(w - 1, x + 1)] - near[own + Math.max(0, x - 1)]), v = 0.5 * (near[below + x] - near[above + x]);
+      gx[i] = u; xx[i] = u * u; yy[i] = v * v; xy[i] = u * v;
+    }
+    if (spent(work, w * 12)) yield;
   }
   const wide = 0.016 * h / Math.sqrt(12), reach = Math.max(1, Math.round(0.035 * h));   // a tall, thin window: 0.10 of the height by 0.016
-  const [a, b, c] = [xx, yy, xy].map((m) => tall(blurred(m, w, h, wide, 0), w, h, reach));
+  const gathered = [];
+  for (const m of [xx, yy, xy]) gathered.push(yield* tall(yield* blurred(m, w, h, wide, 0, work), w, h, reach, work));
+  const [a, b, c] = gathered;
   const force = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) force[i] = Math.sqrt(Math.max(0, a[i] + b[i]));
   // How strong the strongest twentieth of the picture's slopes are, from every seventh of them.
   const sample = force.filter((_, i) => i % 7 === 0).sort();
   const ref = Math.max(0.03, sample[Math.floor(0.95 * sample.length)]);
-  const value = new Float32Array(w * h), slant = new Float32Array(w * h);
-  const [low, high] = any ? [-0.15, 0.05] : [0.3, 0.75];
-  for (let i = 0; i < w * h; i++) {
-    const d = a[i] - b[i], e = 2 * c[i], long = Math.hypot(d, e), all = a[i] + b[i];
-    if (all < 1e-7) continue;
-    if (long < 0.3 * all || d < low * long || force[i] < 0.08 * ref) continue;
-    const up = smooth(0.3, 0.65, long / all) * smooth(low, high, d / long) * smooth(0.08, 0.35, force[i] / ref);
-    if (up < 0.02) continue;
-    slant[i] = clamp(-Math.tan(0.5 * Math.atan2(e, d)), -1.2, 1.2);
-    value[i] = up;
-  }
-  const signed = new Float32Array(w * h);
-  const half = Math.max(1, Math.round(0.015 * h));
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x;
-    if (value[i] === 0) continue;
-    let s = 0, n = 0;
-    for (let j = -half; j <= half; j++) {
-      const row = y + j, at = x + j * slant[i], left = Math.floor(at);
-      if (row < 0 || row >= h || left < 0 || left + 1 >= w) continue;
-      s += gx[row * w + left] * (left + 1 - at) + gx[row * w + left + 1] * (at - left);
+  if (spent(work, w * h * 12)) yield;
+  const value = new Float32Array(w * h), slant = new Float32Array(w * h), signed = new Float32Array(w * h);
+  const [low, high] = any ? [-0.15, 0.05] : [0.3, 0.75], half = Math.max(1, Math.round(0.015 * h));
+  for (let y = 0; y < h; y++) {
+    let n = 0;
+    for (let i = y * w; i < y * w + w; i++) {
+      const d = a[i] - b[i], e = 2 * c[i], long = Math.sqrt(d * d + e * e), all = a[i] + b[i];
+      if (all < 1e-7 || long < 0.3 * all || d < low * long || force[i] < 0.08 * ref) continue;
+      const up = smooth(0.3, 0.65, long / all) * smooth(low, high, d / long) * smooth(0.08, 0.35, force[i] / ref);
+      if (up < 0.02) continue;
+      slant[i] = clamp(-Math.tan(0.5 * Math.atan2(e, d)), -1.2, 1.2);
+      value[i] = up;
+      const x = i - y * w;
+      let s = 0, m = 0;
+      for (let j = -half; j <= half; j++) {
+        const row = y + j, at = x + j * slant[i], left = Math.floor(at);
+        if (row < 0 || row >= h || left < 0 || left + 1 >= w) continue;
+        s += gx[row * w + left] * (left + 1 - at) + gx[row * w + left + 1] * (at - left);
+        m += 1;
+      }
+      signed[i] = m ? up * s / m : 0;
       n += 1;
     }
-    signed[i] = n ? value[i] * s / n : 0;
+    if (spent(work, w * 10 + n * 180)) yield;
   }
-  // The crests of each row, which are where an edge crosses it.
-  const crests = [], floor = 0.09 * ref, most = 0.35 * ref;
+  // The crests of each row, which are where an edge crosses it, the strongest first and then from the top left.
+  const crest = new Uint8Array(w * h), used = new Uint8Array(w * h), floor = 0.09 * ref, most = 0.35 * ref;
+  let count = 0, best = 0;
   for (let y = 0; y < h; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, v = Math.abs(signed[i]);
-    if (v > floor && v >= Math.abs(signed[i - 1]) && v > Math.abs(signed[i + 1])) crests.push(i);
+    if (v > floor && v >= Math.abs(signed[i - 1]) && v > Math.abs(signed[i + 1])) { crest[i] = 1; count += 1; best = Math.max(best, v); }
   }
-  crests.sort((p, q) => Math.abs(signed[q]) - Math.abs(signed[p]) || p - q);
-  const crest = new Uint8Array(w * h), used = new Uint8Array(w * h);
-  for (const i of crests) crest[i] = 1;
+  if (spent(work, w * h * 6)) yield;
+  const crests = new Float64Array(count);
+  for (let i = 0, n = 0; i < w * h; i++) if (crest[i]) crests[n++] = (2 ** 20 - 1 - Math.floor((Math.abs(signed[i]) / best) * (2 ** 20 - 1))) * w * h + i;
+  crests.sort();
+  if (spent(work, w * h * 2 + count * 150)) yield;
   const gap = Math.max(2, Math.round(0.035 * h)), side = Math.max(1, Math.round(0.025 * h)), edges = [];
-  for (const seed of crests) {
+  const [close, far] = [Math.max(1, Math.round(0.01 * h)), Math.max(2, Math.round(0.04 * h))];
+  for (const key of crests) {
+    const seed = key % (w * h);
     if (used[seed]) continue;
-    const sign = Math.sign(signed[seed]), y0 = Math.floor(seed / w), found = new Map([[y0, seed % w]]);
-    let strength = Math.min(Math.abs(signed[seed]), most);
+    const sign = Math.sign(signed[seed]), y0 = Math.floor(seed / w), xs = new Float32Array(h).fill(NaN);
+    let strength = Math.min(Math.abs(signed[seed]), most), top = y0, foot = y0, rows = 1, steps = 0;
+    xs[y0] = seed % w;
     for (const way of [-1, 1]) {
       let x = seed % w, y = y0, missed = 0, m = slant[seed];
       while (missed <= gap) {
         y += way;
+        steps += 1;
         if (y < 0 || y >= h) break;
         x += way * m;
-        let best = -1, off = 9;
-        for (let q = Math.floor(x) - 1; q <= Math.ceil(x) + 1; q++) {
-          if (q < 0 || q >= w) continue;
-          const i = y * w + q;
-          if (crest[i] && !used[i] && Math.sign(signed[i]) === sign && Math.abs(q - x) < off && Math.abs(q - x) <= 1.6) { best = q; off = Math.abs(q - x); }
+        let at = -1, off = 9;
+        for (let q = Math.max(0, Math.floor(x) - 1); q <= Math.min(w - 1, Math.ceil(x) + 1); q++) {
+          const i = y * w + q, d = Math.abs(q - x);
+          if (crest[i] && !used[i] && Math.sign(signed[i]) === sign && d < off && d <= 1.6) { at = q; off = d; }
         }
-        if (best < 0) { missed += 1; continue; }
+        if (at < 0) { missed += 1; continue; }
         missed = 0;
-        const i = y * w + best, l = Math.abs(signed[i - 1]), r = Math.abs(signed[i + 1]), o = Math.abs(signed[i]);
-        const fine = best + (l + r < 2 * o ? 0.5 * (l - r) / (l + r - 2 * o) : 0);
-        found.set(y, fine);
+        const i = y * w + at, l = Math.abs(signed[i - 1]), r = Math.abs(signed[i + 1]), o = Math.abs(signed[i]);
+        const fine = at + (l + r < 2 * o ? 0.5 * (l - r) / (l + r - 2 * o) : 0);
+        xs[y] = fine;
+        rows += 1;
+        if (way < 0) top = y; else foot = y;
         x += 0.5 * (fine - x);
         m += 0.12 * (slant[i] - m);
         strength += Math.min(o, most);
       }
     }
-    for (const [y, x] of found) for (let q = Math.round(x) - 1; q <= Math.round(x) + 1; q++) if (q >= 0 && q < w && Math.sign(signed[y * w + q]) === sign) used[y * w + q] = 1;
-    const rows = [...found.keys()].sort((p, q) => p - q), top = rows[0], foot = rows.at(-1);
-    if (foot - top < 0.06 * h || rows.length < 0.5 * (foot - top)) continue;
-    // How unlike its two sides are a little way out: a crack in the bark is dark between two like sides, a trunk's side is not.
-    let step = 0;
-    for (const y of rows) for (let k = 1; k <= side; k++) {
-      const x = Math.round(found.get(y));
-      step += near[y * w + Math.min(w - 1, x + k)] - near[y * w + Math.max(0, x - k)];
+    for (let y = top; y <= foot; y++) if (xs[y] === xs[y]) for (let q = Math.round(xs[y]) - 1; q <= Math.round(xs[y]) + 1; q++) if (q >= 0 && q < w && Math.sign(signed[y * w + q]) === sign) used[y * w + q] = 1;
+    const full = spent(work, 3000 + steps * 250);
+    if (foot - top >= 0.06 * h && rows >= 0.5 * (foot - top)) {
+      // How unlike its two sides are a little way out: a crack in the bark is dark between two like sides, a trunk's side is
+      // not. And how much of the change over a wide way is made in a short one: a slow change of light is no edge.
+      let step = 0, short = 0, long = 0;
+      const across = (y, x, k) => near[y * w + Math.min(w - 1, x + k)] - near[y * w + Math.max(0, x - k)];
+      for (let y = top; y <= foot; y++) {
+        if (xs[y] !== xs[y]) continue;
+        const x = Math.round(xs[y]);
+        for (let k = 1; k <= side; k++) step += across(y, x, k);
+        short += across(y, x, close);
+        long += across(y, x, far);
+      }
+      step = Math.max(0.02, (sign * step) / (rows * side));
+      short = (sign * short) / rows;
+      long = (sign * long) / rows;
+      edges.push({ sign, top, foot, xs, count: rows, step, short, long, strength: strength * clamp(step / 0.4, 0.1, 1) });
     }
-    step = Math.max(0.02, (sign * step) / (rows.length * side));
-    strength *= clamp(step / 0.4, 0.1, 1);
-    edges.push({ step, sign, top, foot, points: rows.map((y) => [found.get(y), y]), strength });
+    if (full) yield;
   }
-  return edges;
+  return strongest(edges.filter(isEdge), MOST_EDGES);
+}
+
+/** Whether an edge is a step: enough of a change of light, most of it within a short way across. */
+const isEdge = ({ short, long }) => short >= LEAST_STEP && short >= SHARP * long;
+
+const strongest = (edges, most) => edges.sort((p, q) => q.strength - p.strength || p.top - q.top || p.xs[p.top] - q.xs[q.top]).slice(0, most);
+
+/** How far across an edge goes in a row, over the last or the first 0.08 of the height of it. */
+function slopeOf({ xs, top, foot }, atFoot, h) {
+  const long = Math.round(0.08 * h);
+  let y0 = atFoot ? Math.max(top, foot - long) : top, y1 = atFoot ? foot : Math.min(foot, top + long);
+  while (y0 < y1 && xs[y0] !== xs[y0]) y0 += 1;
+  while (y1 > y0 && xs[y1] !== xs[y1]) y1 -= 1;
+  return y1 > y0 ? (xs[y1] - xs[y0]) / (y1 - y0) : 0;
 }
 
 /** Pieces of one edge, one under another along one line, joined. */
-function joined(edges, h) {
-  const list = edges.map((e) => ({ ...e }));
-  const slope = (points, end) => {
-    const near = end ? points.slice(-Math.round(0.08 * h)) : points.slice(0, Math.round(0.08 * h));
-    const a = near[0], b = near.at(-1);
-    return b[1] > a[1] ? (b[0] - a[0]) / (b[1] - a[1]) : 0;
-  };
-  for (let again = true; again;) {
-    again = false;
-    for (const a of list) {
+function* joined(edges, h, work) {
+  const list = edges.map((e) => ({ ...e, down: slopeOf(e, true, h), up: slopeOf(e, false, h) }));
+  for (let n = 0; n < list.length; n++) {
+    const a = list[n];
+    for (;;) {
       let best = null, off = 0.012 * h;
       for (const b of list) {
         if (a === b || a.sign !== b.sign) continue;
         const gap = b.top - a.foot;
         if (gap < 1 || gap > 0.12 * h) continue;
-        const p = a.points.at(-1), q = b.points[0];
-        const miss = 0.5 * (Math.abs(p[0] + gap * slope(a.points, true) - q[0]) + Math.abs(q[0] - gap * slope(b.points, false) - p[0]));
+        const p = a.xs[a.foot], q = b.xs[b.top];
+        const miss = 0.5 * (Math.abs(p + gap * a.down - q) + Math.abs(q - gap * b.up - p));
         if (miss < off) { best = b; off = miss; }
       }
-      if (best === null) continue;
-      a.points = [...a.points, ...best.points];
-      a.foot = best.foot;
-      a.strength += best.strength;
-      a.step = (a.step * a.points.length + best.step * best.points.length) / (a.points.length + best.points.length);
-      list.splice(list.indexOf(best), 1);
-      again = true;
-      break;
+      if (spent(work, list.length * 40 + h * 10)) yield;
+      if (best === null) break;
+      const xs = Float32Array.from(a.xs), count = a.count + best.count;
+      for (let y = best.top; y <= best.foot; y++) xs[y] = best.xs[y];
+      const mean = (k) => (a[k] * a.count + best[k] * best.count) / count;
+      Object.assign(a, { step: mean('step'), short: mean('short'), long: mean('long'), xs, count, foot: best.foot, strength: a.strength + best.strength, down: best.down });
+      const at = list.indexOf(best);
+      list.splice(at, 1);
+      if (at < n) n -= 1;
     }
   }
   return list;
@@ -246,19 +320,18 @@ function fitted(pairs, order) {
 
 /** One thing from one edge or two, in frame heights, or null where it is too short or too crooked. */
 function thingFrom(a, b, { w, h, lum }) {
-  const left = new Map(a.points.map(([x, y]) => [y, x])), right = new Map((b ?? a).points.map(([x, y]) => [y, x]));
-  const wide = [];
-  if (b) for (const [y, x] of left) if (right.has(y)) wide.push([y, 0.5 * (right.get(y) - x)]);
+  const left = a.xs, right = (b ?? a).xs, wide = [];
+  if (b) for (let y = 0; y < h; y++) if (right[y] - left[y] === right[y] - left[y]) wide.push([y, 0.5 * (right[y] - left[y])]);
   const half = wide.length ? wide.map((p) => p[1]).sort((p, q) => p - q)[wide.length >> 1] : 0;
   const top = Math.min(a.top, (b ?? a).top), foot = Math.max(a.foot, (b ?? a).foot);
   const long = foot - top;
   if (long < LEAST_LONG * h) return null;
   const mids = [];
   for (let y = top; y <= foot; y++) {
-    const t = (foot - y) / long, l = left.get(y), r = right.get(y);
-    if (l !== undefined && r !== undefined) mids.push([t, 0.5 * (l + r)], [t, 0.5 * (l + r)]);
-    else if (l !== undefined) mids.push([t, l + half]);
-    else if (r !== undefined) mids.push([t, r - half]);
+    const t = (foot - y) / long, l = left[y], r = right[y];
+    if (l === l && r === r) mids.push([t, 0.5 * (l + r)], [t, 0.5 * (l + r)]);
+    else if (l === l) mids.push([t, l + half]);
+    else if (r === r) mids.push([t, r - half]);
   }
   // One edge alone is the side of something too wide or too faint across: the band lies beside it, on its darker side.
   const [level, c1, c2] = fitted(mids, 2), c0 = level - (b ? 0 : a.sign * 0.5 * NARROW * h);
@@ -315,37 +388,51 @@ export function apart(a, b) {
   return Math.sqrt(least);
 }
 
-/** What stands upright in a small picture, strongest first, none within APART of another. */
-export function findThings(picture, any = false) {
+/** What stands upright in a small picture, strongest first, none within APART of another, no more than STRONGEST. */
+function* findThings(picture, any, work) {
   const { h } = picture;
-  const edges = joined(edgesOf(picture, any), h).sort((p, q) => q.strength - p.strength || p.top - q.top || p.points[0][0] - q.points[0][0]);
+  const edges = strongest(yield* joined(yield* edgesOf(picture, any, work), h, work), MOST_EDGES);
+  seen.edges = edges.length;
   const taken = new Set(), things = [];
   for (const a of edges) {
     if (taken.has(a)) continue;
-    const rows = new Map(a.points.map(([x, y]) => [y, x]));
-    let best = null, most = 0;
+    let best = null, most = 0, way = 0;
     for (const b of edges) {
       if (b === a || taken.has(b)) continue;
       let both = 0, sum = 0, least = Infinity, widest = -Infinity;
-      for (const [x, y] of b.points) if (rows.has(y)) { const d = x - rows.get(y); both += 1; sum += d; least = Math.min(least, d); widest = Math.max(widest, d); }
-      const shorter = Math.min(a.points.length, b.points.length);
-      if (both < 0.4 * shorter || both < 0.05 * h || least * widest <= 0) continue;
+      for (let y = Math.max(a.top, b.top); y <= Math.min(a.foot, b.foot); y++) {
+        const d = b.xs[y] - a.xs[y];
+        if (d !== d) continue;
+        both += 1;
+        sum += d;
+        if (d < least) least = d;
+        if (d > widest) widest = d;
+      }
+      if (both < 0.4 * Math.min(a.count, b.count) || both < 0.05 * h || least * widest <= 0) continue;
       const d = Math.abs(sum / both) / h;
-      if (d < 0.004 || d > WIDE || (d > 0.05 && both < 0.6 * Math.max(a.points.length, b.points.length))) continue;
+      if (d < 0.004 || d > WIDE || (d > 0.05 && both < 0.6 * Math.max(a.count, b.count))) continue;
       const worth = b.step * both * (a.sign === b.sign ? 0.35 : 1) * Math.exp(-d / 0.2) * ((sum > 0 ? a : b).sign < 0 ? 1 : 0.2);
-      if (worth > most) { most = worth; best = b; }
+      if (worth > most) { most = worth; best = b; way = sum; }
     }
     taken.add(a);
     if (best && best.step < 0.2 * a.step) best = null;
     if (best) taken.add(best);
-    const first = best && best.points.reduce((s, [x, y]) => s + (rows.has(y) ? x - rows.get(y) : 0), 0) < 0 ? [best, a] : [a, best];
-    const thing = thingFrom(...first, picture);
-    if (thing) things.push(thing);
+    const thing = thingFrom(...(best && way < 0 ? [best, a] : [a, best]), picture);
+    if (thing) things.push({ ...thing, step: a.short });
+    if (spent(work, edges.length * h * 3 + h * 2500)) yield;
   }
   things.sort((p, q) => q.strength - p.strength);
-  const enough = things.filter((t) => t.strength > 0.12 * things[0].strength);
+  return yield* spaced(things.filter((t) => t.strength > 0.12 * things[0].strength), work);
+}
+
+/** The first STRONGEST of a list of things that keep APART. */
+function* spaced(things, work) {
   const kept = [];
-  for (const thing of enough) if (kept.every((other) => apart(thing, other) >= APART)) kept.push(thing);
+  for (const thing of things) {
+    if (kept.length === STRONGEST) break;
+    if (kept.every((other) => apart(thing, other) >= APART)) kept.push(thing);
+    if (spent(work, kept.length * 12000)) yield;
+  }
   return kept;
 }
 
@@ -518,6 +605,8 @@ export const SLOTS = 7;
 const FLOATERS = 9;
 export const AGAIN = 0.5;
 export const COMING = 1;
+/** How solid a free column is beside one that stands on something. */
+const FREE = 0.3;
 
 const COPY = `
 uniform sampler2D uImage;
@@ -635,44 +724,49 @@ ${each(FLOATERS, (i) => `  loose(uAt${i}, uLook${i}, p, colour);\n`)}
 }`;
 
 /** For the tests: what the last frame drew, or null. */
-export const seen = { drawn: null, searches: 0, things: null };
+export const seen = { drawn: null, loose: null, searches: 0, edges: 0, slices: 0 };
 
 const hashed = (seed, a, b, c = 0) => grainHash(a, b, c, seed, K) / 2 ** 32;
 
+/** How many things a version takes, three to seven. */
+export const manyOf = (seed) => 3 + Math.floor(hashed(seed, 0, 20) * 5);
+
 /** The order in which a version takes its candidates: the stronger ones more often first. */
 export function pickedOf(seed, found) {
-  const many = 3 + Math.floor(hashed(seed, 0, 20) * 5);
   return found.slice(0, STRONGEST).map((thing, rank) => ({ thing, key: -Math.log(1 - hashed(seed, rank, 21) * 0.999999) / (thing.strength ** 1.6 + 1e-9) }))
-    .sort((p, q) => p.key - q.key).slice(0, many).map((p) => p.thing);
+    .sort((p, q) => p.key - q.key).map((p) => p.thing);
 }
+
+/** The `amount` at which a version's thing number `i` of `many` begins: the thing's own for as long as it is there. */
+export const beginsOf = (i, many) => (i === 0 ? 0 : 0.2 + 0.5 * ((i - 1) / Math.max(1, many - 1)));
 
 const turnedOver = (thing) => {   // a thing found in the picture laid on its side
   const flip = ([x, y]) => [y, x];
   return { ...thing, foot: flip(thing.foot), top: flip(thing.top), bow: -thing.bow };
 };
 
-/** Free columns at places from the seed, for a picture with no edge in it. */
-export function columnsOf(seed, wide) {
+/** Free columns at places from the seed, for a picture with no edge in it; `turn` counts the places taken after the first. */
+export function columnsOf(seed, wide, turn = 0) {
   const many = 2 + Math.floor(hashed(seed, 1, 30) * 2), out = [];
   for (let i = 0; i < many; i++) {
-    const x = ((i + 0.2 + 0.6 * hashed(seed, i, 31)) / many) * wide, foot = 0.7 + 0.25 * hashed(seed, i, 32), long = 0.35 + 0.25 * hashed(seed, i, 33);
-    const w = 0.02 + 0.02 * hashed(seed, i, 34);
-    out.push({ foot: [x, foot], top: [x + 0.06 * (hashed(seed, i, 35) - 0.5), foot - long], bow: 0, w0: w, w1: w, own: 0, dark0: null, dark1: null, side: 0, strength: 0, free: true });
+    const at = (k) => hashed(seed, i, k, turn);
+    const x = ((i + 0.2 + 0.6 * at(31)) / many) * wide, foot = 0.7 + 0.25 * at(32), long = 0.35 + 0.25 * at(33), w = 0.02 + 0.02 * at(34);
+    out.push({ foot: [x, foot], top: [x + 0.06 * (at(35) - 0.5), foot - long], bow: 0, w0: w, w1: w, own: 0, dark0: -1.6, dark1: -1.6, side: 0, strength: 0, firm: FREE, free: i });
   }
   return out;
 }
 
-/** Everything the figures may stand on in a small picture, strongest first. */
-export function searched(picture, seed) {
-  const upright = findThings(picture);
+/** Everything the figures may stand on in a small picture, strongest first, as a search that runs in slices. */
+export function* searched(picture, work = { done: 0 }) {
+  const upright = yield* findThings(picture, false, work);
   if (upright.length) return upright;
   const { w, h, lum } = picture, side = { w: h, h: w, lum: new Float32Array(w * h) };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) side.lum[x * h + y] = lum[y * w + x];
   const scale = w / h;
-  const lying = findThings(side, true).map(turnedOver).map((t) => ({ ...t, foot: t.foot.map((v) => v * scale), top: t.top.map((v) => v * scale), bow: t.bow * scale, w0: clamp(t.w0 * scale, NARROW / 2, WIDE / 2), w1: clamp(t.w1 * scale, NARROW / 2, WIDE / 2), own: t.own * scale }));
-  const all = [...findThings(picture, true), ...lying].sort((p, q) => q.strength - p.strength), kept = [];
-  for (const thing of all) if (kept.every((other) => apart(thing, other) >= APART)) kept.push(thing);
-  return kept.length ? kept : columnsOf(seed, w / h);
+  const lying = (yield* findThings(side, true, work)).map(turnedOver).map((t) => ({ ...t, foot: t.foot.map((v) => v * scale), top: t.top.map((v) => v * scale), bow: t.bow * scale, w0: clamp(t.w0 * scale, NARROW / 2, WIDE / 2), w1: clamp(t.w1 * scale, NARROW / 2, WIDE / 2), own: t.own * scale }));
+  const all = [...(yield* findThings(picture, true, work)), ...lying].sort((p, q) => q.strength - p.strength);
+  // The weaker an edge that only stands in for an upright thing, the fainter its figures.
+  return (yield* spaced(all, work)).map((t) => ({ ...t, firm: smooth(LEAST_STEP, 0.8, t.step) }));
 }
 
 export default {
@@ -694,11 +788,14 @@ export default {
     const small = gpu.program('textured/field', FIELD);
     const copy = gpu.program('climbing-figures/copy', COPY);
     const draw = gpu.program('climbing-figures', DRAW);
-    const chosen = chosenOf(seed), aspect = 0.85 + 0.45 * hashed(seed, 2, 20);
+    const chosen = chosenOf(seed), aspect = 0.85 + 0.45 * hashed(seed, 2, 20), many = manyOf(seed);
     let atlas = null;
-    const slots = new Array(SLOTS).fill(null);
-    let last = null;       // the seconds of the last frame drawn
-    let looked = null;     // the seconds of the last search
+    const slots = new Array(many).fill(null);
+    const loose = new Array(FLOATERS).fill(null);   // the thing each loose figure left, for as long as it is out
+    let last = null;       // the seconds of the last frame taken in
+    let looked = null;     // the seconds at which the last search began
+    let search = null;     // a search under way: { moved, target, steps }
+    let turn = 0;          // how often a free column took a new place
 
     function atlasTexture() {
       if (atlas) return atlas;
@@ -711,11 +808,15 @@ export default {
       return atlas;
     }
 
-    function pictureOf(source, width, height) {
-      const scale = Math.max(1, height / ROWS), w = Math.ceil(width / scale), h = Math.ceil(height / scale);
+    /** The small copy of a frame, drawn but not yet read back: reading waits for the card, so it is a later frame's work. */
+    function copyOf(source, width, height) {
+      const scale = Math.max(1, height / ROWS, width / COLUMNS), w = Math.ceil(width / scale), h = Math.ceil(height / scale);
       const target = gpu.acquire(w, h, 'rgba32f');
       gpu.pass({ program: small, inputs: { uImage: source, uMean: source }, uniforms: { uAdapt: 0, uScale: scale }, target });
-      const texels = gpu.readFloats(target), lum = new Float32Array(w * h);
+      return target;
+    }
+    function readOf(target) {
+      const { width: w, height: h } = target, texels = gpu.readFloats(target), lum = new Float32Array(w * h);
       gpu.release(target);
       for (let i = 0; i < w * h; i++) lum[i] = 0.2126 * texels[4 * i] + 0.7152 * texels[4 * i + 1] + 0.0722 * texels[4 * i + 2];
       return { w, h, lum };
@@ -726,7 +827,7 @@ export default {
     function toScene(thing, moved, width, height) {
       const back = (p) => carry(moved, START, { x: p[0] * height, y: p[1] * height }, width, height);
       const zoom = height / moved.zoom;
-      return { ...thing, foot: back(thing.foot), top: back(thing.top), bow: thing.bow * zoom, w0: thing.w0 * zoom, w1: thing.w1 * zoom, own: thing.own * zoom };
+      return { firm: 1, ...thing, foot: back(thing.foot), top: back(thing.top), bow: thing.bow * zoom, w0: thing.w0 * zoom, w1: thing.w1 * zoom, own: thing.own * zoom };
     }
 
     /** How far apart two things of the scene are where they run beside each other, in pixels, or Infinity. */
@@ -740,82 +841,139 @@ export default {
       return Math.max(Math.abs(at(low)), Math.abs(at(high)));
     }
 
-    function look(source, moved, width, height, whole) {
-      const picture = pictureOf(source, width, height);
-      const found = searched(picture, seed).map((t) => toScene(t, moved, width, height));
+    /** The thing `next` with each end where the thing `was` had it, unless it is farther off than grain moves it. */
+    function steadied(next, was, moved, height) {
+      const dx = next.top.x - next.foot.x, dy = next.top.y - next.foot.y, len = Math.hypot(dx, dy), out = { ...next };
+      for (const [k, own] of [['foot', 0], ['top', 1]]) {
+        const t = ((was[k].x - next.foot.x) * dx + (was[k].y - next.foot.y) * dy) / len ** 2, off = Math.abs(t - own) * len;
+        if (off < 1e-6 || off > (0.03 * height) / moved.zoom) continue;
+        const bow = (4 * t * (1 - t) * next.bow) / len;
+        out[k] = { x: next.foot.x + dx * t - dy * bow, y: next.foot.y + dy * t + dx * bow };
+      }
+      return out;
+    }
+
+    const stand = (place, thing, present) => { slots[place] = { now: { ...thing }, goal: thing, here: true, missed: 0, present, pitch: aspect * (thing.w0 + thing.w1), shift: 0 }; };
+    /** The first place free for a thing that keeps far enough from the others, or -1. */
+    const placeFor = (thing, moved, height) => (slots.some((s) => s && between(s.now, thing) < (APART * height) / moved.zoom) ? -1 : slots.indexOf(null));
+
+    /** Takes in what a search found, `moved` the scene's move when its frame was drawn; `present` is how whole a new thing is. */
+    function settle(things, moved, width, height, present) {
+      const found = things.map((t) => toScene(t, moved, width, height));
       seen.searches += 1;
-      const near = (0.035 * height) / moved.zoom, taken = new Set();
+      if (!found.length) {
+        // Nothing to stand on: free columns, which stay where they are in the scene until they leave the frame.
+        const inside = (p) => { const q = carry(START, moved, p, width, height); return q.x > 0 && q.x < width && q.y > 0 && q.y < height; };
+        for (const slot of slots) if (slot) slot.here = slot.now.free !== undefined && [slot.now.foot, slot.now.top, { x: (slot.now.foot.x + slot.now.top.x) / 2, y: (slot.now.foot.y + slot.now.top.y) / 2 }].some(inside);
+        if (present < 1) turn += 1;
+        for (const column of columnsOf(seed, width / height, turn).map((t) => toScene(t, moved, width, height))) {
+          if (slots.some((s) => s?.now.free === column.free)) continue;
+          const place = present === 1 ? slots.indexOf(null) : placeFor(column, moved, height);
+          if (place >= 0) stand(place, column, present);
+        }
+        return;
+      }
+      const taken = new Set();
       for (const slot of slots) {
         if (!slot) continue;
-        let best = null, off = near;
-        for (const thing of found) {
-          if (taken.has(thing) || Boolean(thing.free) !== Boolean(slot.now.free)) continue;
-          const d = between(slot.now, thing);
+        let best = null, off = (0.035 * height) / moved.zoom;
+        if (slot.now.free === undefined) for (const thing of found) {
+          const d = taken.has(thing) ? Infinity : between(slot.now, thing);
           if (d < off) { off = d; best = thing; }
         }
-        if (best) { taken.add(best); slot.goal = best; slot.here = true; } else slot.here = false;
+        slot.missed = best ? 0 : slot.missed + 1;
+        if (best) { taken.add(best); slot.goal = steadied(best, slot.goal, moved, height); }
       }
-      const many = whole ? SLOTS : pickedOf(seed, found).length;
+      // A thing goes when it was missed twice running, since grain can hide one for a moment, or at once when none was found again.
+      for (const slot of slots) if (slot) slot.here = slot.missed < (taken.size && slot.now.free === undefined ? 2 : 1);
       for (const thing of pickedOf(seed, found)) {
         if (taken.has(thing)) continue;
-        if (slots.filter((s) => s?.here).length >= many) break;
-        const place = slots.indexOf(null);
-        if (place < 0) break;
-        if (slots.some((s) => s && between(s.now, thing) < (APART * height) / moved.zoom)) continue;
-        slots[place] = { now: { ...thing }, goal: thing, here: true, present: whole ? 1 : 0, pitch: aspect * (thing.w0 + thing.w1), shift: 0 };
+        const place = placeFor(thing, moved, height);
+        if (place >= 0) stand(place, thing, present);
+      }
+    }
+
+    /** Forgets everything: the effect is off, or the next frame is out of order. */
+    function forget() {
+      slots.fill(null);
+      loose.fill(null);
+      if (search?.target) gpu.release(search.target);
+      search = last = looked = null;
+      turn = 0;
+    }
+
+    /** One frame's share of the search: its small copy, the reading of it, or as many slices as the time gone by asks for. */
+    function lookOn(source, moved, width, height, seconds, dt) {
+      if (!search) {
+        if (seconds - looked < AGAIN) return;
+        search = { moved, target: copyOf(source, width, height), steps: null };
+        looked = seconds;
+        return;
+      }
+      if (search.target) {
+        search.steps = searched(readOf(search.target));
+        search.target = null;
+        return;
+      }
+      for (let n = Math.max(1, Math.round(dt * 24)); n > 0; n--) {
+        const { done, value } = search.steps.next();
+        if (!done) continue;
+        settle(value, search.moved, width, height, 0);
+        search = null;
+        return;
       }
     }
 
     /** The slot's thing goes toward where it was last found, its figures staying where they are along it. */
-    function ease(slot, share) {
+    function ease(slot, share, most) {
       const { now, goal } = slot, foot = now.foot, dx = now.top.x - foot.x, dy = now.top.y - foot.y, len = Math.hypot(dx, dy);
       const to = (a, b) => a + (b - a) * share;
       const next = { ...goal };
-      for (const k of ['bow', 'w0', 'w1', 'own', 'dark0', 'dark1', 'side']) next[k] = now[k] === goal[k] ? goal[k] : to(now[k], goal[k]);
-      for (const k of ['foot', 'top']) next[k] = { x: to(now[k].x, goal[k].x), y: to(now[k].y, goal[k].y) };
+      for (const k of ['bow', 'w0', 'w1', 'own', 'dark0', 'dark1', 'side', 'firm']) next[k] = now[k] === goal[k] ? goal[k] : to(now[k], goal[k]);
+      for (const k of ['foot', 'top']) {   // no end moves more than `most` in a frame: an edge that breaks up can halve a thing at once
+        const far = share * Math.hypot(goal[k].x - now[k].x, goal[k].y - now[k].y), part = far > most ? (share * most) / far : share;
+        next[k] = { x: now[k].x + (goal[k].x - now[k].x) * part, y: now[k].y + (goal[k].y - now[k].y) * part };
+      }
       slot.shift -= ((next.foot.x - foot.x) * dx + (next.foot.y - foot.y) * dy) / len;
       slot.now = next;
     }
 
     return {
+      /** For a frame where the effect is off: what it knew is of another moment by the time it is on again. */
+      observe() { forget(); },
       apply({ input, source = input, output, values, info, width, height }) {
         const seconds = info?.seconds ?? 0, moved = movedOf(info);
         if (!(values.amount > 0)) {
+          forget();
           gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
           return;
         }
-        if (info?.repeat !== true || last === null) {
-          const dt = last === null ? Infinity : seconds - last;
-          if (!(dt >= 0 && dt <= 1)) {   // a first frame, or a moment out of order: everything is there whole
-            slots.fill(null);
-            look(source, moved, width, height, true);
-            looked = seconds;
-          } else if (dt > 0) {
-            if (seconds - looked >= AGAIN) {
-              look(source, moved, width, height, false);
-              looked = seconds;
-            }
-            const share = 1 - Math.exp(-dt / 0.4);
-            slots.forEach((slot, i) => {
-              if (!slot) return;
-              ease(slot, share);
-              slot.present = clamp(slot.present + (slot.here ? dt / COMING : -dt / COMING), 0, 1);
-              if (!slot.here && slot.present === 0) slots[i] = null;
-            });
-          }
-          last = seconds;
+        const dt = last === null ? Infinity : seconds - last;
+        if (!(dt >= 0 && dt <= 1) || (info?.repeat === true && dt !== 0)) {
+          // A first frame, or a moment out of order: everything is there whole.
+          forget();
+          settle(whole(searched(readOf(copyOf(source, width, height)))), moved, width, height, 1);
+          looked = seconds;
+        } else if (dt > 0) {
+          lookOn(source, moved, width, height, seconds, dt);
+          const share = 1 - Math.exp(-dt / 0.4);
+          slots.forEach((slot, i) => {
+            if (!slot) return;
+            ease(slot, share, (0.35 * dt * height) / moved.zoom);
+            slot.present = clamp(slot.present + (slot.here ? dt / COMING : -dt / COMING), 0, 1);
+            if (!slot.here && slot.present === 0) slots[i] = null;
+          });
         }
+        last = seconds;
 
         const uniforms = { uSeed: seed | 0, uKinds: chosen.length, uHue: (() => { const h = (seconds * values.speed) / 19; return h - Math.floor(h); })() };
-        const { turn, zoom } = carried(START, moved);
-        const drawn = [];
-        const shown = slots.filter(Boolean).length;
+        const { zoom } = carried(START, moved), drawn = new Map();
         for (let i = 0; i < SLOTS; i++) {
-          const slot = slots[i];
+          const slot = slots[i] ?? null;
           uniforms[`uSelf${i}`] = [0, 0, 0];
           if (!slot) continue;
           const { now } = slot;
-          const begins = i === 0 ? 0 : 0.1 + 0.55 * ((i - 1) / Math.max(1, shown - 1));
+const begins = beginsOf(i, many);
           const rise = smooth(begins, begins + 0.2, values.amount);
           if (!(rise > 0)) continue;
           const foot = carry(START, moved, now.foot, width, height), top = carry(START, moved, now.top, width, height);
@@ -823,34 +981,45 @@ export default {
           const climbed = clamp((values.amount - begins) / (0.75 * (1 - begins)), 0, 1);
           const turns = (seconds * values.speed) / (5 + 3 * hashed(seed, i, 40)) + hashed(seed, i, 41), part = turns - Math.floor(turns);
           const passes = (hashed(seed, i, 42) < 0.7 ? part : 1 - part) * 1.5 - 0.25;
-          const solid = slot.present * rise * (0.6 + 0.4 * values.amount) * (now.free ? 0.3 : 1);
+          const solid = slot.present * rise * (0.6 + 0.4 * values.amount) * now.firm;
           const half = [now.w0, now.w1].map((w) => w * zoom * values.size);
           const own = now.own > 0 ? now.own * zoom : half[0];
           uniforms[`uFoot${i}`] = [foot.x, foot.y, now.bow * zoom];
           uniforms[`uTop${i}`] = [top.x, top.y, 0];
           uniforms[`uWide${i}`] = [half[0], half[1], own];
-          uniforms[`uLit${i}`] = [now.dark0 ?? -1.6, now.dark1 ?? -1.6, now.side ?? 0];
+          uniforms[`uLit${i}`] = [now.dark0, now.dark1, now.side];
           uniforms[`uRun${i}`] = [(0.12 + 0.88 * climbed) * (len + pitch), passes * len, pitch];
           uniforms[`uSelf${i}`] = [solid, 0, slot.shift * zoom];
-          drawn.push({ slot: i, foot, top, bow: now.bow * zoom, half, pitch, solid, present: slot.present, len });
+          drawn.set(slot, { slot: i, foot, top, bow: now.bow * zoom, half, pitch, solid, present: slot.present, climbed, len });
         }
-        // The loose ones: each thing lets one go at a time of its own.
+        // The loose ones. Each comes off one thing, chosen as it sets out, and is that thing's until it has gone out.
+        const out = [];
         for (let k = 0; k < FLOATERS; k++) {
           uniforms[`uLook${k}`] = [0, 0, 0];
-          const of = drawn.length ? drawn[k % drawn.length] : null;
-          if (!of || !(values.spill > 0) || k >= FLOATERS * values.spill) continue;
           const turns = (seconds * values.speed) / (4 + 3 * hashed(seed, k, 51)) + hashed(seed, k, 52), cycle = Math.floor(turns), age = turns - cycle;
-          const side = hashed(seed, k, 53, cycle) < 0.5 ? -1 : 1, t = 0.15 + 0.7 * hashed(seed, k, 54, cycle);
-          const half = of.half[0] + (of.half[1] - of.half[0]) * t, size = Math.min(half * 0.95, 0.035 * height);
-          const out = side * (half * 0.4 + (0.15 * height - size) * (1 - (1 - age) ** 2));
-          const vx = (of.top.x - of.foot.x) / of.len, vy = (of.top.y - of.foot.y) / of.len, s = t * of.len + 0.05 * height * age, bow = 4 * t * (1 - t) * of.bow;
-          uniforms[`uAt${k}`] = [of.foot.x + vx * s - vy * (out + bow), of.foot.y + vy * s + vx * (out + bow), size];
-          uniforms[`uLook${k}`] = [of.solid * Math.min(1, 0.4 + values.spill) * smooth(0, 0.2, age) * (1 - smooth(0.55, 1, age)), Math.floor(hashed(seed, k, 55, cycle) * chosen.length) + 0.98 * hashed(seed, k, 56, cycle), side * 0.7 * age + Math.atan2(vx, -vy)];
+          const at = (n) => hashed(seed, k, n, cycle), t = 0.15 + 0.7 * at(54);
+          if (loose[k]?.cycle !== cycle) {
+            const from = slots.filter((slot) => slot?.here), slot = from[Math.floor(at(57) * from.length)] ?? null;
+            const { foot, top } = slot?.now ?? { foot: START, top: START };
+            loose[k] = { cycle, slot, along: t * Math.hypot(top.x - foot.x, top.y - foot.y) - (slot?.shift ?? 0) };
+          }
+          const { slot, along } = loose[k], of = slot && drawn.get(slot), asked = clamp(FLOATERS * values.spill - k, 0, 1);
+          if (!of || !(asked > 0)) continue;
+          const side = at(53) < 0.5 ? -1 : 1, half = of.half[0] + (of.half[1] - of.half[0]) * t, size = Math.min(half * 0.95, 0.035 * height);
+          const off = side * (half * 0.4 + (0.15 * height - size) * (1 - (1 - age) ** 2));
+          const vx = (of.top.x - of.foot.x) / of.len, vy = (of.top.y - of.foot.y) / of.len, s = (along + slot.shift) * zoom, u = s / of.len, bow = 4 * u * (1 - u) * of.bow;
+          const up = s + 0.05 * height * age, x = of.foot.x + vx * up - vy * (off + bow), y = of.foot.y + vy * up + vx * (off + bow);
+          const shown = of.solid * asked * Math.min(1, 0.4 + values.spill) * smooth(0, 0.2, age) * (1 - smooth(0.55, 1, age));
+          uniforms[`uAt${k}`] = [x, y, size];
+          uniforms[`uLook${k}`] = [shown, Math.floor(at(55) * chosen.length) + 0.98 * at(56), side * 0.7 * age + Math.atan2(vx, -vy)];
+          out.push({ k, cycle, slot: of.slot, x, y, size, shown, off: Math.abs(off) - half + size });
         }
-        seen.drawn = drawn;
+        seen.drawn = [...drawn.values()];
+        seen.loose = out;
         gpu.pass({ program: draw, inputs: { uImage: input, uSource: source, uAtlas: atlasTexture() }, uniforms, target: output });
       },
       dispose() {
+        forget();
         if (atlas) gpu.release(atlas);
         atlas = null;
       },
