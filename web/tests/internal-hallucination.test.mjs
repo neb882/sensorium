@@ -406,7 +406,7 @@ const WIDE = [448, 252];
 const TALL = [252, 546];
 for (const [scene, version, spell, [W, H], what, change = 1] of [
   ['hillside', 0, 0, WIDE, ''], ['room', 1, 0, WIDE, ''], ['hillside', 2, 1, WIDE, ''], ['room', 5, 0, WIDE, ''], ['room', 7, 1, WIDE, ''], ['room', 4, 2, WIDE, ''], ['room', 2, 3, WIDE, ''], ['room', 5, 1, WIDE, ''], ['room', 8, 2, WIDE, ''],
-  ['room', 27, 1, TALL, 'somebody carried'], ['room', 88, 0, TALL, 'somebody carried'], ['room', 5, 1000003, TALL, 'somebody carried, the button held', 3], ['room', 3, 3, TALL, 'somebody carried'], ['room', 9, 2, TALL, 'somebody carried, in the shade'], ['room', 10, 1000003, WIDE, 'somebody carried, the button held'],
+  ['room', 27, 1, TALL, 'somebody carried'], ['room', 8, 1, TALL, 'somebody carried'], ['room', 5, 1000003, TALL, 'somebody carried, the button held', 3], ['room', 3, 3, TALL, 'somebody carried'], ['room', 9, 2, TALL, 'somebody carried, in the shade'], ['room', 10, 1000003, WIDE, 'somebody carried, the button held'],
   ['room', 4360198, 1000003, WIDE, 'a walker crosses the middle of the shop'], ['room', 96, 0, WIDE, 'a walker crosses the middle of the shop'], ['room', 12, 3, WIDE, 'a walker crosses the middle of the shop'], ['room', 147, 2, WIDE, 'a walker crosses the middle of the shop'],
   ['room', 4, 2, TALL, 'a near walker'], ['room', 4, 2, [800, 200], 'a near walker'],
 ]) {
