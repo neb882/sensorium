@@ -584,7 +584,7 @@ test('with corners nothing changes at once on a photograph that slides', async (
 test('with corners the ridges lie along a strong grain', async () => {
   // Fine stripes that run at 30 degrees and at 120. What is judged is the light the relief adds, not the stripes' own.
   // Also where the camera has turned: the stripes lie at their angle on the screen, and so must the ridges.
-  for (const [angle, turn] of [[30, 0], [120, 0], [30, 0.5], [120, -0.5]]) {
+  for (const [angle, turn, bar] of [[30, 0, 0.6], [120, 0, 0.6], [30, 0.5, 0.72], [120, -0.5, 0.71]]) {
     const along = (angle * Math.PI) / 180;
     const input = picture((x, y) => [1, 1, 1].map(() => 120 + 40 * Math.sin((y * Math.cos(along) - x * Math.sin(along)) / 2.5)));
     const got = await draw(input, { corners: 1, texture: 0, size: 0.045, paint: 0.002 }, { seconds: 2, moved: { x: 0, y: 0, turn, zoom: 1, speed: 0 } });
@@ -601,7 +601,7 @@ test('with corners the ridges lie along a strong grain', async () => {
       if (90 - off <= 25) near += strong;
     }
     console.log(`stripes at ${angle} degrees, the camera turned by ${turn}: ${(near / all).toFixed(3)} of the ridges' slope lies within 25 degrees of across them`);
-    assert.ok(near / all > 0.6, `only ${(near / all).toFixed(3)} of the slope lies across stripes at ${angle} degrees`);
+    assert.ok(near / all > bar, `only ${(near / all).toFixed(3)} of the slope lies across stripes at ${angle} degrees`);
   }
 });
 
@@ -641,6 +641,11 @@ test('with corners a thin trunk before the sky takes no ridges, and a wide one d
   console.log(`a trunk of 6 pixels changes by ${on.toFixed(2)} levels, one of 90 by ${off.toFixed(2)}`);
   assert.ok(on < 1, `the thin trunk changed by ${on.toFixed(2)} levels`);
   assert.ok(off > 3, `the wide trunk changed by only ${off.toFixed(2)} levels`);
+  // The edge of a hill has the sky on one side alone, and keeps its ridges.
+  const hill = outdoors(0.6), got = await draw(hill, values, { seconds: 2 });
+  const [edge, deep] = [change(got, hill, HORIZON + 3, HORIZON + 12).mean, change(got, hill, HORIZON + 40, HORIZON + 90).mean];
+  console.log(`a hill changes by ${edge.toFixed(2)} levels along its edge and ${deep.toFixed(2)} further down`);
+  assert.ok(edge > 0.6 * deep, `the edge of a hill takes ${edge.toFixed(2)} levels, and the ground below it ${deep.toFixed(2)}`);
 });
 
 test('with corners and gaze some figures close into eyes', async () => {

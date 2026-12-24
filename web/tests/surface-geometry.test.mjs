@@ -440,6 +440,9 @@ test('on a plain wall no patch takes a grain, and on stripes every patch lies al
     console.log(`stripes at ${degrees} degrees, the camera turned by ${turn}: ${read} patches, off by ${least.toFixed(1)} to ${most.toFixed(1)} degrees`);
     assert.ok(read >= 1 && most <= 15.5, `a patch lies ${most.toFixed(1)} degrees off stripes at ${degrees}, turned by ${turn}`);
   });
+  // Each patch has six directions of its own, so that no slope leaves all of them between two.
+  const firsts = Object.values(found[0]).filter(({ way }) => way !== null).map(({ way }) => way % 30);
+  assert.ok(Math.max(...firsts) - Math.min(...firsts) > 3, `the patches share their directions: ${firsts.map((v) => v.toFixed(1)).join(', ')}`);
   // What the picture is drawn with is what the table says.
   const [[turn, , , way]] = [await probed('turns', /laidAt\(p, stand\.g[^;]*;/, 'outColour = vec4(l.turn, 0.0, 0.0, patchAt(l.cell, 0).x); return;', [[stripes(25), 2]], { texture: 0 }, WIDTH * 135 + 240)].map((all) => all[0].slice(4, 8));
   assert.ok(way >= 0 && Math.abs(turn - (way * Math.PI) / 6) < 1e-4, `the picture is drawn with a turn of ${turn}, and the table says ${way}`);
@@ -450,7 +453,15 @@ test('a patch turns only while it is faded: as stripes grow, and as they turn by
     ['growing', Array.from({ length: 80 }, (_, k) => stripes(25, 3 + 0.12 * k))],
     ['turning', Array.from({ length: 80 }, (_, k) => stripes(10 + 0.4 * k))],
   ]) {
-    const { turned, stood } = turnsIn(await tables(run.map((input) => ({ input })), { texture: 0 }));
+    const made = await tables(run.map((input) => ({ input })), { texture: 0 });
+    const { turned, stood } = turnsIn(made);
+    if (name === 'growing') {
+      // Each patch asks a strength of its own of the grain before it follows it.
+      const taken = new Set(Object.keys(made[0]).map((key) => made.findIndex((one) => one[key]?.way != null)).filter((k) => k > 0));
+      console.log(`patches take the grain at stripes of ${[...taken].map((k) => (3 + 0.12 * k).toFixed(1)).join(' and ')} levels`);
+      for (const k of taken) assert.ok(k > 40, `a patch takes the grain of stripes as faint as ${(3 + 0.12 * k).toFixed(1)} levels`);
+      assert.ok(taken.size >= 2, `every patch took the grain at one step: ${[...taken]}`);
+    }
     console.log(`stripes ${name}: ${turned} turns, at a strength of ${stood.toFixed(2)} at most`);
     assert.ok(turned >= 2, `only ${turned} patches turned`);
     assert.ok(stood <= 0.12, `a patch turned while it stood at ${stood.toFixed(2)}`);

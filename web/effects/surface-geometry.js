@@ -11,6 +11,7 @@
 //      averaged over GRAIN of the height, how textured each place is and whether it is a sky. These are the passes
 //      of lib/textured.js, which surface-relief shares. STAND joins them into one map of how strongly lines may stand: less on
 //      plain places by `texture`, and none on a sky.
+//      The grain is read off a copy of its own (EVEN), and how strongly each figure stands is worked out once, in a table (FIGURES).
 //   2. At full size, the lines, worked out at each pixel and not kept, so that they are crisp at any size. The scene is divided
 //      into patches round points scattered over it. Each has a tiling of its own (hexagons; octagons and squares; or
 //      twelve-sided shapes with hexagons and squares), a size, a turn, and a life.
@@ -22,8 +23,8 @@
 //      are lighter and darker by turns; what lies between the stars keeps the surface's own tone. All of it works on each
 //      pixel's own light, so weave, wood and twigs run on under the tiles. `depth` puts the same tiling, a third the size,
 //      inside the stars, only where they are drawn large enough for its lines to stay apart.
-//   4. A patch lies along the surface's grain round its middle, on the nearest of six directions, and its tiles are drawn out that
-//      way, as they would be on a floor seen from low down or on bark. A plain wall or carpet has no grain, and the patch keeps a turn
+//   4. A patch lies along the surface's grain round its middle, on the nearest of six directions of its own, and its tiles are
+//      drawn out that way, as they would be on a floor seen from low down or on bark. A plain wall or carpet has no grain, and the patch keeps a turn
 //      of its own from its place and the seed. PATCHES holds this for every patch. The lines shift a little with the light beneath them.
 //
 // Whole figures. A tile's star stands only where all of it lies inside its own patch and off the sky, and it is as strong as the
@@ -162,10 +163,14 @@ const MIDDLE_GLSL = `
 vec2 middleOf(ivec2 c) { return vec2(c) + 0.5 + 0.5 * (vec2(chance(c, 0, 0), chance(c, 0, 1)) - 0.5); }
 `;
 
-// Nine texels a patch. The first: which of six directions, 30 degrees apart and fixed in the scene, its surface's grain takes (x, or -1 where the
-// patch keeps a turn of its own), how far it stands (y), and its middle, in cells of the lattice (zw). A patch never swings: one whose reading comes near to another
-// direction, or to none, fades out first and comes back turned. The grain is read at 25 places over the patch, each counting
-// less toward the frame's edge, where the blur has only the edge itself to read, so that it changes slowly as the camera moves.
+// Nine texels a patch. The first: the way its surface's grain runs, in steps of 30 degrees in the scene (x; -1 where the patch keeps a
+// turn of its own), how far it stands (y), and its middle, in cells of the lattice (zw). A patch takes the nearest of six directions
+// of its own, 30 degrees apart: with the same six for all, a slope whose grain lies between two would leave every patch on it undecided.
+// One whose reading comes near to another direction, to none, or to the frame's edge fades out, turns while it is gone and comes
+// back. So one that lies just there is faint in a still picture too. On three photographs that pan by 2.2 pixels, roll by 0.23
+// degrees or come 0.3 percent nearer a frame, with eight seeds, none turned while it stood at more than a tenth, and its strength
+// changed by less than a half in a frame (docs/reports/FX-92.md); a faster move, or a cut, can do more. The grain is read at 25 places,
+// each counting less toward the frame's edge, where the blur has only the edge itself to read.
 // The other eight are its borders with the patches round it: the way out across each (xy), how far out along that it lies (z), and
 // how much further a figure drawn out along the grain reaches that way than one that is not (w).
 const PATCHES = `
