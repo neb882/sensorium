@@ -595,7 +595,7 @@ pageTest('a photo that Auto made smaller as it played is drawn at 1280 within tw
   assert.equal(await width(page), 960, 'it plays on at the size Auto had');
 });
 
-pageTest('the sharper picture is the one "Save picture" gives, keeps no large texture, and waits for half a second with no change, for Compare and for the eyes', async (page) => {
+pageTest('the sharper picture is the one "Save picture" gives, keeps no large texture, and waits for Compare and for the eyes', async (page) => {
   await page.locator('#profile-list').selectOption('psilocybin-draft');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 0.6);
@@ -614,15 +614,12 @@ pageTest('the sharper picture is the one "Save picture" gives, keeps no large te
   await page.evaluate(() => {
     window.__widths = [];
     const canvas = document.getElementById('picture');
-    const began = performance.now();
-    new MutationObserver(() => window.__widths.push([canvas.width, performance.now() - began])).observe(canvas, { attributes: true, attributeFilter: ['width'] });
+    new MutationObserver(() => window.__widths.push(canvas.width)).observe(canvas, { attributes: true, attributeFilter: ['width'] });
   });
   await setSlider(page, '#intensity', 0.9);
   await becomes(page, 250);
   await becomes(page, 500);
-  const [[first, at], [then, later]] = await page.evaluate(() => window.__widths);
-  assert.deepEqual([first, then], [250, 500]);
-  assert.ok(later - at >= 400, `the larger one came ${Math.round(later - at)} ms after the change`);
+  assert.deepEqual(await page.evaluate(() => window.__widths), [250, 500]);
   // Compare and the eyes: held from within the half second after a change, and for longer than it.
   // The eyes are pressed from inside the page, as `pauseNow` presses: while they are held every animation frame is drawn, and a press
   // from outside waited past its 15 seconds on CI's runner (run 51629578753, 2026-12-24).
@@ -845,4 +842,209 @@ pageTest('the clip: its count goes on over a pause, its height is rounded and no
   assert.equal(got.height, 167);
   assert.equal(got.last.count, got.last.frame, 'every frame its clock has shown, those before the pause too');
   assert.deepEqual([got.held, got.after], [[true, true], [false, false]]);
+});
+
+// ---- WB-70, round 2 ----
+
+/**
+ * Keeps, in `window.__larger`, when each texture 500 wide was made and when the draw before it ended, in milliseconds: the photo's own size, which
+ * is drawn only by the sharper picture and by a save.
+ */
+const noteLarger = (page) => page.evaluate(() => {
+  const make = WebGL2RenderingContext.prototype.texStorage2D;
+  const canvas = document.getElementById('picture');
+  window.__larger = [];
+  let drawn = null; // the end of the last draw at Auto's size, which is when the half second starts
+  new MutationObserver(() => { drawn = performance.now(); }).observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+  WebGL2RenderingContext.prototype.texStorage2D = function (...args) {
+    if (args[3] === 500) window.__larger.push({ at: performance.now(), drawn });
+    return make.apply(this, args);
+  };
+});
+const largerSoFar = (page) => page.evaluate(() => window.__larger.length);
+/** A photo of 500 by 375 drawn at 250, under an effect that costs next to nothing, with every larger texture noted. */
+async function smallAndCheap(page) {
+  await pickEffect(page);
+  await choose(page, middle);
+  await shrinkTo(page, 250);
+  await noteLarger(page);
+}
+
+pageTest('the sharper picture is begun half a second after the last draw, and not at all where the photo plays again before that', async (page) => {
+  await smallAndCheap(page);
+  await pauseNow(page);
+  await becomes(page, 500);
+  await setSlider(page, '#param-0-vividness', 0.6);
+  await becomes(page, 250);
+  await becomes(page, 500);
+  const waits = await page.evaluate(() => window.__larger.map(({ at, drawn }) => at - drawn));
+  assert.ok(waits.length >= 2 && waits.every((ms) => ms >= 490), `the larger draws were begun ${waits.map(Math.round)} ms after the draw before them`);
+  // Paused and played within the half second. The clock stands, so that no frame of the play takes the place of the look at whether it plays.
+  await page.locator('#play').click();
+  await becomes(page, 250);
+  const before = await largerSoFar(page);
+  await page.evaluate(async () => {
+    const canvas = document.getElementById('picture');
+    const count = canvas.dataset.draws;
+    document.getElementById('play').click();
+    while (canvas.dataset.draws === count) await new Promise(requestAnimationFrame);
+    const now = performance.now();
+    performance.now = () => now;
+    document.getElementById('play').click();
+  });
+  assert.equal(await playWords(page), 'Pause');
+  await page.waitForTimeout(1200);
+  assert.equal(await largerSoFar(page), before, 'no larger draw while it plays');
+});
+
+pageTest('a photo that Auto draws at its own size keeps its trails over a pause', async (page) => {
+  const at = (x) => [[0, 0], [1, x]];
+  await chooseProfile(page, testProfile({ effects: [
+    { effect: 'drifting', ...guessed, params: { amount: at(0.08), speed: [[0, 1], [1, 1]] } },
+    { effect: 'tracers', ...guessed, params: { opacity: at(0.9), persistence: [[0, 0.9], [1, 0.9]] } },
+  ] }), 'made-up.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await choose(page, small);
+  await playsPast(page, 3);
+  await pauseNow(page);
+  await draws(page);
+  const before = await pictureOf(page);
+  await page.waitForTimeout(1200);
+  samePixels(await pictureOf(page), before, 'the same picture');
+  assert.ok(compare(await save(page), before).max > 10, 'which has trails: the file, which has none, differs');
+});
+
+pageTest('the larger draw waits while a pointer is down on a slider, and comes half a second after it is let go', async (page) => {
+  await smallAndCheap(page);
+  await pauseNow(page);
+  await becomes(page, 500);
+  const slider = page.locator('#param-0-vividness');
+  await slider.scrollIntoViewIfNeeded();
+  const box = await slider.boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.3, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, y);
+  await becomes(page, 250);
+  const before = await largerSoFar(page);
+  await page.waitForTimeout(1200);
+  assert.equal(await largerSoFar(page), before, 'nothing larger while the slider is held');
+  await page.evaluate(() => { document.addEventListener('pointerup', () => { window.__up = performance.now(); }, { once: true }); });
+  await page.mouse.up();
+  await becomes(page, 500);
+  const after = await page.evaluate((n) => window.__larger[n].at - window.__up, before);
+  assert.ok(after >= 490, `${Math.round(after)} ms after the release`);
+});
+
+pageTest('Pause pressed just after the graphics come back, before the photo plays on, still gives the sharper picture', async (page) => {
+  // A profile, since a single effect has nothing to be made ready before it plays.
+  await chooseProfile(page, testProfile({ effects: [{ effect: 'colour-enhancement', ...guessed, params: { vividness: [[0, 0], [1, 0.8]] } }] }), 'made-up.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await choose(page, middle);
+  await shrinkTo(page, 250);
+  await noteLarger(page);
+  // They come back, the photo is drawn, and its effects are made ready before it plays: that is held up here, by the frames it waits for.
+  await page.evaluate(async () => {
+    const canvas = document.getElementById('picture');
+    const ext = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+    const event = (name) => new Promise((resolve) => { canvas.addEventListener(name, () => setTimeout(resolve, 0), { once: true }); });
+    const lost = event('webglcontextlost');
+    ext.loseContext();
+    await lost;
+    const real = window.requestAnimationFrame;
+    const held = [];
+    window.requestAnimationFrame = (callback) => { held.push(callback); return 1; };
+    const back = event('webglcontextrestored');
+    ext.restoreContext();
+    await back;
+    window.__goOn = () => { window.requestAnimationFrame = real; for (const callback of held) real(callback); };
+  });
+  await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 1000); })); // the half second from that draw has passed
+  assert.deepEqual([await playWords(page), await width(page), await largerSoFar(page)], ['Pause', 250, 0]);
+  assert.equal(await page.evaluate(() => window.__stills.at(-1).paused), true, 'it waits still');
+  await pauseNow(page);
+  await page.evaluate(() => window.__goOn());
+  await becomes(page, 500);
+  assert.equal(await playWords(page), 'Play', 'and it stays paused');
+});
+
+pageTest('another picture chosen in the frame after the press: nothing is saved and nothing is said', async (page) => {
+  await pickEffect(page);
+  await choose(page, middle);
+  await pauseNow(page);
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.evaluate(() => {
+    const real = window.requestAnimationFrame;
+    window.requestAnimationFrame = (callback) => { window.__frame = callback; return 1; }; // the save's, held until the other picture is on show
+    document.getElementById('save').click();
+    window.requestAnimationFrame = real;
+  });
+  assert.equal(await status(page), 'Saving the picture...');
+  await choose(page, small);
+  await page.evaluate(() => window.__frame(performance.now()));
+  await page.waitForFunction(() => !document.getElementById('save-picture-status').textContent);
+  await page.waitForTimeout(500);
+  assert.deepEqual([downloads, await messageOf(page), await page.locator('#save').isEnabled()], [0, '', true]);
+  await save(page);
+});
+
+pageTest('"Save picture" stays off after a save where nothing is drawn any more', async (page) => {
+  await registerFlasher(page);
+  await page.locator('#effect-list').selectOption('test-flash');
+  await page.locator('#flash-ok').check();
+  await choose(page, small);
+  await pauseNow(page);
+  await page.evaluate(() => {
+    const { toBlob } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.toBlob = function (done, ...rest) { toBlob.call(this, (blob) => { window.__write = () => done(blob); }, ...rest); };
+    document.getElementById('save').click();
+  });
+  await page.waitForFunction(() => window.__write);
+  await page.locator('#flash-ok').uncheck();
+  await page.locator('#save-note').waitFor({ state: 'visible' });
+  await Promise.all([page.waitForEvent('download'), page.evaluate(() => window.__write())]);
+  await page.waitForFunction(() => !document.getElementById('save-picture-status').textContent);
+  assert.equal(await page.locator('#save').isDisabled(), true);
+  await page.locator('#flash-ok').check();
+  await page.waitForFunction(() => !document.getElementById('save').disabled);
+});
+
+pageTest('on the sample picture the line of a save that failed goes with the next one that works, and a line about a file that cannot be read stays', async (page) => {
+  await page.evaluate(() => {
+    const { toBlob } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.toBlob = function (done) { HTMLCanvasElement.prototype.toBlob = toBlob; done(null); };
+  });
+  await page.locator('#save').click();
+  await page.waitForFunction(() => !document.getElementById('message').hidden);
+  assert.match(await messageOf(page), /^The picture could not be saved: /);
+  await save(page);
+  assert.equal(await messageOf(page), '');
+  await page.locator('#picture-file').setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await page.waitForFunction(() => !document.getElementById('message').hidden);
+  const said = await messageOf(page);
+  await save(page);
+  assert.equal(await messageOf(page), said);
+  assert.match(said, /could not be read/);
+});
+
+pageTest('nothing moves as the words of a save come and go, at 320, 360, 390, 412 and 1280 pixels wide', async (page) => {
+  await pickEffect(page);
+  await choose(page, small);
+  await pauseNow(page);
+  for (const wide of [320, 360, 390, 412, 1280]) {
+    await page.setViewportSize({ width: wide, height: 844 });
+    const [before, during] = await page.evaluate(() => {
+      const line = document.getElementById('save-picture-status');
+      const places = () => [...document.querySelectorAll('#saving, #saving *:not(option), #what')].filter((e) => e !== line).map((e) => { const { x, y, width, height } = e.getBoundingClientRect(); return [e.id || e.tagName, x, y, width, height]; });
+      const without = places();
+      line.textContent = 'Saving the picture...';
+      const withWords = places();
+      const fits = line.scrollWidth <= line.clientWidth && line.scrollHeight <= line.clientHeight + 1 && line.clientHeight > 10;
+      line.textContent = '';
+      return [without, fits ? withWords : 'the words do not fit'];
+    });
+    assert.deepEqual(during, before, `${wide} wide`);
+  }
 });

@@ -524,10 +524,14 @@ pageTest('a photo\'s "Save picture", lost as the largest texture is asked for: t
   await page.waitForFunction(() => window.sensorium.shownSeconds() > 0.2);
   const size = await page.locator('#save-size').inputValue();
   const count = await draws(page);
+  // The playing photo's own draws ask for the largest texture too. The save waits for a painted frame and draws in a task after it, so the
+  // trap is set in a frame asked for after the press, and only the save's own question sets it off.
   await page.evaluate(() => {
+    document.getElementById('save').click();
     const { getParameter } = WebGL2RenderingContext.prototype;
-    WebGL2RenderingContext.prototype.getParameter = function (name) {
-      if (name === this.MAX_TEXTURE_SIZE) {
+    const trap = function (name) {
+      if (name === this.MAX_TEXTURE_SIZE && /drawPhoto/.test(new Error().stack)) {
+        window.__asked = true;
         WebGL2RenderingContext.prototype.getParameter = getParameter;
         const ext = this.getExtension('WEBGL_lose_context');
         ext.loseContext();
@@ -535,11 +539,12 @@ pageTest('a photo\'s "Save picture", lost as the largest texture is asked for: t
       }
       return getParameter.call(this, name);
     };
-    document.getElementById('save').click(); // in the same turn, so that no draw asks first
+    requestAnimationFrame(() => { WebGL2RenderingContext.prototype.getParameter = trap; });
   });
   await page.waitForFunction(() => !document.getElementById('message').hidden, null, { timeout: 30000 }); // the save draws after a painted frame (WB-70)
   const words = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
   assert.equal(await messageOf(page), words);
+  assert.equal(await page.evaluate(() => window.__asked), true, 'they went at the save\'s own question');
   await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws) > n + 1, count, { timeout: 30000 });
   assert.equal(await messageOf(page), words);
   assert.equal(await page.locator('#save-size').inputValue(), size, 'the size chosen is left alone');
