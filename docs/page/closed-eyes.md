@@ -69,7 +69,8 @@ Python does not (a prototype by HK-02's rule).
   which the page then draws again every animation frame. A press during one of the
   profile's own spells carries on what that spell shows, its `spell`, its seconds and its clock (FX-91, `look` of `behindOf`), over
   a paused video by the wall clock; and letting go while a blink still holds the lids shut changes nothing, whether the press began in
-  it or before it. What was on show is over once the lids are open. With every effect off, at intensity 0 or with no profile, the button still takes the picture to the field. A profile
+  it or before it. What was on show is over once the lids are open. "Save picture" hands the
+  session it draws with the same `look`, so that the file is the canvas. With every effect off, at intensity 0 or with no profile, the button still takes the picture to the field. A profile
   without `closed` shows the field at 0.03. The button changes no sound.
 - **Where it is drawn.** The live video (`renderClipFrame` of `app.js`), a still (`api.renderParsed`, with `eyes` while the button
   is down), `clip` of `lib/api.js` (and so the rating page) and Save video (`drawAll` of `lib/save-video.js`) all build their
