@@ -49,6 +49,7 @@ const state = {
   rawName: null, // the name `raw` was checked against (its file's), which each version of it is checked against too (PF-02)
   taken: [], // what each of the profile's choices took in the version on show, [{choice, option}] (PF-02); none without choices
   intensity: 0.5,
+  hand: null, // whether the intensity was set by hand (WB-69): 'new' until it is in the page's memory, 'kept' once it is or where it came from there, null while a profile's `opens` sets it
   rise: 0, // the come-up of a video: the share of its course over which the intensity climbs from 0 to `intensity` (WB-30, WB-38); 0 for none
   fall: 0, // the come-down: the share of the course, at its end, over which the intensity comes down to 0 (WB-38); 0 for none
   lap: 0, // the loop of the video's course that the frame on show is in, from 0 (WB-38)
@@ -1479,12 +1480,18 @@ function adopt(profile, name, raw = null, rawName = null, taken = []) {
   updateSound();
 }
 
-/** Sets the intensity, as the slider does: its number, its words, the picture and the sound. */
-function setIntensity(value) {
+/** Puts the slider, its number and its words at an intensity. It draws nothing and keeps nothing. */
+function placeIntensity(value) {
   state.intensity = value;
   $('intensity').value = String(value);
   $('intensity-value').textContent = value.toFixed(2);
   fillOf($('intensity'));
+}
+
+/** Sets the intensity by hand, as the slider and the arrow keys do: the slider, the picture, the sound and the memory. */
+function setIntensity(value) {
+  state.hand = 'new'; // no profile's `opens` moves it from here on (WB-69)
+  placeIntensity(value);
   scheduleDraw();
   updateSound();
   remember();
@@ -1498,13 +1505,17 @@ const MEMORY = 'sensorium.settings';
  * What a visitor chose by hand is kept in this browser's own storage: the profile (from the list), the intensity, the come-up, the sound
  * box and the size a video is drawn at. Never the box that lets a flashing effect be drawn (`#flash-ok`): it is asked each visit. The
  * answer to the flash notice is kept beside these, under its own key (FL-07, `setFlashMode`).
+ * `byHand` says whether the intensity was set by hand (WB-69). An intensity set by hand since the last write is written; otherwise
+ * one that the memory holds as set by hand stays there, so that a tab nobody set does not undo another tab's.
  * Every read and write may fail (a private window, blocked storage), and the page then goes on without.
  */
 function remember() {
   try {
+    const kept = state.hand === 'new' ? null : handOf(readMemory());
     localStorage.setItem(MEMORY, JSON.stringify({
       profile: state.listValue === '#file' ? '' : state.listValue,
-      intensity: state.intensity,
+      intensity: kept ?? state.intensity,
+      byHand: kept !== null || state.hand !== null,
       rise: $('rise').value,
       fall: $('fall').value,
       soundOn: $('sound-on').checked,
@@ -1512,7 +1523,18 @@ function remember() {
       drawSize: $('draw-size').value, // under a key of its own since Auto (WB-51): a `size` kept before was never a choice against it
       course: COURSE_MARK, // the come-up and come-down were chosen on a page with the course on by default (WB-39)
     }));
+    if (state.hand) state.hand = 'kept';
   } catch { /* nothing is kept, and nothing is wrong */ }
+}
+
+/**
+ * The intensity a memory holds as set by hand (WB-69), or null. A memory from before the mark `byHand` counts as set by hand
+ * unless its intensity is exactly 0.5, where the slider stood until it was moved.
+ */
+function handOf(memory) {
+  const value = memory?.intensity;
+  if (!(typeof value === 'number' && value >= 0 && value <= 1)) return null;
+  return (typeof memory.byHand === 'boolean' ? memory.byHand : value !== 0.5) ? value : null;
 }
 
 function readMemory() {
@@ -1550,25 +1572,26 @@ function applyRememberedBoxes(memory) {
 /**
  * The rest of what was remembered, put back when no link has set the page (a link wins where the two disagree). A remembered
  * profile is read and checked as a link's is. One the page does not have (it left the list, HK-07, or the name was never one) is
- * passed over without a word, and the page opens on the first listed profile at the remembered intensity.
+ * passed over without a word, and the page opens on the first listed profile. An intensity set by hand is put back; without one
+ * the profile stands at its own `opens` (WB-69).
  */
 async function applyRemembered(memory) {
   if (!memory) return 'none';
-  const intensity = typeof memory.intensity === 'number' && memory.intensity >= 0 && memory.intensity <= 1 ? memory.intensity : 0.5;
+  const hand = handOf(memory);
+  if (hand !== null) {
+    state.hand = 'kept';
+    placeIntensity(hand);
+  }
   const { rise, fall } = rememberedCourse(memory);
   const soundOn = memory.soundOn !== false;
   let missing = false;
   if (typeof memory.profile === 'string' && memory.profile) {
-    const result = await readAndApply(writeLink({ profile: memory.profile, intensity, rise, fall, soundOn }), true);
+    const result = await readAndApply(writeLink({ profile: memory.profile, intensity: state.intensity, rise, fall, soundOn }), true);
     if (result === 'applied') return 'applied';
     missing = true;
   }
-  state.intensity = intensity;
-  $('intensity').value = String(intensity);
-  $('intensity-value').textContent = intensity.toFixed(2);
-  fillOf($('intensity'));
   setCourse(rise, fall);
-  if (missing) await chooseFirstProfile(intensity);
+  if (missing) await chooseFirstProfile();
   return 'applied';
 }
 
@@ -1748,11 +1771,9 @@ async function readAndApply(hash, remembered = false) {
   state.profileSeq += 1; // a profile still being read from the list is dropped
   state.listValue = read.profile;
   $('profile-list').value = read.profile;
+  if (!remembered) state.hand = 'new'; // a link's intensity is its visitor's, as one set by hand is (WB-69)
+  placeIntensity(state.hand ? read.intensity : parsed.opens);
   adopt(parsed, read.profile, data, read.profile, taken);
-  state.intensity = read.intensity;
-  $('intensity').value = String(read.intensity);
-  $('intensity-value').textContent = read.intensity.toFixed(2);
-  fillOf($('intensity'));
   setCourse(read.rise, read.fall);
   $('sound-on').checked = read.soundOn;
   state.overrides = overrides;
@@ -2592,6 +2613,7 @@ async function loadProfile(read, fileName, label, entry) {
   if (entry === '#file') showFileEntry(label);
   state.listValue = entry;
   $('profile-list').value = entry;
+  if (!state.hand) placeIntensity(parsed.opens); // before adopt(), so that nothing is drawn or heard at the old level (WB-69)
   adopt(parsed, label, data, fileName, taken);
   showMessage('');
 }
@@ -3008,7 +3030,7 @@ async function start() {
   showVersion();
   const linked = await applyLink(location.hash);
   $('app').dataset.memory = linked !== 'applied' && memory ? await applyRemembered(memory) : 'none';
-  // The first visit (WB-36, step 4) starts with the first profile at the middle of the slider. A link or what was remembered
+  // The first visit (WB-36, step 4) starts with the first profile, where it opens. A link or what was remembered
   // wins over it.
   if (firstVisit && linked !== 'applied' && !(memory && memory.profile)) await chooseFirstProfile();
   // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`).
@@ -3020,10 +3042,10 @@ async function start() {
 }
 
 /**
- * Chooses the first profile of the list that the page can draw, at the middle of the slider, as a press of its button does.
- * A returning visitor whose remembered profile the list no longer has gets it at the intensity they had.
+ * Chooses the first profile of the list that the page can draw, as a press of its button does: at its `opens`, or at the
+ * intensity a returning visitor had set by hand (WB-69). Nothing chosen for a visitor is written to memory.
  */
-async function chooseFirstProfile(intensity = 0.5) {
+async function chooseFirstProfile() {
   const option = [...$('profile-list').options].find((o) => o.value && o.value !== '#file' && !o.disabled);
   if (!option) return;
   const name = option.value;
@@ -3034,12 +3056,6 @@ async function chooseFirstProfile(intensity = 0.5) {
     return response.text();
   }, name, name, name);
   if (said && !$('message').textContent) showMessage(said);
-  // Not `setIntensity`, which keeps what a visitor chose by hand: nothing chosen for them is written to memory.
-  state.intensity = intensity;
-  $('intensity').value = String(intensity);
-  $('intensity-value').textContent = intensity.toFixed(2);
-  fillOf($('intensity'));
-  updateSound();
 }
 
 start().catch((error) => stop('failed', `This page stopped: ${error.message}`));
