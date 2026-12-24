@@ -24,6 +24,16 @@ Python does not (a prototype by HK-02's rule).
   (`sinceTop`, `topLasts`; `closedInfoOf` of `lib/render.js`), so its place is the open view's stay there too. Until 2026-12-06 it
   was told neither, and a press at the top showed another stay. One limit: a visitor who fixes `places` or `visits` under Tune
   changes only the open list.
+- **What the closed list is told** (FX-91). Beside the frame's info each effect of the list gets `scene`, the frame that came in, as
+  a texture (its `input` and `source` stay the field's grey); `spell`, the number of this closing of the eyes; and `shutFor`, the
+  seconds since they were shut, which goes on while they open and linger (`behindOf` of `lib/render.js`). For a blink both come
+  from the blinks' own schedule. For the button the spell is `PRESSED` (1,000,000) and the count of presses. The renderer keeps
+  that count (`pressOf`), since a still picture makes a new session for every draw; a press is told by the moment the eyes came to
+  be shut. So what a press shows depends on how many came before it since the page loaded.
+- **What loads** (FX-91). A module may say `ready`, a promise that is done when what it loads has come or failed. A saved video
+  waits for those of the `closed` list, and `window.sensorium.render` does when it is given `eyes`. A clip of
+  `window.sensorium.clip` has a `ready()` that waits for them, and the rating page waits for it before the first frame of its two
+  sides and of its counts. `tools/page_clip.mjs` draws through the save. A frame that plays waits for nothing.
 - **How shut the view is.** Two numbers a frame. `w_b = c * s(e / arrive)` from the main list's first active `blinks`, whose
   instance hands out `c` (its closedness times `closed`) and `e` (the seconds since the blink became fully shut) by its `view`
   method, from the frame's own values and seconds: a frame drawn twice, or out of order, is the same. `p` and `w_p = p *

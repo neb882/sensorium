@@ -336,6 +336,17 @@ Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `busy`, `blur`
 `against`. Missing: faces, following a camera that walks forward, things lit by the room, and people who stand behind the
 furniture.
 
+### `internal-hallucination`
+
+[Index](https://effectindex.com/effects/internal-hallucination). Page only, built, guessed (FX-91), to the owner's word of
+2026-12-24: a waking dream, vivid and like real life, dreamlike and disorienting, and not as a horror film is. It is made for
+a profile's `closed` list. The whole frame is one lit place with somebody in it who is not there and one thing that is not
+right: the place is the other way round, a thing in it is there twice beside itself, one part is far too large, or the light comes from the
+other side. The first time the eyes close it is the viewer's own scene. After 2 to 3 seconds it becomes another place over 2
+seconds, first at the sides and where the two are alike in brightness. The other places are eight photographs of ordinary
+places. A page may hang in one, with marks that only look like writing. Parameters: `amount`. Missing: faces, people who
+sit or do something, people behind the furniture, a place that is not one of the eight, and a view that walks.
+
 ### `corridor`
 
 No Index entry. Page only, built, guessed, to a second model's description of an eyes-closed dissociative clip. The view
@@ -526,7 +537,7 @@ still, and a dash where it does not say. "Built" says where sensorium draws an e
 | `visual-exposure-to-semantic-concept-network` | Geometric Patterns | A branching web of geometric forms, like a mind map. | yes | not built yet |
 | `autonomous-entity` | Hallucinatory States | Beings that seem to act on their own appear, from faint outlines to lifelike figures. | yes | not built yet |
 | `external-hallucination` | Hallucinatory States | Things that are not there appear in the real room, from fleeting shapes to realistic figures. | yes | Python and page |
-| `internal-hallucination` | Hallucinatory States | Imagery appears behind closed eyes and can build into whole scenes. | yes | not built yet |
+| `internal-hallucination` | Hallucinatory States | Imagery appears behind closed eyes and can build into whole scenes. | yes | page only |
 | `visual-disconnection` | Hallucinatory States | Sight feels distant, as if watched on a screen. At high levels a dark void replaces it. | yes | Python and page |
 | `magnification` | Hallucinatory States | Distant details look close and enlarged. | yes | Python and page |
 | `object-activation` | Hallucinatory States | Objects seem to move, tilt or come alive on their own. | yes | not built yet |

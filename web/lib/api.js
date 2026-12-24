@@ -92,12 +92,22 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     return last;
   }
 
+  /**
+   * FX-91: waits for what the effects behind a parsed profile's closed eyes load, for those whose module says `ready`, so that a
+   * render that is not live does not depend on how fast it came. A failed load is done too.
+   */
+  async function readyClosed(profile) {
+    await Promise.all((profile.closed?.effects ?? []).map((use) => moduleMap.get(use.effect.name)?.ready?.()));
+  }
+
   /** `render(imageData, profile, intensity, overrides, options)`: a promise of an ImageData of the same size. */
   async function render(image, profile, intensity, overrides = {}, options = {}) {
     // A `version` (WB-48) gives the effects other seeds and, since PF-02, takes the profile's choices and spreads: the data is
     // versioned before it is parsed, and the parsed profile is drawn as it is.
     checkVersion(options.version ?? 0);
-    return renderParsed(image, parse(versioned(profile, options.version ?? 0)), intensity, overrides, options);
+    const parsed = parse(versioned(profile, options.version ?? 0));
+    if (options.eyes) await readyClosed(parsed); // only closed eyes show it
+    return renderParsed(image, parsed, intensity, overrides, options);
   }
 
   /**
@@ -144,6 +154,8 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
     return {
       guard: guarding,
+      /** FX-91: waits for what is behind the clip's closed eyes, so that its frames do not depend on how fast that loads. */
+      ready: () => readyClosed(parsed),
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);
