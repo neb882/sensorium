@@ -335,8 +335,9 @@ round corners, and the feeling of them on the skin.
 
 Built to [visual disconnection](https://effectindex.com/effects/visual-disconnection), with a plain name. Page only,
 built, guessed. The scene draws away to the far end of a long dark hall and is its only light, glowing on the walls
-and a wet floor, with rows of columns sliding past toward it. Parameters: `distance`, `walls`, `ribs`, `pace`,
-`sway`, `round`, `soft`. Missing: other places than a hall.
+and a wet floor, with rows of columns sliding past toward it. The scene keeps its size up to a `distance` of about 0.11,
+while the walls come in from outside the frame, so no edge of it is seen twice; its light on the hall is near grey (DR-16).
+Parameters: `distance`, `walls`, `ribs`, `pace`, `sway`, `round`, `soft`. Missing: other places than a hall.
 
 ### `tunnel`
 
