@@ -11,7 +11,7 @@ import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOf
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { createSettle, createEyes } from './lib/settle.js';
-import { prepareProfile } from './lib/prepare.js';
+import { prepareProfile, sizeOf } from './lib/prepare.js';
 import { saveVideo, Stopped, sizeFor, openingHeight, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
@@ -970,11 +970,9 @@ async function prepareAhead(most = null) {
   if (!clip) return; // a picture, or something still being read, was chosen while the photograph was on its way
   const end = performance.now() + (most ?? Infinity);
   const { generation } = api.gpu; // graphics lost and back start this again themselves (WB-68)
-  const going = () => !api.gpu.lost && api.gpu.generation === generation && state.clip === clip && clip.paused && !state.saving && performance.now() < end && (most !== null || !state.flashMode);
+  const going = () => !api.gpu.lost && api.gpu.generation === generation && state.clip === clip && clip.paused && !state.saving && !coming && performance.now() < end && (most !== null || !state.flashMode);
   // A turn for the page between two effects, so that the picture shows and a press is answered.
   const pause = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
-  let count = 0;
-  const onDrawn = () => { canvas.dataset.prepared = String(++count); };
   const names = most === null ? [...$('profile-list').options].filter((o) => o.value && o.value !== '#file' && !o.disabled).map((o) => o.value) : [];
   const taken = new Set(); // the names of the profiles taken so far
   while (going()) {
@@ -982,14 +980,148 @@ async function prepareAhead(most = null) {
     if (!name) return;
     taken.add(name);
     try {
-      let { profile } = state;
-      if (name !== state.profileName) {
-        const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
-        if (!response.ok) continue;
-        profile = api.parse(await response.json(), name);
-      }
-      await prepareProfile(renderer, profile, { going, pause, onDrawn });
+      const { profile, version } = name === state.profileName ? state : await listedLook(name);
+      await prepareProfile(renderer, profile, { going, pause, onDrawn: countPrepared, version, done: readyOf(name, version) });
     } catch { /* not prepared: choosing it says what is wrong with it */ }
+  }
+}
+
+// ---- a look chosen while another is on show (PF-04) ----
+
+const looks = { generation: 0, done: new Map(), parsed: new Map(), count: 0 }; // what has been made ready in the graphics as they are
+
+/** The Set of what has been made ready of a listed profile at a version (`prepareProfile`'s `done`). Lost graphics empty them all. */
+function readyOf(name, version) {
+  if (looks.generation !== api.gpu.generation) Object.assign(looks, { generation: api.gpu.generation, done: new Map(), count: 0 });
+  const key = `${name}|${version}`;
+  if (!looks.done.has(key)) looks.done.set(key, new Set());
+  return looks.done.get(key);
+}
+
+function countPrepared() {
+  looks.count += 1;
+  canvas.dataset.prepared = String(looks.count);
+}
+
+/** A profile of the list at the version in use, parsed: `{ profile, version }`. It is read once a version. */
+async function listedLook(name) {
+  const { version } = state;
+  const key = `${name}|${version}`;
+  if (!looks.parsed.has(key)) {
+    looks.parsed.set(key, versionParse(JSON.parse(await profileText(name)), version, name).parsed);
+  }
+  return { profile: looks.parsed.get(key), version };
+}
+
+/**
+ * How long a chosen look is waited for, and when the others are made ready, in milliseconds. All guessed but the turn of a frame.
+ * `slowest`: a video of 24 frames a second has a frame every 42, and a frame drawn within 16 leaves room for an effect beside it.
+ * The tests change them (`window.sensorium.preparing`).
+ */
+const preparing = { most: 3000, after: 5000, every: 250, slowest: 16 };
+
+/**
+ * The look that was chosen and is not on show yet, or null: `{ at, version, left, parsed, taken, name, parse, land }`. Until it lands the
+ * page is the look before it in everything but the marker (the substance buttons and the list): the picture, the name, the
+ * sliders, the sound, what is saved. `left` is `versionsLeft` as it will be. A later press puts another in its place.
+ */
+let coming = null;
+let reading = null; // the list's entry whose profile is being read for a press, or null
+
+/**
+ * Whether a look can be waited for: a clip is drawn through the effects now, and no save that the change ends is under way. A picture
+ * drawn alone (the sample picture, which is on show only where the test video could not be made, and a photo that waits for its first
+ * Play) has nothing that plays on, and changes at once.
+ */
+const canWait = () => Boolean(state.clip) && !state.clip.fresh && Boolean(state.flashMode) && !state.saving && !api.gpu.lost && !document.hidden;
+
+/** The coming look is given up: the marker goes back to the look on show, and a profile still being read is dropped. */
+function giveUpComing() {
+  if (!coming && reading === null) return;
+  coming = null;
+  dropReading();
+  $('profile-list').value = state.listValue;
+  syncChips();
+}
+
+/** A profile still being read is not used when it comes. */
+function dropReading() {
+  state.profileSeq += 1;
+  reading = null;
+}
+
+/**
+ * Makes the look `next` ready out of sight while the one before it goes on, and then puts it on show (`next.land()`), all in one
+ * step. It waits until `preparing.most` after the press (`next.at`) at most, and not at all without `wait` or where `canWait` says no. False where another press took its place.
+ */
+async function changeTo(next, wait = true) {
+  coming = next;
+  const waits = wait && canWait();
+  if (waits) {
+    await madeReady(next);
+    if (coming !== next) return false;
+  }
+  coming = null;
+  state.version = next.version;
+  state.versionsLeft = next.left;
+  next.land(next);
+  if (waits && playing()) draw(); // in the same step as the panel, and not at the video's next frame
+  return true;
+}
+
+async function madeReady(next) {
+  const { generation } = api.gpu;
+  let over = false;
+  const end = next.at + preparing.most;
+  const going = () => !over && performance.now() < end && coming === next && !api.gpu.lost && api.gpu.generation === generation;
+  // A turn for the page between two effects. Not a frame's: the video draws in those, and in a slow one few effects would be done.
+  const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+  const { parsed: profile, version } = next;
+  let timer;
+  const limit = new Promise((resolve) => { timer = setTimeout(resolve, Math.max(0, end - performance.now())); });
+  await Promise.race([limit, prepareProfile(renderer, profile, { going, pause, onDrawn: countPrepared, version, done: readyOf(next.name, version), whole: shownSeconds() }).catch(() => {})]);
+  clearTimeout(timer);
+  over = true;
+}
+
+let playedSince = null; // when the clip on show began to play without a stop, or null
+const drawTimes = []; // the milliseconds of the last frames of a clip, from which the page tells whether there is time to spare
+
+/** Notes how long a clip's frame took. The page reads the flash count back at each, so the graphics' work is in it. */
+function noteDrawTime(milliseconds) {
+  drawTimes.push(milliseconds);
+  if (drawTimes.length > 24) drawTimes.shift();
+}
+
+/** Whether nothing is happening: a video has played for `preparing.after`, its frames are quick, and no save, camera or press is under way. */
+function quiet() {
+  if (!playing() || document.hidden) { playedSince = null; drawTimes.length = 0; return false; }
+  playedSince ??= performance.now();
+  if (state.clip.live || state.saving || coming || !state.flashMode || api.gpu.lost) return false;
+  if (performance.now() - playedSince < preparing.after || !drawTimes.length) return false;
+  return drawTimes.reduce((sum, one) => sum + one, 0) / drawTimes.length < preparing.slowest;
+}
+
+/** While the page is `quiet`, one effect of the profiles of the list is made ready at each call, the profile in use first. */
+let preparingOne = false;
+async function prepareQuietly() {
+  if (!quiet() || preparingOne) return;
+  preparingOne = true;
+  const { generation } = api.gpu;
+  const names = [...$('profile-list').options].filter((o) => o.value && o.value !== '#file' && !o.disabled).map((o) => o.value);
+  const own = names.includes(state.listValue) ? [state.listValue] : [];
+  try {
+    for (const name of new Set([...own, ...names])) {
+      const { profile, version } = await listedLook(name).catch(() => ({ profile: null }));
+      if (!profile || version !== state.version) continue;
+      const done = readyOf(name, version);
+      if (done.size >= sizeOf(profile)) continue;
+      const going = () => quiet() && api.gpu.generation === generation;
+      await prepareProfile(renderer, profile, { going, pause: () => new Promise((resolve) => { setTimeout(resolve, 0); }), onDrawn: countPrepared, version, done, most: 1 });
+      return;
+    }
+  } finally {
+    preparingOne = false;
   }
 }
 
@@ -1117,7 +1249,6 @@ function showVersion() {
  * (and, for a video, a step of 0 at the next frame, as a move does, without a new guard), the draw and the sound.
  */
 function setVersion(version) {
-  state.version = version;
   // The profile's choices and spreads of this version (PF-02), from the data as it was read. Not through `adopt`: the sliders a
   // visitor moved stay where they are, and hold their parameters in every version.
   if (state.profile && state.raw) {
@@ -1141,14 +1272,28 @@ const chance = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function anotherVersion() {
   if ($('another').disabled) return;
   let version;
-  do version = 1 + (chance() % 2147483647); while (version === state.version);
-  state.versionsLeft.push(state.version);
-  setVersion(version);
+  do version = 1 + (chance() % 2147483647); while (version === state.version || version === coming?.version);
+  changeVersion(version, [...state.versionsLeft, state.version]);
+}
+
+/** Goes to a version once it is ready (PF-04). A substance chosen and not on show yet comes at that version, in the same step. */
+function changeVersion(version, left) {
+  if (coming?.parse) {
+    changeTo({ ...coming, at: performance.now(), version, left, ...coming.parse(version) });
+  } else if (state.profile && state.raw) {
+    const name = state.listValue === '#file' ? `#file ${state.token}` : state.listValue;
+    changeTo({ at: performance.now(), version, left, name, ...versionParse(state.raw, version, state.rawName), land: () => setVersion(version) });
+  } else {
+    state.version = version;
+    state.versionsLeft = left;
+    setVersion(version);
+  }
 }
 
 /** "Back to the one before": the version the last press of "Another version" left, and so on back to the one the visit opened on. */
 function versionBefore() {
-  if (state.versionsLeft.length) setVersion(state.versionsLeft.pop());
+  if (coming && !coming.parse) { coming = null; return; } // the version on show is the one before the one that was coming
+  if (state.versionsLeft.length) changeVersion(state.versionsLeft.at(-1), state.versionsLeft.slice(0, -1));
 }
 
 /** The button is pressed (`shut` true) or pressed again: the eyes close, or open. */
@@ -1822,25 +1967,33 @@ async function readAndApply(hash, remembered = false) {
   const option = [...$('profile-list').options].find((o) => o.value === read.profile && o.value !== '' && o.value !== '#file');
   if (!option) return ignore(`this page has no profile named ${read.profile}`);
   if (option.disabled) return ignore(`this page cannot draw ${read.profile} yet`);
+  const at = performance.now();
   const version = remembered ? state.version : read.version; // the memory keeps no version: a visit has its own (WB-65)
   let data;
-  let parsed;
-  let taken;
+  let made;
+  const parse = (one) => versionParse(data, one, read.profile);
   try {
     const response = await fetch(`profiles/${encodeURIComponent(read.profile)}.json`);
     if (!response.ok) throw new Error(`the answer was ${response.status}`);
     data = await response.json();
-    ({ parsed, taken } = versionParse(data, version, read.profile)); // the link's version of it (PF-02)
+    made = parse(version); // the link's version of it (PF-02)
   } catch (error) {
     return ignore(`the profile ${read.profile} could not be read (${error.message})`);
   }
+  dropReading(); // a profile still being read from the list is dropped
+  $('profile-list').value = read.profile;
+  syncChips();
+  const left = []; // a link is where its visitor starts: there is no version before it
+  const landed = await changeTo({ at, version, left, name: read.profile, parse, ...made, land: (next) => landLink(read, data, next, remembered) });
+  return landed ? 'applied' : 'ignored';
+}
+
+/** The link `read` goes on show, all of it in one step: the profile as `next` has it, and everything the link sets. */
+function landLink(read, data, { parsed, taken }, remembered) {
   const { overrides, soundOverrides, left } = placeSliders(read.sliders, parsed);
   const said = [];
   if (left.length) said.push(`The settings in this page's address were used, but the sliders that do not fit this profile as it is now were left out: ${left.map((slider) => sliderWords(slider, parsed)).join(', ')}.`);
   if (read.placed) said.push('This link is from an earlier version of the page: its moved sliders were left out, and the rest of it was used.');
-  state.version = version; // before adopt(), which draws and makes the sound again (WB-48)
-  state.versionsLeft = []; // a link is where its visitor starts: there is none before it
-  state.profileSeq += 1; // a profile still being read from the list is dropped
   state.listValue = read.profile;
   $('profile-list').value = read.profile;
   if (!remembered) state.hand = 'new'; // a link's intensity is its visitor's, as one set by hand is (WB-69)
@@ -1855,7 +2008,6 @@ async function readAndApply(hash, remembered = false) {
   updateSliders();
   scheduleDraw();
   updateSound();
-  return 'applied';
 }
 
 // ---- the panels: "Use your own", "Tune" and "About" (WB-36) ----
@@ -2501,6 +2653,7 @@ async function startSave() {
     saveBox('failed', 'This can flash, so nothing is drawn or saved until you tick the box below.');
     return;
   }
+  giveUpComing(); // the save is of the look the panel names, and a change after it would take the file away (PF-04)
   forgetSave();
   clip.pause();
   const version = state.version; // taken at the press of Save, and kept with the file (WB-48)
@@ -2616,8 +2769,10 @@ function watchClip(clip) {
     seeLap(clip.frameTime); // every frame shown counts the course's loops, drawn through the effects or not (WB-38)
     if (clip.paused && state.last !== null && state.last.seconds === clip.frameTime) return;
     if (!clip.paused) keepUpWith(clip, presented); // Auto judges the play as each new frame is drawn (WB-51)
+    const began = performance.now();
     try {
       draw(true);
+      noteDrawTime(performance.now() - began);
       showPosition();
     } catch (error) {
       holdBack(error.message); // whatever went wrong is on the page, and the next frame is still asked for
@@ -2661,6 +2816,8 @@ function skip(delta) {
 
 /** A profile that is refused leaves everything as it was, and the list goes back to the entry in use. */
 function refuse(text) {
+  coming = null;
+  reading = null;
   showMessage(text);
   $('profile-list').value = state.listValue;
   syncChips();
@@ -2672,6 +2829,9 @@ function refuse(text) {
  */
 async function loadProfile(read, fileName, label, entry) {
   const mine = ++state.profileSeq;
+  reading = entry;
+  const at = performance.now();
+  if (coming) coming = { ...coming }; // the one that was coming no longer lands; its version is kept for this one (`changeTo`)
   let text;
   try {
     text = await read();
@@ -2687,20 +2847,27 @@ async function loadProfile(read, fileName, label, entry) {
     refuse(`${label} is not JSON: ${error.message}`);
     return;
   }
-  let parsed;
-  let taken;
+  const parse = (version) => versionParse(data, version, fileName);
+  const version = coming?.version ?? state.version; // the version in use (PF-02), or the one that comes
+  let made;
   try {
-    ({ parsed, taken } = versionParse(data, state.version, fileName)); // the version in use (PF-02)
+    made = parse(version);
   } catch (error) {
     refuse(`${label}: ${error.message}`);
     return;
   }
-  if (entry === '#file') showFileEntry(label);
-  state.listValue = entry;
-  $('profile-list').value = entry;
-  if (!state.hand) placeIntensity(parsed.opens); // before adopt(), so that nothing is drawn or heard at the old level (WB-69)
-  adopt(parsed, label, data, fileName, taken);
-  showMessage('');
+  reading = null;
+  const land = ({ parsed, taken }) => {
+    if (entry === '#file') showFileEntry(label);
+    state.listValue = entry;
+    $('profile-list').value = entry;
+    if (!state.hand) placeIntensity(parsed.opens); // before adopt(), so that nothing is drawn or heard at the old level (WB-69)
+    showVersion();
+    adopt(parsed, label, data, fileName, taken);
+    showMessage('');
+  };
+  const next = { at, version, left: coming?.left ?? state.versionsLeft, name: entry, parse, land, ...made };
+  await changeTo(next, entry !== '#file');
 }
 
 /** The list shows a profile loaded from a file as an entry of its own, so that it does not say "No profile". */
@@ -2717,6 +2884,16 @@ function showFileEntry(label) {
 }
 
 // The profiles the list names, each read once, so that one the page cannot draw yet can be marked as such.
+const texts = new Map(); // name: the file as it was read. A press need not read it again, which a busy page takes seconds to (PF-04)
+
+/** The text of a profile of the list. */
+async function profileText(name) {
+  if (texts.has(name)) return texts.get(name);
+  const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
+  if (!response.ok) throw new Error(`the page has no profile named ${name}`);
+  return response.text();
+}
+
 const listed = new Map(); // name: the effects it names that the page has no module for yet
 
 function markListed() {
@@ -2734,7 +2911,9 @@ async function readListed(name) {
   try {
     const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
     if (!response.ok) return [];
-    const data = await response.json();
+    const text = await response.text();
+    const data = JSON.parse(text);
+    texts.set(name, text);
     return (Array.isArray(data.effects) ? data.effects : [])
       .map((use) => use?.effect)
       .filter((effect) => typeof effect === 'string' && api.catalogue.some((e) => e.name === effect) && !api.hasModule(effect));
@@ -2825,6 +3004,7 @@ async function start() {
   // them out; and the time of the frame on show, at which the sliders read them.
   window.sensorium.soundFeatures = () => sound.features && Object.fromEntries(Object.entries(sound.features).map(([k, v]) => [k, typeof v === 'number' ? v : v && Array.from(v)]));
   window.sensorium.shownSeconds = () => shownSeconds();
+  window.sensorium.preparing = preparing; // the times of PF-04, which the tests change
   // The course (WB-38), for the tests: the loop the frame on show is in, the loops, the course in seconds, and the frame's intensity.
   window.sensorium.courseState = () => ({ lap: lapAt(shownSeconds()), loops: courseLoopCount(), span: courseSpan(), seconds: shownSeconds(), now: frameIntensity(shownSeconds()), dark: frameCourse(shownSeconds()).dark });
   // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
@@ -2904,17 +3084,16 @@ async function start() {
     const name = event.target.value;
     if (name === '#file') return; // the entry for a file already loaded
     if (!name) {
-      state.profileSeq += 1;
+      dropReading();
+      coming = null;
       state.listValue = '';
       adopt(null, '');
       remember();
       return;
     }
-    await loadProfile(async () => {
-      const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
-      if (!response.ok) throw new Error(`the page has no profile named ${name}`);
-      return response.text();
-    }, name, name, name);
+    if (name === state.listValue && (reading !== null || coming?.parse)) { giveUpComing(); return; } // back to the look still on show
+    syncChips(); // the press is answered at once, whenever the look comes (PF-04)
+    await loadProfile(() => profileText(name), name, name, name);
     remember();
   });
   $('effect-list').addEventListener('change', (event) => {
@@ -3106,6 +3285,7 @@ async function start() {
   $('app').hidden = false;
   buildControls();
   startSoundOnPress();
+  setInterval(prepareQuietly, preparing.every);
   // A link's settings are applied before the test video or the sample picture is loaded, so that its first draw is drawn with
   // them. Where there is none, what the page remembered is put back (WB-31); a link wins where the two disagree.
   const answer = readFlashMode();

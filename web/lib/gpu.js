@@ -58,6 +58,13 @@ export function createGpu(canvas) {
   const programs = new Map();
   const pool = [];
   let vertex = null;
+  // PF-04: where the browser can compile many programs at once, those asked for inside `together` or `start` are only begun there,
+  // and the browser is asked how each went later. Without the extension every program is asked at once, as it always was.
+  let parallel = gl.getExtension('KHR_parallel_shader_compile');
+  let holding = 0;
+  const begun = new Set(); // the programs begun and not yet asked
+  let named = null; // the programs asked for inside the `drawAll` that runs
+  let wanted = []; // those of them asked for inside the `together` that runs
 
   /** Whether the context is lost, or came back as one the page cannot draw with. */
   const isLost = () => !usable || gl.isContextLost();
@@ -76,6 +83,8 @@ export function createGpu(canvas) {
   function renew() {
     generation += 1;
     programs.clear();
+    begun.clear();
+    parallel = gl.getExtension('KHR_parallel_shader_compile');
     pool.length = 0;
     vertex = null;
     for (const listener of [...backListeners]) listener(); // a copy: one may take itself off
@@ -133,11 +142,99 @@ export function createGpu(canvas) {
     return shader;
   }
 
+  /** A shader whose compile is begun and not asked about (PF-04): `ask` asks, through the program it is linked into. */
+  function begin(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    return shader;
+  }
+
+  /** Asks how a program that was begun went, and waits for it: its uniforms are read, or it is let go of and what is wrong is thrown. */
+  function ask(prog) {
+    if (prog.uniforms) return prog;
+    if (prog.generation !== generation) throw new GraphicsLost();
+    check();
+    if (prog.failed) throw new Error(prog.failed);
+    const { handle, fragment, key } = prog;
+    if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) {
+      check();
+      const broken = [vertex, fragment].find((shader) => !gl.getShaderParameter(shader, gl.COMPILE_STATUS));
+      check();
+      prog.failed = broken ? `a shader did not compile: ${gl.getShaderInfoLog(broken)}` : `a shader program did not link: ${gl.getProgramInfoLog(handle)}`;
+      begun.delete(prog);
+      programs.delete(key);
+      gl.deleteShader(fragment);
+      gl.deleteProgram(handle);
+      throw new Error(prog.failed);
+    }
+    prog.uniforms = uniformsOf(handle);
+    begun.delete(prog);
+    gl.deleteShader(fragment);
+    return prog;
+  }
+
+  /** Runs `make`, in which every program asked for is only begun, and gives what it gives (PF-04). Without the extension it is `make()`. */
+  function start(make) {
+    holding += 1;
+    try { return make(); } finally { holding -= 1; }
+  }
+
+  /** As `start`, and then asks how each went, unless it runs inside another. So the compiles run beside one another, and a program that failed is said here. */
+  function together(make) {
+    if (holding) return make();
+    wanted = [];
+    const result = start(make);
+    for (const prog of wanted.splice(0)) ask(prog);
+    return result;
+  }
+
+  /**
+   * Runs `work`, and then draws once, into `target` and with `texture` as every picture, with each program that was asked for in it and has
+   * never been drawn with (PF-04): one an effect keeps for a moment that did not come, such as the lids of a blink half shut. A browser
+   * does a part of a program's work at its first draw. No uniform is set, so that all are 0, and what is drawn is nothing to show.
+   */
+  function drawAll(work, texture, target) {
+    named = new Set();
+    try {
+      work();
+      for (const prog of named) if (!prog.drawn) pass({ program: prog, inputs: { '': texture }, target });
+    } finally {
+      named = null;
+    }
+  }
+
+  /** Whether a program that was begun is still being made. It does not wait. */
+  function compiling() {
+    if (!parallel || isLost()) return false;
+    return [...begun].some((prog) => !gl.getProgramParameter(prog.handle, parallel.COMPLETION_STATUS_KHR));
+  }
+
   /** A program from a fragment shader's body (the version line and precision are added). Cached by `key`. */
   function program(key, fragmentBody) {
+    const found = made(key, fragmentBody);
+    named?.add(found);
+    return found;
+  }
+
+  function made(key, fragmentBody) {
     let found = programs.get(key);
-    if (found) return found;
+    if (found && holding && !found.uniforms) wanted.push(found);
+    if (found) return holding ? found : ask(found);
     check();
+    if (parallel && holding) {
+      vertex ??= begin(gl.VERTEX_SHADER, VERTEX);
+      const fragment = begin(gl.FRAGMENT_SHADER, HEADER + fragmentBody);
+      const handle = gl.createProgram();
+      gl.attachShader(handle, vertex);
+      gl.attachShader(handle, fragment);
+      gl.linkProgram(handle);
+      found = { handle, uniforms: null, key, fragment, generation, failed: null };
+      programs.set(key, found);
+      begun.add(found);
+      wanted.push(found);
+      return found;
+    }
     vertex ??= compile(gl.VERTEX_SHADER, VERTEX);
     const fragment = compile(gl.FRAGMENT_SHADER, HEADER + fragmentBody);
     const handle = gl.createProgram();
@@ -151,6 +248,12 @@ export function createGpu(canvas) {
       gl.deleteProgram(handle);
       throw new Error(`a shader program did not link: ${log}`);
     }
+    found = { handle, uniforms: uniformsOf(handle) };
+    programs.set(key, found);
+    return found;
+  }
+
+  function uniformsOf(handle) {
     const uniforms = new Map();
     const count = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < count; i++) {
@@ -159,9 +262,7 @@ export function createGpu(canvas) {
       uniforms.set(info.name, { location: gl.getUniformLocation(handle, info.name), type: info.type });
     }
     check(); // a lost context counts no uniforms
-    found = { handle, uniforms };
-    programs.set(key, found);
-    return found;
+    return uniforms;
   }
 
   function setUniform(prog, name, value) {
@@ -231,6 +332,7 @@ export function createGpu(canvas) {
    * maps names to numbers or arrays of them, and `target` is a texture, or null for the visible canvas.
    */
   function pass({ program: prog, inputs = {}, uniforms = {}, target }) {
+    if (!prog.uniforms) ask(prog); // begun, and not asked about until now (PF-04)
     if (target) {
       if (!target.framebuffer) {
         target.framebuffer = gl.createFramebuffer();
@@ -256,6 +358,7 @@ export function createGpu(canvas) {
       unit += 1;
     }
     for (const [name, value] of Object.entries(uniforms)) setUniform(prog, name, value);
+    prog.drawn = true;
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -305,6 +408,8 @@ export function createGpu(canvas) {
     },
     restart,
     limit,
+    start, together, compiling, drawAll,
+    get parallel() { return Boolean(parallel); },
     program, pass, acquire, release, trim, create, upload, readback, readPixel, readFloats, finish,
   };
 }

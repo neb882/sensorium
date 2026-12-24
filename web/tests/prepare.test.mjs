@@ -186,7 +186,9 @@ test('answering the notice stops it, and the video plays', async () => {
     const total = fs.readdirSync(path.join(WEB, 'profiles')).filter((name) => name.endsWith('-draft.json')).reduce((sum, name) => sum + sizeOf(profileOf(name.slice(0, -5))), 0);
     assert.ok(then < total, `${then} of ${total} were ready at the answer`);
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3);
-    assert.equal(await prepared(page), then, 'none was made ready while the video played');
+    // Until the video has played for 5 seconds, and then only where its frames are quick (PF-04, look-change.test.mjs).
+    assert.ok(await page.evaluate(() => window.sensorium.preparing.after) >= 5000);
+    assert.equal(await prepared(page), then, 'none was made ready while the video played its first seconds');
   });
 });
 

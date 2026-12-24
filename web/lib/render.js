@@ -175,7 +175,8 @@ export class Session {
     // FX-50: a seed for each effect's places at the top (`info.placeSeed`), or nothing: given only to the closed list's session.
     this.placeSeeds = placeSeeds;
     // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
-    this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? versionSeed(version, i, effect.name) }));
+    const create = () => effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? versionSeed(version, i, effect.name) }));
+    this.instances = renderer.gpu.together ? renderer.gpu.together(create) : create(); // the programs are compiled beside one another where the browser can (PF-04)
     // FX-55: an effect whose module says `dims` is mixed back toward its input on a fast move (`true` by all of MOST, a
     // number from 0 to 1 by that share of it, FX-76), and a session one of whose
     // effects says `follows` or `dims` keeps one follow of the run (lib/follow.js), made at its first frame. The closed list's
