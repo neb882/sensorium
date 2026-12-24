@@ -22,7 +22,8 @@
 //      are lighter and darker by turns; what lies between the stars keeps the surface's own tone. All of it works on each
 //      pixel's own light, so weave, wood and twigs run on under the tiles. `depth` puts the same tiling, a third the size,
 //      inside the stars, only where they are drawn large enough for its lines to stay apart.
-//   4. The turn of a patch follows the surface's grain at its middle, and the tiles are drawn out along it, as they would be on
+//   4. The turn of a patch follows the surface's grain at its middle, the more the surer that grain is (a plain wall or carpet has
+//      none, and the patch keeps a turn of its own from its place and the seed), and the tiles are drawn out along it, as they would be on
 //      a floor seen from low down or on bark. The lines shift a little with the light beneath them.
 //
 // Whole figures. A tile's star stands only where all of it lies inside its own patch and off the sky, and it is as strong as the
@@ -345,9 +346,15 @@ void main() {
       vec2 double_ = vec2(back.x * back.x - back.y * back.y, 2.0 * back.x * back.y);
       grain = vec2(grain.x * double_.x + grain.y * double_.y, grain.y * double_.x - grain.x * double_.y);
       float own_ = 2.0 * PI * chance(cell, life, 7);
+      // How sure the grain is: nothing where the slopes are weak or point every way. There the patch keeps its own turn, or the
+      // least change of the light would swing it. The coils that surface-relief lays on a plain wall are such weak slopes.
+      float sure = smoothstep(2.2, 3.4, uHigh * sqrt(slope.b / ${SLOPE_SCALE.toFixed(1)})) * smoothstep(0.15, 0.45, length(grain));
       vec2 way = 2.2 * grain + 0.45 * vec2(cos(own_), sin(own_));
-      l.turn = 0.5 * atan(way.y, way.x);
-      l.stretch = 1.0 + 0.2 * smoothstep(0.1, 0.6, length(grain));
+      // From its own turn round to the grain's by the shorter way (angles doubled). Where the two are nearly square to each other
+      // either way round is as short, so there it stays by its own until the grain is all but sure.
+      float round2 = mod(atan(way.y, way.x) - own_ + PI, 2.0 * PI) - PI, late = 0.6 * smoothstep(0.7, 1.0, abs(round2) / PI);
+      l.turn = 0.5 * (own_ + round2 * clamp((sure - late) / (1.0 - late), 0.0, 1.0));
+      l.stretch = 1.0 + 0.2 * smoothstep(0.1, 0.6, sure * length(grain));
       l.lamp = turned(vec2(-0.5, -0.85), -l.turn);
       l.tile = uSize * mix(0.85, 1.15, chance(cell, life, 8)) * (l.kind == 2 ? 1.5 : l.kind == 1 ? 1.0 : 0.8);
       // The light beneath shifts the lines, as the rise and fall of the surface would.
