@@ -73,7 +73,7 @@ A place that names a section of `web/README.md` by its title, and does not find 
 | "Sound" | [docs/page/sound.md](../docs/page/sound.md) |
 | "The test video" | [docs/page/test-video.md](../docs/page/test-video.md) |
 | "Saving a video" | [docs/page/saving.md](../docs/page/saving.md) |
-| "Keeping your settings", "Compare, keys and what the page remembers" | [docs/page/settings.md](../docs/page/settings.md) |
+| "Keeping your settings", "Where the slider stands", "Compare, keys and what the page remembers" | [docs/page/settings.md](../docs/page/settings.md) |
 | "Versions" | [docs/page/versions.md](../docs/page/versions.md) |
 | "Closed eyes" | [docs/page/closed-eyes.md](../docs/page/closed-eyes.md) |
 | "The camera" | [docs/page/camera.md](../docs/page/camera.md) |

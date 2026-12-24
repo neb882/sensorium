@@ -274,13 +274,13 @@ pageTest('each key does its action, and none does while a field is typed in', as
   await loose(page);
 
   // Up and Down: 0.05 each, held to 0 and 1.
-  assert.equal(await page.locator('#intensity').inputValue(), '0.5');
+  assert.equal(await page.locator('#intensity').inputValue(), '0.7', 'where the fifth profile opens (WB-69)');
   await page.keyboard.press('ArrowUp');
-  assert.equal(await page.locator('#intensity').inputValue(), '0.55');
-  assert.equal(await page.locator('#intensity-value').textContent(), '0.55');
+  assert.equal(await page.locator('#intensity').inputValue(), '0.75');
+  assert.equal(await page.locator('#intensity-value').textContent(), '0.75');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
-  assert.equal(await page.locator('#intensity').inputValue(), '0.45');
+  assert.equal(await page.locator('#intensity').inputValue(), '0.65');
   await setSlider(page, '#intensity', 0.98);
   await loose(page);
   await page.keyboard.press('ArrowUp');
@@ -354,7 +354,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   await page.locator('#flash-ok').evaluate((box) => { box.checked = true; box.dispatchEvent(new Event('change')); });
   await page.locator('#flash-mode').selectOption('made');
   const text = await stored(page);
-  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['course', 'drawSize', 'fall', 'intensity', 'level', 'profile', 'rise', 'soundOn'], 'only these are kept (WB-51: the draw size under `drawSize`, and no `size`)');
+  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['byHand', 'course', 'drawSize', 'fall', 'intensity', 'level', 'profile', 'rise', 'soundOn'], 'only these are kept (WB-51: the draw size under `drawSize`, and no `size`)');
   assert.equal(JSON.parse(text).course, 2, 'with the mark of the course\'s version (WB-39)');
   assert.ok(!/flash|guard/i.test(text), 'no word of the flashing boxes is kept');
 

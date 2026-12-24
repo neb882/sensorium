@@ -322,9 +322,9 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   const problems = [];
   if (!isObject(data)) throw new ProfileError('a profile is a JSON object');
   const known = ['format', 'name', 'class', 'about', 'effects'];
-  // `sound` (order AU-02a), `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47), `settle` (FX-51) and `choices` (PF-02) are
-  // allowed and not needed.
-  const allowed = [...known, 'sound', 'comedown', 'closed', 'comeup', 'settle', 'choices'];
+  // `sound` (order AU-02a), `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47), `settle` (FX-51), `opens` (WB-69) and
+  // `choices` (PF-02) are allowed and not needed.
+  const allowed = [...known, 'sound', 'comedown', 'closed', 'comeup', 'settle', 'opens', 'choices'];
   for (const key of Object.keys(data).filter((k) => !allowed.includes(k)).sort()) problems.push(`unknown key ${quote(key)}`);
   for (const key of known.filter((k) => !(k in data)).sort()) problems.push(`missing key ${quote(key)}`);
   if (problems.length) throw new ProfileError(problems.join('; '));
@@ -356,7 +356,8 @@ function checkBody(data, { catalogue, inPage, fileName, soundCatalogue }, proble
   const closed = 'closed' in data ? checkClosed(data.closed, byName, inPage, problems) : null;
   const comeup = 'comeup' in data ? checkComeup(data.comeup, problems) : null;
   const settle = 'settle' in data ? checkSettle(data.settle, problems) : null;
-  return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown, closed, comeup, settle };
+  const opens = 'opens' in data ? checkOpens(data.opens, problems) : OPENS;
+  return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown, closed, comeup, settle, opens };
 }
 
 // ---- versions: spreads and choices (PF-02) ----
@@ -689,6 +690,16 @@ function checkComedown(raw, problems) {
     good = false;
   }
   return good ? { from: raw.from, dip: raw.dip } : null;
+}
+
+/** Where the slider stands when a profile without `opens` is chosen (WB-69): `OPENS` of the Python. */
+const OPENS = 0.5;
+
+/** `_opens` of the Python (WB-69): where the slider stands when the profile is chosen, checked. The same refusal in the same words. */
+function checkOpens(raw, problems) {
+  if (isNumber(raw) && raw > 0 && raw <= 1) return raw;
+  problems.push('opens: must be a number above 0 and at most 1');
+  return OPENS;
 }
 
 /**

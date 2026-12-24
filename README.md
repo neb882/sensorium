@@ -26,7 +26,7 @@ One frame of the flight through each draft, unaltered and then at intensity 0.25
 | LSD | Everything sharpens. Fine ridges run with the grain of each surface, edges fringe with colour, and moving things leave trails. |
 | DMT | Surfaces break up in many colours, a way in opens, and the view flies through a vast jewelled space that differs with each version. It comes down by way of black. |
 | Ketamine | The world draws away down a dark hall until it is the only light left, and slides apart in slices. |
-| Deliriants | The room dims to brown and grey. Insects pour out of a dark corner, figures stand before windows and on skylines, and a thing is found moved after a blink. |
+| Deliriants | The room keeps its light and colours, and sight goes soft. Writing comes on the walls, figures stand near or walk by, and a thing is found moved after a blink. |
 
 They are called drafts because that is what they are. Every figure in them is a guess, made from written reports and from
 artists' replications, and nobody has rated them.

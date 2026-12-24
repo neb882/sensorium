@@ -201,7 +201,7 @@ No Index entry, so it takes a plain name, marked `index_entry = False`. Guessed.
 added, held at `every` 0 or in bursts of `hold` seconds about every `every` seconds; `grit` makes it rough like a
 badly tuned radio and `width` makes the ears differ. Built to video 4's bursts of static, described and measured, to
 their shape and never their level, and to the rising wind-like rush into DMT's top (described by a second model). The
-deliriant draft uses bursts and the DMT draft a rush. Parameters: `amount`, `low`, `high`, `every`, `hold`, `grit`,
+DMT draft uses a rush; the deliriant draft's bursts are at 0 (DR-18). Parameters: `amount`, `low`, `high`, `every`, `hold`, `grit`,
 `width`.
 
 At `amount` 1 it is 6 dB under the clip's level over the 3 seconds before, read from the input. The band's gain is
