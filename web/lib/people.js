@@ -10,7 +10,7 @@
 // - The light (`lightOf`) is the picture itself, 64 by 36 texels of it in linear light, blurred. A person's colour is multiplied by
 //   EXPOSURE times the sum of 0.6 of the light behind that point, 0.8 of the light a quarter of the frame's height to the left on
 //   what faces left, the same on the right, and 0.5 of the light above on what faces up, each taken 45 percent in its own colour and 55
-//   percent grey. So a person is dim in a dim room and lit from the brighter side.
+//   percent grey, and all of it no more than MOST times the light behind. So a person is dim in a dim room and lit from the brighter side.
 // - A person is as sharp as the picture is: how much its neighbouring pixels differ, beside pixels two apart, says how fine the
 //   picture's detail is, and the person is read over an area as wide. The picture's own finest grain, a few levels at the most, is laid over them.
 //
@@ -19,7 +19,7 @@ import { COLOUR_GLSL } from './colour-glsl.js';
 import { HASH_GLSL } from './hash-glsl.js';
 
 /** The six, in the order their number (`who`) is drawn in, and those who also sit. */
-export const WHO = ['man-jumper', 'man-jacket', 'man-denim', 'woman-jacket', 'woman-cardigan', 'woman-blouse'];
+export const WHO = ['man-jumper', 'man-shirt', 'man-denim', 'woman-shirt', 'woman-cardigan', 'woman-tee'];
 export const SEATED = [0, 4];
 /** Their heights beside one another, 1 for a man. */
 export const TALL = [1, 1, 1, 0.95, 0.95, 0.95];
@@ -27,27 +27,28 @@ export const TALL = [1, 1, 1, 0.95, 0.95, 0.95];
 /**
  * Where each frame lies in a sheet, written by tools/people_sheets.mjs: a cell's size in pixels, the columns, the frames, the seconds of
  * the whole loop; the crown and the feet from the cell's top, the hips across it, how far a point moves at the most from one frame to the next and the
- * length of a stride, in parts of the cell; and the frame of a walk in which the legs pass.
+ * length of a stride, in parts of the cell; how much their dark parts are lifted; and the frame of a walk in which the legs pass.
  */
 export const SHEETS = {
-  'man-jumper-walk': {"cell":[298,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.969,"head":0.0131,"middle":0.4601,"reach":0.1649,"stride":0.7874,"still":6},
-  'man-jumper-stand': {"cell":[250,704],"columns":4,"frames":8,"seconds":5,"feet":0.974,"head":0.0133,"middle":0.495,"reach":0.0191},
-  'man-jumper-sit': {"cell":[310,512],"columns":4,"frames":8,"seconds":5,"feet":0.9866,"head":0.0162,"middle":0.292,"reach":0.0877},
-  'man-jacket-walk': {"cell":[306,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.9663,"head":0.0131,"middle":0.4549,"reach":0.1788,"stride":0.7613,"still":6},
-  'man-jacket-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9633,"head":0.013,"middle":0.5261,"reach":0.01},
-  'man-denim-walk': {"cell":[290,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9616,"head":0.0125,"middle":0.4424,"reach":0.1721,"stride":0.6386,"still":0},
-  'man-denim-stand': {"cell":[244,704],"columns":4,"frames":8,"seconds":5,"feet":0.9711,"head":0.0137,"middle":0.4608,"reach":0.0123},
-  'woman-jacket-walk': {"cell":[324,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9708,"head":0.0143,"middle":0.4669,"reach":0.2183,"stride":0.8081,"still":6},
-  'woman-jacket-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9684,"head":0.0143,"middle":0.4652,"reach":0.0347},
-  'woman-cardigan-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9718,"head":0.013,"middle":0.4865,"reach":0.2015,"stride":0.8776,"still":0},
-  'woman-cardigan-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9722,"head":0.0148,"middle":0.48,"reach":0.016},
-  'woman-cardigan-sit': {"cell":[260,512],"columns":4,"frames":8,"seconds":5,"feet":1.0239,"head":0.0174,"middle":0.3981,"reach":0.0205},
-  'woman-blouse-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9761,"head":0.0137,"middle":0.5031,"reach":0.1934,"stride":0.9009,"still":0},
-  'woman-blouse-stand': {"cell":[226,704],"columns":4,"frames":8,"seconds":5,"feet":0.9591,"head":0.018,"middle":0.5517,"reach":0.0551},
+  'man-jumper-walk': {"cell":[298,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.969,"head":0.0131,"middle":0.4601,"reach":0.1649,"tone":3.5,"stride":0.7874,"still":6},
+  'man-jumper-stand': {"cell":[250,704],"columns":4,"frames":8,"seconds":5,"feet":0.974,"head":0.0133,"middle":0.495,"reach":0.0191,"tone":3.45},
+  'man-jumper-sit': {"cell":[310,512],"columns":4,"frames":8,"seconds":5,"feet":0.9866,"head":0.0162,"middle":0.292,"reach":0.0877,"tone":2.85},
+  'man-shirt-walk': {"cell":[312,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.9662,"head":0.0138,"middle":0.4571,"reach":0.18,"tone":0.3,"stride":0.77,"still":6},
+  'man-shirt-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.962,"head":0.0123,"middle":0.5202,"reach":0.01,"tone":0},
+  'man-denim-walk': {"cell":[290,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9616,"head":0.0125,"middle":0.4424,"reach":0.1721,"tone":3.2,"stride":0.6386,"still":0},
+  'man-denim-stand': {"cell":[244,704],"columns":4,"frames":8,"seconds":5,"feet":0.9711,"head":0.0137,"middle":0.4608,"reach":0.0123,"tone":3.2},
+  'woman-shirt-walk': {"cell":[320,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9711,"head":0.0142,"middle":0.4647,"reach":0.2161,"tone":1.7,"stride":0.7988,"still":0},
+  'woman-shirt-stand': {"cell":[208,704],"columns":4,"frames":8,"seconds":5,"feet":0.9712,"head":0.0147,"middle":0.4566,"reach":0.0373,"tone":0.75},
+  'woman-cardigan-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9718,"head":0.013,"middle":0.4865,"reach":0.2015,"tone":3.5,"stride":0.8776,"still":0},
+  'woman-cardigan-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9722,"head":0.0148,"middle":0.48,"reach":0.016,"tone":3.5},
+  'woman-cardigan-sit': {"cell":[260,512],"columns":4,"frames":8,"seconds":5,"feet":1.0239,"head":0.0174,"middle":0.3981,"reach":0.0205,"tone":3.5},
+  'woman-tee-walk': {"cell":[314,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9765,"head":0.0131,"middle":0.4993,"reach":0.1939,"tone":0,"stride":0.8942,"still":6},
+  'woman-tee-stand': {"cell":[220,704],"columns":4,"frames":8,"seconds":5,"feet":0.9598,"head":0.0195,"middle":0.5528,"reach":0.0545,"tone":0},
 };
 
 /** The light's figures (guessed). */
-export const EXPOSURE = 1.7;
+export const EXPOSURE = 1.85;
+const MOST = 1.3;
 const LIGHT_W = 64;
 const LIGHT_H = 36;
 
@@ -198,6 +199,7 @@ uniform vec2 uCell;           // a cell, pixels
 uniform vec2 uGrid;           // columns and rows
 uniform vec2 uFrames;         // the frame before and the one after
 uniform float uBetween;       // how far from the one to the other
+uniform float uTone;          // how much dark clothes and hair are lifted
 uniform float uReach;         // the most a point moves between two, in cell heights
 uniform vec3 uFit;            // the crown, the feet and the hips in the cell
 uniform vec2 uSmoke;
@@ -265,13 +267,23 @@ void main() {
   vec4 one = area(a, uFrames.x, wide), two = area(b, uFrames.y, wide);
   vec4 cloth = mix(one, two, uBetween);
   float cover = cloth.a;
+  // Where a limb passes the body a point can be led off it: what is body in both frames as they are is body between them.
+  vec4 before = texture(uColour, sheetAt(p, uFrames.x, 0.5)), after = texture(uColour, sheetAt(p, uFrames.y, 0.5));
+  float within = smoothstep(0.5, 0.96, min(before.a, after.a));
+  if (within > cover) {
+    cloth += (within - cover) * vec4(srgbToLinear(mix(before.rgb, after.rgb, uBetween)), 1.0);
+    cover = within;
+  }
   if (cover <= 0.0) return;
   vec2 n = mix(texture(uWays, sheetAt(a, uFrames.x, 1.5)).rg, texture(uWays, sheetAt(b, uFrames.y, 1.5)).rg, uBetween) * 2.0 - 1.004;
   n.x *= uFacing;
   float off = 0.25 * float(textureSize(uImage, 0).y);
   vec2 at = gl_FragCoord.xy;
-  vec3 lit = 0.6 * light(at) + 0.8 * max(-n.x, 0.0) * light(at - vec2(off, 0.0)) + 0.8 * max(n.x, 0.0) * light(at + vec2(off, 0.0)) + 0.5 * max(n.y, 0.0) * light(at - vec2(0.0, off));
-  vec3 seen = ${EXPOSURE.toFixed(3)} * cloth.rgb / cloth.a * lit;
+  vec3 there = light(at);
+  vec3 lit = 0.6 * there + 0.8 * max(-n.x, 0.0) * light(at - vec2(off, 0.0)) + 0.8 * max(n.x, 0.0) * light(at + vec2(off, 0.0)) + 0.5 * max(n.y, 0.0) * light(at - vec2(0.0, off));
+  // Never far over the light where they stand, however bright it is beside them.
+  lit *= min(1.0, ${MOST.toFixed(2)} * dot(there, LUMINANCE) / max(dot(lit, LUMINANCE), 1e-5));
+  vec3 seen = ${EXPOSURE.toFixed(3)} * cloth.rgb / cloth.a * (1.0 + uTone * exp(-dot(cloth.rgb / cloth.a, LUMINANCE) / 0.08)) * lit;
   // The picture's grain: what sets a pixel apart from those round it, a few levels at the most.
   ivec2 last = textureSize(uGround, 0) - 1;
   vec3 round = vec3(0.0);
@@ -344,7 +356,7 @@ export function createPeople(gpu) {
      * shoulders and `size` the height in pixels, `loop` how far through the sheet's loop they are (1 a whole one), and `lit` what `lightOf` gave.
      */
     draw({ image, ground, target, lit, name, x, y, size, loop, facing = 1, turn = 0, slim = 1, longer = 1, move = [0, 0], share = 1, haze = 0, soft = 0, smoke = [0, 0], time = 0 }) {
-      const { cell, columns, frames, head, feet, middle, reach } = SHEETS[name];
+      const { cell, columns, frames, head, feet, middle, reach, tone } = SHEETS[name];
       const { colour, ways } = texturesOf(name);
       const at = (((loop % 1) + 1) % 1) * frames;
       const k = Math.min(Math.floor(at), frames - 1);
@@ -353,7 +365,7 @@ export function createPeople(gpu) {
         inputs: { uImage: image, uGround: ground, uColour: colour, uWays: ways, uLight: lit.light, uFine: lit.detail },
         uniforms: {
           uAnchor: [x, y, size], uTurn: turn, uFacing: facing, uSlim: slim, uLonger: longer, uMove: move, uShare: share, uHaze: haze, uSoft: soft,
-          uCell: cell, uGrid: [columns, Math.ceil(frames / columns)], uFrames: [k, (k + 1) % frames], uBetween: at - k, uReach: reach,
+          uCell: cell, uGrid: [columns, Math.ceil(frames / columns)], uFrames: [k, (k + 1) % frames], uBetween: at - k, uReach: reach, uTone: tone,
           uFit: [head, feet, middle], uSmoke: smoke, uTime: time,
         },
         target,

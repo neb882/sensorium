@@ -80,6 +80,7 @@ after(async () => {
 test('intensity 0 is the test video as it is, frame by frame, through a clip of the draft', async () => {
   const changed = await session.page.evaluate(async (profile) => {
     const clip = window.sensorium.clip(profile, { allowFlicker: true });
+    await clip.ready();
     let most = 0;
     for (const i of [0, 30, 120, 200]) {
       const image = await window.sensorium.testFrame(i);

@@ -32,11 +32,11 @@ const MOVES = 'Assets/Animations/all_animations_max_motextr_';
 /** The six. `turn` is how far a stand is turned from facing the viewer, in degrees: 180 is seen from behind. */
 export const PEOPLE = [
   { name: 'man-jumper', from: 'Male_Adult_02', walk: 'm_walk_neutral', stand: ['m_idle_neutral_01', 172], sit: ['m_sit_chair_idle_neutral_01', 125] },
-  { name: 'man-jacket', from: 'Male_Adult_07', walk: 'm_walk_neutral_02', stand: ['m_idle_neutral_03', 222] },
+  { name: 'man-shirt', from: 'Male_Adult_14', walk: 'm_walk_neutral_02', stand: ['m_idle_neutral_03', 222] },
   { name: 'man-denim', from: 'Male_Adult_12', walk: 'm_walk_neutral_01', stand: ['m_idle_neutral_02', 150] },
-  { name: 'woman-jacket', from: 'Female_Adult_07', walk: 'f_walk_neutral_01', stand: ['f_idle_neutral_02', 195] },
+  { name: 'woman-shirt', from: 'Female_Adult_01', walk: 'f_walk_neutral_01', stand: ['f_idle_neutral_02', 195] },
   { name: 'woman-cardigan', from: 'Female_Adult_14', walk: 'f_walk_neutral', stand: ['f_idle_neutral_01', 168], sit: ['f_sit_chair_idle_neutral_01', 135] },
-  { name: 'woman-blouse', from: 'Female_Adult_15', walk: 'f_walk_neutral_02', stand: ['f_idle_neutral_06', 140] },
+  { name: 'woman-tee', from: 'Female_Adult_17', walk: 'f_walk_neutral_02', stand: ['f_idle_neutral_06', 140] },
 ];
 
 /** Each kind: its frames, the columns of its grid, the height of a cell in pixels, and WebP's quality. */
@@ -49,8 +49,11 @@ const KINDS = {
 /** How long a loop of a stand or of somebody seated is, in seconds: a part of the library's longer movement, its end run into its start. */
 const LOOP = 5;
 
+/** The mean level, of 255, that a darker person is lifted to by the page (`tone`). Guessed. */
+const EVEN = 114;
+
 /** Drawn in the browser: one sheet, as { url, png, about }. */
-async function drawSheet({ from, move, kind, turn, frames, columns, high, quality, loop, png }) {
+async function drawSheet({ from, move, kind, turn, frames, columns, high, quality, loop, even, png }) {
   const T = await import('three');
   const { FBXLoader } = await import('/three/examples/jsm/loaders/FBXLoader.js');
   const { TGALoader } = await import('/three/examples/jsm/loaders/TGALoader.js');
@@ -288,6 +291,7 @@ async function drawSheet({ from, move, kind, turn, frames, columns, high, qualit
   const rows = Math.ceil(frames / columns);
   // The frame whose outline is narrowest: legs passing and arms down, for one that stops.
   let narrowest = [Infinity, 0];
+  const levels = new Float64Array(256); // how many of their pixels have each level
   const sheet = new OffscreenCanvas(wide * columns, high * rows * 2.5);
   const into = sheet.getContext('2d', { alpha: false });
   into.fillStyle = 'rgb(128,128,128)';
@@ -300,6 +304,10 @@ async function drawSheet({ from, move, kind, turn, frames, columns, high, qualit
     const cover = new ImageData(own.w, own.h);
     for (let i = 0; i < own.w * own.h; i++) { const g = (255 * own.sum[4 * i + 3]) / own.full; cover.data.set([g, g, g, 255], 4 * i); }
     into.putImageData(cover, cx, high * rows + cy);
+    for (let i = 0; i < own.w * own.h; i++) {
+      const [r, g, b, n] = own.sum.subarray(4 * i, 4 * i + 4);
+      if (n > 0) levels[Math.min(255, Math.round((0.2126 * r + 0.7152 * g + 0.0722 * b) / n))] += n;
+    }
     let [least, most] = [own.w, 0];
     for (let i = 0; i < own.w * own.h; i++) if (own.sum[4 * i + 3] > 0) { least = Math.min(least, i % own.w); most = Math.max(most, i % own.w); }
     if (most - least < narrowest[0]) narrowest = [most - least, k];
@@ -315,6 +323,14 @@ async function drawSheet({ from, move, kind, turn, frames, columns, high, qualit
     ghost.visible = false;
   }
   renderer.dispose();
+  // Dark clothes and hair are lifted, and light ones and skin are not, so that the mean level is EVEN: one in black before a white wall would be
+  // a dark shape again. A point of linear luminance L is made 1 + tone * exp(-L / 0.08) times as bright.
+  const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const encoded = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+  const all = levels.reduce((a, b) => a + b, 0);
+  let tone = 0;
+  const lifted = (l) => l * (1 + tone * Math.exp(-l / 0.08));
+  while (tone < 3.45 && 255 * levels.reduce((sum, n, v) => sum + n * encoded(lifted(linear(v / 255))), 0) / all < even) tone += 0.05;
   const url = async (options) => {
     const bytes = new Uint8Array(await (await sheet.convertToBlob(options)).arrayBuffer());
     let text = '';
@@ -327,7 +343,7 @@ async function drawSheet({ from, move, kind, turn, frames, columns, high, qualit
     png: png ? await url({ type: 'image/png' }) : null,
     // Everything in cells: a cell is `cell` pixels; `feet` and `head` are the ground and the crown, from the top; `middle` the hips across.
     about: {
-      cell: [wide, high], columns, frames, seconds: part(span), feet: part(top / (top - bottom)), head: part((top - 145 - (tall - 145)) / (top - bottom)), middle: part(((middle - left) * pixels) / wide), reach: part(reach / high),
+      cell: [wide, high], columns, frames, seconds: part(span), feet: part(top / (top - bottom)), head: part((top - 145 - (tall - 145)) / (top - bottom)), middle: part(((middle - left) * pixels) / wide), reach: part(reach / high), tone: part(tone),
       ...(walk ? { stride: part((stride * pixels) / high), still: narrowest[1] } : {}),
     },
     head,
@@ -359,7 +375,7 @@ async function main() {
       const files = git('ls-tree', '-r', '-z', '--name-only', 'HEAD', `${ADULTS}/${person.from}`).toString().split('\0');
       files.filter((f) => /_(color|normal|specular)\.tga$/.test(f) || f.endsWith(`/${person.from}.fbx`)).forEach(take);
       take(`${MOVES}${kind === 'walk' ? 'xy' : 'static'}/${move}.max.fbx`);
-      jobs.push([name, { from: person.from, move, kind, turn, loop: LOOP, png: Boolean(pngs), ...KINDS[kind] }]);
+      jobs.push([name, { from: person.from, move, kind, turn, loop: LOOP, even: EVEN, png: Boolean(pngs), ...KINDS[kind] }]);
     }
   }
   const server = http.createServer((req, res) => {

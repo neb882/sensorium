@@ -154,17 +154,23 @@ export function wrongOf(seed, spell, n) {
 /** Whether whoever comes with stretch `n` is an ordinary person: two times in three (the order's share). */
 const ordinaryAt = (seed, spell, n) => hashOf(seed, spell, n, 50) < 2 / 3;
 
+/** Whether nobody comes with stretch `n`: one time in five, and never in the viewer's own scene. */
+const emptyAt = (seed, spell, n) => placeOf(seed, spell, n) >= 0 && hashOf(seed, spell, n, 10) > 0.8;
+
 /**
- * Whether the dark person of stretch `n` has a hat: about one in ten, and never two dark ones in a row. The hash's share is
- * a little over that, since one who would come within six stretches after another who could have one goes without.
+ * Whether the dark person of stretch `n` has a hat: one in ten, and none after another of the dark ones who could have had one, so that no
+ * two in a row do. The row is the stretches of a spell, and before them the first four of the spell before.
  */
 function hatAt(seed, spell, n) {
-  const could = (s, k) => !ordinaryAt(seed, s, k) && hashOf(seed, s, k, 12) < 0.12;
+  const could = (s, k) => hashOf(seed, s, k, 12) < 0.1127; // p (1 - p) is a tenth
   if (!could(spell, n)) return false;
-  for (let k = 1; k <= 6; k++) if (n - k >= 0 && could(spell, n - k)) return false;
-  // Few closings of the eyes last beyond their fourth stretch.
-  if (n < 4 && spell % PRESSED > 0) for (let k = 0; k < 4; k++) if (could(spell - 1, k)) return false;
-  return true;
+  for (let [s, k] = [spell, n - 1]; ; k--) {
+    if (k < 0) {
+      if (s % PRESSED === 0) return true;
+      [s, k] = [s - 1, 3];
+    }
+    if (!ordinaryAt(seed, s, k) && !emptyAt(seed, s, k)) return !could(s, k);
+  }
 }
 
 /** Which of the six comes with stretch `n`, if an ordinary person does: another than with the two stretches before it, and one who can sit where they sit. */
@@ -185,7 +191,7 @@ export function personOf(seed, spell, n) {
   const u = (f) => hashOf(seed, spell, n, f);
   const i = placeOf(seed, spell, n);
   const place = placeAt(i);
-  if (i >= 0 && u(10) > 0.8) return null;
+  if (emptyAt(seed, spell, n)) return null;
   const doing = u(11);
   const ordinary = ordinaryAt(seed, spell, n);
   const who = whoAt(seed, spell, n);
@@ -807,7 +813,9 @@ export default {
         temps.forEach((t) => gpu.release(t));
         Object.assign(seen, {
           spell, stretch: now.n, place: placeAt(now.i).name, wrong: now.wrong, page: now.paged, change: gone,
-          person: found?.spot ? { build: found.person.build, sheet: found.spot.sheet ?? null, act: found.person.act, from: found.person.from, carried: who.carried, x: found.spot.x, y: found.spot.y, size: found.spot.size } : null,
+          person: found?.spot ? { build: found.person.build, sheet: found.spot.sheet ?? null, act: found.person.act, from: found.person.from, carried: who.carried, x: found.spot.x, y: found.spot.y, size: found.spot.size, loop: found.spot.loop ?? null, who: found.spot.sheet ? found.person.who : null } : null,
+          // While a change runs, who is still there of the place before it, where that is another person.
+          leaving: last && !same && whoLast ? { from: whoLast.person.from, who: sheetOf(spell, whoLast.person) ? whoLast.person.who : null } : null,
         });
       },
       dispose() {},
