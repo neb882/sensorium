@@ -1,6 +1,6 @@
 // Draws the small pictures on the page's substance buttons (WB-59): node tools/page_previews.mjs [NAME ...]
 //
-// Each is the scene the page opens on (`web/scenes/hillside.jpg`) through one draft, version 0, drawn by the page's own API and
+// Each is the scene the page opens on (`web/scenes/hillside.jpg`) through one draft, in the version named below, drawn by the page's own API and
 // written as `web/profiles/previews/NAME.jpg`, 384 by 216; `none.jpg` is the scene itself, and `moss.jpg` the moss path
 // (`web/photo.png`), for the buttons under "Use your own". Run it after a change to a draft that a
 // person would see at that size, and look at the pictures. The browser draws in software, so the bytes are not held.
@@ -13,11 +13,12 @@ import { ready } from '../web/tests/pagetools.mjs';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 /** The intensity and the second each draft is drawn at, chosen to show what sets it apart, and for the two that are all ridges the
- *  part of the frame shown (left, top and width, as shares): whole, their ridges are too fine to see at a button's size. */
+ *  part of the frame shown (left, top and width, as shares): whole, their ridges are too fine to see at a button's size. The last
+ *  is the version, 0 where none is given: DMT's version 0 is a pale place at that second. */
 const FRAMES = {
   'psilocybin-draft': [1, 5, [0.3, 0.3, 0.42]],
   'lsd-draft': [1, 5, [0.3, 0.3, 0.42]],
-  'dmt-draft': [1, 6],
+  'dmt-draft': [1, 6, [0, 0, 1], 1],
   'deliriants-draft': [1, 16],
   'ketamine-draft': [0.85, 5],
 };
@@ -34,9 +35,9 @@ try {
   const { page } = await openPage(browser, site);
   await ready(page);
   for (const name of names) {
-    const [level, seconds, part = [0, 0, 1]] = FRAMES[name] ?? [0, 0];
+    const [level, seconds, part = [0, 0, 1], version = 0] = FRAMES[name] ?? [0, 0];
     const profile = SCENES[name] ? null : JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}.json`), 'utf8'));
-    const url = await page.evaluate(async ({ profile, level, seconds, file, part }) => {
+    const url = await page.evaluate(async ({ profile, level, seconds, file, part, version }) => {
       const photo = new Image();
       photo.src = file;
       await photo.decode();
@@ -45,7 +46,7 @@ try {
       context.drawImage(photo, 0, 0);
       if (profile) {
         const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-        context.putImageData(await window.sensorium.render(pixels, profile, level, {}, { allowFlicker: true, seconds }), 0, 0);
+        context.putImageData(await window.sensorium.render(pixels, profile, level, {}, { allowFlicker: true, seconds, version }), 0, 0);
       }
       const small = document.createElement('canvas');
       small.width = 384;
@@ -54,7 +55,7 @@ try {
       into.imageSmoothingQuality = 'high';
       into.drawImage(canvas, part[0] * canvas.width, part[1] * canvas.height, part[2] * canvas.width, part[2] * canvas.height, 0, 0, small.width, small.height);
       return small.toDataURL('image/jpeg', 0.84);
-    }, { profile, level, seconds, file: SCENES[name] ?? SCENES.none, part });
+    }, { profile, level, seconds, file: SCENES[name] ?? SCENES.none, part, version });
     const bytes = Buffer.from(url.split(',')[1], 'base64');
     fs.writeFileSync(path.join(out, `${name}.jpg`), bytes);
     console.log(`${name}.jpg`, bytes.length);

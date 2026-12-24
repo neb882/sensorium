@@ -1,6 +1,6 @@
 # PF-04: choosing another substance does not stop the page
 
-> **Status 2026-12-24:** read against the code and mended from what the reader measured. It waits for WB-68, which changes the same functions.
+> **Status 2026-12-24:** built on `pf-04` and shelved after a review. The reason is among the dead ends in `docs/PROGRESS.json`.
 
 **Branch:** `pf-04`, from `ccr-3336c323-o8d9o0` once WB-68 is in it. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours.
 

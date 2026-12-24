@@ -565,12 +565,10 @@ pageTest('a photo\'s alpha is dropped before it is made smaller: a transparent p
 const status = (page) => page.locator('#save-picture-status').evaluate((e) => e.textContent);
 /** Has the page draw the photo on show within `side` pixels, as Auto does once it has stepped down. */
 const shrinkTo = async (page, side) => {
-  const count = await draws(page);
   await page.evaluate((s) => window.__stills.at(-1).limit(s), side);
-  await drawnAfter(page, count);
-  assert.equal(await width(page), side);
+  await becomes(page, side); // the width itself, not the next draw: a frame between a count and the limit was taken for the smaller one (run 51634195783)
 };
-const becomes = (page, wide, timeout = 5000) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
+const becomes = (page, wide, timeout = 15000) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
 
 /** Keeps the width of every texture that is held, in `window.__held`. */
 const noteTextures = (page) => page.evaluate(() => {
@@ -626,9 +624,12 @@ pageTest('the sharper picture is the one "Save picture" gives, keeps no large te
   assert.deepEqual([first, then], [250, 500]);
   assert.ok(later - at >= 400, `the larger one came ${Math.round(later - at)} ms after the change`);
   // Compare and the eyes: held from within the half second after a change, and for longer than it.
+  // The eyes are pressed from inside the page, as `pauseNow` presses: while they are held every animation frame is drawn, and a press
+  // from outside waited past its 15 seconds on CI's runner (run 51629578753, 2026-12-24).
+  const pressEyes = () => page.evaluate(() => document.getElementById('closed-eyes').click());
   for (const [what, down, up] of [
     ['Compare', () => page.keyboard.down('c'), () => page.keyboard.up('c')],
-    ['the eyes', () => page.locator('#closed-eyes').click(), () => page.locator('#closed-eyes').click()],
+    ['the eyes', pressEyes, pressEyes],
   ]) {
     await page.locator('body').click({ position: { x: 1, y: 1 } });
     await setSlider(page, '#intensity', 0.7);
@@ -638,7 +639,7 @@ pageTest('the sharper picture is the one "Save picture" gives, keeps no large te
     const seen = await page.evaluate(() => { window.__widths.length = 0; return new Promise((resolve) => { setTimeout(() => resolve(window.__widths.length), 1200); }); });
     assert.equal(seen, 0, `${what}: nothing larger while it is held`);
     await up();
-    await becomes(page, 500, 15000);
+    await becomes(page, 500, 60000);
   }
 });
 
