@@ -20,6 +20,13 @@ the files"). They are not part of the `sensorium` package and have no tests, apa
 
 Flashing is counted by the command `uv run sensorium flash PATH [--fps N]` (`sensorium/flash.py`), which replaced the two scripts that counted it before. It is a first try. `sensorium render` counts each clip it writes, prints the count and warns over the limit; the clip keeps the name asked for. A clip made by the library alone is not counted. The page counts as it draws (`docs/page/flashing.md`).
 
+## What a frame costs
+
+`node tools/count_reads.mjs PICTURE --profile web/profiles/lsd-draft.json` says how many times one frame of a profile reads its
+textures for each pixel, by effect and by shader. The count is exact and the same on every machine, so it says what a change saves
+where no graphics card is at hand. It does not say how fast a real card is. `--level`, `--size` and `--seconds` choose the frame,
+and `--time yes` gives milliseconds in its place, of use only to compare two effects on the same machine.
+
 ## The README's pictures
 
 Two scripts make the pictures in `README.md`, from the moss photograph and the forest frame in `docs/images/`, whose

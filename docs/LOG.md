@@ -4,6 +4,21 @@ What happened, newest first, one line for each landing (`docs/PIPELINE.md`, "Lan
 it was written. The log up to 2026-12-12 is `docs/history/LOG-to-2026-12-12.md`; a document that gives a date and a time
 from before then means that file.
 
+## 2026-12-24 (the main session)
+
+- 01:03 DR-17: the top of psilocybin and LSD is a heavy level. On psilocybin things swell, sag and drip from about a quarter of the
+  slider, and at the top eyes open in the coils and look about. On LSD stars and hexagons lie on walls, cloth and ground like inlaid
+  tiles from the middle up. The two no longer look alike. Seen on three scenes over the whole slider, and in eight-second clips of a
+  bedroom at 1: both count 1.0 flash a second. Guessed. They cost a third to a half more to draw than before; PF-03 is written for that.
+- 01:03 AU-24: the sound follows the slider within about two seconds, where it had waited for the loop's end or longer, and a track is
+  made in 0.27 to 0.58 of the time. On an iPhone the page asks to be heard with the switch on silent; nobody has tried it.
+- 01:03 AU-25: each scene has a sound of its own: wind in dry grass and three calls on the hillside, leaves and a thin stream on the
+  moss path, a clock and a passing car in the bedroom. Made in code. Nobody has listened to it.
+- 01:03 DR-16: ketamine has lost its mirrored strips and hard cuts, its hall is a neutral grey, and colours fade to about half.
+- 01:03 FX-84: patterns stay off skies and stand on the ground below them, the relief rises and sinks patch by patch, and eyes can blink
+  and look round. FX-83: `melting`, a new page prototype. FX-82: `surface-geometry`, a new page prototype for patterned tiles.
+- 01:03 `tools/count_reads.mjs` counts what a frame costs to draw, by effect.
+
 ## 2026-12-23 (the main session)
 
 - 23:56 WB-65, WB-67 and the first part of DR-15 are on `main` (fe358e2) and live. The whole suite passed on the same files. 12 published files
