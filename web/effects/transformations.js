@@ -110,6 +110,27 @@ void main() {
   outColour = vec4(sum / uNorm, 1.0);
 }`;
 
+// A copy at half the size, each pixel the mean of two by two, and the way back: one read between texels each. uTimes is how many
+// pixels of the source one pixel of the target spans: 2 for the one, and a half, a quarter and so on for the other.
+const RESIZE = `
+uniform sampler2D uImage;
+uniform float uTimes;
+out vec4 outColour;
+void main() { outColour = texture(uImage, gl_FragCoord.xy * uTimes / vec2(textureSize(uImage, 0))); }`;
+
+/** The least standard deviation, in its own pixels, that a blur may have on a smaller copy. */
+const COARSE = 3;
+/**
+ * How a blur of `sigma` pixels is done: on a copy `times` smaller each way, a power of 2, with `sigma` pixels of that copy. What
+ * the halving and the read back between texels spread by themselves is taken off, so that the whole spreads as asked.
+ */
+export function coarseOf(sigma) {
+  let times = 1;
+  while (sigma / (2 * times) >= COARSE) times *= 2;
+  if (times === 1) return { times, sigma };
+  return { times, sigma: Math.sqrt(sigma * sigma - (times * times - 1) / 12 - (times * times) / 6) / times };
+}
+
 // The input's linear luminance, averaged over boxes of uStep by uStep pixels, in all three channels (the blur passes
 // blur rgb).
 const TO_SMALL = `
@@ -591,6 +612,7 @@ export default {
   create(gpu, { seed = 0 } = {}) {
     const across = gpu.program('transformations/across', BLUR_PAIRS);
     const copy = gpu.program('transformations/copy', COPY);
+    const resize = gpu.program('transformations/resize', RESIZE);
     const toSmall = gpu.program('transformations/to-small', TO_SMALL);
     const tensor = gpu.program('transformations/tensor', TENSOR);
     const update = gpu.program('transformations/update', UPDATE);
@@ -605,6 +627,23 @@ export default {
     let last = null; // the seconds of the last frame taken in
 
     const blur2 = (source, sigma, temp, target) => {
+      // A wide blur has nothing fine left in it, so it is done on a smaller copy and brought back.
+      const coarse = coarseOf(sigma);
+      if (coarse.times > 1) {
+        const held = [];
+        const take = (w, h) => { const t = gpu.acquire(w, h, 'rgba16f'); held.push(t); return t; };
+        let from = source;
+        for (let times = 1; times < coarse.times; times *= 2) {
+          const half = take(Math.ceil(from.width / 2), Math.ceil(from.height / 2));
+          gpu.pass({ program: resize, inputs: { uImage: from }, uniforms: { uTimes: 2 }, target: half });
+          from = half;
+        }
+        const blurred = take(from.width, from.height);
+        blur2(from, coarse.sigma, take(from.width, from.height), blurred);
+        gpu.pass({ program: resize, inputs: { uImage: blurred }, uniforms: { uTimes: 1 / coarse.times }, target });
+        held.forEach((t) => gpu.release(t));
+        return;
+      }
       const k = kernelOf(Math.max(sigma, 0.3));
       const shared = { uSigma: k.sigma, uRadius: k.radius, uNorm: k.norm };
       gpu.pass({ program: across, inputs: { uImage: source }, uniforms: { ...shared, uStep: [1, 0] }, target: temp });

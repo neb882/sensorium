@@ -14,7 +14,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { cellsOf, MAX_EYES } from '../effects/transformations.js';
+import { cellsOf, coarseOf, MAX_EYES } from '../effects/transformations.js';
 
 const FPS = 24;
 
@@ -28,6 +28,18 @@ before(async () => {
 after(async () => {
   await browser?.close();
   await site?.close();
+});
+
+test('a wide blur on a smaller copy spreads as far as the blur asked for', () => {
+  for (const sigma of [0.5, 2, 5.9]) assert.deepEqual(coarseOf(sigma), { times: 1, sigma }, `a blur of ${sigma} pixels is done as it is`);
+  for (const sigma of [6, 8.1, 16.2, 27, 100]) {
+    const { times, sigma: small } = coarseOf(sigma);
+    assert.ok(times > 1 && small > 2.8 && small < 6, `${sigma} pixels: ${small} on a copy ${times} times smaller`);
+    // By variances: the halving one after another (a box of 2 each time), the blur, and the straight lines drawn between texels.
+    let halved = 0;
+    for (let step = 1; step < times; step *= 2) halved += (step * step) / 4;
+    assert.ok(Math.abs(Math.sqrt(halved + (small * times) ** 2 + (times * times) / 6) - sigma) < 1e-9, `${sigma} pixels come out as another width`);
+  }
 });
 
 test('the lattice of eyes never has more cells than count', () => {
