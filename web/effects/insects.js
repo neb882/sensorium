@@ -26,7 +26,7 @@
 // Where (`groundOf`, `placeFor`), read in the half second before a stay, a step a frame, on a copy no
 // larger than LOOK, or at once on a frame sought. The picture is cut into cells of 12/720 of its shorter side.
 // A cell is calm where the spread of what is finer than 3/720, in a patch of 48/720 round it, is under CALM of 255 (less in a
-// dim or a soft picture, whose edges are fainter), and that of what is finer than 10/720 is under PLAIN. It is left out where it is taken for a sky, as `surface-relief` tells one, and where
+// dim or a soft picture, whose edges are fainter), and that of what is finer than 10/720 is under PLAIN. It is left out where it is taken for a sky, as `surface-relief` tells one or by its colour (`skiesOf`), and where
 // it is too dark beside the picture's own brightest parts to show anything. The insect stands only where its whole width is on
 // such ground, clear of the others, and each run is tried against the same map. No such place: nothing is drawn. How the
 // surface leans is guessed from where it is: near upright high in the frame, near flat low in it.
@@ -35,6 +35,8 @@
 // hip out. It goes as a mark again, which fades, or in a run that fades over its last third of a second, or behind a blink: where
 // the view was shut (`info.shut`) in the last seconds of its stay, it is not there when the eyes open. A blink while it is
 // still coming finds it whole. The blinks are the one thing kept from the frames before, beside the places.
+//
+// Where the clip cuts to another picture (`info.moved.cuts`), every stay under way is over.
 //
 // Where the camera moves, the thing keeps its place, turns and grows with the scene (`carry`, lib/follow.js, from `info.moved`).
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
@@ -601,6 +603,28 @@ void main() {
   outColour = vec4(sum / max(count, 1.0), 1.0);
 }`;
 
+// The finest detail of the frame as it came in (r) and of the picture the insect is drawn on (g), squared, at 36 points a box.
+const SOFTER = `
+uniform sampler2D uImage;
+uniform sampler2D uDrawn;
+uniform int uStep;
+out vec4 outColour;
+${COLOUR_GLSL}
+float fine(sampler2D image, ivec2 p, ivec2 last) {
+  #define AT(x, y) texelFetch(image, clamp(p + uStep * ivec2(x, y), ivec2(0), last), 0).rgb
+  float d = dot(4.0 * AT(0, 0) - AT(1, 0) - AT(-1, 0) - AT(0, 1) - AT(0, -1), LUMINANCE);
+  return d * d;
+}
+void main() {
+  ivec2 last = textureSize(uImage, 0) - 1;
+  vec2 box = vec2(last + 1) / vec2(32.0, 18.0), first = floor(gl_FragCoord.xy) * box, sum = vec2(0.0);
+  for (int i = 0; i < 36; i++) {
+    ivec2 p = min(ivec2(first + box * (vec2(i % 6, i / 6) + 0.5) / 6.0), last);
+    sum += vec2(fine(uImage, p, last), fine(uDrawn, p, last));
+  }
+  outColour = vec4(sum, 0.0, 1.0);
+}`;
+
 const HALVE = `
 uniform sampler2D uImage;
 out vec4 outColour;
@@ -615,7 +639,7 @@ out vec4 outColour;
 void main() {
   vec2 at = gl_FragCoord.xy / uCells;
   vec4 near = texture(uNear, at);
-  outColour = vec4(near.a, texture(uTextured, at).r, (near.b - near.r) / (near.r + near.g + near.b + 1e-6), 1.0);
+  outColour = vec4(near.a, texture(uTextured, at).r, (near.b - near.r) / (near.r + near.g + near.b + 1e-6), (near.g - 0.5 * (near.r + near.b)) / (near.r + near.g + near.b + 1e-6));
 }`;
 
 /**
@@ -661,7 +685,8 @@ export function skyOf(look, cw, ch) {
       for (let k = 0; k < 12; k++) { const i = 4 * (Math.floor(y * (1 - k / 12)) * cw + x); like += (1 - look[i + 1]) * step(0.7, 0.82, look[i] / top); }
       sky = Math.max(sky, pale * step(0.7, 0.82, near / top) * step(0.45, 0.7, like / 12));
     }
-    out[y * cw + x] = sky * (1 - wall);
+    // Over a lower half with nothing rough in it, light at the top is a lamp's on a wall as well as a sky's: `skiesOf` tells those.
+    out[y * cw + x] = sky * (1 - wall) * step(0.1, 0.3, rough);
   }
   return out;
 }
@@ -673,6 +698,7 @@ export function skyOf(look, cw, ch) {
 function groundOf(gpu) {
   const programs = {
     smaller: gpu.program('insects/smaller', SMALLER),
+    softer: gpu.program('insects/softer', SOFTER),
     soft: gpu.program('insects/soft', blurPass(false)),
     half: gpu.program('insects/half', HALVE),
     cells: gpu.program('insects/cells', CELLS),
@@ -682,7 +708,7 @@ function groundOf(gpu) {
     sky: gpu.program('insects/sky-cells', SKY_CELLS),
   };
   /** The look in steps, each a frame's worth: `yield`s between them, and returns the ground. */
-  return function* ground(input, width, height) {
+  return function* ground(source, width, height, input = source) {
     // On a copy of its own, for a video goes on under it, and no larger than it need be: what is measured goes with the frame.
     const over = Math.max(1, Math.min(width, height) / LOOK), w = Math.round(width / over), h = Math.round(height / over);
     const short = Math.min(w, h), cell = Math.max(2, (12 * short) / 720);
@@ -693,7 +719,17 @@ function groundOf(gpu) {
     try {
       const copy = take(w, h), across = take(w, h), blurred = take(w, h);
       const k = kernelOf((3 * short) / 720), kernel = { uSigma: k.sigma, uRadius: k.radius, uNorm: k.norm };
-      gpu.pass({ program: programs.smaller, inputs: { uImage: input }, uniforms: { uOne: [1 / w, 1 / h] }, target: copy });
+      gpu.pass({ program: programs.smaller, inputs: { uImage: source }, uniforms: { uOne: [1 / w, 1 / h] }, target: copy });
+      let kept = 1;
+      if (input !== source) {
+        const pair = take(32, 18, 'rgba32f');
+        gpu.pass({ program: programs.softer, inputs: { uImage: source, uDrawn: input }, uniforms: { uStep: Math.max(1, Math.round(over)) }, target: pair });
+        const both = gpu.readFloats(pair);
+        let before = 0, after = 0;
+        for (let i = 0; i < both.length; i += 4) { before += both[i]; after += both[i + 1]; }
+        kept = before > 0 ? clamp(Math.sqrt(after / before), 0.05, 1) : 1;
+        give(pair);
+      }
       gpu.pass({ program: programs.soft, inputs: { uImage: copy }, uniforms: { ...kernel, uStep: [1, 0] }, target: across });
       yield;
       gpu.pass({ program: programs.soft, inputs: { uImage: across }, uniforms: { ...kernel, uStep: [0, 1] }, target: blurred });
@@ -720,15 +756,65 @@ function groundOf(gpu) {
       gpu.pass({ program: programs.sky, inputs: { uNear: near, uTextured: textured }, uniforms: { uCells: [cw, ch] }, target: cells });
       const look = gpu.readFloats(cells);
       yield;
-      return groundFrom({ read, look, cell: (cell * width) / w, cw, ch });
+      return groundFrom({ read, look, cell: (cell * width) / w, cw, ch, kept });
     } finally {
       for (const t of held) gpu.release(t);
     }
   };
 }
 
+/** How much paler a sky's colour is at the horizon than at the top of the frame, at least, in the measure of `coolness`; how much
+ *  lighter; how cool and how mottled a clouded one is. Between what skies and walls gave (docs/reports/FX-95.md). */
+const PALES = 0.02, LIGHTENS = 0.05, CLOUDED = 0.12, MOTTLED = 0.008;
+
+/**
+ * The calm regions that reach the top of the frame and are skies by their colour alone (1 a cell): what `surface-relief`'s rule does
+ * not know, a frame that is all sky, a sky no lighter than the ground under it, a night. A sky pales toward the horizon: its colour
+ * goes from blue to grey as its light grows. A lamp or a window changes a wall's light and hardly its colour, and paint is even. A
+ * clouded sky that does not pale is told by a cool, slightly green grey with clouds in it. A sky of one even grey cannot be told from
+ * a wall, and is taken for one.
+ */
+export function skiesOf(calm, look, cw, ch) {
+  const tag = new Uint8Array(cw * ch), out = new Uint8Array(cw * ch);
+  const fit = (cells, channel, mean, xx, yy, xy, sx, sy) => {
+    let xv = 0, yv = 0;
+    for (const i of cells) { const v = look[4 * i + channel] - mean; xv += ((i % cw) - sx) * v; yv += (Math.floor(i / cw) - sy) * v; }
+    const d = xx * yy - xy * xy + 1e-9;
+    return { across: (xv * yy - yv * xy) / d, down: (yv * xx - xv * xy) / d };
+  };
+  for (let x0 = 0; x0 < cw; x0++) {
+    if (!calm[x0] || tag[x0]) continue;
+    const cells = [x0];
+    tag[x0] = 1;
+    for (let q = 0; q < cells.length; q++) {
+      const i = cells[q], x = i % cw, y = Math.floor(i / cw);
+      for (const [u, v] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        const j = v * cw + u;
+        if (u < 0 || v < 0 || u >= cw || v >= ch || tag[j] || !calm[j] || Math.abs(look[4 * j] - look[4 * i]) > 0.05) continue;
+        tag[j] = 1;
+        cells.push(j);
+      }
+    }
+    const n = cells.length;
+    if (n < 0.02 * cw * ch) continue;
+    let sx = 0, sy = 0, light = 0, cool = 0, green = 0;
+    for (const i of cells) { sx += (i % cw) / n; sy += Math.floor(i / cw) / n; light += look[4 * i] / n; cool += look[4 * i + 2] / n; green += look[4 * i + 3] / n; }
+    let xx = 0, yy = 0, xy = 0;
+    for (const i of cells) { const x = (i % cw) - sx, y = Math.floor(i / cw) - sy; xx += x * x; yy += y * y; xy += x * y; }
+    const l = fit(cells, 0, light, xx, yy, xy, sx, sy), c = fit(cells, 2, cool, xx, yy, xy, sx, sy);
+    let off = 0;
+    for (const i of cells) off += (look[4 * i] - light - l.across * ((i % cw) - sx) - l.down * (Math.floor(i / cw) - sy)) ** 2 / n;
+    const pales = cool > 0 && c.down * ch < -PALES && (l.down * ch) / light > LIGHTENS;
+    const clouded = cool > CLOUDED && green > 0 && green < 0.04 && Math.sqrt(off) / light > MOTTLED;
+    if (pales || clouded) for (const i of cells) out[i] = 1;
+    // Clouds part a sky into pieces, not all of which reach the top: what is calm and of its colour and light is of it.
+    if (clouded) for (let i = 0; i < cw * ch; i++) if (calm[i] && Math.abs(look[4 * i + 2] - cool) < 0.08 && Math.abs(look[4 * i + 3] - green) < 0.03 && Math.abs(look[4 * i] - light) < 0.2 * light) out[i] = 1;
+  }
+  return out;
+}
+
 /** `groundOf`'s answer from what it read: pure. */
-function groundFrom({ read, look, cell, cw, ch }) {
+export function groundFrom({ read, look, cell, cw, ch, kept = 1 }) {
   const n = cw * ch;
   const lum = Float32Array.from({ length: n }, (_, i) => read[4 * i + 1]);
   // The root of the mean of the squares over four cells by four: the outer ones of five by five count for a half.
@@ -756,8 +842,10 @@ function groundFrom({ read, look, cell, cw, ch }) {
   // On the screen a room lit by a tenth has edges about a third as strong.
   const dim = clamp((bright / 0.55) ** (1 / 2.4), 0.3, 1), limit = CALM * dim * sharp, most = PLAIN * dim;
   const sky = skyOf(look, cw, ch);
+  const calm = Uint8Array.from({ length: n }, (_, i) => (spread[i] < limit && broad[i] < most ? 1 : 0));
+  skiesOf(calm, look, cw, ch).forEach((is, i) => { if (is) sky[i] = 1; });
   const far = new Float32Array(n);
-  for (let i = 0; i < n; i++) far[i] = spread[i] < limit && broad[i] < most && sky[i] < SKY && lum[i] > Math.max(SHOWS * bright, 1e-4) ? 1e9 : 0;
+  for (let i = 0; i < n; i++) far[i] = calm[i] && sky[i] < SKY && lum[i] > Math.max(SHOWS * bright, 1e-4) ? 1e9 : 0;
   // The distance to the nearest cell that will not do, in two sweeps, the frame's edge being one.
   const get = (x, y) => (x < 0 || y < 0 || x >= cw || y >= ch ? 0 : far[y * cw + x]);
   const D = Math.SQRT2;
@@ -834,7 +922,7 @@ export function placeFor(e, ground, width, height, whole, others = []) {
         if (!stand({ x: 0, y: 0, a })) continue;
         const course = courseOf(e, a, (path) => path.every(stand));
         const path = course.runs.flatMap((r) => r.path.filter((_, k) => k % 4 === 0).concat(r.to)).map((p) => screen(p));
-        const place = { x, y, size, ...lean, ...softOf(ground.sharp), grain: clamp((0.65 * spread[i]) / 255, 0.001, 0.006), course, path };
+        const place = { x, y, size, ...lean, ...softOf(ground.sharp * Math.sqrt(ground.kept ?? 1)), grain: clamp((0.65 * spread[i] * (ground.kept ?? 1)) / 255, 0.001, 0.006), course, path };
         if (course.runs.length > 1 && course.leaves === e.leaves) return place;
         if (!first || course.runs.length > first.course.runs.length) first = place;
         seenOf += 1;
@@ -847,6 +935,10 @@ export function placeFor(e, ground, width, height, whole, others = []) {
 }
 
 // ---------------------------------------------------------------- the picture's light
+/** The most the picture's black may be, in linear light: a picture with nothing dark in it, a wall and no more, has no black to
+ *  go by, and an insect on it is as dark as on any other. */
+const BLACK = 0.02;
+
 const SMALL = `
 uniform sampler2D uImage;
 uniform vec2 uSmall;
@@ -885,7 +977,7 @@ function lightOf(gpu) {
     const bright = [0, 1, 2].map((c) => order.reduce((sum, [, g]) => sum + grid[g * 4 + c], 0) / order.length);
     let rich = 0;
     for (let g = 0; g < cw * ch; g++) { const c = [grid[g * 4], grid[g * 4 + 1], grid[g * 4 + 2]], most = Math.max(...c); rich += (most - Math.min(...c)) / Math.max(most, 1e-4) / (cw * ch); }
-    return { cw, ch, grid, lums, bright, rich, black: all[Math.floor(all.length * 0.005)] };
+    return { cw, ch, grid, lums, bright, rich, black: Math.min(all[Math.floor(all.length * 0.005)], BLACK) };
   };
 }
 const at = (light, x, y, W, H) => {
@@ -1126,7 +1218,7 @@ void main() {
       vec4 a = cell(0.0, at), b = cell(0.0, at + 1), a1 = cell(last, at), b1 = cell(last, at + 1);
       float d = min(passes(g0 + e0, -e0, a.xyz, b.xyz).x, passes(g1 + e1, -e1, a1.xyz, b1.xyz).x);
       float sweep = went + max(length(a1.xyz - a.xyz), length(b1.xyz - b.xyz));
-      if (d < room + sweep + 2.6 * max(max(a.w, b.w), 0.55 / uScale)) { if (j < 32) close.x |= 1u << uint(j); else close.y |= 1u << uint(j - 32); }
+      if (d < room + sweep + 2.6 * max(max(a.w, b.w), 1.0 / uScale)) { if (j < 32) close.x |= 1u << uint(j); else close.y |= 1u << uint(j - 32); }
       // and those whose shadow can: past the light's width a limb hides nothing (hides)
       vec3 d0 = passes(g0, vec3(0, 0, 1), a.xyz, b.xyz), d1 = passes(g1, vec3(0, 0, 1), a1.xyz, b1.xyz);
       vec3 s0 = passes(g0, k0, a.xyz, b.xyz), s1 = passes(g1, k1, a1.xyz, b1.xyz);
@@ -1137,6 +1229,8 @@ void main() {
   bool touched = body || (close.x | close.y) != 0u;
   if (!touched && !dark && (shades.x | shades.y) == 0u && blot < 0.002) discard;
   float solidBody = smoothstep(0.0, 0.45, uForm), front = (uForm - 0.25) * 1.8;   // the body, then the legs from the hip out
+  // the least half width of a limb: more while something moves, whose fewer hits would show
+  float thinnest = (uMoves > 0.5 ? 0.8 : 0.55) / uScale;
   int SHARP = uMoves > 0.5 ? RUNNING : STILL, SAMPLES = SHARP + SMEARED;
   vec3 sum = vec3(0), wide = vec3(0);
   float cover = 0.0, spreadCover = 0.0, dim = 0.0, dims = 0.0;
@@ -1146,8 +1240,9 @@ void main() {
     float r = sharp ? uSoft * sqrt(-2.0 * log(1.0 - (float(i) + 0.5) / float(SHARP))) : uSmear * sqrt(-2.0 * log(1.0 - (float(i - SHARP) + 0.5) / float(SAMPLES - SHARP)));
     float turn = float(i) * 2.39996;
     vec2 q = (rel + r * vec2(cos(turn), sin(turn))) / uScale;
-    // each sample at its own moment, and each pixel's moments a little apart, so that a swinging leg smears and shows no copies
-    float row = uMoves < 0.5 ? 0.0 : fract((float((i * 7) % SHARP) + float(SHARP) * hash(vec3(px, uSeed))) / float(SHARP)) * float(MOMENTS - 1);
+    // Each sample has its own moment, the same for every pixel, in no step with its place round the pixel. The moments of a swing
+    // lie closer together than a limb is wide, so it smears evenly: with moments thrown for each pixel it came out in dots.
+    float row = uMoves < 0.5 ? 0.0 : fract((float(i) + 0.5) * 0.7548777) * float(MOMENTS - 1);
     vec4 place = cell(row, 0);
     // the point of the surface behind this sample, then into the insect's own frame
     vec2 g = vec2(q.x * uE2.y - q.y * uE2.x, q.y * uE1.x - q.x * uE1.y) / det - place.xy;
@@ -1190,7 +1285,7 @@ void main() {
       vec4 a = cell(row, c0), b = cell(row, c0 + 1);
       vec3 w = passes(ro, rd, a.xyz, b.xyz);
       // a limb thinner than the samples can hold is drawn as thin as they can, and as much fainter
-      float real = mix(a.w, b.w, w.z), rad = max(real, 0.55 / uScale), part = real / rad;
+      float real = mix(a.w, b.w, w.z), rad = max(real, thinnest), part = real / rad;
       if (w.x > rad * 2.6 || (part < 1.0 && hit && !limb)) continue;
       vec4 c = cell(row, c0 + 2);
       if (w.x < rad) {
@@ -1245,6 +1340,7 @@ void main() {
   }
   sum /= float(SHARP); cover /= float(SHARP); wide /= float(SAMPLES - SHARP); spreadCover /= float(SAMPLES - SHARP);
   float shade = mix(1.0, dim / max(dims, 1.0), uShadow * uForm) * (1.0 - blot);
+  // A shadow goes no lower than the picture's own black. Where that was lighter than the place itself, the bound below holds.
   vec3 under = toLinear(photo) * shade;
   under = mix(under, max(under, vec3(uBlack)), 0.8 * step(shade, 0.999));
   vec3 floorOf = around * uVeil + uBlack * 0.5;
@@ -1259,6 +1355,10 @@ void main() {
     vec3 tint = soft - z;                                   // a colour difference, made smaller where the light is lower
     c = y + tint * min(1.0, pow(y / z, 0.8));
   }
+  // The smeared colour reaches past the insect. Out there a saturated surface would lose its hue, and one of its channels grow
+  // lighter: nothing is lighter than it was but by what the insect itself covers.
+  vec3 own = cover > 0.0 ? toScreen(sum / cover * (1.0 - uVeil) + floorOf) : photo;
+  c = min(c, photo + max(own - photo, 0.0) * min(4.0 * cover, 1.0));
   // the photograph's own grain, as wide as its softness makes it, where its own is covered
   float g = noise(px / uGrainWide, uSeed + 20.0) + noise(px / uGrainWide + 7.3, uSeed + 21.0) - 1.0;
   c += cover * uGrain * 2.6 * g;
@@ -1409,6 +1509,8 @@ export default {
     const schedule = new Schedule(seed);
     const places = new Map(); // a stay's stream and number -> { e, place, at }, the place null where there is none, `at` the follow's answer then
     let shuts = []; // the times of the frames seen with the view shut by a blink
+    let ends = []; // the times of the frames on which the clip was seen to cut to another picture
+    let cuts = null; // how many cuts the run had had at the last frame
     let looking = null; // the look for a place under way: { steps, at, due, taken }, `at` the follow's answer of the frame it is of
     let warm = false;
     const drop = () => {
@@ -1433,6 +1535,14 @@ export default {
 
     const see = (info) => {
       if (info?.repeat === false && !(info.shut < SHUT) && info.shut !== undefined && shuts.at(-1) !== info.seconds) shuts = [...shuts.slice(-63), info.seconds];
+      // A place found in one shot is no place in the next: each is let go, and every stay under way is over.
+      const now = info?.moved?.cuts ?? 0;
+      if (cuts !== null && now > cuts) {
+        ends = [...ends.slice(-63), info.seconds];
+        places.clear();
+        drop();
+      }
+      cuts = now;
     };
 
     return {
@@ -1441,8 +1551,10 @@ export default {
         see(info);
         if (!warm && info?.repeat === false) warmUp(input);
       },
-      apply({ input, output, values, info, width, height }) {
+      apply({ input, source, output, values, info, width, height }) {
         see(info);
+        // Places are found on the frame as it came in, so that neither the slider nor the second it is found at moves them.
+        const from = source ?? input;
         if (!warm && info?.repeat === false) warmUp(input);
         const seconds = info?.repeat === undefined ? STILL_AT : info.seconds;
         const moved = movedOf(info);
@@ -1453,7 +1565,7 @@ export default {
         /** The ground: that of the look under way, brought to its end, or of this frame. */
         const groundNow = () => {
           if (!map) {
-            looking ??= { steps: ground(input, width, height), at: moved, due: seconds };
+            looking ??= { steps: ground(from, width, height, input), at: moved, due: seconds };
             let step;
             do step = looking.steps.next(); while (!step.done);
             seen.ground = step.value;
@@ -1479,7 +1591,7 @@ export default {
         if (info?.repeat === false) {
           const wants = schedule.until(seconds + AHEAD).filter((e) => e.start > seconds && values.amount > e.least && !places.has(`${e.s} ${e.n}`));
           if (wants.length) {
-            looking ??= { steps: ground(input, width, height), at: moved, due: wants[0].start };
+            looking ??= { steps: ground(from, width, height, input), at: moved, due: wants[0].start };
             looking.taken = (looking.taken ?? 0) + 1;
             if (looking.taken <= STEPS) looking.steps.next();
             else for (const e of wants) placeOf(e);
@@ -1491,7 +1603,7 @@ export default {
           if (!(solid > 0)) continue;
           const t = seconds - e.start;
           const between = (from, to) => shuts.some((s) => s >= from && s <= to && s <= seconds);
-          if (between(e.end - BLINKS_OFF, e.end)) continue;
+          if (between(e.end - BLINKS_OFF, e.end) || ends.some((s) => s > e.start && s <= seconds)) continue;
           const { place, at: then } = placeOf(e);
           if (!place) continue;
           const { form, mark, share } = lookOf(e, place.course, t, between(e.start, e.start + MARK + e.hold + FORMS));
