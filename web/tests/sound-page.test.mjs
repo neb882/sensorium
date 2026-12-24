@@ -578,40 +578,54 @@ pageTest('Save video puts the course in the file\'s sound, over one pass: its st
   assert.ok(nearFall < 0.5 * farFall, `the end of the saved sound is nearer the render with the fall (${nearFall}) than the render without (${farFall})`);
 });
 
-/** The test video's quiet room at `rate`, made by the page's own module in node. */
-async function roomInNode(rate) {
-  const { room } = await import('../lib/sound/room.js');
+/** The sound of a place's clip at `rate`, made by the page's own module in node. */
+async function sceneInNode(place, rate) {
+  const { sceneSound } = await import('../lib/sound/scenes.js');
   const { DURATION } = await import('../lib/test-clip.js');
-  return room(rate, DURATION, 2);
+  return sceneSound(place, rate, DURATION, 2);
 }
 
-pageTest('the test video plays its quiet room, and a profile\'s sound list changes it, in step across the loop', async (page) => {
+pageTest('the hillside every visit opens on plays its own sound, levelled (AU-25)', async (page) => {
+  await page.waitForFunction(() => window.sensorium.soundState().state === 'ready', null, { timeout: 20000 });
+  const mark = await soundMark(page);
+  await chooseProfile(page, example, 'example.json');
+  const state = await soundSettled(page, mark);
+  assert.equal(state.made.used, false, 'with no sound list the hillside is played as it is, levelled');
+  const input = await pageTrack(page, 'input');
+  const hillside = await sceneInNode('hillside', input.rate);
+  assert.equal(largestDifference((await pageTrack(page, 'own')).channels, hillside), 0, 'the sound is the hillside of lib/sound/scenes.js at the page\'s rate');
+  const levelled = level(f64(hillside), input.rate);
+  assert.ok(levelled.gain > 5 && Math.abs(state.levelling - levelled.gain) <= 1e-9 * levelled.gain, `the page levels the hillside by ${state.levelling}, the modules by ${levelled.gain}`);
+  assert.ok(largestDifference(input.channels, levelled.samples) <= 1e-6, 'the sound the effects start from is the levelled hillside');
+}, { start: null });
+
+pageTest('the test video plays its place\'s sound, and a profile\'s sound list changes it, in step across the loop', async (page) => {
   await useOwn(page, '#test-video');
   await page.locator('#test-video-note').waitFor({ state: 'visible' });
   let mark = await soundMark(page);
   await chooseProfile(page, example, 'example.json');
   let state = await soundSettled(page, mark);
   assert.equal(state.state, 'ready');
-  assert.equal(state.made.used, false, 'with no sound list the room is played as it is, levelled');
+  assert.equal(state.made.used, false, 'with no sound list the moss is played as it is, levelled');
   assert.equal(await page.locator('#sound-gate').isVisible(), false);
   const input = await pageTrack(page, 'input');
-  const room = await roomInNode(input.rate);
-  assert.equal(largestDifference((await pageTrack(page, 'own')).channels, room), 0, 'the room is the room of lib/sound/room.js at the page\'s rate');
-  // "Level the sound" is ticked by default (AU-16): the room, at -40 dB, is raised, and the effects and the caps start
-  // from the levelled room.
-  const levelled = level(f64(room), input.rate);
-  assert.ok(levelled.gain > 5 && Math.abs(state.levelling - levelled.gain) <= 1e-9 * levelled.gain, `the page levels the room by ${state.levelling}, the modules by ${levelled.gain}`);
-  assert.ok(largestDifference(input.channels, levelled.samples) <= 1e-6, 'the sound the effects start from is the levelled room');
+  const moss = await sceneInNode('moss', input.rate);
+  assert.equal(largestDifference((await pageTrack(page, 'own')).channels, moss), 0, 'the sound is the moss of lib/sound/scenes.js at the page\'s rate');
+  // "Level the sound" is ticked by default (AU-16): the moss, at -40 dB, is raised, and the effects and the caps start
+  // from the levelled moss.
+  const levelled = level(f64(moss), input.rate);
+  assert.ok(levelled.gain > 5 && Math.abs(state.levelling - levelled.gain) <= 1e-9 * levelled.gain, `the page levels the moss by ${state.levelling}, the modules by ${levelled.gain}`);
+  assert.ok(largestDifference(input.channels, levelled.samples) <= 1e-6, 'the sound the effects start from is the levelled moss');
   mark = await soundMark(page);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
   state = await soundSettled(page, mark);
-  assert.equal(state.made.used, true, 'the profile changes the room');
+  assert.equal(state.made.used, true, 'the profile changes the moss');
   assert.equal(await page.locator('#sound-gate').isVisible(), true);
   const made = await pageTrack(page, 'made');
   const profile = parseProfile(SOUND_PROFILE, EFFECTS, () => true, null, SOUND_EFFECTS);
   const mine = renderSound(levelled.samples, input.rate, profile, 0.5);
   assert.ok(largestDifference(made.channels, mine.samples) <= 1e-5, 'the page\'s track is its modules\' own render');
-  assertUnderCaps(made.channels, input.channels, input.rate, 'the room through ketamine-7\'s sound list');
+  assertUnderCaps(made.channels, input.channels, input.rate, 'the moss through ketamine-7\'s sound list');
   // Played from 8.5 seconds, the track is in step with the clip's clock before and after the loop at 10.
   await page.locator('#position').evaluate((element) => { element.value = '8.5'; element.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#play').click();

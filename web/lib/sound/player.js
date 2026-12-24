@@ -23,7 +23,7 @@
 // `EDGE` seconds, one after the other and never overlapping, so that a jump adds nothing to what is heard.
 //
 // What the track follows is a timeline: any <video> element (`videoTimeline`), the page's own or another that plays in its
-// place (`follow`), or the test video (`clipTimeline`), whose sound is a quiet room made in code and which loops. A chosen
+// place (`follow`), or the test video (`clipTimeline`), whose sound is its place's, made in code, and which loops. A chosen
 // video's element loops too (WB-53), and its timeline loops with it: the track goes round as the test video's does.
 
 import { AFTER, BEFORE, FADE } from './compose.js';
@@ -163,7 +163,7 @@ export class SoundPlayer {
   }
 
   /**
-   * Takes a clip that is now on show. A chosen video's sound is decoded; the test video's quiet room is made
+   * Takes a clip that is now on show. A chosen video's sound is decoded; the sound of the test video's place is made
    * (`clip.makeSound`); a picture has none, and nothing here runs for it. Resolves once the sound is handed to the worker,
    * or found missing.
    */
