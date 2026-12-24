@@ -22,7 +22,8 @@
 //      are lighter and darker by turns; what lies between the stars keeps the surface's own tone. All of it works on each
 //      pixel's own light, so weave, wood and twigs run on under the tiles. `depth` puts the same tiling, a third the size,
 //      inside the stars, only where they are drawn large enough for its lines to stay apart.
-//   4. The turn of a patch follows the surface's grain at its middle, and the tiles are drawn out along it, as they would be on
+//   4. The turn of a patch follows the surface's grain at its middle, the more the surer that grain is (a plain wall or carpet has
+//      none, and the patch keeps a turn of its own from its place and the seed), and the tiles are drawn out along it, as they would be on
 //      a floor seen from low down or on bark. The lines shift a little with the light beneath them.
 //
 // Whole figures. A tile's star stands only where all of it lies inside its own patch and off the sky, and it is as strong as the
@@ -46,7 +47,8 @@ import { AT_GLSL, BLUR, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTU
 
 export const prototype = true;
 
-export const FIELD_HEIGHT = 360;
+export const FIELD_HEIGHT = 240;   // the stars are drawn at full size, so what lies under them can be coarse (docs/reports/PF-03.md)
+const PLACED = 360;      // the rows the patches' places are counted on: they are the same whatever FIELD_HEIGHT is
 const NEAR = 0.0045;     // the first blur of the lightness, of the height
 const BEND = 0.01;       // the blur of the lightness that shifts the lines
 const GRAIN = 0.05;      // how far slopes are averaged for the grain, of the height
@@ -129,6 +131,7 @@ uniform sampler2D uStand;
 uniform int uSeed;
 uniform float uScale;
 uniform float uHigh;       // the height, in field pixels
+uniform float uOff;        // from the middle of a field pixel to that of one of PLACED rows, in heights
 uniform float uAmount;
 uniform float uSize;
 uniform float uLine;
@@ -195,7 +198,7 @@ vec2 figure(Laid l, Tile t) {
   float stand = 0.0, clear = 1.0, sum = 0.0, squares = 0.0;
   for (int k = 0; k < 7; k++) {
     float a = float(k) * PI / 3.0;
-    vec2 p = inScene(l, t.middle + (k == 6 ? vec2(0.0) : 0.75 * t.off * vec2(cos(a), sin(a)))) * uHigh;
+    vec2 p = inScene(l, t.middle + (k == 6 ? vec2(0.0) : 0.75 * t.off * vec2(cos(a), sin(a)))) * uHigh - uOff * uHigh;
     vec4 s = at(uStand, uCentre + uMoved + toScreen(p - uCentre) / dot(uInverse, uInverse));
     stand += s.r / 7.0;
     clear = min(clear, s.a);
@@ -317,7 +320,7 @@ void main() {
   vec4 cover = vec4(0.0);
   float hue = 0.0;
   if (uAmount > 0.0 && stand.a > 0.004) {
-    vec2 s = scenePoint(p) / uHigh;
+    vec2 s = scenePoint(p) / uHigh + uOff;
     ivec2 cell; vec2 middle;
     patchOf(s / PATCH, cell, middle);
     // Its life: 4.5 s to draw itself, a hold, 4.5 s to withdraw. Each has its own length and its own moment.
@@ -337,17 +340,25 @@ void main() {
       float swell = sin(2.0 * PI * (uTime / mix(4.0, 6.0, chance(cell, 0, 5)) + chance(cell, 0, 6)));
       // The surface's grain at the patch's middle, on the screen, then turned back into the scene.
       l.origin = middle * PATCH;
-      vec2 centre = l.origin * uHigh;
+      vec2 centre = (l.origin - uOff) * uHigh;
       vec2 on = uCentre + uMoved + toScreen(centre - uCentre) / dot(uInverse, uInverse);
-      vec4 slope = at(uSlope, on);
+      // Read at five places, or a small thing that passes under the one would swing the patch.
+      vec4 slope = 0.2 * at(uSlope, on);
+      for (int k = 0; k < 4; k++) slope += 0.2 * at(uSlope, on + 0.08 * uHigh * (k < 2 ? vec2(2 * k - 1, 0) : vec2(0, 2 * k - 5)));
       vec2 back = uInverse / length(uInverse);
       vec2 grain = -slope.rg / (slope.b + ${1e-7 * SLOPE_SCALE});
       vec2 double_ = vec2(back.x * back.x - back.y * back.y, 2.0 * back.x * back.y);
       grain = vec2(grain.x * double_.x + grain.y * double_.y, grain.y * double_.x - grain.x * double_.y);
       float own_ = 2.0 * PI * chance(cell, life, 7);
-      vec2 way = 2.2 * grain + 0.45 * vec2(cos(own_), sin(own_));
-      l.turn = 0.5 * atan(way.y, way.x);
-      l.stretch = 1.0 + 0.2 * smoothstep(0.1, 0.6, length(grain));
+      // How sure the grain is: nothing where the slopes are weak or point every way. There the patch keeps its own turn, or the
+      // least change of the light would swing it. The coils that surface-relief lays on a plain wall are such weak slopes.
+      float sure = smoothstep(2.2, 3.4, uHigh * sqrt(slope.b / ${SLOPE_SCALE.toFixed(1)})) * smoothstep(0.15, 0.45, length(grain));
+      vec2 way = 2.2 * grain + 0.4 * vec2(cos(own_), sin(own_));
+      // From its own turn round to the grain's by the shorter way (angles doubled). Where the two are nearly square to each other
+      // either way round is as short, so there it stays by its own until the grain is all but sure.
+      float round2 = mod(atan(way.y, way.x) - own_ + PI, 2.0 * PI) - PI, late = 0.6 * smoothstep(0.7, 1.0, abs(round2) / PI);
+      l.turn = 0.5 * (own_ + round2 * clamp((sure - late) / (1.0 - late), 0.0, 1.0));
+      l.stretch = 1.0 + 0.2 * smoothstep(0.1, 0.6, sure * length(grain));
       l.lamp = turned(vec2(-0.5, -0.85), -l.turn);
       l.tile = uSize * mix(0.85, 1.15, chance(cell, life, 8)) * (l.kind == 2 ? 1.5 : l.kind == 1 ? 1.0 : 0.8);
       // The light beneath shifts the lines, as the rise and fall of the surface would.
@@ -475,7 +486,7 @@ export default {
             uMoved: [moved.x / scale, moved.y / scale],
             uInverse: [Math.cos(moved.turn) / moved.zoom, Math.sin(moved.turn) / moved.zoom],
             uCentre: [fw / 2, fh / 2],
-            uSeed: seed, uScale: scale, uHigh: high, uAmount: values.amount, uSize: values.size, uLine: values.line, uDepth: values.depth,
+            uSeed: seed, uScale: scale, uHigh: high, uOff: 0.5 / high - 0.5 / Math.min(height, PLACED), uAmount: values.amount, uSize: values.size, uLine: values.line, uDepth: values.depth,
             uTint: values.tint, uTone: values.tone, uEdge: values.edge, uLift: values.lift, uTime: values.speed * info.seconds,
           },
           target: output,
