@@ -2,6 +2,11 @@
 //   - Spell 0 is drawn from the viewer's own scene: another scene gives another picture, and one all of a colour gives that colour.
 //   - The schedule, from the module's own functions: every place is reached, no stretch has the place of the one before it within
 //     a spell or from one spell to the next, the first change begins 2 to 3 seconds in, the next ones 6 to 9 seconds apart.
+//   - Choosing what is drawn costs the same at an hour and at ten as at 8 seconds, counted in numbers drawn from the hash.
+//   - Somebody stands on a floor of the place, mirrored with it, and is carried over a change only onto another floor; in a frame of 4 to
+//     1 nobody loses their head. These hold where a person is and nothing of how they look.
+//   - What is there twice is where it was read to be, and is the same as the first; "mirrored" and "light" move the light of a scene
+//     that is bright at one side; the view wanders; `amount` 0.5 is half and half.
 //   - The light of the whole list at 1, on the hillside and the room: a mean of 55 to 90 of 255 in every place drawn.
 //   - It is vivid: before any change, in the middle half of the frame, the spread of the colours and the mean step from a pixel to its
 //     neighbour, each over the mean light, are at least 0.85 of the scene's own.
@@ -13,6 +18,8 @@
 //   - Every photograph failing leaves the viewer's own scene, with no page error and no message.
 //   - Two presses of the page's own button in a row give another place or another person, by the module's record.
 //   - The session hands the closed list `scene`, `spell` and `shutFor`, for a blink and for the button.
+//   - A photograph that comes late is not cut into a stretch that began without it, a session a draw or not. One that never answers
+//     has failed after 20 seconds, and Stop ends a save's wait for them; a save does wait.
 //   - A clip's `ready` waits for the photographs, and the rating page's count (`countClip`) and its play wait for it before a frame.
 //   - The photographs are not fetched by a visit that closes no eyes, `render` with closed eyes waits for them, and each is on
 //     the size the module reads.
@@ -25,8 +32,9 @@ import path from 'node:path';
 import { serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
+import { encodeClip } from './savetools.mjs';
 import { versionSeed } from '../lib/seed.js';
-import { PLACES, WRONGS, CHANGE, changeAt, stretchAt, placeOf, wrongOf, personOf } from '../effects/internal-hallucination.js';
+import { PLACES, OWN, WRONGS, CHANGE, work, changeAt, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame } from '../effects/internal-hallucination.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
 const seedOf = (version) => versionSeed(version, 0, 'closed internal-hallucination');
@@ -54,7 +62,11 @@ async function giveDream(page) {
       if (!scenes.has(key)) {
         const canvas = new OffscreenCanvas(W, H);
         const context = canvas.getContext('2d');
-        if (name.startsWith('#')) { context.fillStyle = name; context.fillRect(0, 0, W, H); } else {
+        if (name === 'ramp') { // bright at the left, dark at the right
+          const ramp = context.createLinearGradient(0, 0, W, 0);
+          ramp.addColorStop(0, '#f0f0f0'); ramp.addColorStop(1, '#202020');
+          context.fillStyle = ramp; context.fillRect(0, 0, W, H);
+        } else if (name.startsWith('#')) { context.fillStyle = name; context.fillRect(0, 0, W, H); } else {
           const bitmap = await createImageBitmap(await (await fetch(`./scenes/${name}.jpg`)).blob());
           context.drawImage(bitmap, 0, 0, W, H);
         }
@@ -71,7 +83,7 @@ async function giveDream(page) {
       if (fresh || !sessions.has(key)) sessions.set(key, new Session(renderer, W, H, [], [], parsed.closed, version));
       const values = closedValues(parsed, 1, t);
       if (amount !== null) values.forEach((v) => { for (const name of ['amount', 'insects']) if (name in v) v[name] = name === 'amount' ? amount : 0; });
-      const drawn = sessions.get(key).closedPicture(20, values, { index: 0, seconds: 20 * spell + 6 + t, repeat: false }, null, { scene: source, spell, shutFor: t });
+      const drawn = sessions.get(key).closedPicture(20, values, { index: 0, seconds: 20 * (spell % 1000) + 6 + t, repeat: false }, null, { scene: source, spell, shutFor: t });
       const result = gpu.acquire(W, H, 'rgba8');
       gpu.pass({ program: renderer.present, inputs: { uImage: drawn }, uniforms: { uFlip: false, uDark: 0 }, target: result });
       const out = gpu.readback(result);
@@ -157,6 +169,71 @@ test('the schedule: every place is reached, and no stretch has the place of the 
   assert.deepEqual([...wrongAtHome].sort(), ['large', 'light', 'mirrored'], 'and at home each wrong thing that needs no thing known in the scene');
   assert.deepEqual([...wrongElsewhere].sort(), [...WRONGS].sort(), 'and elsewhere each of them');
   assert.equal(CHANGE, 2);
+});
+
+test('the choosing costs the same however long the button is held', () => {
+  // Counted in numbers drawn from the hash, and not in milliseconds. Each seed is new to the module, so that nothing is kept.
+  const cost = (seed, t, has) => { work.hashes = 0; const plan = planOf(seed, 1000000, t, 640, 360, has); return { hashes: work.hashes, n: plan.n }; };
+  for (let k = 0; k < 40; k++) {
+    const at = (t, i) => cost(70001 + 10 * k + i, t);
+    const [short, hour, ten] = [at(8, 0), at(3600, 1), at(36000, 2)];
+    assert.ok(hour.n > 400 && ten.n > 4000, `an hour is stretch ${hour.n}, ten hours ${ten.n}`);
+    for (const long of [hour, ten]) assert.ok(long.hashes < 2 * short.hashes, `seed ${k}: ${long.hashes} at stretch ${long.n} against ${short.hashes} at 8 seconds`);
+  }
+  // With no photograph to be had at all it looks further back, and not to the start.
+  assert.ok(cost(5, 36000, () => false).hashes < 1000);
+});
+
+/** Where a point of the frame is in the place of a plan's stretch, parts of its picture, worked out here and not by the module. */
+function backTo(x, y, s, view, W, H) {
+  let across = (x / W - 0.5) / view.zoom + view.x + 0.5;
+  const down = (y / H - 0.5) / view.zoom + view.y + 0.5;
+  if (s.wrong === 'mirrored') across = 1 - across;
+  return [s.win.u + (across - 0.5) * s.win.wide, s.win.v + (down - 0.5) * s.win.high];
+}
+
+/** Every plan of versions 0 to 59 in their first spells, at the middle of a change and before one, in a frame of W by H. */
+function* plans(W, H, times = [0.2, 1.8, 'change', 'after']) {
+  for (let version = 0; version < 60; version++) for (let spell = 0; spell < 6; spell++) {
+    const seed = seedOf(version);
+    for (const time of times) {
+      const t = time === 'change' ? changeAt(seed, spell, 1) + 1 : time === 'after' ? changeAt(seed, spell, 1) + 2.5 : time;
+      yield { seed, version, spell, t, plan: planOf(seed, spell, t, W, H) };
+    }
+  }
+}
+
+test('somebody stands on the floor of the place, mirrored with it, and is carried over only onto another floor', () => {
+  const [W, H] = [896, 504];
+  const count = { carried: 0, mirrored: 0 };
+  for (const { seed, version, spell, t, plan } of plans(W, H)) {
+    const { now, who } = plan;
+    if (!who || who.person.act === 'walks') continue;
+    const spot = standsAt(seed, spell, who.home, who.person, t - changeAt(seed, spell, who.home.n), W, H);
+    const [u, v] = backTo(spot.x, spot.y, now, viewOf(seed, spell, now.n, now.t), W, H);
+    const slack = who.carried ? 0.09 : 0.001;
+    const floors = (now.i < 0 ? OWN : PLACES[now.i]).floor;
+    assert.ok(floors.some(([a, b, c, d]) => u > a - slack && u < b + slack && v > c - slack && v < d + slack),
+      `version ${version}, spell ${spell}, ${t.toFixed(1)} s: feet at ${u.toFixed(2)}, ${v.toFixed(2)} of ${now.i < 0 ? 'the scene' : PLACES[now.i].name} (${now.wrong}${who.carried ? ', carried over' : ''}) are on no floor`);
+    if (who.carried) count.carried += 1;
+    if (now.wrong === 'mirrored') count.mirrored += 1;
+  }
+  assert.ok(count.carried > 10 && count.mirrored > 50, `${JSON.stringify(count)} were looked at`);
+});
+
+test('in a low frame, 4 to 1, nobody loses their head, and in one of 16 to 9 nothing is cropped', () => {
+  const [W, H] = [800, 200];
+  let people = 0;
+  for (const { seed, version, spell, t, plan: { now, who } } of plans(W, H, [0.2, 1.8])) {
+    if (!who) continue;
+    const spot = standsAt(seed, spell, who.home, who.person, t, W, H);
+    if (!spot) continue;
+    people += 1;
+    const head = spot.y - spot.size;
+    assert.ok(head >= 0 && head < 0.8 * H, `version ${version}, spell ${spell}, ${t} s, ${now.i < 0 ? 'own' : PLACES[now.i].name}, who ${who.person.act}: the top of the head is at ${head.toFixed(0)} of ${H}`);
+  }
+  assert.ok(people > 200, `${people} were looked at`);
+  assert.deepEqual(windowOf(0, null, 896, 504), { u: 0.5, v: 0.5, wide: 1, high: 1 });
 });
 
 test('the photographs: 896 by 504, each under 120,000 bytes, and none fetched by opening the page', async () => {
@@ -294,7 +371,7 @@ test('it is vivid: the spread of the colours and the step from pixel to pixel ke
   }
 });
 
-for (const [scene, version, spell] of [['hillside', 0, 0], ['room', 1, 0], ['hillside', 2, 1], ['room', 5, 0]]) {
+for (const [scene, version, spell] of [['hillside', 0, 0], ['room', 1, 0], ['hillside', 2, 1], ['room', 5, 0], ['room', 7, 1], ['room', 4, 2], ['room', 2, 3], ['room', 5, 1], ['room', 8, 2]]) {
   test(`no cut: frames 1/24 of a second apart are a mean of 4 levels apart at most through spell ${spell} of version ${version} on the ${scene}`, async () => {
     const got = await session.page.evaluate(async (job) => {
       let last = null;
@@ -332,7 +409,7 @@ test('the same frame, seed, spell and second give the same bytes, twice and out 
 
 test('the session tells the closed list the scene, the spell and how long the eyes have been shut', async () => {
   const got = await session.page.evaluate(async () => {
-    const { renderer, Session, parsed, effect } = window.dream;
+    const { renderer, Session, parsed } = window.dream;
     const { profileValues, closedValues } = await import('./lib/profile.js');
     const { Schedule, floorGap, firstStart } = await import('./effects/blinks.js');
     const { versionSeed } = await import('./lib/seed.js');
@@ -353,15 +430,10 @@ test('the session tells the closed list the scene, the spell and how long the ey
     const out = {
       open: frame(1), blink: frame(first + v.close + 2), next: frame(second + v.close + 3), opening: frame(first + v.close + v.shut + 0.2), shut: v.shut, first,
       // The button: at a wall time of its own; held, let go, and pressed again.
-      press: frame(1, { p: 1, since: 2, seconds: 500 }), later: frame(1, { p: 1, since: 3.5, seconds: 501.5 }),
-      gone: frame(1, { p: 0.5, since: 4, seconds: 502.1, from: 1, gone: 0.1 }), again: frame(1, { p: 1, since: 1, seconds: 510 }),
+      press: frame(1, { p: 1, since: 2, seconds: 500, press: 0 }), later: frame(1, { p: 1, since: 3.5, seconds: 501.5, press: 0 }),
+      gone: frame(1, { p: 0.5, since: 4, seconds: 502.1, press: 0, from: 1, gone: 0.1 }), again: frame(1, { p: 1, since: 1, seconds: 510, press: 1 }), untold: frame(1, { p: 1, since: 1, seconds: 520 }),
     };
     made.dispose();
-    // A still picture makes a session for every draw: the count is the renderer's.
-    const still = new Session(renderer, W, H, [], [], parsed.closed, 0);
-    still.frame(image, [], { index: 0, seconds: 0 }, { closedValues: closedValues(parsed, 1, 0), eyes: { p: 1, since: 1, seconds: 600 }, show: false });
-    out.still = effect.seen.spell;
-    still.dispose();
     return out;
   });
   assert.equal(got.open, null, 'the eyes are open for the first seconds');
@@ -373,7 +445,7 @@ test('the session tells the closed list the scene, the spell and how long the ey
   assert.equal(got.press.spell, got.later.spell);
   assert.equal(got.gone.spell, got.press.spell);
   assert.equal(got.again.spell, got.press.spell + 1);
-  assert.equal(got.still, got.again.spell + 1);
+  assert.equal(got.untold.spell, got.press.spell, 'a caller that counts no presses gets the first, whatever was drawn before');
   assert.ok(got.press.spell >= 1000000, 'a press is never taken for a blink');
   near(got.press.shutFor, 2, 'a press'); near(got.later.shutFor, 3.5, 'held'); near(got.gone.shutFor, 4.1, 'let go');
 });
@@ -385,6 +457,8 @@ test('two presses of the page\'s own button in a row are another place or anothe
     const before = site.requests.filter((name) => name.startsWith('/scenes/dream/')).length;
     await page.evaluate(async () => { window.record = (await import('./effects/internal-hallucination.js')).seen; });
     await chooseDraft(page);
+    await page.waitForTimeout(1500);
+    assert.equal(site.requests.filter((name) => name.startsWith('/scenes/dream/')).length, before, 'choosing the draft fetches none');
     const press = () => page.evaluate(() => document.getElementById('closed-eyes').click());
     const looks = [];
     let last = null;
@@ -454,6 +528,16 @@ test('a render with closed eyes waits for the photographs', async () => {
     }, DRAFT);
     assert.notEqual(got[0], 'own', 'six seconds in it is somewhere else, on the very first render');
     assert.equal(got[1], 'own');
+    // The same call gives the same picture whatever was drawn before it, and another press another.
+    const again = await page.evaluate(async (draft) => {
+      const image = new ImageData(new Uint8ClampedArray(160 * 90 * 4).fill(140), 160, 90);
+      const at = async (eyes) => Array.from((await window.sensorium.render(image, draft, 1, {}, { allowFlicker: true, eyes: { p: 1, ...eyes } })).data).join();
+      const first = await at({ since: 1, seconds: 101 });
+      const other = await at({ since: 1, seconds: 301, press: 3 });
+      await at({ since: 2, seconds: 402, press: 4 });
+      return { same: first === await at({ since: 1, seconds: 101 }), other: other !== first };
+    }, DRAFT);
+    assert.deepEqual(again, { same: true, other: true });
   } finally {
     await page.close();
   }
@@ -483,8 +567,177 @@ test('a clip waits: `ready` is done once the photographs have come, and the rati
   // The two ways the rating page draws a clip, read as text: neither asks for a frame before it has waited.
   for (const file of ['rate.js', 'lib/sitting.js']) {
     const code = fs.readFileSync(path.join(WEB, file), 'utf8');
-    const wait = code.search(/await (made\.ready\(\)|Promise\.all\(clips\.map\(\(made\) => made\.ready\(\)\)\))/);
+    const wait = code.search(/await (made\.ready\(\)|Promise\.all\(clips\.map\(\(made\) => made\.ready\()/);
     assert.ok(wait > 0 && wait < code.search(/made\.frame\(/) && wait > code.search(/api\.clip\(/), `${file} waits between making a clip and its first frame`);
+  }
+});
+
+test('the second one is beside the first, the same way round: the picture, the crates and the pillar', async () => {
+  // Where each thing is and where its second is, parts of the photograph, read off the photographs by eye: written out here too.
+  const things = { 'waiting-room': [[0.533, 0.08], [0.1, 0.22], [0.305, 0.08]], shop: [[0.491, 0.6], [0.058, 0.118], [0.24, 0.8]], 'car-park': [[0.87, 0.3], [0.036, 0.4], [0.655, 0.3]] };
+  const [W, H] = [896, 504];
+  assert.deepEqual(PLACES.filter((p) => p.twice).map((p) => p.name).sort(), Object.keys(things).sort());
+  for (const [name, [thing, reach, second]] of Object.entries(things)) {
+    let job = null;
+    for (let version = 0; version < 2000 && !job; version++) for (let spell = 1; spell < 8 && !job; spell++) {
+      const { now, who } = planOf(seedOf(version), spell, 1, W, H);
+      if (now.i >= 0 && PLACES[now.i].name === name && now.wrong === 'twice' && !who) job = { version, spell, view: viewOf(seedOf(version), spell, 0, 1), win: now.win };
+    }
+    assert.ok(job, `${name} with something twice and nobody in it`);
+    // The same 15 by 15 points of each, inside its rim, that are in the frame.
+    const points = [];
+    for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) {
+      const at = [thing, second].map(([u, v]) => toFrame(u + (reach[0] * i) / 8, v + (reach[1] * j) / 8, job.win, job.view, false, W, H).map(Math.floor));
+      if (at.every(([x, y]) => x >= 0 && x < W && y >= 0 && y < H)) points.push(at);
+    }
+    assert.ok(points.length > 60, `${points.length} points`);
+    const got = await session.page.evaluate(async ({ job, points, name, W, H }) => {
+      const { bytes } = await window.dream.draw({ version: job.version, spell: job.spell, t: 1, W, H, scene: 'room', amount: 1 });
+      const bitmap = await createImageBitmap(await (await fetch(`./scenes/dream/${name}.jpg`)).blob());
+      const context = new OffscreenCanvas(W, H).getContext('2d');
+      context.drawImage(bitmap, 0, 0);
+      const photo = context.getImageData(0, 0, W, H).data;
+      const apart = (b) => points.reduce((sum, [p, q]) => sum + [0, 1, 2].reduce((d, c) => d + Math.abs(b[4 * (p[1] * W + p[0]) + c] - b[4 * (q[1] * W + q[0]) + c]) / 3, 0), 0) / points.length;
+      return { drawn: apart(bytes), photo: apart(photo) };
+    }, { job, points, name, W, H });
+    assert.ok(got.photo > 25, `${name}: the photograph has no second one (${got.photo.toFixed(1)} levels apart)`);
+    assert.ok(got.drawn < 9, `${name}: the second is the first (${got.drawn.toFixed(1)} levels apart)`);
+  }
+});
+
+test('the place the other way round, and the light from the other side, over a scene that is bright at the left', async () => {
+  const versionWith = (wrong) => Array.from({ length: 60 }, (_, v) => v).find((v) => wrongOf(seedOf(v), 0, 0) === wrong);
+  const got = await session.page.evaluate(async (jobs) => {
+    const out = {};
+    const [W, H] = [320, 180];
+    for (const [wrong, version] of jobs) {
+      const { bytes, seen } = await window.dream.draw({ scene: 'ramp', version, W, H, amount: 1, t: 1 });
+      // The top tenth of the frame, over anybody's head: the left fifth of it and the right.
+      const mean = (x0) => { let sum = 0; for (let y = 0; y < H / 10; y++) for (let x = x0; x < x0 + W / 5; x++) sum += bytes[4 * (y * W + x) + 1]; return sum / ((H / 10) * (W / 5)); };
+      out[wrong] = { wrong: seen.wrong, left: mean(0), right: mean((4 * W) / 5) };
+    }
+    return out;
+  }, ['large', 'mirrored', 'light'].map((wrong) => [wrong, versionWith(wrong)]));
+  for (const [wrong, g] of Object.entries(got)) assert.equal(g.wrong, wrong);
+  assert.ok(got.large.left > got.large.right + 40, `as it is, the left is bright: ${JSON.stringify(got.large)}`);
+  assert.ok(got.mirrored.right > got.mirrored.left + 40, `the other way round, the right: ${JSON.stringify(got.mirrored)}`);
+  assert.ok(got.light.right - got.light.left > got.large.right - got.large.left + 60, `lit from the other side, the light has moved over: ${JSON.stringify(got.light)}`);
+});
+
+test('the view wanders, and amount 0.5 is half the input and half the dream', async () => {
+  let job = null;
+  for (let version = 0; version < 200 && !job; version++) for (let spell = 1; spell < 8 && !job; spell++) {
+    const { now, who } = planOf(seedOf(version), spell, 1, 320, 180);
+    if (now.i >= 0 && !who) job = { version, spell, W: 320, H: 180, scene: 'room' };
+  }
+  const got = await session.page.evaluate(async (j) => {
+    const { draw, apart } = window.dream;
+    const [start, later, half] = [await draw({ ...j, t: 0.1, amount: 1 }), await draw({ ...j, t: 1.9, amount: 1 }), await draw({ ...j, t: 0.1, amount: 0.5 })];
+    const wanted = start.bytes.map((v, i) => (i % 4 === 3 ? 255 : Math.round((v + 20) / 2))); // the input is a flat 20
+    return { moved: apart(start.bytes, later.bytes), half: apart(half.bytes, wanted) };
+  }, job);
+  assert.ok(got.moved > 1.5, `with nobody in it, the picture has moved by ${got.moved.toFixed(2)} levels in 1.8 seconds`);
+  assert.ok(got.half < 1, `half and half is ${got.half.toFixed(2)} levels off`);
+});
+
+/** A page of its own whose requests for the photographs are held until `gate` is opened. */
+async function heldPage() {
+  const opened = await openPage(browser, site);
+  let open;
+  const gate = new Promise((resolve) => { open = resolve; });
+  await opened.page.route('**/scenes/dream/**', async (route) => { await gate; await route.continue().catch(() => {}); });
+  await ready(opened.page);
+  await giveDream(opened.page);
+  return { ...opened, open };
+}
+
+test('a photograph that comes late is not cut in on a still picture, which has a session for every draw', async () => {
+  const { page, open } = await heldPage();
+  try {
+    const at = changeAt(seedOf(1), 0, 1);
+    const look = (spell, t) => page.evaluate(async (job) => (await window.dream.draw({ ...job, version: 1, W: 160, H: 90, fresh: true })).seen.place, { spell, t });
+    assert.equal(await look(0, 1), 'own');
+    assert.equal(await look(0, at + 0.1), 'own', 'the change should have begun, and there is nothing to change to');
+    open();
+    await page.evaluate(() => window.dream.effect.ready());
+    assert.equal(await look(0, at + 0.4), 'own', 'they have come, and this stretch goes on without');
+    assert.notEqual(await look(1, 1), 'own', 'the next spell has them');
+    assert.notEqual(await look(0, 6), 'own', 'and so has another look at the first');
+  } finally {
+    open();
+    await page.close();
+  }
+});
+
+/** Saves 5.5 seconds of a flat clip at 8 frames a second through the draft's closed list, the eyes shut from 0.15 seconds. Runs in the page. */
+const SAVE = async ({ draft, bytes, stopAfter }) => {
+  const { saveVideo } = await import('./lib/save-video.js');
+  const { parseProfile } = await import('./lib/profile.js');
+  const { effect, renderer } = window.dream;
+  const flat = (v) => [[0, v]];
+  const blinks = { effect: 'blinks', standing: 'guessed', source: 'For a test.', params: { closed: [[0, 0], [0.01, 1]], every: flat(20), uneven: flat(0), close: flat(0.1), shut: flat(8), lids: flat(1), first: flat(0.05) } };
+  const profile = parseProfile({ ...draft, sound: [], effects: [blinks] }, window.sensorium.effects);
+  const file = new File([Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))], 'clip.webm', { type: 'video/webm' });
+  const stop = new AbortController();
+  const began = performance.now();
+  if (stopAfter) setTimeout(() => stop.abort(), stopAfter);
+  const places = new Set();
+  try {
+    await saveVideo({ source: { file, width: 160, height: 90, duration: 5.5 }, renderer, profile, intensity: 1, overrides: {}, signal: stop.signal, onFrame: () => { if (effect.seen.spell !== null) places.add(effect.seen.place); } });
+    return { places: [...places] };
+  } catch (error) {
+    return { error: error.name, after: performance.now() - began, places: [...places] };
+  }
+};
+const flatClip = async (page) => Buffer.from(await encodeClip(page, { count: 1, width: 160, height: 90, rgb: [new Uint8Array(160 * 90 * 3).fill(140)] }, { fps: 8, repeat: 44 })).toString('base64');
+
+test('a saved video waits for the photographs, and Stop ends the wait', { timeout: 60000 }, async () => {
+  const { page, open } = await heldPage();
+  try {
+    const bytes = await flatClip(page);
+    const stopped = await page.evaluate(SAVE, { draft: DRAFT, bytes, stopAfter: 600 });
+    assert.equal(stopped.error, 'Stopped');
+    assert.ok(stopped.after < 5000, `stopped ${stopped.after.toFixed(0)} ms after it began`);
+    assert.deepEqual(stopped.places, [], 'no frame was drawn meanwhile');
+    const clip = await page.evaluate(async (draft) => {
+      const made = window.sensorium.clip(draft, { allowFlicker: true });
+      const stop = new AbortController();
+      setTimeout(() => stop.abort(), 300);
+      const began = performance.now();
+      await made.ready({ signal: stop.signal });
+      made.dispose();
+      return performance.now() - began;
+    }, DRAFT);
+    assert.ok(clip >= 250 && clip < 5000, `a clip's wait ended ${clip.toFixed(0)} ms after it began, by its signal`);
+    setTimeout(open, 1500);
+    const saved = await page.evaluate(SAVE, { draft: DRAFT, bytes });
+    assert.equal(saved.error, undefined);
+    assert.equal(saved.places.length, 2, `the save goes from the scene to a place, though the photographs came 1.5 seconds after it began: ${saved.places}`);
+  } finally {
+    open();
+    await page.close();
+  }
+});
+
+test('a photograph that never answers has failed after 20 seconds: a save and a clip go on without', { timeout: 40000 }, async () => {
+  const { page, open } = await heldPage();
+  try {
+    const bytes = await flatClip(page);
+    const asked = await page.evaluate(async (draft) => {
+      // The limit asked for is noted, and made short.
+      const limit = AbortSignal.timeout.bind(AbortSignal);
+      const list = [];
+      AbortSignal.timeout = (ms) => { list.push(ms); return limit(400); };
+      const made = window.sensorium.clip(draft, { allowFlicker: true });
+      await made.ready();
+      made.dispose();
+      return list;
+    }, DRAFT);
+    assert.deepEqual(asked, PLACES.map(() => 20000));
+    assert.deepEqual((await page.evaluate(SAVE, { draft: DRAFT, bytes })), { places: ['own'] });
+  } finally {
+    open();
+    await page.close();
   }
 });
 

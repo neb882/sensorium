@@ -2,7 +2,7 @@
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
 import { parseProfile, versionedWith, profileValues, settledValues, closedValues, closedLight, checkSeconds, ProfileError, isOff } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
-import { createRenderer, Session } from './render.js';
+import { createRenderer, Session, closedReady } from './render.js';
 import { Guard } from './guard.js';
 import { testFrame } from './test-clip.js';
 import { prototypeEntries } from './prototypes.js';
@@ -62,7 +62,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    *  are read there, as `profileValues` reads them. `sinceTop` (the seconds since the course reached its top, under 0
    *  during the come-up) and `topLasts` (the length of the hold at the top, 0 or more) are left out, null or a finite
    *  number; each that is given goes into the frame's `info` under its own name (FX-44).
-   *  `eyes` (FX-47, none unless given) is the visitor's closed-eyes button, `{ p, since, seconds }`: the page passes it while
+   *  `eyes` (FX-47, none unless given) is the visitor's closed-eyes button, `{ p, since, seconds, press }` (`press`, FX-91, the number of the press, 0 unless given): the page passes it while
    *  the button is down over a still picture. The profile's `closed` list is drawn with values made as the main list's are. */
   function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null, version = 0 } = {}) {
     asImage(image);
@@ -94,11 +94,9 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
 
   /**
    * FX-91: waits for what the effects behind a parsed profile's closed eyes load, for those whose module says `ready`, so that a
-   * render that is not live does not depend on how fast it came. A failed load is done too.
+   * render that is not live does not depend on how fast it came. A failed load is done too, and `signal` ends the wait.
    */
-  async function readyClosed(profile) {
-    await Promise.all((profile.closed?.effects ?? []).map((use) => moduleMap.get(use.effect.name)?.ready?.()));
-  }
+  const readyClosed = (profile, signal = null) => closedReady(profile, (name) => moduleMap.get(name), signal);
 
   /** `render(imageData, profile, intensity, overrides, options)`: a promise of an ImageData of the same size. */
   async function render(image, profile, intensity, overrides = {}, options = {}) {
@@ -154,8 +152,8 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
     return {
       guard: guarding,
-      /** FX-91: waits for what is behind the clip's closed eyes, so that its frames do not depend on how fast that loads. */
-      ready: () => readyClosed(parsed),
+      /** FX-91: waits for what is behind the clip's closed eyes, so that its frames do not depend on how fast that loads. `signal` (an AbortSignal) ends the wait. */
+      ready: ({ signal = null } = {}) => readyClosed(parsed, signal),
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);

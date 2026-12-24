@@ -34,7 +34,12 @@ export const prototype = true;
 const K = 91; // the hash's own number for this effect
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
-const hashOf = (seed, spell, n, f) => grainHash(spell, n, f, seed, K) / 2 ** 32;
+/** For the tests: how many numbers have been drawn from the hash, which is what the choosing costs. */
+export const work = { hashes: 0 };
+const hashOf = (seed, spell, n, f) => {
+  work.hashes += 1;
+  return grainHash(spell, n, f, seed, K) / 2 ** 32;
+};
 
 /** The seconds a change of place takes. */
 export const CHANGE = 2;
@@ -76,46 +81,49 @@ export const WRONGS = ['none', 'mirrored', 'twice', 'large', 'light'];
 
 // ---- when and where ----
 
-/** When change `n` (from 1) of a spell begins, in seconds since the eyes were shut: 0 for the first stretch. */
+/**
+ * When change `n` (from 1) of a spell begins, in seconds since the eyes were shut: 0 for the first stretch. Every 7.5 seconds after
+ * the first, each up to 0.75 to either side by its own hash, so that a time is had without the ones before it: the button may
+ * be held for hours.
+ */
 export function changeAt(seed, spell, n) {
-  let at = 0;
-  for (let k = 1; k <= n; k++) at += k === 1 ? 2 + hashOf(seed, spell, 1, 1) : 6 + 3 * hashOf(seed, spell, k, 1);
-  return at;
+  if (n < 1) return 0;
+  return 2.5 + 7.5 * (n - 1) + (hashOf(seed, spell, n, 1) - 0.5) * (n === 1 ? 1 : 1.5);
 }
 
 /** The stretch that has begun last at `shutFor` seconds. */
 export function stretchAt(seed, spell, shutFor) {
-  let n = 0;
-  let next = changeAt(seed, spell, 1);
-  while (next <= shutFor) {
-    n += 1;
-    next += 6 + 3 * hashOf(seed, spell, n + 1, 1);
-  }
+  let n = Math.max(Math.floor((shutFor - 2.5) / 7.5), 0);
+  while (changeAt(seed, spell, n + 1) <= shutFor) n += 1;
   return n;
 }
 
-const COUNT = PLACES.length;
-
-/** The places one after another: every COUNT of them hold each place once, and no two that follow each other are the same. */
-function inRow(seed, k) {
-  const block = (b) => {
-    const row = Array.from({ length: COUNT }, (_, i) => i);
-    for (let i = COUNT - 1; i > 0; i--) {
-      const j = Math.floor(hashOf(seed, b, i, 2) * (i + 1));
+/**
+ * Number `k` of a row of `places` without an end, shuffled anew for each length of the list: each length holds each place once,
+ * and no place is the same as either of the two before it. `drawn(b, i)` is the hash's number for place `i` of length `b`, and
+ * `before` the two places the row follows, or none. Only two lengths are shuffled, however far on `k` is.
+ */
+function inRow(places, k, drawn, before = []) {
+  const count = places.length;
+  const shuffled = (b) => {
+    const row = [...places];
+    for (let i = count - 1; i > 0; i--) {
+      const j = Math.floor(drawn(b, i) * (i + 1));
       [row[i], row[j]] = [row[j], row[i]];
     }
     return row;
   };
-  const b = Math.floor(k / COUNT);
-  const row = block(b);
-  if (b > 0) {
-    // Nor the same as the one before the last: that is where the spell before starts. A swap within the first four leaves the last two.
-    const last = block(b - 1).slice(COUNT - 2);
-    const j = [0, 1, 2, 3].find((i) => !last.includes(row[i]));
-    [row[0], row[j]] = [row[j], row[0]];
-  }
-  return row[k - b * COUNT];
+  const b = Math.floor(k / count);
+  const row = shuffled(b);
+  // The swaps are within the first five, so that the last two of a length are had without the lengths before it.
+  const last = b > 0 ? shuffled(b - 1).slice(count - 2) : before;
+  const first = [0, 1, 2, 3].find((i) => !last.includes(row[i]));
+  [row[0], row[first]] = [row[first], row[0]];
+  if (row[1] === last.at(-1)) [row[1], row[2]] = [row[2], row[1]];
+  return row[k - b * count];
 }
+
+const ALL = PLACES.map((_, i) => i);
 
 /** Whether a spell starts in the viewer's own scene: spell 0 and the first press do, and one in five of the others, never two in a row. */
 function startsAtHome(seed, spell) {
@@ -124,14 +132,24 @@ function startsAtHome(seed, spell) {
   return hashOf(seed, spell, 0, 3) < 0.2 && !startsAtHome(seed, spell - 1);
 }
 
+const placed = new Map(); // the places last worked out, by seed, spell and stretch: one frame asks for each several times
+
 /** The place of stretch `n` of a spell: a number in PLACES, or -1 for the viewer's own scene. */
 export function placeOf(seed, spell, n) {
+  const key = `${seed} ${spell} ${n}`;
+  if (!placed.has(key)) {
+    if (placed.size > 100) placed.clear();
+    placed.set(key, chosenPlace(seed, spell, n));
+  }
+  return placed.get(key);
+}
+
+function chosenPlace(seed, spell, n) {
   if (n === 0 && startsAtHome(seed, spell)) return -1;
-  if (n <= 1) return inRow(seed, 2 * spell + n);
-  // With the button held: any place but the two before it and the next spell's first.
-  const not = new Set([placeOf(seed, spell, n - 1), placeOf(seed, spell, n - 2), placeOf(seed, spell + 1, 0)]);
-  const left = PLACES.map((_, i) => i).filter((i) => !not.has(i));
-  return left[Math.floor(hashOf(seed, spell, n, 4) * left.length)];
+  if (n <= 1) return inRow(ALL, 2 * spell + n, (b, i) => hashOf(seed, b, i, 2));
+  // With the button held, a row of the spell's own: every place but the one the next spell starts in.
+  const next = placeOf(seed, spell + 1, 0);
+  return inRow(ALL.filter((i) => i !== next), n - 2, (b, i) => hashOf(seed, spell, 16 * b + i, 4), [placeOf(seed, spell, 0), placeOf(seed, spell, 1)]);
 }
 
 const placeAt = (i) => (i < 0 ? OWN : PLACES[i]);
@@ -175,9 +193,12 @@ export function personOf(seed, spell, n) {
 
 // ---- the view ----
 
+/** How far down the frame the head of somebody is held in a frame too low for the whole photograph: clear of the view's wandering. */
+const HEAD = 0.16;
+
 /** The part of a source seen in a frame of `width` by `height`: its middle and size in parts of the source. A photograph covers the
- *  frame and is cropped round the person where the frame is upright. */
-function windowOf(i, person, width, height) {
+ *  frame. It is cropped round the person where the frame is upright, and with their head in it where the frame is low. */
+export function windowOf(i, person, width, height) {
   if (i < 0) return { u: 0.5, v: 0.5, wide: 1, high: 1 };
   const scale = Math.max(width / WIDTH, height / HEIGHT);
   const wide = width / (WIDTH * scale);
@@ -189,34 +210,127 @@ function windowOf(i, person, width, height) {
       u = a + (b - a) * person.across;
     }
   }
-  return { u: clamp(u, wide / 2, 1 - wide / 2), v: 0.5, wide, high };
+  let v = 0.5;
+  if (person && high < 0.9) {
+    const [a, b, small, large] = person.act === 'walks' ? [PLACES[i].walk[0], PLACES[i].walk[0], PLACES[i].walk[1], PLACES[i].walk[1]] : PLACES[i].floor[person.floor].slice(2);
+    const top = a + (b - a) * person.deep - (small + (large - small) * person.deep);
+    v = Math.min(0.5, top + (0.5 - HEAD) * high); // no lower than the middle, and up as far as the head asks
+  }
+  return { u: clamp(u, wide / 2, 1 - wide / 2), v: clamp(v, high / 2, 1 - high / 2), wide, high };
 }
 
 /** The view at `t` seconds of a stretch: its closeness and its middle, in parts of the window: closer, and to one side. */
 export function viewOf(seed, spell, n, t) {
   const side = hashOf(seed, spell, n, 30) < 0.5 ? -1 : 1;
-  const zoom = 1.07 + 0.09 * (0.5 - 0.5 * Math.cos((Math.PI * t) / 13));
+  const zoom = 1.07 + 0.09 * (0.5 - 0.5 * Math.cos((Math.PI * t) / 16));
   const room = 0.5 - 0.5 / zoom;
   const start = 6.2831853 * hashOf(seed, spell, n, 31);
-  return { zoom, x: 0.9 * room * side * Math.sin((2 * Math.PI * t) / 34 + 0.25 * start), y: 0.6 * room * Math.sin((2 * Math.PI * t) / 41 + start) };
+  return { zoom, x: 0.9 * room * side * Math.sin((2 * Math.PI * t) / 42 + 0.25 * start), y: 0.6 * room * Math.sin((2 * Math.PI * t) / 50 + start) };
 }
 
 /** A source's (u, v) in the frame's pixels. */
-function toFrame(u, v, win, view, mirrored, width, height) {
+export function toFrame(u, v, win, view, mirrored, width, height) {
   let x = (u - win.u) / win.wide + 0.5;
   const y = (v - win.v) / win.high + 0.5;
   if (mirrored) x = 1 - x;
   return [((x - 0.5 - view.x) * view.zoom + 0.5) * width, ((y - 0.5 - view.y) * view.zoom + 0.5) * height];
 }
 
+// ---- who is where ----
+
+/** Somebody in stretch `s` at `t` seconds of it: where the feet are and the height, in pixels, and the stride; null once gone. */
+export function standsAt(seed, spell, s, person, t, width, height) {
+  const place = placeAt(s.i);
+  const mirrored = s.wrong === 'mirrored';
+  const view = viewOf(seed, spell, s.n, t);
+  const tall = (height / s.win.high) * view.zoom;
+  if (person.act === 'walks' && place.walk) {
+    const [v, size, from, to] = place.walk;
+    const right = person.facing > 0;
+    const pace = Math.min(0.5, 0.26 / size); // heights a second: somebody near, who fills the frame, strolls
+    const wide = s.i < 0 ? width / height : WIDTH / HEIGHT;
+    // Already on the way when the eyes shut, a little inside the window.
+    const edge = right ? s.win.u - s.win.wide * (0.5 - person.along) : s.win.u + s.win.wide * (0.5 - person.along);
+    const u = edge + ((right ? 1 : -1) * pace * size * t) / wide;
+    if (u < from || u > to) return null;
+    const [x, y] = toFrame(u, v, s.win, view, mirrored, width, height);
+    const steps = pace / 0.29;
+    const half = Math.min(Math.asin(Math.min(pace / (steps * 2 * LEG), 1)), 0.45);
+    const phase = Math.PI * steps * t + 6.2831853 * person.phase;
+    return { x, y, size: size * tall, facing: mirrored ? -person.facing : person.facing, crossing: { front: 0, phase, ease: 1, stride: strideOf(phase, half) } };
+  }
+  const [a, b, top, low, small, large] = place.floor[person.floor] ?? place.floor[0];
+  const [x, y] = toFrame(a + (b - a) * person.across, top + (low - top) * person.deep, s.win, view, mirrored, width, height);
+  return { x, y, size: (small + (large - small) * person.deep) * tall, facing: mirrored ? -person.facing : person.facing, crossing: null };
+}
+
+/** Whether somebody whose feet are at (x, y) of the frame can go on standing there once stretch `s` has come. */
+function takes(seed, spell, s, at, width, height) {
+  const view = viewOf(seed, spell, s.n, 1);
+  const mirrored = s.wrong === 'mirrored';
+  return placeAt(s.i).floor.some(([a, b, top, low, small, large]) => {
+    const [x0, y0] = toFrame(a, top, s.win, view, mirrored, width, height);
+    const [x1, y1] = toFrame(b, low, s.win, view, mirrored, width, height);
+    const tall = (height / s.win.high) * view.zoom;
+    const slack = 0.05 * height;
+    return at.x > Math.min(x0, x1) - slack && at.x < Math.max(x0, x1) + slack && at.y > y0 - slack && at.y < y1 + slack
+      && at.size > 0.75 * small * tall && at.size < 1.35 * large * tall;
+  });
+}
+
+/**
+ * What is drawn at `shutFor` seconds of a spell in a frame of `width` by `height`: `now`, the stretch on show ({ n, i, own, win,
+ * t, wrong }: its number, its place or -1, who came with it, its window, how long it has lasted and what is not right); `last`, the
+ * one before while the change runs, or null; `gone`, how far the change has gone; and `who` and `whoLast`, who is in each
+ * ({ person, home, carried }, home the stretch they came with) or null. `has(n, i)` says whether the photograph of stretch `n`,
+ * place `i`, can be drawn: a stretch that has none stays in the one before it, and a first stretch in the viewer's own scene.
+ * It costs the same at any second.
+ */
+export function planOf(seed, spell, shutFor, width, height, has = () => true) {
+  const drawable = (n) => {
+    // Each place comes round within two lengths of its row, so past those only the first two stretches are left to look at.
+    for (let k = n; k > 0; k = k > 1 && k <= n - 2 * ALL.length ? 1 : k - 1) if (has(k, placeOf(seed, spell, k))) return k;
+    return 0;
+  };
+  const stretchOf = (n) => {
+    const chosen = placeOf(seed, spell, n);
+    const i = chosen >= 0 && has(n, chosen) ? chosen : -1;
+    const own = personOf(seed, spell, n);
+    return { n, i, own, win: windowOf(i, own, width, height), t: shutFor - changeAt(seed, spell, n), wrong: i < 0 && chosen >= 0 ? 'mirrored' : wrongOf(seed, spell, n) };
+  };
+  // Somebody is carried over only into a stretch of an odd number, so that who is there does not hang on all who came before.
+  const whoIn = (s) => {
+    if (s.n % 2 === 1) {
+      const from = stretchOf(drawable(s.n - 1));
+      if (from.own && from.own.act !== 'walks' && from.own.carries) {
+        // Judged at the middle of the change, a moment the whole stretch shares.
+        const then = changeAt(seed, spell, s.n) + CHANGE / 2;
+        const at = standsAt(seed, spell, from, from.own, then - changeAt(seed, spell, from.n), width, height);
+        if (at && takes(seed, spell, s, at, width, height)) return { person: from.own, home: from, carried: true };
+      }
+    }
+    return s.own ? { person: s.own, home: s, carried: false } : null;
+  };
+  const n = stretchAt(seed, spell, shutFor);
+  const at = drawable(n);
+  const now = stretchOf(at);
+  const gone = at === n && n > 0 ? clamp((shutFor - changeAt(seed, spell, n)) / CHANGE, 0, 1) : 1;
+  const last = gone < 1 ? stretchOf(drawable(n - 1)) : null;
+  return { n, now, last, gone, who: whoIn(now), whoLast: last ? whoIn(last) : null };
+}
+
 // ---- the photographs ----
+
+/** The milliseconds a photograph has to come in. */
+const WAIT = 20000;
 
 const photographs = PLACES.map(() => ({ bytes: null, done: false }));
 let loading = null;
 
 async function load(place, kept) {
   try {
-    const answer = await fetch(new URL(`../scenes/dream/${place.name}.jpg`, import.meta.url));
+    // One that does not come within WAIT has failed: a save waits for them.
+    const answer = await fetch(new URL(`../scenes/dream/${place.name}.jpg`, import.meta.url), { signal: AbortSignal.timeout(WAIT) });
     if (!answer.ok) return;
     const bitmap = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none' });
     const canvas = document.createElement('canvas');
@@ -524,7 +638,10 @@ void main() {
   float away = clamp(length((p - 0.5) * vec2(1.7, 1.3)), 0.0, 1.0);
   float big = noise(p * vec2(6.0, 4.0), 1) * 0.7 + noise(p * vec2(17.0, 10.0), 2) * 0.3;
   float when = 0.42 * (1.0 - away) + 0.33 * big + 0.25 * clamp(3.0 * abs(a - b), 0.0, 1.0);
-  float w = smoothstep(0.0, 1.0, (uGone - 0.7 * clamp((when - 0.08) / 0.8, 0.0, 1.0)) / 0.3);
+  // The moments are spread over the whole change, so that as much of the frame turns in one frame as in another, and each part
+  // takes 0.55 of it.
+  float x = clamp((uGone - 0.45 * smoothstep(0.1, 0.72, when)) / 0.55, 0.0, 1.0);
+  float w = mix(x, x * x * (3.0 - 2.0 * x), 0.15);
   outColour = vec4(mix(now, next, w), 1.0);
 }`;
 
@@ -538,7 +655,10 @@ void main() {
   outColour = vec4(mix(texelFetch(uImage, here, 0).rgb, clamp(texelFetch(uDream, here, 0).rgb, 0.0, 1.0), uAmount), 1.0);
 }`;
 
-const TABLES = new WeakMap(); // a gpu -> { places: Map, shapes: Map }: what does not change from render to render
+// A gpu -> what is kept from render to render, since a still picture makes a session for every draw: `places` and `shapes`, the
+// photographs and the outlines as textures, and `looks`, for each seed the spell it drew last and which of its stretches
+// began without their photograph (`late`). Those stay without it for the rest of that look, so that nothing is cut in.
+const TABLES = new WeakMap();
 
 export default {
   name: 'internal-hallucination',
@@ -564,9 +684,8 @@ export default {
     const turn = gpu.program('internal-hallucination/turn', TURN);
     const lay = gpu.program('internal-hallucination/lay', LAY);
     const drawPerson = gpu.program('apparitions/person', PERSON);
-    if (!TABLES.has(gpu)) TABLES.set(gpu, { places: new Map(), shapes: new Map() });
-    const { places, shapes } = TABLES.get(gpu);
-    const late = new Set(); // stretches whose photograph had not come when they would have begun
+    if (!TABLES.has(gpu)) TABLES.set(gpu, { places: new Map(), shapes: new Map(), looks: new Map() });
+    const { places, shapes, looks } = TABLES.get(gpu);
 
     /** A source made ready to be read: sharp, small and its mean. */
     const readied = (texture, width, height, make) => {
@@ -601,88 +720,15 @@ export default {
       return shapes.get(key);
     };
 
-    /** The stretch drawn for stretch `n`: the last one up to it whose place can be drawn. */
-    const drawable = (spell, n) => {
-      for (let k = n; k > 0; k--) {
-        const i = placeOf(seed, spell, k);
-        const key = `${spell} ${k}`;
-        if (!photographs[i].bytes) late.add(key);
-        if (!late.has(key)) return k;
-      }
-      return 0;
-    };
-
-    /** The place drawn in stretch `n`: a first stretch whose photograph has not come is in the viewer's own scene. */
-    const drawnPlace = (spell, n) => {
-      const i = placeOf(seed, spell, n);
-      if (i < 0) return i;
-      if (!photographs[i].bytes) late.add(`${spell} ${n}`);
-      return late.has(`${spell} ${n}`) ? -1 : i;
-    };
-
-    /** A stretch as it is drawn: its place, window, wrong thing and the time its view has wandered. */
-    const stretchOf = (spell, n, shutFor, width, height) => {
-      const i = drawnPlace(spell, n);
-      const own = personOf(seed, spell, n);
-      const t = shutFor - changeAt(seed, spell, n);
-      const win = windowOf(i, own, width, height);
-      return { n, i, own, win, t, wrong: i < 0 && placeOf(seed, spell, n) >= 0 ? 'mirrored' : wrongOf(seed, spell, n) };
-    };
-
-    /** Somebody in stretch `s` at `t` seconds of it: where the feet are and the height, in pixels, and the stride; null once gone. */
-    const stands = (spell, s, person, t, width, height) => {
-      const place = placeAt(s.i);
-      const mirrored = s.wrong === 'mirrored';
-      const view = viewOf(seed, spell, s.n, t);
-      const tall = (height / s.win.high) * view.zoom;
-      if (person.act === 'walks' && place.walk) {
-        const [v, size, from, to] = place.walk;
-        const right = person.facing > 0;
-        const pace = 0.5; // heights a second
-        const wide = s.i < 0 ? width / height : WIDTH / HEIGHT;
-        // Already on the way when the eyes shut, a little inside the window.
-        const edge = right ? s.win.u - s.win.wide * (0.5 - person.along) : s.win.u + s.win.wide * (0.5 - person.along);
-        const u = edge + ((right ? 1 : -1) * pace * size * t) / wide;
-        if (u < from || u > to) return null;
-        const [x, y] = toFrame(u, v, s.win, view, mirrored, width, height);
-        const steps = pace / 0.29;
-        const half = Math.min(Math.asin(Math.min(pace / (steps * 2 * LEG), 1)), 0.45);
-        const phase = Math.PI * steps * t + 6.2831853 * person.phase;
-        return { x, y, size: size * tall, facing: mirrored ? -person.facing : person.facing, crossing: { front: 0, phase, ease: 1, stride: strideOf(phase, half) } };
-      }
-      const [a, b, top, low, small, large] = place.floor[person.floor] ?? place.floor[0];
-      const [x, y] = toFrame(a + (b - a) * person.across, top + (low - top) * person.deep, s.win, view, mirrored, width, height);
-      return { x, y, size: (small + (large - small) * person.deep) * tall, facing: mirrored ? -person.facing : person.facing, crossing: null };
-    };
-
-    /** Whether somebody whose feet are at (x, y) of the frame can go on standing there once stretch `s` has come. */
-    const takes = (spell, s, at, width, height) => {
-      const view = viewOf(seed, spell, s.n, 1);
-      const mirrored = s.wrong === 'mirrored';
-      return placeAt(s.i).floor.some(([a, b, top, low, small, large]) => {
-        const [x0, y0] = toFrame(a, top, s.win, view, mirrored, width, height);
-        const [x1, y1] = toFrame(b, low, s.win, view, mirrored, width, height);
-        const tall = (height / s.win.high) * view.zoom;
-        const slack = 0.05 * height;
-        return at.x > Math.min(x0, x1) - slack && at.x < Math.max(x0, x1) + slack && at.y > y0 - slack && at.y < y1 + slack
-          && at.size > 0.75 * small * tall && at.size < 1.35 * large * tall;
-      });
-    };
-
-    /** Who is in stretch `s`: { person, home }, home the stretch they came with, or null for nobody. */
-    const whoIn = (spell, s, shutFor, width, height) => {
-      if (s.n > 0) {
-        const before = drawable(spell, s.n - 1);
-        const last = stretchOf(spell, before, shutFor, width, height);
-        const who = whoIn(spell, last, shutFor, width, height);
-        if (who && who.person.act !== 'walks' && who.person.carries) {
-          // Judged at the middle of the change, a moment the whole stretch shares.
-          const then = changeAt(seed, spell, s.n) + CHANGE / 2;
-          const at = stands(spell, who.home, who.person, then - changeAt(seed, spell, who.home.n), width, height);
-          if (at && takes(spell, s, at, width, height)) return { ...who, carried: true };
-        }
-      }
-      return s.own ? { person: s.own, home: s, carried: false } : null;
+    /** Whether the photograph of a stretch can be drawn in this look: it had come when the stretch was first drawn. */
+    const hasBy = (spell, shutFor) => {
+      let look = looks.get(seed);
+      if (!look || look.spell !== spell || shutFor < look.shutFor) looks.set(seed, (look = { spell, late: new Set() })); // another look
+      look.shutFor = shutFor;
+      return (n, i) => {
+        if (i >= 0 && !photographs[i].bytes) look.late.add(n);
+        return i < 0 || !look.late.has(n);
+      };
     };
 
     /** What the person's shader is told, `spot` from `stands`. */
@@ -698,7 +744,6 @@ export default {
         head: view === 'turned' ? -TURNED * looked : 0,
         lean: 0.005 * Math.sin((2 * Math.PI * t) / shift + 2 * phase), rise: 0.003 * Math.sin((2 * Math.PI * t) / breath + phase), eyes: 0, time: t,
       }, Math.max(0.0012 * height, 0.7), 0); // of a frame 0 high, so that the cloth is read where it is and not spread
-
     };
 
     return {
@@ -711,14 +756,7 @@ export default {
         const scene = info?.scene ?? input;
         if (info?.scene) ready();
 
-        const n = stretchAt(seed, spell, shutFor);
-        const at = drawable(spell, n);
-        const now = stretchOf(spell, at, shutFor, width, height);
-        // While a change runs, the stretch before it is still there.
-        const gone = at === n && n > 0 ? clamp((shutFor - changeAt(seed, spell, n)) / CHANGE, 0, 1) : 1;
-        const last = gone < 1 ? stretchOf(spell, drawable(spell, n - 1), shutFor, width, height) : null;
-        const who = whoIn(spell, now, shutFor, width, height);
-        const whoLast = last ? whoIn(spell, last, shutFor, width, height) : null;
+        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, hasBy(spell, shutFor));
 
         let home = null;
         const sourceOf = (i) => (i >= 0 ? photograph(i) : (home ??= readied(scene, width, height, take)));
@@ -748,7 +786,7 @@ export default {
         const spotOf = (found) => {
           if (!found) return null;
           const t = shutFor - changeAt(seed, spell, found.home.n);
-          return { person: found.person, t, spot: stands(spell, found.home, found.person, t, width, height) };
+          return { person: found.person, t, spot: standsAt(seed, spell, found.home, found.person, t, width, height) };
         };
 
         /** One stretch drawn, with `found` in it where they are given. */
@@ -784,7 +822,7 @@ export default {
         };
 
         const found = spotOf(who);
-        const same = Boolean(last && who && whoLast && who.person === whoLast.person) || Boolean(last && who?.carried);
+        const same = Boolean(last && who?.carried);
         let dream = drawStretch(now, found, same);
         if (last) {
           const before = drawStretch(last, same ? found : spotOf(whoLast), same);
