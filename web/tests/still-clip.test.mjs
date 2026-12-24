@@ -628,7 +628,9 @@ pageTest('the sharper picture is the one "Save picture" gives, keeps no large te
   // Compare and the eyes: held from within the half second after a change, and for longer than it.
   for (const [what, down, up] of [
     ['Compare', () => page.keyboard.down('c'), () => page.keyboard.up('c')],
-    ['the eyes', () => page.locator('#closed-eyes').click(), () => page.locator('#closed-eyes').click()],
+    // Pressed from inside the page: what is behind the lids is drawn again at every frame, and the press that opens them waits
+    // behind those draws: 4 to 7 seconds in software here, and over the 15 a click is given on a slow test machine (run 51629578753).
+    ['the eyes', () => page.evaluate(() => document.getElementById('closed-eyes').click()), () => page.evaluate(() => document.getElementById('closed-eyes').click())],
   ]) {
     await page.locator('body').click({ position: { x: 1, y: 1 } });
     await setSlider(page, '#intensity', 0.7);
@@ -638,7 +640,7 @@ pageTest('the sharper picture is the one "Save picture" gives, keeps no large te
     const seen = await page.evaluate(() => { window.__widths.length = 0; return new Promise((resolve) => { setTimeout(() => resolve(window.__widths.length), 1200); }); });
     assert.equal(seen, 0, `${what}: nothing larger while it is held`);
     await up();
-    await becomes(page, 500, 15000);
+    await becomes(page, 500, 60000);
   }
 });
 
