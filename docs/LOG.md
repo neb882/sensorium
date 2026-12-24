@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 02:55 FX-90, round 3: a person the camera goes close to is gone within a second, and is no longer a coat with no head or a dark skirt that fills the frame.
 - 02:51 PF-03, round 2: LSD's stars keep still on a plain wall and a carpet, where a pan or the picture's noise turned them. On rough ground a patch whose middle is off the frame can still swing in a pan. Per pixel LSD now
   makes 545 reads and DMT 489, where they made 1,420 and 1,930 before the order. Counted in software: no graphics card has drawn it.
 - 02:43 FX-85: behind closed eyes psilocybin is soft eyed petals, honeycombs and vines, and LSD is barbed feathers, stars and plaits with hard edges, one scene growing out of the last. Before it
