@@ -150,6 +150,10 @@ test('two tabs: one with no hand leaves the other\'s hand in the memory, and bet
     await two.bringToFront();
     await press(two, 'lsd-draft');
     await setSlider(two, '#intensity', 0.3);
+    // Reloaded, so that its hand is one the memory gave back: such a hand must not be written again as a new one.
+    await two.reload();
+    await two.waitForFunction(() => document.getElementById('app').dataset.memory === 'applied');
+    await standsAt(two, 0.3, 'the hand is back after a reload');
     await one.bringToFront();
     await press(one, 'dmt-draft');
     await standsAt(one, 0.85, 'the tab itself has no hand');
