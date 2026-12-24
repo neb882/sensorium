@@ -6,6 +6,8 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 01:19 DR-17: thin dark tree trunks came out blue, red and purple at the top of psilocybin. Its colours are parted after the ridges
+  now, so that a trunk stays dark and keeps a thin fringe. A test holds the order in every draft.
 - 01:03 DR-17: the top of psilocybin and LSD is a heavy level. On psilocybin things swell, sag and drip from about a quarter of the
   slider, and at the top eyes open in the coils and look about. On LSD stars and hexagons lie on walls, cloth and ground like inlaid
   tiles from the middle up. The two no longer look alike. Seen on three scenes over the whole slider, and in eight-second clips of a

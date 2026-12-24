@@ -159,65 +159,6 @@
       }
     },
     {
-      "effect": "chromatic-aberration",
-      "standing": "guessed",
-      "source": "Chromatic aberration and diffraction are described outside video 1 for psychedelics (docs/EFFECTS.md; docs/SUBSTANCES.md, PsychonautWiki psilocybin lists diffraction). Coupling radial colour parting to a 4.3-second outer swell is seen only in video 1 (reply 021 section 3 item 1). Lowered base spread to 0.014 at intensity 1 with a 4.3 s wave of depth 0.010 so peaks reach 0.024 while troughs relax to 0.004 and mid-frame red/cyan splitting drops roughly in half. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.018 (was 0.005), the depth of spread's 4.3-second wave 0.006 (was 0.002). Guessed; nobody has rated it. 2026-12-23 (DR-15): spread 0.004 at 1 (was 0.009) and its wave 0.002 (was 0.003): the wider fringe turned a thin dark trunk against the sky pink from end to end. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it.",
-      "params": {
-        "spread": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.25,
-              0.001
-            ],
-            [
-              0.5,
-              0.0025
-            ],
-            [
-              1,
-              0.004
-            ]
-          ],
-          "waves": [
-            {
-              "period": 4.3,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.001
-                ],
-                [
-                  1,
-                  0.002
-                ]
-              ],
-              "phase": 0.25
-            }
-          ]
-        },
-        "outward": [
-          [
-            0,
-            1
-          ]
-        ],
-        "clear": [
-          [
-            0,
-            0.33
-          ]
-        ]
-      }
-    },
-    {
       "effect": "surface-relief",
       "standing": "guessed",
       "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference video 22, a mushroom replication over a meadow. The figures it gave there are coils 0.05 to 0.09 of the height across near the camera, in the grass's own colours, with none on the sky; a ridge of 0.024 makes coils of about 0.11. Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Guessed; nobody has rated it. 2026-12-23 (DR-15): bolder: amount 0.42 at 0.5, 0.65 at 0.75 and 0.9 at 1 (was 0.38, 0.56 and 0.75), and its spread 0.1 (was 0.2), so that a version can go above that figure as well as below. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: the ridges rise and sink in patches, each in 4.3 seconds (swell, breath), where the whole frame's ridges swelled at once; eyes open in the coils from 0.6 up (gaze, 0.8 at 1), after the \"eye-like curves\" described in one of the reference replications (docs/REFERENCES.md); amount 1 at 1 (was 0.9) and longer strokes there (paint 0.02, was 0.012). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it.",
@@ -347,6 +288,65 @@
           [
             0,
             4.3
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "chromatic-aberration",
+      "standing": "guessed",
+      "source": "Chromatic aberration and diffraction are described outside video 1 for psychedelics (docs/EFFECTS.md; docs/SUBSTANCES.md, PsychonautWiki psilocybin lists diffraction). Coupling radial colour parting to a 4.3-second outer swell is seen only in video 1 (reply 021 section 3 item 1). Lowered base spread to 0.014 at intensity 1 with a 4.3 s wave of depth 0.010 so peaks reach 0.024 while troughs relax to 0.004 and mid-frame red/cyan splitting drops roughly in half. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.018 (was 0.005), the depth of spread's 4.3-second wave 0.006 (was 0.002). Guessed; nobody has rated it. 2026-12-23 (DR-15): spread 0.004 at 1 (was 0.009) and its wave 0.002 (was 0.003): the wider fringe turned a thin dark trunk against the sky pink from end to end. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17): drawn after the ridges and no longer before them. A ridge smooths and stretches what is under it, so the fringe on a thin dark tree trunk became the colour of the whole trunk, blue in one part and red in another, against the owner's word of 2026-12-06 on colour. Seen on a clip of a winter forest; the trunks are dark again and keep a thin fringe.",
+      "params": {
+        "spread": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0.001
+            ],
+            [
+              0.5,
+              0.0025
+            ],
+            [
+              1,
+              0.004
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.001
+                ],
+                [
+                  1,
+                  0.002
+                ]
+              ],
+              "phase": 0.25
+            }
+          ]
+        },
+        "outward": [
+          [
+            0,
+            1
+          ]
+        ],
+        "clear": [
+          [
+            0,
+            0.33
           ]
         ]
       }
