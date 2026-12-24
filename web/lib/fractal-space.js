@@ -539,6 +539,13 @@ vec3 asLight(vec3 a, vec3 c) {
   float m = max(most(c), 0.35);
   return a * clamp(seenAs(c) / seenAs(a), 1.2 * m, 2.4 * m);
 }
+// A bright colour with its relief kept: past a little under full strength it grows pale and no stronger, so that no wide part of a
+// form is one flat colour.
+vec3 relieved(vec3 c) {
+  float m = most(c), full = 0.95 * (1.0 - exp(-m / 0.8));
+  vec3 hue = c / max(m, 1e-4);
+  return full * mix(max(hue, 0.07), vec3(1.0), 0.5 * smoothstep(0.6, 2.4, m));
+}
 vec3 accented(vec3 c, float depth) {
   float share = max(uAccent.x, uAccent.y), third = pods.y * (1.0 - pods.x) * uAccent.y, second = pods.x * uAccent.x;
   vec3 own = mix(c, richer(c, 1.5), share);
@@ -649,7 +656,9 @@ void main() {
       // Gold light falls off through garnet: dim yellow between close lines is mustard.
       light *= mix(vec3(1.0), GARNET, (uAccent.y - uAccent.x) * (1.0 - smoothstep(0.25, 0.8, lines)));
       light *= 0.5 + shape;
-      other += uDrawn.x * (ground + light * lines);
+      light *= lines;
+      if (uAccent.y > 0.0) light = mix(light, relieved(light), uAccent.y);
+      other += uDrawn.x * (ground + light);
     }
     if (uDrawn.y > 0.0) {
       vec3 one = paint(uHueAt + 0.12) + 0.03;
