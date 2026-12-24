@@ -291,7 +291,7 @@ pageTest('a photo paused in the middle of a blink with somebody in it has them s
 const noteWho = (page) => page.evaluate(async () => {
   const [{ seen: open }, { seen: closed }] = await Promise.all([import('./effects/apparitions.js'), import('./effects/internal-hallucination.js')]);
   window.met = [];
-  open.people = []; // those of an earlier draw
+  open.people = []; closed.person = null; // those of an earlier draw, and of a blink before it
   let last = '';
   new MutationObserver(() => {
     for (const p of open.people) window.met.push([p.key, Boolean(p.sheet), p.share]);
