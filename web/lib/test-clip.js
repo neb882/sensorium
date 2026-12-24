@@ -19,11 +19,12 @@
 // opens on the hillside (`OPENING`, the owner's word of 2026-12-22). A function here that is given no place means the moss:
 // that is the clip the Python makes too, and the one the rating page's clips come from.
 //
-// Its sound (WB-28): a quiet room made in code (lib/sound/room.js), 10 seconds that loop with the picture, so that a
-// profile's `sound` list can be heard without a video of one's own.
+// Its sound (WB-28, AU-25): the sound of its place made in code (lib/sound/scenes.js), wind and three calls for the hillside,
+// leaves, water and a bird for the moss, a clock and a quiet house for the room: 10 seconds that loop with the picture, so
+// that a profile's `sound` list can be heard without a video of one's own.
 import { decodePicture } from './image.js';
 import { roundHalfEven } from '../effects/visual-noise.js';
-import { room } from './sound/room.js';
+import { sceneSound } from './sound/scenes.js';
 
 export const WIDTH = 640;
 export const HEIGHT = 360;
@@ -214,6 +215,8 @@ export class FrameMaker {
   }
 }
 
+const sounds = new Map(); // place and rate -> that place's sound, made on first use and kept
+
 /**
  * The test video, with what the page uses of `Clip` (lib/video.js), in the same meanings: `width`, `height`, `duration`,
  * `time`, `paused`, `frameTime`, `grab()`, `play()`, `pause()`, `seek(seconds)`, `watch(callback)`, `dispose()`, and
@@ -252,9 +255,14 @@ export class TestClip {
     return (secondsOf(this.start) + (performance.now() - this.began) / 1000) % DURATION;
   }
 
-  /** The clip's sound at `rate` samples a second: the quiet room, two Float32Arrays as long as the clip. */
+  /**
+   * The clip's sound at `rate` samples a second: its place's, two Float32Arrays as long as the clip. It is made once a page and
+   * kept, since it is made on the page's main thread: a caller must not change it.
+   */
   makeSound(rate) {
-    return room(rate, DURATION, 2);
+    const key = `${this.place} ${rate}`;
+    if (!sounds.has(key)) sounds.set(key, sceneSound(this.place, rate, DURATION, 2));
+    return sounds.get(key);
   }
 
   /** The frame on show, as a new ImageData (a copy: changing it changes nothing kept), with every alpha 255. */

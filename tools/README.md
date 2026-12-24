@@ -54,6 +54,11 @@ draws a sheet with a column a profile and a row a picture. `--levels`, `--second
 `--eyes shut` draws what is behind closed eyes. It is for a trial beside the draft it would change, and for looking at a draft's
 versions. It writes nothing but the sheet and its tiles.
 
+## How much a draft changes the scenes' sound
+
+`node tools/scene_sounds.mjs` prints, for each draft at 0.5 and 1, how far it moves the sound of each of the page's own scenes, in dB by third
+of an octave and 0.1 second (AU-25). `--wav out/DIR` also writes the scenes' sounds as WAV files, to draw or to listen to.
+
 ## Clips drawn in the page
 
 `page_clip.mjs` is a tool, not a test: `node tools/page_clip.mjs --profile web/profiles/dmt-draft.json --video out/in.mp4

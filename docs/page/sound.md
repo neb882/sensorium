@@ -111,7 +111,7 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
-  the clip, WB-29), or the test video (`clipTimeline`), whose clock it reads between frames and whose room it loops. A chosen video's element loops (WB-53), and the track loops with it (`videoTimeline`'s `loop` is
+  the clip, WB-29), or the test video (`clipTimeline`), whose clock it reads between frames and whose sound it loops. A chosen video's element loops (WB-53), and the track loops with it (`videoTimeline`'s `loop` is
   the element's). It starts on play, stops on pause and at the end of an element that does not loop, starts again at the new
   place after a move of the position (a move or a start that finds the track already in step at the video's rate, as a
   chosen video's own loop does, starts nothing), follows the playback rate, and starts again at the video's time whenever it has drifted more than
@@ -147,7 +147,7 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   the hold for a tone of 4 seconds on each side of the change, for an old tone held right up to the change that is under the
   cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
   intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
-- **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or the test video's room) has been read. It is
+- **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or a scene's) has been read. It is
   ticked by default and remembered with the page's other settings (WB-31, [settings.md](settings.md), "Compare, keys and what the page remembers"; a browser that
   keeps nothing gets it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in
   `sensorium/sound/guard.py`) before it works out the caps, so every track is made from the levelled sound and held to its caps: one
@@ -167,11 +167,25 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than
   the levelled sound's loudest moment while "Level the sound" is ticked, or the video's own while it is not. Once a changed track has been heard, a profile without a `sound` list plays the video's
   own sound through the same path, so that the change back is under the guard too.
-- **The test video's sound.** The test video has a quiet room made in code (`lib/sound/room.js`): noise from the whole-number
-  hash through a running average of 0.5 milliseconds, and five soft knocks of 95 to 120 Hz that die away over about a tenth of
-  a second, the whole set to -40 dB of full scale (under the guard's quiet level, so its caps are the quiet ones), 10 seconds
-  that loop with the picture, the same on every run. Nothing recorded is used. It plays whenever the test video plays, as it
-  is or as the profile changes it. It is not put in a saved video, and the words when one is ready say so.
+- **The sound of the page's own scenes** (AU-25, `lib/sound/scenes.js`). Each scene's clip has the sound of its place, made in code:
+  10 seconds that loop with the picture, the same on every run. Nothing recorded is used, and nobody has listened to any of it.
+  Until AU-25 all three had one quiet room (`lib/sound/room.js`, which the tests still use as an input).
+  - The hillside: wind in dry grass (three bands of noise from 200 to 1,150 Hz that wander, and the rustle of the grass up to
+    8,000 Hz, which follows the wind), one gust from 5.6 to 8.2 seconds, and three small calls at 2.0, 5.1 and 8.3 seconds, the last
+    farther and duller. The calls are shaped on figures measured on the real ones in the hillside's own video
+    (`web/scenes/SOURCES.md`): near 2,300 Hz, a quick rise of about 150 Hz and a slight fall, a small waver and a faint second part
+    near 1,700 Hz.
+  - The moss path: leaves that stir in small flurries (1,500 to 7,000 Hz), a thin run of water at the right (short falling tones of 400
+    to 1,400 Hz) and one small far bird, two notes long, at 6.3 seconds.
+  - The bedroom: a mantel clock at the left that ticks once a second, the hum of a house (60, 120 and 180 Hz), the soft air of the
+    room, a creak of a floorboard at 3.1 seconds and a car that goes by outside, dull, from 4.6 to 8.8 seconds.
+  - Every other figure is guessed. The top of `scenes.js` says how a scene meets its own beginning, and its list `SOUNDS` has every single
+    sound with its place, level and pitch.
+  - The whole is set to -40 dB of full scale (under the guard's quiet level, so its caps are the quiet ones). Levelled, the loudest 0.4
+    seconds of each is at most 3 dB over the old room's (`tests/sound-scenes.test.mjs`).
+  - It plays whenever the clip plays, as it is or as the profile changes it. The picture of a profile that hears the sound follows
+    it, so a call brings a small swell. It is made on the page's main thread when a scene is first shown, in up to 1.5 times what the
+    old room took, and kept. It is not put in a saved video, and the words when one is ready say so.
 - **The sliders.** Each entry of the `sound` list has a box of its own after the picture's, named by the effect's title in
   `sound-effects.json` and "(sound)", with a
   slider for each parameter in the page's own style (`.sound-param`, ids `sound-<place>-<parameter>`). They show the value at
