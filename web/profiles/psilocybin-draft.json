@@ -1187,7 +1187,7 @@
       {
         "effect": "visual-haze",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F; docs/REFERENCES.md, \"Behind closed eyes\"): dim mottled clouds at the bottom of the slider, then soft rounded forms that gather and part, then a whole field of them in deep colours, slow and lit from inside. No rating.",
         "params": {
           "density": [
             [
@@ -1220,9 +1220,9 @@
         }
       },
       {
-        "effect": "geometry",
+        "effect": "closed-forms",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F; docs/REFERENCES.md, \"Behind closed eyes\"): dim mottled clouds at the bottom of the slider, then soft rounded forms that gather and part, then a whole field of them in deep colours, slow and lit from inside. No rating.",
         "params": {
           "amount": [
             [
@@ -1230,122 +1230,14 @@
               0
             ],
             [
-              0.25,
-              0
-            ],
-            [
-              0.5,
-              0.35
-            ],
-            [
-              1,
-              0.9
-            ]
-          ],
-          "neon": [
-            [
-              0,
-              0
-            ],
-            [
-              0.25,
-              0
-            ],
-            [
-              0.35,
-              1
-            ]
-          ],
-          "form": [
-            [
-              0,
-              0
-            ],
-            [
-              0.7,
-              0
-            ],
-            [
-              1,
-              0.6
-            ]
-          ],
-          "folds": [
-            [
-              0,
-              12
-            ]
-          ],
-          "scale": [
-            [
-              0,
-              1.4
-            ],
-            [
               1,
               1
             ]
           ],
-          "inward": [
+          "round": [
             [
               0,
-              -0.08
-            ]
-          ],
-          "turn": [
-            [
-              0,
-              10
-            ]
-          ],
-          "hue": [
-            [
-              0,
-              0.06
-            ]
-          ],
-          "glow": [
-            [
-              0,
-              0.35
-            ],
-            [
-              1,
-              0.8
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "colour-suppression",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
-        "params": {
-          "greyness": [
-            [
-              0,
-              0
-            ],
-            [
-              0.2,
-              0.35
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "visual-acuity-suppression",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
-        "params": {
-          "blur": [
-            [
-              0,
-              0
-            ],
-            [
-              0.2,
-              0.005
+              1
             ]
           ]
         }
@@ -1353,7 +1245,7 @@
       {
         "effect": "brightness-alteration",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F; docs/REFERENCES.md, \"Behind closed eyes\"): dim mottled clouds at the bottom of the slider, then soft rounded forms that gather and part, then a whole field of them in deep colours, slow and lit from inside. No rating.",
         "params": {
           "stops": [
             [
@@ -1366,7 +1258,7 @@
             ],
             [
               0.5,
-              0.3
+              0.15
             ]
           ],
           "warmth": [
@@ -1376,7 +1268,7 @@
             ],
             [
               0.15,
-              0.5
+              0.12
             ]
           ],
           "swell": [
@@ -1394,32 +1286,9 @@
         }
       },
       {
-        "effect": "dark-edge",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
-        "params": {
-          "darkness": [
-            [
-              0,
-              0
-            ],
-            [
-              0.2,
-              0.8
-            ]
-          ],
-          "reach": [
-            [
-              0,
-              0.7
-            ]
-          ]
-        }
-      },
-      {
         "effect": "visual-noise",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F; docs/REFERENCES.md, \"Behind closed eyes\"): dim mottled clouds at the bottom of the slider, then soft rounded forms that gather and part, then a whole field of them in deep colours, slow and lit from inside. No rating.",
         "params": {
           "amount": [
             [

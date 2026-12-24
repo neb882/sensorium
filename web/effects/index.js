@@ -36,6 +36,7 @@ import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
 import apparitions from './apparitions.js';
+import closedForms from './closed-forms.js';
 import corridor from './corridor.js';
 import longShadows from './long-shadows.js';
 import objectAlteration from './object-alteration.js';
@@ -79,6 +80,7 @@ export default [
   scenerySlicing,
   visualDisconnection,
   apparitions,
+  closedForms,
   corridor,
   geometry,
   longShadows,
