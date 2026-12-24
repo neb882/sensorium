@@ -380,7 +380,9 @@ Parameters: `bend`, `speed`, `turn`, `far`, `end`, `x`, `y`. Missing: sources, a
 Nearest entry [environmental patterning](https://effectindex.com/effects/environmental-patterning), with a plain name.
 Page only, built, guessed. Rounded ridges run with the grain of each surface, wind into whorls where there is none,
 travel slowly and are lit as a relief in the scene's colours. `dye` turns whole ridges deep colours that cycle, and
-`tint` draws a thin coloured line beside each ridge. It sticks to the scene and dims a little on a fast move. `swell`
+`tint` draws a thin coloured line beside each ridge. `corners` makes the ridges straight runs that keep to six directions and
+turn at sharp corners: nests of hexagons and diamonds where the whorls would be, long lozenges along a grain, eyes with
+straight lids, and one line of cyan, magenta, violet or gold on each crest (described of reference video 19). It sticks to the scene and dims a little on a fast move. `swell`
 lets each patch of the scene sink to nearly plain and rise again in its own time, one rise and fall every `breath`
 seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
 paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. A plain sky
@@ -389,8 +391,8 @@ place is left clean, since a sky full of coils is seen at once. So a pale plain 
 unless the frame shows a room by four things together: the wall runs down past the middle, the floor is smooth, the top is
 broken by hangings, and the wall's colour differs from side to side. A pale wall over a rough floor of its own light, or a
 grey or white one over any pale floor, stays clean too.
-Parameters: `amount`, `size`, `whorls`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`, `breath`,
-`gaze`, `adapt`. Missing: ridges that follow a surface's depth.
+Parameters: `amount`, `size`, `whorls`, `corners`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`,
+`breath`, `gaze`, `adapt`. Missing: ridges that follow a surface's depth.
 
 ### `surface-geometry`
 
@@ -398,9 +400,10 @@ Parameters: `amount`, `size`, `whorls`, `paint`, `tint`, `dye`, `speed`, `textur
 the scene, and this is inlaid in it. Page only, built, guessed. Tiles of stars, diamonds and hexagons lie in patches on the
 surfaces of the scene. Each tile is a lighter, darker or slightly more vivid tone of the surface's own colour, and the
 surface's texture runs on under it. The groove between two tiles has a lit and a shaded edge; grooves pass over and under
-each other. Every figure is whole, and a field ends by its tiles fading. Each patch draws itself figure by figure, holds,
-slowly turns from stars to crosses, swells and withdraws. A larger `amount` brings more figures. Plain places take less than
-textured ones, green foliage less than half as much as stone, and a sky none. `lift` carries one large pattern of 6 to 12
+each other. Every figure is whole, and small whole stars stand at a patch's edge where a tile would be cut. Each patch slowly
+turns from stars to crosses and swells, and now and then a front crosses it, behind which it has another tiling. A larger
+`amount` brings more figures. Plain places take less than textured ones, green foliage about as much as stone, and a sky
+none. `tint` lays cyan, magenta, violet and gold in the grooves. `lift` carries one large pattern of 6 to 12
 folds in from the frame's edges, over the air too. It sticks to the scene and dims a little on a fast move. Parameters:
 `amount`, `size`, `line`, `depth`, `tone`, `edge`, `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns
 that follow a surface's depth, and a way to tell a wall nearly twice as light as the ground from a sky.
