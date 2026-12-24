@@ -1,6 +1,6 @@
 # FX-89: behind closed eyes on ketamine, slabs and pillars with light on them
 
-> **Status 2026-12-23:** written, not started.
+> **Status 2026-12-24:** built and merged into the session branch. What it measured is in `docs/reports/`.
 
 **Branch:** `fx-89`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** three
 hours. Stop and report when the look is reached or the time is out.
@@ -33,8 +33,9 @@ May not touch: the draft's open list, `web/effects/geometry.js`, the renderer in
    well that goes down.
 3. Outlines are smooth at 1280 by 720. Export the size the hall is drawn at: either every row up to 720, or fewer with a named
    softening of the edge, whichever costs less.
-   The draft's list also cuts this picture into level slices (`scenery-slicing`, `shift` 0.09 at 1), which steps every outline however
-   smooth it is drawn. Take the slicing out of the `closed` list, and out of what the note says of it.
+   The draft's list also cuts this picture into upright slices (`scenery-slicing`, `angle` 90, `shift` 0.09 at 1), which steps every
+   outline however smooth it is drawn. Take that entry out of the `closed` list, and "cut in slices" out of what the closed entries'
+   `source` says. The level slices of the open list stay, and so does `about`.
 4. The glide stays steady, with no pulsing. It stays nearly without colour, in greys and slate.
 5. Set the draft's `closed` figures to the new look, each guessed, each with its `source`. `amount` may stay under 1 only if the look
    asks for it: say why.
@@ -50,10 +51,14 @@ A grey tunnel. A video game's level. A lit room. Anything that pulses.
   given (a given seed wins over a version), at 4, 12 and 20 seconds: the mean is between 8 and 34 of 255, at least half the frame
   is under 12, the 95th percentile is between 35 and 130 (the reference's is 44), and the channels part by at most 0.08.
   Test 3's `MEASURED` is measured again, and its bound may fall with a darker picture if a hall that stands still is still caught.
-  - On each face near the view, found by a mask the module can draw, after a mean over 9 by 9 pixels the 90th and 10th percentiles
-    are at least 15 levels apart (guessed).
-  - At 1280 by 720 the hall is drawn at the size the module says, and across an outline in the mask no two neighbouring pixels
-    are further apart than a number of levels the test names, which today's picture fails.
+  - On each face near the view (the test names the version, the second, the size and how near), found by a mask the module can draw,
+    after a mean over 9 by 9 pixels the 90th and 10th percentiles are at least 15 levels apart, and less than 15 apart with the
+    grooves and the grain turned off. A light that falls off over a big face is not grain. Both figures guessed.
+  - Three arrangements at least are reached: the module exports which one a seed gives.
+  - At 1280 by 720 the module says the size it draws the hall at, which today is 640 by 360. On the outlines in the mask the picture
+    differs from one drawn with four samples a pixel, which the module can also draw, by at most a number of levels on average that
+    the test names and that a picture drawn at half the size fails. (An earlier form of this line put a limit on the step
+    between two neighbours. A crisp edge between a lit face and black fails that, and today's soft picture passes it.)
 - `node --test` on `closed-eyes`, `prototype`, `seeing`, `prepare` and `receding` in `web/tests/`, and the quick Python tests in `CLAUDE.md`,
   "Checks". Take the new light out and say which test failed. CI on the branch's head, read.
 
@@ -61,5 +66,6 @@ A grey tunnel. A video game's level. A lit room. Anything that pulses.
 
 The form in `.claude/agents/sn-builder.md`. Commit under `docs/reports/FX-89/` a sheet of four versions at 4, 12 and 20 seconds, eyes shut, at
 1, one full-size frame, and the same sheet before the change, each a JPEG under 400,000 bytes. Give the milliseconds a frame at 640
-by 360 and at 1280 by 720 before and after, and the count of `uv run sensorium flash FOLDER --fps 24` over 192 frames. Say what still
+by 360 and at 1280 by 720 before and after, and the count of `uv run sensorium flash FOLDER --fps 24` over 192 frames with the eyes shut at 1. `tools/page_clip.mjs`
+cannot hold the eyes shut: write the frames with a script through `window.sensorium.render` with `eyes`, their names padded with zeros. Say what still
 looks wrong to you.

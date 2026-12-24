@@ -2000,7 +2000,7 @@ function show(image, clip, test) {
   if (state.keepUp && document.hidden) state.keepUp.hide(performance.now());
   clip?.limit?.(drawCap());
   if (clip) watchClip(clip);
-  sound.attach(clip).catch(() => {}); // a chosen video's sound is read, the test video's quiet room made; a picture has none
+  sound.attach(clip).catch(() => {}); // a chosen video's sound is read, the sound of the test video's place made; a picture has none
   updateSound();
   $('transport').hidden = !clip;
   showSaveSizes(clip ? (live ? 0 : clip.height ?? 0) : image?.height ?? 0);
@@ -2229,7 +2229,7 @@ const SOUND_WORDS = {
   levelled: 'With the video\'s own sound, levelled.',
   none: 'Without sound: no sound could be read from this video.',
   cannot: 'Without sound: this browser cannot encode sound.',
-  test: 'Without sound: the test video\'s quiet room is played in the page and not saved.',
+  test: 'Without sound: the sound made for this scene is played in the page and not saved.',
 };
 
 /** What the save's status line says while the save waits for the tab to be shown (HK-16). */

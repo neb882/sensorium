@@ -1,6 +1,6 @@
 # FX-83: whole things that swell, sag and melt, for psilocybin
 
-> **Status 2026-12-23:** written, not started.
+> **Status 2026-12-24:** built and merged into the session branch. What it measured is in `docs/reports/`.
 
 **Branch:** `fx-83`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four
 hours. Stop and report when the look is reached or the time is out.

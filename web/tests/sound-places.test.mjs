@@ -189,17 +189,20 @@ function dmtBefore() {
 // The page's sound render over the test video's room (48000, two channels, 10 s) at the commit before AU-23 (f0fcfd9), as
 // SHA-256 of the channels' 64-bit samples. The DMT draft's are of its file then, which `dmtBefore` writes again. Psilocybin's
 // are of its pulse's pace then, 0.3: DR-13 slowed it to the picture's breathing, and nothing else of its sound.
+// AU-24 (2026-12-24) wrote them again: only the recurrence of tinnitus's drone (the four drafts that have a drone) and the `keep`
+// of the deliriant draft's first room moved them. With the old loop and the old draft put back, and the rest of AU-24 in,
+// every one of the old digests still held (docs/reports/AU-24.md).
 const BEFORE = {
-  'psilocybin-draft 0.5': '949d225ab83307f4dfe5992dddb7f92cd017f087341455102b6d3cdc0bc67ee9',
-  'psilocybin-draft 1': '96a707576cd05ae93870ec7113ab044da7ddcb46c1eb8e5d36c00725e36fd4c1',
-  'lsd-draft 0.5': 'e4a34ffe4681510c9f813a04abe15ea707da9f853b920f543c07b85a710036e7',
-  'lsd-draft 1': 'c17aacbcc4b1959b87297319059996dbcf49211db2bcab0981691e10685fe827',
-  'dmt-draft 0.5': '79283d683768de9b8008853c73de915dc85b4396244b570b42bf2609533ace9e',
-  'dmt-draft 1': '9bb5aa6678bc26dce423b3abb9781bf1f8f6a5d0804e2412da36ba9181bc7e11',
-  'deliriants-draft 0.5': 'e9bd8c8a8eb75d9dbbb49e27d1fe3c622c8af46e4487a2e738070dd7c90bc27e',
-  'deliriants-draft 1': '7b80a5d46a08a20be94b53a277fe81b55819098767f21b002daf2d2d42693e71',
+  'psilocybin-draft 0.5': '16c265cf6f01a83185ccde3266969bc68641adde1279455afe0c9f00bd2e9e51',
+  'psilocybin-draft 1': '29f92d9713a4b6e872f97a0d405ef15cc7764879c578da687b81d5d0293bd799',
+  'lsd-draft 0.5': 'd2bbf2b972fff58626f82ad02068bb24aed2d312aca8353441676054239bd661',
+  'lsd-draft 1': '4f8d489ff403df08f5998be8c37710bf2e1fa499a2a0cc294691c7840b6724d3',
+  'dmt-draft 0.5': '12c616370033ff8f25057d1da363a6e3b886aa299a565ada8c7d81e18a1d717d',
+  'dmt-draft 1': '1ac058895345f4def1b1e90fafd60efeba26d888a60db8bef78d6aad045874a3',
+  'deliriants-draft 0.5': '9a04e4a4ce5ba4ca2aa6c6d5c1f99300478331d25a301eec69fac3f2298263c9',
+  'deliriants-draft 1': 'e56d9f4fc30dafcb3fdfe942a99153c9dd9e73fbf78f1b2b945830935243af9b',
   'ketamine-draft 0.5': '415889ca5879b78ac105948365670f6ee2dcea0f4418059ec7d40c0bf8ebdc2c',
-  'ketamine-draft 1': 'b463e0b27ed3fa35a508a93acbf1f89e5d4b68adbd3d3a21c41aabdec09fb09a',
+  'ketamine-draft 1': '3b554bc3ab939392786ebc8b0000a7562698c6a61809ba2dc6de82e1d9df1e3d',
 };
 
 test('nothing moves without places: the other drafts and the DMT draft as it was give the samples they gave before', () => {

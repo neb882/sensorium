@@ -1040,7 +1040,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where deliriants-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it. deliriants-15 (2026-12-03): the room 0.2 at intensity 0.5 (was 0.07) and 0.6 at 1 (was 0.35), its tail 3.5 seconds at 1 (was 2.5), so that the clip's own sound, the voices and the knocks sit far off in one dark room. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. Since AU-19 (2026-12-04) the voices are added after this entry and do not pass through its room: the owner could not hear them through it.",
+      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where deliriants-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it. deliriants-15 (2026-12-03): the room 0.2 at intensity 0.5 (was 0.07) and 0.6 at 1 (was 0.35), its tail 3.5 seconds at 1 (was 2.5), so that the clip's own sound, the voices and the knocks sit far off in one dark room. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. Since AU-19 (2026-12-04) the voices are added after this entry and do not pass through its room: the owner could not hear them through it. AU-24 (2026-12-24): `keep` 1 at every intensity, so that the room is as loud as the sound it trails. At `keep` 0 the muffled scene fell by about 7 dB at 1 as the room came in (measured). The muffling and the quieting before it are as they were. Nobody has listened to it.",
       "params": {
         "room": [
           [
@@ -1082,6 +1082,16 @@
           [
             1,
             0.7
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
           ]
         ]
       }

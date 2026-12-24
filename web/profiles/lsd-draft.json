@@ -2,7 +2,7 @@
   "format": 1,
   "name": "lsd-draft",
   "class": "psychedelic",
-  "about": "Edges turn sharp as wire, and fine ridges with thin coloured lines crawl over every surface. Surfaces flow in eddies, light and contrast swell and ebb, colour grows vivid in its own hue, faint mirrored rosettes form, and moving things leave long trails with coloured fringes. It builds while the camera rests, and trails show only on a video, so try the test video. With sound on, the sound grows brighter and circles slowly from ear to ear, with a slow sweep, short metallic echoes and a soft low hum. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one of them. Every figure is a guess that nobody has rated: an approximation.",
+  "about": "Edges turn sharp as wire, fine ridges with thin coloured lines crawl over every surface, and small stars and hexagons inlay themselves like tiles. Surfaces flow in eddies, light and contrast swell and ebb, colour grows vivid in its own hue, faint mirrored rosettes form, and moving things leave long trails with coloured fringes. It builds while the camera rests, and trails show only on a video, so try the test video. With sound on, the sound grows brighter and circles slowly from ear to ear, with a slow sweep, short metallic echoes and a soft low hum. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one of them. Every figure is a guess that nobody has rated: an approximation.",
   "effects": [
     {
       "effect": "tracers",
@@ -88,7 +88,7 @@
     {
       "effect": "surface-relief",
       "standing": "guessed",
-      "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference videos 21 and 22 and in a corridor replication. For LSD that model described finer lines, thin and part clear, in pastel pink, green, gold and violet over walls that keep their own colour, so the ridge is narrower here (0.016) and carries a thin line of colour (tint). Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Its strength swells with the sound's level over ten seconds, by the same share as environmental-patterning's depth did (docs/exchange/054-how-each-draft-hears-with-a-lag-a-fall-and-a-floor.reply.md); FX-76 had left that out. Guessed; nobody has rated it. 2026-12-23 (DR-15): shorter strokes (paint 0.002, was 0.005) and a clearer line of colour (tint 1 at 1, was 0.7), so that the ridges are crisp and what colour the scene does not hold sits in thin lines. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference videos 21 and 22 and in a corridor replication. For LSD that model described finer lines, thin and part clear, in pastel pink, green, gold and violet over walls that keep their own colour, so the ridge is narrower here (0.016) and carries a thin line of colour (tint). Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Its strength swells with the sound's level over ten seconds, by the same share as environmental-patterning's depth did (docs/exchange/054-how-each-draft-hears-with-a-lag-a-fall-and-a-floor.reply.md); FX-76 had left that out. Guessed; nobody has rated it. 2026-12-23 (DR-15): shorter strokes (paint 0.002, was 0.005) and a clearer line of colour (tint 1 at 1, was 0.7), so that the ridges are crisp and what colour the scene does not hold sits in thin lines. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: the ridges rise and sink in patches, each in 6.5 seconds (swell, breath), in place of a 2.4-second swell of the whole frame; amount 0.4 at 0.5, 0.6 at 0.75 and 0.8 at 1 (was 0.36, 0.54 and 0.7); a few eyes from 0.7 up (gaze, 0.4 at 1). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "amount": {
           "curve": [
@@ -102,36 +102,16 @@
             ],
             [
               0.5,
-              0.36
+              0.4
             ],
             [
               0.75,
-              0.54
+              0.6
             ],
             [
               1,
-              0.7
+              0.8
             ]
-          ],
-          "waves": [
-            {
-              "period": 2.4,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.06
-                ],
-                [
-                  1,
-                  0.12
-                ]
-              ],
-              "phase": 0.0
-            }
           ],
           "hears": [
             {
@@ -224,13 +204,134 @@
             0,
             1
           ]
+        ],
+        "swell": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.25
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "gaze": [
+          [
+            0,
+            0
+          ],
+          [
+            0.7,
+            0
+          ],
+          [
+            0.75,
+            0.05
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "breath": [
+          [
+            0,
+            6.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "surface-geometry",
+      "standing": "guessed",
+      "source": "2026-12-24 (DR-17). Fine tiles of stars, diamonds and hexagons laid into surfaces that keep their own colour (FX-82), as described of reference videos 18, 19 and 21 and of a corridor replication (docs/REFERENCES.md). It is what sets this draft apart from psilocybin's coils. The tiles are 0.062 of the height across: at the builder's 0.15 they read as paper cut-outs on a plain wall. The colour of its own is in the thin grooves alone (tint). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.5,
+            0.4
+          ],
+          [
+            0.75,
+            0.7
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.062
+          ]
+        ],
+        "line": [
+          [
+            0,
+            0.0022
+          ]
+        ],
+        "depth": [
+          [
+            0,
+            0
+          ]
+        ],
+        "tone": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "edge": [
+          [
+            0,
+            1.4
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0.2
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.7
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            0.4
+          ]
         ]
       }
     },
     {
       "effect": "drifting",
       "standing": "guessed",
-      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. Reply 034, section 1, difference 3: breathe 0.5 (FX-19). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.04 (was 0.02), the depth of amount's 2.4-second wave 0.01 (was 0.005), smear 0.005 (was 0.002). Reply 032 (Part B) gives 0.012 to 0.020 for video 8's gentle breathing and 0.04 to 0.06 for video 14's broad wave. Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up amount 0.06 at 1 (was 0.04) and 0.038 at 0.75, smear 0.008 at 1 (was 0.005). Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-23 (DR-15): no smear (was 0.008 at 1), so that the draft is as sharp as it says it is. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. Reply 034, section 1, difference 3: breathe 0.5 (FX-19). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.04 (was 0.02), the depth of amount's 2.4-second wave 0.01 (was 0.005), smear 0.005 (was 0.002). Reply 032 (Part B) gives 0.012 to 0.020 for video 8's gentle breathing and 0.04 to 0.06 for video 14's broad wave. Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up amount 0.06 at 1 (was 0.04) and 0.038 at 0.75, smear 0.008 at 1 (was 0.005). Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-23 (DR-15): no smear (was 0.008 at 1), so that the draft is as sharp as it says it is. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: amount 0.034 at 0.75 (was 0.038), so that the stars there stay legible. The top is as it was. Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "amount": {
           "curve": [
@@ -252,7 +353,7 @@
             ],
             [
               0.75,
-              0.038
+              0.034
             ],
             [
               1,
