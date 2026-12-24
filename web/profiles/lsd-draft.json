@@ -88,7 +88,7 @@
     {
       "effect": "surface-relief",
       "standing": "guessed",
-      "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference videos 21 and 22 and in a corridor replication. For LSD that model described finer lines, thin and part clear, in pastel pink, green, gold and violet over walls that keep their own colour, so the ridge is narrower here (0.016) and carries a thin line of colour (tint). Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Its strength swells with the sound's level over ten seconds, by the same share as environmental-patterning's depth did (docs/exchange/054-how-each-draft-hears-with-a-lag-a-fall-and-a-floor.reply.md); FX-76 had left that out. Guessed; nobody has rated it. 2026-12-23 (DR-15): shorter strokes (paint 0.002, was 0.005) and a clearer line of colour (tint 1 at 1, was 0.7), so that the ridges are crisp and what colour the scene does not hold sits in thin lines. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: the ridges rise and sink in patches, each in 6.5 seconds (swell, breath), in place of a 2.4-second swell of the whole frame; amount 0.4 at 0.5, 0.6 at 0.75 and 0.8 at 1 (was 0.36, 0.54 and 0.7); a few eyes from 0.7 up (gaze, 0.4 at 1). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference videos 21 and 22 and in a corridor replication. For LSD that model described finer lines, thin and part clear, in pastel pink, green, gold and violet over walls that keep their own colour, so the ridge is narrower here (0.016) and carries a thin line of colour (tint). Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Its strength swells with the sound's level over ten seconds, by the same share as environmental-patterning's depth did (docs/exchange/054-how-each-draft-hears-with-a-lag-a-fall-and-a-floor.reply.md); FX-76 had left that out. Guessed; nobody has rated it. 2026-12-23 (DR-15): shorter strokes (paint 0.002, was 0.005) and a clearer line of colour (tint 1 at 1, was 0.7), so that the ridges are crisp and what colour the scene does not hold sits in thin lines. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: the ridges rise and sink in patches, each in 6.5 seconds (swell, breath), in place of a 2.4-second swell of the whole frame; amount 0.4 at 0.5, 0.6 at 0.75 and 0.8 at 1 (was 0.36, 0.54 and 0.7); a few eyes from 0.7 up (gaze, 0.4 at 1). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (FX-92), on the owner's word that LSD's visuals feel very angular, electric and defined where mushrooms are round and earthy: the ridges are straight runs that turn at sharp corners, in nests of diamonds and hexagons (corners 1), and the line of colour is cyan, magenta, violet or gold, as described of reference video 19. It lies on every crest, so it is weaker (tint 0.45 at 1, was 1), which turns the hillside's hues no further than before. Drawn by the page on the room, the hillside and the moss and looked at by the builder. Guessed; nobody has rated it.",
       "params": {
         "amount": {
           "curve": [
@@ -157,6 +157,12 @@
             0.8
           ]
         ],
+        "corners": [
+          [
+            0,
+            1
+          ]
+        ],
         "paint": [
           [
             0,
@@ -170,7 +176,7 @@
           ],
           [
             1,
-            1
+            0.45
           ]
         ],
         "speed": [
@@ -248,7 +254,7 @@
     {
       "effect": "surface-geometry",
       "standing": "guessed",
-      "source": "2026-12-24 (DR-17). Fine tiles of stars, diamonds and hexagons laid into surfaces that keep their own colour (FX-82), as described of reference videos 18, 19 and 21 and of a corridor replication (docs/REFERENCES.md). It is what sets this draft apart from psilocybin's coils. The tiles are 0.062 of the height across: at the builder's 0.15 they read as paper cut-outs on a plain wall. The colour of its own is in the thin grooves alone (tint). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "2026-12-24 (DR-17). Fine tiles of stars, diamonds and hexagons laid into surfaces that keep their own colour (FX-82), as described of reference videos 18, 19 and 21 and of a corridor replication (docs/REFERENCES.md). It is what sets this draft apart from psilocybin's coils. The tiles are 0.062 of the height across: at the builder's 0.15 they read as paper cut-outs on a plain wall. The colour of its own is in the thin grooves alone (tint). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (FX-92): the effect now covers leaves and moss as it does stone and leaves no wide empty borders, so the tiles are fainter (tone 0.45, was 0.6) and the straight ridges read through them; the grooves' own colours are cyan, magenta, violet and gold. Drawn by the page on the room, the hillside and the moss and looked at by the builder. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -293,7 +299,7 @@
         "tone": [
           [
             0,
-            0.6
+            0.45
           ]
         ],
         "edge": [
