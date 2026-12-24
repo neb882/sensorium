@@ -30,15 +30,26 @@
 //  18. no surface comes near the view in two minutes of any shape, by a distance that is the shader's own;
 //  19. no gate comes round the same: a repeat of the surface further on, the picture is about as changed as half a repeat on;
 //  20. the march's steps are short enough: with steps of a quarter the picture is the same to under 3 levels;
-//  21. the light at the far end stands where the way's far point is seen, and a wall before it hides most of it.
+//  21. the light at the far end stands where the way's far point is seen, and a wall before it hides most of it;
+//  22. FX-98: every look of every world, in each palette and drawing, holds several hues, and the two colours of the drawing of that
+//      name stand a quarter of the wheel apart or more;
+//  23. up to `restyle` 1.7 the space is what it was before FX-98: the same uniforms, the new ones 0, and the same bytes;
+//  24. the accents colour the look and not the scene: a red and a blue scene on the walls keep their hue.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
-import { DRAWINGS, FAMILIES, LOOK_PALETTES, SKINS, SPACE_COLOURS, SPACE_SHINE, PACE, STEPS, STRIDE, WINDS, clearanceOf, familyOf, flightOf, spaceLookOf, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
+import { DRAWINGS, FAMILIES, LOOK_PALETTES, SKINS, SPACE_COLOURS, SPACE_SHINE, PACE, STEPS, STRIDE, WINDS, clearanceOf, familyOf, flightOf, spaceLookOf, spaceOf, spaceSize, twoOf, SPACE_ROWS } from '../lib/fractal-space.js';
 import { MORPH_RATES, STRIPES_WHOLE, WHEEL_FORMS, WHEEL_RATES, WHOS, WORLDS, changeKind, looksAt, placesOf, ringsFrom, spaceStayOf, speeds, stayValues, worldOf } from '../effects/geometry.js';
+
+import * as THEN from './fractal-space-before.mjs';
+
+const THEN_FILE = path.join(ROOT, 'web/tests/fractal-space-before.mjs');
+/** The text of that file: web/lib/fractal-space.js before FX-98, with the header, import and program key its own header names. */
+const THEN_SHA256 = '037dad0035ce54b23d08c19fafbf4985f26e6cbf15bd8b668ae9769aeec98862';
 
 const WIDTH = 160;
 const HEIGHT = 90;
@@ -127,11 +138,28 @@ test('2. the same seed, time and place draw the same pixels twice, and half a se
   assert.ok(moved > 4, `half a second changed the picture by ${moved} levels`);
 });
 
+/** How many hues a picture holds: the hue of each pixel in 12 sectors, weighed by its chroma, as the exponent of the shares' entropy.
+ *  1 is one hue and 12 all alike. `rgb` is levels. */
+function huesOf(rgb) {
+  const shares = new Array(12).fill(0);
+  for (let i = 0; i < rgb.length; i += 3) {
+    const [r, g, b] = [rgb[i], rgb[i + 1], rgb[i + 2]];
+    const high = Math.max(r, g, b);
+    const chroma = high - Math.min(r, g, b);
+    if (chroma <= 0) continue;
+    const turn = (high === r ? ((g - b) / chroma + 6) % 6 : high === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4) / 6;
+    shares[Math.floor(12 * turn) % 12] += chroma;
+  }
+  const all = shares.reduce((a, b) => a + b, 0);
+  return Math.exp(-shares.reduce((sum, v) => sum + (v > 0 ? (v / all) * Math.log(v / all) : 0), 0));
+}
+
 /** Spaces drawn from their uniforms: for each, its light, its spread, the shares near black, its colour, its mean colour and
  *  its detail (the mean step between neighbours), the light of its middle (the inner eighth each way) and, with `keep`, its
- *  colours. `black` counts what is dark to the eye, `none` a linear light under 0.004. */
+ *  colours; `hues` is `huesOf` its picture. `black` counts what is dark to the eye, `none` a linear light under 0.004. */
 function spaces(list, extra = {}, keep = false) {
-  return session.page.evaluate(async ({ list, extra, keep }) => {
+  return session.page.evaluate(async ({ list, extra, keep, counting }) => {
+    const hues = new Function(`return ${counting}`)();
     const { createGpu } = await import('./lib/gpu.js');
     const { spaceProgram } = await import('./lib/fractal-space.js');
     const gpu = createGpu(document.createElement('canvas'));
@@ -159,7 +187,7 @@ function spaces(list, extra = {}, keep = false) {
           c.forEach((v, i) => { mean3[i] += v / (w * h); });
           light.push(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
           if (Math.abs(x + 0.5 - w / 2) < w / 16 && Math.abs(y + 0.5 - h / 2) < h / 16) middle.push(light.at(-1));
-          if (keep) rgb.push(...c.map((v) => 255 * Math.min(1, v)));
+          rgb.push(...c.map((v) => 255 * Math.min(1, v)));
           if (x > 0) detail += Math.abs(light.at(-1) - light.at(-2));
           colour += Math.max(...c) - Math.min(...c);
           sides += Math.abs(f[at + 1] - f[4 * (y * w + (w - 1 - x)) + 1]);
@@ -168,9 +196,9 @@ function spaces(list, extra = {}, keep = false) {
       }
       const n = light.length;
       const mean = light.reduce((a, b) => a + b, 0) / n;
-      return { mean, mean3, rgb, middle: middle.reduce((a, b) => a + b, 0) / middle.length, detail: detail / n, none: none / n, spread: Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / n), black: light.filter((v) => v < 0.06).length / n, colour: colour / n, sides: sides / n, ends: ends / n, finite: light.every(Number.isFinite) };
+      return { mean, mean3, rgb: keep ? rgb : [], hues: hues(rgb), middle: middle.reduce((a, b) => a + b, 0) / middle.length, detail: detail / n, none: none / n, spread: Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / n), black: light.filter((v) => v < 0.06).length / n, colour: colour / n, sides: sides / n, ends: ends / n, finite: light.every(Number.isFinite) };
     });
-  }, { list, extra, keep });
+  }, { list, extra, keep, counting: huesOf.toString() });
 }
 
 const TIMES = [0, 10, 20, 30];
@@ -902,6 +930,103 @@ test('16. the drawn wheel and the drawn being do not jump where a clock of their
     assert.ok(whole >= 3000 && whole % 1000 === 0 && whole % (2 * folds) === 0, `folds ${folds}: ${whole}`);
     names.forEach((name, n) => assert.equal((name + 6 * n) % whole, 0));
   }
+});
+
+/** The looks 22 draws: the first change of look, from the first on, that brings a palette and a drawing together. */
+function lookWith(world, palette, drawing) {
+  let count = 0;
+  for (;; count++) { const look = spaceLookOf(0, count, world); if (look.palette === palette && look.drawing === drawing) return { count, mix: 1 }; }
+}
+
+const degrees = ([r, g, b]) => (180 / Math.PI) * Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b);
+const between180 = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
+
+test('22. every look has its colours, in each palette of each world and each drawing', async () => {
+  // Each count is known for pictures whose hues are known.
+  assert.equal(huesOf([200, 0, 0, 90, 0, 0]), 1);
+  assert.ok(Math.abs(huesOf([200, 0, 0, 0, 200, 200]) - 2) < 1e-9);
+  for (const { name: world } of WORLDS) {
+    LOOK_PALETTES[world].forEach((palette, i) => {
+      const { light, deepest } = twoOf(palette);
+      for (const depth of [palette.second, deepest]) assert.ok(between180(degrees(light), degrees(depth)) >= 90, `${world} ${i}: ${degrees(light)} and ${degrees(depth)}`);
+    });
+  }
+  const kinds = ['hall', 'star', 'flower', 'passage'].map((name) => FAMILIES.findIndex((family) => family.name === name));
+  const looks = WORLDS.flatMap(({ name: world }) => LOOK_PALETTES[world].flatMap((_, palette) => DRAWINGS.map((drawing, d) => ({ world, palette, drawing, look: lookWith(world, palette, d) }))));
+  const few = [];
+  const medians = [];
+  const got = await spaces(looks.flatMap(({ world, look }) => kinds.flatMap((family) => [3, 17].map((seconds) => spaceOf({ family, shape: 0, world, seconds, restyle: 2.5, look })))));
+  looks.forEach(({ world, palette, drawing }, i) => {
+    const hues = got.slice(8 * i, 8 * i + 8).map((one) => one.hues).sort((a, b) => a - b);
+    assert.equal(hues.length, 8);
+    const median = (hues[3] + hues[4]) / 2;
+    medians.push(median);
+    if (median < (world === 'gold' ? 2 : 2.5)) few.push(`${world} ${palette}, ${drawing}: ${median.toFixed(2)}`);
+  });
+  console.log(`${looks.length} looks: ${Math.min(...medians).toFixed(2)} to ${Math.max(...medians).toFixed(2)} hues`);
+  assert.deepEqual(few, []);
+});
+
+/** The light of spaces painted with a scene of one colour, drawn by the module in `file`. */
+const paintedBy = (file, list, colour, painted) => session.page.evaluate(async ({ file, list, colour, painted }) => {
+  const { createGpu } = await import('./lib/gpu.js');
+  const { spaceProgram } = await import(file);
+  const gpu = createGpu(document.createElement('canvas'));
+  const [w, h] = [112, 63];
+  const sceneTexture = gpu.create(8, 8, 'rgba32f');
+  gpu.pass({ program: gpu.program('made-for-a-test/flat', 'uniform vec3 uColour; out vec4 c; void main() { c = vec4(uColour, 1.0); }'), uniforms: { uColour: colour }, target: sceneTexture });
+  const target = gpu.create(w, h, 'rgba32f');
+  return list.map((uniforms) => {
+    gpu.pass({ program: spaceProgram(gpu), inputs: { uScene: sceneTexture }, uniforms: { ...uniforms, uSize: [w, h], uCentre: [w / 2, h / 2], uPainted: painted }, target });
+    return Array.from(gpu.readFloats(target)).filter((_, i) => i % 4 !== 3);
+  });
+}, { file, list, colour, painted });
+const [NOW_MODULE, THEN_MODULE] = ['./lib/fractal-space.js', './tests/fractal-space-before.mjs'];
+
+test('23. up to restyle 1.7 the space is what it was before FX-98, to the byte', async () => {
+  assert.equal(createHash('sha256').update(fs.readFileSync(THEN_FILE)).digest('hex'), THEN_SHA256, 'the module as it was has changed');
+  const [now, then] = [[], []];
+  for (const restyle of [0, 1, 1.7]) {
+    SHAPES.forEach((one, i) => {
+      const seconds = 2.3 + 1.7 * i;
+      const place = { ...one, number: i, seed: 11 + i, world: WORLDS[i % WORLDS.length].name, seconds, restyle, look: looksAt(restyle, seconds, 11 + i) };
+      now.push(spaceOf(place));
+      then.push(THEN.spaceOf(place));
+      const { uAccent, uSecond, uThird, uLead, uDeepest, ...rest } = now.at(-1);
+      assert.deepEqual(rest, then.at(-1), `${named(one)}, restyle ${restyle}`);
+      assert.deepEqual([uAccent, uSecond, uThird, uLead, uDeepest].flat(), new Array(14).fill(0), `${named(one)}, restyle ${restyle}`);
+    });
+  }
+  // The other drawings, which no `restyle` under 1.7 shows, are held too where the accents are 0.
+  [[1, 0, 0], [0, 0, 1]].forEach((uDrawn) => { now.push({ ...now[0], uDrawn }); then.push({ ...then[0], uDrawn }); });
+  const [a, b] = [await paintedBy(NOW_MODULE, now, [0.5, 0.2, 0.05], 0.5), await paintedBy(THEN_MODULE, then, [0.5, 0.2, 0.05], 0.5)];
+  a.forEach((frame, i) => assert.ok(frame.every((v, k) => v === b[i][k]), `frame ${i} has moved`));
+  assert.ok(Math.max(...a[0]) > 0.3, 'the frames are black: this check met nothing');
+});
+
+test('24. the scene on the walls keeps its hue under the accents', async () => {
+  const list = [];
+  WORLDS.forEach(({ name: world }) => LOOK_PALETTES[world].forEach((_, palette) => ['hall', 'star', 'flower', 'passage'].forEach((kind) => {
+    const place = { family: FAMILIES.findIndex(({ name }) => name === kind), shape: 0, world, seconds: 3, restyle: 2.5, look: lookWith(world, palette, 0) };
+    list.push({ world, palette, now: spaceOf(place), then: THEN.spaceOf(place) });
+  })));
+  const says = [];
+  for (const [name, colour, own] of [['red', [0.45, 0.02, 0.02], 0], ['blue', [0.02, 0.02, 0.45], 2]]) {
+    const [now, then] = [await paintedBy(NOW_MODULE, list.map((one) => one.now), colour, 1), await paintedBy(THEN_MODULE, list.map((one) => one.then), colour, 1)];
+    // By how much the scene's own colour stands over the other two, where it does by a good deal in the space as it was.
+    const over = (frame, k) => frame[k + own] - Math.max(...[0, 1, 2].filter((c) => c !== own).map((c) => frame[k + c]));
+    for (const { name: world } of WORLDS) {
+      let [n, was, is] = [0, 0, 0];
+      list.forEach((one, i) => {
+        if (one.world !== world) return;
+        for (let k = 0; k < then[i].length; k += 3) if (over(then[i], k) > 0.3) { n += 1; was += over(then[i], k); is += over(now[i], k); }
+      });
+      says.push(`${world}, ${name}: ${(was / n).toFixed(3)} before and ${(is / n).toFixed(3)} now, of ${n}`);
+      assert.ok(n > 2000, says.at(-1));
+      assert.ok(is > 0.95 * was, says.at(-1));
+    }
+  }
+  console.log(says.join('\n'));
 });
 
 test('no console errors or failed requests while the spaces were drawn', () => {

@@ -276,7 +276,9 @@ second. At the top it adds a white field, a wheel of nested pods, a being, a hal
 `space`, a three-dimensional fractal space the view flies through. The space is one of nine kinds of place (hall, eyes,
 cavern, star, flower, rose, portal, passage, plain), dealt from the seed. The flight winds, tips into its bends and gathers
 and loses speed, except in the eyes, where it is straight and level (FX-87; guessed). Above a `restyle` of 1.7 the space changes
-its colours and its drawing whole (filled, outlined, one colour, panes) with each change of look. With `visits` and `places` the seed chooses a
+its colours and its drawing whole (filled, outlined, two colours, panes) with each change of look. Every look has a second and a
+third colour beside its own, on whole pods and walls and in the depths, so that no place is of one hue; the scene painted on the
+walls keeps its own colours (FX-98; guessed). With `visits` and `places` the seed chooses a
 series of places in worlds of colour, and the being, the wheel, the space, the changes of place and `burst` flash,
 not held to that limit. Main parameters: `amount`, `takeover`, `form`, `folds`,
 `scale`, `inward`, `turn`, `glow`, `hue`, `edge`, `bloom`, `neon`, `wheel`, `face`, `nest`, `morph`, `restyle`,
