@@ -1,9 +1,10 @@
 // The corridor (FX-64, FX-89), a page prototype. Its own `apply` at `amount` 0 hands the input on unchanged, and intensity 0
 // gives the input. At `amount` 1, in versions 0 to 3 at 4, 12 and 20 seconds: it is mostly dark, with a mean, a share under 12
 // levels and a 95th percentile in bounds, and nearly colourless; every face near the view, found by the mask the module draws,
-// runs over 15 levels or more, so none is lit evenly; and at 1280 by 720 it is drawn at the size the module says, with no step
-// across an outline larger than LARGEST_STEP. It moves without a jump, is repeatable, and draws other stones for another
-// version or another seed. Light is the Rec. 709 luma of the 8-bit output. Every bound is guessed, to what a person would see.
+// runs over 15 levels or more, and on the stair under 15 with its grooves and grain off; and at 1280 by 720 it is drawn at the
+// size the module says, its outlines near those of a picture with four rays in every pixel, which one at half the size is not.
+// Versions 0 to 2 reach three arrangements. It moves without a jump, is repeatable, and draws other stones for another version
+// or another seed. Light is the Rec. 709 luma of the 8-bit output. Every bound is guessed, to what a person would see.
 //
 // What was broken to prove these tests is in docs/reports/FX-89.md, and for the tests of FX-64 that stay (the first, the
 // motion and the repeatability) in docs/history/TESTS-2026-12-22.md.
@@ -160,91 +161,145 @@ test('at amount 1 it is mostly dark, softly lit and nearly colourless, over blac
 });
 
 /**
- * Draws the effect at its defaults over black through its own `apply`, and its mask of faces, at each of VERSIONS and
- * MOMENTS, and gives for each: `rows`, the rows of the largest texture it drew the stones into; `step`, the most levels that
- * two neighbouring pixels on different faces are apart; and `faces`, for each stone's face the share of the frame it fills
- * (of the pixels whose 9 by 9 neighbourhood is all on it), how near it comes and the 10th and 90th percentiles of its light
- * after a mean over 9 by 9.
+ * Draws the effect at its defaults over black, through its own `apply` with `how` (`plain`, `four`), and its mask of faces, in
+ * the page. Kept there as `window.stones` by `readyStones`: `light` in levels, `face` (red the face, green how far off it is),
+ * and `rows`, the rows of the largest texture it drew into.
  */
-function measureFaces(page, width, height, values) {
-  return page.evaluate(async ({ width, height, values, versions, moments }) => {
+function readyStones(page) {
+  return page.evaluate(async (values) => {
     const { createGpu } = await import('./lib/gpu.js');
     const { versionSeed } = await import('./lib/seed.js');
     const module = (await import('./effects/corridor.js')).default;
     const gpu = createGpu(document.createElement('canvas'));
-    const found = [];
-    for (const version of versions) for (const seconds of moments) {
+    window.stones = (width, height, version, seconds, how = {}) => {
       let rows = 0;
       const watched = { ...gpu, acquire: (w, h, format) => { if (format === 'rgba32f') rows = Math.max(rows, h); return gpu.acquire(w, h, format); } };
       const instance = module.create(watched, { width, height, seed: versionSeed(version, 0, 'corridor') });
-      const input = gpu.acquire(width, height, 'rgba8'), output = gpu.acquire(width, height, 'rgba8');
+      const input = gpu.acquire(width, height, 'rgba8'), output = gpu.acquire(width, height, 'rgba8'), mask = gpu.acquire(width, height, 'rgba32f');
       gpu.upload(input, width, height, new Uint8Array(width * height * 4));
-      instance.apply({ input, output, values, info: { seconds }, width, height });
-      const mask = gpu.acquire(width, height, 'rgba32f');
+      instance.apply({ input, output, values, info: { seconds }, width, height, ...how });
       instance.mask({ output: mask, values, info: { seconds } });
       const seen = gpu.readback(output), face = gpu.readFloats(mask);
-      const light = Float32Array.from({ length: width * height }, (_, i) => 0.2126 * seen[4 * i] + 0.7152 * seen[4 * i + 1] + 0.0722 * seen[4 * i + 2]);
-      let step = 0, outlines = 0;
-      for (let y = 0; y < height - 1; y++) for (let x = 0; x < width - 1; x++) {
-        const i = y * width + x;
-        for (const j of [i + 1, i + width]) if (face[4 * i] !== face[4 * j]) { outlines += 1; step = Math.max(step, Math.abs(light[i] - light[j])); }
-      }
-      const faces = {};
-      for (let y = 4; y < height - 4; y++) for (let x = 4; x < width - 4; x++) {
-        const id = face[4 * (y * width + x)];
-        if (id < 8) continue;
-        let sum = 0, whole = true;
-        for (let b = -4; b <= 4 && whole; b++) for (let a = -4; a <= 4; a++) {
-          const k = (y + b) * width + x + a;
-          if (face[4 * k] !== id) { whole = false; break; }
-          sum += light[k];
-        }
-        if (!whole) continue;
-        faces[id] ??= { means: [], near: Infinity };
-        faces[id].means.push(sum / 81);
-        faces[id].near = Math.min(faces[id].near, face[4 * (y * width + x) + 1]);
-      }
-      const listed = Object.entries(faces).map(([id, { means, near }]) => {
-        means.sort((a, b) => a - b);
-        return { id, near, share: means.length / (width * height), p10: means[Math.floor(0.1 * (means.length - 1))], p90: means[Math.floor(0.9 * (means.length - 1))] };
-      });
-      found.push({ version, seconds, rows, step, outlines, faces: listed });
       for (const texture of [input, output, mask]) gpu.release(texture);
       instance.dispose();
-    }
-    return found;
-  }, { width, height, values, versions: VERSIONS, moments: MOMENTS });
+      const light = Float32Array.from({ length: width * height }, (_, i) => 0.2126 * seen[4 * i] + 0.7152 * seen[4 * i + 1] + 0.0722 * seen[4 * i + 2]);
+      return { light, face, rows };
+    };
+  }, { ...DEFAULTS, amount: 1 });
 }
 
-test('no face near the view is lit evenly', async () => {
-  // Near: closer than 2 units of `scale`, and a fiftieth of the frame or more. Both guessed.
-  const found = await measureFaces(session.page, 640, 360, { ...DEFAULTS, amount: 1 });
-  let near = 0;
-  for (const { version, seconds, faces } of found) {
-    for (const { id, p10, p90 } of faces.filter((face) => face.near < 2 && face.share >= 0.02)) {
-      near += 1;
-      assert.ok(p90 - p10 >= 15, `face ${id} of version ${version} at ${seconds} seconds runs only from ${p10.toFixed(1)} to ${p90.toFixed(1)} levels`);
+// A face is near the view when it comes closer than NEAR units of `scale` and fills a fiftieth of the frame or more. Guessed.
+const NEAR = 2;
+const FACES_AT = [640, 360];
+
+/**
+ * How far the light runs over each face near the view, from its 10th to its 90th percentile in levels after a mean over 9 by 9
+ * pixels (of the pixels whose neighbourhood is all on it): `carved` as it is drawn, `plain` with the grooves and grain off.
+ */
+function nearFaces(page, version, seconds) {
+  return page.evaluate(({ version, seconds, near, size: [width, height] }) => {
+    const { light, face } = window.stones(width, height, version, seconds);
+    const bare = window.stones(width, height, version, seconds, { plain: true }).light;
+    const faces = {};
+    for (let y = 4; y < height - 4; y++) for (let x = 4; x < width - 4; x++) {
+      const id = face[4 * (y * width + x)];
+      if (id < 8) continue;
+      let sum = 0, plain = 0, whole = true;
+      for (let b = -4; b <= 4 && whole; b++) for (let a = -4; a <= 4; a++) {
+        const k = (y + b) * width + x + a;
+        if (face[4 * k] !== id) { whole = false; break; }
+        sum += light[k];
+        plain += bare[k];
+      }
+      if (!whole) continue;
+      const found = (faces[id] ??= { carved: [], plain: [], near: Infinity });
+      found.carved.push(sum / 81);
+      found.plain.push(plain / 81);
+      found.near = Math.min(found.near, face[4 * (y * width + x) + 1]);
+    }
+    const run = (means) => {
+      means.sort((a, b) => a - b);
+      return means[Math.floor(0.9 * (means.length - 1))] - means[Math.floor(0.1 * (means.length - 1))];
+    };
+    return Object.entries(faces).filter(([, found]) => found.near < near && found.carved.length >= 0.02 * width * height)
+      .map(([id, found]) => ({ id, carved: run(found.carved), plain: run(found.plain) }));
+  }, { version, seconds, near: NEAR, size: FACES_AT });
+}
+
+test('no face near the view is lit evenly, and on the stair it is the grooves and the grain that show', async () => {
+  await readyStones(session.page);
+  let count = 0;
+  for (const version of VERSIONS) for (const seconds of MOMENTS) {
+    for (const { id, carved } of await nearFaces(session.page, version, seconds)) {
+      count += 1;
+      assert.ok(carved >= 15, `face ${id} of version ${version} at ${seconds} seconds runs over only ${carved.toFixed(1)} levels`);
     }
   }
-  assert.ok(near >= 12, `only ${near} faces are near the view in the twelve frames`);
+  assert.ok(count >= 12, `only ${count} faces are near the view in the twelve frames`);
+  // Light that falls off over a big face can pass that alone. In version 2 at 12 and 20 seconds it does not: with the grooves
+  // and the grain off the same faces run over less.
+  for (const seconds of [12, 20]) {
+    const faces = await nearFaces(session.page, 2, seconds);
+    assert.ok(faces.length > 0, `no face of version 2 is near the view at ${seconds} seconds`);
+    for (const { id, plain } of faces) assert.ok(plain < 15, `face ${id} of version 2 at ${seconds} seconds runs over ${plain.toFixed(1)} levels with no grooves or grain`);
+  }
 });
 
-// The most levels two neighbouring pixels across an outline may be apart at 1280 by 720. The hall before FX-89, drawn at half
-// the size, had steps of up to 35 in the same versions and moments.
-const LARGEST_STEP = 32;
+test('versions 0 to 2 reach three arrangements, and every seed one of them', async () => {
+  const { all, reached, shares } = await session.page.evaluate(async () => {
+    const { ARRANGEMENTS, arrangementOf } = await import('./effects/corridor.js');
+    const { versionSeed } = await import('./lib/seed.js');
+    const of = (version, name) => ARRANGEMENTS[arrangementOf(versionSeed(version, 0, name))];
+    const shares = Object.fromEntries(ARRANGEMENTS.map((name) => [name, 0]));
+    for (let version = 0; version < 3000; version++) shares[of(version, 'corridor')] += 1 / 3000;
+    return { all: ARRANGEMENTS, reached: ['corridor', 'closed corridor'].map((name) => [0, 1, 2].map((version) => of(version, name))), shares };
+  });
+  assert.ok(all.length >= 3);
+  for (const three of reached) assert.equal(new Set(three).size, 3, `versions 0 to 2 draw only ${three.join(', ')}`);
+  for (const [name, share] of Object.entries(shares)) assert.ok(share > 0.25, `${name} has only ${(100 * share).toFixed(0)}% of 3000 versions`);
+});
 
-test('at 1280 by 720 it is drawn at the size the module says, and its outlines are smooth', async () => {
+// How far, on average, the pixels on an outline may be from a picture drawn with four rays in every pixel, in levels. Measured on
+// the test browser on 2026-12-24: 0.6 to 1.4 in these twelve frames, 1.8 or more with no
+// smoothing, and 2.3 to 4.6 for one drawn at half the size and scaled up.
+const OFF_OUTLINE = 1.6;
+
+test('at 1280 by 720 it is drawn at the size the module says, and its outlines are as smooth as four rays a pixel make them', async () => {
   const { size, tall } = await session.page.evaluate(async () => {
     const { drawnSize } = await import('./effects/corridor.js');
     return { size: drawnSize(1280, 720), tall: drawnSize(1920, 1080) };
   });
   assert.deepEqual(size, { width: 1280, height: 720 });
   assert.deepEqual(tall, { width: 1280, height: 720 });
-  for (const { version, seconds, rows, step, outlines } of await measureFaces(session.page, 1280, 720, { ...DEFAULTS, amount: 1 })) {
+  await readyStones(session.page);
+  for (const version of VERSIONS) for (const seconds of MOMENTS) {
+    const { rows, pixels, off, half } = await session.page.evaluate(({ version, seconds }) => {
+      const width = 1280, height = 720;
+      const { light, face, rows } = window.stones(width, height, version, seconds);
+      const best = window.stones(width, height, version, seconds, { four: true }).light;
+      const small = window.stones(width / 2, height / 2, version, seconds).light;
+      // The half-size picture scaled up with a four-texel mix, as the hall before FX-89 was.
+      const smallAt = (x, y) => small[Math.min(height / 2 - 1, Math.max(0, y)) * (width / 2) + Math.min(width / 2 - 1, Math.max(0, x))];
+      const scaled = (x, y) => {
+        const sx = (x + 0.5) / 2 - 0.5, sy = (y + 0.5) / 2 - 0.5;
+        const bx = Math.floor(sx), by = Math.floor(sy), wx = sx - bx, wy = sy - by;
+        return (smallAt(bx, by) * (1 - wx) + smallAt(bx + 1, by) * wx) * (1 - wy) + (smallAt(bx, by + 1) * (1 - wx) + smallAt(bx + 1, by + 1) * wx) * wy;
+      };
+      let pixels = 0, off = 0, half = 0;
+      for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+        const i = y * width + x;
+        if ([i - 1, i + 1, i - width, i + width].every((j) => face[4 * j] === face[4 * i])) continue;
+        pixels += 1;
+        off += Math.abs(light[i] - best[i]);
+        half += Math.abs(scaled(x, y) - best[i]);
+      }
+      return { rows, pixels, off: off / pixels, half: half / pixels };
+    }, { version, seconds });
     const at = `in version ${version} at ${seconds} seconds`;
     assert.equal(rows, size.height, `drawn ${rows} rows high ${at}`);
-    assert.ok(outlines > 1000, `only ${outlines} pairs of pixels lie across an outline ${at}`);
-    assert.ok(step <= LARGEST_STEP, `two neighbours across an outline are ${step.toFixed(1)} levels apart ${at}, over ${LARGEST_STEP}`);
+    assert.ok(pixels > 1000, `only ${pixels} pixels lie on an outline ${at}`);
+    assert.ok(off <= OFF_OUTLINE, `the outlines are ${off.toFixed(2)} levels off ${at}, over ${OFF_OUTLINE}`);
+    assert.ok(half > OFF_OUTLINE, `a picture at half the size is only ${half.toFixed(2)} levels off ${at}, so the bound tells nothing`);
   }
 });
 

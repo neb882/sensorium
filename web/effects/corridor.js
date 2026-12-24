@@ -22,7 +22,7 @@
 //
 // How it is drawn: rays from the eye against the boxes, worked out exactly and not marched, at the frame's own size up to 720
 // rows and at 720 rows above that. Lists of the stones that each tile of 16 pixels can meet, and be shaded by, keep that
-// cheap: they change no pixel. Outlines are softened over a disc of `softeningOf(rows)` pixels (4.2 at 720 rows). The last pass
+// cheap and are made to leave out no stone that matters. Outlines are smoothed over a disc of SMOOTHING pixels. The last pass
 // lays the result over the input in linear light: out = mix(input, stones, amount). At `amount` 0 the input is handed on
 // unchanged (a plain copy). It holds no state: the same seed and seconds give the same pixels.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
@@ -59,10 +59,8 @@ export function drawnSize(width, height) {
   return { width: Math.max(1, Math.round(width * share)), height: Math.max(1, Math.round(height * share)) };
 }
 
-/** The softening of an outline: the radius, in drawn pixels, of the disc its light is averaged over. */
-export function softeningOf(rows) {
-  return Math.max(0.75, (4.2 * rows) / ROWS);
-}
+// An outline is smoothed over a disc of this radius, in drawn pixels: a little over a pixel's own size, so it stays crisp.
+const SMOOTHING = 0.75;
 
 /** The view's place at `seconds`: whole cells of `length` units and the fraction of one (64-bit, in script). */
 export function placeAt(seconds, speed, length) {
@@ -226,6 +224,7 @@ uniform vec2 uSize;       // the size drawn, in pixels
 uniform float uFocal;     // in pixels of it
 uniform float uRoll;      // radians
 uniform float uPitch;     // radians
+uniform bool uPlain;      // for the tests: no grooves, grain, stains or wear
 ${HASH_GLSL}
 const float FLOOR = -0.8;
 
@@ -454,6 +453,7 @@ vec3 shade(vec3 dir, float id, float t, vec2 mask) {
     float worn = 0.012 + 0.05 * b.x * b.x * a.x;
     vec2 round_ = (1.0 - smoothstep(vec2(0.0), vec2(max(worn, 1.5 * pixel)), in_)) * sign(uv);
     slope -= 0.8 * round_;
+    if (uPlain) { slope = vec2(0.0); albedo = 0.85; carved = false; }
     n = normalize(an - ax * slope.x - ay * slope.y);
     n = turned(q, n);
     flat_ = turned(q, an);
@@ -561,18 +561,30 @@ void main() {
 }`;
 
 // The light of each pixel, and the softening of the outlines: where a pixel's neighbourhood holds more than one face, its
-// light is the mean over a disc of 24 rays, each face lit once, taken on the encoded numbers so that the steps across
+// light is the mean over a disc of eight rays, each face lit once, taken on the encoded numbers so that the steps across
 // it are even to the eye.
 const HALL = `${SPACE}
 uniform sampler2D uShadows;
 uniform sampler2D uFaces;
 uniform float uSoft;
+uniform bool uFour;       // for the tests: four rays in every pixel, each lit
 out vec4 outColour;
 ${COLOUR_GLSL}
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uFaces, 0) - 1;
   vec2 seen = texelFetch(uFaces, here, 0).xy;
   vec4 masks = texelFetch(uShadows, here / TILE, 0);
+  if (uFour) {
+    vec3 all_ = vec3(0.0);
+    for (int k = 0; k < 4; k++) {
+      vec3 dir = rayAt(gl_FragCoord.xy + (k == 0 ? vec2(-0.125, -0.375) : k == 1 ? vec2(0.375, -0.125) : k == 2 ? vec2(-0.375, 0.125) : vec2(0.125, 0.375)));
+      float t;
+      float id = meets(dir, masks.xy, t);
+      all_ += linearToSrgb(shade(dir, id, t, masks.zw));
+    }
+    outColour = vec4(srgbToLinear(all_ / 4.0), 1.0);
+    return;
+  }
   int r = int(ceil(uSoft));
   bool edge = false;
   for (int k = 0; k < 8; k++) {
@@ -585,15 +597,15 @@ void main() {
   own = linearToSrgb(own);
   vec3 sum = vec3(0.0), other = vec3(0.0);
   float lit = -1.0; // the last face lit beside the pixel's own
-  for (int k = 0; k < 24; k++) {
+  for (int k = 0; k < 8; k++) {
     float a = 2.39996323 * float(k);
-    vec3 dir = rayAt(gl_FragCoord.xy + uSoft * sqrt((float(k) + 0.5) / 24.0) * vec2(cos(a), sin(a)));
+    vec3 dir = rayAt(gl_FragCoord.xy + uSoft * sqrt((float(k) + 0.5) / 8.0) * vec2(cos(a), sin(a)));
     float t;
     float id = meets(dir, masks.xy, t);
     if (id != seen.x && id != lit) { other = linearToSrgb(shade(dir, id, t, masks.zw)); lit = id; }
     sum += id == seen.x ? own : other;
   }
-  sum /= 24.0;
+  sum /= 8.0;
   outColour = vec4(srgbToLinear(sum), 1.0);
 }`;
 
@@ -683,20 +695,22 @@ export default {
           uFocal: (0.5 * Math.min(size.width, size.height)) / Math.tan((VIEW * Math.PI) / 360),
           uRoll: sway.roll,
           uPitch: sway.pitch + layout.down,
-          uSoft: softeningOf(size.height),
+          uSoft: SMOOTHING,
       };
       const tiles = gpu.acquire(Math.ceil(size.width / 16), Math.ceil(size.height / 16), 'rgba32f');
       gpu.pass({ program: tilesOf, inputs: { uStones: stones }, uniforms, target: tiles });
       return { stones, tiles, uniforms };
     };
     return {
-      apply({ input, output, values, info, width, height }) {
+      // For the tests: `plain` draws the stones with no grooves or grain, `four` with four rays lit in every pixel.
+      apply({ input, output, values, info, width, height, plain = false, four = false }) {
         if (!(values.amount > 0)) {
           gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
           return;
         }
         const size = drawnSize(width, height);
         const { stones, tiles, uniforms } = setUp(values, info?.seconds ?? 0, size);
+        Object.assign(uniforms, { uPlain: plain, uFour: four });
         const faces = gpu.acquire(size.width, size.height, 'rgba32f');
         const shadows = gpu.acquire(tiles.width, tiles.height, 'rgba32f');
         const lit = gpu.acquire(size.width, size.height, 'rgba32f');
