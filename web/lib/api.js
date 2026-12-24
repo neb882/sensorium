@@ -2,7 +2,8 @@
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
 import { parseProfile, versionedWith, profileValues, settledValues, closedValues, closedLight, checkSeconds, ProfileError, isOff } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
-import { createRenderer, Session } from './render.js';
+import { createRenderer, Session, closedReady } from './render.js';
+import { GraphicsLost } from './gpu.js';
 import { Guard } from './guard.js';
 import { testFrame } from './test-clip.js';
 import { prototypeEntries } from './prototypes.js';
@@ -45,6 +46,28 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
   const renderer = createRenderer(gpu, (name) => moduleMap.get(name));
   const listeners = [];
   let last = null;
+  let refused = false; // a call has thrown for the graphics that are lost now (WB-68)
+  gpu.onBack(() => { refused = false; });
+
+  /**
+   * WB-68: the first call to find the graphics lost throws `GraphicsLost`. A later one goes on if they are back, and otherwise
+   * makes a new canvas in the old one's place, or throws again where the browser refuses that too.
+   */
+  function needGraphics() {
+    if (!gpu.lost || (refused && gpu.restart())) return;
+    refused = true;
+    throw new GraphicsLost();
+  }
+
+  /** Does `work`, which draws, and notes where the graphics were lost under it, so that the next call makes a new canvas. */
+  function drawing(work) {
+    try {
+      return work();
+    } catch (error) {
+      if (error instanceof GraphicsLost) refused = gpu.lost;
+      throw error;
+    }
+  }
 
   // With the sound effects' list (web/sound-effects.json) a profile's `sound` list is checked as the Python checks it (WB-28).
   const parse = (data, fileName = null) => parseProfile(data, catalogue, (name) => moduleMap.has(name), fileName, soundEffects);
@@ -62,9 +85,9 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    *  are read there, as `profileValues` reads them. `sinceTop` (the seconds since the course reached its top, under 0
    *  during the come-up) and `topLasts` (the length of the hold at the top, 0 or more) are left out, null or a finite
    *  number; each that is given goes into the frame's `info` under its own name (FX-44).
-   *  `eyes` (FX-47, none unless given) is the visitor's closed-eyes button, `{ p, since, seconds }`: the page passes it while
+   *  `eyes` (FX-47, none unless given) is the visitor's closed-eyes button, `{ p, since, seconds, press }` (`press`, FX-91, the number of the press, 0 unless given): the page passes it while
    *  the button is down over a still picture. The profile's `closed` list is drawn with values made as the main list's are. */
-  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null, version = 0 } = {}) {
+  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null, version = 0, waited = false } = {}) {
     asImage(image);
     checkSeconds(seconds);
     if (hold !== null && !(typeof hold === 'number' && hold >= 0 && hold <= 1)) throw new ProfileError(`hold is the intensity set, from 0 to 1, not ${hold}`);
@@ -76,8 +99,9 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     if (flash.length && !allowFlicker) {
       throw new ProfileError(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
     }
-    if (image.width > gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE) || image.height > gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE)) {
-      throw new ProfileError(`the picture is larger than this browser's graphics limit of ${gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE)} pixels on a side`);
+    const limit = gpu.limit();
+    if (image.width > limit || image.height > limit) {
+      throw new ProfileError(`the picture is larger than this browser's graphics limit of ${limit} pixels on a side`);
     }
     const values = profileValues(profile, intensity, overrides, seconds, hold);
     const steps = profile.effects.map((use, i) => ({ effect: use.effect, values: values[i] }));
@@ -85,19 +109,28 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     if (sinceTop !== null) info.sinceTop = sinceTop;
     if (topLasts !== null) info.topLasts = topLasts;
     const closed = profile.closed ?? null;
-    const frameOptions = { eyes, intensity };
+    const frameOptions = { eyes, intensity, waited };
     if (closed) Object.assign(frameOptions, { closedValues: closedValues(profile, intensity, seconds, hold), light: closedLight(profile, intensity) });
     const out = renderer.render(image, steps, info, seeds ?? undefined, closed, frameOptions, version);
     last = new ImageData(out.data, out.width, out.height);
     return last;
   }
 
+  /**
+   * FX-91: waits for what the effects behind a parsed profile's closed eyes load, for those whose module says `ready`, so that a
+   * render that is not live does not depend on how fast it came. A failed load is done too, and `signal` ends the wait.
+   */
+  const readyClosed = (profile, signal = null) => closedReady(profile, (name) => moduleMap.get(name), signal);
+
   /** `render(imageData, profile, intensity, overrides, options)`: a promise of an ImageData of the same size. */
   async function render(image, profile, intensity, overrides = {}, options = {}) {
     // A `version` (WB-48) gives the effects other seeds and, since PF-02, takes the profile's choices and spreads: the data is
     // versioned before it is parsed, and the parsed profile is drawn as it is.
     checkVersion(options.version ?? 0);
-    return renderParsed(image, parse(versioned(profile, options.version ?? 0)), intensity, overrides, options);
+    needGraphics();
+    const parsed = parse(versioned(profile, options.version ?? 0));
+    if (options.eyes) await readyClosed(parsed); // only closed eyes show it
+    return drawing(() => renderParsed(image, parsed, intensity, overrides, { ...options, waited: Boolean(options.eyes) }));
   }
 
   /**
@@ -127,6 +160,9 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    * frame's effects but `blinks` are read at `intensity` times the factor the frames before it set, with the steady parameters
    * at `intensity`, and the session is asked for the follow of the run (FX-55), whose speed and cuts the settle reads. With it false, or a profile with no `settle`, nothing differs.
    * The tests that compare with the Python never pass it.
+   *
+   * A frame throws `GraphicsLost` (lib/gpu.js, WB-68) where the graphics are lost, or were given back since the clip began: what
+   * its effects remembered is gone, so the caller begins a new clip from the first frame.
    */
   function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false, version = 0, settle = false } = {}) {
     checkVersion(version);
@@ -136,19 +172,25 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     if (flash.length && !allowFlicker) {
       throw new ProfileError(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
     }
+    needGraphics();
+    const { generation } = gpu;
     let session = null;
     let frames = 0; // the new frames taken in so far, which is the index the next one gets
     let index = 0;
     let disposed = false;
+    let waited = false; // `ready` has been waited for
     const guarding = guard ? new Guard() : null;
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
-    return {
+    const made = {
       guard: guarding,
+      /** FX-91: waits for what is behind the clip's closed eyes, so that its frames do not depend on how fast that loads. `signal` (an AbortSignal) ends the wait. */
+      ready: async ({ signal = null } = {}) => { await readyClosed(parsed, signal); waited = !signal?.aborted; },
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
+        if (gpu.lost || gpu.generation !== generation) throw new GraphicsLost();
         asImage(image);
         checkSeconds(seconds);
-        const limit = gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE);
+        const limit = gpu.limit();
         if (image.width > limit || image.height > limit) throw new ProfileError(`the picture is larger than this browser's graphics limit of ${limit} pixels on a side`);
         if (session && (image.width !== session.width || image.height !== session.height)) {
           throw new ProfileError(`this clip's frames are ${session.width} by ${session.height}, and this one is ${image.width} by ${image.height}`);
@@ -162,6 +204,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
           gpu.trim();
           session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined, parsed.closed ?? null, version);
         }
+        session.waited = waited;
         if (!repeat) index = frames++;
         const info = { index, seconds, repeat };
         const damp = guarding ? guarding.begin(seconds, repeat) : 1;
@@ -183,6 +226,9 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         session = null;
       },
     };
+    const { frame } = made;
+    made.frame = (...given) => drawing(() => frame(...given));
+    return made;
   }
 
   /** The values a profile gives at an intensity and a time (`seconds`, default 0), as `EffectUse.values` does, with the

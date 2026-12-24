@@ -13,6 +13,8 @@ closed for `shut` seconds, and opens over `close` seconds. How closed the view i
 
 - The first blink is placed so that at 0 seconds it is at the end of its shut: a clip opens from closed, and only that
   blink's opening half is seen. Its start, when it would have begun to close, is `-(close + shut)`.
+- With `first` above 0 (FX-91) the first blink begins to close at `first` seconds instead, so that a clip opens on its
+  scene. At 0 nothing differs from the line above.
 - Blink n + 1 starts `gap(n)` seconds after blink n starts. A gap is `every * (1 + uneven * (2 * r - 1))`, where r,
   from 0 up to 1, is the whole-number hash of `sensorium/lattice.py` of the gap's number and the effect's own seed,
   over 2 ** 32, as `frame-rate-suppression` lays its holds. So the gaps are up to `uneven` of `every` longer or
@@ -31,7 +33,7 @@ blink does not touch, every pixel while the view is open, keeps the input's own 
 Everything is a function of the frame's seconds and the seed. The effect remembers the starts it has worked out
 (`Schedule`), so that a long clip does not lay its blinks again from the first at every frame, but what it draws does
 not depend on the frames that came before. A still picture, which has no frame rate, is open and comes back as the
-very array. `every`, `uneven`, `close` and `shut` set where the blinks fall, so each is steady: one value for a render.
+very array. `every`, `uneven`, `close`, `shut` and `first` set where the blinks fall, so each is steady: one value for a render.
 
 What it leaves out (`docs/REFERENCES.md`): a picture that comes back soft after a blink and takes a second to clear,
 doubling that widens after a blink, and anything seen behind the closed lids (the page draws a profile's `closed` list
@@ -67,6 +69,12 @@ def floor_gap(close: float, shut: float) -> float:
     """The shortest gap from one blink's start to the next: the blink itself and OPEN_AFTER seconds open after it,
     and never under MIN_GAP."""
     return max(MIN_GAP, 2.0 * close + shut + OPEN_AFTER)
+
+
+def first_start(close: float, shut: float, first: float) -> float:
+    """When the first blink begins to close, in seconds: at `first` where that is above 0, and otherwise so long before 0
+    that the clip opens from closed eyes."""
+    return first if first > 0.0 else -(close + shut)
 
 
 def gap(number: int, every: float, uneven: float, least: float, seed: int, k: int = 0) -> float:
@@ -149,11 +157,11 @@ def view_closed(profile, intensity: float, seconds, *, seed: int = 0, rise: floa
     place, use = found[0]
     seconds = np.asarray(seconds, dtype=np.float64)
     instance = Blinks(Context(1, 1, 1.0, np.random.default_rng(effect_stream(seed, place, Blinks.name))))
-    steady = use.values(intensity, 0.0, intensity)  # every, uneven, close and shut are steady: one value a render
+    steady = use.values(intensity, 0.0, intensity)  # every, uneven, close, shut and first are steady: one value a render
     close, shut = steady["close"], steady["shut"]
     least = floor_gap(close, shut)
     last = float(seconds.max()) if seconds.size else 0.0
-    instance.schedule.event(last, steady["every"], steady["uneven"], least, -(close + shut))
+    instance.schedule.event(last, steady["every"], steady["uneven"], least, first_start(close, shut, steady["first"]))
     starts = np.array(instance.schedule.starts)
     which = np.maximum(np.searchsorted(starts, seconds + ALLOWANCE, side="right") - 1, 0)
     shut_now = closedness_many(seconds - starts[which], close, shut)
@@ -243,6 +251,15 @@ class Blinks(Effect):
             "At 0 the whole frame darkens evenly. At 1 two lids close from the top and the bottom edges toward the "
             "middle with a soft rim, and the middle is the last to go dark. Between, a mix of the two.",
         ),
+        Param(
+            "first",
+            0.0,
+            20.0,
+            0.0,
+            "The seconds before the first blink begins to close, so that a clip opens on its scene. At 0 a clip opens "
+            "from closed eyes, at the end of a blink.",
+            steady=True,
+        ),
     )
 
     def __init__(self, context):
@@ -254,7 +271,7 @@ class Blinks(Effect):
         """How closed the view is at a moment of the clip, 0 to 1."""
         close, shut = values["close"], values["shut"]
         least = floor_gap(close, shut)
-        _, start = self.schedule.event(seconds, values["every"], values["uneven"], least, -(close + shut))
+        _, start = self.schedule.event(seconds, values["every"], values["uneven"], least, first_start(close, shut, values["first"]))
         return closedness(seconds - start, close, shut)
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:

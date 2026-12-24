@@ -12,7 +12,7 @@
 //
 // The words of every error here are generic: they never name a profile, an effect, a file or a side, since the page that
 // shows them must not (docs/work-orders/WB-17-the-rating-page.md, "Blinding").
-import { createGpu } from './gpu.js';
+import { createGpu, GraphicsLost } from './gpu.js';
 import { createApi } from './api.js';
 import { FlashCounter } from './flash.js';
 import { decodePicture } from './image.js';
@@ -55,6 +55,41 @@ export async function createCounting(fetcher = fetch) {
   const effects = await response.json();
   const made = createApi({ effects, modules, gpu });
   return { canvas, gpu, api: made.public };
+}
+
+const GRAPHICS_WAIT = 3000; // milliseconds a lost context is waited for before a new one is asked for
+const GRAPHICS_TRIES = 10; // how often one clip is begun again before the page gives up
+
+/**
+ * WB-68: does `work` (one clip played or counted from its first frame) and, where the graphics were lost under it, does it again
+ * from the start once they are back. A read from a lost context gives zeros with no error, and the browser may tell of the
+ * loss only a turn later, so what `work` gave is kept only if the context is still the one it began on. `onWait` is called at each
+ * loss. A browser that refuses a new context is asked again at the next try. Any other error, and the last try's, is thrown.
+ */
+export async function onWholeGraphics(gpu, work, onWait = () => {}) {
+  for (let tries = 1; ; tries++) {
+    const { generation } = gpu;
+    try {
+      const result = await work();
+      await yieldToPage();
+      if (gpu.lost || gpu.generation !== generation) throw new GraphicsLost();
+      return result;
+    } catch (error) {
+      if (!(error instanceof GraphicsLost) || tries >= GRAPHICS_TRIES) throw error;
+      onWait();
+      if (gpu.lost) {
+        let takeOff;
+        let timer;
+        await new Promise((resolve) => {
+          takeOff = gpu.onBack(resolve);
+          timer = setTimeout(resolve, GRAPHICS_WAIT);
+        });
+        takeOff();
+        clearTimeout(timer);
+      }
+      gpu.restart(); // does nothing where they are back; where it is refused, the next try waits and asks again
+    }
+  }
 }
 
 async function bytesOf(fetcher, address) {
@@ -177,6 +212,7 @@ export async function countClip(api, photo, set, scene, side, { frames = set.fra
   let input = 0;
   const kept = {};
   try {
+    await made.ready(); // FX-91: what is behind closed eyes has come before the first frame
     for (let i = 0; i < frames; i++) {
       const seconds = i / set.fps;
       const drawn = made.frame(sceneFrame(photo, set, scene, i), intensity, {}, { seconds });

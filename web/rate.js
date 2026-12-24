@@ -5,12 +5,14 @@
 // Blinding: the page's words, attributes, title and console never name a profile, a draft, an effect, a file, a side
 // or an intensity. The substance's own word is the one name it says. An error is shown in generic words: an error of
 // the api, which names effects, is never passed on.
-import { createCounting, loadSet, countClip, parityOf, sceneFrame, sideProfile, sideSeeds, sideIntensity, SittingError } from './lib/sitting.js';
+import { createCounting, loadSet, countClip, parityOf, sceneFrame, sideProfile, sideSeeds, sideIntensity, onWholeGraphics, SittingError } from './lib/sitting.js';
+import { GraphicsLost } from './lib/gpu.js';
 
 const SETS = 'rate/sets/index.json'; // the sets the page offers, in order, by name
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const GUESS = 1.5; // guessed (docs/RATING.md): the time of choosing, as a multiple of the clips' own seconds
 const SECOND = 1000;
+const GRAPHICS_WAIT_WORDS = 'This device took the graphics back. The page is waiting for them, and then this starts again from the first frame.';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status');
@@ -43,6 +45,26 @@ function fail(text) {
   status.textContent = text;
   status.dataset.state = 'failed';
   $('rate').hidden = true;
+}
+
+/**
+ * The graphics are gone and the browser gives no others (WB-68): the sitting ends here. The answers so far can be saved, those of
+ * the substance under way among them. One with no answer yet, and each after it, is `not-reached` in the file (`sittingFile`). False
+ * where there is no answer to save.
+ */
+function endWithoutGraphics() {
+  const { part, trial } = state;
+  if (trial && trial.answer !== null) state.records.push(trial);
+  state.trial = null;
+  if (state.records.length) {
+    Object.assign(part, { orderSeed: state.orderSeed, parity: state.parity, refused: state.refused, differs: state.differs, records: state.records, comment: null, status: 'rated' });
+  }
+  if (!state.parts.some((one) => one.status === 'rated')) return false;
+  $('counting').hidden = true;
+  $('trial').hidden = true;
+  $('ended-early').hidden = false;
+  finish();
+  return true;
 }
 
 // ---- the order of the trials ----
@@ -98,11 +120,13 @@ async function countAll() {
   let before = 0;
   for (const [n, { scene, side }] of clips.entries()) {
     $('count-status').textContent = `Clip ${n + 1} of ${clips.length}.`;
-    const done = await countClip(state.counting.api, photo, set, scene, side, {
+    const words = $('count-status').textContent;
+    // A clip under which the graphics were lost is counted again from its first frame (WB-68).
+    const done = await onWholeGraphics(state.counting.gpu, () => countClip(state.counting.api, photo, set, scene, side, {
       profiles,
       allowFlicker: true, // the rater has seen the warning and chosen; no clip is left out for flashing, the count is saved with each trial
-      progress: (frames) => { bar.value = before + frames; },
-    });
+      progress: (frames) => { bar.value = before + frames; $('count-status').textContent = words; },
+    }), () => { $('count-status').textContent = GRAPHICS_WAIT_WORDS; });
     before += set.frames;
     (state.counts[scene] ??= {})[side] = { output: done.output, input: done.input };
     if (done.refused) state.refused.push({ scene, side, why: done.refused });
@@ -144,9 +168,11 @@ function play(trial) {
     return state.counting.api.clip(sideProfile(set, side, profiles), { seeds: sideSeeds(set, side, profiles), allowFlicker: true, guard: state.flashing === 'reduced' });
   });
   let stopped = false;
+  const waiting = new AbortController();
   const handle = {
     stop() {
       stopped = true;
+      waiting.abort();
     },
   };
   handle.done = (async () => {
@@ -154,6 +180,7 @@ function play(trial) {
     let began = null;
     let last = null;
     try {
+      await Promise.all(clips.map((made) => made.ready({ signal: waiting.signal }))); // what is behind closed eyes has come before the first frame (FX-91)
       for (let i = 0; i < set.frames; i++) {
         // Never faster than the clip's own rate: frame i waits for its time from the first frame.
         while (!stopped && began !== null && performance.now() < began + (i * SECOND) / set.fps) await nextFrame();
@@ -196,15 +223,22 @@ async function startPlay() {
   const trial = state.trials[state.index];
   record.plays += 1;
   $('play-again').disabled = true;
-  $('play-note').textContent = 'Playing.';
-  const handle = play(trial);
-  state.play = handle;
+  let handle = null;
   let result = null;
   try {
-    result = await handle.done;
-  } catch {
+    // Both clips are played again from their first frame where the graphics were lost under them (WB-68).
+    result = await onWholeGraphics(state.counting.gpu, () => {
+      if (state.trial !== record) return null; // the rater went on while the page waited
+      $('play-note').textContent = 'Playing.';
+      handle = play(trial);
+      state.play = handle;
+      return handle.done;
+    }, () => { if (state.trial === record) $('play-note').textContent = GRAPHICS_WAIT_WORDS; });
+  } catch (error) {
     // An error of the api names effects, so it is not shown or logged: the trial is marked as not shown whole.
+    if (state.trial !== record) return; // the rater went on meanwhile, and that trial has its own play
     stopPlay();
+    if (error instanceof GraphicsLost && endWithoutGraphics()) return;
     fail('Something went wrong drawing the clips, so this sitting cannot go on. Nothing was sent anywhere.');
     return;
   }
@@ -470,8 +504,9 @@ async function startPart(part) {
   $('counting').hidden = false;
   try {
     await countAll();
-    state.parity = await parityOf(state.counting.api, state.loaded);
-  } catch {
+    state.parity = await onWholeGraphics(state.counting.gpu, () => parityOf(state.counting.api, state.loaded));
+  } catch (error) {
+    if (error instanceof GraphicsLost && endWithoutGraphics()) return;
     fail('The clips could not be counted in this browser, so none is shown. Nothing was sent anywhere.');
     return;
   }

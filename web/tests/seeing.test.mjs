@@ -133,6 +133,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
       corridor: null,
       geometry: 'https://effectindex.com/effects/geometry',
       insects: null,
+      'internal-hallucination': 'https://effectindex.com/effects/internal-hallucination',
       'long-shadows': null,
       melting: 'https://effectindex.com/effects/drifting',
       'object-alteration': 'https://effectindex.com/effects/object-alteration',

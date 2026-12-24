@@ -16,42 +16,44 @@ export const SCENE_ROWS = 180;
  *  three are the family, the palette and the drawing. */
 export const SPACE_STREAM = 4420;
 
-/** FX-86: how a family's folded surface lies: as floors and ceilings, as upright walls at the sides, as faces turned to the
- *  view, or thinned to threads with the haze behind them. */
-export const SKINS = ['floors', 'sides', 'faces', 'threads'];
+/** FX-86: how a family's folded surface lies: as floors and ceilings, as upright walls at the sides, or as faces turned
+ *  to the view. */
+export const SKINS = ['floors', 'sides', 'faces'];
 
 /**
  * FX-86: the families of places, each a kind of place a person can name apart, looked at one by one over their slow change
  * before they were listed. A stay's family is dealt from the seed and the stay's number (`familyOf`), whatever its who is.
  * In a shape, `mirror` 1 folds the view left over right, 2 also top over bottom, and 0 folds it round the way ahead as many
  * times as the stay has `folds`, halved. `shift` is where in the folded surface the way ahead lies and `size` how far each
- * fold swells: together they are the shape. `ball` is a white light in the middle of the view, which one family has.
+ * fold swells: together they are the shape. FX-87: they are such that no surface crosses the way. `weave` is, where a straight
+ * way would be crossed, how the shape swings beside it with the surface's own repeat: sideways once and twice in one, up
+ * once and twice. `straight` marks a family that is a pair of eyes, whose way does not bend, so that left and right stay alike. `ball` is a white light in the middle of the view, which one family has.
  */
 export const FAMILIES = [
   { name: 'hall', skin: 'floors', shapes: [
-    { mirror: 1, shift: [0.53, -0.56], size: 1.3 },
+    { mirror: 1, shift: [0.58, -0.61], size: 1.3 },
     { mirror: 1, shift: [0.76, 0.7], size: 1.3 },
   ] },
-  { name: 'eyes', skin: 'floors', shapes: [
-    { mirror: 2, shift: [0.23, 1.24], size: 1.62 },
-    { mirror: 2, shift: [0.15, 1.24], size: 1.5 },
+  { name: 'eyes', skin: 'floors', straight: true, shapes: [
+    { mirror: 2, shift: [-0.88, -0.91], size: 1.63 },
+    { mirror: 2, shift: [-0.72, -0.99], size: 1.55 },
   ] },
   { name: 'cavern', skin: 'floors', shapes: [
-    { mirror: 1, shift: [-0.51, -0.33], size: 1.52 },
-    { mirror: 1, shift: [-0.45, -0.2], size: 1.45 },
+    { mirror: 1, shift: [-0.571, -0.399], size: 1.465, weave: [-0.082, -0.037, -0.099, -0.031] },
+    { mirror: 1, shift: [-0.527, -0.338], size: 1.362, weave: [-0.113, -0.031, -0.121, -0.034] },
   ] },
   { name: 'star', skin: 'floors', shapes: [
-    { mirror: 0, shift: [0.25, -0.31], size: 1.05 },
-    { mirror: 0, shift: [-0.1, -0.37], size: 1.05 },
-    { mirror: 0, shift: [0.43, -0.3], size: 1.39 },
+    { mirror: 0, shift: [0.525, -0.41], size: 1 },
+    { mirror: 0, shift: [-0.275, -0.645], size: 0.95 },
+    { mirror: 0, shift: [0.478, -0.349], size: 1.341, weave: [0.085, 0.02, -0.086, -0.028] },
   ] },
   { name: 'flower', skin: 'faces', shapes: [
-    { mirror: 0, shift: [0.6, 0.1], size: 1.28 },
-    { mirror: 0, shift: [0.7, -0.2], size: 1.2 },
-    { mirror: 0, shift: [0.75, 0.2], size: 1.4 },
+    { mirror: 0, shift: [-0.83, -0.37], size: 1.23 },
+    { mirror: 0, shift: [-0.68, 0.29], size: 1.15 },
+    { mirror: 0, shift: [0.825, 0.275], size: 1.35 },
   ] },
   { name: 'rose', skin: 'floors', ball: true, shapes: [
-    { mirror: 0, shift: [0.19, 0.71], size: 1.67 },
+    { mirror: 0, shift: [0.515, 0.885], size: 1.47 },
     { mirror: 0, shift: [-0.92, -0.85], size: 1.65 },
   ] },
   { name: 'portal', skin: 'floors', shapes: [
@@ -60,15 +62,11 @@ export const FAMILIES = [
   ] },
   { name: 'passage', skin: 'sides', shapes: [
     { mirror: 1, shift: [0.53, -0.56], size: 1.1 },
-    { mirror: 2, shift: [0.63, 0.46], size: 1.34 },
-  ] },
-  { name: 'cage', skin: 'threads', shapes: [
-    { mirror: 2, shift: [0.9, 0.2], size: 1.15 },
-    { mirror: 1, shift: [0.5, 0.5], size: 1.2 },
+    { mirror: 2, shift: [0.68, 0.51], size: 1.32 },
   ] },
   { name: 'plain', skin: 'floors', shapes: [
-    { mirror: 2, shift: [0.35, -0.15], size: 1.24 },
-    { mirror: 2, shift: [0.3, -0.12], size: 1.3 },
+    { mirror: 2, shift: [0.575, -0.425], size: 1.09 },
+    { mirror: 2, shift: [0.55, -0.445], size: 1.15 },
   ] },
 ];
 
@@ -96,7 +94,7 @@ export const LOOK_PALETTES = {
     { mid: [0.35, 0.85, 0.2], swing: [0.4, 0.35, 0.3], apart: [0.3, 0, 0.6], edge: [1, 0.45, 0.2] },
   ],
   neon: [
-    { mid: [1.0, 0.12, 0.7], swing: [0.3, 0.3, 0.45], apart: [0, 0.5, 0.3], edge: [0.3, 1, 1] },
+    { mid: [1.0, 0.14, 0.7], swing: [0.3, 0.46, 0.45], apart: [0, 0.5, 0.3], edge: [0.3, 1, 1] },
     { mid: [0.08, 0.95, 0.5], swing: [0.3, 0.3, 0.5], apart: [0.5, 0, 0.3], edge: [1, 0.3, 0.9] },
     { mid: [0.15, 0.3, 1.0], swing: [0.4, 0.45, 0.25], apart: [0, 0.5, 0.2], edge: [1, 1, 0.25] },
     { mid: [0.8, 0.66, 0.08], swing: [0.5, 0.64, 0.3], apart: [0.08, 0, 0.6], edge: [1, 0.6, 0.85] },
@@ -140,6 +138,85 @@ const TAU = 2 * Math.PI;
 const wave = (rate, seconds, from) => Math.sin(TAU * (((rate * seconds) % 1) + from));
 
 /**
+ * FX-87: how the way winds. The way ahead is bent sideways and up by two sines each, `reach` high and `every` so many units long,
+ * and the shape itself is moved (`shift`) and swelled by others. The folded surface repeats every 2 units: none of these does
+ * in any few of those, so that no gate comes round the same.
+ */
+export const WINDS = {
+  across: { reach: [1.15, 0.42], every: [13.71, 8.13] },
+  up: { reach: [0.5, 0.2], every: [10.87, 6.47] },
+  shape: { reach: [0.05, 0.05, 0.07], every: [4.73, 5.61, 3.37] },
+  twist: 5.19,
+};
+
+/** FX-87: the flight's mean pace in units a second, and the two waves it swells and eases by: their share of it and their seconds. */
+export const PACE = { mean: 1.5, share: [0.45, 0.2], every: [7.3, 4.1] };
+
+/**
+ * FX-87: where the view is on its way at `seconds` and how the way lies there, in 64-bit numbers, from the seed, the stay's
+ * family and the time alone. `along` is how far it has come and `pace` how fast it goes; `offset(d)` and `slope(d)` are where
+ * the way stands `d` units ahead, from where it is now, and how it leans there; `seen(d, tip)` is where that point is in the
+ * picture, in half heights from the middle, for a view tipped by `tip`; `bank` is how far the view tips into the bend.
+ */
+export function flightOf({ seed = 0, family = 0, seconds = 0, morph = 1 }) {
+  const index = typeof family === 'number' ? family : 0;
+  const { straight = false } = typeof family === 'number' ? FAMILIES[family] : family;
+  const u = (k) => grainHash(index, k, 0, seed, SPACE_STREAM + 4) / 4294967296;
+  const t = morph * seconds;
+  let along = 40 * u(0) + PACE.mean * t;
+  let pace = PACE.mean;
+  PACE.share.forEach((share, i) => {
+    const every = PACE.every[i];
+    const from = u(1 + i);
+    along += (PACE.mean * share * every * (Math.sin(TAU * (((t / every) % 1) + from)) - Math.sin(TAU * from))) / TAU;
+    pace += PACE.mean * share * Math.cos(TAU * (((t / every) % 1) + from));
+  });
+  const turnsAt = (every, k) => (along / every + u(k)) % 1;
+  const across = WINDS.across.every.map((every, i) => turnsAt(every, 3 + i));
+  const up = WINDS.up.every.map((every, i) => turnsAt(every, 5 + i));
+  const bend = straight ? 0 : 1;
+  const sum = ({ reach, every }, from, of) => bend * reach.reduce((total, r, i) => total + of(r, TAU / every[i], TAU * from[i]), 0);
+  const both = (of) => [sum(WINDS.across, across, of), sum(WINDS.up, up, of)];
+  const curve = sum(WINDS.across, across, (r, w, p) => -r * w * w * Math.sin(p));
+  const offset = (d) => both((r, w, p) => r * (Math.sin(p + w * d) - Math.sin(p)));
+  const slope = (d) => both((r, w, p) => r * w * Math.cos(p + w * d));
+  return {
+    along,
+    pace,
+    bend,
+    across,
+    up,
+    shape: WINDS.shape.every.map((every, i) => turnsAt(every, 7 + i)),
+    twist: turnsAt(WINDS.twist, 10),
+    offset,
+    slope,
+    seen: (d, tip) => {
+      const [[x, y], [a, b]] = [offset(d), slope(0)];
+      // Along the view's own axes: to its side, up it and ahead of it, as the shader has them.
+      const flat = Math.hypot(a, 1);
+      const long = Math.hypot(a, b, 1);
+      const side = (x - a * d) / flat;
+      const ahead = (a * x + b * y + d) / long;
+      const above = (y * flat * flat - b * (a * x + d)) / (flat * long);
+      const [c, s] = [Math.cos(tip), Math.sin(tip)];
+      const at = [side * c - above * s, side * s + above * c].map((v) => (1.25 * v) / Math.max(ahead, 0.05 * d));
+      // The picture is bent outward at its edges, which this undoes.
+      let r = Math.hypot(...at);
+      const wide = r;
+      for (let i = 0; i < 6; i++) r = wide / (1 + 0.12 * Math.min(r * r, 4));
+      return at.map((v) => (wide > 0 ? (v * r) / wide : 0));
+    },
+    bank: BANK * Math.tanh((1.6 * curve * (0.5 + (0.5 * pace) / PACE.mean)) / BANK),
+  };
+}
+
+/** FX-87: the furthest the view tips into a bend, in radians. */
+export const BANK = 0.75;
+
+/** FX-87: how far ahead the light at the far end stands. */
+const LIGHT_AT = 5.5;
+
+/**
  * FX-86: draw `n` of an endless deal of `count` cards (3 or more): each run of `count` draws holds every card once, and no
  * card comes twice in a row. Pure, and worked out from the run `n` is in and the one before it, so that it costs the same at any `n`.
  */
@@ -159,9 +236,22 @@ export function dealt(seed, stream, n, count) {
   return cards[n - run * count];
 }
 
+/** FX-87: the card of a family that was taken out, a net of thin wires. In its place each run of stays shows one family twice, never beside
+ *  itself, so that every other stay is the family it was. */
+const SPARE = 8;
+
 /** FX-86: the family of the space of stay `number` (geometry's `spaceStayOf`), an index of FAMILIES. */
 export function familyOf(seed, number) {
-  return dealt(seed, SPACE_STREAM + 1, number, FAMILIES.length);
+  const cards = FAMILIES.length + 1;
+  const at = (n) => dealt(seed, SPACE_STREAM + 1, n, cards);
+  const card = at(number);
+  if (card < SPARE) return card;
+  if (card > SPARE) return card - 1;
+  // No two spares are neighbours, so both of these are families.
+  const beside = [number - 1, number + 1].map((n) => at(n) - (at(n) > SPARE ? 1 : 0));
+  let family = dealt(seed, SPACE_STREAM + 5, Math.floor(number / cards), FAMILIES.length);
+  while (beside.includes(family)) family = (family + 1) % FAMILIES.length;
+  return family;
 }
 
 /** FX-86: the look after the `count`th change: a palette (an index of the world's LOOK_PALETTES) and a drawing (of DRAWINGS). */
@@ -184,6 +274,11 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
   const { shapes, skin = 'floors', ball = false } = typeof family === 'number' ? FAMILIES[family] : family;
   const kind = shapes[shape ?? Math.min(shapes.length - 1, Math.floor(u(0) * shapes.length))];
   const t = morph * seconds;
+  const flight = flightOf({ seed, family, seconds, morph });
+  // How much the shape changes along the way: less where the way has to weave, since it is narrower there, and more where it is
+  // straight, since nothing else then keeps the gates from being alike.
+  const roam = kind.weave ? 0.6 : flight.bend ? 1 : 2;
+  const roll = kind.mirror === 0 ? TAU * ((0.02 * t + u(6)) % 1) : 0.07 * wave(0.041, t, u(6));
   const own = SPACE_COLOURS[world] ?? SPACE_COLOURS.rainbow;
   let colours = own;
   let drawn = DRAWINGS.map((_, i) => (i === 0 ? 1 : 0));
@@ -199,12 +294,27 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
   return {
     uMirror: kind.mirror,
     uAround: Math.max(3, Math.round(folds / 2)),
-    uShift: [kind.shift[0] + 0.07 * wave(0.031, t, u(1)), kind.shift[1] + 0.07 * wave(0.023, t, u(2))],
-    uSwell: kind.size + 0.06 * wave(0.071, t, u(3)),
+    uShift: [kind.shift[0] + 0.03 * roam * wave(0.031, t, u(1)), kind.shift[1] + 0.03 * roam * wave(0.023, t, u(2))],
+    uSwell: kind.size + 0.03 * roam * wave(0.071, t, u(3)),
+    uRoam: roam,
+    uWeaveX: kind.weave?.slice(0, 2) ?? [0, 0],
+    uWeaveY: kind.weave?.slice(2) ?? [0, 0],
     uTwist: (kind.mirror === 0 ? 0.3 : 0.12) * wave(0.037, t, u(4)),
     // The surface repeats every 2 along the way, so the way ahead may wrap there with nothing to see.
-    uAhead: 2 * (((0.17 * t) % 1 + u(5)) % 1),
-    uRoll: kind.mirror === 0 ? TAU * ((0.02 * t + u(6)) % 1) : 0.07 * wave(0.041, t, u(6)),
+    uAhead: flight.along % 2,
+    // FX-87: how the way leans where the view is, and where in each of its waves that is, as turns.
+    uBend: flight.bend,
+    uLean: flight.slope(0),
+    uAcross: flight.across,
+    uUp: flight.up,
+    uShape: flight.shape,
+    uTwistAt: flight.twist,
+    uBank: flight.bank,
+    uEnd: flight.offset(LIGHT_AT),
+    uFar: flight.seen(LIGHT_AT, roll + flight.bank),
+    uStride: STRIDE,
+    uSteps: STEPS,
+    uRoll: roll,
     uSway: [0.03 * wave(0.067, t, u(7)), 0.03 * wave(0.049, t, u(8))],
     uPulse: TAU * ((0.27 * t) % 1),
     // The shader runs a hue through `reach` of the colour wave, so the wave is whole again after 1 / reach, not after 1.
@@ -222,26 +332,95 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
   };
 }
 
-const FRAGMENT = `
-uniform sampler2D uScene;
+/** FX-87: the share of the distance to the nearest surface that a step of the march goes, and the most steps a ray takes. The
+ *  estimate is a quarter of the way or so, which is why a step may be longer than it: steps of 1.2 cut a wall at 0.01 more pixels
+ *  in a hundred than steps of 0.5 do, and from 1.5 the cuts grow (docs/reports/FX-87.md). */
+export const STRIDE = 1.2;
+export const STEPS = 110;
+
+const float = (v) => v.toFixed(8);
+const floats = (list) => `vec${list.length}(${list.map(float).join(', ')})`;
+
+/** How many folds the surface is made of, and how far the second fold of one that faces the view is moved, so that no sheet of it
+ *  closes the way (FX-87). */
+const FOLDS = 8;
+const OPEN = 1.2;
+
+/** FX-87: the distance from a point to the folded surface, as the shader estimates it (its `distanceAt`), for the uniforms
+ *  `spaceOf` gives. With no point it is the view's own. */
+export function clearanceOf(space, [x, y, z] = [...space.uSway, space.uAhead]) {
+  const d = z - space.uAhead;
+  const winds = ({ reach, every }, from) => reach.map((r, i) => [r, TAU * from[i], TAU / every[i]]);
+  const bent = (wind, from) => space.uBend * winds(wind, from).reduce((sum, [r, p, w]) => sum + r * (Math.sin(p + w * d) - Math.sin(p)), 0);
+  x -= bent(WINDS.across, space.uAcross);
+  y -= bent(WINDS.up, space.uUp);
+  const moved = winds(WINDS.shape, space.uShape).map(([r, p, w]) => space.uRoam * r * Math.sin(p + w * d));
+  const weave = ([once, twice]) => once * Math.cos(Math.PI * z) + twice * Math.cos(2 * Math.PI * z);
+  if (space.uMirror < 0.5) {
+    const n = Math.PI / space.uAround;
+    const a = Math.atan2(y, x) + n;
+    const around = Math.abs(a - 2 * n * Math.floor(a / (2 * n)) - n);
+    [x, y] = [Math.hypot(x, y) * Math.cos(around), Math.hypot(x, y) * Math.sin(around)];
+  } else {
+    x = Math.abs(x);
+    if (space.uMirror > 1.5) y = Math.abs(y);
+  }
+  const twist = space.uTwist * Math.sin(TAU * space.uTwistAt + (TAU / WINDS.twist) * d);
+  const [c, s] = [Math.cos(twist), Math.sin(twist)];
+  let p = [c * x + s * y + space.uShift[0] + moved[0] + weave(space.uWeaveX), c * y - s * x + space.uShift[1] + moved[1] + weave(space.uWeaveY), z];
+  const skin = SKINS[space.uSkin];
+  let scale = 1;
+  for (let i = 0; i < FOLDS; i++) {
+    p = p.map((v) => 2 * (0.5 * v + 0.5 - Math.floor(0.5 * v + 0.5)) - 1);
+    const k = (space.uSwell + moved[2]) / Math.max(p[0] ** 2 + p[1] ** 2 + p[2] ** 2, 1e-6);
+    p = p.map((v) => v * k);
+    scale *= k;
+    if (i === 0 && skin === 'faces') p[2] = Math.abs(p[2]) - OPEN;
+  }
+  return (0.25 * Math.abs(p[{ floors: 1, sides: 0, faces: 2 }[skin]])) / scale;
+}
+
+/** The shader's distance to the surface, its way and its rays. Its own string so that a test can hold the script's figures to it. */
+export const SPACE_DISTANCE = `
 uniform vec2 uSize, uCentre, uShift, uSway;
 uniform float uMirror, uAround, uSwell, uTwist, uAhead, uRoll, uPulse, uHueAt, uReachOf, uPainted, uLit, uBall, uSkin;
+uniform int uSteps;
+uniform float uBend, uTwistAt, uBank, uStride, uRoam;
+uniform vec2 uLean, uAcross, uUp, uEnd, uFar, uWeaveX, uWeaveY;
+uniform vec3 uShape;
 uniform vec3 uDrawn; // the shares of the outlined, the one colour and the panes: the rest is filled
 uniform vec3 uMid, uSwing, uApart, uEdgeLight;
-out vec4 outColour;
-
 const float PI = 3.14159265358979;
-const int FOLDS = 8;
-const int STEPS = 110;
+const int FOLDS = ${FOLDS};
 const float FAR = 8.0;
+const float CROWDED = 170.0;
+const float OPEN = ${float(OPEN)};
 
 mat2 turned(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
 vec4 trap;   // the least of each folded coordinate and of the squared radius: what the surface is painted by
 vec3 local;  // the point in the fourth fold's own cell
 
-// The point as the first fold takes it: mirrored or folded round the way, twisted and moved by the shape.
+// FX-87: how far the way stands to the side, d units ahead of the view.
+vec2 wayAt(float d) {
+  if (uBend == 0.0) return vec2(0.0);
+  vec4 at = 2.0 * PI * vec4(uAcross, uUp);
+  vec4 aside = ${floats([...WINDS.across.reach, ...WINDS.up.reach])} * (sin(at + ${floats([...WINDS.across.every, ...WINDS.up.every].map((v) => TAU / v))} * d) - sin(at));
+  return uBend * vec2(aside.x + aside.y, aside.z + aside.w);
+}
+
+float swell; // the size of each fold here
+
+// The point as the first fold takes it: the way made straight, mirrored or folded round it, twisted and moved by the shape.
 vec3 folded(vec3 p) {
+  float d = p.z - uAhead;
+  p.xy -= wayAt(d);
+  vec4 waves = sin(2.0 * PI * vec4(uShape, uTwistAt) + ${floats([...WINDS.shape.every, WINDS.twist].map((v) => TAU / v))} * d);
+  vec3 moved = uRoam * ${floats(WINDS.shape.reach)} * waves.xyz;
+  swell = uSwell + moved.z;
+  float once = cos(PI * p.z);
+  vec2 weave = vec2(once, 2.0 * once * once - 1.0);
+  moved.xy += vec2(dot(uWeaveX, weave), dot(uWeaveY, weave));
   if (uMirror < 0.5) {
     float a = atan(p.y, p.x), n = PI / uAround;
     a = abs(mod(a + n, 2.0 * n) - n);
@@ -250,30 +429,45 @@ vec3 folded(vec3 p) {
     p.x = abs(p.x);
     if (uMirror > 1.5) p.y = abs(p.y);
   }
-  p.xy = turned(uTwist * sin(p.z * PI)) * p.xy + uShift;
+  p.xy = turned(uTwist * waves.w) * p.xy + uShift + moved.xy;
   return p;
 }
 
 float distanceAt(vec3 at) {
   vec3 p = folded(at);
-  vec2 way = at.xy - uSway;
+  bool facing = uSkin > 1.5;
   float scale = 1.0;
   for (int i = 0; i < FOLDS; i++) {
     p = 2.0 * fract(0.5 * p + 0.5) - 1.0;
-    float k = uSwell / max(dot(p, p), 1e-6);
+    float k = swell / max(dot(p, p), 1e-6);
     p *= k;
     scale *= k;
+    if (i == 0 && facing) p.z = abs(p.z) - OPEN;
   }
-  // Which way the folded surface lies: flat as floors, upright at the sides, facing the view, or thinned to threads.
-  float skin = uSkin < 0.5 ? abs(p.y) : uSkin < 1.5 ? abs(p.x) : uSkin < 2.5 ? abs(p.z) : length(p.xz) - 0.04 * scale;
-  // The way the view flies is kept clear: nothing stands within a tenth of it.
-  return max(0.25 * skin / scale, 0.1 - length(way));
+  // Which way the folded surface lies: flat as floors, upright at the sides, or facing the view.
+  float skin = uSkin < 0.5 ? abs(p.y) : uSkin < 1.5 ? abs(p.x) : abs(p.z);
+  return 0.25 * skin / scale;
 }
+
+// The way a pixel looks, uv in half heights from the middle.
+vec3 rayAt(vec2 uv) {
+  vec3 along = normalize(vec3(uv * (1.0 + 0.12 * min(dot(uv, uv), 4.0)), 1.25));
+  along.xy = turned(uRoll + uBank) * along.xy;
+  // FX-87: the view looks down the way as it lies here: turned to the side, then tipped up.
+  vec3 ahead = normalize(vec3(uLean, 1.0)), side = normalize(vec3(ahead.z, 0.0, -ahead.x));
+  return mat3(side, cross(ahead, side), ahead) * along;
+}`;
+
+const FRAGMENT = `
+uniform sampler2D uScene;
+${SPACE_DISTANCE}
+out vec4 outColour;
 
 // What the surface at a point is painted by. FX-86: a fold whose cells are finer than a pixel, whose width there is given, is left
 // out, softly, so that small parts melt into their neighbours instead of glittering.
 void paintedBy(vec3 at, float pixel) {
   vec3 p = folded(at);
+  bool facing = uSkin > 1.5;
   float scale = 1.0;
   trap = vec4(9.0);
   local = p;
@@ -282,9 +476,10 @@ void paintedBy(vec3 at, float pixel) {
     float rr = max(dot(p, p), 1e-6);
     trap = mix(min(trap, vec4(abs(p), rr)), trap, i == 0 ? 0.0 : smoothstep(0.12, 0.5, scale * pixel));
     if (i == 3) local = p;
-    float k = uSwell / rr;
+    float k = swell / rr;
     p *= k;
     scale *= k;
+    if (i == 0 && facing) p.z = abs(p.z) - OPEN;
   }
 }
 
@@ -309,34 +504,48 @@ void main() {
   vec2 uv = 2.0 * (gl_FragCoord.xy - uCentre) / uSize.y;
   float r = length(uv);
   vec3 from = vec3(uSway, uAhead);
-  vec3 along = normalize(vec3(uv * (1.0 + 0.12 * min(r * r, 4.0)), 1.25));
-  along.xy = turned(uRoll) * along.xy;
-  float t = 0.02, near = 0.0, steps = 0.0;
+  vec3 along = rayAt(uv);
+  // FX-87: what the ray passes close by is summed over the way it goes, not by its steps, so that their length does not show:
+  // near for the glow about edges, crowd for how hollow the place it ends in is.
+  float t = 0.02, near = 0.0, crowd = 0.0, last = 0.0;
   bool met = false;
-  for (int i = 0; i < STEPS; i++) {
-    float d = distanceAt(from + along * t);
-    near += exp(-140.0 * d) / (1.0 + 3.0 * t);
-    if (d < 0.0006 * t) { met = true; break; }
-    t += 0.95 * d;
+  for (int i = 0; i < uSteps; i++) {
+    float d = max(distanceAt(from + along * t), 1e-6);
+    float glow = exp(-140.0 * d) / (1.0 + 3.0 * t);
+    if (i > 0) {
+      // The step just taken over the mean distance along it, with the distance falling or growing evenly.
+      float ratio = d / last, passed = uStride * (abs(ratio - 1.0) < 0.01 ? 1.0 : log(ratio) / (ratio - 1.0));
+      crowd += passed;
+      near += passed * glow;
+    }
+    if (d < 0.0006 * t) {
+      met = true;
+      // Back to where the distance was just that small, so that steps of any length end at one place.
+      if (i > 0) t -= uStride * last * clamp((0.0006 * t - d) / max(last - d, 1e-6), 0.0, 1.0);
+      break;
+    }
+    last = d;
+    t += uStride * d;
     if (t > FAR) break;
-    steps += 1.0;
   }
   vec3 endLight = paint(uHueAt + 0.12) * 0.6 + 0.4;
+  float aside = length(uv - uFar);
   // The haze the way ends in, in the place's colour and deeper toward the edges, so that no gap is a black hole.
-  vec3 haze = (paint(uHueAt + 0.12) + 0.12 * uEdgeLight + 0.04) * mix(0.34, 0.16, smoothstep(0.0, 1.2, r)) * (1.0 - 0.6 * uBall) * (uSkin > 2.5 ? 0.5 : 1.0);
+  vec3 haze = (paint(uHueAt + 0.12) + 0.12 * uEdgeLight + 0.04) * mix(0.34, 0.16, smoothstep(0.0, 1.2, aside)) * (1.0 - 0.6 * uBall);
+  // They and the haze lie about the way's far point, wherever it is seen.
   // Slow rings of light come up it, so that it reads as depth and not as a flat disc.
-  haze *= 1.0 + 0.16 * smoothstep(0.02, 0.2, r) * sin(7.0 * log(r + 0.02) - uPulse);
+  haze *= 1.0 + 0.16 * smoothstep(0.02, 0.2, aside) * sin(7.0 * log(aside + 0.02) - uPulse);
   vec3 c = haze;
   if (met || t < FAR) {
     vec3 p = from + along * t;
     paintedBy(p, 1.6 * t / uSize.y);
     // The coordinate that is nothing on the surface itself is y for every skin, so that edges and bands lie across it.
-    vec4 tr = uSkin < 0.5 ? trap : uSkin < 1.5 ? trap.yxzw : uSkin < 2.5 ? trap.xzyw : trap;
+    vec4 tr = uSkin < 0.5 ? trap : uSkin < 1.5 ? trap.yxzw : trap.xzyw;
     vec3 q = local;
     vec2 h = vec2(0.0008 * t + 0.0002, 0.0);
     vec3 n = normalize(vec3(distanceAt(p + h.xyy) - distanceAt(p - h.xyy), distanceAt(p + h.yxy) - distanceAt(p - h.yxy), distanceAt(p + h.yyx) - distanceAt(p - h.yyx)) + 1e-9);
     float hollow = clamp(2.2 * tr.w, 0.0, 1.0);
-    hollow *= hollow * (1.0 - 0.55 * steps / float(STEPS));
+    hollow *= hollow * (1.0 - 0.55 * min(crowd / CROWDED, 1.0));
     float graze = pow(1.0 - abs(dot(n, along)), 3.0);
     // A slow wave of colour runs down the way toward the view.
     float hue = uHueAt + 0.8 * tr.x + 0.55 * tr.y - 0.35 * tr.z + 0.08 * sin(PI * p.z + uPulse);
@@ -350,15 +559,15 @@ void main() {
     // The scene is laid on by its own light and colour, so that a bright window or a red cloth is still seen as one.
     vec3 laid = sceneAt(0.5 * q.xz + 0.5);
     base = mix(base, richer(laid, 1.5) * 2.2, uPainted * (1.0 - 0.6 * first * close));
-    float edge = 1.0 - smoothstep(0.02, 0.075, uSkin > 2.5 ? tr.y : min(tr.x, tr.z));
-    vec3 above = normalize(vec3(0.3 * sin(uPulse), 0.65, -0.65)), ahead = normalize(vec3(uSway, uAhead + 5.5) - p);
-    float down = max(dot(n, above), 0.0), back = max(dot(n, ahead), 0.0) * (uSkin < 0.5 || uSkin > 2.5 ? 1.0 : 0.45);
+    float edge = 1.0 - smoothstep(0.02, 0.075, min(tr.x, tr.z));
+    vec3 above = normalize(vec3(0.3 * sin(uPulse), 0.65, -0.65)), ahead = normalize(vec3(uSway + uEnd, uAhead + ${float(LIGHT_AT)}) - p);
+    float down = max(dot(n, above), 0.0), back = max(dot(n, ahead), 0.0) * (uSkin < 0.5 ? 1.0 : 0.45);
     c = base * (0.05 + 1.15 * down) + base * endLight * back * 2.3 + paint(hue + 0.3) * first * close * (1.0 - second) * 0.32;
     c += uEdgeLight * edge * (0.15 + 0.9 * down + 1.2 * back);
     vec3 off = reflect(along, n);
     c += endLight * pow(max(dot(off, ahead), 0.0), 20.0) * 1.2 + pow(max(dot(off, above), 0.0), 50.0) * 1.3;
     c += mix(paint(1.3 * graze + uHueAt + 0.5 + 0.3 * n.y), base, 0.5 * uPainted) * graze * 1.6;
-    c *= hollow * (uSkin > 2.5 ? 1.5 : 1.0);
+    c *= hollow;
     // FX-86: the other drawings of the same surface, each by its share.
     vec3 other = vec3(0.0);
     float lines = clamp(edge + first * close * (1.0 - 0.5 * second) + 0.8 * graze, 0.0, 1.0);
@@ -395,7 +604,8 @@ void main() {
   }
   // The glow about near edges, thinner over the other drawings, whose darks it would fill in.
   c += paint(uHueAt + 0.12) * min(0.018 * near, 0.5) * (1.0 - 0.75 * (uDrawn.x + uDrawn.y + uDrawn.z));
-  c += uBall * endLight * (exp(-13.0 * r) * 1.8 + exp(-4.5 * r) * 0.16);
+  // A wall that stands before the light hides most of it.
+  c += uBall * endLight * (exp(-13.0 * aside) * 1.8 + exp(-4.5 * aside) * 0.16) * mix(0.3, 1.0, smoothstep(0.25, 0.8, t / ${float(LIGHT_AT)}));
   c = richer(c, 1.5);
   // Before the light is rolled off, so that a loud moment lifts the dark and middle parts and burns nothing out.
   c *= uLit;

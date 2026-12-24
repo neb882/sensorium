@@ -1,5 +1,5 @@
 // The page: controls on top of window.sensorium. Every name, range and default comes from effects.json.
-import { createGpu, CannotDraw } from './lib/gpu.js';
+import { createGpu, CannotDraw, GraphicsLost } from './lib/gpu.js';
 import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
@@ -28,7 +28,7 @@ const PLACE_CREDITS = {
   moss: 'Photograph: "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0.',
   room: 'Picture: a frame of a National Park Service video of a guest room, public domain.',
 };
-const canvas = $('picture');
+let canvas = $('picture'); // a new one takes its place where its graphics are lost and do not come back (WB-68)
 
 const state = {
   image: null, // the sample picture's raw pixels, {width, height, data}; null while a clip is loaded, as a chosen picture is (WB-66)
@@ -73,6 +73,7 @@ const state = {
   compare: false, // the visitor holds "compare with the original" (WB-31): the input is on show, and nothing else here moves
   before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} (a video or a picture) or {test: its place}
   warm: null, // the camera's first WARM seconds (WB-33): {worstArea, frames}, the input's own worst window counted while it is shown as it is
+  warmFrom: 0, // the camera's second the warm-up is timed from: 0, or that at which lost graphics came back during it (WB-68)
   cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them, and the microphone's after them (AU-20)
   microphone: null, // the camera's last Microphone (AU-20), heard while "Let the picture hear the room" is ticked; kept, stopped, until the next tick or camera
   microphoneNote: '', // the line the camera's note adds when the microphone stopped by itself or could not be used
@@ -420,8 +421,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // the refusal that `api.renderParsed` makes.
   const flash = api.flashing(profile);
   if (flash.length && !allowFlicker) throw new Error(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
-  const { gl } = api.gpu;
-  const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const limit = api.gpu.limit();
   if (image.width > limit || image.height > limit) throw new Error(`the ${state.clip.still ? 'photo' : 'video'} is larger than this browser's graphics limit of ${limit} pixels on a side`);
   // Time only goes back when the video was moved back or started again. The move's own event may come after the
   // first frame of the new place has been presented (playing on from the end does), so a frame whose time is
@@ -454,7 +454,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
-  const warming = Boolean(state.clip?.live) && seconds < WARM;
+  const warming = Boolean(state.clip?.live) && seconds < state.warmFrom + WARM;
   const guardD = state.guard.begin(seconds, repeat);
   const damp = warming ? 0 : guardD;
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
@@ -753,6 +753,7 @@ function draw(fromFrame = false) {
   $('another').disabled = !profile; // there is a version only while something is drawn through a profile or an effect (WB-48)
   if (!profile) return;
   if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
+  if (api.gpu.lost) return; // `graphicsBack` draws once they are back (WB-68)
   if (state.compare) { drawInput(); return; }
   if (!state.flashMode) { drawUnanswered(); return; } // the flash notice is up: the input as it is, and no effect (FL-07)
   const gate = needsFlashBox(profile);
@@ -786,21 +787,85 @@ function draw(fromFrame = false) {
   } catch (error) {
     // A refusal is a message on the page. Nothing new is drawn, and nothing goes to the console.
     const { clip } = state;
-    if (clip?.still && api.gpu.gl.isContextLost()) { holdBack(GRAPHICS_GONE); return; }
+    if (error instanceof GraphicsLost) return; // lost during this draw: `graphicsLost` says so
     const large = clip?.still && tooLarge(error, clip.drawWidth, clip.drawHeight);
     const smaller = large && [...$('draw-size').options].map((o) => Number(o.value)).find((cap) => cap > 0 && cap < Math.max(clip.drawWidth, clip.drawHeight));
     holdBack(smaller ? `This device cannot draw this photo at ${clip.drawWidth} by ${clip.drawHeight}. Choose ${smaller} under Tune, "Drawn at".` : error.message);
   }
 }
 
-/** Said of a photo once the browser has taken the page's graphics away (WB-66). Bringing them back is not built yet (WB-68). */
-const GRAPHICS_GONE = 'This device ran out of graphics memory. Reload the page and choose a smaller size.';
+// ---- the graphics taken away and given back (WB-68) ----
+
+/** Said where the graphics are lost while "Save picture" draws a photo (WB-66). It stays once they are back: the file did not come. */
+const GRAPHICS_GONE = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
+
+const GRAPHICS_WAIT = 3000; // milliseconds without the graphics before "Start again" is offered
+const SAVE_LOST = 'Saving stopped, because this device took the graphics back. No file was made. Save again once the picture is back.';
+let graphicsTimer = null;
+let resumeClip = null; // the clip that plays once they are back: it was playing when they were lost, or was asked to play since
+
+/**
+ * The browser took the graphics away: nothing is drawn, a save stops, and the video and its sound stop as a pause stops them, so
+ * that the place is kept. The camera has no pause and runs on.
+ */
+function graphicsLost() {
+  state.saving?.abort(); // `startSave` says why
+  if (playing() && !state.clip.live) {
+    resumeClip = state.clip;
+    state.clip.pause();
+    showPosition(); // the button goes on saying "Pause", which takes the playing on back
+  }
+  state.shown = null; // what is on the canvas is no longer the picture
+  state.shownFrom = null;
+  $('save').disabled = true;
+  $('graphics-again').hidden = true;
+  $('graphics-note').hidden = false;
+  $('stage').dataset.graphics = 'lost'; // hides the canvas, which Chrome shows as a white box: the last picture is gone with the graphics
+  clearTimeout(graphicsTimer);
+  graphicsTimer = setTimeout(() => { $('graphics-again').hidden = false; }, GRAPHICS_WAIT);
+}
+
+/**
+ * They are back, on the same canvas or a new one: a new session draws the picture with everything as it was set. To the flash
+ * guard this is a move in the video: its `d`, stay and count are kept. The effects are made ready again before the video plays on.
+ */
+async function graphicsBack() {
+  canvas = api.gpu.canvas;
+  clearTimeout(graphicsTimer);
+  if (document.activeElement === $('graphics-again')) focusPicture();
+  $('graphics-note').hidden = true;
+  delete $('stage').dataset.graphics;
+  dropSession();
+  if (state.clip) state.guard.jump();
+  if (state.clip?.live && !state.warm?.done) {
+    // The room was not counted to the end of the warm-up, so that starts again before any effect is drawn over it (WB-33).
+    state.warm = null;
+    state.warmFrom = state.clip.frameTime;
+  }
+  draw();
+  if (!state.flashMode) { prepareAhead(); return; }
+  const clip = resumeClip;
+  if (!clip) return;
+  await prepareAhead(PREPARE_AT_MOST);
+  if (api.gpu.lost || resumeClip !== clip) return; // lost again: it plays on after that
+  resumeClip = null;
+  showPosition();
+  if (state.clip !== clip || !clip.paused || state.saving) return;
+  try { await clip.play(); } catch { /* the browser wants a press first: Play is on the picture */ }
+  showPosition();
+}
+
+/** The focus of a button that goes away moves to Play, or, over a picture that has none, to the first button on the picture. While the flash notice hides those it goes to the notice. */
+function focusPicture() {
+  if (!$('flash-notice').hidden) { focusNotice(); return; }
+  const play = $('play');
+  (play.offsetParent ? play : $('compare')).focus({ preventScroll: true });
+}
 
 /** Whether `error` came of a picture of `width` by `height` being more than the device's graphics can hold (WB-66). */
 function tooLarge(error, width, height) {
-  const { gl } = api.gpu;
-  if (gl.isContextLost()) return false; // the graphics have stopped, and a smaller size does not bring them back
-  return Math.max(width, height) > gl.getParameter(gl.MAX_TEXTURE_SIZE) || error instanceof RangeError || /framebuffer is not complete/.test(error.message);
+  if (api.gpu.lost) return false; // the graphics have stopped, and a smaller size does not bring them back
+  return Math.max(width, height) > api.gpu.limit() || error instanceof RangeError || /framebuffer is not complete/.test(error.message);
 }
 
 /**
@@ -814,6 +879,7 @@ function drawInput() {
     renderer.showInput(source);
     canvas.dataset.compareDraws = String(Number(canvas.dataset.compareDraws || 0) + 1);
   } catch (error) {
+    if (error instanceof GraphicsLost) return;
     showMessage(`The original could not be shown: ${error.message}`, 'draw');
   }
 }
@@ -826,6 +892,7 @@ function drawUnanswered() {
     renderer.showInput(source);
     canvas.dataset.unanswered = String(Number(canvas.dataset.unanswered || 0) + 1);
   } catch (error) {
+    if (error instanceof GraphicsLost) return;
     showMessage(`The picture could not be shown: ${error.message}`, 'draw');
   }
 }
@@ -850,6 +917,10 @@ function openNotice() {
   $('flash-notice').hidden = false;
   $('flash-mode-group').hidden = true;
   $('stage').dataset.notice = 'open';
+  focusNotice();
+}
+
+function focusNotice() {
   (reducedMotion() ? $('flash-reduce') : $('flash-notice-title')).focus({ preventScroll: true });
 }
 
@@ -898,7 +969,8 @@ async function prepareAhead(most = null) {
   const { clip } = state;
   if (!clip) return; // a picture, or something still being read, was chosen while the photograph was on its way
   const end = performance.now() + (most ?? Infinity);
-  const going = () => state.clip === clip && clip.paused && !state.saving && performance.now() < end && (most !== null || !state.flashMode);
+  const { generation } = api.gpu; // graphics lost and back start this again themselves (WB-68)
+  const going = () => !api.gpu.lost && api.gpu.generation === generation && state.clip === clip && clip.paused && !state.saving && performance.now() < end && (most !== null || !state.flashMode);
   // A turn for the page between two effects, so that the picture shows and a press is answered.
   const pause = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
   let count = 0;
@@ -928,7 +1000,7 @@ async function prepareAhead(most = null) {
 function playStill() {
   const { clip } = state;
   if (!clip?.still || !clip.paused || !state.flashMode || reducedMotion()) return;
-  clip.play();
+  if (api.gpu.lost) resumeClip = clip; else clip.play(); // unseen, it would run on under a dark picture (WB-68)
   showPosition();
 }
 
@@ -971,7 +1043,9 @@ function startSoundOnPress() {
 const EYES_RAMP = 0.25;
 // The button's state: held or not, `p` at the last press or release (`from`) and its wall time in seconds (`at`), and `e_p`
 // as it was at the last release (`since`). It is kept in no link and no memory, and nothing but the button changes it.
-const eyes = { held: false, from: 0, at: 0, since: 0 };
+// `press` is the number of the press, from 0 (FX-91): what is behind the eyelids may differ from one to the next. A press let go before
+// the eyes were shut showed nothing, and the next one has its number.
+const eyes = { held: false, from: 0, at: 0, since: 0, press: -1 };
 let eyesFrame = 0;
 
 /**
@@ -986,9 +1060,9 @@ function eyesState(now = performance.now() / 1000) {
   const gone = Math.max(now - eyes.at, 0);
   if (eyes.held) {
     const reached = eyes.at + (1 - eyes.from) * EYES_RAMP;
-    return { p: Math.min(1, eyes.from + gone / EYES_RAMP), since: now >= reached ? now - reached : 0, seconds: now };
+    return { p: Math.min(1, eyes.from + gone / EYES_RAMP), since: now >= reached ? now - reached : 0, seconds: now, press: eyes.press };
   }
-  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now, from: eyes.from, gone };
+  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now, press: eyes.press, from: eyes.from, gone };
 }
 
 /** The chosen profile's `closed.linger` in seconds (WB-50), 0 with none (a single effect has no `closed`). */
@@ -1081,7 +1155,8 @@ function versionBefore() {
 function setEyes(shut) {
   const now = performance.now() / 1000;
   const was = eyesState(now);
-  Object.assign(eyes, { held: shut, from: was.p, at: now, since: shut ? 0 : was.since });
+  const press = shut && (eyes.press < 0 || eyes.since > 0) ? eyes.press + 1 : eyes.press;
+  Object.assign(eyes, { held: shut, from: was.p, at: now, since: shut ? 0 : was.since, press });
   const button = $('closed-eyes');
   const words = shut ? 'Open your eyes' : 'Close your eyes';
   button.setAttribute('aria-pressed', String(shut));
@@ -2052,6 +2127,7 @@ function show(image, clip, test) {
   // What is on show now is what "Stop the camera" goes back to (WB-33).
   if (!live) state.before = image ? { image } : clip?.file ? { file: clip.file } : clip ? { test: clip.place } : null;
   state.warm = null;
+  state.warmFrom = 0;
   delete canvas.dataset.warm;
   state.image = image;
   state.clip = clip;
@@ -2300,6 +2376,9 @@ function photoFrame(clip, original, profile, width, height) {
   const seconds = clip.frameTime;
   const heard = heardNow(seconds);
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, state.version);
+  // Behind closed eyes the file goes on from what is on show: a press during a blink carries on what the blink showed (FX-91).
+  const showing = state.session?.session.look;
+  if (showing) session.look = structuredClone(showing);
   try {
     const values = settledValues(profile, intensity, intensity, state.overrides, seconds, intensity, heard);
     const closing = profile.closed ? { closedValues: closedValues(profile, intensity, seconds, intensity, heard), light: closedLight(profile, intensity) } : {};
@@ -2321,23 +2400,25 @@ function drawPhoto(clip) {
   const say = (words) => { showMessage(words, 'picture'); return null; }; // it goes with the next picture chosen, or a save that works
   if (needsFlashBox(profile) && !$('flash-ok').checked) return say('This can flash, so nothing is saved until you tick the box under Tune.');
   const { gl } = api.gpu;
-  if (gl.isContextLost()) return say(GRAPHICS_GONE);
-  const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  if (api.gpu.lost) return say(GRAPHICS_GONE);
   const { width, height } = sizeFor(clip.width, clip.height, Number($('save-size').value));
-  let large = width > limit || height > limit;
+  let limit = 0;
+  let large = false;
   try {
+    limit = api.gpu.limit(); // throws where the graphics go at this very read
+    large = width > limit || height > limit;
     if (!large) {
       api.gpu.trim();
       for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++); // an error from before is not this draw's
       const original = clip.at(width, height);
       const picture = photoFrame(clip, original, profile, width, height);
       // Graphics lost while the picture is read back give one that is empty: a drawn picture has no transparent pixel.
-      if (gl.isContextLost() || picture.data[3] !== 255) return say(GRAPHICS_GONE);
+      if (api.gpu.lost || picture.data[3] !== 255) return say(GRAPHICS_GONE);
       if (gl.getError() !== gl.OUT_OF_MEMORY) return { picture, original };
       large = true;
     }
   } catch (error) {
-    if (gl.isContextLost()) return say(GRAPHICS_GONE);
+    if (api.gpu.lost) return say(GRAPHICS_GONE);
     if (!tooLarge(error, width, height)) return say(`The picture could not be saved: ${error.message}.`);
   } finally {
     api.gpu.trim(); // the large textures are not kept while it plays on
@@ -2425,6 +2506,8 @@ async function startSave() {
   const version = state.version; // taken at the press of Save, and kept with the file (WB-48)
   const controller = new AbortController();
   state.saving = controller;
+  const { generation } = api.gpu;
+  const lost = () => api.gpu.lost || api.gpu.generation !== generation; // the graphics went during this save (WB-68)
   $('save-video').disabled = true;
   $('save-video-progress').value = 0;
   // The progress text, kept while the save waits for the tab to be shown (HK-16) and put back when it goes on.
@@ -2464,12 +2547,14 @@ async function startSave() {
       },
     });
     if (state.saving !== controller) return; // given up: something else was loaded meanwhile
+    if (lost()) throw new GraphicsLost();
     state.saved = { ...result, version, soundWords: clip.file ? result.sound : 'test', url: URL.createObjectURL(result.blob) };
     $('save-video-progress').value = 1;
     offerSaved();
   } catch (error) {
     if (state.saving !== controller) return;
-    if (error instanceof Stopped) saveBox('stopped', error.message);
+    if (error instanceof GraphicsLost || lost()) saveBox('stopped', SAVE_LOST);
+    else if (error instanceof Stopped) saveBox('stopped', error.message);
     else saveBox('failed', /^This browser|^The browser|^No frame/.test(error.message) ? error.message : `The video could not be saved: ${error.message}.`);
   } finally {
     if (state.saving === controller) {
@@ -2505,13 +2590,14 @@ function showPosition() {
   if (!state.scrubbing) $('position').value = String(clip.time);
   $('time').textContent = `${clock(clip.time)} / ${clock(clip.duration)}`;
   fillOf($('position'));
-  const words = clip.paused ? 'Play' : 'Pause';
+  const stands = clip.paused && resumeClip !== clip; // one that waits for the graphics to play on is one to pause (WB-68)
+  const words = stands ? 'Play' : 'Pause';
   const play = $('play');
   if (play.querySelector('.words').textContent !== words) {
     play.querySelector('.words').textContent = words;
     play.setAttribute('aria-label', words);
   }
-  play.dataset.playing = String(!clip.paused);
+  play.dataset.playing = String(!stands);
 }
 
 function watchClip(clip) {
@@ -2556,7 +2642,9 @@ function watchClip(clip) {
 async function togglePlay() {
   if (!state.clip || state.clip.live || !state.flashMode) return; // nothing plays behind the flash notice (FL-07)
   sound.resume(); // the visitor's own press lets the browser start the sound
-  if (state.clip.paused) await state.clip.play(); else state.clip.pause();
+  if (resumeClip === state.clip) resumeClip = null; // "Pause": it does not play on once the graphics are back (WB-68)
+  else if (api.gpu.lost && state.clip.paused) resumeClip = state.clip; // "Play": it plays once they are
+  else if (state.clip.paused) await state.clip.play(); else state.clip.pause();
   showPosition();
 }
 
@@ -2706,6 +2794,10 @@ async function start() {
   // are known here, and an effect added through `register` is noted as it goes by.
   const known = new Map(modules.map((m) => [m.name, m]));
   renderer = createRenderer(gpu, (name) => known.get(name));
+  gpu.onLost(graphicsLost);
+  gpu.onBack(graphicsBack);
+  if (gpu.lost) graphicsLost(); // lost while the lists were being read, before anyone was listening
+  $('graphics-again').addEventListener('click', () => gpu.restart()); // where the browser refuses, the line and the button stay
   window.sensorium = { ...api.public, register: (entry, module) => { const made = api.public.register(entry, module); known.set(entry.name, module); return made; } };
   // For the tests (WB-28): where the sound stands, and a copy of a track the worker holds, as base64 of 32-bit floats.
   window.sensorium.soundState = () => ({

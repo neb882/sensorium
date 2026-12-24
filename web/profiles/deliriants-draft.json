@@ -776,7 +776,7 @@
     {
       "effect": "blinks",
       "standing": "guessed",
-      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating. 2026-12-07: `every` 20 (was 14) and `uneven` 0.35 (was 0.7). With a shut of up to 6 seconds and 0.6 to close and open, blinks 14 seconds apart left the eyes open about 7 seconds at the top, and a gap could shrink to about 4, where reply 041 timed open stretches of 10 to 30; the second model's clips of reply 050 had the eyes shut for 32 and 42 percent of their length, which hid most of the moving figures. Now the eyes stay open 6 to 20 seconds at the top between blinks (20 is the most `every` takes). Guessed; nobody has rated it.",
+      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating. 2026-12-07: `every` 20 (was 14) and `uneven` 0.35 (was 0.7). With a shut of up to 6 seconds and 0.6 to close and open, blinks 14 seconds apart left the eyes open about 7 seconds at the top, and a gap could shrink to about 4, where reply 041 timed open stretches of 10 to 30; the second model's clips of reply 050 had the eyes shut for 32 and 42 percent of their length, which hid most of the moving figures. Now the eyes stay open 6 to 20 seconds at the top between blinks (20 is the most `every` takes). Guessed; nobody has rated it. FX-91 (2026-12-24): `first` 6, so that a clip and a saved video open on their scene and the first blink comes about 6 seconds in; `spread` moves it by version. Guessed; nobody has rated it.",
       "params": {
         "closed": [
           [
@@ -825,7 +825,16 @@
             0,
             1
           ]
-        ]
+        ],
+        "first": {
+          "curve": [
+            [
+              0,
+              6
+            ]
+          ],
+          "spread": 0.15
+        }
       }
     }
   ],
@@ -1324,265 +1333,9 @@
     "arrive": 0.6,
     "effects": [
       {
-        "effect": "visual-haze",
+        "effect": "internal-hallucination",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "density": [
-            [
-              0,
-              0
-            ],
-            [
-              0.15,
-              0.4
-            ],
-            [
-              1,
-              0.6
-            ]
-          ],
-          "lightness": [
-            [
-              0,
-              0.35
-            ]
-          ],
-          "patchy": [
-            [
-              0,
-              1
-            ]
-          ],
-          "rise": [
-            [
-              0,
-              0.05
-            ]
-          ],
-          "floor": [
-            [
-              0,
-              0.3
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "projections",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "panels": [
-            [
-              0,
-              0
-            ],
-            [
-              0.4,
-              0
-            ],
-            [
-              0.6,
-              1
-            ],
-            [
-              1,
-              1.5
-            ]
-          ],
-          "drawing": [
-            [
-              0,
-              0
-            ],
-            [
-              0.4,
-              0
-            ],
-            [
-              0.6,
-              0.6
-            ],
-            [
-              1,
-              0.9
-            ]
-          ],
-          "solid": [
-            [
-              0,
-              0.5
-            ]
-          ],
-          "scroll": [
-            [
-              0,
-              0.02
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "apparitions",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "spiders": [
-            [
-              0,
-              0
-            ],
-            [
-              0.3,
-              0
-            ],
-            [
-              0.5,
-              0.7
-            ],
-            [
-              1,
-              1
-            ]
-          ],
-          "figures": [
-            [
-              0,
-              0
-            ],
-            [
-              0.4,
-              0
-            ],
-            [
-              0.7,
-              0.8
-            ]
-          ],
-          "insects": [
-            [
-              0,
-              0
-            ],
-            [
-              0.3,
-              0
-            ],
-            [
-              0.5,
-              0.6
-            ]
-          ],
-          "busy": [
-            [
-              0,
-              1
-            ]
-          ],
-          "blur": [
-            [
-              0,
-              0.008
-            ]
-          ],
-          "dark": [
-            [
-              0,
-              0
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "colour-suppression",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "greyness": [
-            [
-              0,
-              0
-            ],
-            [
-              0.15,
-              0.6
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "brightness-alteration",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "warmth": [
-            [
-              0,
-              0
-            ],
-            [
-              0.15,
-              0.8
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "dark-edge",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
-        "params": {
-          "darkness": [
-            [
-              0,
-              0
-            ],
-            [
-              0.15,
-              0.9
-            ]
-          ],
-          "reach": [
-            [
-              0,
-              0.8
-            ]
-          ],
-          "smoke": [
-            [
-              0,
-              1
-            ]
-          ],
-          "drift": [
-            [
-              0,
-              0.05
-            ]
-          ],
-          "surge": [
-            [
-              0,
-              0
-            ],
-            [
-              0.3,
-              0.6
-            ]
-          ],
-          "loop": [
-            [
-              0,
-              4
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "visual-noise",
-        "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "source": "FX-91 (2026-12-24): the owner's word, that it feels like dreaming while awake, vivid and like real life, dreamlike and disorienting, and not as a horror film is; and descriptions of closed-eye scenes that are solid, believed and everyday (the order links them). The viewer's own scene goes on behind the lids with somebody in it who is not there, and becomes another place. It takes the place of the brown fog, the pages, the drawn head and the see-through figures. Every figure is a guess; nobody has rated it.",
         "params": {
           "amount": [
             [
@@ -1590,30 +1343,47 @@
               0
             ],
             [
-              0.1,
-              0.14
+              0.5,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "apparitions",
+        "standing": "guessed",
+        "source": "FX-91 (2026-12-24): the owner's word, that it feels like dreaming while awake, vivid and like real life, dreamlike and disorienting, and not as a horror film is; and descriptions of closed-eye scenes that are solid, believed and everyday (the order links them). A few small dark insects, solid, two at once at the most; no spiders and no figures of its own. Guessed; nobody has rated it.",
+        "params": {
+          "insects": [
+            [
+              0,
+              0
             ],
             [
-              1,
-              0.24
+              0.5,
+              0
+            ],
+            [
+              0.8,
+              0.5
             ]
           ],
-          "colour": [
+          "busy": [
             [
               0,
-              0.1
+              0.25
             ]
           ],
-          "patchy": [
+          "blur": [
             [
               0,
-              0.4
+              0.001
             ]
           ],
-          "size": [
+          "dark": [
             [
               0,
-              0.003
+              0
             ]
           ]
         }

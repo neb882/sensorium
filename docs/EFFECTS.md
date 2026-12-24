@@ -273,8 +273,9 @@ These are prototypes (`web/prototypes.json`). Each is guessed, and none has a Py
 17). Symmetrical geometry fills the frame, drawn about a centre as a tunnel (honeycomb, rings and ribs, spiral or
 cobweb) lit by the scene's coarse light, its travel and turn slowed so that no point swings more than 1.5 times a
 second. At the top it adds a white field, a wheel of nested pods, a being, a hall, a chamber with depth and, with
-`space`, a three-dimensional fractal space the view flies through. The space is one of ten kinds of place (hall, eyes,
-cavern, star, flower, rose, portal, passage, cage, plain), dealt from the seed, and above a `restyle` of 1.7 it changes
+`space`, a three-dimensional fractal space the view flies through. The space is one of nine kinds of place (hall, eyes,
+cavern, star, flower, rose, portal, passage, plain), dealt from the seed. The flight winds, tips into its bends and gathers
+and loses speed, except in the eyes, where it is straight and level (FX-87; guessed). Above a `restyle` of 1.7 the space changes
 its colours and its drawing whole (filled, outlined, one colour, panes) with each change of look. With `visits` and `places` the seed chooses a
 series of places in worlds of colour, and the being, the wheel, the space, the changes of place and `burst` flash,
 not held to that limit. Main parameters: `amount`, `takeover`, `form`, `folds`,
@@ -335,6 +336,17 @@ share, size and light and the people's clothes, times and places are guessed.
 Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
 `against`. Missing: faces, following a camera that walks forward, things lit by the room, and people who stand behind the
 furniture.
+
+### `internal-hallucination`
+
+[Index](https://effectindex.com/effects/internal-hallucination). Page only, built, guessed (FX-91), to the owner's word of
+2026-12-24: a waking dream, vivid and like real life, dreamlike and disorienting, and not as a horror film is. It is made for
+a profile's `closed` list. The whole frame is one lit place with somebody in it who is not there and one thing that is not
+right: the place is the other way round, a thing in it is there twice beside itself, one part is far too large, or the light comes from the
+other side. The first time the eyes close it is the viewer's own scene. After 2 to 3 seconds it becomes another place over 2
+seconds, first at the sides and where the two are alike in brightness. The other places are eight photographs of ordinary
+places. A page may hang in one, with marks that only look like writing. Parameters: `amount`. Missing: faces, people who
+sit or do something, people behind the furniture, a place that is not one of the eight, and a view that walks.
 
 ### `corridor`
 
@@ -536,7 +548,7 @@ still, and a dash where it does not say. "Built" says where sensorium draws an e
 | `visual-exposure-to-semantic-concept-network` | Geometric Patterns | A branching web of geometric forms, like a mind map. | yes | not built yet |
 | `autonomous-entity` | Hallucinatory States | Beings that seem to act on their own appear, from faint outlines to lifelike figures. | yes | not built yet |
 | `external-hallucination` | Hallucinatory States | Things that are not there appear in the real room, from fleeting shapes to realistic figures. | yes | Python and page |
-| `internal-hallucination` | Hallucinatory States | Imagery appears behind closed eyes and can build into whole scenes. | yes | not built yet |
+| `internal-hallucination` | Hallucinatory States | Imagery appears behind closed eyes and can build into whole scenes. | yes | page only |
 | `visual-disconnection` | Hallucinatory States | Sight feels distant, as if watched on a screen. At high levels a dark void replaces it. | yes | Python and page |
 | `magnification` | Hallucinatory States | Distant details look close and enlarged. | yes | Python and page |
 | `object-activation` | Hallucinatory States | Objects seem to move, tilt or come alive on their own. | yes | not built yet |
@@ -564,7 +576,7 @@ Flash figures quoted in the orders' reports are old measurements and are no long
 | Entry | Why it can flash | What holds it |
 |---|---|---|
 | `visual-strobing` | The entry is a fast, bright flashing light. | Not built yet. If built it sets `flicker`. |
-| `geometry` | The entry's level 2 has sudden flashes (not built yet). A moving pattern swings each point as its lines pass, and the wheel, the being, the space, changes of place and `burst` change the whole frame. | The page slows travel and turn so a point swings at most 1.5 times a second. A `hall` stay can swing up to about 3 (worked out, not measured). The wheel, the being, the space and the changes are not held. Measured on 2026-12-23 with `sensorium flash`, ten versions of the DMT draft at 1 with the eyes open, 5 seconds each: 1.5 to 4.0 flashes a second in silence and 2.0 to 4.5 under a sound that beats twice a second. After FX-86, on 2026-12-24, ten versions in silence, 8 seconds each: 2.0 to 5.0 (`docs/reports/FX-86.md`). The limit is 3. |
+| `geometry` | The entry's level 2 has sudden flashes (not built yet). A moving pattern swings each point as its lines pass, and the wheel, the being, the space, changes of place and `burst` change the whole frame. | The page slows travel and turn so a point swings at most 1.5 times a second. A `hall` stay can swing up to about 3 (worked out, not measured). The wheel, the being, the space and the changes are not held. Measured on 2026-12-23 with `sensorium flash`, ten versions of the DMT draft at 1 with the eyes open, 5 seconds each: 1.5 to 4.0 flashes a second in silence and 2.0 to 4.5 under a sound that beats twice a second. After FX-86, on 2026-12-24, ten versions in silence, 8 seconds each: 2.0 to 5.0 (`docs/reports/FX-86.md`). After FX-87, the same way: 4.5 to 6.5 (`docs/reports/FX-87.md`). The limit is 3. |
 | `frame-rate-suppression` | The entry compares it to a strobe light. | It holds frames and changes no brightness. A fast clip under long holds jumps further at each change. |
 | `transformations` | Veins crawl and follow edges that slide. | Not held. Each eye rises once and falls once. |
 | `apparitions` | A dark thing that came in one frame would be a flash. | Figures, walkers and spiders fade in and out. Only small insects come and go in a twentieth of a second. |

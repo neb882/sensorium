@@ -86,6 +86,28 @@ def test_the_gaps_between_blinks_never_fall_under_the_floor(seed):
     assert np.diff(closing).min() >= floor - 1 / 120 - 1e-9
 
 
+def test_first_at_0_changes_nothing_and_at_6_the_view_is_open_until_6_seconds():
+    """FX-91. At 0 the first blink is where it has always been, written out here. At 6 every frame before 6 seconds is
+    the input's own array, the lids then close, and the gaps after it keep the floor and are the gaps of `first` 0."""
+    frame = picture(12, 16)
+    given = values(closed=1.0, close=0.6, shut=6.0, every=20.0, uneven=0.35, lids=1.0)
+    old = make(EFFECT, 16, 12, fps=24.0, seed=4)
+    laid = starts(old, {**given, "first": 0.0}, 400.0)
+    assert laid[0] == -(0.6 + 6.0)
+    assert (old.apply(frame, given, FrameInfo(0, 0.0)) < 1 / 255).all(), "a clip opens from closed eyes at 0"
+    late = make(EFFECT, 16, 12, fps=24.0, seed=4)
+    then = starts(late, {**given, "first": 6.0}, 400.0)
+    assert then[0] == 6.0
+    for n in range(6 * 24 + 1):
+        assert late.apply(frame, {**given, "first": 6.0}, FrameInfo(n, n / 24)) is frame, n / 24
+    assert (late.apply(frame, {**given, "first": 6.0}, FrameInfo(0, 7.0)) < 1 / 255).all(), "shut at 7 seconds"
+    count = min(len(laid), len(then))
+    assert np.allclose(np.diff(then[:count]), np.diff(laid[:count]))
+    tight = make(EFFECT, 4, 4, fps=24.0, seed=1)
+    pressed = starts(tight, values(closed=1.0, every=2.0, uneven=1.0, close=0.1, shut=0.0, first=6.0), 300.0)
+    assert np.diff(pressed).min() >= 1.0 - 1e-9
+
+
 def test_a_still_picture_and_the_effect_off_come_back_as_they_are():
     frame = picture()
     assert make(EFFECT, 160, 90).apply(frame, values(closed=1.0), FrameInfo(0, 0.0)) is frame
