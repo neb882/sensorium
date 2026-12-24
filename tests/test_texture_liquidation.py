@@ -147,7 +147,8 @@ def test_the_psilocybin_drafts_figures_are_these():
 
 def test_a_night_scene_with_adapt_keeps_its_edges_as_a_lit_one_does():
     # Measured at the draft's 0.55 (DR-17): kept 0.7478 on moss, 0.7119 on night with adapt 1 (4.8 percent under) and 0.5957
-    # with adapt 0 (20.3 percent under). At 0.45 (DR-15) these were 4.7 and 17.5 percent under. At its earlier 0.75 (FX-70) these were 5.0 and 26.2 percent under and the bound 15.
+    # with adapt 0 (20.3 percent under). At 0.45 (DR-15) these were 4.7 and 17.5 percent under, and at 0.75
+    # (FX-70) 5.0 and 26.2, with a bound of 15.
     found = scenes()
     on_moss = kept(*adapted(found["moss"], 1.0))
     at_night = kept(*adapted(found["night"], 1.0))
