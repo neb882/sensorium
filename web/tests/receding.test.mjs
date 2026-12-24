@@ -12,14 +12,16 @@
 //   7. the ketamine draft at intensity 0 is the input, and uses the effect;
 //   8. at that draft's values nothing in the hall jumps: a millionth of a second either side of each time a row of columns
 //      passes out of the count, or comes to the scene, in the first 3 minutes, the picture is the same;
-//   9. at that draft's values the stone shows no line along the middle of the left wall, where the grain comes round again.
+//   9. at that draft's values the stone shows no line along the middle of the left wall, where the grain comes round again;
+//  10. while the walls come in, no part of the scene is seen twice: a band along an edge is never wider than the scene makes it;
+//  11. a red scene leaves the walls and the wet floor near grey.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
-import { FARTHEST, RINGS, closing } from '../effects/receding.js';
+import { FARTHEST, LEAVES, RINGS, closing, shown } from '../effects/receding.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/ketamine-draft.json'), 'utf8'));
 const STILL = { sway: 0, pace: 0 };
@@ -227,6 +229,54 @@ for (const intensity of [1, 0.5]) test(`9. at the ketamine draft's values at ${i
   console.log(said);
   assert.ok(others[44] > 0.1, `the wall shows its grain: ${said}`);
   assert.ok(middle < 1.5 * others[44], said);
+});
+
+/** A grey picture with a band of its own colour along the left, right and top edges, 8 percent of the side wide. */
+const BAND = 0.08;
+const EDGES = { left: [220, 40, 40], right: [40, 200, 40], top: [40, 60, 220] };
+const framed = (width, height) => made(width, height, (x, y) => (x < BAND ? EDGES.left : x > 1 - BAND ? EDGES.right : y < BAND ? EDGES.top : [128, 128, 128]));
+/** How many pixels of the middle row (for the left and right bands) and of the middle column (for the top one) are within 30
+ *  levels of each band's colour, and how many the scene at `distance` may give. */
+function bandsSeen({ width, height, rgb }, distance) {
+  const like = (x, y, colour) => colour.every((v, c) => Math.abs(rgb[3 * (y * width + x) + c] - v) <= 30);
+  const count = (side, colour, at) => Array.from({ length: side }, (_, i) => like(...at(i), colour)).filter(Boolean).length;
+  const row = (i) => [i, height >> 1], column = (i) => [width >> 1, i];
+  return [['left', width, row], ['right', width, row], ['top', height, column]].map(([name, side, at]) => ({ name, seen: count(side, EDGES[name], at), most: BAND * side * shown(distance) + 2 }));
+}
+
+test('10. no part of the scene is seen twice while the walls come in, with the view still or swaying', async () => {
+  assert.ok(LEAVES > 0.105 && LEAVES < 0.107 && shown(LEAVES - 1e-6) === 1 && shown(LEAVES + 0.01) < 1, `the scene leaves at ${LEAVES}`);
+  assert.equal(shown(0.18), 1 - FARTHEST * 0.18);
+  for (const [width, height] of [[320, 180], [180, 320]]) {
+    const picture = framed(width, height);
+    const cases = [...[0.06, 0.1, 0.14].map((distance) => ({ distance, sway: 0, seconds: [3] })), { distance: 0.06, sway: 1, seconds: [0, 2, 4, 6, 8, 10, 12, 14, 16] }];
+    for (const { distance, sway, seconds } of cases) for (const at of seconds) {
+      for (const { name, seen, most } of bandsSeen(await draw(picture, { distance, sway, pace: 0 }, at), distance)) {
+        assert.ok(seen <= most, `${width} by ${height}, distance ${distance}, sway ${sway}, ${at} s: the ${name} band is ${seen} pixels wide, and ${most.toFixed(1)} is the most`);
+        // It is there to be counted: the top band and the scene's edge lose a little to the hall's own soft edge.
+        assert.ok(seen > 0.5 * most, `${width} by ${height}, distance ${distance}, sway ${sway}, ${at} s: only ${seen} pixels of the ${name} band are left`);
+      }
+    }
+    // While the scene fills the frame, `sway` moves nothing: it would push the scene past its own edge.
+    for (const distance of [0.06, 0.1]) samePixels(await draw(picture, { distance, sway: 1, pace: 0 }, 4), await draw(picture, { distance, sway: 0, pace: 0 }, 4), `sway moves the scene at ${distance}`);
+  }
+});
+
+test('11. a red scene leaves the hall near grey, and does not turn it red', async () => {
+  const drawn = await draw(made(192, 108, () => [255, 0, 0]), { ...STILL, distance: 0.7, walls: 1.5 });
+  /** The mean over a part's pixels of the largest minus the smallest channel. */
+  const strength = (x0, y0, x1, y1) => {
+    let sum = 0, n = 0;
+    for (let y = Math.round(y0 * 108); y < Math.round(y1 * 108); y++) for (let x = Math.round(x0 * 192); x < Math.round(x1 * 192); x++, n++) {
+      const pixel = drawn.rgb.slice(3 * (y * 192 + x), 3 * (y * 192 + x) + 3);
+      sum += Math.max(...pixel) - Math.min(...pixel);
+    }
+    return sum / n;
+  };
+  const [wall, floor] = [strength(0.05, 0.25, 0.25, 0.75), strength(0.3, 0.9, 0.7, 0.98)];
+  console.log(`the wall's colour strength is ${wall.toFixed(1)}, the floor's ${floor.toFixed(1)}`);
+  assert.ok(wall > 2 && wall <= 23, `the wall: ${wall}`);
+  assert.ok(floor > 2 && floor <= 48, `the floor: ${floor}`);
 });
 
 test('no console errors or failed requests while the hall was drawn', () => {

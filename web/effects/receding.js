@@ -3,10 +3,10 @@
 // `visual-disconnection` draws the picture back into a flat void. The reference's ketamine state ends in a dark, almost
 // colourless tunnel of rings nested toward the centre (docs/REFERENCES.md, video 1), and the Effect Index speaks of
 // vast dark spaces in which the view hangs far off. Here the void is a place:
-// - The scene is the far end of a long hall, `1 - 0.78 * distance` of its size. The hall's walls and vault come in from the
-//   frame's edges as it leaves; `round` turns the vault from square to an arch.
+// - The scene is the far end of a long hall, `1 - 0.78 * distance` of its size. The hall's walls and vault come in from outside
+//   the frame, and the scene keeps its full size until they reach its edges (DR-16), so that nothing has to fill a gap; `round` turns the vault from square to an arch.
 // - The scene is the only light. Walls, vault and air take a blurred, dulled likeness of the part of the scene nearest to
-//   them, less with every step away, so a lamp or a window that moves in the scene moves in the hall.
+//   them, near grey (DR-16) and less with every step away, so a lamp or a window that moves in the scene moves in the hall.
 // - Rows of columns stand out from the walls (`ribs`), dark against the light behind them with one lit edge. They pass from
 //   the viewer toward the scene at `pace` rows a second, as if the viewer sank backward without end. A row sinks into the
 //   walls over the last of its way, and the stone's grain moves with the rows, so that nothing in the hall jumps.
@@ -47,7 +47,7 @@ const FRAGMENT = `
 uniform sampler2D uImage;
 uniform sampler2D uGlow;   // the scene blurred, in linear light, uStep times smaller
 uniform vec2 uSize;
-uniform float uStep, uScale, uRound, uWalls, uRibs, uFall, uTilt, uSoft, uClose;
+uniform float uStep, uScale, uRound, uWalls, uRibs, uFall, uTilt, uSoft, uClose, uShown;
 uniform float uPast;       // whole rows from the grain's start to the first row, 0 to AGAIN - 1: the grain keeps to its row
 uniform vec2 uDrift;
 out vec4 outColour;
@@ -55,6 +55,8 @@ ${COLOUR_GLSL}
 const float RINGS = ${RINGS};    // rows of columns in one unit of depth
 const float STANDS = 0.12;  // how far a column stands out from the wall, as a part of the hall's half width
 const float SINKS = 0.35;   // how far from the scene a row begins to sink into the walls, in rows
+const float KEEPS = 0.12;      // how much of the scene's hue its light keeps on the walls and in the air
+const float KEEPS_WET = 0.2;   // and in the wet floor
 const int AGAIN = ${AGAIN};      // the rows after which the stone's grain comes round again
 
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -92,17 +94,19 @@ vec3 glowAt(vec2 at) {
 
 // The scene itself at a place in the hall's end, averaged over what one pixel covers there.
 vec3 sceneAt(vec2 p) {
-  vec2 q = vec2(p.x, -p.y) / uScale * uSize.y + 0.5 * uSize;
-  float reach = 1.0 / uScale;
+  vec2 q = vec2(p.x, -p.y) / uShown * uSize.y + 0.5 * uSize;
+  float reach = 1.0 / uShown;
   vec3 sum = vec3(0.0);
   for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
     vec2 at = q + ((vec2(i, j) + 0.5) / 4.0 - 0.5) * reach;
     ivec2 size = ivec2(uSize), here = ivec2(floor(at));
-    here = min(max(here, -1 - here), 2 * size - 1 - max(here, -1 - here));   // past its edge the scene is its mirror image
     sum += srgbToLinear(texelFetch(uImage, clamp(here, ivec2(0), size - 1), 0).rgb);
   }
   return sum / 16.0;
 }
+
+// A light of the hall's, near grey: 'keeps' of its hue is left.
+vec3 dulled(vec3 lit, float keeps) { return mix(vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), lit, keeps); }
 
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uSize) / uSize.y - uDrift;
@@ -142,6 +146,10 @@ void main() {
   vec3 air = all * 0.17 * exp(-1.5 * away);
   vec2 q = ray * meets;
   if (q.y < -1.0) q.y = -2.0 - q.y;
+  // The eye opens to a dark scene: the hall is lit by up to 2.4 times as much, so that its shape is still seen.
+  float mean = 0.0;
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) mean += dot(glowAt((vec2(i, j) + 0.5) / 3.0), vec3(0.2126, 0.7152, 0.0722)) / 9.0;
+  float opened = clamp(sqrt(0.16 / max(mean, 1e-4)), 1.0, 2.4);
   vec3 seen;
   float inside = 0.0;
   if (shut > 0.0) {
@@ -160,15 +168,10 @@ void main() {
     // The end of the hall: the scene in its own frame, and the dark about it.
     float edge = max(uSoft, 3.0 * pixel / uScale);
     inside = 1.0 - smoothstep(1.0 - edge, 1.0, outward(q));
-    if (!wet) seen = mix(air, sceneAt(p), inside);
+    if (!wet) seen = mix(dulled(air, KEEPS) * uWalls * opened, sceneAt(p), inside);
     else seen = air + mix(sceneAt(vec2(p.x, -uScale / uClose - p.y)), glowAt(0.5 * q + 0.5), 0.35) * inside;
   }
-  float grey = dot(seen, vec3(0.2126, 0.7152, 0.0722));
-  // The eye opens to a dark scene: the hall is lit by up to 2.4 times as much, so that its shape is still seen.
-  float mean = 0.0;
-  for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) mean += dot(glowAt((vec2(i, j) + 0.5) / 3.0), vec3(0.2126, 0.7152, 0.0722)) / 9.0;
-  float opened = clamp(sqrt(0.16 / max(mean, 1e-4)), 1.0, 2.4);
-  if (wet || inside <= 0.0) seen = mix(vec3(grey), seen, 0.6) * uWalls * opened;
+  if (wet || inside <= 0.0) seen = dulled(seen, wet ? KEEPS_WET : KEEPS) * uWalls * opened;
   if (wet) {
     // Stone under a film of water: a rough, broken mirror, stronger toward the far end where the eye meets it at a slant.
     float far = clamp(ground / end, 0.0, 1.0), off = end - ground;
@@ -176,7 +179,7 @@ void main() {
     float flaw = 0.6 * stone(at, 6 * AGAIN) + 0.4 * stone(at * 2.7 + 5.0, 27 * 6 * AGAIN / 10);
     float mirror = mix(0.1, 0.75, far * far) * (0.5 + 0.8 * flaw);
     vec3 lit = glowAt(vec2(0.5 * ray.x * ground + 0.5, 0.3)) * 0.1 / (1.0 + 3.0 * off * off) * uWalls * opened;
-    seen = seen * mirror + mix(vec3(dot(lit, vec3(0.333))), lit, 0.5) * (0.5 + 0.8 * flaw);
+    seen = seen * mirror + dulled(lit, KEEPS_WET) * (0.5 + 0.8 * flaw);
     inside = 0.0;
   }
   float dither = (hash(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;
@@ -188,6 +191,16 @@ const leaving = (distance) => Math.min(1, distance / 0.18);
 /** How near the hall's walls stand to the edge of the scene, 1 being on it. They start outside the frame, so that the hall
  *  comes in from the edges as the scene leaves and no corner is cut off at once. */
 export const closing = (distance) => 0.8 + 0.2 * leaving(distance);
+/** The `distance` from which the scene is drawn smaller than the frame: until there the hall is still wider than the frame, so a
+ *  scene drawn at its place in it would leave a gap. */
+export const LEAVES = 0.2 / (FARTHEST + 0.2 / 0.18);
+/** The part of its size the scene is drawn at: whole until `LEAVES`, and from there as large as the hall's end. */
+export const shown = (distance) => Math.min(1, (1 - FARTHEST * distance) / closing(distance));
+/** How much of `sway` moves the view: none while the scene fills the frame, or it would be pushed past its own edge. */
+const swaying = (distance) => {
+  const t = Math.min(1, Math.max(0, (distance - LEAVES) / (0.18 - LEAVES)));
+  return Math.min(1, 2.5 * distance) * t * t * (3 - 2 * t);
+};
 /** The most of `soft` and of `round` that does not reach into the frame yet: the largest of either comes in from the edges
  *  too. Neither limits a value at or below its default. */
 const softest = (distance) => 0.06 + 0.44 * leaving(distance);
@@ -204,7 +217,7 @@ export default {
   built_to: 'The Effect Index\'s entry on visual disconnection, and the dark, colourless tunnel of nested rings at the end of reference video 1\'s ketamine state (docs/REFERENCES.md, described). Every figure is guessed.',
   summary: 'The scene draws away to the far end of a long dark hall and is its only light: it glows on the walls and in the wet floor, and rows of columns slide past toward it, as if the viewer sank backward.',
   params: [
-    { name: 'distance', low: 0, high: 1, default: 0, does: 'How far away the scene is drawn: at 1 it is 0.22 of its size. At 0 nothing changes.', strength: true },
+    { name: 'distance', low: 0, high: 1, default: 0, does: 'How far away the scene is drawn: it keeps its size up to about 0.11, and at 1 it is 0.22 of its size. At 0 nothing changes.', strength: true },
     { name: 'walls', low: 0, high: 2, default: 1, does: 'How much of the scene\'s light the hall takes. At 0 the hall is black.' },
     { name: 'ribs', low: 0, high: 1, default: 1, does: 'How far the columns stand out from the walls.' },
     { name: 'pace', low: 0, high: 2, default: 0.25, does: 'How many rows of columns a second pass from the viewer toward the scene.', steady: true },
@@ -231,7 +244,7 @@ export default {
         const gone = values.pace * seconds; // the rows that have passed
         const rows = Math.floor(gone);
         const away = Math.min(1, Math.max(0, values.distance));
-        const sway = values.sway * Math.min(1, 2.5 * away);
+        const sway = values.sway * swaying(away);
         gpu.pass({
           program: draw,
           inputs: { uImage: input, uGlow: first },
@@ -239,6 +252,7 @@ export default {
             uSize: [width, height],
             uStep: step,
             uScale: 1 - FARTHEST * away,
+            uShown: shown(away),
             uRound: Math.min(values.round, roundest(away)),
             uWalls: values.walls,
             uRibs: values.ribs,

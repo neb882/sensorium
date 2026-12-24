@@ -402,7 +402,20 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, 
  * control point is multiplied by `swellFactor` of lib/settle.js, with the `version`'s phases. The guard is after it, as always.
  * The Python ignores the key, so a profile with a `settle` whose `swell` is above 0 sounds otherwise there.
  */
-export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null, geometrySeed = null } = {}) {
+export function renderSound(sound, rate, profile, intensity, options = {}) {
+  const steps = renderSteps(sound, rate, profile, intensity, options);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+/**
+ * `renderSound` one entry of the list at a time (AU-24), for a caller that lets something else run between two of them (the
+ * sound worker, `worker.js`): a generator that gives the number of entries worked through after each one that is not off, and
+ * returns what `renderSound` returns. The guard is worked after the last of them, inside the last step: what a caller
+ * that stops early holds is nothing, never a sound that has not been through the guard.
+ */
+export function* renderSteps(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null, geometrySeed = null } = {}) {
   checkArguments(sound, rate, intensity, rise, fall);
   const size = sound[0].length;
   const limits = caps(sound, rate);
@@ -418,6 +431,7 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
   const place = (profile.effects ?? []).findIndex((use) => use.effect.name === 'blinks');
   const view = viewClosed(profile.effects, intensity, size, rate, { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, version });
   let result = sound;
+  let finished = 0;
   for (const [i, { use, points }] of entries.entries()) {
     const module = MODULES.get(use.effect.name);
     if (!module) throw new Error(`the page does not have the sound effect ${use.effect.name} yet`);
@@ -427,6 +441,8 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
     const own = seeds[i] ?? versionSeed(version, i, use.effect.name);
     // `orbit` makes one channel two (AU-17): every effect after it, and the guard, are handed the two.
     result = module.apply(result, values, { rate, channels: result.length, seed: own, caps: limits, source: sound, recordings, view });
+    finished += 1;
+    yield finished;
   }
   const guarded = guard(result, rate, { limits });
   return { ...guarded, changed: true };

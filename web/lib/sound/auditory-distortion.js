@@ -191,6 +191,15 @@ function echoed(sound, values, rate) {
   return out;
 }
 
+/** `f` of every value, worked out again only where the value is not the one before it (AU-24): the same numbers as `values.map(f)`. */
+function mapHeld(values, f) {
+  let at = NaN, got = 0.0;
+  return values.map((v) => {
+    if (v !== at) { at = v; got = f(v); }
+    return got;
+  });
+}
+
 /** `_roomed`: the sound smeared into a long, dull tail by eight damped feedback combs side by side. */
 function roomed(sound, values, rate) {
   const size = sound[0].length;
@@ -204,9 +213,9 @@ function roomed(sound, values, rate) {
     const damping = values.one('damping', start, stop);
     const room = values.one('room', start, stop);
     const keep = values.one('keep', start, stop);
-    const a = damping.map((v) => (0.4 * v) ** (44100.0 / rate));
+    const a = mapHeld(damping, (v) => (0.4 * v) ** (44100.0 / rate));
     const gains = new Map();
-    for (const delay of new Set(sets.flat())) gains.set(delay, decay.map((v) => 10.0 ** (-3.0 * delay / (v * rate))));
+    for (const delay of new Set(sets.flat())) gains.set(delay, mapHeld(decay, (v) => 10.0 ** (-3.0 * delay / (v * rate))));
     sound.forEach((x, ch) => {
       const total = new Float64Array(stop - start);
       sets[ch].forEach((delay, j) => {

@@ -14,6 +14,9 @@ passed can fail later, at night or in a run by hand: such a run leaves `failed-c
 of the same digest is no pass.
 
 The rating page's tests and counts have a digest of their own (`is_rating`), and run where it has no record, and nightly.
+On the branch of one order (`is_order_branch`) they do not run: they are 12 of a run's 25 jobs, GitHub runs about 15 at once,
+and with nine builders at work a run waited two hours for its turn. The branch an order is merged into runs them, and so
+does main, before it publishes, for any files that have no record.
 
 Only the standard library, so that a runner's own python3 runs it before anything is installed.
 
@@ -27,6 +30,7 @@ Each prints its reasons, and writes its answers to the file GITHUB_OUTPUT names.
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.parse
@@ -145,14 +149,19 @@ def has_passed(kind, value, ask=ask_github, say=print):
     return False
 
 
-def decide(event, code, rating, passed):
+def is_order_branch(name):
+    """The branch of one order, named after it: `fx-90`, `wb-66`, `au-21b`, `fx-59-look`."""
+    return re.fullmatch(r"[a-z]{2}-\d+[a-z]?(-.+)?", name) is not None
+
+
+def decide(event, code, rating, passed, branch=""):
     """What to test, as (code, rating): the nightly run the rating page alone, a push whatever has no record (`passed(kind,
-    digest)`), and a run started by hand everything."""
+    digest)`), but for the rating page on an order's own branch, and a run started by hand everything."""
     if event == "schedule":
         return False, True
     if event != "push":
         return True, True
-    return not passed("code", code), not passed("rating", rating)
+    return not passed("code", code), not is_order_branch(branch) and not passed("rating", rating)
 
 
 KINDS = (("code", CODE_JOBS), ("rating", RATING_JOBS))
@@ -198,7 +207,7 @@ def main(arguments):
         write(documents_only=event == "push" and documents_only(before, "HEAD"))
     elif arguments == ["decide"]:
         code, rating = digest("HEAD"), digest("HEAD", is_rating)
-        run_code, run_rating = decide(os.environ["GITHUB_EVENT_NAME"], code, rating, has_passed)
+        run_code, run_rating = decide(os.environ["GITHUB_EVENT_NAME"], code, rating, has_passed, os.environ.get("GITHUB_REF_NAME", ""))
         write(run_code=run_code, run_rating=run_rating, code_record=record_name("code", code), rating_record=record_name("rating", rating),
               code_failure=record_name("code", code, "failed"), rating_failure=record_name("rating", rating, "failed"))
     elif arguments == ["judge"]:

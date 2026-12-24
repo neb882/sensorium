@@ -17,6 +17,15 @@
 //                                                               `profile` has its `sound` list and its picture's `effects`, whose
 //                                                               `blinks` the sound follows (AU-13), with the picture's hand-set
 //                                                               values in `pictureFixed` and the seed the page gives its blinks
+//                                                               The list is worked through one entry at a time, and messages are
+//                                                               taken in between two entries (AU-24). A render that was given up
+//                                                               (`drop`, or a `load`, a `level` or another `render` that came in the
+//                                                               middle of it) answers { dropped: true, finished }, `finished` the
+//                                                               entries it had worked through; the last track made and its number
+//                                                               stay as they were
+//   { type: 'drop', render }                                   the settings have changed: give up the render whose `id` is `render`,
+//                                                               and only that one, so that a word that comes late never stops the
+//                                                               next. It has no `id` and no answer of its own (AU-24)
 //   { type: 'switch', at, whole }                              the track heard when the one made last comes in at sample `at`,
 //                                                               under the guard (compose.js); kept as proposed. With `whole`
 //                                                               (after a change of levelling) the track made last is proposed
@@ -33,7 +42,7 @@
 //                                                               or 'own' (the video's own sound as decoded)
 
 import { caps, level, levelGain } from './guard.js';
-import { renderSound, useRecordings } from './render.js';
+import { renderSteps, useRecordings } from './render.js';
 import { crossfade } from './compose.js';
 import { FEATURES, hearing } from './features.js';
 
@@ -45,6 +54,7 @@ let made = null; // the track the last settings gave
 let playing = null; // the track heard
 let proposed = null;
 let serial = 0; // how many tracks have been made: the newest made track's number, so that the page can tell which one it plays
+let under = null; // the render under way, { id, finished }, or null (AU-24)
 
 const float32 = (channels) => channels.map((x) => Float32Array.from(x));
 
@@ -59,10 +69,49 @@ function tiled(channels, loops) {
 }
 const buffers = (channels) => channels.map((x) => x.buffer);
 
+/** Gives up the render under way, if there is one: it is answered here, and `make` stops when it next looks (AU-24). */
+function giveUp() {
+  if (!under) return;
+  const { id, finished } = under;
+  under = null;
+  self.postMessage({ id, type: 'render', dropped: true, finished });
+}
+
+/** Lets the messages that have come in be handled. */
+const letIn = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Makes the track of a `render` message, with a look at the messages after every entry and once more after the guard. */
+async function make(data) {
+  const { id, type } = data;
+  const mine = { id, finished: 0 };
+  under = mine;
+  try {
+    const start = performance.now();
+    const source = tiled(input, data.loops ?? 1);
+    const steps = renderSteps(source, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0, fall: data.fall ?? 0, pictureFixed: data.pictureFixed ?? [], version: data.version ?? 0, settle: data.profile.settle ?? null });
+    let step;
+    do {
+      step = steps.next();
+      if (!step.done) mine.finished = step.value;
+      await letIn();
+      if (under !== mine) return; // given up, and answered
+    } while (!step.done);
+    under = null;
+    const result = step.value;
+    made = data.on && result.changed ? result.samples : source;
+    serial += 1;
+    self.postMessage({ id, type, serial, changed: result.changed, used: made !== source, length: made[0].length, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
+  } catch (error) {
+    if (under === mine) under = null;
+    self.postMessage({ id, type, error: error.message });
+  }
+}
+
 self.onmessage = ({ data }) => {
   const { id, type } = data;
   try {
     if (type === 'load') {
+      giveUp(); // before anything of the old video is written over, so that its render never writes over the new one's
       own = data.channels.map((x) => Float64Array.from(x));
       input = own;
       rate = data.rate;
@@ -72,6 +121,7 @@ self.onmessage = ({ data }) => {
       proposed = null;
       self.postMessage({ id, type, ...limits, levelling: levelGain(own, rate) });
     } else if (type === 'level') {
+      giveUp();
       const levelled = data.on ? level(own, rate) : { samples: own, gain: 1 };
       input = levelled.samples;
       limits = caps(input, rate);
@@ -79,12 +129,10 @@ self.onmessage = ({ data }) => {
       proposed = null;
       self.postMessage({ id, type, gain: levelled.gain, ...limits });
     } else if (type === 'render') {
-      const start = performance.now();
-      const source = tiled(input, data.loops ?? 1);
-      const result = renderSound(source, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0, fall: data.fall ?? 0, pictureFixed: data.pictureFixed ?? [], version: data.version ?? 0, settle: data.profile.settle ?? null });
-      made = data.on && result.changed ? result.samples : source;
-      serial += 1;
-      self.postMessage({ id, type, serial, changed: result.changed, used: made !== source, length: made[0].length, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
+      giveUp();
+      make(data);
+    } else if (type === 'drop') {
+      if (under?.id === data.render) giveUp();
     } else if (type === 'switch') {
       // A track of another length (a course turned on or off, WB-38) comes in whole: there is no one place in both to cross at.
       const change = data.whole || playing[0].length !== made[0].length ? { samples: made, from: 0 } : crossfade(playing, made, data.at, rate, limits);

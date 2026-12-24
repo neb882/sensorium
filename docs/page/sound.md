@@ -46,10 +46,21 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   (`lib/sound/guard.js`, the arithmetic of `sensorium/sound/guard.py`) with the caps of the video's own sound, always.
   Nothing in the page switches the guard off. A sound slider set by hand is held at that value at every time; with none set
   the track is the Python's within 1e-6 (`tests/sound.test.mjs`), and within 1e-5 as the 32-bit buffer the page plays
-  (`tests/sound-page.test.mjs`). Measured in the tests' Chromium on the shared machine at 44,100 a second: 0.8 seconds for
-  a 60-second stereo clip through the suppression and the comb (about 0.9 from choosing the profile to the track in place),
-  and 4.2 seconds through the suppression and the voices of the deliriants-8 draft at 1 (about 4.4). The old track plays
-  meanwhile.
+  (`tests/sound-page.test.mjs`). Measured on 2026-12-24 (AU-24) in the tests' Chromium on a cloud machine of
+  four cores (Intel Xeon at 2.80 GHz), at 44,100 a second: 2.3 seconds for a 60-second stereo clip through the suppression
+  and the comb (2.8 from choosing the profile to the track in place), and 2.5 seconds through the suppression and the
+  voices of the deliriants-8 draft at 1 (3.2). In node on the same machine 30 seconds of the test video's room at 1 take
+  3.2 seconds for the LSD draft, 4.3 for psilocybin, 3.0 for ketamine, 4.6 for DMT and 4.2 for the deliriant draft
+  (`docs/reports/AU-24.md`). The old track plays meanwhile.
+- **A track that is out of date is dropped** (AU-24). The worker works through a render one entry of the sound list at a time
+  and takes its messages in between two entries (`renderSteps` in `lib/sound/render.js`, which `renderSound` runs straight
+  through). When the settings change while a track is being made, the page names that render to the worker (`drop`), so that a
+  late word stops no other. The worker answers that it was dropped and with how many entries it had finished. The last track
+  made and its number stay as they were, and the page asks for the track of the settings now. A new video, a change of
+  levelling or another render gives up the one under way as well, before anything is written over. So a change waits for one
+  entry at most: the longest is `auditory-distortion` in the psilocybin draft, 2.1 seconds for 30 seconds of sound. After a
+  change of levelling the next track to come in comes in whole, however many are dropped before it. Tested in
+  `tests/sound-worker.test.mjs` and `tests/sound-page.test.mjs`.
 - **The voices** (`auditory-hallucination.js`, WB-28 step 4) are the Python's arithmetic, with its recurrences worked as plain
   loops. Since AU-19 (2026-12-04) they take their level from the clip's sound before the profile's first sound effect (`source`,
   which `render.js` hands every effect), as the Python does, so a profile that muffles the room first does not muffle them
@@ -63,7 +74,9 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   this module to the Python's in `tests/sound.test.mjs`. Given the Python's seed (`seeds` in `renderSound`), they are the Python's within
   1e-12 in the tests. The track heard and the sound saved are made at different rates (the page's and 48,000), so their
   phrases and pitches are the same and their noise is not, as between two rates in the Python.
-- **Tinnitus** (`tinnitus.js`, AU-06b) takes its seed as the voices do, and draws every other number from the hash. Its whine
+- **Tinnitus** (`tinnitus.js`, AU-06b) takes its seed as the voices do, and draws every other number from the hash. The drone's
+  harmonics are each worked out from the two before (`s[k] = 2 cos(p) s[k-1] - s[k-2]`), not by a sine each (AU-24): within
+  1e-9 of the sines (`tests/sound.test.mjs`), and in under a fifth of the time for the LSD, psilocybin and ketamine drafts. Its whine
   and crackle hold themselves to half of the guard's held cap: `render.js` hands every effect the guard's caps (`caps` in its
   context, as the Python's `SoundContext.caps`). Its clicks are drawn in seconds, so the heard and the saved track have
   clicks at the same times and noise that differs. Each part's level follows the input's level, the sound before the
@@ -111,7 +124,7 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
-  the clip, WB-29), or the test video (`clipTimeline`), whose clock it reads between frames and whose room it loops. A chosen video's element loops (WB-53), and the track loops with it (`videoTimeline`'s `loop` is
+  the clip, WB-29), or the test video (`clipTimeline`), whose clock it reads between frames and whose sound it loops. A chosen video's element loops (WB-53), and the track loops with it (`videoTimeline`'s `loop` is
   the element's). It starts on play, stops on pause and at the end of an element that does not loop, starts again at the new
   place after a move of the position (a move or a start that finds the track already in step at the video's rate, as a
   chosen video's own loop does, starts nothing), follows the playback rate, and starts again at the video's time whenever it has drifted more than
@@ -147,7 +160,7 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   the hold for a tone of 4 seconds on each side of the change, for an old tone held right up to the change that is under the
   cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
   intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
-- **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or the test video's room) has been read. It is
+- **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or a scene's) has been read. It is
   ticked by default and remembered with the page's other settings (WB-31, [settings.md](settings.md), "Compare, keys and what the page remembers"; a browser that
   keeps nothing gets it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in
   `sensorium/sound/guard.py`) before it works out the caps, so every track is made from the levelled sound and held to its caps: one
@@ -167,11 +180,25 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than
   the levelled sound's loudest moment while "Level the sound" is ticked, or the video's own while it is not. Once a changed track has been heard, a profile without a `sound` list plays the video's
   own sound through the same path, so that the change back is under the guard too.
-- **The test video's sound.** The test video has a quiet room made in code (`lib/sound/room.js`): noise from the whole-number
-  hash through a running average of 0.5 milliseconds, and five soft knocks of 95 to 120 Hz that die away over about a tenth of
-  a second, the whole set to -40 dB of full scale (under the guard's quiet level, so its caps are the quiet ones), 10 seconds
-  that loop with the picture, the same on every run. Nothing recorded is used. It plays whenever the test video plays, as it
-  is or as the profile changes it. It is not put in a saved video, and the words when one is ready say so.
+- **The sound of the page's own scenes** (AU-25, `lib/sound/scenes.js`). Each scene's clip has the sound of its place, made in code:
+  10 seconds that loop with the picture, the same on every run. Nothing recorded is used, and nobody has listened to any of it.
+  Until AU-25 all three had one quiet room (`lib/sound/room.js`, which the tests still use as an input).
+  - The hillside: wind in dry grass (three bands of noise from 200 to 1,150 Hz that wander, and the rustle of the grass up to
+    8,000 Hz, which follows the wind), one gust from 5.6 to 8.2 seconds, and three small calls at 2.0, 5.1 and 8.3 seconds, the last
+    farther and duller. The calls are shaped on figures measured on the real ones in the hillside's own video
+    (`web/scenes/SOURCES.md`): near 2,300 Hz, a quick rise of about 150 Hz and a slight fall, a small waver and a faint second part
+    near 1,700 Hz.
+  - The moss path: leaves that stir in small flurries (1,500 to 7,000 Hz), a thin run of water at the right (short falling tones of 400
+    to 1,400 Hz) and one small far bird, two notes long, at 6.3 seconds.
+  - The bedroom: a mantel clock at the left that ticks once a second, the hum of a house (60, 120 and 180 Hz), the soft air of the
+    room, a creak of a floorboard at 3.1 seconds and a car that goes by outside, dull, from 4.6 to 8.8 seconds.
+  - Every other figure is guessed. The top of `scenes.js` says how a scene meets its own beginning, and its list `SOUNDS` has every single
+    sound with its place, level and pitch.
+  - The whole is set to -40 dB of full scale (under the guard's quiet level, so its caps are the quiet ones). Levelled, the loudest 0.4
+    seconds of each is at most 3 dB over the old room's (`tests/sound-scenes.test.mjs`).
+  - It plays whenever the clip plays, as it is or as the profile changes it. The picture of a profile that hears the sound follows
+    it, so a call brings a small swell. It is made on the page's main thread when a scene is first shown, in up to 1.5 times what the
+    old room took, and kept. It is not put in a saved video, and the words when one is ready say so.
 - **The sliders.** Each entry of the `sound` list has a box of its own after the picture's, named by the effect's title in
   `sound-effects.json` and "(sound)", with a
   slider for each parameter in the page's own style (`.sound-param`, ids `sound-<place>-<parameter>`). They show the value at
@@ -213,6 +240,12 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
 - **What it relies on.** `decodeAudioData`, `AudioBufferSourceNode` with sample-timed `start` and `stop`, `GainNode`, module
   workers, and `requestVideoFrameCallback` for the picture as before. The browser starts sound only after a visitor's press:
   the Play button resumes the `AudioContext`.
+- **An iPhone on silent** (AU-24). Web Audio follows an iPhone's ring switch, so a visitor whose phone is on silent heard nothing.
+  Where the browser has `navigator.audioSession`, the page sets its `type` to `playback` at a press that lets the sound start
+  (`SoundPlayer.resume`, `lib/sound/audio-session.js`), and never outside a press, since setting it stops the sound of other
+  apps. While the room is heard it is `play-and-record` ([camera.md](camera.md), "Hearing the room"). Where setting it throws,
+  the page goes on as before. It helps from iOS 17 on (WebKit bug 237322). Not tried on a phone: the tests use a stand-in
+  (`tests/sound-session.test.mjs`).
 - **The test hook.** `window.sensorium.soundState()` says where the sound stands (`state`, `mode`, `position`, `videoTime`,
   `muted`, `playing`, `rate`, `fallbacks` (how many tracks came in where the video was because no switch came in time, WB-56),
   what the worker said of the last track made, and `asked` and `done`: how many times the sound

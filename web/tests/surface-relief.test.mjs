@@ -8,19 +8,28 @@
 //      turned and zoomed about a point turns and zooms them with it, the same way round;
 //   6. `speed` is one value for a whole clip: a wave on it is refused, and the fall of a course does not slow it;
 //   7. a pan dims an effect whose `dims` is a number by that share of what it dims one that says `true` (lib/render.js),
-//      held on an effect made here that turns every pixel black, whose change is the input itself.
+//      held on an effect made here that turns every pixel black, whose change is the input itself;
+//   8. a plain sky is left as it is, over dark ground and over snow, in any light and between trees, and a room's pale walls
+//      are not; each thing the rule for a sky asks has a picture here that it alone decides (FX-84);
+//   9. with `swell` each patch sinks nearly flat and rises again in its own time, and the frame as a whole never does;
+//  10. with `gaze` some whorls have a dark middle, none does without it and none stands on a sky, the surface keeps its hue,
+//      and an eye opens over many frames, not between two;
+//  11. the swell and the eyes keep to a scene that moved, and an eye is whole when the scene is zoomed out;
+//  12. `breath` and `gaze` are used at the values given, the eyes follow the seed, blink and look elsewhere;
+//  13. every texture taken is given back, and no zoom asks for more eyes than MOST_CELLS each way.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { serve, launch, openPage } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
 import { heldThroughAFall } from './effecttools.mjs';
 import { MOST } from '../lib/follow.js';
-import relief from '../effects/surface-relief.js';
+import relief, { cellsSeen, MOST_CELLS } from '../effects/surface-relief.js';
 
 const WIDTH = 480, HEIGHT = 270;
-const DEFAULTS = { amount: 1, size: 0.03, whorls: 0.8, paint: 0.012, tint: 0, speed: 0.15, texture: 0.9, ceiling: 0.8, adapt: 1 };
+const DEFAULTS = { amount: 1, size: 0.03, whorls: 0.8, paint: 0.012, tint: 0, speed: 0.15, texture: 0.9, ceiling: 0.8, swell: 0, breath: 4.3, gaze: 0, adapt: 1 };
 
 /** A picture from a function of the place and a noise of -1 to 1 there (a whole-number hash, the same every run). */
 function picture(colourAt) {
@@ -57,8 +66,11 @@ after(async () => {
 });
 
 /** The effect's `apply`, once for each of `infos` in turn on one instance, on `input`; the last output as RGB. */
-function draw(input, values, ...infos) {
-  return session.page.evaluate(async ({ input, values, infos }) => {
+const draw = async (input, values, ...infos) => (await frames(input, values, infos, 1))[0];
+
+/** The same, with the last `keep` outputs: one instance for many moments, as a page has, since making one is the slow part. */
+async function frames(input, values, infos, keep = infos.length, seed = 7) {
+  const drawn = await session.page.evaluate(async ({ input, values, infos, keep, seed }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const module = (await import('./effects/surface-relief.js')).default;
     const gpu = createGpu(document.createElement('canvas'));
@@ -66,14 +78,64 @@ function draw(input, values, ...infos) {
     const source = gpu.acquire(width, height, 'rgba8');
     gpu.upload(source, width, height, Uint8Array.from(atob(input.base64), (c) => c.charCodeAt(0)));
     const output = gpu.acquire(width, height, 'rgba8');
-    const instance = module.create(gpu, { width, height, seed: 7 });
-    for (const info of infos) instance.apply({ input: source, output, values, info, width, height });
-    const out = gpu.readback(output);
+    const instance = module.create(gpu, { width, height, seed });
+    const kept = [];
+    infos.forEach((info, i) => {
+      instance.apply({ input: source, output, values, info, width, height });
+      if (i < infos.length - keep) return;
+      const out = gpu.readback(output);
+      let text = '';   // handed over as text: a list of numbers takes seconds
+      for (let k = 0; k < out.length; k += 4) text += String.fromCharCode(out[k], out[k + 1], out[k + 2]);
+      kept.push(btoa(text));
+    });
     instance.dispose();
-    const rgb = [];
-    for (let k = 0; k < out.length; k += 4) rgb.push(out[k], out[k + 1], out[k + 2]);
-    return { width, height, rgb };
-  }, { input: pictureArgs(input), values: { ...DEFAULTS, ...values }, infos });
+    return kept;
+  }, { input: pictureArgs(input), values: { ...DEFAULTS, ...values }, infos, keep, seed });
+  return drawn.map((text) => ({ width: input.width, height: input.height, rgb: Buffer.from(text, 'base64') }));
+}
+
+/** Each of `inputs`, pictures of one size, drawn at 2 seconds by one instance. */
+async function drawEach(inputs, values) {
+  const drawn = await session.page.evaluate(async ({ inputs, values }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const module = (await import('./effects/surface-relief.js')).default;
+    const gpu = createGpu(document.createElement('canvas'));
+    const { width, height } = inputs[0];
+    const [source, output] = [gpu.acquire(width, height, 'rgba8'), gpu.acquire(width, height, 'rgba8')];
+    const instance = module.create(gpu, { width, height, seed: 7 });
+    return inputs.map(({ base64 }) => {
+      gpu.upload(source, width, height, Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
+      instance.apply({ input: source, output, values, info: { seconds: 2 }, width, height });
+      const out = gpu.readback(output);
+      let text = '';
+      for (let k = 0; k < out.length; k += 4) text += String.fromCharCode(out[k], out[k + 1], out[k + 2]);
+      return btoa(text);
+    });
+  }, { inputs: inputs.map(pictureArgs), values: { ...DEFAULTS, ...values } });
+  return drawn.map((text) => ({ width: WIDTH, height: HEIGHT, rgb: Buffer.from(text, 'base64') }));
+}
+
+/** One of the page's own scenes at the size of these tests, each channel times its share of `tint`. */
+async function photograph(name, tint = [1, 1, 1]) {
+  const text = await session.page.evaluate(async ({ name, width, height }) => {
+    const image = new Image();
+    image.src = `./scenes/${name}`;
+    await image.decode();
+    const context = new OffscreenCanvas(width, height).getContext('2d');
+    context.drawImage(image, 0, 0, width, height);
+    const { data } = context.getImageData(0, 0, width, height);
+    let text = '';
+    for (let k = 0; k < data.length; k += 4) text += String.fromCharCode(data[k], data[k + 1], data[k + 2]);
+    return btoa(text);
+  }, { name, width: WIDTH, height: HEIGHT });
+  return { width: WIDTH, height: HEIGHT, rgb: new Uint8Array(Buffer.from(text, 'base64')).map((v, k) => Math.round(v * tint[k % 3])) };
+}
+
+/** The mean change of `got` from `input` over a box [left, top, right, bottom]. */
+function moved(got, input, [x0, y0, x1, y1]) {
+  let sum = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let c = 0; c < 3; c++) sum += Math.abs(got.rgb[(y * WIDTH + x) * 3 + c] - input.rgb[(y * WIDTH + x) * 3 + c]);
+  return sum / ((y1 - y0) * (x1 - x0) * 3);
 }
 
 /** The mean and the largest difference between two pictures over the rows from `top` up to `bottom`. */
@@ -122,20 +184,27 @@ test('a plain wall of the frame\'s own light takes ridges where texture is below
 test('without tint it keeps the hue of the surface, and with it it does not', async () => {
   const input = oneHue();
   /** The widest turn of hue, in degrees round grey, of the pixels with light enough to tell. */
-  const turn = (out) => {
+  const turn = (out, without = null) => {
     const hueOf = (r, g, b) => Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b);
     const linear = (v) => ((v / 255 + 0.055) / 1.055) ** 2.4;
     const own = hueOf(...[0.5, 0.8, 0.3].map((v) => linear(v * 120)));
     const turns = [];
     for (let k = 0; k < out.rgb.length; k += 3) {
       if (out.rgb[k + 1] < 60) continue;
+      if (without && Math.abs(out.rgb[k + 1] - without.rgb[k + 1]) < 12) continue;
       const d = hueOf(linear(out.rgb[k]), linear(out.rgb[k + 1]), linear(out.rgb[k + 2])) - own;
       turns.push(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * (180 / Math.PI));
     }
     turns.sort((a, b) => a - b);
+    assert.ok(turns.length > 1000, `only ${turns.length} pixels to judge`);
     return turns[Math.floor(0.99 * turns.length)];
   };
   const kept = turn(await draw(input, { tint: 0 }, { seconds: 2 }));
+  // The eyes are a small part of the frame, so they are judged alone: on the pixels they changed.
+  const [eyes, coils] = [await draw(input, { tint: 0, gaze: 1 }, { seconds: 7 }), await draw(input, { tint: 0 }, { seconds: 7 })];
+  const gazing = turn(eyes, coils);
+  console.log(`hue turn where there are eyes: ${gazing.toFixed(2)} degrees`);
+  assert.ok(gazing < 6, `in the eyes the hue turned by ${gazing.toFixed(2)} degrees`);
   const tinted = turn(await draw(input, { tint: 1 }, { seconds: 2 }));
   console.log(`hue turn, 99th percentile: ${kept.toFixed(2)} degrees at tint 0, ${tinted.toFixed(1)} at tint 1`);
   assert.ok(kept < 6, `at tint 0 the hue turned by ${kept.toFixed(2)} degrees`);
@@ -193,6 +262,305 @@ test('it turns and zooms with the scene: a wall that rolled carries its ridges r
     assert.ok(carried > 0.85, said);
     for (const other of others) assert.ok(Math.abs(other) < 0.3, said);
   }
+});
+
+/** Draws every case [name, picture, box, clean] and holds each box to nearly no change, or to ridges. */
+async function holdSkies(cases, values) {
+  const drawn = await drawEach(cases.map(([, input]) => input), values);
+  const wrong = [];
+  cases.forEach(([name, input, box, clean], i) => {
+    const mean = moved(drawn[i], input, box);
+    console.log(`${name}: ${mean.toFixed(2)} levels`);
+    if (clean ? mean > 2 : mean < 3) wrong.push(`${name} moved by ${mean.toFixed(2)} levels`);
+  });
+  assert.deepEqual(wrong, []);
+}
+
+// The relief of the psilocybin draft at 1, and a harder one: plain places take all of it, and nothing is spared as too light.
+const DRAFT = { amount: 0.9, size: 0.024, texture: 0.6, ceiling: 0.7 };
+const HARD = { ceiling: 1, texture: 0, gaze: 1 };
+const rough = (n, r, g, b, by = 0.5) => [r, g, b].map((v) => v * (1 + by * n));
+const trees = (n) => rough(n, 50, 60, 35, 0.7);
+const snow = (n) => [200 + 26 * n, 203 + 26 * n, 208 + 26 * n];
+
+test('a real sky is left as it is, also in a warm light, and the pale walls of a real room are not', async () => {
+  const sky = [0, 0, 200, 40];
+  const [hill, warm, dusk, room] = [await photograph('hillside.jpg'), await photograph('hillside.jpg', [1, 0.8, 0.62]), await photograph('hillside.jpg', [0.6, 0.48, 0.45]), await photograph('room.jpg')];
+  for (const values of [DRAFT, HARD]) {
+    await holdSkies([
+      ['hillside', hill, sky, true], ['hillside in warm light', warm, sky, true], ['hillside at dusk', dusk, sky, true],
+      ['room, left wall', room, [10, 10, 110, 80], false], ['room, right wall', room, [335, 20, 355, 150], false],
+    ], values);
+  }
+});
+
+test('a drawn sky is left as it is: between trees, over snow, at sunset, in mist', async () => {
+  const cases = [];
+  // A tree crosses in a pan: no share of the top is one where the sky fills.
+  for (const share of [0.7, 0.6, 0.55, 0.5, 0.47, 0.4, 0.2]) {
+    cases.push([`a grey sky, ${share} of the top, over dark ground`, picture((x, y, n) => (y > 130 || x >= share * WIDTH ? trees(n) : [140, 140, 140])), [0, 0, 80, 110], true]);
+  }
+  for (const share of [0.7, 0.55, 0.4]) {
+    cases.push([`a grey sky, ${share} of the top, over snow`, picture((x, y, n) => (y > 130 ? snow(n) : x >= share * WIDTH ? trees(n) : [206, 208, 210])), [0, 0, 150, 110], true]);
+  }
+  const wide = [0, 0, WIDTH, 110];
+  cases.push(
+    ['a misty sky over pale ground', picture((x, y, n) => (y < HORIZON ? [170, 176, 182] : rough(n, 160, 158, 150, 0.16))), wide, true],
+    ['a dull sky over lighter smooth snow', picture((x, y) => (y < HORIZON ? [185, 187, 190] : [228, 230, 233])), wide, true],
+    ['peach mist over pale sand', picture((x, y, n) => (y < HORIZON ? [225, 205, 185] : rough(n, 200, 180, 155, 0.13))), wide, true],
+    ['a sunset over a calm sea', picture((x, y) => (y < HORIZON ? [230, 130 + y / 3, 70 + y / 4] : [95, 60, 50])), wide, true],
+    ['a sky seen under branches', picture((x, y, n) => (y > 60 && y < 110 ? [190, 190, 190] : trees(n))), [0, 70, WIDTH, 100], true],
+  );
+  await holdSkies(cases, HARD);
+});
+
+test('what is no sky takes ridges, though it is plain and pale', async () => {
+  const wide = [0, 0, WIDTH, 100];
+  await holdSkies([
+    ['a warm wall over a smooth floor', picture((x, y) => (y < 150 ? [205, 192, 172] : [175, 158, 135])), wide, false],
+    ['a pale post, a tenth of the top, in snow', picture((x, y, n) => (y > 130 ? snow(n) : x >= 0.1 * WIDTH ? trees(n) : [206, 208, 210])), [6, 10, 40, 110], false],
+    ['a dark ceiling over light ground', picture((x, y, n) => (y < HORIZON ? [100, 100, 100] : snow(n))), wide, false],
+    ['a pale slab under trees', picture((x, y, n) => (y < 40 ? [206, 208, 210] : y < 130 ? trees(n) : y < 180 ? [206, 208, 210] : snow(n))), [0, 142, WIDTH, 168], false],
+    ['a darker wall under the sky', picture((x, y, n) => (y < 90 ? [206, 208, 210] : y < 130 ? [100, 101, 102] : snow(n))), [0, 102, WIDTH, 118], false],
+  ], HARD);
+});
+
+test('a room is known by four things together, and a frame that lacks one keeps its sky', async () => {
+  /** Light plain walls, cool at the left and warm at the right, beside dark hangings, over a dark floor. */
+  const room = ({ foot = 200, across = 0.4, uneven = true, floor = () => [70, 50, 45] }) => picture((x, y, n) => {
+    if (y >= foot) return floor(n);
+    if (x >= across * WIDTH) return rough(n, 80, 60, 45);
+    return uneven && x > 0.2 * WIDTH ? [225, 195, 165] : [200, 203, 215];
+  });
+  const box = [10, 10, 80, 110];
+  await holdSkies([
+    ['walls', room({}), box, false],
+    ['over rough ground', room({ floor: trees }), box, true],
+    ['that end above the middle', room({ foot: 125 }), box, true],
+    ['along the whole top', room({ across: 1, foot: 160 }), box, true],
+    ['of one colour', room({ uneven: false }), box, true],
+  ], HARD);
+});
+
+test('with swell each patch sinks nearly flat and rises again, and the frame never does', async () => {
+  const SIDE = 30, STEPS = 12, BREATH = 4;
+  const patches = [], whole = [];
+  const times = Array.from({ length: STEPS }, (_, k) => ({ seconds: 3 + (k * BREATH) / STEPS }));
+  for (const got of await frames(wall(), { texture: 0, swell: 1, breath: BREATH }, times)) {
+    const here = [];
+    for (let y = 0; y + SIDE <= HEIGHT; y += SIDE) for (let x = 0; x + SIDE <= WIDTH; x += SIDE) {
+      let sum = 0;
+      for (let v = y; v < y + SIDE; v++) for (let u = x; u < x + SIDE; u++) sum += (got.rgb[(v * WIDTH + u) * 3] - 120) ** 2;
+      here.push(Math.sqrt(sum) / SIDE);
+    }
+    patches.push(here);
+    whole.push(here.reduce((a, b) => a + b) / here.length);
+  }
+  const falls = patches[0].map((_, i) => {
+    const over = patches.map((p) => p[i]);
+    return Math.min(...over) / Math.max(...over);
+  });
+  const sunk = falls.filter((v) => v <= 0.25).length / falls.length;
+  // The steps go once round a breath, so a patch that has sunk has risen again: its peak and its trough are both among them.
+  const least = Math.min(...whole) / Math.max(...whole);
+  console.log(`patches that sink to a quarter of their peak: ${(100 * sunk).toFixed(0)}%; the frame's least over its most: ${least.toFixed(2)}`);
+  assert.ok(sunk > 0.4, `only ${(100 * sunk).toFixed(0)}% of the patches sink to a quarter of their peak`);
+  assert.ok(least >= 0.4, `the whole frame sinks to ${least.toFixed(2)} of its most`);
+});
+
+/** The dark middles in a drawing on a plain wall: round spots of 5 pixels far darker than the wall, with lighter ridges round. */
+function middles(got) {
+  const at = (x, y) => got.rgb[(y * WIDTH + x) * 3];
+  const found = [];
+  for (let y = 14; y < HEIGHT - 14; y++) for (let x = 14; x < WIDTH - 14; x++) {
+    if (at(x, y) > 70) continue;
+    let sum = 0;
+    for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) sum += at(x + u, y + v);
+    if (sum / 25 > 68) continue;
+    let round = 0, lightest = 0;
+    for (let k = 0; k < 24; k++) {
+      const v = at(Math.round(x + 12 * Math.cos((k * Math.PI) / 12)), Math.round(y + 12 * Math.sin((k * Math.PI) / 12)));
+      round += v / 24;
+      lightest = Math.max(lightest, v);
+    }
+    if (round < 95 || lightest < 130) continue;
+    if (found.every(([a, b]) => Math.hypot(a - x, b - y) > 14)) found.push([x, y]);
+  }
+  return found;
+}
+
+test('with gaze some whorls have a dark middle, and a sky has none', async () => {
+  const times = [{ seconds: 2 }, { seconds: 7 }, { seconds: 30 }];
+  const [with1, with0] = [await frames(wall(), { texture: 0, gaze: 1 }, times), await frames(wall(), { texture: 0 }, times)];
+  for (const [i, { seconds }] of times.entries()) {
+    const [eyes, none] = [middles(with1[i]), middles(with0[i])];
+    console.log(`dark middles at ${seconds} seconds: ${eyes.length} with gaze 1, ${none.length} with gaze 0`);
+    assert.ok(eyes.length >= 4, `only ${eyes.length} dark middles at ${seconds} seconds`);
+    assert.equal(none.length, 0, `a dark middle without gaze at ${seconds} seconds`);
+  }
+  const input = outdoors(1);
+  const got = change(await draw(input, { ceiling: 1, texture: 0, gaze: 1, swell: 1 }, { seconds: 7 }), input, 0, HORIZON - 12);
+  assert.ok(got.most <= 1, `the sky changed by up to ${got.most} levels`);
+});
+
+test('an eye opens and closes over many frames, never between two', async () => {
+  const values = { texture: 0, gaze: 1, speed: 0 };
+  /** The mean change of the most changed block of 12 pixels between two frames. */
+  const jump = (a, b) => {
+    let most = 0;
+    for (let y = 0; y + 12 <= HEIGHT; y += 6) for (let x = 0; x + 12 <= WIDTH; x += 6) {
+      let sum = 0;
+      for (let v = y; v < y + 12; v++) for (let u = x; u < x + 12; u++) sum += Math.abs(a.rgb[(v * WIDTH + u) * 3] - b.rgb[(v * WIDTH + u) * 3]);
+      most = Math.max(most, sum / 144);
+    }
+    return most;
+  };
+  const times = [...Array.from({ length: 16 }, (_, k) => ({ seconds: 4 + k / 24 })), { seconds: 9 }];
+  const drawn = await frames(wall(), values, times), last = drawn.pop();
+  const most = Math.max(...drawn.slice(1).map((now, i) => jump(drawn[i], now))), far = jump(drawn[0], last);
+  console.log(`the most changed block: ${most.toFixed(1)} levels from one frame to the next, ${far.toFixed(1)} over 5 seconds`);
+  assert.ok(far > 20, `the eyes hardly change in 5 seconds: ${far.toFixed(1)}`);
+  assert.ok(most < 0.5 * far, `a block changed by ${most.toFixed(1)} levels between two frames`);
+});
+
+test('the swell and the eyes keep to a scene that moved', async () => {
+  const values = { texture: 0, swell: 1, gaze: 1 };
+  const moves = [{ x: 24, y: 14, turn: 0, zoom: 1 }, { x: 10, y: -6, turn: 0.2, zoom: 1.08 }];
+  const [first, ...rest] = await frames(wall(), values, [{ seconds: 7 }, ...moves.map((move) => ({ seconds: 7, moved: { ...move, speed: 0 } }))]);
+  for (const [i, move] of moves.entries()) {
+    const moved = rest[i];
+    const carried = match(moved, first, move), stayed = match(moved, first, {});
+    console.log(`${JSON.stringify(move)}: ${carried.toFixed(3)} carried with the wall, ${stayed.toFixed(3)} where it was`);
+    assert.ok(carried > 0.85, `they did not move with the wall: ${carried.toFixed(3)}`);
+    assert.ok(Math.abs(stayed) < 0.5, `they stayed on the screen: ${stayed.toFixed(3)}`);
+  }
+});
+
+test('the breath takes the seconds it is given', async () => {
+  // At 8 seconds a breath, patches that stand high have sunk after 4 and stand high again after 8.
+  const SIDE = 30;
+  const levels = (await frames(wall(), { texture: 0, swell: 1, breath: 8 }, [{ seconds: 3 }, { seconds: 7 }, { seconds: 11 }])).map((got) => {
+    const here = [];
+    for (let y = 0; y + SIDE <= HEIGHT; y += SIDE) for (let x = 0; x + SIDE <= WIDTH; x += SIDE) {
+      let sum = 0;
+      for (let v = y; v < y + SIDE; v++) for (let u = x; u < x + SIDE; u++) sum += (got.rgb[(v * WIDTH + u) * 3] - 120) ** 2;
+      here.push(Math.sqrt(sum));
+    }
+    const mean = here.reduce((a, b) => a + b) / here.length;
+    return here.map((v) => v - mean);
+  });
+  const like = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0) / Math.sqrt(a.reduce((sum, v) => sum + v * v, 0) * b.reduce((sum, v) => sum + v * v, 0));
+  const [half, full] = [like(levels[0], levels[1]), like(levels[0], levels[2])];
+  console.log(`patches after half a breath: ${half.toFixed(2)}; after a whole one: ${full.toFixed(2)}`);
+  assert.ok(half < -0.5, `half a breath on, the patches are alike: ${half.toFixed(2)}`);
+  assert.ok(full > 0.7, `a whole breath on, the patches are unlike: ${full.toFixed(2)}`);
+});
+
+test('gaze sets how many eyes there are, and the seed which', async () => {
+  const times = [2, 7, 12, 17, 22, 30].map((seconds) => ({ seconds }));
+  const count = async (gaze, seed) => (await frames(wall(), { texture: 0, gaze }, times, times.length, seed)).map(middles);
+  const [some, all, other] = [await count(0.35, 7), await count(1, 7), await count(1, 8)];
+  const sum = (list) => list.reduce((total, found) => total + found.length, 0);
+  console.log(`dark middles over ${times.length} moments: ${sum(some)} at gaze 0.35, ${sum(all)} at 1, ${sum(other)} at 1 with another seed`);
+  assert.ok(sum(some) > 0 && sum(some) < 0.7 * sum(all), `gaze 0.35 drew ${sum(some)} dark middles and gaze 1 ${sum(all)}`);
+  const same = all.reduce((total, found, i) => total + found.filter(([x, y]) => other[i].some(([a, b]) => Math.hypot(a - x, b - y) < 6)).length, 0);
+  assert.ok(same < 0.3 * sum(all), `${same} of ${sum(all)} eyes stand where they do with another seed`);
+});
+
+/** A small wall for looking closely at one eye: its dark middle within 16 pixels of (x, y), as [x, y, pixels] or null. */
+const SMALL = { width: 320, height: 180, rgb: new Uint8Array(320 * 180 * 3).fill(120) };
+function middleNear(got, x, y) {
+  let [sx, sy, count] = [0, 0, 0];
+  for (let v = y - 16; v <= y + 16; v++) for (let u = x - 16; u <= x + 16; u++) {
+    let sum = 0;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) sum += got.rgb[((v + b) * got.width + u + a) * 3];
+    if (sum / 9 < 52) { sx += u; sy += v; count++; }
+  }
+  return count ? [sx / count, sy / count, count] : null;
+}
+
+test('an eye blinks, and looks from one place to another', async () => {
+  // Two eyes of seed 7, found by looking the whole time through: one that blinks at 9.5 seconds, and one that looks up and
+  // to the right between 7.9 and 8.4.
+  const times = [9, 9.25, 9.5, 9.75, 10, 7.5, 7.75, 8.5, 8.75].map((seconds) => ({ seconds }));
+  const got = await frames(SMALL, { size: 0.06, speed: 0, texture: 0, gaze: 1 }, times);
+  const blink = got.slice(0, 5).map((one) => middleNear(one, 85, 72)?.[2] ?? 0);
+  console.log(`pixels of the dark middle from 9 to 10 seconds: ${blink.join(', ')}`);
+  assert.ok(Math.min(blink[0], blink[4]) > 40, 'the eye is not open before and after');
+  assert.ok(blink[2] < 10, `the eye did not shut: ${blink[2]} pixels of its middle are seen`);
+  const [a, b, c, d] = got.slice(5).map((one) => middleNear(one, 157, 30));
+  const far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  console.log(`the middle moved ${far(a, b).toFixed(1)}, ${far(b, c).toFixed(1)} and ${far(c, d).toFixed(1)} pixels`);
+  assert.ok(far(b, c) > 4, `it looks the same way still: ${far(b, c).toFixed(1)} pixels`);
+  assert.ok(Math.max(far(a, b), far(c, d)) < 1, 'it does not hold its look before and after');
+});
+
+test('no zoom or turn leaves out an eye that the frame may show, or asks for more than can be drawn', () => {
+  const [width, height, cell] = [640, 360, 40];
+  for (const zoom of [0.6, 1, 1.4]) for (const turn of [0, 0.5, -2]) for (const uMoved of [[0, 0], [-333, 170]]) {
+    const uInverse = [Math.cos(turn) / zoom, Math.sin(turn) / zoom], uCentre = [320, 180];
+    const { base, count } = cellsSeen({ uMoved, uInverse, uCentre }, width, height, cell);
+    for (const x of [0, 320, 639]) for (const y of [0, 180, 359]) {
+      const [dx, dy] = [x - 320 - uMoved[0], y - 180 - uMoved[1]];
+      const at = [320 + uInverse[0] * dx + uInverse[1] * dy, 180 - uInverse[1] * dx + uInverse[0] * dy].map((v) => Math.floor(v / cell));
+      at.forEach((v, i) => assert.ok(v - 2 >= base[i] && v + 2 < base[i] + count[i], `zoom ${zoom}, turn ${turn}: the cells round ${v} are not all in ${base[i]} and ${count[i]} on`));
+    }
+  }
+  const out = cellsSeen({ uMoved: [0, 0], uInverse: [100, 0], uCentre: [320, 180] }, width, height, 4);
+  assert.deepEqual(out.count, [MOST_CELLS, MOST_CELLS]);
+  out.base.forEach((v, i) => assert.ok(Math.abs(v + MOST_CELLS / 2 - [80, 45][i]) <= 2, 'the cells kept are not those about the middle'));
+});
+
+test('zoomed out, an eye is whole, and zoomed out of all sense it still draws', async () => {
+  // The same module made to look twice as many cells away must draw the same pixels: if not, an eye was cut short.
+  const text = fs.readFileSync(new URL('../effects/surface-relief.js', import.meta.url), 'utf8');
+  const wider = text.replace(/const REACH = (\d+);/, (_, reach) => `const REACH = ${2 * reach};`);
+  assert.notEqual(wider, text, 'the module names no REACH to widen');
+  await session.page.route('**/effects/surface-relief-wider.js', (route) => route.fulfill({ contentType: 'text/javascript', body: wider }));
+  const differ = await session.page.evaluate(async (values) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const modules = [(await import('./effects/surface-relief.js')).default, (await import('./effects/surface-relief-wider.js')).default];
+    const [width, height] = [480, 270];
+    const draws = modules.map((module) => {
+      const gpu = createGpu(document.createElement('canvas'));
+      const [source, output] = [gpu.acquire(width, height, 'rgba8'), gpu.acquire(width, height, 'rgba8')];
+      gpu.upload(source, width, height, new Uint8Array(width * height * 4).fill(120));
+      const instance = module.create(gpu, { width, height, seed: 7 });
+      return (zoom, seconds) => {
+        instance.apply({ input: source, output, values, info: { seconds, moved: { x: 0, y: 0, turn: 0, zoom, speed: 0 } }, width, height });
+        return gpu.readback(output);
+      };
+    });
+    return [1, 0.6, 0.45, 0.15].flatMap((zoom) => [7, 11].map((seconds) => {
+      const [near, far] = draws.map((one) => one(zoom, seconds));
+      return near.reduce((count, v, i) => count + (v !== far[i]), 0);
+    }));
+  }, { ...DEFAULTS, texture: 0, gaze: 1 });
+  assert.deepEqual(differ, Array(8).fill(0), 'values that change when eyes are looked for further away');
+  await draw(wall(), { texture: 0, gaze: 1, swell: 1, size: 0.012 }, { seconds: 7, moved: { x: 0, y: 0, turn: 0, zoom: 0.01, speed: 0 } });
+});
+
+test('every texture it takes is given back', async () => {
+  const left = await session.page.evaluate(async (values) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const module = (await import('./effects/surface-relief.js')).default;
+    const real = createGpu(document.createElement('canvas'));
+    const held = new Set();
+    const gpu = { ...real, acquire: (...size) => { const t = real.acquire(...size); held.add(t); return t; }, release: (t) => { held.delete(t); real.release(t); } };
+    const [source, output] = [real.acquire(160, 90, 'rgba8'), real.acquire(160, 90, 'rgba8')];
+    const instance = module.create(gpu, { width: 160, height: 90, seed: 7 });
+    return [{}, { swell: 1 }, { gaze: 1 }, { swell: 1, gaze: 1 }].map((more) => {
+      instance.apply({ input: source, output, values: { ...values, ...more }, info: { seconds: 2 }, width: 160, height: 90 });
+      const count = held.size;
+      held.clear();
+      return count;
+    });
+  }, DEFAULTS);
+  assert.deepEqual(left, [0, 0, 0, 0], 'textures still held after a frame with neither, the swell, the eyes and both');
+});
+
+test('the breath is steady: it takes no wave, and a fall leaves it as it was', () => {
+  heldThroughAFall('surface-relief', 'breath', [[0, 3], [1, 6]]);
 });
 
 test('the speed is steady: it takes no wave, and a fall leaves it as it was', () => {
