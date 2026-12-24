@@ -16,6 +16,30 @@ colour, clamped to 0 to 1 with alpha 1, into an `RGBA8` framebuffer that is not 
 back. The visible canvas is drawn from the same texture. When every effect is off, the output is a copy of the
 input's pixels made without the graphics card.
 
+## When the device takes the graphics away
+
+A browser may take a page's WebGL context away: on a phone when another app needs the memory, on a computer when the driver
+restarts. Every texture and program is then gone. What is built (WB-68):
+
+- **The layer renews itself** (`lib/gpu.js`). It is the same object before and after. When the browser gives the context back it
+  forgets its programs and its pool, which are made again as they are asked for, and its `generation` goes up by one. `lost` says
+  whether the context is lost now. `onLost` and `onBack` take listeners. `restart()` puts a new canvas in the old one's place and
+  is false where the browser refuses one. An effect needs nothing for this, as long as it keeps its textures on its instance.
+- **Nothing is said or counted from a lost context.** It gives zeros and nulls with no error. So making a texture or a program,
+  reading pixels, and `limit()` (the largest texture) throw `GraphicsLost`. `Session.frame` throws it too where the context was
+  given back since the session was made.
+- **The page** hides the canvas and says in a line under it that the device took the graphics back. The last picture is not kept: Chrome drops it
+  with the context and shows a white box. The video and its sound stop as a pause stops them, and play on afterwards. The camera
+  cannot be paused, so it runs on undrawn. After three seconds with no restore the line has the button "Start again", which calls `restart()`.
+- **Afterwards** a new session draws with the same file, place, profile, version, slider, course and choice on flashing. Trails start afresh.
+  The flash guard takes it as a move in the video (`jump()`): its softening, its stay and its count are kept.
+- **A save** stops, says so and offers no file.
+- **The API** (`window.sensorium`): the first call that finds the graphics lost throws. The next works if they are back, and
+  otherwise makes a new canvas itself. A clip begun before the loss throws at every frame, and a new one has to be begun.
+- **The rating page** plays or counts a clip again from its first frame (`onWholeGraphics` in `lib/sitting.js`), at most ten times.
+
+`tests/lost-graphics.test.mjs` holds this with `WEBGL_lose_context`. No device with a real graphics card has been tried.
+
 ## Keeping pictures from one frame to the next
 
 Tracers keeps two pictures in linear light, the ground and the trail (`effects/tracers.js`; the Python's account is

@@ -64,7 +64,7 @@ A place that names a section of `web/README.md` by its title, and does not find 
 | Sections | File |
 |---|---|
 | "The effects in the page", "Magnification and drifting", "Stepped copies", "Symmetrical texture repetition" | [docs/page/effects.md](../docs/page/effects.md) |
-| "How a render is computed", "Keeping pictures from one frame to the next" | [docs/page/rendering.md](../docs/page/rendering.md) |
+| "How a render is computed", "When the device takes the graphics away", "Keeping pictures from one frame to the next" | [docs/page/rendering.md](../docs/page/rendering.md) |
 | "Seeds and time", "Waves and time" | [docs/page/timing.md](../docs/page/timing.md) |
 | "The course" | [docs/page/course.md](../docs/page/course.md) |
 | "Counting flashes", "The flash guard" | [docs/page/flashing.md](../docs/page/flashing.md) |
