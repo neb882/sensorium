@@ -327,7 +327,8 @@ Built to [visual disconnection](https://effectindex.com/effects/visual-disconnec
 Page only, built, guessed (FX-96); the endless dark, its clouds and its great shapes are described there and on
 PsychonautWiki's page of the same name. The dark closes in from the frame's edges, and then the scene grows smaller and hangs
 in it, turning slowly, seen through an uneven round opening that dissolves at its edge. Very large dim clouds drift behind, and
-enormous blurred pillars, slabs, rings and stairs pass by, lit on the side that faces the scene. The ketamine draft shows it
+enormous blurred pillars, slabs, rings and stairs pass by, lit on the side that faces the scene and black on the other, with one
+more of them near the top. The ketamine draft shows it
 in about half of its versions, in place of the hall. Parameters: `distance`, `drift`, `clouds`, `shapes`, `soft`. Missing: a
 drift that turns right round, and shapes seen from more than one side.
 

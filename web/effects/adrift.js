@@ -7,10 +7,12 @@
 //   the scene grows smaller, to `1 - SHRINKS` of its size, and turns in depth and in the frame. It is a plane seen in
 //   perspective, but none of its outline is ever drawn: it is lit through an uneven round opening whose edge blurs and
 //   dissolves over `soft` of its half size, and what lies past that is mist that takes a little of the scene's light.
-// - The dark holds clouds: three slow fields of noise, very large, each in a dim hue of the version's own.
+// - The dark holds clouds: three slow fields of noise, very large, each in a dim hue of the version's own, and two
+//   banks on opposite sides, so that some colour is in the frame at every moment.
 // - Great shapes (KINDS) pass, two to four at a time, each a flat distance field lit as a round body.
 //   They are blurred and half transparent. The side turned to the scene takes its light, and the other is darker than the dark.
-//   Some pass before the scene. One begins every 6 to 12 seconds, fades in, passes, and fades out.
+//   Some pass before the scene. One begins every 6 to 12 seconds, fades in, passes, and fades out. One in four
+//   is there only toward the top of `distance`.
 // - The view floats: sines of periods that share no multiple move the scene, the clouds and the shapes, the near ones most.
 // The places are worked out in script from the clock and the seed alone, in 64-bit numbers, so nothing is held from frame to
 // frame and nothing comes round again at a seam. Lengths are parts of the frame's height. Every figure is guessed; nobody has
