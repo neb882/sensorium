@@ -21,7 +21,7 @@
 //  14. what the draft's note says of `painted`, and what the page calls each way in, are what the draft draws;
 //  15. below the space, where the draft shows the tunnel's lines and dots, their colour does not jump either where their
 //      travel or their turn starts again, nor as the clock leaves 0;
-//  16. nor do the drawn wheel, which the draft shows behind closed eyes below its space, in any of its forms, and the
+//  16. nor do the drawn wheel, which the draft shows behind closed eyes from 0.8 until its space is there, in any of its forms, and the
 //      drawn being, where one of their clocks starts again.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';

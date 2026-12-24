@@ -44,6 +44,7 @@ import peripheralInformationMisinterpretation from './peripheral-information-mis
 import projections from './projections.js';
 import transformations from './transformations.js';
 import receding from './receding.js';
+import shards from './shards.js';
 import swarm from './swarm.js';
 import surfaceGeometry from './surface-geometry.js';
 import surfaceRelief from './surface-relief.js';
@@ -88,7 +89,7 @@ export default [
   objectAlteration,
   peripheralInformationMisinterpretation,
   projections,
-  receding, surfaceGeometry, surfaceRelief, swarm,
+  receding, shards, surfaceGeometry, surfaceRelief, swarm,
   transformations,
   tunnel,
   twitches,

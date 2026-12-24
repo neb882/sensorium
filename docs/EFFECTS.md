@@ -341,6 +341,15 @@ over the surfaces in a file and in strays, and are gone, again and again. They k
 moves. Parameters: `amount`, `size`, `speed`, `every`, `shine`, `dark`. Missing: insects that follow edges and go
 round corners, and the feeling of them on the skin.
 
+### `shards`
+
+No Index entry. Page only, built, guessed, to a second model's description of an eyes-closed clip its maker calls DMT
+(`docs/REFERENCES.md`, "Behind closed eyes"). Hard-edged splinters with lit facets stream outward from a dark oval, growing
+and speeding up as they come, with the colours parted at their edges and black between them. `fill` takes them from a few
+thin splinters to wide cut plates with small patterns on them, which overlap and fill the view round a small bright
+opening. By version it is a round stream, a fan from one side, a twisted stream or a stream of 6, 8 or 10 mirrored arms.
+Parameters: `amount`, `fill`, `pace`. Missing: shards that tumble, light that moves over them, and an oval that wanders.
+
 ### `receding`
 
 Built to [visual disconnection](https://effectindex.com/effects/visual-disconnection), with a plain name. Page only,
