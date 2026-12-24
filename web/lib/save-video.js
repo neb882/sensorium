@@ -1404,8 +1404,8 @@ async function encodeSound(file, seconds, signal, change = null) {
  */
 async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0 }) {
   await frames.open();
-  // What is behind closed eyes may have pictures to load (FX-91): a saved file waits for them, whatever the network does.
-  await Promise.all((profile.closed?.effects ?? []).map((use) => renderer.moduleFor(use.effect.name)?.ready?.()));
+  // Ordinary people (FX-93) and what is behind closed eyes (FX-91) are pictures to load: a saved file waits for them, whatever the network does.
+  await Promise.all([...profile.effects, ...(profile.closed?.effects ?? [])].map((use) => renderer.moduleFor(use.effect.name)?.ready?.(use)));
   const codedWidth = beside ? width * 2 : width;
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
   // A view that builds at rest (FX-51, the profile's `settle`): made here, since a retry calls this again with a new session.

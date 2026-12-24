@@ -93,11 +93,12 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
   }
 
   /**
-   * FX-91: waits for what the effects behind a parsed profile's closed eyes load, for those whose module says `ready`, so that a
-   * render that is not live does not depend on how fast it came. A failed load is done too.
+   * Waits for the pictures a parsed profile's effects load, for those whose module says `ready`, so that a render that is not live
+   * does not depend on how fast they came: of the main list (FX-93), and with `closed` of what is behind closed eyes (FX-91). A failed
+   * load is done too.
    */
-  async function readyClosed(profile) {
-    await Promise.all((profile.closed?.effects ?? []).map((use) => moduleMap.get(use.effect.name)?.ready?.()));
+  async function readyFor(profile, closed) {
+    await Promise.all([...profile.effects, ...(closed ? profile.closed?.effects ?? [] : [])].map((use) => moduleMap.get(use.effect.name)?.ready?.(use)));
   }
 
   /** `render(imageData, profile, intensity, overrides, options)`: a promise of an ImageData of the same size. */
@@ -106,7 +107,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     // versioned before it is parsed, and the parsed profile is drawn as it is.
     checkVersion(options.version ?? 0);
     const parsed = parse(versioned(profile, options.version ?? 0));
-    if (options.eyes) await readyClosed(parsed); // only closed eyes show it
+    if (intensity > 0) await readyFor(parsed, Boolean(options.eyes)); // only closed eyes show the closed list
     return renderParsed(image, parsed, intensity, overrides, options);
   }
 
@@ -154,8 +155,8 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
     return {
       guard: guarding,
-      /** FX-91: waits for what is behind the clip's closed eyes, so that its frames do not depend on how fast that loads. */
-      ready: () => readyClosed(parsed),
+      /** Waits for the pictures the clip's effects load, eyes open (FX-93) or closed (FX-91), so that its frames do not depend on how fast they come. */
+      ready: () => readyFor(parsed, true),
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);

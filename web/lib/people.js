@@ -1,3 +1,34 @@
+// Ordinary people (FX-93): pictures made from three-dimensional figures, set in a scene in the light of the place they stand in.
+// `apparitions` draws them with the eyes open and `internal-hallucination` behind closed eyes. What they are drawn from is in
+// web/scenes/people/ (web/scenes/SOURCES.md), made by tools/people_sheets.mjs, whose first lines say how a sheet is laid out.
+//
+// - A sheet is one person walking, standing or seated. It is fetched when a profile that draws people is drawn for the visitor, one
+//   sheet after another, the soonest needed first (`want`). `ready()` fetches them all, for a render that is not live. One that has
+//   failed is not asked for again. Nothing is fetched while the page only makes its shaders ready (`info.preparing`, lib/prepare.js).
+// - Between two frames of a sheet every point is moved along its own way (`uReach` and the sheet's last part), so that a slow
+//   walk does not go by jerks and no arm is seen twice.
+// - The light (`lightOf`) is the picture itself, 64 by 36 texels of it in linear light, blurred. A person's colour is multiplied by
+//   EXPOSURE times the sum of 0.6 of the light behind that point, 0.8 of the light a quarter of the frame's height to the left on
+//   what faces left, the same on the right, and 0.5 of the light above on what faces up, each taken 45 percent in its own colour and 55
+//   percent grey. So a person is dim in a dim room and lit from the brighter side.
+// - A person is as sharp as the picture is: how much its neighbouring pixels differ, beside pixels two apart, says how fine the
+//   picture's detail is, and the person is read over an area as wide. The picture's own finest grain, a few levels at the most, is laid over them.
+//
+// Every figure here is guessed; the light's were read by eye in a trial (docs/work-orders/FX-93-ordinary-people.md). Nobody has rated it.
+import { COLOUR_GLSL } from './colour-glsl.js';
+import { HASH_GLSL } from './hash-glsl.js';
+
+/** The six, in the order their number (`who`) is drawn in, and those who also sit. */
+export const WHO = ['man-jumper', 'man-jacket', 'man-denim', 'woman-jacket', 'woman-cardigan', 'woman-blouse'];
+export const SEATED = [0, 4];
+/** Their heights beside one another, 1 for a man. */
+export const TALL = [1, 1, 1, 0.95, 0.95, 0.95];
+
+/**
+ * Where each frame lies in a sheet, written by tools/people_sheets.mjs: a cell's size in pixels, the columns, the frames, the seconds of
+ * the whole loop; the crown and the feet from the cell's top, the hips across it, how far a point moves at the most from one frame to the next and the
+ * length of a stride, in parts of the cell; and the frame of a walk in which the legs pass.
+ */
 export const SHEETS = {
   'man-jumper-walk': {"cell":[298,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.969,"head":0.0131,"middle":0.4601,"reach":0.1649,"stride":0.7874,"still":6},
   'man-jumper-stand': {"cell":[250,704],"columns":4,"frames":8,"seconds":5,"feet":0.974,"head":0.0133,"middle":0.495,"reach":0.0191},
@@ -14,3 +45,333 @@ export const SHEETS = {
   'woman-blouse-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9761,"head":0.0137,"middle":0.5031,"reach":0.1934,"stride":0.9009,"still":0},
   'woman-blouse-stand': {"cell":[226,704],"columns":4,"frames":8,"seconds":5,"feet":0.9591,"head":0.018,"middle":0.5517,"reach":0.0551},
 };
+
+/** The light's figures (guessed). */
+export const EXPOSURE = 1.7;
+const LIGHT_W = 64;
+const LIGHT_H = 36;
+
+// ---- the sheets ----
+
+const kept = new Map(); // a sheet's name -> { colour, ways, done }, the bytes null until it has come
+const queue = [];
+let running = null;
+
+/** For the tests: the sheets asked for, in order. */
+export const asked = [];
+
+/** A sheet's bytes made of its picture: colour with the cover as its fourth number, and facing and moving in one of half the size. */
+async function unpack(name, blob) {
+  const { cell: [w, h], columns, frames } = SHEETS[name];
+  const rows = Math.ceil(frames / columns);
+  const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const context = canvas.getContext('2d', { willReadFrequently: true, alpha: false });
+  const read = (x, y, wide, high) => {
+    context.drawImage(bitmap, x, y, wide, high, 0, 0, wide, high);
+    return context.getImageData(0, 0, wide, high).data;
+  };
+  const [W, H] = [w * columns, h * rows];
+  const colour = new Uint8Array(4 * W * H);
+  const ways = new Uint8Array(W * H);
+  for (let k = 0; k < frames; k++) {
+    const [x0, y0] = [(k % columns) * w, Math.floor(k / columns) * h];
+    const own = read(x0, y0, w, h);
+    const cover = read(x0, H + y0, w, h);
+    for (let y = 0; y < h; y++) {
+      const to = 4 * ((y0 + y) * W + x0);
+      colour.set(own.subarray(4 * y * w, 4 * (y + 1) * w), to);
+      for (let x = 0; x < w; x++) colour[to + 4 * x + 3] = cover[4 * (y * w + x)];
+    }
+    const [x1, y1, w1, h1] = [x0 / 2, y0 / 2, w / 2, h / 2];
+    const faces = read(x1, 2 * H + y1, w1, h1);
+    const moves = read(W / 2 + x1, 2 * H + y1, w1, h1);
+    for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) {
+      const [to, i] = [4 * ((y1 + y) * (W / 2) + x1 + x), 4 * (y * w1 + x)];
+      ways[to] = faces[i];
+      ways[to + 1] = faces[i + 1];
+      ways[to + 2] = moves[i];
+      ways[to + 3] = moves[i + 1];
+    }
+    await new Promise((next) => { setTimeout(next, 0); }); // a frame of the page may be drawn between two cells
+  }
+  bitmap.close();
+  return { colour, ways };
+}
+
+async function load(name) {
+  const sheet = kept.get(name);
+  try {
+    const answer = await fetch(new URL(`../scenes/people/${name}.webp`, import.meta.url));
+    if (answer.ok) Object.assign(sheet, await unpack(name, await answer.blob()));
+  } catch { /* the dark kind goes on in their place */ } finally {
+    sheet.done = true;
+  }
+}
+
+/** Asks for sheets by name, one after another. Those asked for already are passed over. */
+export function want(names) {
+  for (const name of names) {
+    if (kept.has(name)) continue;
+    kept.set(name, { colour: null, ways: null, done: false });
+    asked.push(name);
+    queue.push(name);
+  }
+  if (!running && queue.length) {
+    running = (async () => { while (queue.length) await load(queue.shift()); })().then(() => { running = null; });
+  }
+  return running ?? Promise.resolve();
+}
+
+/** The sheet of person `who` in `kind`. */
+export const sheetName = (who, kind) => `${WHO[who]}-${kind}`;
+
+/** Whether a sheet can be drawn. */
+export const has = (name) => Boolean(kept.get(name)?.colour);
+
+/** Every sheet of the kinds, fetched and made ready; resolves when each has come or failed. */
+export const ready = (kinds = ['walk', 'stand', 'sit']) => want(Object.keys(SHEETS).filter((name) => kinds.includes(name.split('-').at(-1))));
+
+// ---- the shaders ----
+
+const SMALL = `
+uniform sampler2D uImage;
+out vec4 outColour;
+${COLOUR_GLSL}
+void main() {
+  vec2 size = vec2(textureSize(uImage, 0));
+  vec3 sum = vec3(0.0);
+  for (int j = 0; j < 6; j++) for (int i = 0; i < 6; i++) {
+    vec2 at = (floor(gl_FragCoord.xy) + (vec2(i, j) + 0.5) / 6.0) / vec2(${LIGHT_W}.0, ${LIGHT_H}.0);
+    sum += srgbToLinear(clamp(texelFetch(uImage, ivec2(at * size), 0).rgb, 0.0, 1.0));
+  }
+  outColour = vec4(sum / 36.0, 1.0);
+}`;
+
+const SPREAD = `
+uniform sampler2D uImage;
+uniform vec2 uStep;
+out vec4 outColour;
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy), last = ivec2(${LIGHT_W - 1}, ${LIGHT_H - 1});
+  vec4 sum = vec4(0.0);
+  for (int k = -7; k <= 7; k++) sum += exp(-float(k * k) / 12.5) * vec4(texelFetch(uImage, clamp(here + ivec2(uStep) * k, ivec2(0), last), 0).rgb, 1.0);
+  outColour = vec4(sum.rgb / sum.a, 1.0);
+}`;
+
+// How far across, in pixels, the picture's finest detail is: about 1 for a sharp one, 3 for a soft one.
+const FINE = `
+uniform sampler2D uImage;
+out vec4 outColour;
+void main() {
+  ivec2 size = textureSize(uImage, 0) - 3;
+  float one = 1e-7, two = 1e-7;
+  for (int j = 0; j < 27; j++) for (int i = 0; i < 48; i++) {
+    ivec2 at = ivec2((vec2(i, j) + 0.5) / vec2(48.0, 27.0) * vec2(size));
+    vec3 a = texelFetch(uImage, at, 0).rgb;
+    vec3 b = a - texelFetch(uImage, at + ivec2(1, 0), 0).rgb, c = a - texelFetch(uImage, at + ivec2(2, 0), 0).rgb;
+    one += min(dot(b, b), 0.05);
+    two += min(dot(c, c), 0.05);
+  }
+  outColour = vec4(mix(3.0, 1.0, smoothstep(0.28, 0.6, one / two)), 0.0, 0.0, 1.0);
+}`;
+
+const ORDINARY = `
+uniform sampler2D uImage;
+uniform sampler2D uGround;    // the picture with nobody in it, for its grain
+uniform sampler2D uColour;    // the sheet: colour, and cover as its fourth number
+uniform sampler2D uWays;      // the sheet: facing, and moving to the next frame
+uniform sampler2D uLight;     // the coarse light
+uniform sampler2D uFine;      // how fine the picture is
+uniform vec3 uAnchor;         // the middle of the shoulders (pixels, rows from the top) and the height (pixels)
+uniform float uTurn;
+uniform float uFacing;        // 1, or -1 for the mirror image
+uniform float uSlim;
+uniform float uLonger;        // how much longer they are under the waist, so that they go out of the frame
+uniform vec2 uMove;           // the lean at the head and the rise of the chest
+uniform float uShare;         // how solid they are
+uniform float uHaze;          // 1 as they begin to come, 0 once they are whole
+uniform float uSoft;          // how much softer than the picture they are, pixels
+uniform vec2 uCell;           // a cell, pixels
+uniform vec2 uGrid;           // columns and rows
+uniform vec2 uFrames;         // the frame before and the one after
+uniform float uBetween;       // how far from the one to the other
+uniform float uReach;         // the most a point moves between two, in cell heights
+uniform vec3 uFit;            // the crown, the feet and the hips in the cell
+uniform vec2 uSmoke;
+uniform float uTime;
+out vec4 outColour;
+${COLOUR_GLSL}
+${HASH_GLSL}
+
+float noise(vec2 p) {
+  vec2 i = floor(p), f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  ivec2 c = ivec2(i);
+  vec4 v = vec4(grainHash(c.x, c.y, 0, 0, 5), grainHash(c.x + 1, c.y, 0, 0, 5), grainHash(c.x, c.y + 1, 0, 0, 5), grainHash(c.x + 1, c.y + 1, 0, 0, 5)) / 4294967296.0;
+  return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
+}
+
+// A place in cell \`k\`, p in pixels of the cell, as a place in the sheet, kept off the cells beside it.
+vec2 sheetAt(vec2 p, float k, float edge) {
+  vec2 cell = vec2(mod(k, uGrid.x), floor(k / uGrid.x));
+  return (cell * uCell + clamp(p, vec2(edge), uCell - edge)) / (uGrid * uCell);
+}
+vec2 gone(vec2 p, float k) { return (texture(uWays, sheetAt(p, k, 1.5)).ba * 255.0 - 128.0) / 127.0 * uReach * uCell.y; }
+
+// Colour times cover and cover, over an area \`wide\` pixels of the sheet across.
+vec4 area(vec2 p, float k, float wide) {
+  int n = int(clamp(ceil(0.6 * wide), 1.0, 6.0));
+  vec4 sum = vec4(0.0);
+  for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
+    vec2 at = p + ((vec2(i, j) + 0.5) / float(n) - 0.5) * wide;
+    vec4 c = texture(uColour, sheetAt(at, k, 0.5));
+    float a = smoothstep(0.04, 0.96, c.a) * step(0.0, at.x) * step(0.0, at.y) * step(at.x, uCell.x) * step(at.y, uCell.y);
+    sum += vec4(srgbToLinear(c.rgb) * a, a);
+  }
+  return sum / float(n * n);
+}
+vec3 light(vec2 at) {
+  vec2 size = vec2(textureSize(uImage, 0));
+  vec3 c = texture(uLight, clamp(at / size, vec2(0.0), vec2(1.0))).rgb;
+  return mix(vec3(dot(c, LUMINANCE)), c, 0.45);
+}
+
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  vec3 texel = texelFetch(uImage, here, 0).rgb;
+  outColour = vec4(texel, 1.0);
+  vec2 rel = vec2(gl_FragCoord.x - uAnchor.x, uAnchor.y - gl_FragCoord.y);
+  float ct = cos(uTurn), st = sin(uTurn);
+  rel = vec2(ct * rel.x - st * rel.y, st * rel.x + ct * rel.y);
+  float size = uAnchor.z;
+  vec2 q = rel / size + vec2(0.0, 0.8);
+  q.x *= uFacing / uSlim;
+  if (q.y < 0.5) q.y = 0.5 - (0.5 - q.y) / uLonger;
+  q.x -= uMove.x * smoothstep(0.1, 0.95, q.y);
+  q.y -= uMove.y * smoothstep(0.5, 0.75, q.y);
+  float body = (uFit.y - uFit.x) * uCell.y; // their height in pixels of the sheet
+  vec2 p = vec2(uFit.z * uCell.x + q.x * body, (uFit.x + (1.0 - q.y) * (uFit.y - uFit.x)) * uCell.y);
+  float wide = body / size * (texelFetch(uFine, ivec2(0), 0).r + uSoft);
+  if (p.x < -wide || p.y < -wide || p.x > uCell.x + wide || p.y > uCell.y + wide) return;
+  // Each of the two frames with its points moved on, or back, to this moment.
+  vec2 a = p, b = p;
+  for (int i = 0; i < 3; i++) {
+    a = p - uBetween * gone(a, uFrames.x);
+    b = p + (1.0 - uBetween) * gone(b, uFrames.y);
+  }
+  vec4 one = area(a, uFrames.x, wide), two = area(b, uFrames.y, wide);
+  vec4 cloth = mix(one, two, uBetween);
+  float cover = cloth.a;
+  if (cover <= 0.0) return;
+  vec2 n = mix(texture(uWays, sheetAt(a, uFrames.x, 1.5)).rg, texture(uWays, sheetAt(b, uFrames.y, 1.5)).rg, uBetween) * 2.0 - 1.004;
+  n.x *= uFacing;
+  float off = 0.25 * float(textureSize(uImage, 0).y);
+  vec2 at = gl_FragCoord.xy;
+  vec3 lit = 0.6 * light(at) + 0.8 * max(-n.x, 0.0) * light(at - vec2(off, 0.0)) + 0.8 * max(n.x, 0.0) * light(at + vec2(off, 0.0)) + 0.5 * max(n.y, 0.0) * light(at - vec2(0.0, off));
+  vec3 seen = ${EXPOSURE.toFixed(3)} * cloth.rgb / cloth.a * lit;
+  // The picture's grain: what sets a pixel apart from those round it, a few levels at the most.
+  ivec2 last = textureSize(uGround, 0) - 1;
+  vec3 round = vec3(0.0);
+  for (int k = 0; k < 4; k++) round += 0.25 * texelFetch(uGround, clamp(here + ivec2(k == 0 ? 1 : k == 1 ? -1 : 0, k == 2 ? 1 : k == 3 ? -1 : 0), ivec2(0), last), 0).rgb;
+  vec3 grain = texelFetch(uGround, here, 0).rgb - round;
+  grain *= 1.0 - smoothstep(0.012, 0.03, length(grain)); // an edge behind them is no grain
+  // Out of a haze that is uneven and slowly moving, and gone when they are whole.
+  float smoke = noise(q * vec2(7.0, 5.0) + 40.0 * uSmoke + vec2(0.0, 0.15 * uTime));
+  float share = cover * uShare * (1.0 - 0.45 * smoothstep(0.0, 0.7, uHaze) * smoke);
+  vec3 on = mix(srgbToLinear(texel), seen, share);
+  outColour = vec4(clamp(linearToSrgb(on) + 0.7 * grain * share, 0.0, 1.0), 1.0);
+}`;
+
+/** The textures of a sheet a card holds at once: two people on, and two more through a change of place. The oldest goes first. */
+const HELD = 4;
+const CARDS = new WeakMap(); // a gpu -> Map of a sheet's name -> { colour, ways }
+
+/** What draws ordinary people with `gpu`. */
+export function createPeople(gpu) {
+  const small = gpu.program('people/small', SMALL);
+  const spread = gpu.program('people/spread', SPREAD);
+  const fine = gpu.program('people/fine', FINE);
+  const lay = gpu.program('people/ordinary', ORDINARY);
+  if (!CARDS.has(gpu)) CARDS.set(gpu, new Map());
+  const held = CARDS.get(gpu);
+
+  /** A texture that is read between its texels, with these bytes. */
+  const smooth = (width, height, bytes) => {
+    const { gl } = gpu;
+    const texture = gpu.create(width, height, 'rgba8');
+    gpu.upload(texture, width, height, bytes);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return texture;
+  };
+  const texturesOf = (name) => {
+    let found = held.get(name);
+    if (found) held.delete(name);
+    else {
+      const { cell: [w, h], columns, frames } = SHEETS[name];
+      const [W, H] = [w * columns, h * Math.ceil(frames / columns)];
+      found = { colour: smooth(W, H, kept.get(name).colour), ways: smooth(W / 2, H / 2, kept.get(name).ways) };
+      if (held.size >= HELD) {
+        const [oldest, textures] = held.entries().next().value;
+        for (const t of Object.values(textures)) gpu.gl.deleteTexture(t.handle);
+        held.delete(oldest);
+      }
+    }
+    held.set(name, found);
+    return found;
+  };
+
+  /** The light of a picture and how fine it is, for `draw`. The caller gives both back with `release`. */
+  const lightOf = (picture) => {
+    const [first, second, light] = [0, 1, 2].map(() => gpu.acquire(LIGHT_W, LIGHT_H, 'rgba16f'));
+    gpu.pass({ program: small, inputs: { uImage: picture }, target: first });
+    gpu.pass({ program: spread, inputs: { uImage: first }, uniforms: { uStep: [1, 0] }, target: second });
+    gpu.pass({ program: spread, inputs: { uImage: second }, uniforms: { uStep: [0, 1] }, target: light });
+    gpu.release(first);
+    gpu.release(second);
+    const detail = gpu.acquire(1, 1, 'rgba16f');
+    gpu.pass({ program: fine, inputs: { uImage: picture }, target: detail });
+    return { light, detail, release: () => { gpu.release(light); gpu.release(detail); } };
+  };
+
+  return {
+    lightOf,
+    /**
+     * Lays one person on `image` into `target`. `name` is their sheet, `share` how solid they are, `at` the middle of the
+     * shoulders and `size` the height in pixels, `loop` how far through the sheet's loop they are (1 a whole one), and `lit` what `lightOf` gave.
+     */
+    draw({ image, ground, target, lit, name, x, y, size, loop, facing = 1, turn = 0, slim = 1, longer = 1, move = [0, 0], share = 1, haze = 0, soft = 0, smoke = [0, 0], time = 0 }) {
+      const { cell, columns, frames, head, feet, middle, reach } = SHEETS[name];
+      const { colour, ways } = texturesOf(name);
+      const at = (((loop % 1) + 1) % 1) * frames;
+      const k = Math.min(Math.floor(at), frames - 1);
+      gpu.pass({
+        program: lay,
+        inputs: { uImage: image, uGround: ground, uColour: colour, uWays: ways, uLight: lit.light, uFine: lit.detail },
+        uniforms: {
+          uAnchor: [x, y, size], uTurn: turn, uFacing: facing, uSlim: slim, uLonger: longer, uMove: move, uShare: share, uHaze: haze, uSoft: soft,
+          uCell: cell, uGrid: [columns, Math.ceil(frames / columns)], uFrames: [k, (k + 1) % frames], uBetween: at - k, uReach: reach,
+          uFit: [head, feet, middle], uSmoke: smoke, uTime: time,
+        },
+        target,
+      });
+    },
+    /** Its shaders drawn once on a few pixels nobody sees, reading and drawing into the kinds of picture they will: a browser makes a shader ready again for each. */
+    warmUp(input, output) {
+      const lit = lightOf(input);
+      const blank = gpu.acquire(2, 2, 'rgba8');
+      gpu.upload(blank, 2, 2, new Uint8Array(16));
+      const between = gpu.acquire(2, 2, 'rgba16f');
+      const end = gpu.acquire(2, 2, output.format);
+      const uniforms = { uAnchor: [1, 1, 2], uFacing: 1, uSlim: 1, uLonger: 1, uCell: [2, 2], uGrid: [1, 1], uFit: [0, 1, 0.5] };
+      for (const [from, target] of [[input, end], [input, between], [between, end]]) {
+        gpu.pass({ program: lay, inputs: { uImage: from, uGround: input, uColour: blank, uWays: blank, uLight: lit.light, uFine: lit.detail }, uniforms, target });
+      }
+      for (const t of [blank, between, end]) gpu.release(t);
+      lit.release();
+    },
+  };
+}
