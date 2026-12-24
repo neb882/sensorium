@@ -8,16 +8,20 @@
 //   - The place: before the one bright window of a drawn room, or at a side; two people stand in two thirds of the frame.
 //   - It comes over 2 seconds or more with no share growing by over 0.15 a frame; its lower end stays under the frame's
 //     lower edge when the scene is carried up; its eyes are on one in four, once it has stood a second.
+//   - Those who walk (`cross`): from outside one edge to outside the other within 8 seconds, whole wherever they are in the
+//     frame, a planted foot still on the floor, some stopping once and turning to the viewer; one who passes before another
+//     hides them. In the deliriant draft at 1 a person walks in the first 15 seconds of most versions.
 //   - A still picture shows a person who has wholly come; a frame reached directly is the frame reached in order; the same
 //     seed gives the same picture and another seed another.
 //
 // Pictures are drawn by the module's own instance, which is handed the scene's move as the session hands it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import {
-  People, personOf, shapeOf, buildOf, standOf, hazeShare, arrivedOf, weightOf, SHOULDERS, VIEWS, LIT, STILL_AT,
+  People, personOf, crossingOf, walksAcross, footOf, shapeOf, buildOf, standOf, hazeShare, arrivedOf, weightOf, SHOULDERS, LIT, STILL_AT,
 } from '../effects/apparitions.js';
 
 const SEEDS = Array.from({ length: 10 }, (_, i) => i);
@@ -67,7 +71,7 @@ before(async () => {
     /** The share of a level-214 ground's light taken at a pixel. */
     window.takenAt = (bytes, width, x, y) => 1 - lin(bytes[4 * (Math.round(y) * width + Math.round(x)) + 1]) / lin(214);
     /** A person as plain numbers. */
-    window.plainPerson = (p) => ({ key: p.key, build: p.e.build, solid: p.e.solid, hasEyes: p.e.eyes, x: p.x, y: p.y, top: p.top, size: p.size, share: p.share, come: p.come, eyes: p.eyes, lit: p.lit, longer: p.longer, facing: p.facing });
+    window.plainPerson = (p) => ({ key: p.key, build: p.e.build, solid: p.e.solid, hasEyes: p.e.eyes, x: p.x, y: p.y, top: p.top, size: p.size, share: p.share, come: p.come, eyes: p.eyes, lit: p.lit, longer: p.longer, facing: p.facing, walks: p.walks });
     window.hashOfBytes = (bytes) => { let h = 2166136261; for (const b of bytes) h = Math.imul(h ^ b, 16777619) >>> 0; return h; };
   });
 });
@@ -135,7 +139,7 @@ test('the schedule: its times, at most two on, and one of them early enough for 
 });
 
 test('no person in any build or view has a lit gap between arm and body, and the five builds differ', () => {
-  const inside = VIEWS.map((view) => SHOULDERS.map((_, build) => {
+  const inside = ['front', 'turned'].map((view) => SHOULDERS.map((_, build) => {
     const shape = shapeOf(build, view);
     const rows = [];
     for (let y = 0.02; y < 1.02; y += 0.01) rows.push(Array.from({ length: 100 }, (_, i) => shape.distance((i - 49.5) / 200, y) < 0));
@@ -316,6 +320,140 @@ test('on a picture that does not move a frame reached directly is the frame reac
     for (const [i, hash] of sought) assert.equal(hash, played[i], `the frame at ${i / 2} s`);
   }
   assert.ok(got[0].played.filter((h, i) => h !== got[1].played[i]).length > 90);
+});
+
+/** Person `n` of stream `s`, from 0 seconds. */
+function begun(seed, s, n) {
+  const e = personOf(seed, s, n);
+  e.start = 0;
+  e.end = e.fin + e.hold + e.fout;
+  return e;
+}
+
+test('a walker goes from outside one edge to outside the other within 8 seconds and its event, whole in the frame, and some stop once and turn', () => {
+  const [width, height] = [960, 540];
+  let stopped = 0;
+  for (let n = 0; n < 120; n++) {
+    const e = begun(7, n % 2, n);
+    const { size } = buildOf(e, width, height);
+    const path = [];
+    for (let i = 0; ; i++) {
+      const at = crossingOf(e, i / 60, width, size);
+      if (!at) break;
+      path.push(at);
+    }
+    const lasts = path.length / 60;
+    assert.ok(lasts <= 8.02 && lasts <= e.end && lasts >= 4.9, `it takes ${lasts} s`);
+    const way = e.side;
+    assert.ok(way > 0 ? path[0].x < 0 && path.at(-1).x > width : path[0].x > width && path.at(-1).x < 0);
+    path.forEach((at, i) => {
+      if (i) assert.ok(way * (at.x - path[i - 1].x) >= -1e-9, 'it never goes back');
+      if (at.x > -0.2 * size && at.x < width + 0.2 * size) assert.ok(at.share > 0.999, `it shows ${at.share} at ${at.x}`);
+    });
+    const still = path.filter((at) => at.ease === 0).length / 60;
+    if (e.stops) {
+      stopped++;
+      assert.ok(still >= 1 && still <= 2.05 && Math.max(...path.map((at) => at.front)) > 0.99, `it stops for ${still} s`);
+      assert.ok(path.every((at) => at.front === 0 || at.ease === 0), 'it turns only while it stands');
+    } else assert.ok(still < 0.1 && path.every((at) => at.front === 0));
+  }
+  assert.ok(stopped > 30 && stopped < 80, `${stopped} of 120 stop`);
+});
+
+test('a walker\'s planted foot keeps still on the floor', () => {
+  let checked = 0;
+  for (let n = 0; n < 60; n++) {
+    const e = begun(9, n % 2, n);
+    const { size } = buildOf(e, 960, 540);
+    for (const leg of [0, 3]) {
+      let from = null;
+      for (let i = 0; i < 60 * e.lasts; i++) {
+        const at = crossingOf(e, i / 60, 960, size);
+        if (!at) break;
+        const planted = at.ease === 1 && at.stride[leg + 1] === 0;
+        const foot = (e.side > 0 ? at.x : 960 - at.x) / size + footOf(at.stride[leg], at.stride[leg + 1]);
+        if (!planted) from = null;
+        else if (from === null) from = foot;
+        else {
+          checked++;
+          assert.ok(Math.abs(foot - from) < 0.02, `a planted foot slides ${foot - from} of its height`);
+        }
+      }
+    }
+  }
+  assert.ok(checked > 5000);
+});
+
+test('who walks: nobody at cross 0, the second stream\'s first wherever it is above 0, the first stream\'s first never, and the share of the rest', () => {
+  let walk = 0;
+  for (let n = 1; n <= 400; n++) {
+    const e = personOf(n % 5, n % 2, n);
+    assert.equal(walksAcross(e, 0), false);
+    if (walksAcross(e, 0.4)) walk++;
+  }
+  assert.ok(walk > 125 && walk < 195, `${walk} of 400 at 0.4`);
+  for (const seed of SEEDS) {
+    assert.equal(walksAcross(personOf(seed, 1, 0), 0.01), true);
+    assert.equal(walksAcross(personOf(seed, 0, 0), 1), false);
+  }
+});
+
+test('as drawn, a walker\'s middle goes from one side of the frame to the other within 9 seconds, and one who passes before another hides them', async () => {
+  const got = await session.page.evaluate(({ seeds }) => seeds.map((seed) => window.drawPeople(
+    { seed, width: 320, height: 180, set: { people: 1, cross: 0.01 }, times: Array.from({ length: 75 }, (_, i) => 1 + i / 5) },
+    (bytes, seen) => {
+      const p = seen.people.find((q) => q.key === '1 0');
+      let across = 0;
+      let count = 0;
+      let most = 0;
+      if (p) for (let x = Math.max(0, Math.round(p.x - 0.2 * p.size)); x < Math.min(320, p.x + 0.2 * p.size); x++) {
+        const taken = window.takenAt(bytes, 320, x, Math.min(178, p.y + 0.05 * p.size));
+        if (taken > 0.6) { across += x; count++; }
+      }
+      for (let k = 0; k < 320 * 180; k += 7) most = Math.max(most, window.takenAt(bytes, 320, k % 320, Math.floor(k / 320)));
+      return p ? { x: p.x, drawn: count ? across / count : null, walks: p.walks, most } : { x: null, most };
+    },
+  )), { seeds: SEEDS });
+  got.forEach((frames, seed) => {
+    const on = frames.map((f, i) => ({ ...f, t: i / 5 })).filter((f) => f.x !== null && f.drawn !== null);
+    assert.ok(on.every((f) => f.walks));
+    const ends = [on[0], on.at(-1)];
+    assert.ok(Math.min(...ends.map((f) => f.drawn)) < 0.25 * 320 && Math.max(...ends.map((f) => f.drawn)) > 0.75 * 320, `seed ${seed}: drawn from ${ends[0].drawn} to ${ends[1].drawn}`);
+    assert.ok(ends[1].t - ends[0].t < 9);
+    assert.ok(mostOf(frames.map((f) => f.most)) < 0.97, `seed ${seed}: two people over one another take ${mostOf(frames.map((f) => f.most))} of the light`);
+  });
+});
+
+test('a walker\'s head stays 0.12 to 0.4 of the way down however far the scene is carried up or down', async () => {
+  const tops = await session.page.evaluate(({ seeds }) => seeds.flatMap((seed) => [-1, 1].flatMap((way) => window.drawPeople(
+    { seed, width: 320, height: 180, set: { people: 1, cross: 0.01 }, times: Array.from({ length: 12 }, (_, i) => 1 + i), moved: (i) => ({ x: 0, y: way * 20 * i, turn: 0, zoom: 1 }) },
+    (_, seen) => seen.people.filter((p) => p.walks).map((p) => p.top / 180),
+  ).flat())), { seeds: SEEDS });
+  assert.ok(tops.length > 60 && tops.every((t) => t >= 0.12 - 1e-9 && t <= 0.4 + 1e-9), `from ${Math.min(...tops)} to ${Math.max(...tops)}`);
+});
+
+test('the deliriant draft at 1: in at least eight of versions 0 to 9 a person walks in the frame in the first 15 seconds', async () => {
+  const profile = JSON.parse(fs.readFileSync(new URL('../profiles/deliriants-draft.json', import.meta.url), 'utf8'));
+  const walked = await session.page.evaluate(async (profile) => {
+    const { seen } = await import('./effects/apparitions.js');
+    const image = await window.sensorium.testFrame(0);
+    const small = new OffscreenCanvas(320, 180).getContext('2d');
+    small.drawImage(await createImageBitmap(image), 0, 0, 320, 180);
+    const picture = small.getImageData(0, 0, 320, 180);
+    const when = [];
+    for (let version = 0; version < 10; version++) {
+      const clip = window.sensorium.clip(profile, { allowFlicker: true, version });
+      let first = null;
+      for (let t = 0; t <= 15 && first === null; t++) {
+        clip.frame(picture, 1, {}, { seconds: t });
+        if (seen.people.some((p) => p.walks && p.share > 0.5 && p.x > 0 && p.x < 320)) first = t;
+      }
+      when.push(first);
+      clip.dispose();
+    }
+    return when;
+  }, profile);
+  assert.ok(walked.filter((t) => t !== null).length >= 8, `seconds at which a person walks, by version: ${walked}`);
 });
 
 test('no console errors or failed requests while the people were drawn', () => {

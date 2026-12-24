@@ -1221,11 +1221,28 @@ function stopAt(e, p0, c, p2, since, life) {
 // People who are not there (FX-90). Their height on show, solidity, haze and eyes are described by a second model, by eye
 // (docs/REFERENCES.md, "What a second model saw in video 5"); their outlines, times, places and movement are guessed.
 
+/** The right half of an outline and its mirror image. */
 const both = (right) => [...right, ...right.map(([x, y, c]) => [-x, y, c]).reverse()];
-const LEGS = (hem, half, apart, foot = 0.085) => [1, -1].map((m) => ({ body: true, points: [[m * (apart - half), hem + 0.06, 1], [m * (apart + half), hem + 0.06, 1], [m * (apart + 0.85 * half), 0.05], [m * (apart + foot * 0.55), 0.012], [m * (apart + foot * 0.4), 0, 1], [m * (apart - half * 0.8), 0, 1], [m * (apart - half * 0.8), 0.04]] }));
 
+/** Two legs in trousers and shoes under a hem, each `half` as wide each way, `apart` from the middle. */
+const LEGS = (hem, half, apart, foot = 0.085) => [1, -1].map((m) => ({ points: [[m * (apart - half), hem + 0.06, 1], [m * (apart + half), hem + 0.06, 1], [m * (apart + 0.85 * half), 0.05], [m * (apart + foot * 0.55), 0.012], [m * (apart + foot * 0.4), 0, 1], [m * (apart - half * 0.8), 0, 1], [m * (apart - half * 0.8), 0.04]] }));
+
+/**
+ * The five builds (FX-90, guessed), in parts of their height: x across from the middle, y up from the feet, 1 the top of the head,
+ * hat or hood. `parts` are closed outlines laid over one another, a point with a third number a sharp corner, `head` for what turns
+ * with the head; `folds` are lines that are just told from the rest, `w` wide and `k` strong. `side` is the same seen from the
+ * side, facing right, without arms and legs: `legs` whether they show under the hem, `arms` how freely the arms swing.
+ */
 const BUILDS = [
   { name: 'coat and hat',
+    side: { legs: true, arms: 1, parts: [
+      { points: [[0.02, 0.87], [0.05, 0.862], [0.064, 0.83], [0.086, 0.77], [0.09, 0.69], [0.082, 0.6], [0.085, 0.5], [0.102, 0.36], [0.114, 0.27, 1], [0, 0.262], [-0.112, 0.275, 1], [-0.1, 0.38], [-0.086, 0.5], [-0.082, 0.6], [-0.096, 0.7], [-0.098, 0.77], [-0.076, 0.825], [-0.042, 0.866], [-0.015, 0.87]] },
+      { points: [[-0.02, 0.82], [0.03, 0.83], [0.046, 0.858], [0.062, 0.866], [0.068, 0.885], [0.065, 0.91], [0.067, 0.935], [0.06, 0.95], [-0.03, 0.95], [-0.036, 0.92], [-0.028, 0.885], [-0.024, 0.86]] },
+      { points: [[-0.08, 0.94], [-0.04, 0.93], [0.02, 0.925], [0.08, 0.919], [0.124, 0.914], [0.127, 0.921], [0.088, 0.935], [0.069, 0.944, 1], [0.067, 0.975], [0.05, 0.999], [0.02, 0.991], [-0.015, 1.002], [-0.036, 0.985], [-0.041, 0.95, 1], [-0.072, 0.948]] },
+    ], folds: [
+      { points: [[0.045, 0.86], [0.05, 0.8], [0.084, 0.7]], w: 0.006, k: 0.9 }, { points: [[-0.03, 0.5], [-0.045, 0.27]], w: 0.012, k: 0.6 }, { points: [[0.045, 0.5], [0.065, 0.27]], w: 0.012, k: 0.6 },
+      { points: [[-0.041, 0.95], [0.015, 0.944], [0.069, 0.945]], w: 0.005, k: 0.9 },
+    ] },
     parts: [
       { points: [[0.03, 0.85], [0.055, 0.858], [0.075, 0.836], [0.112, 0.816], [0.142, 0.79], [0.156, 0.745], [0.162, 0.67], [0.168, 0.58], [0.167, 0.5], [0.165, 0.462, 1], [0.158, 0.43], [0.148, 0.408], [0.142, 0.40], [0.15, 0.3], [0.172, 0.135, 1], [0.09, 0.122], [0.022, 0.128, 1], [0.012, 0.2], [0.004, 0.125, 1], [-0.08, 0.118], [-0.176, 0.14, 1], [-0.155, 0.3], [-0.146, 0.42], [-0.156, 0.48], [-0.18, 0.54], [-0.188, 0.6], [-0.178, 0.68], [-0.16, 0.75], [-0.142, 0.792], [-0.112, 0.816], [-0.075, 0.836], [-0.055, 0.858], [-0.03, 0.85]] },
       ...LEGS(0.13, 0.04, 0.062),
@@ -1241,6 +1258,13 @@ const BUILDS = [
       { head: true, points: [[-0.05, 0.948], [0, 0.943], [0.05, 0.948]], w: 0.005, k: 0.9 },
     ] },
   { name: 'coat and hood',
+    side: { legs: true, arms: 0.5, parts: [
+      { points: [[0.02, 0.86], [0.055, 0.84], [0.078, 0.785], [0.086, 0.7], [0.082, 0.6], [0.088, 0.48], [0.108, 0.32], [0.126, 0.19, 1], [0, 0.18], [-0.126, 0.195, 1], [-0.108, 0.32], [-0.09, 0.48], [-0.086, 0.6], [-0.098, 0.7], [-0.098, 0.77], [-0.075, 0.83], [-0.02, 0.86]] },
+      { points: [[0.03, 0.78], [0.05, 0.835], [0.062, 0.862], [0.086, 0.885], [0.092, 0.925], [0.076, 0.968], [0.04, 0.994], [0.004, 1.004], [-0.034, 0.99], [-0.056, 0.95], [-0.062, 0.905], [-0.062, 0.865], [-0.09, 0.82], [-0.06, 0.78]] },
+    ], folds: [
+      { points: [[0.055, 0.845], [0.05, 0.9], [0.052, 0.95], [0.04, 0.985]], w: 0.006, k: 1.1 }, { points: [[-0.07, 0.83], [0, 0.812], [0.05, 0.825]], w: 0.006, k: 0.8 },
+      { points: [[-0.03, 0.5], [-0.05, 0.2]], w: 0.012, k: 0.6 }, { points: [[0.045, 0.5], [0.07, 0.2]], w: 0.012, k: 0.6 },
+    ] },
     parts: [
       { points: [[0.03, 0.86], [0.07, 0.85], [0.108, 0.822], [0.136, 0.785], [0.152, 0.73], [0.166, 0.65], [0.176, 0.58], [0.168, 0.52], [0.152, 0.47], [0.15, 0.4], [0.165, 0.25], [0.188, 0.075, 1], [0.09, 0.062], [-0.01, 0.07], [-0.1, 0.06], [-0.186, 0.078, 1], [-0.163, 0.25], [-0.15, 0.4], [-0.153, 0.47], [-0.168, 0.53], [-0.174, 0.59], [-0.164, 0.66], [-0.152, 0.73], [-0.136, 0.785], [-0.108, 0.822], [-0.07, 0.85], [-0.03, 0.86]] },
       ...LEGS(0.07, 0.035, 0.055),
@@ -1254,6 +1278,12 @@ const BUILDS = [
       { points: [[0.06, 0.45], [0.085, 0.25], [0.11, 0.06]], w: 0.012, k: 0.6 }, { points: [[-0.07, 0.45], [-0.08, 0.25], [-0.1, 0.06]], w: 0.012, k: 0.6 },
     ] },
   { name: 'coat with its collar up',
+    side: { legs: true, arms: 1, parts: [
+      { points: [[0.02, 0.87], [0.048, 0.888, 1], [0.062, 0.85], [0.086, 0.785], [0.094, 0.7], [0.086, 0.6], [0.09, 0.5], [0.106, 0.365, 1], [0, 0.355], [-0.104, 0.37, 1], [-0.088, 0.5], [-0.084, 0.6], [-0.1, 0.7], [-0.102, 0.775], [-0.08, 0.835], [-0.058, 0.87], [-0.054, 0.908, 1], [-0.03, 0.88]] },
+      { points: [[-0.03, 0.82], [0.03, 0.83], [0.044, 0.862], [0.06, 0.87], [0.067, 0.89], [0.065, 0.915], [0.07, 0.94], [0.063, 0.97], [0.042, 0.993], [0.01, 1.003], [-0.024, 0.995], [-0.046, 0.97], [-0.05, 0.935], [-0.042, 0.9], [-0.034, 0.87]] },
+    ], folds: [
+      { points: [[0.048, 0.885], [0.03, 0.85], [0.05, 0.79], [0.09, 0.68]], w: 0.006, k: 0.9 }, { points: [[-0.03, 0.5], [-0.045, 0.36]], w: 0.012, k: 0.6 }, { points: [[0.045, 0.5], [0.06, 0.36]], w: 0.012, k: 0.6 },
+    ] },
     parts: [
       { points: [[0.02, 0.86], [0.04, 0.89], [0.062, 0.906, 1], [0.068, 0.87], [0.08, 0.846], [0.118, 0.824], [0.15, 0.795], [0.163, 0.745], [0.17, 0.66], [0.176, 0.57], [0.174, 0.49], [0.17, 0.455, 1], [0.162, 0.425], [0.15, 0.405], [0.144, 0.395], [0.156, 0.275, 1], [0.08, 0.262], [0.012, 0.268, 1], [0.004, 0.32], [-0.004, 0.265, 1], [-0.08, 0.258], [-0.158, 0.278, 1], [-0.146, 0.4], [-0.158, 0.47], [-0.184, 0.53], [-0.194, 0.595], [-0.183, 0.68], [-0.165, 0.75], [-0.15, 0.795], [-0.118, 0.824], [-0.08, 0.846], [-0.068, 0.87], [-0.062, 0.906, 1], [-0.04, 0.89], [-0.02, 0.86]] },
       ...LEGS(0.26, 0.047, 0.066),
@@ -1267,18 +1297,31 @@ const BUILDS = [
       { points: [[0.07, 0.5], [0.09, 0.27]], w: 0.012, k: 0.6 }, { points: [[-0.06, 0.45], [-0.08, 0.27]], w: 0.012, k: 0.6 },
     ] },
   { name: 'dress and long hair',
-    parts: [
-      { points: [[0.03, 0.86], [0.05, 0.842], [0.09, 0.826], [0.114, 0.8], [0.123, 0.755], [0.127, 0.68], [0.131, 0.6], [0.133, 0.53], [0.131, 0.49], [0.124, 0.455], [0.13, 0.42], [0.158, 0.25], [0.2, 0.03, 1], [0.1, 0.004], [0, 0.01], [-0.1, 0.002], [-0.205, 0.03, 1], [-0.16, 0.25], [-0.13, 0.42], [-0.124, 0.455], [-0.131, 0.49], [-0.133, 0.53], [-0.131, 0.6], [-0.127, 0.68], [-0.123, 0.755], [-0.114, 0.8], [-0.09, 0.826], [-0.05, 0.842], [-0.03, 0.86]] },
-      { head: true, points: [[0.055, 0.73, 1], [0.07, 0.77], [0.066, 0.80], [0.074, 0.825], [0.062, 0.855], [0.055, 0.885], [0.058, 0.92], [0.053, 0.96], [0.038, 0.99], [0.012, 1.003], [-0.014, 1.002], [-0.04, 0.988], [-0.055, 0.955], [-0.058, 0.915], [-0.054, 0.88], [-0.064, 0.85], [-0.078, 0.82], [-0.07, 0.79], [-0.076, 0.75], [-0.06, 0.70, 1], [-0.04, 0.75], [0, 0.8], [0.04, 0.76]] },
+    side: { legs: false, arms: 0.7, parts: [
+      { points: [[0.02, 0.86], [0.04, 0.838], [0.058, 0.795], [0.076, 0.75], [0.068, 0.69], [0.054, 0.625], [0.066, 0.54], [0.09, 0.4], [0.15, 0.03, 1], [0, 0.008], [-0.165, 0.03, 1], [-0.105, 0.35], [-0.086, 0.5], [-0.056, 0.62], [-0.066, 0.7], [-0.07, 0.77], [-0.05, 0.83], [-0.02, 0.86]] },
+      { points: [[0.0, 0.82], [0.028, 0.83], [0.038, 0.86], [0.054, 0.868], [0.061, 0.888], [0.059, 0.915], [0.062, 0.94], [0.056, 0.972], [0.034, 0.996], [0.0, 1.003], [-0.034, 0.99], [-0.055, 0.955], [-0.06, 0.9], [-0.066, 0.84], [-0.086, 0.77], [-0.084, 0.7], [-0.066, 0.66, 1], [-0.045, 0.7], [-0.02, 0.76]] },
+    ], folds: [
+      { points: [[0.03, 0.98], [0.004, 0.92], [-0.012, 0.84], [-0.035, 0.7]], w: 0.006, k: 0.9 }, { points: [[-0.05, 0.63], [0.05, 0.63]], w: 0.005, k: 0.8 },
+      { points: [[0.02, 0.6], [0.06, 0.02]], w: 0.012, k: 0.7 }, { points: [[-0.02, 0.6], [-0.05, 0.02]], w: 0.012, k: 0.7 },
+    ] },
+parts: [
+      { points: [[0.022, 0.87], [0.026, 0.852], [0.05, 0.836], [0.092, 0.822], [0.12, 0.8], [0.131, 0.76], [0.131, 0.69], [0.124, 0.63], [0.112, 0.575], [0.108, 0.54], [0.12, 0.49], [0.136, 0.42], [0.162, 0.25], [0.2, 0.03, 1], [0.1, 0.004], [0, 0.01], [-0.1, 0.002], [-0.205, 0.03, 1], [-0.166, 0.25], [-0.138, 0.42], [-0.122, 0.49], [-0.109, 0.54], [-0.114, 0.575], [-0.126, 0.63], [-0.133, 0.69], [-0.132, 0.76], [-0.12, 0.8], [-0.09, 0.824], [-0.05, 0.838], [-0.028, 0.86]] },
+      { head: true, points: [[0.03, 0.8], [0.05, 0.742, 1], [0.076, 0.768], [0.072, 0.8], [0.09, 0.832], [0.076, 0.862], [0.06, 0.886], [0.066, 0.92], [0.06, 0.962], [0.04, 0.992], [0.008, 1.004], [-0.024, 1.0], [-0.052, 0.976], [-0.067, 0.935], [-0.063, 0.895], [-0.078, 0.866], [-0.096, 0.832], [-0.082, 0.795], [-0.098, 0.755], [-0.085, 0.715], [-0.075, 0.66, 1], [-0.045, 0.7], [-0.02, 0.76], [0.005, 0.8]] },
     ],
     folds: [
-      { head: true, points: [[0.006, 0.99], [0.034, 0.95], [0.043, 0.88], [0.045, 0.75]], w: 0.005, k: 0.9 }, { head: true, points: [[0.0, 0.99], [-0.034, 0.95], [-0.043, 0.88], [-0.048, 0.74]], w: 0.005, k: 0.9 },
+      { head: true, points: [[0.006, 0.99], [-0.022, 0.95], [-0.03, 0.88], [-0.05, 0.8], [-0.052, 0.7]], w: 0.005, k: 0.9 }, { head: true, points: [[0.012, 0.99], [0.036, 0.95], [0.04, 0.89], [0.06, 0.83], [0.055, 0.76]], w: 0.005, k: 0.9 },
       { points: [[-0.05, 0.84], [0, 0.8], [0.05, 0.84]], w: 0.004, k: 0.7 },
-      { points: [[0.094, 0.77], [0.085, 0.64], [0.1, 0.46]], w: 0.006, k: 1 }, { points: [[-0.094, 0.77], [-0.085, 0.64], [-0.1, 0.46]], w: 0.006, k: 1 },
-      { points: [[-0.08, 0.632], [0, 0.622], [0.08, 0.632]], w: 0.005, k: 0.8 },
+      { points: [[0.096, 0.77], [0.09, 0.66], [0.066, 0.56]], w: 0.006, k: 1 }, { points: [[-0.1, 0.77], [-0.092, 0.66], [-0.066, 0.56]], w: 0.006, k: 1 },
+      { points: [[-0.1, 0.552], [0, 0.54], [0.1, 0.552]], w: 0.005, k: 0.8 },
       { points: [[0.03, 0.6], [0.05, 0.3], [0.09, 0.01]], w: 0.012, k: 0.7 }, { points: [[-0.02, 0.6], [-0.03, 0.3], [-0.04, 0.01]], w: 0.012, k: 0.7 }, { points: [[-0.06, 0.55], [-0.1, 0.28], [-0.14, 0.01]], w: 0.012, k: 0.6 },
     ] },
   { name: 'broad man in a jacket',
+    side: { legs: true, arms: 1, parts: [
+      { points: [[0.02, 0.89], [0.055, 0.872], [0.085, 0.82], [0.106, 0.75], [0.112, 0.66], [0.114, 0.57], [0.108, 0.49], [0.102, 0.45, 1], [0, 0.442], [-0.1, 0.45, 1], [-0.1, 0.55], [-0.106, 0.66], [-0.122, 0.74], [-0.114, 0.81], [-0.08, 0.865], [-0.04, 0.892]] },
+      { points: [[-0.04, 0.83], [0.04, 0.84], [0.052, 0.878], [0.068, 0.886], [0.073, 0.904], [0.07, 0.925], [0.074, 0.948], [0.066, 0.975], [0.044, 0.996], [0.01, 1.003], [-0.026, 0.996], [-0.049, 0.97], [-0.054, 0.935], [-0.052, 0.895], [-0.056, 0.87]] },
+    ], folds: [
+      { points: [[0.05, 0.875], [0.055, 0.82], [0.108, 0.68]], w: 0.006, k: 1 }, { points: [[-0.1, 0.452], [0, 0.446], [0.1, 0.452]], w: 0.005, k: 0.8 },
+    ] },
     parts: [
       { points: [[0.03, 0.9], [0.052, 0.884], [0.09, 0.868], [0.14, 0.85], [0.174, 0.815], [0.188, 0.75], [0.197, 0.66], [0.204, 0.57], [0.198, 0.49], [0.19, 0.455, 1], [0.184, 0.425], [0.168, 0.402], [0.145, 0.405], [0.14, 0.44, 1], [0.08, 0.432], [0, 0.44], [-0.08, 0.432], [-0.14, 0.442, 1], [-0.145, 0.405], [-0.168, 0.4], [-0.186, 0.425], [-0.194, 0.455, 1], [-0.203, 0.49], [-0.21, 0.57], [-0.2, 0.66], [-0.19, 0.75], [-0.174, 0.815], [-0.14, 0.85], [-0.09, 0.868], [-0.052, 0.884], [-0.03, 0.9]] },
       { points: [[0.15, 0.47, 1], [0.158, 0.4], [0.14, 0.25], [0.125, 0.05], [0.14, 0.015], [0.12, 0, 1], [0.05, 0, 1], [0.045, 0.05], [0.035, 0.25], [0.004, 0.39, 1], [-0.004, 0.39, 1], [-0.035, 0.25], [-0.045, 0.05], [-0.05, 0, 1], [-0.12, 0, 1], [-0.14, 0.015], [-0.125, 0.05], [-0.14, 0.25], [-0.158, 0.4], [-0.15, 0.47, 1]] },
@@ -1365,8 +1408,8 @@ function lineDistance(p, x, y) {
   return [d, along];
 }
 
-/** The views of a build: 'front', and 'turned' a quarter. */
-export const VIEWS = ['front', 'turned'];
+/** The views of a build: 'front', 'turned' a quarter, and 'side' for one that walks, without its arms and legs, which the shader draws. */
+export const VIEWS = ['front', 'turned', 'side'];
 
 /**
  * A build's shape: `distance(x, y)` from its outline and `fold(x, y)` how much a fold, a lapel or a seam shows there (0 to
@@ -1374,14 +1417,15 @@ export const VIEWS = ['front', 'turned'];
  */
 export function shapeOf(build, view) {
   const turned = view === 'turned';
-  const { parts, folds } = BUILDS[build];
-  const outlines = parts.map((q) => Float64Array.from(rounded(q.points.map((p) => asSeen(p, q.head, turned))).flatMap(([x, y]) => [x, y])));
+  const side = view === 'side';
+  const { parts, folds } = side ? BUILDS[build].side : BUILDS[build];
+  const outlines = parts.map((q) => Float64Array.from(rounded(q.points.map((p) => (side ? p : asSeen(p, q.head, turned)))).flatMap(([x, y]) => [x, y])));
   for (const o of outlines) {
     const xs = o.filter((_, i) => i % 2 === 0);
     const ys = o.filter((_, i) => i % 2 === 1);
     o.box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   }
-  const lines = folds.map((f) => ({ ...f, points: f.points.map((p) => asSeen(p, f.head, turned)) }));
+  const lines = folds.map((f) => ({ ...f, points: f.points.map((p) => (side ? p : asSeen(p, f.head, turned))) }));
   return {
     distance(x, y) {
       let d = 1;
@@ -1454,6 +1498,11 @@ export function personOf(seed, s, n) {
     looksFor: 1 + 0.8 * u(420),
     eyes: u(421) < 0.25,
     smoke: [u(422), u(423)],
+    cross: u(425),
+    lasts: u(427) < 0.45 ? 7 + u(426) : 5 + 3 * u(426), // one that stops has longer, so that it need not hurry
+    stops: u(427) < 0.45,
+    stopAt: 0.3 + 0.4 * u(428),
+    stopFor: 1.3 + 0.7 * u(429),
   };
 }
 
@@ -1558,6 +1607,58 @@ export function standOf(e, grid, width, height, other = null) {
 const PIVOT = 0.8;
 
 /**
+ * Whether a person walks across (FX-90): the share `cross` of them do, and the first of the second stream, which comes
+ * between 1 and 6 seconds, wherever `cross` is above 0. The first of the first stream, whom a still picture shows, never does.
+ */
+export const walksAcross = (e, cross) => cross > 0 && !(e.s === 0 && e.n === 0) && ((e.s === 1 && e.n === 0) || e.cross < cross);
+
+/** How long a walker takes to show and to go, outside the frame, and to come to a stop or set off (seconds). */
+const SHOWS_IN = 0.4;
+const SETS_OFF = 0.4;
+/** How long the side's shape and the front's take to cross over where a walker stops (seconds). */
+const TURNS_IN = 0.5;
+
+/**
+ * A walker at `t` seconds from its start (FX-90), in a frame `width` wide, `size` pixels tall itself: its middle `x` from
+ * just outside one edge to just outside the other, over `lasts` seconds in all, its stop with it, and never longer than its
+ * event; `share` of it showing (0 to 1, whole wherever it is in the frame), `front` how far it has turned to the viewer (0
+ * to 1) and its legs and arms by `strideOf`, slowing as it stops. Null once it is gone.
+ */
+export function crossingOf(e, t, width, size) {
+  const lasts = Math.min(e.lasts, e.fin + e.hold + e.fout - 0.1);
+  if (t < 0 || t >= lasts) return null;
+  const pause = e.stops ? e.stopFor : 0;
+  const walking = lasts - pause;
+  const edge = 0.22 * size;
+  // Its speed, so that it is wholly outside for SHOWS_IN at each end.
+  const paid = walking - SETS_OFF * (e.stops ? 2 : 1);
+  const speed = (width + 2 * edge) / (paid - 2 * SHOWS_IN);
+  const from = -edge - SHOWS_IN * speed;
+  const first = e.stops ? SETS_OFF + e.stopAt * paid : walking;
+  const second = walking - first;
+  let run;
+  if (t < first) run = runAt(t, first, SETS_OFF);
+  else if (t < first + pause) run = { ease: 0, gone: first - SETS_OFF };
+  else {
+    const then = runAt(t - first - pause, second, SETS_OFF);
+    run = { ease: then.ease, gone: first - SETS_OFF + then.gone };
+  }
+  const x = from + speed * run.gone;
+  const heights = speed / size;
+  const steps = Math.min(Math.max(heights / 0.29, 0.9), 1.9);
+  const half = Math.min(Math.asin(Math.min(heights / (steps * 2 * LEG), 1)), 0.45);
+  const into = t - first;
+  const front = e.stops ? Math.min(smooth(into / TURNS_IN), smooth((pause - into) / TURNS_IN)) : 0;
+  const phase = Math.PI * steps * run.gone + 2 * Math.PI * e.smoke[0];
+  return {
+    x: e.side > 0 ? x : width - x,
+    share: Math.min(smooth(t / SHOWS_IN), smooth((lasts - t) / SHOWS_IN)),
+    front, phase, ease: run.ease,
+    stride: strideOf(phase, half * run.ease),
+  };
+}
+
+/**
  * The people drawn at `seconds` (FX-90), each `{ e, key, x, y, top, size, turn, slim, share, come, view, ... }` as the shader and the tests
  * take them. A person's place is found on the first frame it is asked for and kept in `stands`, after that of the
  * person who was there when it came, so that on a still picture a frame reached directly is the frame reached in order.
@@ -1570,11 +1671,19 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
   for (const [key, kept] of stands) if (kept.end < seconds - 60 || kept.start > seconds) stands.delete(key);
   const placeFor = (e) => {
     const key = `${e.s} ${e.n}`;
+    if (!stands.has(key) && walksAcross(e, values.cross ?? 0)) {
+      // A walker has no place across, and keeps the level it walks at and the light along it.
+      const { size, top } = buildOf(e, width, height);
+      const y = top + (1 - PIVOT) * size;
+      let along = 0;
+      for (let i = 0; i < 9; i++) along += lightAt(light(), ((i + 0.5) / 9) * width, y) / 9;
+      stands.set(key, { start: e.start, end: e.end, place: { x: width / 2, y, light: along, lit: false }, at: moved, stir: 0, walks: true });
+    }
     if (!stands.has(key)) {
       const before = narrow ? null : people.events.find((o) => o !== e && o.start <= e.start && o.end > e.start && (o.start < e.start || o.s < e.s));
       const there = before ? placeFor(before) : null;
-      const other = there ? { x: carry(there.at, moved, there.place, width, height).x, half: there.place.half } : null;
-      stands.set(key, { start: e.start, end: e.end, place: standOf(e, light(), width, height, other), at: moved, stir: values.stir ?? 0 });
+      const other = there && !there.walks ? { x: carry(there.at, moved, there.place, width, height).x, half: there.place.half } : null;
+      stands.set(key, { start: e.start, end: e.end, place: standOf(e, light(), width, height, other), at: moved, stir: values.stir ?? 0, walks: false });
     }
     return stands.get(key);
   };
@@ -1583,11 +1692,19 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const weight = weightOf(strength, e.p);
     if (!(weight > 0)) continue;
     const kept = placeFor(e);
-    const come = arrivedOf(e, seconds);
-    const { turn, zoom } = carried(kept.at, moved);
+    const crossing = kept.walks ? crossingOf(e, seconds - e.start, width, buildOf(e, width, height).size) : null;
+    if (kept.walks && !(crossing?.share > 0)) continue;
+    const come = kept.walks ? 1 : arrivedOf(e, seconds);
+    // A walker goes from edge to edge of the frame and is only carried up and down with the scene, its head in the frame.
+    const { turn, zoom } = kept.walks ? { turn: 0, zoom: 1 } : carried(kept.at, moved);
     const at = carry(kept.at, moved, kept.place, width, height);
     const built = buildOf(e, width, height);
     const size = built.size * zoom;
+    if (kept.walks) {
+      at.x = crossing.x;
+      // Its head stays 0.12 to 0.4 of the way down however far the scene is carried while it walks.
+      at.y = Math.min(Math.max(at.y, 0.12 * height + (1 - PIVOT) * size), 0.4 * height + (1 - PIVOT) * size);
+    }
     const top = at.y - (1 - PIVOT) * size;
     if (at.x < -0.3 * size || at.x > width + 0.3 * size || top > height) continue;
     // Its lower end is never above the frame's lower edge: what is under its waist is drawn longer where the scene has
@@ -1597,17 +1714,19 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const [breath, shift, phase] = e.breath;
     // It turns its head once, over a second or more, while it stands whole.
     const turnAt = e.fin + 0.5 + e.looksAt * Math.max(e.hold - e.looksFor - 1, 0);
-    const looked = e.looks ? smooth((t - turnAt) / e.looksFor) : 0;
-    const away = e.turned ? 0 : e.looks ? 1 : 0;
-    const eyes = e.eyes ? Math.min(smooth(t - e.fin - 1), smooth(e.fin + e.hold - 0.3 - t)) : 0;
+    const looked = kept.walks ? 1 : e.looks ? smooth((t - turnAt) / e.looksFor) : 0;
+    const away = e.turned || kept.walks ? 0 : e.looks ? 1 : 0;
+    const eyes = e.eyes && !kept.walks ? Math.min(smooth(t - e.fin - 1), smooth(e.fin + e.hold - 0.3 - t)) : 0;
     found.push({
       e, key: `${e.s} ${e.n}`, x: at.x, y: at.y, top, size, turn, slim: built.slim, come, lum: kept.place.light, lit: kept.place.lit,
-      share: hazeShare(come) * weight * e.solid,
+      share: (crossing ? crossing.share : hazeShare(come)) * weight * e.solid,
+      walks: kept.walks,
+      crossing,
       soft: hazeSoft(come) * size,
-      view: e.turned ? 'turned' : 'front',
+      view: e.turned && !kept.walks ? 'turned' : 'front',
       facing: e.side,
       longer: Math.max(1, (below - (PIVOT - 0.5)) / 0.5),
-      head: e.turned ? -TURNED * looked : TURNED * away * (1 - looked),
+      head: e.turned && !kept.walks ? -TURNED * looked : TURNED * away * (1 - looked),
       rise: 0.004 * kept.stir * Math.sin((2 * Math.PI * t) / breath + phase),
       lean: 0.006 * kept.stir * Math.sin((2 * Math.PI * t) / shift + 2 * phase),
       eyes: eyes * weight,
@@ -1619,6 +1738,13 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
 
 /** What the shader is told of a person drawn. */
 const personUniforms = (d, soft, height) => ({
+  uWalk: d.walks ? 1 : 0,
+  uFront: d.crossing?.front ?? 0,
+  uBob: d.walks ? 0.01 * Math.abs(Math.sin(d.crossing.phase)) * d.crossing.ease : 0,
+  uLegs: d.walks && BUILDS[d.e.build].side.legs ? 1 : 0,
+  uArms: 0.65 * BUILDS[d.e.build].side.arms,
+  uStride1: d.crossing?.stride.slice(0, 3) ?? [0, 0, 0],
+  uStride2: d.crossing?.stride.slice(3, 6) ?? [0, 0, 0],
   uAnchor: [d.x, d.y, d.size],
   uTurn: d.turn,
   uShare: d.share,
@@ -1640,7 +1766,16 @@ const personUniforms = (d, soft, height) => ({
 /** A person (FX-90): its outline read from its texture, laid on as a dark thing, with folds that are just told from the rest. */
 const PERSON = `
 uniform sampler2D uImage;
+uniform sampler2D uGround;   // the picture before any person was laid on it, so that one who passes before another hides them
 uniform sampler2D uShape;    // shapeTexels: the distance from the outline and the folds
+uniform sampler2D uSide;     // the same from the side, for one that walks
+uniform float uWalk;         // 1 for one that walks across, seen from the side
+uniform float uFront;        // how far a walker has turned to the viewer
+uniform float uBob;          // its rise as its legs pass
+uniform float uLegs;         // 1 where its legs show under its coat
+uniform float uArms;         // how freely its arms swing
+uniform vec3 uStride1;       // its near leg's thigh and knee and the arm on that side (radians, strideOf)
+uniform vec3 uStride2;       // and the far ones
 uniform vec3 uAnchor;        // the middle of its shoulders (pixels, rows from the top) and its height (pixels)
 uniform float uTurn;         // its turn about its shoulders, radians, clockwise on the screen
 uniform float uShare;        // the share of the light it takes
@@ -1671,20 +1806,64 @@ float noise(vec2 p) {
 
 // The distance (in parts of its height) and the fold at q, between the four texels round it. Outside the grid the
 // distance grows by how far outside it is.
-vec2 shape(vec2 q) {
+vec2 shape(sampler2D table, vec2 q) {
   vec2 size = vec2(${SHAPE_W}.0, ${SHAPE_H}.0);
   vec2 at = vec2(q.x / ${CELL} + 0.5 * size.x, size.y - 8.0 - q.y / ${CELL}) - 0.5;
-  vec2 in_ = clamp(at, vec2(0.0), size - 1.0);
-  vec2 low = min(floor(in_), size - 2.0);
-  vec2 f = in_ - low;
+  vec2 held = clamp(at, vec2(0.0), size - 1.0);
+  vec2 low = min(floor(held), size - 2.0);
+  vec2 f = held - low;
   ivec2 i = ivec2(low);
   vec2 v[4];
   for (int k = 0; k < 4; k++) {
-    vec4 t = texelFetch(uShape, i + ivec2(k & 1, k >> 1), 0) * 255.0;
+    vec4 t = texelFetch(table, i + ivec2(k & 1, k >> 1), 0) * 255.0;
     v[k] = vec2(((t.r * 256.0 + t.g) / 65535.0 - 0.5) * ${2 * FAR}, t.b / 200.0);
   }
   vec2 got = mix(mix(v[0], v[1], f.x), mix(v[2], v[3], f.x), f.y);
-  got.x += length(at - in_) * ${CELL};
+  got.x += length(at - held) * ${CELL};
+  return got;
+}
+
+// A capsule from a (radius ra) to b (radius rb), tapered, and a union with its corner filled.
+float limb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - mix(ra, rb, h);
+}
+float joined(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+// One that walks, facing +x: its coat from the table, swung by its legs under the waist, its legs under the hem and its
+// arms in their sleeves against it.
+vec2 walking(vec2 q) {
+  q.y -= uBob;
+  float ahead = sin(max(uStride1.x, uStride2.x)), behind = sin(min(uStride1.x, uStride2.x));
+  float under = max(0.5 - q.y, 0.0);
+  vec2 cloth = q;
+  cloth.x -= 0.6 * under * mix(behind, ahead, smoothstep(-0.08, 0.08, q.x));
+  vec2 got = shape(uSide, cloth);
+  for (int i = 0; i < 2; i++) {
+    vec3 leg = i == 0 ? uStride1 : uStride2;
+    if (uLegs > 0.5) {
+      vec2 hip = vec2(0.0, 0.47);
+      vec2 knee = hip + 0.235 * vec2(sin(leg.x), -cos(leg.x));
+      vec2 foot = knee + 0.215 * vec2(sin(leg.x - leg.y), -cos(leg.x - leg.y));
+      float d = joined(limb(q, hip, knee, 0.062, 0.047), limb(q, knee, foot, 0.047, 0.036), 0.01);
+      d = joined(d, limb(q, foot, foot + vec2(0.06, -0.008), 0.024, 0.016), 0.01);
+      if (d < got.x) got.y = 0.0;
+      got.x = joined(got.x, d, 0.008);
+    }
+    float swing = uArms * leg.z;
+    float bend = radians(14.0) * clamp(0.5 + 2.0 * swing, 0.0, 1.0);
+    vec2 top = vec2(-0.004, 0.775);
+    vec2 elbow = top + 0.16 * vec2(sin(swing), -cos(swing));
+    vec2 hand = elbow + 0.15 * vec2(sin(swing + bend), -cos(swing + bend));
+    float d = joined(limb(q, top, elbow, 0.046, 0.037), limb(q, elbow, hand, 0.037, 0.025), 0.01);
+    got.x = joined(got.x, d, 0.035);
+    // The near sleeve is just told from the coat it hangs before.
+    if (i == 0) got.y = max(got.y * smoothstep(-0.004, 0.004, d), 0.9 * exp(-d * d / 6e-5) * smoothstep(0.79, 0.74, q.y));
+  }
   return got;
 }
 
@@ -1696,7 +1875,7 @@ void main() {
   float size = uAnchor.z;
   vec2 q = rel / size + vec2(0.0, ${PIVOT});
   float reach = 2.5 * uSoft / size + 0.02;
-  if (abs(q.x) > 0.24 + reach || q.y > 1.03 + reach) {
+  if (abs(q.x) > 0.3 + reach || q.y > 1.03 + reach) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -1706,7 +1885,8 @@ void main() {
   q.y -= uMove.y * smoothstep(0.5, 0.75, q.y);
   float headward = smoothstep(0.835, 0.895, q.y);
   q.x -= uHead.x * headward;
-  vec2 got = shape(q);
+  vec2 got = uFront > 0.0 || uWalk < 0.5 ? shape(uShape, q) : vec2(0.0);
+  if (uWalk > 0.5) got = mix(walking(q), got, uFront);
   float d = got.x * size;
   float soft = max(uSoft, 0.6);
   // Out of haze: smoke, uneven and slowly moving, that is gone when it is whole.
@@ -1728,16 +1908,16 @@ void main() {
   // nothing is seen through it.
   float whole = smoothstep(0.45, 0.85, share);
   if (whole > 0.0) {
-    vec3 round_ = vec3(0.0);
+    vec3 about = vec3(0.0);
     ivec2 last = textureSize(uImage, 0) - 1;
     float from = 6.2831853 * float(grainHash(int(gl_FragCoord.x), int(gl_FragCoord.y), 1, 0, 6)) / 4294967296.0;
     for (int k = 0; k < 18; k++) {
       // Eighteen places on a spiral, turned at each pixel by the hash so that they leave no stripes.
       float way = from + 2.3999632 * float(k);
       vec2 at = gl_FragCoord.xy + 0.09 * uFrame * sqrt((float(k) + 0.5) / 18.0) * vec2(cos(way), sin(way));
-      round_ += srgbToLinear(texelFetch(uImage, clamp(ivec2(at), ivec2(0), last), 0).rgb) / 18.0;
+      about += srgbToLinear(texelFetch(uGround, clamp(ivec2(at), ivec2(0), last), 0).rgb) / 18.0;
     }
-    lin = mix(lin, round_, 0.9 * whole);
+    lin = mix(lin, about, whole);
   }
   lin = lin * (1.0 - share) + rim;
   // Its eyes: light of their own, laid on after its dark.
@@ -1807,7 +1987,7 @@ export default {
     { name: 'blur', low: 0, high: 0.03, default: 0.004, does: 'How much softer the things\' edges are, a part of the height, to match a soft room.' },
     { name: 'dark', low: 0, high: 1, default: 0.5, does: 'How dark a place must be: at 0 darker than half the frame, at 1 darker than nine tenths of it.', steady: true },
     { name: 'stir', low: 0, high: 1, default: 0, does: 'How often a standing figure moves its body: shifts its weight, lifts an arm or slides aside (0 never, 1 at every beat of 1.5 to 3 seconds).' },
-    { name: 'cross', low: 0, high: 1, default: 0, does: 'The share of standing figures that walk across the room instead, seen from the side.' },
+    { name: 'cross', low: 0, high: 1, default: 0, does: 'The share of standing figures, and of people, that walk across the room instead, seen from the side.' },
     { name: 'scuttle', low: 0, high: 1, default: 0, does: 'The share of spiders that keep still and then run a short way fast, again and again, and of insects that stop once on their way.' },
     { name: 'people', low: 0, high: 1, default: 0, does: 'People in clothes who are not there, near and cut off by the lower edge of the frame, in the place of the standing and crossing figures: at 1 only people stand.', strength: true },
     { name: 'against', low: 0, high: 1, default: 0, does: 'The share of standing figures that stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off, and not in the darkest place.' },
@@ -1944,11 +2124,12 @@ export default {
           from = target;
         });
         // People last, so that nothing lies over them (FX-90).
+        const ground = from;
         near.forEach((d, i) => {
           const last = i === near.length - 1;
           const target = last ? output : gpu.acquire(width, height, 'rgba16f');
           if (!last) temps.push(target);
-          gpu.pass({ program: drawPerson, inputs: { uImage: from, uShape: shapeTexture(d.e.build, d.view) }, uniforms: personUniforms(d, values.blur * height, height), target });
+          gpu.pass({ program: drawPerson, inputs: { uImage: from, uGround: ground, uShape: shapeTexture(d.e.build, d.view), uSide: shapeTexture(d.e.build, d.walks ? 'side' : d.view) }, uniforms: personUniforms(d, values.blur * height, height), target });
           from = target;
         });
         temps.forEach((t) => gpu.release(t));
