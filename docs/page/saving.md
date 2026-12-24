@@ -178,5 +178,5 @@ eyes and the flash box as they are. The page then draws what was on show again.
 - **A device that cannot draw it so large** says so, takes the sizes it cannot draw off the list and chooses the next size down,
   which the next press draws. It is told by the device's largest texture, by a texture that could not be made, and by the browser's
   report that memory ran out. A device that stops the page's graphics altogether instead is not handled.
-- **What it takes.** The textures of a photo of 4032 by 3024 take gigabytes while it is drawn (measured, `docs/reports/WB-66.md`).
+- **What it takes.** The textures of a photo of 4032 by 3024 take 1.5 to 3.6 GB while it is drawn, by the draft (`docs/reports/WB-66.md`).
 - "Save video" for a chosen picture, and sound for it, are not built yet.

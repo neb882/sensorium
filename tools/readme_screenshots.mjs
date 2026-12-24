@@ -11,7 +11,8 @@
 //                 flashing. The sheet is put together and written as a JPEG in the same page.
 //   page.jpg      the page at 1280 by 800, and
 //   phone.jpg     at 390 by 844: "Reduce flashing" chosen in the flash notice, the forest frame chosen as the picture, the
-//                 LSD draft picked and its intensity at 0.75, taken 1.5 seconds after the test video's controls hide.
+//                 LSD draft picked and its intensity at 0.75, taken about 1.5 seconds into
+//                 its play: a chosen picture moves (WB-66), so its second differs a little from run to run.
 //
 // Each JPEG is under 400,000 bytes (tests/test_file_sizes.py). The browser draws in software and is not held to the same
 // bytes from run to run. Nothing leaves the machine. Needs `npm ci` once and `uv sync --locked` (the frame is read with
@@ -107,7 +108,7 @@ async function screenshot(file, width, height) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   page.setDefaultTimeout(120000);
-  await openAtVersion(page); // version 0, so that the picture made again is the same one
+  await openAtVersion(page); // version 0, so that the picture made again has the same chances
   await page.goto(site.url);
   await ready(page);
   await page.locator('#flash-reduce').click();
