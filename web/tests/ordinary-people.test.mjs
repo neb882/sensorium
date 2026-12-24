@@ -38,10 +38,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { createHash } from 'node:crypto';
-import { chooseProfile, draws, drawnAfter, setSlider } from './uitools.mjs';
-import { canvasPixels } from './videotools.mjs';
-import { somebodyPaused } from './peopletools.mjs';
 import { versionSeed } from '../lib/seed.js';
 import { People, standOf, personOf as apparitionOf, buildOf, eyeLineOf, crossingOf, walksAcross, stayOf, thereAt, SHOULDERS, NEAR, QUICK } from '../effects/apparitions.js';
 import { Schedule, floorGap, firstStart } from '../effects/blinks.js';
@@ -1148,7 +1144,7 @@ test('render, and a clip once it is ready, draw ordinary people from the first f
   }
 });
 
-/** Four times 20 seconds of a faked clock: its timers run as they would. */
+/** Five times 16 seconds of a faked clock: its timers run as they would. */
 const wait80 = async (page) => { for (let i = 0; i < 5; i++) await page.clock.fastForward(16000); };
 
 test('what a render holds stays however long it takes; let go of, the sheets leave the card as well as the page', async () => {
@@ -1218,33 +1214,6 @@ test('sheets that come slowly all come, and one that stops half way is given up 
   assert.deepEqual(await has(), [false, 0], 'ten seconds after its last byte');
   await pass(20);
   assert.deepEqual(await has(), [true, 0]);
-  await page.close();
-});
-
-test('a paused photo keeps its people however long it is left, for the next draw and for "Save picture", and a profile with nobody lets them go', async () => {
-  const { page, problems } = await openPage(browser, site, { flashing: 'made' });
-  await page.clock.install();
-  await ready(page);
-  await somebodyPaused(page);
-  const sheets = await page.evaluate(async () => (await import('./effects/apparitions.js')).seen.people.map((p) => p.sheet));
-  assert.ok(sheets.length >= 1 && sheets.every(Boolean), `${sheets}`);
-  const saved = async () => {
-    const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('save').click())]);
-    return createHash('sha256').update(fs.readFileSync(await file.path())).digest('hex');
-  };
-  // Moved to where it is, the slider asks for a draw of the same frame.
-  const again = async () => { const n = await draws(page); await setSlider(page, '#intensity', 1); await drawnAfter(page, n); return (await canvasPixels(page)).hash; };
-  const before = { drawn: await again(), saved: await saved() };
-  await wait80(page);
-  await wait80(page);
-  assert.equal(await again(), before.drawn, 'the next draw');
-  await wait80(page);
-  assert.equal(await saved(), before.saved, 'the saved picture');
-  await chooseProfile(page, JSON.parse(fs.readFileSync(path.join(WEB, '../tests/profiles/example.json'), 'utf8')), 'example.json');
-  while ((await canvasPixels(page)).hash === before.drawn) await page.waitForTimeout(100); // until it is the one on show
-  await wait80(page);
-  assert.deepEqual(await page.evaluate(async () => { const people = await import('./lib/people.js'); return [people.heldBy(), Object.keys(people.SHEETS).filter(people.has)]; }), [0, []], 'a profile with nobody in it');
-  assert.deepEqual(problems, []);
   await page.close();
 });
 

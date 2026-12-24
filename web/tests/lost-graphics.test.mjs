@@ -23,10 +23,10 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { ready } from './pagetools.mjs';
 import { serve, launch, openPage, tempFolder, uv, useOwn, ROOT, BROWSER_FLAGS } from './support.mjs';
-import { openAndWait, chooseProfile, choosePicture, setSlider, draws, messageOf } from './uitools.mjs';
+import { openAndWait, chooseProfile, choosePicture, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
 import { saveAndWait } from './savetools.mjs';
-import { somebodyPaused } from './peopletools.mjs';
+import { createHash } from 'node:crypto';
 import { playedOnly } from './decodetools.mjs';
 import { registerSquare } from './guardtools.mjs';
 import * as rating from './ratepagetools.mjs';
@@ -168,6 +168,58 @@ pageTest('over a chosen photo, which moves on', async (page, t) => {
   const at = await page.evaluate(() => window.sensorium.shownSeconds());
   await page.waitForFunction((s) => window.sensorium.shownSeconds() > s, at, { timeout: 30000 });
 });
+
+/** The page's photograph of a room, chosen as a visitor chooses a photo, with the deliriant draft at 1, played until everybody on is wholly there, and paused (FX-93). */
+async function somebodyPaused(page) {
+  await page.evaluate(async () => { const people = await import('./lib/people.js'); await people.ready(); people.letGo(); });
+  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await choosePicture(page, path.join(ROOT, 'web/scenes/room.jpg'));
+  await page.waitForFunction(() => document.getElementById('play').offsetParent !== null);
+  // One size, chosen by hand: Auto would draw the paused photo again, larger (WB-70).
+  await page.locator('#draw-size').evaluate((select) => { select.value = '640'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.evaluate(() => { if (document.getElementById('play').getAttribute('aria-label') === 'Play') document.getElementById('play').click(); });
+  // Watched as each frame is drawn, since a person is on for some seconds alone.
+  await page.evaluate(async () => {
+    const { seen } = await import('./effects/apparitions.js');
+    await new Promise((done) => {
+      const canvas = document.getElementById('picture');
+      new MutationObserver((_, watch) => {
+        if (!seen.people.length || !seen.people.every((p) => p.sheet && p.share === 1) || document.getElementById('play').getAttribute('aria-label') !== 'Pause') return;
+        watch.disconnect();
+        document.getElementById('play').click();
+        done();
+      }).observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+    });
+  });
+  await page.waitForTimeout(800);
+}
+/** Five times 16 seconds of a faked clock: its timers run as they would. */
+const wait80 = async (page) => { for (let i = 0; i < 5; i++) await page.clock.fastForward(16000); };
+
+pageTest('a paused photo keeps its people however long it is left, for the next draw and for "Save picture", and a profile with nobody lets them go (FX-93)', async (page) => {
+  await page.clock.install();
+  await somebodyPaused(page);
+  const sheets = await page.evaluate(async () => (await import('./effects/apparitions.js')).seen.people.map((p) => p.sheet));
+  assert.ok(sheets.length >= 1 && sheets.every(Boolean), `${sheets}`);
+  const saved = async () => {
+    const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('save').click())]);
+    return createHash('sha256').update(fs.readFileSync(await file.path())).digest('hex');
+  };
+  // Moved to where it is, the slider asks for a draw of the same frame.
+  const again = async () => { const n = await draws(page); await setSlider(page, '#intensity', 1); await drawnAfter(page, n); return (await canvasPixels(page)).hash; };
+  const before = { drawn: await again(), saved: await saved() };
+  await wait80(page);
+  await wait80(page);
+  assert.equal(await again(), before.drawn, 'the next draw');
+  await wait80(page);
+  assert.equal(await saved(), before.saved, 'the saved picture');
+  await chooseProfile(page, example, 'example.json');
+  while ((await canvasPixels(page)).hash === before.drawn) await page.waitForTimeout(100); // until it is the one on show
+  await wait80(page);
+  assert.deepEqual(await page.evaluate(async () => { const people = await import('./lib/people.js'); return [people.heldBy(), Object.keys(people.SHEETS).filter(people.has)]; }), [0, []], 'a profile with nobody in it');
+}, { flashing: 'made' });
 
 for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eyes ${shut ? 'held shut' : 'open'}: the first frame after the loss has them as before (FX-93)`, async (page) => {
   await page.clock.install();
