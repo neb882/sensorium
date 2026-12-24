@@ -50,7 +50,7 @@ from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothi
 that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
 flash by design. They are counted and never shown.
 
-`still-clip.test.mjs` holds a picture the visitor chooses, which plays as a clip of one frame (WB-66). Another test that chooses a
+`still-clip.test.mjs` holds a picture the visitor chooses, which plays as a clip of one frame (WB-66), is drawn sharp once it is paused, and says when it is being saved (WB-70). Another test that chooses a
 picture and compares it asks for reduced motion first, so that the photo waits at second 0, and reads the canvas (`shownPicture` in
 `tests/videotools.mjs`), since `lastRender()` does not see a clip's frames. `loadTestVideo` in `tests/uitools.mjs` waits for a draw of
 the scene itself.

@@ -185,12 +185,13 @@ test('a second visit puts back the listed profile that was chosen on the first',
 /**
  * Pauses the first visit's test video, which plays once the notice is answered. A test that does not need it playing pauses it,
  * so that the drawing of each frame in software (the psilocybin draft, on CI's shared runner) does not hold up the presses that
- * follow: CI saw a press on "Tune" time out while it played.
+ * follow: CI saw a press on "Tune" time out while it played. Its waits have the 45 seconds of every action of a first visit: on
+ * 2026-12-24 a run whose tests took nearly twice their usual time (run 51626846398) was 20 seconds without the video playing.
  */
 async function holdStill(page) {
-  await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 45000 });
   await page.evaluate(() => document.getElementById('play').click());
-  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play', null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play', null, { timeout: 45000 });
 }
 
 test('"Reduce flashing" runs the guard: the answer is kept, and the list changes it', async () => {
