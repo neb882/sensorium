@@ -58,6 +58,8 @@ export function createGpu(canvas) {
   const programs = new Map();
   const pool = [];
   let vertex = null;
+  let frame = 0; // the number of the frame being drawn, or drawn last, on show or not
+  let shown = -1; // and of the one on the visible canvas
 
   /** Whether the context is lost, or came back as one the page cannot draw with. */
   const isLost = () => !usable || gl.isContextLost();
@@ -243,6 +245,7 @@ export function createGpu(canvas) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
       gl.viewport(0, 0, target.width, target.height);
     } else {
+      shown = frame;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
     }
@@ -297,6 +300,10 @@ export function createGpu(canvas) {
     get canvas() { return canvas; },
     get generation() { return generation; },
     get lost() { return isLost(); },
+    /** A frame begins (FX-93): `frame` is its number, and `shown` the number of the one on the visible canvas, so that what the frame on show was drawn with can be kept (lib/people.js). */
+    begin() { frame += 1; },
+    get frame() { return frame; },
+    get shown() { return shown; },
     onLost: (listener) => lostListeners.push(listener),
     /** `listener` is called each time a context, the old one or a new one, can be drawn with again. Returns a function that takes it off. */
     onBack(listener) {

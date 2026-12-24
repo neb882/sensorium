@@ -26,6 +26,7 @@ import { serve, launch, openPage, tempFolder, uv, useOwn, ROOT, BROWSER_FLAGS } 
 import { openAndWait, chooseProfile, choosePicture, setSlider, draws, messageOf } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
 import { saveAndWait } from './savetools.mjs';
+import { somebodyPaused } from './peopletools.mjs';
 import { playedOnly } from './decodetools.mjs';
 import { registerSquare } from './guardtools.mjs';
 import * as rating from './ratepagetools.mjs';
@@ -167,6 +168,36 @@ pageTest('over a chosen photo, which moves on', async (page, t) => {
   const at = await page.evaluate(() => window.sensorium.shownSeconds());
   await page.waitForFunction((s) => window.sensorium.shownSeconds() > s, at, { timeout: 30000 });
 });
+
+for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eyes ${shut ? 'held shut' : 'open'}: the first frame after the loss has them as before (FX-93)`, async (page) => {
+  await page.clock.install();
+  await somebodyPaused(page);
+  const seen = () => page.evaluate(async (closed) => {
+    const { seen: now } = await import(closed ? './effects/internal-hallucination.js' : './effects/apparitions.js');
+    return closed ? now.person?.sheet : now.people.map((p) => p.sheet).join();
+  }, shut);
+  if (shut) {
+    await page.locator('#closed-eyes').click();
+    await page.evaluate(async () => { const { seen: now } = await import('./effects/internal-hallucination.js'); while (!now.person?.sheet || now.change < 1) await new Promise((next) => { setTimeout(next, 50); }); });
+    // The eyes' own seconds stand still, so that two frames can be held against each other.
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2000));
+  }
+  const before = { hash: (await canvasPixels(page)).hash, sheet: await seen() };
+  assert.ok(before.sheet, 'somebody is on, from their sheet');
+  const count = Number(await page.locator('#picture').getAttribute('data-draws'));
+  // With no timer of the page's, since the clock may stand still.
+  await page.evaluate(() => new Promise((resolve) => {
+    const canvas = document.getElementById('picture');
+    const ext = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+    const next = (go) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = go; port2.postMessage(0); };
+    canvas.addEventListener('webglcontextrestored', () => next(resolve), { once: true });
+    canvas.addEventListener('webglcontextlost', () => next(() => ext.restoreContext()), { once: true });
+    ext.loseContext();
+  }));
+  assert.ok(Number(await page.locator('#picture').getAttribute('data-draws')) > count, 'it is drawn as the graphics come back');
+  assert.deepEqual({ hash: (await canvasPixels(page)).hash, sheet: await seen() }, before);
+  assert.equal(await page.evaluate(() => document.getElementById('picture').getContext('webgl2').getError()), 0);
+}, { flashing: 'made' });
 
 pageTest('with the eyes held shut, psilocybin\'s draft', async (page, t) => {
   await pickDraft(page, 'psilocybin-draft', 1);

@@ -29,7 +29,7 @@
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { buildOf, eyeLineOf, PERSON, personUniforms, strideOf, shapeTexels, SHAPE_W, SHAPE_H, LEG, TURNED } from './apparitions.js';
-import { WHO, SEATED, TALL, TOLD, told, lightRound, SHEETS, createPeople, sheetName, has, want, ready as readyPeople, letGo } from '../lib/people.js';
+import { WHO, SEATED, TALL, TOLD, told, lightRound, SHEETS, createPeople, sheetName, reachOf, has, want, ready as readyPeople, letGo } from '../lib/people.js';
 
 export const prototype = true;
 
@@ -57,7 +57,7 @@ const HEIGHT = 504;
  * The places. `floor` is where somebody can stand, boxes [from u, to u, from v, to v, size at the first v, at the last]: u and
  * v are parts of the photograph's width and height, the feet are at v, and the size is the person's height in parts of the
  * photograph's. `seat` is where one can sit so that the face is not seen from the front: [u of the hips, v of the feet, the height from
- * the floor to the crown, the way they face]. `walk` is a way across, [v, size, from u, to u]. `part` is what may be far too large, [u, v, how far
+ * the floor to the crown, the way they face]. `walk` is a way across, [v, size, from u, to u], and somebody goes on past its end until they are out of the frame. `part` is what may be far too large, [u, v, how far
  * round it the place gives way, in heights]. `twice` is a thing that may be there twice: its middle, its half width and height,
  * the middle of the second one and how softly its rim is mixed in; a place with nothing that can be copied cleanly has none.
  * The sizes keep the eyes of all who stand or walk in a place on about one line (FX-93), but on the stairs, where they are on two floors; and one who sits is as large as somebody standing there would be.
@@ -75,7 +75,7 @@ export const PLACES = [
 ];
 
 /** The viewer's own scene as a place, whose floor nobody has marked. Somebody there is as tall as the people of the open eyes (`ownSpot`), who are near
- *  and have their feet under the frame. Of `floor` only the way across counts, and of `walk` where it begins and ends. */
+ *  and have their feet under the frame. Of `floor` only the way across counts, and nothing of `walk` but that there is one. */
 export const OWN = {
   name: 'own', floor: [[0.2, 0.36, 0.84, 0.94, 0.536, 0.644], [0.64, 0.8, 0.84, 0.94, 0.536, 0.644]], walk: [0.92, 0.622, -0.15, 1.15],
   part: null,
@@ -333,8 +333,10 @@ export function standsAt(seed, spell, s, person, t, width, height) {
     // Already on the way when the eyes shut, a little inside the window.
     const edge = right ? s.win.u - s.win.wide * (0.5 - person.along) : s.win.u + s.win.wide * (0.5 - person.along);
     const u = edge + ((right ? 1 : -1) * pace * size * t) / wide;
-    if (u < from || u > to) return null;
     const [x, y] = toFrame(u, v, s.win, view, mirrored, width, height);
+    // Gone once no part of them is in the frame, however large they are in it: a leg in front, or the arms of the drawn stand-in.
+    const reach = (Math.max(reachOf(sheetOf(person)), 0.3) + 0.01) * size * tall;
+    if ((x < -reach || x > width + reach) && (own || u < from || u > to)) return null;
     const steps = pace / 0.29;
     const half = Math.min(Math.asin(Math.min(pace / (steps * 2 * LEG), 1)), 0.45);
     const phase = Math.PI * steps * t + 6.2831853 * person.phase;
@@ -391,7 +393,7 @@ export function planOf(seed, spell, shutFor, width, height, has = () => true, li
   const whoIn = (s) => {
     if (s.n % 2 === 1) {
       const from = stretchOf(drawable(s.n - 1));
-      if (from.own && from.own.carries && from.own.act !== 'walks') {
+      if (from.i >= 0 && from.own && from.own.carries && from.own.act !== 'walks') { // nor out of the viewer's own scene, where they are near
         // Judged at the middle of the change, a moment the whole stretch shares.
         const then = changeAt(seed, spell, s.n) + CHANGE / 2;
         const at = standsAt(seed, spell, from, from.own, then - changeAt(seed, spell, from.n), width, height);
@@ -715,12 +717,15 @@ export default {
     const lay = gpu.program('internal-hallucination/lay', LAY);
     const drawPerson = gpu.program('apparitions/person', PERSON);
     if (!TABLES.has(gpu)) {
-      const tables = { places: new Map(), shapes: new Map(), looks: new Map() };
-      TABLES.set(gpu, tables);
-      // What a lost context held is gone with it (WB-68): made again from the photographs and the outlines on the new one.
-      gpu.onBack?.(() => { for (const table of Object.values(tables)) table.clear(); });
+      TABLES.set(gpu, { generation: gpu.generation, places: new Map(), shapes: new Map(), looks: new Map() });
     }
-    const { places, shapes, looks } = TABLES.get(gpu);
+    const { looks } = TABLES.get(gpu);
+    /** The table `name` of textures. What a lost context held is gone with it (WB-68), told by the context's number: the page draws before any listener of ours is called. */
+    const tableOf = (name) => {
+      const tables = TABLES.get(gpu);
+      if (tables.generation !== gpu.generation) { tables.places.clear(); tables.shapes.clear(); tables.generation = gpu.generation; }
+      return tables[name];
+    };
     const crowd = createPeople(gpu);
     let warm = false;
 
@@ -738,6 +743,7 @@ export default {
     };
 
     const photograph = (i) => {
+      const places = tableOf('places');
       if (!places.has(i)) {
         const bytes = gpu.acquire(WIDTH, HEIGHT, 'rgba8');
         gpu.upload(bytes, WIDTH, HEIGHT, photographs[i].bytes);
@@ -748,6 +754,7 @@ export default {
     };
 
     const shapeTexture = (build, view) => {
+      const shapes = tableOf('shapes');
       const key = `${build} ${view}`;
       if (!shapes.has(key)) {
         const texture = gpu.create(SHAPE_W, SHAPE_H, 'rgba8');
@@ -781,7 +788,7 @@ export default {
     const wantPeople = (spell, shutFor) => {
       const n = stretchAt(seed, spell, shutFor);
       const people = [[spell, n], [spell, Math.max(n - 1, 0)], [spell, n + 1], [spell + 1, 0], [spell + 1, 1]].map(([k, m]) => personOf(seed, k, m)).filter(Boolean);
-      want([...new Set(people.map(sheetOf))]);
+      want([...new Set(people.map(sheetOf))], performance.now(), gpu);
     };
 
     /** What the person's shader is told, `spot` from `stands`. */

@@ -1510,9 +1510,9 @@ function comingOf(people) {
 const sheetFor = (e, cross, narrow) => sheetName(e.who, walksAcross(e, cross, narrow) ? 'walk' : 'stand');
 
 /** Asks for the pictures of the people on and, in a clip, of those who come next, the soonest first (FX-93). */
-function wantSheets(people, seconds, cross, narrow, clip, walks) {
+function wantSheets(gpu, people, seconds, cross, narrow, clip, walks) {
   const all = [...people.at(seconds, undefined, clip ? NEAR : 0), ...(clip ? comingOf(people) : [])];
-  want([...new Set(all.sort((p, q) => p.start - q.start).map((e) => sheetName(e.who, walks(e) || walksAcross(e, cross, narrow) ? 'walk' : 'stand')))]);
+  want([...new Set(all.sort((p, q) => p.start - q.start).map((e) => sheetName(e.who, walks(e) || walksAcross(e, cross, narrow) ? 'walk' : 'stand')))], performance.now(), gpu);
 }
 
 /**
@@ -2267,7 +2267,7 @@ export default {
         if (info?.repeat === false) ahead(seconds, values, width < height);
         if (info?.repeat === false && !warm && values.people > 0) warmUp(input, output);
         people.at(seconds, values.ordinary ?? 0);
-        if (values.people > 0 && !info?.preparing) wantSheets(people, seconds, values.cross ?? 0, width < height, info?.repeat !== undefined, (e) => stayOf(e, info?.shuts)?.walks);
+        if (values.people > 0 && !info?.preparing) wantSheets(gpu, people, seconds, values.cross ?? 0, width < height, info?.repeat !== undefined, (e) => stayOf(e, info?.shuts)?.walks);
         const things = onScreen(schedule, seconds, values);
         // Forget the places of things gone.
         for (const [key, kept] of places) if (kept.end < seconds - 1 || kept.end - LONGEST - 1 > seconds) places.delete(key);

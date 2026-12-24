@@ -449,6 +449,7 @@ export class Session {
       gpu.canvas.width = width;
       gpu.canvas.height = height;
     }
+    gpu.begin?.();
     const present = this.renderer.present;
     const inputBlocks = blocks ? countBlocks(source) : null;
 
@@ -599,6 +600,7 @@ export function createRenderer(gpu, moduleFor) {
       const source = gpu.acquire(width, height, 'rgba8');
       try {
         gpu.upload(source, width, height, image.data);
+        gpu.begin();
         gpu.pass({ program: passes.present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
       } finally {
         gpu.release(source);
