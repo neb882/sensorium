@@ -67,7 +67,7 @@ whole frames at rising seconds, redraws, trails, the loop, the guard, loading an
 the layout at three phone sizes. The frames show only the photograph and the disc; the made-up flashing effect the guard's
 test plays through it is only counted.
 
-The sound has four test files (WB-28, AU-12; the last two are for the recorded voices, below). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
+The sound has five test files (WB-28, AU-12, AU-25; two are for the recorded voices, below). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
 Python (`tests/sound_values.py`, on the test sounds of `sensorium/sound/synth.py`), the guard's caps and both of its steps, a
 profile's `sound` list over three sounds at three intensities and under a rise, the voices with the Python's seed, the
 voices the same for the same seed and other for another, a slider set by hand, the crossfade against the guard of the whole,
@@ -76,9 +76,10 @@ made in the test (`tests/soundtools.mjs`) through a profile with the `sound` lis
 made against the Python, the tick box and its line, the track in step with the video within 50 milliseconds after play, a
 move and a change, the voices' track against the modules in node with the page's seed, what is left alone, the saved file's sound within the caps of the input (measured by the Python on the
 sound the browser decodes, and by `uv run sensorium loudness` where `ffmpeg` is on PATH), the phone sizes, and the time
-for a 60-second clip with and without the voices. It also plays the test video, whose quiet room is the room of
-`lib/sound/room.js` and is changed by a profile in step with the clip across its loop, and moves the track to a second
-`<video>` element (`soundFollow`). `sound.test.mjs` holds the room to -40 dB, its knocks, the same samples twice, and three
+for a 60-second clip with and without the voices. It also plays the hillside, and the test video, whose sounds are those of
+`lib/sound/scenes.js`, the test video's changed by a profile in step with the clip across its loop, and moves the track to a second
+`<video>` element (`soundFollow`). `sound-scenes.test.mjs` (node, AU-25) holds the sound of each of the page's own scenes: its level and
+loudest moment, the hillside's calls, the loop, and intensity 0. `sound.test.mjs` holds the old quiet room (`lib/sound/room.js`) to -40 dB, its knocks, the same samples twice, and three
 drafts' sound lists over it under its caps. `sound-recorded.test.mjs` (node) holds the recorded voices to the Python's
 `render_sound` (the readings as the Python reads them), that every phrase is left out when there are none (never made in code in its place, the owner's word of 2026-12-04), that a profile naming `recorded` is refused (AU-18), the sliders, when
 the readings are asked for, and `wholeSteps`. `sound-recorded-page.test.mjs` decodes the four readings in the test browser and
