@@ -825,6 +825,22 @@ test('the knocks and the heartbeat through the page are the Python\'s render_sou
   console.log(`# AU-10: the largest difference of the page from the Python, over every comparison: ${worstOverall}`);
 });
 
+test('the four drafts of AU-26 through the page, each a hum that glides or a heart, are the Python\'s render_sound within 1e-6 with the Python\'s seeds', () => {
+  // The page's own drafts at 1 over four seconds of noise. `settle` is the page's alone, so it is left out.
+  const sound = synth('noise', 44100, 4, 2);
+  for (const name of ['lsd', 'psilocybin', 'ketamine', 'deliriants']) {
+    // Its sound alone: the Python does not know the picture effects that only the page draws.
+    const file = path.join(folder, `${name}-draft.json`);
+    const { settle, closed, ...draft } = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}-draft.json`), 'utf8'));
+    fs.writeFileSync(file, JSON.stringify({ ...draft, effects: [] }));
+    const theirs = pythonRender(sound, 44100, file, 1);
+    const mine = renderSound(sound, 44100, profileOf(file), 1, { seeds: theirs.seeds, recordings: readings() });
+    const worst = largestDifference(mine.samples, theirs.samples);
+    assert.ok(worst <= 1e-6, `${name}: the page is ${worst} from the Python`);
+    assertUnderCaps(mine, 44100, name);
+  }
+});
+
 test('the draft\'s knocks and its heartbeat are each heard: the page without either entry differs, in the stretch where they fall', () => {
   const file = path.join(ROOT, 'docs/drafts/deliriants-30.json');
   const source = JSON.parse(fs.readFileSync(file, 'utf8'));

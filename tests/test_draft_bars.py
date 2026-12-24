@@ -8,7 +8,7 @@ timed to one video, so it does not say that it was fitted to none.
 
 Psilocybin: the sound swells with the picture's breathing, wherever on the slider the picture breathes. Both are at a crest at 0
 seconds, and ten minutes later they are still within a hundredth of a swell of each other. Every slow wave in the draft is
-that breathing.
+that breathing. LSD's sound is held in the same way to its picture's waves of 2.4 seconds, and not to those of 2.1 (AU-26).
 
 LSD: the ridges on surfaces and the drifting grow with the sound's level over ten seconds, and answer no sudden sound.
 
@@ -104,14 +104,17 @@ def test_ketamines_own_words_agree_with_its_notes():
     assert "not fitted" not in DRAFT.about and "fitted to measurements of one of them" in DRAFT.about
 
 
-def test_psilocybins_sound_swells_with_the_picture():
-    draft = load_profile(PROFILES / "psilocybin-draft.json")
+@pytest.mark.parametrize("name, period, least", [("psilocybin", 4.3, 3), ("lsd", 2.4, 2)])
+def test_the_sound_swells_with_the_picture(name, period, least):
+    draft = load_profile(PROFILES / f"{name}-draft.json")
     [pulse] = [use for use in draft.sound if use.effect.name == "pulse"]
     paces = {pulse.values(i / 4)["pace"] for i in range(5)}
     assert len(paces) == 1, "one pace at every intensity, so that the slider does not move the sound off the picture"
     [pace] = paces
     breaths = [wave for use in draft.effects for waves in use.waves.values() for wave in waves]
-    assert len(breaths) >= 3, "the breathing is in several effects"
+    if name == "lsd":  # its light and its colours swell in 2.1 seconds, on their own
+        breaths = [wave for wave in breaths if wave.period != 2.1]
+    assert len(breaths) >= least and {wave.period for wave in breaths} == {period}, "the breathing is in several effects"
     for step in range(1, 21):
         if any(_read(wave.depth, step / 20) > 0 for wave in breaths):
             assert pulse.values(step / 20)["pulse"] > 0, f"the picture breathes at {step / 20}, and the sound does not swell"

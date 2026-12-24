@@ -377,7 +377,7 @@
                   0.01
                 ]
               ],
-              "phase": 0.0
+              "phase": 0.25
             }
           ],
           "hears": [
@@ -518,7 +518,7 @@
                   0.12
                 ]
               ],
-              "phase": 0.0
+              "phase": 0.25
             }
           ],
           "spread": 0.2
@@ -789,7 +789,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. lsd-21 (2026-12-03): the ring and the short echoes start at intensity 0.2 (were 0.3) and reach about two thirds of their top at 0.5 (were about 0.3), the figures at 1 unchanged; and the distortion follows the sound as psilocybin-21's does (AU-11: `follow` from 0 at 0.3 to 0.8 at 1, `build` 3, `jump` 8), so that the short metallic echoes start over on each new sound, as on each chirp of video 1's lysergamide state (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. DR-06: `keep` 0.3, so that the ring and the echoes keep a part of the level (AU-15); at 1 the guard took back what the orbit and the brightening then sent to one ear. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. lsd-21 (2026-12-03): the ring and the short echoes start at intensity 0.2 (were 0.3) and reach about two thirds of their top at 0.5 (were about 0.3), the figures at 1 unchanged; and the distortion follows the sound as psilocybin-21's does (AU-11: `follow` from 0 at 0.3 to 0.8 at 1, `build` 3, `jump` 8), so that the short metallic echoes start over on each new sound, as on each chirp of video 1's lysergamide state (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. DR-06: `keep` 0.3, so that the ring and the echoes keep a part of the level (AU-15); at 1 the guard took back what the orbit and the brightening then sent to one ear. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it. AU-26 (2026-12-24): echoes toward video 1's lysergamide state as a second model measured it (docs/REFERENCES.md, 'The reference sound, measured by a second model'): 178 ms apart (was 150), each about 6.5 dB under the last (`repeats` 0.47, was 0.35), 0.32 of the output at 1 (was 0.3) and 0.22 at 0.5; `follow` 0.4 at 1 (was 0.8), so that a sudden sound no longer wipes the ring and the echoes for seconds; `keep` 1 (was 0.3), so that the sound as a whole does not drop. Guessed; nobody has listened to it.",
       "params": {
         "mix": {
           "curve": [
@@ -863,31 +863,23 @@
           ],
           [
             0.5,
-            0.2
+            0.22
           ],
           [
             1,
-            0.3
+            0.32
           ]
         ],
         "gap": [
           [
             0,
-            150
-          ],
-          [
-            1,
-            150
+            178
           ]
         ],
         "repeats": [
           [
             0,
-            0.35
-          ],
-          [
-            1,
-            0.35
+            0.47
           ]
         ],
         "follow": [
@@ -901,7 +893,7 @@
           ],
           [
             1,
-            0.8
+            0.4
           ]
         ],
         "build": [
@@ -927,7 +919,7 @@
         "keep": [
           [
             0,
-            0.3
+            1
           ]
         ]
       }
@@ -967,9 +959,40 @@
       }
     },
     {
+      "effect": "pulse",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `pulse` (AU-17). AU-26 (2026-12-24): new in this draft. One swell every 2.4 seconds, in step with the picture's waves of 2.4 seconds (`drifting` and `symmetrical-texture-repetition`), which start at their crest as the sound does; video 1's lysergamide state, whose sound swells every 2.2 seconds as a second model measured it (docs/REFERENCES.md, 'The reference sound, measured by a second model'). `pulse` 0.58 at 1: the loudness guard flattens a smaller one. Guessed; nobody has listened to it.",
+      "params": {
+        "pulse": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.12
+          ],
+          [
+            0.5,
+            0.28
+          ],
+          [
+            1,
+            0.58
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            0.4166667
+          ]
+        ]
+      }
+    },
+    {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. The figures are the lane's guesses (order AU-07 part 2), and nobody has listened to them. DR-06: the hum starts at intensity 0.4 (was 0.6). DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. The figures are the lane's guesses (order AU-07 part 2), and nobody has listened to them. DR-06: the hum starts at intensity 0.4 (was 0.6). DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it. AU-26 (2026-12-24): the hum moves between 240 and 425 Hz, 20 seconds from end to end (was a steady 55 Hz, where a phone's speaker plays nothing), toward video 1's soft airy hum as a second model measured it (docs/REFERENCES.md, 'The reference sound, measured by a second model'); its two copies beat twice a second (`beat` 2, was 0.5), so that it is not one clean tone; `drone` 0.9 at 1 (was 0.5) and 0.3 at 0.5 (was 0.15). Guessed; nobody has listened to it.",
       "params": {
         "drone": [
           [
@@ -982,31 +1005,43 @@
           ],
           [
             0.5,
-            0.15
+            0.3
           ],
           [
             1,
-            0.5
+            0.9
           ]
         ],
-        "hum": [
-          [
-            0,
-            55
+        "hum": {
+          "curve": [
+            [
+              0,
+              332.5
+            ]
           ],
-          [
-            1,
-            55
+          "waves": [
+            {
+              "period": 40,
+              "depth": [
+                [
+                  0,
+                  92.5
+                ]
+              ],
+              "phase": 0.75
+            }
           ]
-        ],
+        },
         "edge": [
           [
             0,
             0.1
-          ],
+          ]
+        ],
+        "beat": [
           [
-            1,
-            0.1
+            0,
+            2.0
           ]
         ]
       }

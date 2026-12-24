@@ -192,17 +192,19 @@ function dmtBefore() {
 // AU-24 (2026-12-24) wrote them again: only the recurrence of tinnitus's drone (the four drafts that have a drone) and the `keep`
 // of the deliriant draft's first room moved them. With the old loop and the old draft put back, and the rest of AU-24 in,
 // every one of the old digests still held (docs/reports/AU-24.md).
+// AU-26 (2026-12-24) wrote those of the four drafts again, whose sound lists it set anew, and the deliriant draft's heart and
+// knocks besides; the DMT draft's still hold (docs/reports/AU-26.md).
 const BEFORE = {
-  'psilocybin-draft 0.5': '16c265cf6f01a83185ccde3266969bc68641adde1279455afe0c9f00bd2e9e51',
-  'psilocybin-draft 1': '29f92d9713a4b6e872f97a0d405ef15cc7764879c578da687b81d5d0293bd799',
-  'lsd-draft 0.5': 'd2bbf2b972fff58626f82ad02068bb24aed2d312aca8353441676054239bd661',
-  'lsd-draft 1': '4f8d489ff403df08f5998be8c37710bf2e1fa499a2a0cc294691c7840b6724d3',
+  'psilocybin-draft 0.5': '52d48e8346986b6101ef97a85c354f9615608cd4f0e614bb079f4392164c1da0',
+  'psilocybin-draft 1': '27b464cc5af123243fdfa9b9bfbf519b615522b46bd65eb60512376487758a04',
+  'lsd-draft 0.5': '486be69309be8817242f73a3e96950a288bc68d2fdfcc69527e1a96fbcf7489e',
+  'lsd-draft 1': 'efddc5fa3a3a2c163fb0319dcdd8f0ef1fe0e770eb9ce4f92d81acc1daf92572',
   'dmt-draft 0.5': '12c616370033ff8f25057d1da363a6e3b886aa299a565ada8c7d81e18a1d717d',
   'dmt-draft 1': '1ac058895345f4def1b1e90fafd60efeba26d888a60db8bef78d6aad045874a3',
-  'deliriants-draft 0.5': '9a04e4a4ce5ba4ca2aa6c6d5c1f99300478331d25a301eec69fac3f2298263c9',
-  'deliriants-draft 1': 'e56d9f4fc30dafcb3fdfe942a99153c9dd9e73fbf78f1b2b945830935243af9b',
-  'ketamine-draft 0.5': '415889ca5879b78ac105948365670f6ee2dcea0f4418059ec7d40c0bf8ebdc2c',
-  'ketamine-draft 1': '3b554bc3ab939392786ebc8b0000a7562698c6a61809ba2dc6de82e1d9df1e3d',
+  'deliriants-draft 0.5': '5a507c089efcad6bad737483ca94aac4774a37f4cade71f30e938e3e0a67bc36',
+  'deliriants-draft 1': '7226a6a7b2b644f2faf08ec18d7bf15bf7aa36a4ffe1b095ad06a283e177dbfa',
+  'ketamine-draft 0.5': '7edf0d10050ce75ef4ce9b6528e7b2b570c7391f8a0b5fe7a95b459c3a15d06c',
+  'ketamine-draft 1': 'd828d52fec78cd5114e6dc3b0dd9e257e100cb775f6f46f728ad03e40eafe28d',
 };
 
 test('nothing moves without places: the other drafts and the DMT draft as it was give the samples they gave before', () => {
