@@ -8,13 +8,13 @@
 
 At 1 the draft is nearly a full stop darker, four fifths grey and black at the edges, with smoke surging in, insects by the hundred, jolts, static and a heartbeat. Those are a
 horror film's means. The owner's word of 2026-12-24 (`docs/PROGRESS.json`): the state is vivid, looks and feels like real life, and is dreamlike and disorienting. Exaggerated
-horror-film things are not typical. The people of FX-90 are the part the owner has called good.
+horror-film things are not typical. The owner has called the people of FX-90 good. They change only on evidence, in an order of their own.
 
 ## Files
 
 May touch: `web/profiles/deliriants-draft.json` (its open list, its `sound` list and `about`), the tests that hold its figures, `docs/PROFILES.md` where it describes the draft, `docs/reports/DR-18.md` and its folder.
 
-May not touch: any effect's code. The look of the people. The `closed` list and `blinks`, which are FX-91's.
+May not touch: any effect's code. The look of the people (see above). The `closed` list and `blinks`, which are FX-91's.
 
 ## Do
 

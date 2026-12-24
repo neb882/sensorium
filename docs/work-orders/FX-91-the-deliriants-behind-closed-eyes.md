@@ -35,7 +35,7 @@ old closed picture or the first blink, `README.md` (the count of effects), `docs
 folder. `web/effects/apparitions.js` only to export what draws a person: what it draws stays the same, byte for byte. `web/lib/render.js` and `web/lib/prepare.js` only to hand the closed picture the scene and
 the number of its spell, and to have photographs ready before they are drawn.
 
-May not touch: the draft's open list apart from `blinks`. The look of the people of FX-90: the owner has said it is good.
+May not touch: the draft's open list apart from `blinks`. The look of the people of FX-90: it changes only on evidence, in an order of its own.
 
 ## Do: part 1, the room goes on
 

@@ -6,6 +6,8 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 02:39 The people of the deliriant draft are no longer held still by the line of 02:23: the owner asked that they change where people's own replications or sourced reports support otherwise. That is being checked. Our own
+  record already says that the five references share dark human shapes, where FX-90's near people wear clothes.
 - 02:35 The owner said what the deliriant state is like: dreaming while awake, lifelike and disorienting, nightmarish on the surface only, with no horror-film things. Checked against
   what could be read: Wikipedia and PsychonautWiki on the class and one review paper agree on dreamlike, lifelike and believed. On fear they differ: the class's page lists anxiety and
   a sense of doom beside a dulling of emotion, and no source read says that people are not afraid. The order for what is behind its closed eyes (FX-91) was written anew from it: the viewer's own
