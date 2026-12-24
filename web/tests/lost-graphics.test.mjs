@@ -696,6 +696,21 @@ test('the camera: a warm-up cut short starts again, and the time without graphic
   try {
     const { page, problems } = await openAndWait(eye, site, openPage);
     await page.locator('#profile-list').selectOption('ketamine-draft');
+    // Lost in the very turn of the warm-up's first frame. [Lost from here after a wait, it came after the 3 seconds on a slow
+    // runner: run 51586884816.]
+    await page.evaluate(() => {
+      const canvas = document.getElementById('picture');
+      window.__early = new Promise((resolve) => {
+        const watch = new MutationObserver(() => {
+          if (canvas.dataset.warm !== 'counting') return;
+          watch.disconnect();
+          window.__ext = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+          canvas.addEventListener('webglcontextlost', () => setTimeout(resolve, 0), { once: true });
+          window.__ext.loseContext();
+        });
+        watch.observe(canvas, { attributes: true, attributeFilter: ['data-warm'] });
+      });
+    });
     await useOwn(page, '#camera');
     // What the page has at the first draw after the loss, read in the turn of that draw.
     const firstDraw = () => page.evaluate(() => {
@@ -705,8 +720,7 @@ test('the camera: a warm-up cut short starts again, and the time without graphic
         watch.observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
       });
     });
-    await page.waitForFunction(() => { const s = window.sensorium.cameraState(); return s.on && s.counted > 2 && s.seconds > 0.5; });
-    await lose(page);
+    await page.evaluate(() => window.__early);
     assert.equal(await page.evaluate(() => window.sensorium.cameraState().warm.done), false, 'lost during the warm-up');
     await page.waitForFunction(() => window.sensorium.cameraState().seconds > 3.5);
     await firstDraw();
