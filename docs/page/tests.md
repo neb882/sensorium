@@ -50,6 +50,11 @@ from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothi
 that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
 flash by design. They are counted and never shown.
 
+`still-clip.test.mjs` holds a picture the visitor chooses, which plays as a clip of one frame (WB-66). Another test that chooses a
+picture and compares it asks for reduced motion first, so that the photo waits at second 0, and reads the canvas (`shownPicture` in
+`tests/videotools.mjs`), since `lastRender()` does not see a clip's frames. `loadTestVideo` in `tests/uitools.mjs` waits for a draw of
+the scene itself.
+
 The test video has three test files, `places.test.mjs` holds the two scenes beside it (WB-60), and `opening.test.mjs` which one a visit opens on (WB-62). `test-clip.test.mjs` holds `photo.png` to `docs/images/source.png` resized as [web/README.md](../../web/README.md), "Files", says (the
 same pixels as `tests/photo_resize.py` writes now, no colour chunk, and the same bytes read by the page), nine frames of `testFrame` to `tests/testclip.py`'s to the byte, a frame
 to the same bytes however it is reached, frames 0 to 48 through `tests/profiles/ketamine.json` at 0.5 and 1 and three frames

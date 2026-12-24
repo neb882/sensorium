@@ -1,5 +1,6 @@
 // Helpers for tests that drive the page's own controls.
 import { ready, rgbaToRgb } from './pagetools.mjs';
+import { useOwn } from './support.mjs';
 
 /** How many times the picture on the page has been drawn. */
 export const draws = (page) => page.evaluate(() => new Promise((resolve) => {
@@ -47,6 +48,25 @@ export function chooseProfile(page, data, name = 'chosen.json') {
 
 /** Gives the page's "Choose a picture" input a file from disk. */
 export const choosePicture = (page, file) => page.locator('#picture-file').setInputFiles(file);
+
+/**
+ * Presses "Moss path" and waits until a frame of it has been drawn. The transport and one more draw are not enough: over a
+ * photo that plays (WB-66) both are there before the scene is. So each draw is asked, as it is counted, whether the scene is on show.
+ */
+export async function loadTestVideo(page) {
+  await page.evaluate(() => {
+    window.__sceneDrawn = false;
+    const observer = new MutationObserver(() => {
+      if (document.getElementById('test-video-note').hidden || document.getElementById('test-video').getAttribute('aria-pressed') !== 'true') return;
+      observer.disconnect();
+      window.__sceneDrawn = true;
+    });
+    observer.observe(document.getElementById('picture'), { attributes: true, attributeFilter: ['data-draws'] });
+  });
+  await useOwn(page, '#test-video');
+  await page.locator('#transport').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => window.__sceneDrawn, null, { timeout: 20000 });
+}
 
 /** Sets a range input the way a visitor's drag does, and says so to the page. */
 export function setSlider(page, selector, value) {

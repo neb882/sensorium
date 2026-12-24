@@ -115,7 +115,7 @@ async function screenshot(file, width, height) {
   await choosePicture(page, FRAME);
   await page.locator('#substances .chip', { hasText: /^LSD$/ }).click();
   await setSlider(page, '#intensity', 0.75);
-  await page.locator('#transport').waitFor({ state: 'hidden' });
+  await page.locator('#position').waitFor({ state: 'hidden' }); // the photo is a clip, which plays (WB-66)
   await page.waitForTimeout(1500);
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(0, 0);

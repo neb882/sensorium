@@ -42,7 +42,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
     `object-alteration` reads them.
   - In a browser without `requestVideoFrameCallback` the time is `currentTime`, read when the animation frame
     notices that it has moved.
-- **The size it is drawn at** (WB-29, WB-51). A chosen video is drawn with its longer side capped, the other side in proportion
+- **The size it is drawn at** (WB-29, WB-51). A chosen video or picture is drawn with its longer side capped, the other side in proportion
   and rounded: a video of 1920 by 1080 is drawn at 1280 by 720 under a cap of 1280. A choice under Tune's Playback (`#draw-size`)
   gives Auto (the default), Full (the video's own size), 1280 or 640. The three fixed choices are never changed by the page. The frame is made smaller by the browser's own scaling as it is read through the 2D
   canvas (`Clip.limit`, `lib/video.js`), so the effects, the flash count and "Save picture" all work at the drawn size. A new
@@ -82,16 +82,28 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   the effects, waited for by a read of one pixel of the result), to follow (the session's one follow: its small picture and
   its read-back, WB-52; 0 with no effect that follows, and not in the draw's figure), to count (the block means and their read-back) and to read back
   whole (0 in live play), with the new frames drawn a second and the size drawn at. It is for reading on one's own device.
+- **A picture the visitor chooses is a clip too** (WB-66, `StillClip`, `lib/still-clip.js`), so that what moves with time in a
+  profile moves over a photo. It plays at once, or once the flash notice is answered; where the device asks for reduced motion
+  it waits at second 0, drawn, for a press of Play. After the camera is stopped it comes back from second 0.
+  - Its clock gives 24 frames a second and runs on without an end or a loop, so no effect meets a seam. A frame the page is too
+    slow for is skipped. Left and Right move its second by 5, not below 0 and with no top.
+  - It has no length, so it has no course, no position slider, no time, no "Save video" and no note on the preview. It has no sound.
+  - It is drawn within "Drawn at", Auto included, as a video is. It is decoded once, and made smaller once for each size.
+  - Second 0 is a clip's second 0 for every effect. A profile with blinks starts as the lids of a blink begin to open, so a photo
+    that waits there can be dark behind the eyelids until Play (seen with the ketamine draft).
+  - "Save picture" draws it whole ([saving.md](saving.md), "Saving a chosen picture").
+  - The sample picture a visit falls back to, and what `window.sensorium.render` draws, are stills at 0 seconds as before.
+  - `tests/still-clip.test.mjs` holds all of this.
 - A video whose size changes while it plays is not handled: the page reads the size when the file is opened.
 - If drawing takes longer than a frame, the frames that were presented meanwhile are not drawn: the next draw is
   of the newest. Nothing queues.
 - The video's sound plays as it is, unless the profile has a `sound` list ([sound.md](sound.md), "Sound").
-- "Save picture" saves the whole frame on show as it is drawn, at the capped size: what was on show, tracers included.
+- For a video, "Save picture" saves the whole frame on show as it is drawn, at the capped size: what was on show, tracers included.
   "Save video" saves the whole video at its own size, or at the size chosen in the Save panel ([saving.md](saving.md), "Saving a video").
 - A file the browser cannot play is refused with a message that names MP4 with H.264 and WebM. The object address
   of a file is released when another file replaces it, and at once for a file that could not be played.
 - `window.sensorium.lastRender()` is the last picture drawn through the API, not a video's frame. A test reads a
   video's frame from the visible canvas.
 - The page listens for `play`, `pause`, `seeked` and `ended` on the clip's `events`: for a chosen video that is the
-  `<video>` element itself, and for the test video an object of its own ([test-video.md](test-video.md), "The test video"), so that nothing that is not a video is
-  called one. Neither ever fires `ended`, since both loop (WB-53): the listener is kept and does no harm.
+  `<video>` element itself, and for the test video ([test-video.md](test-video.md), "The test video") and a chosen picture an object of their own, so that nothing that is not a video is
+  called one. None ever fires `ended`, since the videos loop (WB-53) and a picture has no end: the listener is kept and does no harm.

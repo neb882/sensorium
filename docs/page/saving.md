@@ -14,7 +14,7 @@ A line under the picture (`#preview-note`, 2026-12-08, at the owner's report tha
 device) says so to a visitor while a video or the test video is loaded: a playing video is drawn as fast as the device can
 draw it and skips frames on a slow one, and "Save video" draws every frame. Where "Drawn at" is offered (not the test video)
 it adds that a smaller size plays more smoothly, or, once Auto has stepped down (WB-51, [video.md](video.md), "Video"), the size the picture
-is drawn at so that it keeps up and that "Save video" draws at the size its own panel gives. It is not shown for the camera or a picture. `flash-notice-own.test.mjs`
+is drawn at so that it keeps up and that "Save video" draws at the size its own panel gives. It is not shown for the camera or a picture, a chosen one included. `flash-notice-own.test.mjs`
 and `camera.test.mjs` check where it shows.
 
 - **Frames decoded from the file** (WB-55, `DecodedFrames`). Where the browser can, a chosen video's frames are decoded from
@@ -163,3 +163,20 @@ and `camera.test.mjs` check where it shows.
   DR-05's measure; 0.025 measured, and 0.43 with VP8 before WB-37), is AV1 tagged BT.601 at limited range, and plays in the
   page. With AV1 refused the wall is saved as VP9 (0.15 flat), with VP9 refused too the disc is saved as VP8. These tests
   need an ffmpeg that decodes AV1: Playwright's own does not.
+
+## Saving a chosen picture
+
+While a photo plays it is drawn within "Drawn at", which is smaller than a phone's photo. "Save picture" draws the whole photo once
+(WB-66, `drawPhoto` of `app.js`, through `api.renderParsed`), at the second on show and with the sliders, the version, the closed
+eyes and the flash box as they are. The page then draws what was on show again.
+
+- **It is one picture drawn alone.** It has no trails, none of the slow swell of a profile's `settle`, and none of the flash
+  guard's softening. The effects that time things by a clip's frames draw it as a still: no blink, jolt or twitch is under way in it, and
+  apparitions, for one, are those of a still's own second. So the file can differ from the frame on show.
+- **The size.** The list of sizes and "With the original beside it" treat it as a picture. The original is the whole photo. A
+  smaller size is made from the whole drawing.
+- **A device that cannot draw it so large** says so, takes the sizes it cannot draw off the list and chooses the next size down,
+  which the next press draws. It is told by the device's largest texture, by a texture that could not be made, and by the browser's
+  report that memory ran out. A device that stops the page's graphics altogether instead is not handled.
+- **What it takes.** The textures of a photo of 4032 by 3024 take gigabytes while it is drawn (measured, `docs/reports/WB-66.md`).
+- "Save video" for a chosen picture, and sound for it, are not built yet.

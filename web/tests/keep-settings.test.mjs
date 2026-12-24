@@ -142,9 +142,13 @@ pageTest('settings copied and loaded back draw the same frame, make the same sou
   assert.equal(largestDifference(heard.channels, again.channels), 0, 'the same sound, sample for sample');
 
   // And the frame: the sample picture again, through the copy.
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // so that the photo waits at second 0 (WB-66)
   const before = await draws(page);
   await choosePicture(page, path.join(ROOT, 'web/sample.png'));
   await drawnAfter(page, before);
+  // `moved` was drawn as one picture alone, with the profile's blinks open. A photo's frames are a clip's, and second 0 of a clip
+  // is a blink of this profile, so the photo is read as "Save picture" draws it: one picture alone at the second on show (WB-66).
+  await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
   const drawn = await lastPicture(page);
   assert.equal(Buffer.compare(Buffer.from(moved.rgba), Buffer.from(drawn.rgba)), 0, 'the copy draws the frame the moved sliders drew');
   assert.deepEqual(await sliderValues(page), shown, 'every slider shows what it showed');

@@ -99,7 +99,8 @@ settings, not the damped picture. A frame is drawn with the `d` that the figures
 skipped make large steps). The step is 0 for the first new frame after a jump of the position slider and after the second goes
 back, and at the start. A redraw (`repeat`) is counted, as the counter counts it, and moves `d` by
 nothing; only a new frame can act. So while the video is paused the guard holds `d`, and a slider moved back and forth on a
-paused frame, or on a still picture, is not damped. Nothing softens a slider that is moved while nothing plays, and that is
+paused frame, or on the sample picture, is not damped. A picture the visitor chose plays (WB-66), and the guard acts on it as on a
+video. Nothing softens a slider that is moved while nothing plays, and that is
 decided (the orchestrator, 2026-12-02, on WB-08's point 6): a paused frame shows one picture, and a person moving a slider
 back and forth by hand is the cause of what they see. (A window that a paused stretch filled with redraws can make the first new frame
 after it act.) The counter is given the guard's own clock (the sum of the held steps) and not the frame's second. The clock never goes back
@@ -191,6 +192,6 @@ fall over 0.1 seconds is a step of 3 frames in the picture at each act.
 
 **What it does not do.** It does not count saturated red. It does not act on a flash the effects make larger, or on a flashing
 video the effects make flash in other places, without raising the output's worst window above the input's. It misses fine
-patterns (above, "The area"). It does not look at a still picture (nothing has a time to flash in) and
+patterns (above, "The area"). It does not look at a picture drawn alone, as the sample picture and a saved picture are (nothing has a time to flash in), and
 it does not soften a paused frame or a slider moved by hand while nothing plays. It does not count what a screen shows, only the page's own pixels. A saved video is
 drawn without it, and counted whole before it is offered ([saving.md](saving.md), "Saving a video").

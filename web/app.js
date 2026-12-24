@@ -5,6 +5,7 @@ import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
 import { openTestClip, OPENING } from './lib/test-clip.js';
+import { StillClip } from './lib/still-clip.js';
 import { openCamera, cameraWords, askCamera, otherWish, videoInputs, facingOf, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
 import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
@@ -30,9 +31,9 @@ const PLACE_CREDITS = {
 const canvas = $('picture');
 
 const state = {
-  image: null, // the picture's raw pixels, {width, height, data}; null while a video is loaded
+  image: null, // the sample picture's raw pixels, {width, height, data}; null while a clip is loaded, as a chosen picture is (WB-66)
   features: null, // the features of the video's sound last drawn with (FX-35): `sound.features` when it last changed
-  clip: null, // the video, as a Clip (lib/video.js) or the test video, a TestClip (lib/test-clip.js), or null
+  clip: null, // the video, as a Clip (lib/video.js) the test video, a TestClip (lib/test-clip.js), a chosen picture, a StillClip (lib/still-clip.js, WB-66), or null
   stopWatching: null, // ends the call for each new frame of the video
   listeners: null, // an AbortController for the listeners on the video element
   last: null, // {index, seconds} of the frame last drawn through the session, to tell a redraw of it from a new frame
@@ -68,7 +69,7 @@ const state = {
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
   saved: null, // the last saved video: what saveVideo gave, with `url`, its object address; kept to be offered
   compare: false, // the visitor holds "compare with the original" (WB-31): the input is on show, and nothing else here moves
-  before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} or {test: true}
+  before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} (a video or a picture) or {test: its place}
   warm: null, // the camera's first WARM seconds (WB-33): {worstArea, frames}, the input's own worst window counted while it is shown as it is
   cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them, and the microphone's after them (AU-20)
   microphone: null, // the camera's last Microphone (AU-20), heard while "Let the picture hear the room" is ticked; kept, stopped, until the next tick or camera
@@ -80,7 +81,7 @@ const state = {
   readings: null, // the four readings the voices are cut from, once read for the camera's sounds (Float32Array each), 'reading' or 'failed'
   flashMode: null, // the visitor's answer to the flash notice (FL-07): 'made', 'reduce', or null while it is not given
   autoCap: RUNGS[0], // the cap "Drawn at"'s Auto draws a video at (WB-51): 1280 until the play falls behind, then a smaller rung
-  keepUp: null, // Auto's judgment of the chosen video's play (lib/keepup.js); null for a picture, the camera and the test video
+  keepUp: null, // Auto's judgment of the chosen video's play (lib/keepup.js); null for the sample picture, the camera and the test video; a chosen picture has one (WB-66)
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
@@ -122,8 +123,11 @@ function needsFlashBox(profile) {
   return Boolean(profile) && api.flashing(profile).length > 0;
 }
 
-/** The time of what is on show: the video's frame on show, which is when its waves are read, or 0 for a picture. */
+/** The time of what is on show: the clip's frame on show, which is when its waves are read, or 0 for the sample picture. */
 const shownSeconds = () => (state.clip ? state.clip.frameTime : 0);
+
+/** Whether a video is on show that a course can run over: not the camera, and not a chosen picture, which has no length (WB-66). */
+const hasLength = () => Boolean(state.clip) && !state.clip.live && !state.clip.still;
 
 /** The shares of a video's course that "Come up" and "Come down" offer, by the names the lists give them (WB-30, WB-38). Guessed. */
 const RISES = { none: 0, fifth: 1 / 5, third: 1 / 3, half: 1 / 2 };
@@ -170,14 +174,14 @@ const WARM = 3;
  * is a come-down, and 1 with none, for the camera, which has no end, and for a picture. [With no come-down the climb is over
  * each pass of the video, as WB-30's come-up was: a link or a memory of before WB-38 then draws as it did.]
  */
-const courseLoopCount = () => (state.clip && !state.clip.live && state.fall > 0 ? courseLoops(state.clip.duration) : 1);
+const courseLoopCount = () => (hasLength() && state.fall > 0 ? courseLoops(state.clip.duration) : 1);
 
 /**
  * The course in seconds (WB-38): `rise` and `fall` are their shares of its `length`, which is the video's length times its
  * loops. The camera's come-up is its share of CAMERA_SPAN, and it has no fall. Nothing for a picture or with no profile.
  */
 function courseSpan() {
-  if (!state.clip || !state.profile) return { rise: 0, fall: 0, length: 0 };
+  if (!state.clip || state.clip.still || !state.profile) return { rise: 0, fall: 0, length: 0 };
   if (state.clip.live) return { rise: state.rise * CAMERA_SPAN, fall: 0, length: 0 };
   const length = courseLoopCount() * state.clip.duration;
   return { rise: state.rise * length, fall: state.fall * length, length };
@@ -185,7 +189,7 @@ function courseSpan() {
 
 /** The course of one pass of the video, which a saved video is (WB-38): the same shares of the video's own length. */
 function passSpan() {
-  if (!state.clip || !state.profile || state.clip.live) return { rise: 0, fall: 0, length: 0 };
+  if (!hasLength() || !state.profile) return { rise: 0, fall: 0, length: 0 };
   const length = state.clip.duration;
   return { rise: state.rise * length, fall: state.fall * length, length };
 }
@@ -198,7 +202,7 @@ function passSpan() {
 function lapAt(seconds) {
   const loops = courseLoopCount();
   const lap = state.lap % loops;
-  if (state.lapLast === null || !state.clip || state.clip.live) return lap;
+  if (state.lapLast === null || !hasLength()) return lap;
   const half = state.clip.duration / 2;
   if (seconds < state.lapLast - half) return (lap + 1) % loops;
   if (seconds > state.lapLast + half) return (lap + loops - 1) % loops;
@@ -217,7 +221,7 @@ function lapAt(seconds) {
  * next wrap.
  */
 function seeLap(seconds) {
-  if (!state.clip || state.clip.live) return;
+  if (!hasLength()) return;
   if (state.lapLast === null && state.lapTarget !== null) {
     if (Math.abs(seconds - state.lapTarget) > state.clip.duration / 2) return; // a frame from before the move
     state.lapTarget = null;
@@ -227,7 +231,7 @@ function seeLap(seconds) {
 }
 
 /** The time in the course of the frame at `seconds` of the video: the loops before the one it is in, and its own time. */
-const courseSeconds = (seconds) => (state.clip && !state.clip.live ? lapAt(seconds) * state.clip.duration + seconds : seconds);
+const courseSeconds = (seconds) => (hasLength() ? lapAt(seconds) * state.clip.duration + seconds : seconds);
 
 /**
  * The intensity the frame at `seconds` is drawn at and its darkness, as `{ intensity, dark }`: the one set, or, in a course, the
@@ -259,8 +263,8 @@ function setCourse(rise, fall) {
   $('fall').value = down;
   state.rise = RISES[up];
   state.fall = RISES[down];
-  if (state.clip && !state.clip.live) state.lap %= courseLoopCount();
-  if (state.clip) $('rise-note').textContent = riseNote();
+  if (hasLength()) state.lap %= courseLoopCount();
+  if (state.clip && !state.clip.still) $('rise-note').textContent = riseNote();
 }
 
 /**
@@ -277,10 +281,11 @@ function rememberedCourse(memory) {
 
 /** "Come up" and "Come down" show beside Intensity for a video, the test video included, and not for a picture or with no profile. The camera has no come-down. */
 function showRise() {
-  $('rise-group').hidden = !(state.profile && state.clip);
-  $('fall-group').hidden = !(state.profile && state.clip) || Boolean(state.clip?.live);
-  if (state.clip) $('rise-note').textContent = riseNote();
-  if (!state.clip) showFrameIntensity(state.intensity);
+  const coursed = Boolean(state.clip) && !state.clip.still;
+  $('rise-group').hidden = !(state.profile && coursed);
+  $('fall-group').hidden = !(state.profile && hasLength());
+  if (coursed) $('rise-note').textContent = riseNote();
+  else showFrameIntensity(state.intensity);
 }
 
 /**
@@ -415,7 +420,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   if (flash.length && !allowFlicker) throw new Error(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
   const { gl } = api.gpu;
   const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  if (image.width > limit || image.height > limit) throw new Error(`the video is larger than this browser's graphics limit of ${limit} pixels on a side`);
+  if (image.width > limit || image.height > limit) throw new Error(`the ${state.clip.still ? 'photo' : 'video'} is larger than this browser's graphics limit of ${limit} pixels on a side`);
   // Time only goes back when the video was moved back or started again. The move's own event may come after the
   // first frame of the new place has been presented (playing on from the end does), so a frame whose time is
   // before the one drawn last is a jump too: the session is given up and this frame is the new one's first.
@@ -775,8 +780,18 @@ function draw(fromFrame = false) {
     if (messageFrom === 'draw') showMessage('');
   } catch (error) {
     // A refusal is a message on the page. Nothing new is drawn, and nothing goes to the console.
-    holdBack(error.message);
+    const { clip } = state;
+    const large = clip?.still && tooLarge(error, clip.drawWidth, clip.drawHeight);
+    const smaller = large && [...$('draw-size').options].map((o) => Number(o.value)).find((cap) => cap > 0 && cap < Math.max(clip.drawWidth, clip.drawHeight));
+    holdBack(smaller ? `This device cannot draw this photo at ${clip.drawWidth} by ${clip.drawHeight}. Choose ${smaller} under Tune, "Drawn at".` : error.message);
   }
+}
+
+/** Whether `error` came of a picture of `width` by `height` being more than the device's graphics can hold (WB-66). */
+function tooLarge(error, width, height) {
+  const { gl } = api.gpu;
+  if (gl.isContextLost()) return false; // the graphics have stopped, and a smaller size does not bring them back
+  return Math.max(width, height) > gl.getParameter(gl.MAX_TEXTURE_SIZE) || error instanceof RangeError || /framebuffer is not complete/.test(error.message);
 }
 
 /**
@@ -847,7 +862,7 @@ function setFlashMode(mode) {
   showGuard();
   offerSaved(); // a saved video that flashes is offered in "Show as made"
   scheduleDraw();
-  if (first) onAnswered();
+  if (first) { onAnswered(); playStill(); }
 }
 
 /**
@@ -895,6 +910,17 @@ async function prepareAhead(most = null) {
       await prepareProfile(renderer, profile, { going, pause, onDrawn });
     } catch { /* not prepared: choosing it says what is wrong with it */ }
   }
+}
+
+/**
+ * A picture the visitor chose plays at once (WB-66): when it is shown, or, chosen behind the flash notice, once that is answered.
+ * Where the device asks for reduced motion it waits, drawn, for a press of Play.
+ */
+function playStill() {
+  const { clip } = state;
+  if (!clip?.still || !clip.paused || !state.flashMode || reducedMotion()) return;
+  clip.play();
+  showPosition();
 }
 
 /** True for a visit that found no answer to the flash notice kept: the page opens with the first profile (WB-36). */
@@ -1749,11 +1775,12 @@ function showSaveSizes(height) {
   const list = $('save-size');
   const kept = list.value;
   const heights = SAVE_HEIGHTS.filter((h) => h < height);
-  let offered = [0, ...heights];
+  const most = state.clip?.still ? state.clip.saveHeight : 0; // the device could not draw the photo any higher (`drawPhoto`)
+  let offered = most ? heights.filter((h) => h <= most) : [0, ...heights];
   // With the original beside it (WB-46) a saved video is twice as wide, and the sizes whose doubled picture no encoder takes
   // are left out. A picture has no such limit.
   const clip = state.clip;
-  const video = Boolean(clip) && !clip.live && clip.width > 0 && clip.height > 0;
+  const video = hasLength() && clip.width > 0 && clip.height > 0;
   const fits = (h) => { const at = sizeFor(clip.width, clip.height, h); return fitsBeside(at.width, at.height, getBesideLimit()); };
   const box = $('save-beside');
   const none = video && !offered.some(fits);
@@ -1928,7 +1955,8 @@ async function loadPicture(blob) {
     }
   }
   if (mine !== state.pictureSeq) { clip?.dispose(); return; } // a later file was chosen while this one was being read
-  show(image, clip, false);
+  show(null, clip ?? new StillClip(image, blob), false);
+  playStill(); // a picture is a clip of one frame, and moves (WB-66)
 }
 
 /**
@@ -1946,7 +1974,7 @@ async function loadTestVideo(place) {
   }
   if (mine !== state.pictureSeq) { clip.dispose(); return; } // a later choice was made while the photograph was read
   // Another scene goes on playing where a video was playing (WB-60); a press for the one on show starts it over, paused.
-  const going = playing() && !state.clip.live && state.clip.place !== place;
+  const going = playing() && hasLength() && state.clip.place !== place;
   show(null, clip, true);
   if (going) togglePlay();
 }
@@ -1984,6 +2012,7 @@ function show(image, clip, test) {
   releaseClip();
   resetGuard();
   const live = Boolean(clip?.live);
+  const still = Boolean(clip?.still);
   // What is on show now is what "Stop the camera" goes back to (WB-33).
   if (!live) state.before = image ? { image } : clip?.file ? { file: clip.file } : clip ? { test: clip.place } : null;
   state.warm = null;
@@ -2000,17 +2029,19 @@ function show(image, clip, test) {
   if (state.keepUp && document.hidden) state.keepUp.hide(performance.now());
   clip?.limit?.(drawCap());
   if (clip) watchClip(clip);
-  sound.attach(clip).catch(() => {}); // a chosen video's sound is read, the test video's quiet room made; a picture has none
+  sound.attach(still ? null : clip).catch(() => {}); // a chosen video's sound is read, the test video's quiet room made; a picture has none
   updateSound();
   $('transport').hidden = !clip;
-  showSaveSizes(clip ? (live ? 0 : clip.height ?? 0) : image?.height ?? 0);
+  showSaveSizes(saveHeight());
   showRise();
   // The camera's video is not saved in this order (WB-33): "Save picture" saves the frame on show.
-  $('save-video-note').hidden = !clip || live;
-  $('save-video').hidden = !clip || live;
+  $('save-video-note').hidden = !hasLength();
+  $('save-video').hidden = !hasLength(); // nor is a chosen picture (WB-66)
   $('draw-size').hidden = !clip || test; // the test video is 512 by 288, within every cap
   $('draw-size-group').hidden = $('draw-size').hidden;
-  for (const id of ['play', 'position', 'time']) $(id).hidden = live; // the camera cannot be paused or moved
+  $('draw-size').setAttribute('aria-label', `The size the ${still ? 'photo' : 'video'} is drawn at`);
+  $('play').hidden = live; // the camera cannot be paused or moved
+  for (const id of ['position', 'time']) $(id).hidden = live || still; // a picture has no length to be at a place in
   $('camera').textContent = live ? 'Stop the camera' : 'Camera';
   $('camera').setAttribute('aria-pressed', String(live));
   $('camera-note').hidden = !live;
@@ -2033,8 +2064,8 @@ function show(image, clip, test) {
   for (const button of document.querySelectorAll('#places [data-place]')) button.setAttribute('aria-pressed', String(test && button.dataset.place === clip.place));
   // The preview of a playing video skips frames on a slow device; "Save video" draws every one. Not for the camera,
   // which is not saved as a video, nor a picture. The size sentence goes where "Drawn at" is offered (not the test video).
-  $('preview-note').hidden = !clip || live;
-  $('preview-size').hidden = !clip || live || test;
+  $('preview-note').hidden = !hasLength();
+  $('preview-size').hidden = !hasLength() || test;
   showPreviewSize();
   if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
@@ -2221,6 +2252,48 @@ async function stopCamera(why = '') {
   if (!before) await loadOpening(); // the camera came before anything else was on show
 }
 
+// ---- saving a chosen picture (WB-66) ----
+
+/**
+ * Draws the whole photo once, at the second on show and with the settings as they are, and then what was on show again. While it
+ * plays it is drawn within "Drawn at", which is smaller. It is one frame alone: it has no trails and no settle. Gives
+ * `{ picture, original }`, or null with the reason said. Where the device cannot draw it so large, the next size down of the Save
+ * panel's list becomes the largest offered and is chosen, and a line says so.
+ */
+function drawPhoto(clip) {
+  const profile = current();
+  const { gl } = api.gpu;
+  const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const { width, height } = sizeFor(clip.width, clip.height, clip.saveHeight);
+  let made = null;
+  let refused = null;
+  let large = !gl.isContextLost() && (width > limit || height > limit);
+  if (!large) {
+    api.gpu.trim();
+    for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++); // an error from before is not this draw's
+    try {
+      const original = clip.at(width, height);
+      const picture = api.renderParsed(original, profile, state.profile ? state.intensity : 0, state.overrides, { allowFlicker: needsFlashBox(profile) && $('flash-ok').checked, seconds: clip.frameTime, eyes: eyesNow(), version: state.version });
+      if (gl.getError() === gl.OUT_OF_MEMORY) large = true;
+      else made = { picture, original };
+    } catch (error) {
+      large = tooLarge(error, width, height);
+      refused = error.message;
+    }
+    api.gpu.trim(); // the whole photo's textures are not kept while it plays on
+    draw();
+  }
+  if (made) return made;
+  if (!large) { showMessage(`The picture could not be saved: ${refused}.`); return null; }
+  const next = SAVE_HEIGHTS.find((h) => { const at = sizeFor(clip.width, clip.height, h); return h < height && at.width <= limit; });
+  if (!next) { showMessage(`This device cannot draw this photo at ${width} by ${height}, and there is no smaller size to save it at.`); return null; }
+  clip.saveHeight = next;
+  showSaveSizes(saveHeight());
+  $('save-size').value = String(next);
+  showMessage(`This device cannot draw this photo at ${width} by ${height}. The next size down, ${next} pixels high, is chosen now: press "Save picture" again.`);
+  return null;
+}
+
 // ---- saving a video (WB-27) ----
 
 const SOUND_WORDS = {
@@ -2286,7 +2359,7 @@ function offerSaved() {
 async function startSave() {
   const clip = state.clip;
   const profile = current();
-  if (!clip || clip.live || !profile || state.saving) return;
+  if (!hasLength() || !profile || state.saving) return;
   if (needsFlashBox(profile) && !$('flash-ok').checked) {
     saveBox('failed', 'This can flash, so nothing is drawn or saved until you tick the box below.');
     return;
@@ -2435,7 +2508,7 @@ async function togglePlay() {
 function skip(delta) {
   const clip = state.clip;
   if (!clip || clip.live) return;
-  const at = Math.min(Math.max(clip.time + delta, 0), clip.duration || clip.time);
+  const at = Math.min(Math.max(clip.time + delta, 0), clip.still ? Infinity : clip.duration || clip.time); // a picture's time has no end (WB-66)
   $('position').value = String(at);
   $('time').textContent = `${clock(at)} / ${clock(clip.duration)}`;
   startJump(at);
@@ -2848,14 +2921,17 @@ async function start() {
   $('save-beside').addEventListener('change', () => showSaveSizes(saveHeight()));
   $('save').addEventListener('click', async () => {
     if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
+    const photo = state.clip?.still ? drawPhoto(state.clip) : null; // a chosen picture is drawn whole (WB-66)
+    if (state.clip?.still && !photo) return;
+    const version = photo ? state.version : state.shownVersion;
     const link = document.createElement('a');
     // The picture and the frame it was drawn from are taken in one step, with nothing awaited between: the page keeps the
     // frame each draw was made from (`shownFrom`), so a later frame is never set beside an earlier one (WB-46).
-    const picture = state.shown === 'canvas' ? canvasPicture() : state.shown;
-    const original = $('save-beside').checked ? state.shownFrom : null;
+    const picture = photo?.picture ?? (state.shown === 'canvas' ? canvasPicture() : state.shown);
+    const original = $('save-beside').checked ? photo?.original ?? state.shownFrom : null;
     const jpeg = $('save-file').value === 'smaller';
     link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
-    const tag = state.shownVersion ? `-v${state.shownVersion}` : '';
+    const tag = version ? `-v${version}` : '';
     link.download = `sensorium${tag}.${jpeg ? 'jpg' : 'png'}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);

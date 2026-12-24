@@ -724,7 +724,7 @@ pageTest('nothing changes for a profile with no sound list, a video without soun
   assert.equal(state.muted, false);
   assert.equal(await page.locator('#sound-gate').isVisible(), false);
   await page.locator('#picture-file').setInputFiles(path.join(ROOT, 'web/sample.png'));
-  await page.locator('#transport').waitFor({ state: 'hidden' });
+  await page.locator('#position').waitFor({ state: 'hidden' }); // a photo has a play button and no position (WB-66)
   assert.equal((await soundState(page)).state, 'none', 'a picture');
   assert.equal(await page.locator('#sound-gate').isVisible(), false);
 });

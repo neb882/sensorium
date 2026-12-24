@@ -252,7 +252,7 @@ for (const later of [false, true]) {
         const own = await sizeOnShow(page);
         await arrive();
         assert.deepEqual(await sizeOnShow(page), own, 'the picture chosen is still on show');
-        assert.equal(await page.locator('#transport').isVisible(), false);
+        assert.equal(await page.locator('#position').isVisible(), false, 'a photo has no position (it has a play button, WB-66)');
       }, { later, broken });
     }
   });
@@ -329,7 +329,7 @@ for (const later of [false, true]) {
       const own = await sizeOnShow(page);
       await arrive();
       assert.deepEqual(await sizeOnShow(page), own, 'the picture chosen is still on show');
-      assert.equal(await page.locator('#transport').isVisible(), false);
+      assert.equal(await page.locator('#position').isVisible(), false);
     }, { later, early: true });
     await withCamera(async (on) => {
       await slowVisit(async (page, arrive) => {

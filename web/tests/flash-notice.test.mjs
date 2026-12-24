@@ -9,7 +9,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { serve, launch, openPage, ROOT, tempFolder, uv, readPng } from './support.mjs';
 import { ready, compare } from './pagetools.mjs';
-import { lastPicture, chooseProfile } from './uitools.mjs';
+import { chooseProfile } from './uitools.mjs';
+import { shownPicture } from './videotools.mjs';
 
 const KETAMINE = path.join(ROOT, 'tests', 'profiles', 'ketamine.json');
 
@@ -137,8 +138,9 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
     assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
     const before = Number(await page.locator('#picture').getAttribute('data-draws') || 0);
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // so that the photo waits at second 0 (WB-66)
     await page.locator('#picture-file').setInputFiles(path.join(ROOT, 'web', 'sample.png'));
-    await page.locator('#transport').waitFor({ state: 'hidden' });
+    await page.locator('#position').waitFor({ state: 'hidden' });
     await page.locator('#tune-open').click(); // the list of every profile, and "Flashing", are under Tune (WB-36)
     // The first ketamine version is not in the page's list (HK-07), so the page is given it through its file chooser, as the
     // Python render below is given the same file. A profile chosen from a file is remembered as no profile, so
@@ -147,12 +149,13 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 2, before, { timeout: 20000 });
     await page.waitForTimeout(300);
     assert.equal(await page.locator('#intensity').inputValue(), '0.5');
-    const drawn = await lastPicture(page);
+    const drawn = await shownPicture(page);
     const out = path.join(folder, 'made.png');
     uv(['sensorium', 'render', path.join(ROOT, 'web', 'sample.png'), '-p', KETAMINE, '-i', '0.5', '-o', out]);
     const difference = compare(drawn, readPng(out));
     assert.ok(difference.max <= 2, `the page is within 2 levels of the Python render (largest ${difference.max})`);
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'made');
+    await page.emulateMedia({ reducedMotion: null }); // the second visit plays
     await page.reload();
     await ready(page);
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
