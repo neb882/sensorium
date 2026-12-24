@@ -1,6 +1,6 @@
 # DR-18: the deliriant draft, eyes open, is a waking dream and not a haunted house
 
-> **Status 2026-12-24:** read against the code, mended from what the reader measured, and with a builder. A trial: the owner sees old and new side by side before it replaces anything on `main`.
+> **Status 2026-12-24:** read against the code, mended from what the reader measured, not started. A trial: the owner sees old and new side by side before it replaces anything on `main`.
 
 **Branch:** `dr-18`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours.
 
@@ -45,6 +45,6 @@ The figures are where a trial by the reader started, at intensity 1. They read a
 - These pass: `draft-deliriants`, `sound-told-apart`, `sound-scenes`, `sound-places` (two hashes to write again, near line 204, saying why), `live-sound`, `sound-page`, `voices-paced`, `swarm`, `apparitions`, `people`, `projections`, `moved-and-misread`, `one-follow`, `tests/test_draft_bars.py`,
   `tests/test_document_words.py`, and the quick Python tests in `CLAUDE.md`, "Checks". Crackle is held by `draft-deliriants.test.mjs` near line 153: change that check to what is there now, and say so.
 - `node tools/sweep.mjs deliriants-draft` drawn and looked at. CI on the branch's head, read.
-- A sheet of 0.25, 0.5, 0.75 and 1 on the room and on the hillside, old above new. One 30-second clip at 1, old and new, of `https://archive.org/details/nps-video-eise-red-guest-room` from 30 seconds in (public domain, FX-90's report has it; not committed), with the flash count of each. A 12-second one would show one blink at most.
+- A sheet of 0.25, 0.5, 0.75 and 1 on the room and on the hillside, old above new. One 30-second clip at 1, old and new, of `https://archive.org/details/nps-video-eise-red-guest-room` from 28 seconds in (public domain; `docs/reports/FX-45.md` has the file's address; not committed), with the flash count of each. A 12-second one would show one blink at most.
 - `node tools/scene_sounds.mjs`: how much the draft changes each scene's sound, old and new. The loudness guard's tests pass.
 - Looked at by you at full size. Say what still looks like a horror film, and what now looks like nothing at all.
