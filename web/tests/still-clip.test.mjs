@@ -325,6 +325,10 @@ pageTest('the clip makes the photo smaller once for a size, and counts the frame
     clip.limit(200);
     const once = clip.grab() === clip.grab();
     const size = [clip.grab().width, clip.grab().height];
+    const upright = new StillClip(new ImageData(300, 400));   // most photos off a phone are upright
+    upright.limit(200);
+    const tall = [upright.grab().width, upright.grab().height];
+    upright.dispose();
     const calls = [];
     const stop = clip.watch((count) => calls.push({ count, time: clip.frameTime, at: performance.now() }));
     const until = (test) => new Promise((resolve) => { const look = () => (test() ? resolve() : setTimeout(look, 5)); look(); });
@@ -340,9 +344,10 @@ pageTest('the clip makes the photo smaller once for a size, and counts the frame
     const low = clip.time;
     stop();
     clip.dispose();
-    return { once, size, before, after, paused, low, first: calls[0] };
+    return { once, size, tall, before, after, paused, low, first: calls[0] };
   });
   assert.equal(got.once, true, 'the same pixels each time');
+  assert.deepEqual(got.tall, [150, 200], 'the cap is on the longer side of an upright photo too');
   assert.deepEqual(got.size, [200, 150]);
   assert.equal(got.first.count, 0);
   assert.equal(got.before.count, Math.round(got.before.time * 24));

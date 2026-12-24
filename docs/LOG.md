@@ -6,6 +6,9 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 03:31 WB-66: a photo a visitor picks plays as the page's own scenes do, breathing and changing, where it stood still. Right and Pause work on it, "Save picture" saves the moment on show, and the photo stays on
+  the device. A reviewer tried odd shapes, transparent pictures, saves and the camera and found nothing broken. Two losses are left for WB-70: a paused photo stays at the smaller size it played at, and a large save says
+  nothing while it draws. Not tried on a real phone.
 - 03:10 The thin ropes in front of LSD's closed-eye patterns are straight straps that turn at sharp corners and interlock, where they were smooth waves. The owner's word: LSD is "very angular, electric, defined", and mushrooms are "more organic, round, earthy".
   With eyes open psilocybin's broad whorls are round already. LSD's thin lines wave and its angular stars are few and faint. FX-92 is ordered for that.
 - 03:08 LSD behind closed eyes is a little less neon: leaf green for highlighter green, rose for hot pink, and the other colours nearly as strong. Over 12 versions 1.4% of the picture is near a pure screen colour, where it was 7.9%. The
