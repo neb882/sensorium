@@ -2,7 +2,8 @@
 //   1. at `amount` 0 it hands the input on unchanged; on one unchanging picture a second is the same bytes from a new
 //      instance as from one that drew other seconds first, in order or not;
 //   2. on a picture with two posts, one leaning by 20 degrees, the figures are on the posts, and with the posts taken out
-//      they are not there; the middles of the bands lie on the middles of the posts and not on their edges;
+//      they are not there; the middles of the bands lie on the middles of the posts and not on their edges,
+//      and where nothing stands upright the longest edge carries them;
 //   3. it keeps to the scene: a picture that slid, with `info.moved` saying so, has the first frame's figures, moved;
 //   4. a post that appears in a moving picture comes in over about a second, and one that goes leaves so;
 //   5. on a plain grey picture something faint is drawn, two seeds put the light in different places, and frames of odd,
@@ -100,10 +101,10 @@ function change(got, input) {
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 /** The part of the change that lies on the posts or within half a band of their edges. */
-function share(changed) {
+function share(changed, posts = POSTS) {
   let near = 0;
   changed.forEach((v, i) => {
-    if (POSTS.some((post) => { const [s, off] = on(post, i % WIDTH, Math.floor(i / WIDTH)); return s > -post.half && s < post.long + post.half && Math.abs(off) <= 2 * post.half; })) near += v;
+    if (posts.some((post) => { const [s, off] = on(post, i % WIDTH, Math.floor(i / WIDTH)); return s > -post.half && s < post.long + post.half && Math.abs(off) <= 2 * post.half; })) near += v;
   });
   return near / sum(changed);
 }
@@ -136,6 +137,15 @@ test('the figures are on the posts, on their middles, and not there when the pos
     assert.ok(there >= 0.8, `seed ${seed}: only ${there.toFixed(3)} of the change is on the posts`);
     assert.ok(without < 0.4, `seed ${seed}: ${without.toFixed(3)} of the change is there without the posts`);
     for (const v of off) assert.ok(Math.abs(v) <= 0.01, `seed ${seed}: a band's middle is ${v.toFixed(4)} of the height off its post's`);
+  }
+});
+
+test('where nothing stands upright the longest edges carry the figures, whatever their direction', async () => {
+  for (const degrees of [90, 55]) {
+    const turn = (degrees * Math.PI) / 180, bar = { foot: [130, degrees === 90 ? 200 : 300], way: [Math.sin(turn), -Math.cos(turn)], long: 330, half: 12 };
+    const input = wall([bar]), there = share(change((await draw([input], [at(4)]))[0], input), [bar]);
+    console.log(`a bar at ${degrees} degrees: ${(100 * there).toFixed(1)} percent on it`);
+    assert.ok(there >= 0.8, `only ${there.toFixed(3)} of the change is on a bar at ${degrees} degrees`);
   }
 });
 

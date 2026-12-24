@@ -150,11 +150,11 @@ export function edgesOf({ w, h, lum }, any = false) {
   crests.sort((p, q) => Math.abs(signed[q]) - Math.abs(signed[p]) || p - q);
   const crest = new Uint8Array(w * h), used = new Uint8Array(w * h);
   for (const i of crests) crest[i] = 1;
-  const gap = Math.max(2, Math.round(0.035 * h)), edges = [];
+  const gap = Math.max(2, Math.round(0.035 * h)), side = Math.max(1, Math.round(0.025 * h)), edges = [];
   for (const seed of crests) {
     if (used[seed]) continue;
     const sign = Math.sign(signed[seed]), y0 = Math.floor(seed / w), found = new Map([[y0, seed % w]]);
-    let strength = Math.min(Math.abs(signed[seed]), most), whole = Math.abs(signed[seed]);
+    let strength = Math.min(Math.abs(signed[seed]), most);
     for (const way of [-1, 1]) {
       let x = seed % w, y = y0, missed = 0, m = slant[seed];
       while (missed <= gap) {
@@ -175,13 +175,20 @@ export function edgesOf({ w, h, lum }, any = false) {
         x += 0.5 * (fine - x);
         m += 0.12 * (slant[i] - m);
         strength += Math.min(o, most);
-        whole += o;
       }
     }
     for (const [y, x] of found) for (let q = Math.round(x) - 1; q <= Math.round(x) + 1; q++) if (q >= 0 && q < w && Math.sign(signed[y * w + q]) === sign) used[y * w + q] = 1;
     const rows = [...found.keys()].sort((p, q) => p - q), top = rows[0], foot = rows.at(-1);
     if (foot - top < 0.06 * h || rows.length < 0.5 * (foot - top)) continue;
-    edges.push({ sign, top, foot, points: rows.map((y) => [found.get(y), y]), strength, whole });
+    // How unlike its two sides are a little way out: a crack in the bark is dark between two like sides, a trunk's side is not.
+    let step = 0;
+    for (const y of rows) for (let k = 1; k <= side; k++) {
+      const x = Math.round(found.get(y));
+      step += near[y * w + Math.min(w - 1, x + k)] - near[y * w + Math.max(0, x - k)];
+    }
+    step = Math.max(0.02, (sign * step) / (rows.length * side));
+    strength *= clamp(step / 0.4, 0.1, 1);
+    edges.push({ step, sign, top, foot, points: rows.map((y) => [found.get(y), y]), strength });
   }
   return edges;
 }
@@ -210,7 +217,7 @@ function joined(edges, h) {
       a.points = [...a.points, ...best.points];
       a.foot = best.foot;
       a.strength += best.strength;
-      a.whole += best.whole;
+      a.step = (a.step * a.points.length + best.step * best.points.length) / (a.points.length + best.points.length);
       list.splice(list.indexOf(best), 1);
       again = true;
       break;
@@ -325,11 +332,11 @@ export function findThings(picture, any = false) {
       if (both < 0.4 * shorter || both < 0.05 * h || least * widest <= 0) continue;
       const d = Math.abs(sum / both) / h;
       if (d < 0.004 || d > WIDE || (d > 0.05 && both < 0.6 * Math.max(a.points.length, b.points.length))) continue;
-      const worth = (b.whole / b.points.length) * both * (a.sign === b.sign ? 0.35 : 1) * Math.exp(-d / 0.2) * ((sum > 0 ? a : b).sign < 0 ? 1 : 0.2);
+      const worth = b.step * both * (a.sign === b.sign ? 0.35 : 1) * Math.exp(-d / 0.2) * ((sum > 0 ? a : b).sign < 0 ? 1 : 0.2);
       if (worth > most) { most = worth; best = b; }
     }
     taken.add(a);
-    if (best && most < 0.1 * a.whole) best = null;
+    if (best && best.step < 0.2 * a.step) best = null;
     if (best) taken.add(best);
     const first = best && best.points.reduce((s, [x, y]) => s + (rows.has(y) ? x - rows.get(y) : 0), 0) < 0 ? [best, a] : [a, best];
     const thing = thingFrom(...first, picture);
