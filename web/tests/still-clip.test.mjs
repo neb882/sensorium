@@ -1051,3 +1051,92 @@ pageTest('nothing moves as the words of a save come and go, at 320, 360, 390, 41
     assert.deepEqual(during, before, `${wide} wide`);
   }
 });
+
+// ---- WB-70, round 3 ----
+
+/** A pointer's event on the slider, or, for its end, wherever it is: `pointerdown`, `pointerup` or `pointercancel`. */
+const pointer = (page, type, pointerId, button = 0) => page.evaluate((init) => {
+  document.getElementById('param-0-vividness').dispatchEvent(new PointerEvent(init.type, { ...init, bubbles: true }));
+}, { type, pointerId, button });
+
+/** Presses the slider of a paused photo with each of `downs` ([pointerId, button]) and moves it. */
+async function pressSlider(page, downs) {
+  await smallAndCheap(page);
+  await pauseNow(page);
+  await becomes(page, 500);
+  for (const down of downs) await pointer(page, 'pointerdown', ...down);
+  await setSlider(page, '#param-0-vividness', 0.6);
+  await becomes(page, 250);
+}
+/** Holds that nothing larger is drawn for well over the half second. */
+async function nothingLarger(page, why) {
+  const before = await largerSoFar(page);
+  await page.waitForTimeout(1200);
+  assert.equal(await largerSoFar(page), before, why);
+}
+
+pageTest('a finger the browser takes from the slider, as for a scroll (`pointercancel`), lets it go', async (page) => {
+  await pressSlider(page, [[7]]);
+  await nothingLarger(page, 'while it is held');
+  await pointer(page, 'pointercancel', 7);
+  await becomes(page, 500);
+});
+
+pageTest('with two fingers on sliders and one let go, the larger draw waits for the other', async (page) => {
+  await pressSlider(page, [[7], [8]]);
+  await pointer(page, 'pointerup', 7);
+  await nothingLarger(page, 'while the other holds');
+  await pointer(page, 'pointerup', 8);
+  await becomes(page, 500);
+});
+
+pageTest('a window that loses the focus lets the slider go: a release outside the page may never be told', async (page) => {
+  await pressSlider(page, [[7]]);
+  await nothingLarger(page, 'while it is held');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await becomes(page, 500);
+});
+
+pageTest('another mouse button than the first does not hold the slider', async (page) => {
+  await pressSlider(page, [[1, 2]]);
+  await becomes(page, 500);
+});
+
+pageTest('the place for the words of a save takes room for a chosen photo, and none for the sample picture, a scene or the camera', async (page) => {
+  const room = () => page.locator('#save-picture-status').evaluate((e) => e.getBoundingClientRect().height);
+  assert.equal(await page.locator('#save').isVisible(), true, 'the panel is open');
+  assert.equal(await room(), 0, 'the sample picture');
+  await pickEffect(page);
+  await choose(page, small);
+  assert.ok(await room() > 10, 'a chosen photo');
+  await useOwn(page, '#test-video');
+  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  assert.equal(await room(), 0, 'the test video');
+  await choose(page, small);
+  assert.ok(await room() > 10, 'a chosen photo again');
+  await useOwn(page, '#camera');
+  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  assert.equal(await room(), 0, 'the camera');
+});
+
+/** SENSORIUM_SHOT=FILE writes the picture of the line at phone size. */
+pageTest('on a phone the line that says why a save failed is in sight, and is said once', async (page) => {
+  await choose(page, large);
+  await page.locator('#save-open').click();
+  await pauseNow(page);
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.toBlob = (done) => setTimeout(() => done(null), 50);
+    window.__said = 0;
+    new MutationObserver(() => { window.__said += 1; }).observe(document.getElementById('message'), { childList: true });
+  });
+  await page.locator('#save').click();
+  await page.waitForFunction(() => !document.getElementById('message').hidden && !document.getElementById('save-picture-status').textContent);
+  const { top, bottom, seen, role } = await page.evaluate(() => {
+    const box = document.getElementById('message');
+    const at = box.getBoundingClientRect();
+    return { top: at.top, bottom: at.bottom, seen: document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2) === box, role: box.getAttribute('role') };
+  });
+  assert.ok(seen && top >= 0 && bottom <= 844, `from ${top} to ${bottom} of 844`);
+  assert.deepEqual([await page.evaluate(() => window.__said), role], [1, 'alert']);
+  if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: process.env.SENSORIUM_SHOT, type: 'jpeg', quality: 85 });
+}, { width: 390, height: 844, tune: false });

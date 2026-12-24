@@ -173,7 +173,8 @@ and the flash box as they are. It is drawn off the screen, so the canvas stays a
 
 - **It says so first** (WB-70, `savePicture`). "Saving the picture..." shows under the button, in a place kept for it so that nothing moves, a frame is painted with it, and only then
   is the photo drawn: the page stands still while it is. The button is off until the file is made. A file that cannot be
-  written is told in a line, which the next save that works takes away.
+  written is told in a line, which the next save that works takes away. The line is brought into sight,
+  since on a phone it stands below the open panel.
 - **It is the frame on show, drawn by itself.** `photoFrame` draws it through a `Session` of its own as a clip's frame, so a blink on
   show is in the file. A photo that has not been played or moved is drawn alone, as it is on show.
 - **What still differs from the canvas:** it has no trails, nothing of an effect that needs the frames before it, none of the slow
