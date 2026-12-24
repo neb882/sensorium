@@ -287,7 +287,8 @@ void main() {
     vec2 away = (p.x - 1.0) * back > p.y ? p - vec2(1.0, 0.0) : p + vec2(0.0, back);
     float far = ((p.x - 1.0) * back > p.y ? length(away) : length(away) - radius) * one.w / uWave;   // in ridges${corners ? `
     vec2 side = normalize(vec2(tall, 1.0));
-    far = mix(far, (dot(p, side) - side.x) * one.w / uWave, uCorners);
+    // Past a corner the rings are cut across, or those of an eye nearly shut would run on past the cells looked over.
+    far = mix(far, max(dot(p, side) - side.x, p.x - 1.0) * one.w / uWave, uCorners);
     away = mix(away, side, uCorners);` : ''}
     float there = one.z * (1.0 - smoothstep(0.8 * reach, 1.9 * reach, far));
     if (there <= outColour.b) continue;
@@ -531,6 +532,7 @@ void main() {
 // The least of several unbroken distances is unbroken, so a ridge runs on from one figure into the next and only turns.
 // Every side lies on one of six directions, 30 degrees apart, fixed in the scene.
 const FIGURE = 6.0;      // a figure's cell, in ridges
+const EDGE = 0.15;       // how far from the frame's edge a figure's middle is before it goes by the grain, of the height
 const SOFT = 0.012;      // the blur of the lightness by which a figure keeps to its own surface, of the height
 
 const NORMALS = `
@@ -545,7 +547,8 @@ float sureness(vec4 slope) {
 `;
 
 // One texel a figure: its middle (x, y) in the scene; its kind (0 a hexagon, 1 a diamond, 2 a lozenge along the grain) times 6
-// and its direction, with the lightness of its surface as the fraction; and how far it stands back from its neighbours, in ridges.
+// and its direction, with the lightness of its surface as the fraction; and where its first
+// ring lies, in ridges, plus 1, with how far it shrinks before its neighbours, in 63rds, times 4.
 const FIGURES = `
 uniform sampler2D uSlope;
 uniform sampler2D uSoft;
@@ -569,11 +572,16 @@ void main() {
   vec4 slope = 0.2 * at(uSlope, screen);
   for (int k = 0; k < 4; k++) slope += 0.2 * at(uSlope, screen + 0.25 * uCell * (k < 2 ? vec2(2 * k - 1, 0) : vec2(0, 2 * k - 5)));
   float sure = sureness(slope);
+  // Near the frame's edge the grain is read from the edge itself, repeated, and would change at once as the camera moves. A figure
+  // there goes by its hash, and one that comes to that line shrinks away before it changes.
+  vec2 inside = min(screen, vec2(textureSize(uSlope, 0)) - 1.0 - screen) / uHigh;
+  float edge = min(inside.x, inside.y) - ${EDGE.toFixed(2)};
   // Few figures keep to a faint grain and all to a sure one. One that is about to change its mind shrinks out of sight first.
   float asked = mix(1.0, 0.45, uWhorls) * chance(cell, 40) + 0.35 * uWhorls * chance(cell, 41) + 0.08;
-  float back = 1.0 - smoothstep(0.0, 0.05, abs(sure - asked));
+  float back = edge > 0.0 ? 1.0 - smoothstep(0.0, 0.05, abs(sure - asked)) : 0.0;
+  if (sure > asked - 0.05) back = max(back, 1.0 - smoothstep(0.0, 0.06, abs(edge)));
   float code;
-  if (sure > asked) {
+  if (sure > asked && edge > 0.0) {
     // Across the grain, brought from the screen into the scene, in steps of 30 degrees.
     float across = 0.5 * atan(slope.g, slope.r) - atan(uInverse.y, uInverse.x);
     float steps = mod(across / 0.5235988, 6.0), part = fract(steps);
@@ -583,54 +591,77 @@ void main() {
     code = (chance(cell, 42) < 0.45 ? 0.0 : 6.0) + min(floor(6.0 * chance(cell, 43)), 5.0);
   }
   float breath = sin(6.2831853 * (uSeconds / mix(7.0, 12.0, chance(cell, 44)) + chance(cell, 45)));
-  outColour = vec4(middle, code + clamp(at(uSoft, screen).a, 0.0, 0.99), 0.9 * chance(cell, 46) + 0.35 * breath + ${FIGURE.toFixed(1)} * back);
+  outColour = vec4(middle, code + clamp(at(uSoft, screen).a, 0.0, 0.99), 1.0 + 0.9 * chance(cell, 46) + 0.35 * breath + 4.0 * floor(63.0 * back + 0.5));
 }`;
 
-// The distance to the nearest figure, in ridges (x), and which way it grows, in the scene (yz). `px` is one pixel of the screen, in
-// ridges: a crease is a pixel wide. `across` is the way across the surface's grain here, in the scene, and how sure it is.
-const NEAREST_GLSL = `
+// One figure as a place has it: how far off it counts as (x), its own distance in ridges (y), and which way that grows, in the
+// scene (zw). `px` is one pixel, in ridges: a crease is a pixel wide. `across` is the way across the surface's grain here, in the
+// scene, and how sure it is.
+const FIGURE_GLSL = `
 uniform sampler2D uFigures;
 uniform sampler2D uSoft;
 uniform ivec2 uBase;
 uniform float uCell;
 uniform float uWave;
 ${NORMALS}
-vec3 nearestFigure(vec2 point, float lightness, vec3 across, float px) {
+vec4 figureAt(ivec2 cell, vec2 point, float lightness, vec3 across, float px) {
+  vec4 one = texelFetch(uFigures, cell, 0);
+  vec2 d = (point - one.xy) / uWave;
+  int code = int(floor(one.z)), kind = code / 6, k = code % 6;
+  vec2 a, b, c;
+  if (kind == 0) { a = NORMAL[k]; b = NORMAL[(k + 2) % 6]; c = NORMAL[(k + 4) % 6]; }
+  else if (kind == 1) { a = NORMAL[(k + 1) % 6]; b = NORMAL[(k + 5) % 6]; c = a; }
+  else { a = NORMAL[k]; b = NORMAL[(k + 1) % 6] * (k == 5 ? -1.0 : 1.0); c = a; }
+  vec3 far = vec3(dot(d, a), dot(d, b), dot(d, c)), away = abs(far);
+  if (kind > 0) away.z = -1.0;
+  if (kind == 2) {
+    // The ends of a lozenge are cut off, or it would run on past the figures that are looked for.
+    c = normalize(vec2(-a.y - b.y, a.x + b.x));
+    far.z = dot(d, c);
+    away.z = abs(far.z) - ${(1.1 * FIGURE).toFixed(2)};
+  }
+  float ring = max(away.x, max(away.y, away.z)) + mod(one.w, 4.0) - 1.0;
+  // Another surface, told by its light, is further off: so figures end where a thing ends. So is a side that lies across the
+  // surface's own grain.
+  vec2 facet = away.x >= away.y && away.x >= away.z ? a : away.y >= away.z ? b : c;
+  float lean = dot(facet, across.xy);
+  float off = ring + ${(FIGURE / 63).toFixed(5)} * floor(one.w / 4.0) + ${(0.8 * FIGURE).toFixed(2)} * smoothstep(0.08, 0.24, abs(lightness - fract(one.z)))
+    + ${(0.7 * FIGURE).toFixed(2)} * across.z * (1.0 - lean * lean);
+  vec3 share = clamp(0.5 + (away - vec3(max(away.y, away.z), max(away.x, away.z), max(away.x, away.y))) / px, 0.0, 1.0);
+  return vec4(off, ring, share.x * sign(far.x) * a + share.y * sign(far.y) * b + share.z * sign(far.z) * c);
+}
+// The way across the grain at a place of the field, and how sure it is: not at all near the frame's edge, as in FIGURES.
+vec3 acrossAt(sampler2D slopes, vec2 p) {
+  vec4 slope = at(slopes, p);
+  float angle = 0.5 * atan(slope.g, slope.r) - atan(uInverse.y, uInverse.x);
+  vec2 inside = min(p, vec2(textureSize(slopes, 0)) - 1.0 - p) / uHigh;
+  return vec3(cos(angle), sin(angle), sureness(slope) * smoothstep(0.04, 0.14, min(inside.x, inside.y)));
+}`;
+
+// The two figures nearest to each place of the small copy (r, g), as numbers in the table of figures. Looking for them there and
+// not at each pixel of the screen is most of what the straight ridges cost.
+const NEAREST = `
+uniform sampler2D uSlope;
+uniform float uHigh;
+out vec4 outColour;
+${AT_GLSL}
+${SCENE_GLSL}
+${SURENESS_GLSL}
+${FIGURE_GLSL}
+void main() {
+  vec2 p = floor(gl_FragCoord.xy), point = scenePoint(p);
+  float lightness = texelFetch(uSoft, ivec2(p), 0).a;
+  vec3 across = acrossAt(uSlope, p);
   ivec2 base = ivec2(floor(point / uCell)) - uBase, count = textureSize(uFigures, 0);
-  float first = 1e6, second = 1e6, own = 0.0;
-  vec2 n1 = vec2(0.0), n2 = vec2(0.0);
+  float first = 1e6, second = 1e6;
+  outColour = vec4(-1.0);
   for (int j = -${REACH}; j <= ${REACH}; j++) for (int i = -${REACH}; i <= ${REACH}; i++) {
     ivec2 cell = base + ivec2(i, j);
     if (cell.x < 0 || cell.y < 0 || cell.x >= count.x || cell.y >= count.y) continue;
-    vec4 one = texelFetch(uFigures, cell, 0);
-    vec2 d = (point - one.xy) / uWave;
-    int code = int(floor(one.z)), kind = code / 6, k = code % 6;
-    vec2 a, b, c;
-    if (kind == 0) { a = NORMAL[k]; b = NORMAL[(k + 2) % 6]; c = NORMAL[(k + 4) % 6]; }
-    else if (kind == 1) { a = NORMAL[(k + 1) % 6]; b = NORMAL[(k + 5) % 6]; c = a; }
-    else { a = NORMAL[k]; b = NORMAL[(k + 1) % 6] * (k == 5 ? -1.0 : 1.0); c = a; }
-    vec3 far = vec3(dot(d, a), dot(d, b), dot(d, c)), away = abs(far);
-    if (kind > 0) away.z = -1.0;
-    if (kind == 2) {
-      // The ends of a lozenge are cut off, or it would run on past the figures that are looked for.
-      c = normalize(vec2(-a.y - b.y, a.x + b.x));
-      far.z = dot(d, c);
-      away.z = abs(far.z) - ${(1.1 * FIGURE).toFixed(2)};
-    }
-    float most = max(away.x, max(away.y, away.z));
-    // Another surface, told by its light, is further off: so figures end where a thing ends.
-    float off = most + one.w + ${(0.8 * FIGURE).toFixed(2)} * smoothstep(0.08, 0.24, abs(lightness - fract(one.z)));
-    // So is a side that lies across the surface's own grain.
-    vec2 facet = away.x >= away.y && away.x >= away.z ? a : away.y >= away.z ? b : c;
-    float lean = dot(facet, across.xy);
-    off += ${(0.7 * FIGURE).toFixed(2)} * across.z * (1.0 - lean * lean);
-    if (off >= second) continue;
-    vec3 share = clamp(0.5 + (away - vec3(max(away.y, away.z), max(away.x, away.z), max(away.x, away.y))) / px, 0.0, 1.0);
-    vec2 n = share.x * sign(far.x) * a + share.y * sign(far.y) * b + share.z * sign(far.z) * c;
-    if (off < first) { second = first; n2 = n1; first = off; n1 = n; own = most + one.w; }
-    else { second = off; n2 = n; }
+    float off = figureAt(cell, point, lightness, across, 1.0).x, which = float(cell.x + count.x * cell.y);
+    if (off < first) { second = first; outColour.g = outColour.r; first = off; outColour.r = which; }
+    else if (off < second) { second = off; outColour.g = which; }
   }
-  return vec3(own, mix(n2, n1, clamp(0.5 + 0.5 * (second - first) / px, 0.0, 1.0)));
 }`;
 
 // Where ridges may stand with `corners`: as DIRECTION says it, but less on clouds, and without what that
@@ -763,6 +794,7 @@ uniform sampler2D uLinear;
 uniform sampler2D uHeight;
 uniform sampler2D uWay;
 uniform sampler2D uSlope;
+uniform sampler2D uNearest;
 uniform float uScale;
 uniform float uHigh;
 uniform float uApart;
@@ -778,11 +810,12 @@ ${COLOUR_GLSL}
 ${BILINEAR}
 ${SCENE_GLSL}
 ${SURENESS_GLSL}
-${NEAREST_GLSL}
+${FIGURE_GLSL}
 vec3 light(vec2 p) { return at(uLinear, p).rgb; }
-// Cyan, magenta, violet and gold in turn, in linear light, each of luminance near 0.6.
+// Cyan, magenta, violet and gold in turn, in linear light, each of luminance near 0.6. Together they come to a
+// grey, so that a surface full of lines keeps its hue seen from afar.
 vec3 four(float t) {
-  vec3 c[4] = vec3[4](vec3(0.16, 0.75, 0.88), vec3(1.00, 0.39, 0.86), vec3(0.70, 0.48, 1.00), vec3(1.00, 0.58, 0.10));
+  vec3 c[4] = vec3[4](vec3(0.10, 0.86, 0.80), vec3(0.85, 0.42, 0.72), vec3(0.55, 0.50, 0.92), vec3(0.90, 0.66, 0.10));
   t = 4.0 * fract(t);
   int i = int(t);
   return mix(c[i % 4], c[(i + 1) % 4], smoothstep(0.3, 0.7, fract(t)));
@@ -802,12 +835,17 @@ void main() {
   float ring = 0.0, line = exp(-9.0 * h * h) * smoothstep(1.0, 3.5, length(g)) * (1.0 - m.a);
   if (m.a > 0.0) {
     float px = length(uInverse) / (uScale * uWave);
-    vec4 slope = at(uSlope, p);
-    float angle = 0.5 * atan(slope.g, slope.r) - atan(uInverse.y, uInverse.x);
-    vec3 near = nearestFigure(scenePoint(p), at(uSoft, p).a, vec3(cos(angle), sin(angle), sureness(slope)), px);
-    vec2 n = toScreen(near.yz) / length(uInverse);
+    vec2 two = texelFetch(uNearest, clamp(ivec2(floor(p + 0.5)), ivec2(0), textureSize(uNearest, 0) - 1), 0).rg;
+    vec2 point = scenePoint(p);
+    float lightness = at(uSoft, p).a;
+    vec3 across = acrossAt(uSlope, p);
+    int wide = textureSize(uFigures, 0).x, which = int(max(two.x, 0.0)), other = int(max(two.y, two.x));
+    vec4 near = figureAt(ivec2(which % wide, which / wide), point, lightness, across, px);
+    vec4 next = other >= 0 && two.y >= 0.0 ? figureAt(ivec2(other % wide, other / wide), point, lightness, across, px) : near;
+    if (next.x < near.x) { vec4 held = near; near = next; next = held; }
+    vec2 n = toScreen(mix(next.zw, near.zw, clamp(0.5 + 0.5 * (next.x - near.x) / px, 0.0, 1.0))) / length(uInverse);
     // A ridge has two flat sides, its crest and its groove rounded by a pixel.
-    float turns = near.x - uTravel, c = cos(6.2831853 * turns), s = sin(6.2831853 * turns);
+    float turns = near.y - uTravel, c = cos(6.2831853 * turns), s = sin(6.2831853 * turns);
     float keen = clamp(1.0 - 5.0 * px * px, 0.5, 0.99);
     // Flat sides stand higher over their whole width than round ones do, so they are taken lower.
     h += 0.85 * m.a * asin(keen * c) / asin(keen);
@@ -850,7 +888,7 @@ void main() {
     // quarter of \`corners\`.
     float hue = uHue + 5.0 * p.x / uWave / 9.0 + 3.1 * p.y / uWave / 9.0 + 1.6 * sign(dot(g, vec2(-0.5, -0.85)));
     vec3 rainbow = (0.62 + 0.38 * cos(hue + vec3(0.0, 2.0944, 4.18879))) * (0.12 + 0.9 * luminance);
-    vec3 colour = four(0.25 * ring + uHue / 6.2831853 + (0.02 * p.x + 0.013 * p.y) / uWave) * (0.12 + 1.3 * luminance);
+    vec3 colour = four(0.25 * ring + uHue / 6.2831853 + dot(scenePoint(p), vec2(0.02, 0.013)) / uWave) * (0.12 + 1.3 * luminance);
     relief = mix(relief, mix(rainbow, colour, smoothstep(0.0, 0.25, uCorners)), uTint * strength * line);
   }
   if (uDye > 0.0) {
@@ -951,6 +989,7 @@ export default {
     const straightPrograms = () => (straight ??= {
       eye: gpu.program('surface-relief/eye-corners', eyeShader(true)),
       figures: gpu.program('surface-relief/figures', FIGURES),
+      nearest: gpu.program('surface-relief/nearest', NEAREST),
       standing: gpu.program('surface-relief/standing', STANDING),
       height: gpu.program('surface-relief/height-corners', HEIGHT_CORNERS),
       draw: gpu.program('surface-relief/corners', FRAGMENT_CORNERS),
@@ -1025,7 +1064,7 @@ export default {
           gpu.pass({ program: programs.height, inputs: { uImage: a, uWay: way, uEye: eye ?? near, uFirst: first ?? near, uSwelling: swelling ?? near }, uniforms: { uSwell: swell, uGazing: eye !== null, uPhase: [Math.cos(2 * Math.PI * place), Math.sin(2 * Math.PI * place)] }, target: b });
         }
         // The straight ones: the nests of sides are worked out as the picture is drawn, so nothing is smoothed for them.
-        let figures = null, soft = null, relief = b;
+        let figures = null, soft = null, nearest = null, relief = b;
         const nests = {};
         if (corners > 0) {
           const nest = FIGURE * wave, { base, count } = cellsSeen(scene, fw, fh, nest);
@@ -1035,6 +1074,8 @@ export default {
           blur(near, spare, soft, SOFT * high);
           figures = gpu.acquire(count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
           gpu.pass({ program: straight.figures, inputs: { uSlope: slope, uSoft: soft }, uniforms: { ...scene, ...nests, uSeed: seed, uHigh: high, uWhorls: values.whorls, uSeconds: info.seconds }, target: figures });
+          nearest = gpu.acquire(fw, fh, 'rgba32f');   // whole numbers up to MOST_CELLS squared
+          gpu.pass({ program: straight.nearest, inputs: { uFigures: figures, uSoft: soft, uSlope: slope }, uniforms: { ...scene, ...nests, uWave: wave, uHigh: high }, target: nearest });
           gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near }, uniforms: { ...stand, uGazing: eye !== null }, target: standing });
           gpu.pass({ program: straight.height, inputs: { uRound: b, uStanding: standing, uSwelling: swelling ?? near, uEye: eye ?? near }, uniforms: { uCorners: corners, uSwell: swell, uGazing: eye !== null }, target: spare });
           relief = spare;
@@ -1047,8 +1088,9 @@ export default {
         const inputs = { uImage: input, uLinear: linear, uHeight: relief, uWay: way };
         if (corners > 0) {
           // The rings are counted by fours, since that is how their colours go round.
-          gpu.pass({ program: straight.draw, inputs: { ...inputs, uFigures: figures, uSoft: soft, uSlope: slope }, uniforms: { ...drawn, ...scene, ...nests, uHigh: high, uCorners: corners, uTravel: 4 * (turns / 4 - Math.floor(turns / 4)) }, target: output });
+          gpu.pass({ program: straight.draw, inputs: { ...inputs, uFigures: figures, uSoft: soft, uSlope: slope, uNearest: nearest }, uniforms: { ...drawn, ...scene, ...nests, uHigh: high, uCorners: corners, uTravel: 4 * (turns / 4 - Math.floor(turns / 4)) }, target: output });
           gpu.release(figures);
+          gpu.release(nearest);
         } else gpu.pass({ program: programs.draw, inputs, uniforms: drawn, target: output });
         gpu.release(linear);
         for (const t of held) gpu.release(t);
