@@ -3,6 +3,7 @@
 // step of an eighth of a level near white, magnified by colour-shifting, put dmt-draft 6 levels off the Python). The last step draws
 // into an RGBA8 framebuffer that is not the visible canvas, clamped to 0 to 1 with alpha 1, and reads it back.
 // The visible canvas is drawn from the same texture.
+import { GraphicsLost } from './gpu.js';
 import { isOff, ProfileError, CLOSED_LIGHT, CLOSED_ARRIVE } from './profile.js';
 import { versionSeed } from './seed.js';
 import { blockLuminance } from './blocks-glsl.js';
@@ -165,6 +166,7 @@ export class Session {
     this.width = width;
     this.height = height;
     this.effects = effects; // entries of web/effects.json
+    this.generation = renderer.gpu.generation; // WB-68: the graphics context its textures are in
     // FX-50: a seed for each effect's places at the top (`info.placeSeed`), or nothing: given only to the closed list's session.
     this.placeSeeds = placeSeeds;
     // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
@@ -381,6 +383,7 @@ export class Session {
    * FX-62: each effect's info also has `shut` and `spell` (`shutInfo`), the early return's `observe` included.
    */
   frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false, intensity = null, follow = false } = {}) {
+    if (this.renderer.gpu.lost || this.renderer.gpu.generation !== this.generation) throw new GraphicsLost(); // its textures are gone (WB-68)
     info = checkedInfo(info);
     const began = timing ? performance.now() : 0;
     let counted = 0;
@@ -492,17 +495,23 @@ export class Session {
 }
 
 export function createRenderer(gpu, moduleFor) {
-  const present = gpu.program('present', PRESENT);
-  const blend = gpu.program('blend', BLEND);
-  const mix = gpu.program('closed-eyes', MIX);
-  const dim = gpu.program('dim', DIM);
+  // Made at once, and again when a lost context is back (WB-68): `gpu.program` keeps each for as long as its context lasts.
+  const passes = {
+    get present() { return gpu.program('present', PRESENT); },
+    get blend() { return gpu.program('blend', BLEND); },
+    get mix() { return gpu.program('closed-eyes', MIX); },
+    get dim() { return gpu.program('dim', DIM); },
+  };
+  const makeAll = () => { if (!gpu.lost) Object.values(passes); }; // reads, and so makes, each
+  makeAll();
+  gpu.onBack?.(makeAll);
   let lastSize = '';
   return {
     gpu,
-    present,
-    blend,
-    mix,
-    dim,
+    get present() { return passes.present; },
+    get blend() { return passes.blend; },
+    get mix() { return passes.mix; },
+    get dim() { return passes.dim; },
     moduleFor,
     /**
      * The input picture as it is, on the visible canvas (WB-31, compare with the original): the pixels uploaded and presented
@@ -517,7 +526,7 @@ export function createRenderer(gpu, moduleFor) {
       const source = gpu.acquire(width, height, 'rgba8');
       try {
         gpu.upload(source, width, height, image.data);
-        gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
+        gpu.pass({ program: passes.present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
       } finally {
         gpu.release(source);
       }
