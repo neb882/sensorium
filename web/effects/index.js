@@ -38,6 +38,7 @@ import geometry from './geometry.js';
 import apparitions from './apparitions.js';
 import corridor from './corridor.js';
 import longShadows from './long-shadows.js';
+import melting from './melting.js';
 import objectAlteration from './object-alteration.js';
 import peripheralInformationMisinterpretation from './peripheral-information-misinterpretation.js';
 import projections from './projections.js';
@@ -83,6 +84,7 @@ export default [
   corridor,
   geometry,
   longShadows,
+  melting,
   objectAlteration,
   peripheralInformationMisinterpretation,
   projections,

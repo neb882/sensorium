@@ -162,8 +162,8 @@ The figures the sources give are in `docs/research/eye-movements/figures-checked
 [Index](https://effectindex.com/effects/drifting). Built, guessed. Python and page. Small slow eddies carry the
 picture along, more toward its edges by `reach` (the default covers the whole frame), and smear it into short
 strokes. `breathe` turns the flow from a swirl toward swelling and pinching in place. Parameters: `amount`, `smear`,
-`size`, `speed`, `reach`, `breathe`. Missing: the Index's morphing and melting kinds, breathing that swells whole
-objects, strokes that follow the picture's edges, and drifting that grows with staring.
+`size`, `speed`, `reach`, `breathe`. Things that swell and melt as wholes are `melting`, in the page only. Missing: the
+Index's morphing kind, strokes that follow the picture's edges, and drifting that grows with staring.
 
 ### `symmetrical-texture-repetition`
 
@@ -372,6 +372,15 @@ No Index entry. Page only, built, guessed, to what viewers of deliriant replicat
 (`docs/research/outside-searches/gemini-chat.md`). One dark shadow slowly reaches out from a place, holds, draws back
 and rests, then another does, and nothing is brightened. Parameters: `amount`, `reach`, `grow`, `room`, `dark`.
 Missing: timing from the works, and shadows that follow what casts them.
+
+### `melting`
+
+[Index](https://effectindex.com/effects/drifting), whose entry `drifting` counts breathing and melting among its kinds.
+Page only, built, guessed. Whole things in the picture swell and shrink about their own middles, each in its own time,
+and slump downward like warm wax, while the wall, sky or ground behind them stands still. A thing is a place enclosed by
+edges whose colour is not that of what lies open beside or above it. Where a thing draws back, the surface beside it
+stretches over the gap. It goes with the scene. Parameters: `swell`, `sag`, `size`, `drips`, `speed`. Missing: a true
+knowledge of what is a thing (a path between banks of moss is taken for one), things larger than `size`, and morphing.
 
 ### `object-alteration`
 
