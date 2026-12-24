@@ -2,7 +2,7 @@
 
 A visitor can start from three scenes without a file of their own (WB-60). Each is one picture that the page moves slowly
 (`lib/test-clip.js`). The moss path is `photo.png`, whose source is in `web/README.md`, "Files". The other two are here, and
-every visit opens on the hillside. No person is in any of them. Each item's page was read when its video was fetched: both on 2026-12-04.
+every visit opens on the hillside. No person is in either of these. Each item's page was read when its video was fetched: both on 2026-12-04.
 
 | File | Source | Licence, as the page states it | What was done |
 |---|---|---|---|
@@ -36,3 +36,12 @@ owner opened the licence page in a browser on the same day: it is headed "StockS
 | `street.jpg` | "Architecture Building", <https://stocksnap.io/photo/architecture-building-7Y551NFMHW> | Christian Vasile | CC0 | Two number plates, a car's name and words on the road painted out |
 | `shop.jpg` | "Vegetable Stall", <https://stocksnap.io/photo/vegetable-stall-KZ19NV9MVY> | Bruce Mars | CC0 | Cropped below the house number |
 | `car-park.jpg` | "Parking garage Parking spaces", <https://stocksnap.io/photo/parkinggarage-parkingspaces-8U9IMYL2CQ> | Jay Mantri | CC0 | Cropped above the words on the floor; the words on two pillars and a number painted out |
+
+## The people
+
+`people/` holds the ordinary people that `apparitions` and `internal-hallucination` set in a scene (FX-93): six adults, each walking and
+standing, and two of them seated. They are rendered figures. No picture of a real person is in any of them. The source was read on 2026-12-24.
+
+| Files | Source | Licence | What was done |
+|---|---|---|---|
+| `people/*.webp` | The Microsoft Rocketbox avatar library, <https://github.com/microsoft/Microsoft-Rocketbox>: `Male_Adult_02`, `12` and `14`, `Female_Adult_01`, `14` and `17`, and its walking, standing and sitting movements | MIT, copyright 2020 Microsoft; the text is in `people/LICENSE.txt` | Drawn by `tools/people_sheets.mjs`: colour without light, cover, the way each point faces and how far it moves to the next frame, as WebP at quality 0.75. Some clothes of each are dyed another colour there |

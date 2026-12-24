@@ -153,6 +153,25 @@ export default {
         const [spell, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), firstStart(close, shut, values.first));
         return { shut: closedness(info.seconds - start, close, shut) * values.closed, spell };
       },
+      /**
+       * The stretches between `from` and `to` seconds in which the lids are fully shut (FX-93), [[from, to], ...], by this frame's
+       * values, or null where they never shut the view fully (`closed` under 0.999) or the picture is a still. So an effect can have
+       * something change behind them, and know of it before and after.
+       */
+      shutsOf(values, info, from, to) {
+        if (info.repeat === undefined || !(values.closed >= 0.999)) return null;
+        const { close, shut } = values;
+        const first = firstStart(close, shut, values.first);
+        const at = (seconds) => schedule.event(seconds, values.every, values.uneven, floorGap(close, shut), first);
+        const found = [];
+        const [last] = at(Math.max(to, first));
+        for (let n = last; n >= 0; n--) {
+          const begins = schedule.starts[n] + close;
+          if (begins + shut < from) break;
+          if (begins <= to) found.unshift([begins, begins + shut]);
+        }
+        return found;
+      },
       apply({ input, output, values, info, height }) {
         let c = 0.0;
         if (info.repeat !== undefined) {

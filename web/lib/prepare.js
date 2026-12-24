@@ -2,7 +2,8 @@
 // programs are compiled then, and the page answers nothing meanwhile. For a whole draft that was about 3 seconds in the tests'
 // browser, spread over the first seconds of the come-up as each effect came in. So the page draws each effect once, small and out of sight, while the visitor
 // reads the flash notice. Nothing drawn here is shown, counted or kept, and nothing about the profile's own drawing changes:
-// each effect is drawn by a session of its own, which is let go of.
+// each effect is drawn by a session of its own, which is let go of. The frame's info says `preparing`, so that an effect that draws
+// from pictures fetches none for a draft nobody has chosen (FX-93).
 import { Session } from './render.js';
 import { profileValues, closedValues } from './profile.js';
 
@@ -51,7 +52,7 @@ export async function prepareProfile(renderer, profile, { going = () => true, pa
           const values = [valuesAt(level)[i]];
           // Two frames, the second moved: some effects do part of their work only from the second on.
           for (const picture of pictures) {
-            session.frame(picture, values, { index, seconds: 1 + index / 24, repeat: false }, { show: false, read: false, blocks: index === 0 });
+            session.frame(picture, values, { index, seconds: 1 + index / 24, repeat: false, preparing: true }, { show: false, read: false, blocks: index === 0 });
             index += 1;
           }
         }

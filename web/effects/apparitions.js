@@ -61,12 +61,17 @@
 // People (FX-90): `people` puts clothed people in the place of the standing and crossing figures, near and cut off by the
 // lower edge of the frame. They have a schedule (`People`), a placing (`standOf`) and a shader of their own, described
 // where each is; nothing else on screen comes or goes at another time for them.
+// They are drawn from pictures of three-dimensional figures set in the light of the room by lib/people.js (FX-93): the share `ordinary`
+// of them everyday men and women, the others the same in deep shade, with no face. None turns to the viewer. Until the picture of one
+// has come, a dark figure drawn by this module stands in for as long as they are there. Where the profile's blinks shut the
+// view fully, one who stands comes and goes behind them (`stayOf`).
 //
 // Flashing: nothing but an insect (under 0.04 of the height) comes or goes in under 0.4 seconds.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { movedOf, carry, carried } from '../lib/follow.js';
+import { WHO, TALL, EYES, TOLD, told, lightRound, underLine, SHEETS, createPeople, sheetName, has, want, ready as readySheets, letGo as letGoSheets } from '../lib/people.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
@@ -594,6 +599,7 @@ float walker(vec2 q, float step) {
   float s = sin(step);
   q.y -= 0.012 * abs(cos(step));            // the bob: up at each step
   float d = sdEllipse(q, vec2(0.0, 0.89), vec2(0.06, 0.07));
+  d = smin(d, sdTaper(q, vec2(0.0, 0.77), vec2(0.0, 0.86), 0.036, 0.03), 0.02); // the neck, so that the head sits on the body (FX-93)
   d = smin(d, sdEllipse(q, vec2(0.0, 0.72), vec2(0.125, 0.07)), 0.04);
   d = smin(d, sdTaper(q, vec2(0.0, 0.70), vec2(0.0, 0.47), 0.1, 0.075), 0.04);
   // Legs: the lifted foot comes up and a little in.
@@ -1219,7 +1225,7 @@ function stopAt(e, p0, c, p2, since, life) {
   return (i - 1 + (piece > 0 ? clamp01((want - lengths[i - 1]) / piece) : 0)) / PIECES;
 }
 
-// People who are not there (FX-90). Their height on show, solidity, haze and eyes are described by a second model, by eye
+// People who are not there (FX-90). Their height on show, solidity and haze are described by a second model, by eye
 // (docs/REFERENCES.md, "What a second model saw in video 5"); their outlines, times, places and movement are guessed.
 
 /** The right half of an outline and its mirror image. */
@@ -1229,55 +1235,11 @@ const both = (right) => [...right, ...right.map(([x, y, c]) => [-x, y, c]).rever
 const LEGS = (hem, half, apart, foot = 0.085) => [1, -1].map((m) => ({ points: [[m * (apart - half), hem + 0.06, 1], [m * (apart + half), hem + 0.06, 1], [m * (apart + 0.85 * half), 0.05], [m * (apart + foot * 0.55), 0.012], [m * (apart + foot * 0.4), 0, 1], [m * (apart - half * 0.8), 0, 1], [m * (apart - half * 0.8), 0.04]] }));
 
 /**
- * The five builds (FX-90, guessed), in parts of their height: x across from the middle, y up from the feet, 1 the top of the head,
- * hat or hood. `parts` are closed outlines laid over one another, a point with a third number a sharp corner, `head` for what turns
+ * The three builds of the drawn figures (FX-90, guessed; the hood and the hat went with FX-93), in parts of their height: x across from the middle, y up from the feet, 1 the top of the head. `parts` are closed outlines laid over one another, a point with a third number a sharp corner, `head` for what turns
  * with the head; `folds` are lines that are just told from the rest, `w` wide and `k` strong. `side` is the same seen from the
  * side, facing right, without arms and legs: `legs` whether they show under the hem, `arms` how freely the arms swing.
  */
 const BUILDS = [
-  { name: 'coat and hat',
-    side: { legs: true, arms: 1, parts: [
-      { points: [[0.02, 0.87], [0.05, 0.862], [0.064, 0.83], [0.086, 0.77], [0.09, 0.69], [0.082, 0.6], [0.085, 0.5], [0.102, 0.36], [0.114, 0.27, 1], [0, 0.262], [-0.112, 0.275, 1], [-0.1, 0.38], [-0.086, 0.5], [-0.082, 0.6], [-0.096, 0.7], [-0.098, 0.77], [-0.076, 0.825], [-0.042, 0.866], [-0.015, 0.87]] },
-      { points: [[-0.02, 0.82], [0.03, 0.83], [0.046, 0.858], [0.062, 0.866], [0.068, 0.885], [0.065, 0.91], [0.067, 0.935], [0.06, 0.95], [-0.03, 0.95], [-0.036, 0.92], [-0.028, 0.885], [-0.024, 0.86]] },
-      { points: [[-0.08, 0.94], [-0.04, 0.93], [0.02, 0.925], [0.08, 0.919], [0.124, 0.914], [0.127, 0.921], [0.088, 0.935], [0.069, 0.944, 1], [0.067, 0.975], [0.05, 0.999], [0.02, 0.991], [-0.015, 1.002], [-0.036, 0.985], [-0.041, 0.95, 1], [-0.072, 0.948]] },
-    ], folds: [
-      { points: [[0.045, 0.86], [0.05, 0.8], [0.084, 0.7]], w: 0.006, k: 0.9 }, { points: [[-0.03, 0.5], [-0.045, 0.27]], w: 0.012, k: 0.6 }, { points: [[0.045, 0.5], [0.065, 0.27]], w: 0.012, k: 0.6 },
-      { points: [[-0.041, 0.95], [0.015, 0.944], [0.069, 0.945]], w: 0.005, k: 0.9 },
-    ] },
-    parts: [
-      { points: [[0.03, 0.85], [0.055, 0.858], [0.075, 0.836], [0.112, 0.816], [0.142, 0.79], [0.156, 0.745], [0.162, 0.67], [0.168, 0.58], [0.167, 0.5], [0.165, 0.462, 1], [0.158, 0.43], [0.148, 0.408], [0.142, 0.40], [0.15, 0.3], [0.172, 0.135, 1], [0.09, 0.122], [0.022, 0.128, 1], [0.012, 0.2], [0.004, 0.125, 1], [-0.08, 0.118], [-0.176, 0.14, 1], [-0.155, 0.3], [-0.146, 0.42], [-0.156, 0.48], [-0.18, 0.54], [-0.188, 0.6], [-0.178, 0.68], [-0.16, 0.75], [-0.142, 0.792], [-0.112, 0.816], [-0.075, 0.836], [-0.055, 0.858], [-0.03, 0.85]] },
-      ...LEGS(0.13, 0.04, 0.062),
-      { head: true, points: both([[0.03, 0.82], [0.031, 0.853], [0.03, 0.862], [0.04, 0.88], [0.044, 0.91], [0.044, 0.95]]) },
-      { head: true, points: [[-0.092, 0.932], [-0.075, 0.927], [-0.04, 0.922], [0, 0.920], [0.04, 0.922], [0.078, 0.926], [0.094, 0.936], [0.075, 0.941], [0.05, 0.946, 1], [0.047, 0.97], [0.042, 0.996], [0.02, 1.001], [0.002, 0.99], [-0.02, 1.001], [-0.041, 0.995], [-0.047, 0.97], [-0.05, 0.946, 1], [-0.075, 0.94]] },
-    ],
-    folds: [
-      { points: [[0.046, 0.845], [0.045, 0.79], [0.012, 0.66]], w: 0.006, k: 1 }, { points: [[-0.046, 0.845], [-0.045, 0.79], [0.004, 0.66]], w: 0.006, k: 1 },
-      { points: [[0.008, 0.66], [0.01, 0.45], [0.014, 0.12]], w: 0.004, k: 1 },
-      { points: [[0.12, 0.76], [0.124, 0.6], [0.128, 0.42]], w: 0.006, k: 0.9 }, { points: [[-0.12, 0.76], [-0.132, 0.6], [-0.118, 0.5]], w: 0.006, k: 0.9 },
-      { points: [[-0.06, 0.52], [-0.075, 0.3], [-0.095, 0.12]], w: 0.012, k: 0.6 }, { points: [[0.07, 0.5], [0.09, 0.3], [0.105, 0.12]], w: 0.012, k: 0.6 },
-      { points: [[-0.155, 0.505], [-0.105, 0.47]], w: 0.005, k: 0.8 },
-      { head: true, points: [[-0.05, 0.948], [0, 0.943], [0.05, 0.948]], w: 0.005, k: 0.9 },
-    ] },
-  { name: 'coat and hood',
-    side: { legs: true, arms: 0.5, parts: [
-      { points: [[0.02, 0.86], [0.055, 0.84], [0.078, 0.785], [0.086, 0.7], [0.082, 0.6], [0.088, 0.48], [0.108, 0.32], [0.126, 0.19, 1], [0, 0.18], [-0.126, 0.195, 1], [-0.108, 0.32], [-0.09, 0.48], [-0.086, 0.6], [-0.098, 0.7], [-0.098, 0.77], [-0.075, 0.83], [-0.02, 0.86]] },
-      { points: [[0.03, 0.78], [0.05, 0.835], [0.062, 0.862], [0.086, 0.885], [0.092, 0.925], [0.076, 0.968], [0.04, 0.994], [0.004, 1.004], [-0.034, 0.99], [-0.056, 0.95], [-0.062, 0.905], [-0.062, 0.865], [-0.09, 0.82], [-0.06, 0.78]] },
-    ], folds: [
-      { points: [[0.055, 0.845], [0.05, 0.9], [0.052, 0.95], [0.04, 0.985]], w: 0.006, k: 1.1 }, { points: [[-0.07, 0.83], [0, 0.812], [0.05, 0.825]], w: 0.006, k: 0.8 },
-      { points: [[-0.03, 0.5], [-0.05, 0.2]], w: 0.012, k: 0.6 }, { points: [[0.045, 0.5], [0.07, 0.2]], w: 0.012, k: 0.6 },
-    ] },
-    parts: [
-      { points: [[0.03, 0.86], [0.07, 0.85], [0.108, 0.822], [0.136, 0.785], [0.152, 0.73], [0.166, 0.65], [0.176, 0.58], [0.168, 0.52], [0.152, 0.47], [0.15, 0.4], [0.165, 0.25], [0.188, 0.075, 1], [0.09, 0.062], [-0.01, 0.07], [-0.1, 0.06], [-0.186, 0.078, 1], [-0.163, 0.25], [-0.15, 0.4], [-0.153, 0.47], [-0.168, 0.53], [-0.174, 0.59], [-0.164, 0.66], [-0.152, 0.73], [-0.136, 0.785], [-0.108, 0.822], [-0.07, 0.85], [-0.03, 0.86]] },
-      ...LEGS(0.07, 0.035, 0.055),
-      { head: true, points: [[0.07, 0.79], [0.09, 0.828], [0.078, 0.87], [0.07, 0.915], [0.058, 0.96], [0.03, 0.992], [0.004, 1.003], [-0.026, 0.993], [-0.057, 0.96], [-0.07, 0.915], [-0.078, 0.87], [-0.09, 0.832], [-0.07, 0.79]] },
-    ],
-    folds: [
-      { head: true, points: [[0, 0.852], [0.036, 0.875], [0.044, 0.915], [0.03, 0.957], [0, 0.97], [-0.03, 0.957], [-0.044, 0.915], [-0.036, 0.875], [0, 0.852]], w: 0.006, k: 1.1 },
-      { points: [[0, 0.85], [0.002, 0.6], [0.006, 0.06]], w: 0.004, k: 1 },
-      { points: [[0.116, 0.76], [0.122, 0.62], [0.115, 0.5]], w: 0.006, k: 0.9 }, { points: [[-0.116, 0.76], [-0.122, 0.62], [-0.115, 0.5]], w: 0.006, k: 0.9 },
-      { points: [[0.15, 0.49], [0.095, 0.455]], w: 0.005, k: 0.8 }, { points: [[-0.15, 0.49], [-0.095, 0.455]], w: 0.005, k: 0.8 },
-      { points: [[0.06, 0.45], [0.085, 0.25], [0.11, 0.06]], w: 0.012, k: 0.6 }, { points: [[-0.07, 0.45], [-0.08, 0.25], [-0.1, 0.06]], w: 0.012, k: 0.6 },
-    ] },
   { name: 'coat with its collar up',
     side: { legs: true, arms: 1, parts: [
       { points: [[0.02, 0.87], [0.048, 0.888, 1], [0.062, 0.85], [0.086, 0.785], [0.094, 0.7], [0.086, 0.6], [0.09, 0.5], [0.106, 0.365, 1], [0, 0.355], [-0.104, 0.37, 1], [-0.088, 0.5], [-0.084, 0.6], [-0.1, 0.7], [-0.102, 0.775], [-0.08, 0.835], [-0.058, 0.87], [-0.054, 0.908, 1], [-0.03, 0.88]] },
@@ -1338,7 +1300,7 @@ parts: [
 ];
 
 /** The breadth of each build's shoulders, in parts of its height. */
-export const SHOULDERS = [0.3, 0.29, 0.32, 0.24, 0.37];
+export const SHOULDERS = [0.32, 0.24, 0.37];
 
 /** A closed outline with its corners cut twice, but for those marked with a third number. */
 function rounded(points) {
@@ -1538,6 +1500,21 @@ export function shapeTexels(build, view) {
 /** The rows of shapes worked out ahead in one frame of a clip: a shape in 17 frames, and the second person is a second off at the least. */
 export const ROWS_A_FRAME = 16;
 
+/** Whoever comes next in each stream. They are not yet counted among those shown alone: the first to come once the last of them has gone will be. */
+function comingOf(people) {
+  const alone = people.next.filter((e) => e.start >= people.free).sort((p, q) => p.start - q.start)[0];
+  return people.next.map((e) => (e === alone ? { ...e, shown: people.alone } : e));
+}
+
+/** The picture a person is drawn from. */
+const sheetFor = (e, cross, narrow) => sheetName(e.who, walksAcross(e, cross, narrow) ? 'walk' : 'stand');
+
+/** Asks for the pictures of the people on and, in a clip, of those who come next, the soonest first (FX-93). */
+function wantSheets(people, seconds, cross, narrow, clip, walks) {
+  const all = [...people.at(seconds, undefined, clip ? NEAR : 0), ...(clip ? comingOf(people) : [])];
+  want([...new Set(all.sort((p, q) => p.start - q.start).map((e) => sheetName(e.who, walks(e) || walksAcross(e, cross, narrow) ? 'walk' : 'stand')))]);
+}
+
 /**
  * Works out the shapes of the people on and of those who come next (FX-90), the soonest first, a few rows a frame, so that no
  * frame waits for a whole one. `opening` is an instance's first frame: whoever comes within a second is made ready there.
@@ -1545,11 +1522,10 @@ export const ROWS_A_FRAME = 16;
  */
 function readyShapes(people, seconds, cross, narrow, opening) {
   const wanted = [];
-  const on = people.at(seconds);
-  // Whoever comes next is not yet counted among those shown alone: the first to come once the last of them has gone will be.
-  const alone = people.next.filter((e) => e.start >= people.free).sort((p, q) => p.start - q.start)[0];
-  const coming = people.next.map((e) => (e === alone ? { ...e, shown: people.alone } : e));
-  for (const e of [...on, ...coming]) {
+  // The schedule may have been laid some seconds ahead, so that whoever comes next is in it already.
+  people.at(seconds);
+  for (const e of [...people.events.filter((o) => o.end > seconds), ...comingOf(people)]) {
+    if (has(sheetFor(e, cross, narrow))) continue; // drawn from their picture and not from a shape
     if (walksAcross(e, cross, narrow)) {
       wanted.push([e.start, e.build, 'side']);
       if (e.stops) wanted.push([e.start + SETS_OFF, e.build, 'front']);
@@ -1578,10 +1554,11 @@ export function personOf(seed, s, n) {
   return {
     seed, s, n,
     fin: 2 + 2 * u(401), hold: 4 + 5 * u(402), fout: 1.5 + 1.5 * u(403), gap: 1 + 4 * u(404), p: u(405),
-    build: Math.min(Math.floor(5 * u(406)), 4),
+    build: 5 * u(406) < 2 ? Math.floor(3 * u(431)) : Math.min(Math.floor(5 * u(406)), 4) - 2, // FX-93: who had a hat or a hood has one of the others
+    common: u(432),
+    who: u(433),
     turned: u(407) < 0.45,
     side: u(408) < 0.5 ? -1 : 1,
-    top: 0.12 + 0.28 * u(409),
     tall: u(410),
     solid: 0.89 + 0.06 * u(411),
     middle: u(412),
@@ -1591,7 +1568,6 @@ export function personOf(seed, s, n) {
     looks: u(418) < 0.6,
     looksAt: u(419),
     looksFor: 1 + 0.8 * u(420),
-    eyes: u(421) < 0.25,
     smoke: [u(422), u(423)],
     cross: u(425),
     lasts: u(427) < 0.45 ? 7 + u(426) : 5 + 3 * u(426), // one that stops has longer, so that it need not hurry
@@ -1605,24 +1581,49 @@ export function personOf(seed, s, n) {
  * The people's schedule (FX-90): two streams, every time from the hash alone, so that it is never laid again. The first
  * stream's first person has wholly arrived and still stands at STILL_AT, so that a still picture shows one; the second
  * stream's first starts between 1 and 6 seconds. `alone` marks those that start while no other so marked is on: in a
- * frame narrower than it is tall only they are shown, and `shown` counts them from 0.
+ * frame narrower than it is tall only they are shown, and `shown` counts them from 0. The share of them who are ordinary (FX-93)
+ * decides who each is, so another share lays the schedule again; its times stay.
  */
 export class People {
-  constructor(seed) {
+  constructor(seed, ordinary = 0) {
     this.seed = seed;
+    this.reset(ordinary);
+  }
+
+  /** Lays the schedule from the first person, with the share `ordinary` of them ordinary. */
+  reset(ordinary) {
+    this.ordinary = ordinary;
     this.events = [];
-    this.next = [0, 1].map((s) => {
-      const e = personOf(seed, s, 0);
-      const u = hashOf(seed, STREAMS.length + s, 0, 424);
+    this.next = [];
+    this.lately = [[], []]; // the last people of each stream: who they are
+    for (const s of [0, 1]) {
+      const e = this.person(s, 0);
+      const u = hashOf(this.seed, STREAMS.length + s, 0, 424);
       e.start = s === 0 ? STILL_AT - e.fin - (0.1 + 0.5 * u) * e.hold : 1 + 5 * u;
-      return e;
-    });
+      this.next.push(e);
+    }
     this.free = -Infinity;
     this.alone = 0;
   }
 
-  /** The people on at `seconds`, in order of their start. */
-  at(seconds) {
+  /**
+   * Person `n` of stream `s`, whom nobody has seen yet: ordinary or in the shade, and which of the six: none of those of the other
+   * stream who can be on with them, nor the one before them.
+   */
+  person(s, n) {
+    const e = personOf(this.seed, s, n);
+    e.ordinary = e.common < this.ordinary;
+    const not = new Set([...this.lately[1 - s].slice(-2), ...this.lately[s].slice(-1)]);
+    const left = WHO.map((_, i) => i).filter((i) => !not.has(i));
+    e.who = left[Math.floor(e.who * left.length)];
+    this.lately[s] = [...this.lately[s].slice(-1), e.who];
+    return e;
+  }
+
+  /** The people on at `seconds`, in order of their start; with `about`, those on within so many seconds of it too. */
+  at(seconds, ordinary = this.ordinary, about = 0) {
+    if (ordinary !== this.ordinary) this.reset(ordinary);
+    seconds += about;
     for (;;) {
       const s = this.next[1].start < this.next[0].start ? 1 : 0;
       const e = this.next[s];
@@ -1632,11 +1633,11 @@ export class People {
       e.shown = e.alone ? this.alone++ : null;
       if (e.alone) this.free = e.end;
       this.events.push(e);
-      const then = personOf(this.seed, s, e.n + 1);
+      const then = this.person(s, e.n + 1);
       then.start = e.end + e.gap;
       this.next[s] = then;
     }
-    return this.events.filter((e) => e.start <= seconds && e.end > seconds);
+    return this.events.filter((e) => e.start <= seconds && e.end > seconds - 2 * about);
   }
 }
 
@@ -1654,46 +1655,71 @@ export const hazeSoft = (come) => 0.1 * (1 - smooth((come - 0.15) / 0.75)) ** 1.
 /** Its light behind counts as light from this many times the frame's mean. */
 export const LIT = 1.3;
 
-/** A person's size and where its top is, in pixels, and `slim`, how much narrower it is drawn: its shoulders are at most
- *  0.4 of the frame's width, made narrower by up to 0.15 first and then smaller. */
-export function buildOf(e, width, height) {
-  const top = e.top * height;
-  const least = Math.max(0.9, 1.12 - e.top);
-  const size = (least + (1.5 - least) * e.tall) * height;
+/**
+ * The picture's eye line (FX-93), in parts of its height from the top: a camera held at eye height has everybody's eyes on about one line, near or
+ * far, and only their feet go lower the nearer they are. Each version has its own, 0.3 to 0.42 (guessed).
+ */
+export const eyeLineOf = (seed) => 0.3 + 0.12 * hashOf(seed, STREAMS.length, 0, 440);
+
+/** How much lower the crown of one who walks is than of one who stands, over a stride: the mean of the six in their sheets. */
+const DIP = 0.014;
+
+/** How much longer a person's legs may be drawn in an upright frame, so that they go out of it: in a frame that stands still. */
+const LONGEST_LEGS = 1.1;
+
+/** A person's size and where its top is, in pixels, by the eye line (its own seed's, or `line` where it is given), carried `shift` pixels down with the scene, and `slim`, how much narrower it is drawn: its shoulders are at most
+ *  0.4 of the frame's width, made narrower by up to 0.15 first and then smaller, but for an upright frame, where they may be wider. */
+export function buildOf(e, width, height, shift = 0) {
+  const line = e.line ?? eyeLineOf(e.seed);
+  // The furthest has the feet just out of the frame.
+  const least = Math.max(0.82, (1.09 - line) / EYES / 0.95);
+  const size = (least + (1.5 - least) * e.tall) * (TALL[e.who] ?? 1) * height;
+  // Held within the frame however far the scene has been carried up or down.
+  const at = Math.min(Math.max(line * height + shift, 0.22 * height), 0.5 * height);
+  const topOf = (tall) => at + Math.min(Math.max(underLine(e.who, tall), -0.01 * height), 0.01 * height) - (1 - EYES) * tall;
   const most = (0.4 * width) / SHOULDERS[e.build];
-  if (size <= most) return { top, size, slim: 1 };
-  const held = Math.max(most, Math.min(size, 0.9 * height, most / 0.85));
-  return { top, size: held, slim: most / held };
+  if (size <= most) return { top: topOf(size), size, slim: 1 };
+  // In an upright frame, never so small that the legs are drawn over LONGEST_LEGS longer to reach the frame's lower edge: there the shoulders are wider.
+  const enough = (1.03 * height - at) / (EYES - 0.5 + 0.5 * (e.legs ?? LONGEST_LEGS));
+  const held = Math.max(most, Math.min(size, 0.9 * height, most / 0.85), enough);
+  return { top: topOf(held), size: held, slim: Math.max(most / held, 0.85) };
 }
 
 /**
  * Where a person stands (FX-90), from its own hash, the coarse light and `other`, the person already there
  * ({ x, half }, its middle and half its breadth in pixels, or null): the middle of the upright window of 0.2 by 0.4 of the frame's height, from the top of its head
  * down, with the highest mean light, where that is LIT times the frame's mean or more, and in another third of the frame
- * than the other person and clear of its shoulders, so that two do not run into one. Else at a side, 0.2 to 0.3 of the width in, away from the other. Middles nearer a side than 0.2
+ * than the other person and clear of its shoulders, so that two do not run into one, and where the head is told from what is behind it (`told`, FX-93). Else at a side, 0.2 to 0.3 of the width in, away from the other. Middles nearer a side than 0.2
  * of the width are left out, since the deliriant draft's dark edge is black there, and the middle tenth of the width
  * is left out unless its number is under a third.
  */
-export function standOf(e, grid, width, height, other = null) {
-  const { top, size, slim } = buildOf(e, width, height);
+export function standOf(e, grid, width, height, other = null, shift = 0) {
+  const { top, size, slim } = buildOf(e, width, height, shift);
   const half = 0.5 * SHOULDERS[e.build] * size * slim;
   let mean = 0;
   for (const v of grid.lum) mean += v / grid.lum.length;
   const third = (x) => Math.min(Math.floor((3 * x) / width), 2);
+  const tellAt = (x) => {
+    const head = top + 0.06 * size;
+    return Math.abs(told(Number.isInteger(e.who) ? e.who : 0, e.ordinary, lightRound((i, j) => lightAt(grid, x + i * height, head + j * height)), lightAt(grid, x, head)));
+  };
   let best = null;
+  let clearest = null; // of the places that are free, the one where the head is told best
   for (let c = 0; c <= 60; c++) {
     const across = 0.2 + (0.6 * c) / 60;
     const x = across * width;
     if (e.middle >= 1 / 3 && Math.abs(across - 0.5) < 0.05) continue;
     if (other !== null && (third(x) === third(other.x) || Math.abs(x - other.x) < half + other.half)) continue;
+    const tell = tellAt(x);
+    if (!(clearest && clearest.tell >= tell)) clearest = { x, light: 0, tell };
     let light = 0;
     for (let j = 0; j < 9; j++) for (let i = 0; i < 5; i++) light += lightAt(grid, x + ((i - 2) / 5) * 0.2 * height, top + ((j + 0.5) / 9) * 0.4 * height) / 45;
-    if (light >= LIT * mean && !(best && best.light >= light)) best = { x, light };
+    if (tell >= TOLD && light >= LIT * mean && !(best && best.light >= light)) best = { x, light };
   }
   if (!best) {
     const left = other === null ? e.left : other.x > width / 2;
     const x = (left ? e.in : 1 - e.in) * width;
-    best = { x, light: 0 };
+    best = tellAt(x) >= TOLD || clearest === null ? { x, light: 0 } : clearest;
   }
   // Its place is the middle of its shoulders, and the light there is what its rim goes by.
   const y = top + (1 - PIVOT) * size;
@@ -1757,9 +1783,56 @@ export function crossingOf(e, t, width, size) {
     x: e.side > 0 ? x : width - x,
     share: Math.min(smooth(t / SHOWS_IN), smooth((lasts - t) / SHOWS_IN)),
     front, phase, ease: run.ease,
+    heights, gone: run.gone, stopped: first - SETS_OFF, // for the stride of their picture (`strideThrough`)
     stride: strideOf(phase, half * run.ease),
   };
 }
+
+/** How far from the moment a person would come or go the lids may be shut for it to be then (seconds, guessed, FX-93), and how long
+ *  one takes who comes or goes before open eyes: at most a third of a second. */
+export const NEAR = 5;
+export const QUICK = 0.3;
+
+/**
+ * When a person who stands comes and goes (FX-93): { from, to, soon, late }, the seconds at which half of them is there, and how long each
+ * takes: 0 where the lids are shut at the time. The two moments are the middles of their fades by the schedule. `shuts` (the blinks'
+ * `shutsOf`) says when the lids are fully shut: the middle of the stretch nearest to a moment, if within NEAR of it, takes its place,
+ * so that one look they are there and the next they are not. Two moments that follow each other are moved to two that do.
+ * Null without `shuts`: they come and go by the haze, as they did. `walks` where neither moment has one: they walk across instead, but
+ * for the first of all, whom a still picture shows.
+ */
+export function stayOf(e, shuts) {
+  const [comes, goes] = [e.start + e.fin / 2, e.end - e.fout / 2];
+  const near = shuts?.(comes - 2 * NEAR, goes + 2 * NEAR);
+  if (!near) return null;
+  const nearest = (t) => near.map(([a, b]) => (a + b) / 2).filter((m) => Math.abs(m - t) <= NEAR).sort((p, q) => Math.abs(p - t) - Math.abs(q - t))[0];
+  const [m, n] = [nearest(comes), nearest(goes)];
+  // The same stretch cannot hold both: they were there for less than it lasts.
+  const from = m ?? comes;
+  const to = n !== undefined && n > from ? n : goes;
+  return { from, to, soon: m === undefined ? QUICK : 0, late: to === n ? 0 : QUICK, walks: m === undefined && n === undefined && !(e.s === 0 && e.n === 0) };
+}
+
+/** How much of a person who stands so is there at `seconds`. */
+export function thereAt({ from, to, soon, late }, seconds) {
+  const on = soon > 0 ? smooth((seconds - from) / soon + 0.5) : seconds >= from ? 1 : 0;
+  const off = late > 0 ? smooth((to - seconds) / late + 0.5) : seconds < to ? 1 : 0;
+  return Math.min(on, off);
+}
+
+/**
+ * How far through their picture's stride a walker is (FX-93), a whole stride being 1: by the way they have gone, so that their feet
+ * keep to the ground, but no slower than a stride in SLOWEST seconds, whose feet are out of the frame. One that stops does so with the
+ * legs passing and the arms down.
+ */
+function strideThrough(e, crossing, { stride, feet, head, still, frames }) {
+  const rate = Math.max((crossing.heights * (feet - head)) / stride, 1 / SLOWEST);
+  return rate * crossing.gone + (e.stops ? still / frames - rate * crossing.stopped : e.smoke[0]);
+}
+const SLOWEST = 1.7;
+
+/** How solid a person is as `people` rises: half see-through where they begin, and wholly solid at the top (guessed, FX-93). */
+export const bodyOf = (weight) => (0.5 + 0.5 * weight) * smooth(weight / 0.1);
 
 /** A standing person goes back into the haze once the scene's zoom has made them this many times the size they came with, or
  *  once the top of their head has been carried over the frame's upper edge, and is gone GOES_IN seconds later (guessed). */
@@ -1774,27 +1847,33 @@ export const GOES_IN = 1;
  * edge: from then they go, whatever the camera does next. Like the place, it depends on the frames drawn before, as the follow
  * does: a saved video and a played one agree to within a frame, and a frame reached directly after a zoom does not know of it.
  */
-function peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places }) {
+function peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places, shuts = null }) {
   const strength = values.people ?? 0;
   if (!(strength > 0)) return [];
   const narrow = width < height;
-  const on = people.at(seconds).filter((e) => !narrow || e.alone);
+  // With `shuts` a person may be there up to NEAR before or after their time by the schedule.
+  const stays = new Map();
+  const stay = (e) => { if (!stays.has(e)) stays.set(e, stayOf(e, shuts)); return stays.get(e); };
+  const across = (e) => walksAcross(e, values.cross ?? 0, narrow) || Boolean(stay(e)?.walks);
+  const spanOf = (e) => (stay(e) && !across(e) ? [stay(e).from - stay(e).soon / 2, stay(e).to + stay(e).late / 2] : [e.start, e.end]);
+  const on = people.at(seconds, values.ordinary ?? 0, shuts ? NEAR : 0).filter((e) => (!narrow || e.alone) && spanOf(e)[0] <= seconds && spanOf(e)[1] > seconds);
   for (const [key, kept] of stands) if (kept.end < seconds - 60 || kept.start > seconds) stands.delete(key);
   const placeFor = (e) => {
     const key = `${e.s} ${e.n}`;
-    if (!stands.has(key) && walksAcross(e, values.cross ?? 0, narrow)) {
+    const [start, end] = spanOf(e);
+    if (!stands.has(key) && across(e)) {
       // A walker has no place across, and keeps the level it walks at and the light along it.
-      const { size, top } = buildOf(e, width, height);
+      const { size, top } = buildOf(e, width, height, moved.y);
       const y = top + (1 - PIVOT) * size;
       let along = 0;
       for (let i = 0; i < 9; i++) along += lightAt(light(), ((i + 0.5) / 9) * width, y) / 9;
-      stands.set(key, { start: e.start, end: e.end, place: { x: width / 2, y, light: along, lit: false }, at: moved, stir: 0, walks: true });
+      stands.set(key, { start, end, place: { x: width / 2, y, light: along, lit: false }, at: moved, stir: 0, walks: true });
     }
     if (!stands.has(key)) {
-      const before = narrow ? null : people.events.find((o) => o !== e && o.start <= e.start && o.end > e.start && (o.start < e.start || o.s < e.s));
+      const before = narrow ? null : people.events.find((o) => o !== e && spanOf(o)[0] <= start && spanOf(o)[1] > start && (spanOf(o)[0] < start || o.s < e.s));
       const there = before ? placeFor(before) : null;
       const other = there && !there.walks ? { x: carry(there.at, moved, there.place, width, height).x, half: there.place.half } : null;
-      stands.set(key, { start: e.start, end: e.end, place: litBy(standOf(e, places(), width, height, other), light, places), at: moved, stir: values.stir ?? 0, walks: false });
+      stands.set(key, { start, end, place: litBy(standOf(e, places(), width, height, other, moved.y), light, places), at: moved, stir: values.stir ?? 0, walks: false });
     }
     return stands.get(key);
   };
@@ -1812,14 +1891,17 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const size = built.size * zoom;
     if (kept.walks) {
       at.x = crossing.x;
-      // Its head stays 0.12 to 0.4 of the way down however far the scene is carried while it walks.
-      at.y = Math.min(Math.max(at.y, 0.12 * height + (1 - PIVOT) * size), 0.4 * height + (1 - PIVOT) * size);
+      // Its crown is as much lower than one who stands as a step takes it. Its eyes stay 0.21 to 0.51 of the way down however far the scene is carried while it walks.
+      at.y = Math.min(Math.max(at.y - DIP * size, 0.21 * height + (EYES - PIVOT) * size), 0.51 * height + (EYES - PIVOT) * size);
     }
     const top = at.y - (1 - PIVOT) * size;
     if (!kept.walks && kept.leaves === undefined && (zoom > GROWN || top < 0)) kept.leaves = seconds;
-    const going = kept.leaves === undefined ? 1 : clamp01(1 - (seconds - kept.leaves) / GOES_IN);
+    const going = kept.leaves === undefined ? 1 : clamp01(1 - (seconds - kept.leaves) / (stay(e) ? QUICK : GOES_IN));
     if (going === 0) continue;
-    const come = kept.walks ? 1 : Math.min(arrivedOf(e, seconds), going);
+    const staying = kept.walks ? null : stay(e);
+    // One who comes behind the lids, or quickly, does so whole and not out of a haze.
+    const there = staying ? thereAt(staying, seconds) * going : 1;
+    const come = kept.walks || staying ? 1 : Math.min(arrivedOf(e, seconds), going);
     if (at.x < -0.3 * size || at.x > width + 0.3 * size || top > height) continue;
     // Its lower end is never above the frame's lower edge: what is under its waist is drawn longer where the scene has
     // been carried up. `below` is how far under its shoulders the frame ends along it, with the edge's own slant.
@@ -1830,10 +1912,18 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const turnAt = e.fin + 0.5 + e.looksAt * Math.max(e.hold - e.looksFor - 1, 0);
     const looked = kept.walks ? 1 : e.looks ? smooth((t - turnAt) / e.looksFor) : 0;
     const away = e.turned || kept.walks ? 0 : e.looks ? 1 : 0;
-    const eyes = e.eyes && !kept.walks ? Math.min(smooth(t - e.fin - 1), smooth(e.fin + e.hold - 0.3 - t)) : 0;
+    // A person's picture must be there before they are seen. One whose picture is late is a drawn figure for as long as they are on.
+    if (!kept.sheet) {
+      const name = sheetName(e.who, kept.walks ? 'walk' : 'stand');
+      if (kept.sheet === undefined && has(name)) kept.sheet = name;
+      else if (crossing ? crossing.share > 0.5 : come * there > 0.25) kept.sheet = null;
+    }
+    const sheet = kept.sheet && has(kept.sheet) ? kept.sheet : null;
     found.push({
       e, key: `${e.s} ${e.n}`, x: at.x, y: at.y, top, size, turn, slim: built.slim, come, lum: kept.place.light, lit: kept.place.lit,
-      share: (crossing ? crossing.share : hazeShare(come)) * weight * e.solid,
+      share: (crossing ? crossing.share : hazeShare(come)) * there * (sheet ? bodyOf(weight) : weight * e.solid),
+      sheet,
+      loop: !sheet ? 0 : crossing ? strideThrough(e, crossing, SHEETS[sheet]) : t / SHEETS[sheet].seconds + e.smoke[1],
       walks: kept.walks,
       crossing,
       soft: hazeSoft(come) * size,
@@ -1843,7 +1933,6 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
       head: e.turned && !kept.walks ? -TURNED * looked : TURNED * away * (1 - looked),
       rise: 0.004 * kept.stir * Math.sin((2 * Math.PI * t) / breath + phase),
       lean: 0.006 * kept.stir * Math.sin((2 * Math.PI * t) / shift + 2 * phase),
-      eyes: Math.min(eyes, smooth(3 * going - 2)) * weight,
       time: t,
     });
   }
@@ -1868,10 +1957,8 @@ export const personUniforms = (d, soft, height) => ({
   uFacing: d.facing,
   uSlim: d.slim,
   uLonger: d.longer,
-  uHead: [d.head, d.view === 'turned' ? TURNED : 0],
+  uHead: d.head,
   uMove: [d.lean, d.rise],
-  uEyes: d.eyes,
-  uEyeAt: [d.e.build === 0 ? 0.898 : 0.918, 0.015 * height, Math.max(0.002 * height, 0.7)],
   uFrame: height,
   uTime: d.time,
   uSmoke: d.e.smoke,
@@ -1899,10 +1986,8 @@ uniform float uLum;          // the coarse light where it was placed
 uniform float uFacing;       // 1, or -1 for its mirror image
 uniform float uSlim;         // its width, 1 but in a narrow frame
 uniform float uLonger;       // how much longer it is under its waist, so that it goes out of the frame
-uniform vec2 uHead;          // its head's move to its side, and where the head's middle is before that
+uniform float uHead;         // its head's move to its side
 uniform vec2 uMove;          // its lean at the head, and the rise of its chest as it breathes
-uniform float uEyes;         // how much its eyes show
-uniform vec3 uEyeAt;         // their height on it, half their distance and their radius (pixels)
 uniform float uFrame;        // the frame's height, pixels
 uniform float uTime;         // seconds since it began
 uniform vec2 uSmoke;         // where its haze is read
@@ -1998,7 +2083,7 @@ void main() {
   q.x -= uMove.x * smoothstep(0.1, 0.95, q.y);
   q.y -= uMove.y * smoothstep(0.5, 0.75, q.y);
   float headward = smoothstep(0.835, 0.895, q.y);
-  q.x -= uHead.x * headward;
+  q.x -= uHead * headward;
   vec2 got = uFront > 0.0 || uWalk < 0.5 ? shape(uShape, q) : vec2(0.0);
   if (uWalk > 0.5) got = mix(walking(q), got, uFront);
   float d = got.x * size;
@@ -2034,11 +2119,6 @@ void main() {
     lin = mix(lin, about, whole);
   }
   lin = lin * (1.0 - share) + rim;
-  // Its eyes: light of their own, laid on after its dark.
-  if (uEyes > 0.0) {
-    vec2 eye = vec2(abs((q.x - uHead.y) * size) - uEyeAt.y, (q.y - uEyeAt.x) * size);
-    lin += uEyes * (1.0 - smoothstep(0.5, 1.6, length(eye) / uEyeAt.z)) * vec3(0.22, 0.012, 0.006);
-  }
   outColour = vec4(clamp(linearToSrgb(lin), 0.0, 1.0), 1.0);
 }`;
 
@@ -2080,15 +2160,27 @@ export function carriedPose(e, found, at, now, seconds, height, width = 0, kept 
   return { place, pose, middle, turn: since.turn, scale: since.zoom };
 }
 
+/** Fetches the pictures of people that `use` (an effect of a parsed profile) can draw, and resolves when each has come or failed (FX-93). */
+export function ready(use) {
+  return hasPeople(use) ? readySheets(['walk', 'stand']) : Promise.resolve();
+}
+const hasPeople = (use) => !use || Boolean(use.curves.people?.some(([, v]) => v > 0));
+/** The end of a render that waited for `ready(use)`: the pictures may be let go of. */
+export function letGo(use) {
+  if (hasPeople(use)) letGoSheets();
+}
+
 export default {
   name: 'apparitions',
+  ready,
+  letGo,
   // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
   follows: true,
   prototype,
   index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Apparitions',
   summary:
-    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away up and to one side, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. A standing figure may move its body now and then, mostly a glide aside, a lean or an arm (`stir`), a share of them walk across the room seen from the side instead, swinging their arms, their planted feet still on the floor (`cross`), and a share of the spiders keep still and then run a short way fast, turning as they set off, and leave sooner, while the same share of the insects stop once on their way (`scuttle`). The figures of their movement and of how long things stay are from the second model\'s readings of five works and of this effect beside them (replies 049 and 050), guessed for the page. People in clothes, near and cut off by the lower edge of the frame, take the place of the standing figures as `people` rises. Drawn by the page\'s own code; the sizes are a second model\'s by eye, the rest guessed.',
+    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away up and to one side, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. A standing figure may move its body now and then, mostly a glide aside, a lean or an arm (`stir`), a share of them walk across the room seen from the side instead, swinging their arms, their planted feet still on the floor (`cross`), and a share of the spiders keep still and then run a short way fast, turning as they set off, and leave sooner, while the same share of the insects stop once on their way (`scuttle`). The figures of their movement and of how long things stay are from the second model\'s readings of five works and of this effect beside them (replies 049 and 050), guessed for the page. People in clothes, near and cut off by the lower edge of the frame, take the place of the standing figures as `people` rises: men and women drawn from three-dimensional figures (web/scenes/SOURCES.md), by the share `ordinary` in the light of the room and otherwise in deep shade, without a face. Where the profile\'s blinks shut the view, those who stand come and go behind them. The rest is drawn by the page\'s own code; the sizes are a second model\'s by eye, the rest guessed.',
   flicker: false,
   built_to:
     'the things that come and go in reference videos 2 and 4 (docs/REFERENCES.md, "What a second model saw and heard in the two deliriant rooms")',
@@ -2104,6 +2196,7 @@ export default {
     { name: 'cross', low: 0, high: 1, default: 0, does: 'The share of standing figures, and of people, that walk across the room instead, seen from the side.' },
     { name: 'scuttle', low: 0, high: 1, default: 0, does: 'The share of spiders that keep still and then run a short way fast, again and again, and of insects that stop once on their way.' },
     { name: 'people', low: 0, high: 1, default: 0, does: 'People in clothes who are not there, near and cut off by the lower edge of the frame, in the place of the standing and crossing figures: at 1 only people stand.', strength: true },
+    { name: 'ordinary', low: 0, high: 1, default: 0, does: 'The share of those people who are ordinary men and women in the light of the room. The others are in deep shade, without a face. All are seen from the side or from behind.', steady: true },
     { name: 'against', low: 0, high: 1, default: 0, does: 'The share of standing figures that stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off, and not in the darkest place.' },
   ],
   create(gpu, { seed = 0 } = {}) {
@@ -2113,6 +2206,7 @@ export default {
     const copy = gpu.program('apparitions/copy', COPY);
     const schedule = new Schedule(seed);
     const people = new People(seed);
+    const crowd = createPeople(gpu);
     const stands = new Map(); // a person's `n` and stream -> { end, place, at, kept }, as `places` (FX-90)
     const shapes = new Map(); // a build and its view -> its texture (`shapeTexels`)
     const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
@@ -2133,6 +2227,7 @@ export default {
      */
     const warmUp = (input, output) => {
       warm = true;
+      crowd.warmUp(input, output);
       const between = gpu.acquire(2, 2, 'rgba16f');
       const end = gpu.acquire(2, 2, output.format);
       const blank = gpu.acquire(2, 2, 'rgba8');
@@ -2171,6 +2266,8 @@ export default {
         const seconds = info?.repeat === undefined ? STILL_AT : info.seconds;
         if (info?.repeat === false) ahead(seconds, values, width < height);
         if (info?.repeat === false && !warm && values.people > 0) warmUp(input, output);
+        people.at(seconds, values.ordinary ?? 0);
+        if (values.people > 0 && !info?.preparing) wantSheets(people, seconds, values.cross ?? 0, width < height, info?.repeat !== undefined, (e) => stayOf(e, info?.shuts)?.walks);
         const things = onScreen(schedule, seconds, values);
         // Forget the places of things gone.
         for (const [key, kept] of places) if (kept.end < seconds - 1 || kept.end - LONGEST - 1 > seconds) places.delete(key);
@@ -2183,7 +2280,7 @@ export default {
         const drawn = [];
         const laid = []; // the things drawn, and the figures whose place a person takes: these keep their places too, so that for people nothing else comes or goes at another time; other things do keep clear of a person
         seen.placed = [];
-        const near = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places: cameIn });
+        const near = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null });
         seen.people = near;
         const boxes = near.map((d) => ({ x: d.x, half: d.size / 8, top: d.top }));
         for (const t of things) {
@@ -2272,15 +2369,24 @@ export default {
         });
         // People last, so that nothing lies over them (FX-90).
         const ground = from;
+        const lit = near.some((d) => d.sheet) ? crowd.lightOf(ground, source ?? input) : null;
         near.forEach((d, i) => {
           const last = i === near.length - 1;
           const target = last ? output : gpu.acquire(width, height, 'rgba16f');
           if (!last) temps.push(target);
-          gpu.pass({ program: drawPerson, inputs: { uImage: from, uGround: ground, uShape: shapeTexture(d.e.build, d.walks && !d.e.stops ? 'side' : d.view), uSide: shapeTexture(d.e.build, d.walks ? 'side' : d.view) }, uniforms: personUniforms(d, values.blur * height, height), target });
+          if (d.sheet) {
+            crowd.draw({
+              image: from, ground, target, lit, name: d.sheet, x: d.x, y: d.y, size: d.size, loop: d.loop, facing: d.facing, shade: !d.e.ordinary, turn: d.turn, slim: d.slim, longer: d.longer,
+              move: [d.lean, d.rise], share: d.share, haze: 1 - d.come, soft: 0.12 * d.soft, smoke: d.e.smoke, time: d.time,
+            });
+          } else gpu.pass({ program: drawPerson, inputs: { uImage: from, uGround: ground, uShape: shapeTexture(d.e.build, d.walks && !d.e.stops ? 'side' : d.view), uSide: shapeTexture(d.e.build, d.walks ? 'side' : d.view) }, uniforms: personUniforms(d, values.blur * height, height), target });
           from = target;
         });
+        lit?.release();
         temps.forEach((t) => gpu.release(t));
       },
+      /** The picture's eye line, for whoever stands behind closed eyes (FX-93). */
+      eyeLine: eyeLineOf(seed),
       dispose() {
         for (const texture of shapes.values()) gpu.release(texture);
         shapes.clear();

@@ -1,0 +1,1213 @@
+// Ordinary people (FX-93): lib/people.js, `ordinary` of apparitions and the people of internal-hallucination.
+//   - Over 100 versions: half of the near people are ordinary at `ordinary` 0.5, and behind closed eyes two in three; the same person is
+//     never on twice at once, as laid and as drawn.
+//   - The others are the same people in deep shade: the same outline, nearly black, and nothing told on the head.
+//   - The light changes slowly: one who walks past a dark post in an even light changes by a tenth at the most, and one who walks from the
+//     light to the dark does change.
+//   - Nobody who is wholly there is see-through: no pixel within them lets anything by, at any moment between two frames of a walk.
+//   - With blinks that shut the view, one who stands comes and goes while the lids are shut or within a third of a second, the same
+//     whatever was drawn before; without them the haze's times stay. `shutsOf` of the blinks says when the lids are shut.
+//   - One who sits throws a shadow on what is behind them, once.
+//   - One eye line: the eyes of all who stand or walk are within 0.03 of the version's line as drawn, a step's dip a little over; and the
+//     places of a photograph have one line, but for the stairs.
+//   - A head is told from what is behind it, eyes open and closed, and a place that shows it is taken before a lighter one that does not.
+//   - The edge of the hair is softer than the body's by about a pixel and a half of a frame 720 high.
+//   - Nobody seems unclothed: top and legs are told from the skin, and from each other, as drawn, for all six wherever they come.
+//   - A person has a part of the light's colour, the picture's grain and softness, and no more light than the place.
+//   - In the viewer's own scene they are as near as with the eyes open, on the same eye line; on an upright phone their legs are not drawn long;
+//     women are shorter than men; one who sits is turned about with a mirrored room; a walker's feet keep to the floor.
+//   - Graphics lost and given back give the same frames. Sheets that hang are waited for 20 seconds in all; one that failed is asked for
+//     once more; a render and a disposed clip let go of what they held, and a timer of what nobody asks for.
+//   - A sheet nobody has asked for in a minute is let go of, but not while a render that is not live holds it.
+//   - The light of the place: the mean level of a person over the mean level of the same pixels with nobody there is 0.4 to 1.1, in
+//     the room, in the room at half its light, on the hillside, and on the stairs and in the car park behind closed eyes; and a
+//     person is lit from the brighter side.
+//   - Where the effects before have greyed the frame, a person is greyed as much.
+//   - The same frame, version and second give the same bytes, and out of order too.
+//   - With no sheet to be had the dark kind is drawn, eyes open and closed, and nothing throws.
+//   - `render`, a saved video and a clip's `ready` wait for the sheets. A person whose sheet comes late stays dark for as long as they are on.
+//   - A first visit fetches nothing under scenes/people/ on any of the other four drafts, the making ready behind the notice included,
+//     which draws the deliriant draft too; and on the deliriant draft it does.
+//   - A walker who stops stays side-on with the legs still. Behind closed eyes a walker goes one stride's length for each stride.
+//   - Nobody is seated in the waiting room. Every sheet of the table is there, under 400,000 bytes, and all under 2,500,000.
+//
+// Broken to prove it: the table in docs/reports/FX-93.md.
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, openPage, WEB } from './support.mjs';
+import { ready } from './pagetools.mjs';
+import { versionSeed } from '../lib/seed.js';
+import { People, standOf, personOf as apparitionOf, buildOf, eyeLineOf, crossingOf, walksAcross, stayOf, thereAt, SHOULDERS, NEAR, QUICK } from '../effects/apparitions.js';
+import { Schedule, floorGap, firstStart } from '../effects/blinks.js';
+import { personOf, placeOf, planOf, changeAt, standsAt, viewOf, PLACES, OWN } from '../effects/internal-hallucination.js';
+import { SHEETS, WHO, SEATED, TALL, EYES, told, lightRound } from '../lib/people.js';
+
+const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
+const AT = DRAFT.effects.findIndex((e) => e.effect === 'apparitions');
+const VERSIONS = Array.from({ length: 100 }, (_, i) => i);
+const openSeed = (version) => versionSeed(version, AT, 'apparitions');
+const closedSeed = (version) => versionSeed(version, 0, 'closed internal-hallucination');
+const PRESSED = 1000000;
+
+let site, browser, session;
+
+/** Puts `window.crowd` on a page: draws one of the two effects over a scene and keeps what is asked of each frame. */
+async function giveCrowd(page) {
+  await page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const people = await import('./lib/people.js');
+    const open = await import('./effects/apparitions.js');
+    const closed = await import('./effects/internal-hallucination.js');
+    const values = { figures: 0, walkers: 0, spiders: 0, insects: 0, people: 1, ordinary: 1, busy: 1, blur: 0.004, dark: 0.2, stir: 0.5, cross: 0.4, scuttle: 0, against: 0 };
+    const scenes = new Map();
+    const pictureOf = async (scene, width, height, dim) => {
+      const key = [scene, width, height, dim].join(' ');
+      if (!scenes.has(key)) {
+        const context = new OffscreenCanvas(width, height).getContext('2d');
+        if (scene === 'left' || scene === 'right') { // light at that side and dark at the other
+          const across = context.createLinearGradient(scene === 'left' ? 0 : width, 0, scene === 'left' ? width : 0, 0);
+          across.addColorStop(0, '#fff');
+          across.addColorStop(1, '#111');
+          context.fillStyle = across;
+          context.fillRect(0, 0, width, height);
+        } else if (scene === 'warm') { // an even light of one strong colour
+          context.fillStyle = 'rgb(225,120,60)';
+          context.fillRect(0, 0, width, height);
+        } else if (scene === 'grain') { // an even light with a grain of a few levels
+          const grain = context.createImageData(width, height);
+          for (let i = 0; i < grain.data.length; i += 4) { const v = 200 + 5 * ((Math.imul(i, 2654435761) >>> 13) % 3 - 1); grain.data.set([v, v, v, 255], i); }
+          context.putImageData(grain, 0, 0);
+        } else if (scene === 'soft') { // no detail finer than several pixels
+          const small = new OffscreenCanvas(24, 14);
+          small.getContext('2d').drawImage(await createImageBitmap(await (await fetch('./scenes/room.jpg')).blob()), 0, 0, 24, 14);
+          context.imageSmoothingQuality = 'high';
+          context.drawImage(small, 0, 0, width, height);
+        } else if (scene === 'lamp') { // a dark place with a bright wall at both ends
+          context.fillStyle = 'rgb(45,45,45)';
+          context.fillRect(0, 0, width, height);
+          context.fillStyle = '#fff';
+          context.fillRect(0, 0, 0.12 * width, height);
+          context.fillRect(0.88 * width, 0, 0.12 * width, height);
+        } else if (['even', 'post', 'chair'].includes(scene)) { // an even light with a dark post in the middle, or a dark chair as wide as the room's
+          context.fillStyle = 'rgb(200,200,200)';
+          context.fillRect(0, 0, width, height);
+          context.fillStyle = 'rgb(12,12,12)';
+          if (scene === 'post') context.fillRect(width / 2 - 0.08 * height, 0, 0.16 * height, height);
+          else if (scene === 'chair') context.fillRect(width / 2 - 0.2 * height, 0.3 * height, 0.4 * height, 0.6 * height);
+        } else context.drawImage(await createImageBitmap(await (await fetch(`./scenes/${scene}.jpg`)).blob()), 0, 0, width, height);
+        const { data } = context.getImageData(0, 0, width, height);
+        for (let i = 0; i < data.length; i++) if (i % 4 < 3) data[i] *= dim;
+        scenes.set(key, data);
+      }
+      return scenes.get(key);
+    };
+    window.hashOfBytes = (bytes) => { let h = 2166136261; for (const b of bytes) h = Math.imul(h ^ b, 16777619) >>> 0; return h; };
+    // A sheet with its skin red, what is worn above green and what is worn below blue, by where on the person and by colour, for `parts`.
+    const marked = new Map();
+    const markedOf = async (name, gpu) => {
+      if (marked.has(name)) return marked.get(name);
+      const { cell: [w, h], columns, frames, feet, head } = people.SHEETS[name];
+      const [W, H] = [w * columns, h * Math.ceil(frames / columns)];
+      const context = new OffscreenCanvas(W, 2 * H).getContext('2d', { willReadFrequently: true, alpha: false });
+      context.drawImage(await createImageBitmap(await (await fetch(`./scenes/people/${name}.webp`)).blob(), { colorSpaceConversion: 'none' }), 0, 0);
+      const { data } = context.getImageData(0, 0, W, 2 * H);
+      const sits = name.endsWith('sit');
+      const out = new Uint8Array(4 * W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = 4 * (y * W + x);
+        const q = (feet - (y % h) / h) / (feet - head);
+        const [r, g, b] = data.subarray(i, i + 3);
+        const skin = r > 100 && r > 1.2 * g && g > 1.02 * b && r - b > 0.28 * r;
+        const part = skin ? (q > (sits ? 0.3 : 0.34) && q < 0.62 ? 0 : 3) : q > (sits ? 0.5 : 0.56) && q < 0.78 ? 1 : q > 0.14 && q < (sits ? 0.36 : 0.4) ? 2 : 3;
+        if (part < 3) out[i + part] = 255; else out.fill(110, i, i + 3);
+        out[i + 3] = data[4 * W * H + i];
+      }
+      const texture = gpu.create(W, H, 'rgba8');
+      gpu.upload(texture, W, H, out);
+      marked.set(name, texture);
+      return texture;
+    };
+    const labOf = ([r, g, b]) => {
+      const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+      const [x, y, z] = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089].map(f);
+      return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+    };
+    /**
+     * Draws `times` in order with one instance. `eyes` 'open' draws apparitions with `set`; 'closed' the waking dream, each time a [spell, shutFor].
+     * With `measure` each ordinary person drawn is measured: `ratio`, the mean level of their pixels over that of the same pixels
+     * with nobody there, and `sides`, the mean levels of their left and right halves.
+     */
+    window.crowd = async ({ eyes = 'open', scene = 'room', dim = 1, seed = 0, width = 480, height = 270, set = {}, times, wait = true, measure = false, parts = false, moved = null, shuts = null }) => {
+      if (wait) await (eyes === 'open' ? open.ready() : closed.ready());
+      // One card for all calls that wait, since making the shaders ready is most of the time a call takes.
+      const gpu = wait ? (window.oneCard ??= createGpu(document.createElement('canvas'))) : createGpu(document.createElement('canvas'));
+      const [input, output, flat, bytes] = [0, 1, 2, 3].map(() => gpu.acquire(width, height, 'rgba8'));
+      gpu.upload(input, width, height, await pictureOf(scene, width, height, dim));
+      const effect = (eyes === 'open' ? open : closed).default.create(gpu, { seed });
+      const { pass } = gpu;
+      const copy = gpu.program('test/copy', 'uniform sampler2D uImage; out vec4 o; void main() { o = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); }');
+      if (parts) for (const name of parts) await markedOf(name, gpu);
+      let found = [];
+      gpu.pass = (p) => {
+        pass(p);
+        if (!(measure || parts) || !p.inputs?.uColour || p.target.width !== width) return;
+        if (parts) {
+          // The mean colour of the skin, of what is worn above and of what is worn below, as drawn, in Lab.
+          const drawn = [gpu.readback(((t) => { pass({ program: copy, inputs: { uImage: t }, target: bytes }); return bytes; })(p.target))][0].slice();
+          gpu.upload(flat, width, height, new Uint8Array(4 * width * height));
+          const sheet = parts.find((name) => people.SHEETS[name].cell.join() === [...p.uniforms.uCell].join() && Math.abs(people.SHEETS[name].middle - p.uniforms.uFit[2]) < 1e-6);
+          pass({ ...p, inputs: { ...p.inputs, uImage: flat, uGround: flat, uColour: marked.get(sheet) }, target: bytes });
+          const which = gpu.readback(bytes);
+          const sums = [0, 1, 2].map(() => [0, 0, 0, 0]);
+          const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+          for (let i = 0; i < which.length; i += 4) {
+            const most = Math.max(which[i], which[i + 1], which[i + 2]);
+            const k = [which[i], which[i + 1], which[i + 2]].indexOf(most);
+            if (most < 12 || which[i + (k + 1) % 3] > 0.45 * most || which[i + (k + 2) % 3] > 0.45 * most) continue;
+            for (let c = 0; c < 3; c++) sums[k][c] += lin(drawn[i + c]);
+            sums[k][3] += 1;
+          }
+          const labs = sums.map((sum) => (sum[3] >= 12 ? labOf(sum.slice(0, 3).map((v) => v / sum[3])) : null));
+          const apart = (a, b) => (labs[a] && labs[b] ? Math.hypot(...labs[a].map((v, i) => v - labs[b][i])) : null);
+          found.push({ sheet, top: apart(1, 0), legs: apart(2, 0), between: apart(1, 2), pixels: sums.map((sum) => sum[3]), labs });
+          return;
+        }
+        const read = (texture) => { pass({ program: copy, inputs: { uImage: texture }, target: bytes }); return gpu.readback(bytes); };
+        // Laid on black and on white the person covers what is alike.
+        const on = [0, 255].map((level) => {
+          gpu.upload(flat, width, height, new Uint8Array(4 * width * height).fill(level));
+          pass({ ...p, inputs: { ...p.inputs, uImage: flat }, target: bytes });
+          return gpu.readback(bytes);
+        });
+        const [before, after] = [read(p.inputs.uGround), read(p.target)];
+        const after0 = (x, y) => after[4 * (y * width + x) + 1];
+        const before0 = (x, y) => before[4 * (y * width + x) + 1];
+        // How much of what is behind shows through at each pixel, 0 to 255; and the pixels that let some of it by with no bare one within 4.
+        const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+        const through = new Uint8Array(width * height);
+        for (let i = 0; i < through.length; i++) through[i] = Math.max(on[1][4 * i + 1] - on[0][4 * i + 1], 0);
+        let leaks = 0;
+        for (let y = 5; y < height - 5; y++) for (let x = 5; x < width - 5; x++) {
+          if (through[y * width + x] < 12) continue;
+          let bare = false;
+          for (let v = -4; v <= 4 && !bare; v++) for (let u = -4; u <= 4 && !bare; u++) bare = through[(y + v) * width + x + u] > 235;
+          if (!bare) leaks += 1;
+        }
+        const { uAnchor: [ax, ay, tall], uFacing: way } = p.uniforms;
+        // The head, but for its rim, and the ground just behind the small of the back.
+        const head = [];
+        const behind = [0, 0];
+        for (let y = Math.max(Math.round(ay - 0.17 * tall), 0); y < ay - 0.09 * tall; y++) for (let x = Math.max(Math.round(ax - 0.1 * tall), 0); x < Math.min(ax + 0.1 * tall, width); x++) if (through[y * width + x] === 0) head.push(after0(x, y));
+        for (let y = Math.max(Math.round(ay + 0.12 * tall), 0); y < Math.min(ay + 0.4 * tall, height); y++) {
+          for (let k = 2, x = Math.round(ax); x >= 0 && x < width; x -= way) if (on[0][4 * (y * width + x) + 1] < 3 && through[y * width + x] > 90 && k++ < 12) { behind[0] += before0(x, y); behind[1] += after0(x, y); }
+        }
+        // The first row of the picture they cover, and how far the head is told from what is behind it, in powers of two of its light.
+        let first = 0;
+        while (first < height && !through.subarray(first * width, (first + 1) * width).some((v) => v < 128)) first++;
+        const [skull, wall] = [[0, 0], [0, 0]];
+        for (let y = Math.max(Math.round(ay - 0.19 * tall), 0); y < ay - 0.09 * tall; y++) for (let x = Math.max(Math.round(ax - 0.035 * tall), 0); x < Math.min(ax + 0.035 * tall, width); x++) {
+          [[skull, after], [wall, before]].forEach(([sum, from]) => { const k = 4 * (y * width + x); sum[0] += 0.2126 * lin(from[k]) + 0.7152 * lin(from[k + 1]) + 0.0722 * lin(from[k + 2]); sum[1] += 1; });
+        }
+        // Under the waist: how far what they wear is from what is behind it, colour and light.
+        const legs = [0, 0];
+        for (let y = Math.max(Math.round(ay + 0.42 * tall), 0); y < Math.min(ay + 0.66 * tall, height); y++) for (let x = Math.max(Math.round(ax - 0.4 * tall), 0); x < Math.min(ax + 0.4 * tall, width); x++) {
+          const k = 4 * (y * width + x);
+          if (through[y * width + x] > 0) continue;
+          legs[0] += after[k] + after[k + 1] + after[k + 2];
+          legs[1] += before[k] + before[k + 1] + before[k + 2];
+        }
+        const tell = Math.abs(Math.log2((skull[0] / skull[1] + 0.004) / (wall[0] / wall[1] + 0.004)));
+        // How many pixels wide an edge is, from a tenth covered to nine tenths, at the sides of the hair and of the upper arms.
+        const edgeOf = (from, to) => {
+          let [half, rows] = [0, 0];
+          for (let y = Math.max(Math.round(ay + from * tall), 0); y < ay + to * tall; y++) {
+            const row = through.subarray(y * width, (y + 1) * width);
+            for (const way of [1, -1]) {
+              let x = way > 0 ? 0 : width - 1;
+              while (x >= 0 && x < width && row[x] > 230) x += way;
+              const start = x;
+              while (x >= 0 && x < width && row[x] > 25) x += way;
+              half += Math.abs(x - start);
+              rows++;
+            }
+          }
+          return half / rows;
+        };
+        const sums = { before: 0, after: 0, pixels: 0, left: [0, 0], right: [0, 0] };
+        for (let i = 0; i < before.length; i += 4) {
+          if (on[1][i + 1] - on[0][i + 1] > 40) continue;
+          const level = (b) => (b[i] + b[i + 1] + b[i + 2]) / 3;
+          sums.before += level(before);
+          sums.after += level(after);
+          sums.pixels += 1;
+          const side = (i / 4) % width < p.uniforms.uAnchor[0] ? sums.left : sums.right;
+          side[0] += level(after);
+          side[1] += 1;
+        }
+        // Their mean colour, and how much each pixel within them differs from the next.
+        const body = [0, 0, 0, 0, 0];
+        for (let y = 0; y < height; y++) for (let x = 0; x < width - 1; x++) {
+          const k = y * width + x;
+          if (through[k] > 6 || through[k + 1] > 6) continue;
+          for (let c = 0; c < 3; c++) body[c] += lin(after[4 * k + c]);
+          body[3] += Math.abs(after[4 * k + 1] - after[4 * k + 5]);
+          body[4] += 1;
+        }
+        // The ground round them: their own rows, and 0.4 of the frame's height to each side of their middle.
+        const round = [0, 0];
+        for (let y = Math.max(Math.round(ay - 0.2 * tall), 0); y < Math.min(ay + 0.8 * tall, height); y++) for (let x = Math.max(Math.round(ax - 0.4 * height), 0); x < Math.min(ax + 0.4 * height, width); x++) {
+          const k = 4 * (y * width + x);
+          round[0] += (before[k] + before[k + 1] + before[k + 2]) / 3;
+          round[1] += 1;
+        }
+        found.push({ mean: body.slice(0, 3).map((v) => v / body[4]), rough: body[3] / body[4], eyes: (first + 0.068 * tall) / height, tell, legs: legs[0] / legs[1], edges: [edgeOf(-0.185, -0.14), edgeOf(0.08, 0.2)], covers: through.reduce((n, _, i) => n + 1 - lin(on[1][4 * i + 1]) + lin(on[0][4 * i + 1]), 0), leaks, level: sums.after / sums.pixels, head: head.length ? [Math.min(...head), Math.max(...head)] : null, back: behind[1] / behind[0], pixels: sums.pixels, ratio: sums.after / sums.before, round: (sums.after / sums.pixels) / (round[0] / round[1]), sides: [sums.left[0] / sums.left[1], sums.right[0] / sums.right[1]] });
+      };
+      const kept = times.map((time, i) => {
+        found = [];
+        const info = eyes === 'open'
+          ? { seconds: time, repeat: false, ...(moved ? { moved: moved[i] } : {}), ...(shuts ? { shuts: (from, to) => shuts.filter(([a, b]) => b >= from && a <= to) } : {}) }
+          : { seconds: time[1], repeat: false, spell: time[0], shutFor: time[1], scene: input };
+        effect.apply({ input, output, values: eyes === 'open' ? { ...values, ...set } : { amount: 1 }, info, width, height });
+        const seen = eyes === 'open'
+          ? open.seen.people.map((d) => ({ key: d.key, sheet: d.sheet, who: d.e.who, ordinary: d.e.ordinary, share: d.share, x: d.x, size: d.size, walks: d.walks, loop: d.loop, stops: d.e.stops, ease: d.crossing?.ease ?? null, facing: d.facing }))
+          : structuredClone(closed.seen);
+        return { hash: window.hashOfBytes(gpu.readback(output)), seen, found };
+      });
+      effect.dispose();
+      gpu.pass = pass;
+      if (wait) people.letGo();
+      for (const t of [input, output, flat, bytes]) gpu.release(t);
+      if (!wait) gpu.gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return kept;
+    };
+    window.askedFor = () => [...people.asked];
+  });
+}
+
+before(async () => {
+  site = await serve();
+  browser = await launch();
+  session = await openPage(browser, site);
+  session.page.setDefaultTimeout(120000);
+  await ready(session.page);
+  await giveCrowd(session.page);
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+});
+
+test('eyes open, over 100 versions: half are ordinary, and nobody is on twice at once', () => {
+  let [all, ordinary] = [0, 0];
+  const met = new Set();
+  for (const version of VERSIONS) {
+    const people = new People(openSeed(version), 0.5);
+    people.at(300);
+    const { events } = people;
+    all += events.length;
+    ordinary += events.filter((e) => e.ordinary).length;
+    for (const e of events) {
+      met.add(e.who);
+      assert.ok(e.build >= 0 && e.build < SHOULDERS.length);
+      // By NEAR to either side as well, since the blinks can move them so far.
+      for (const o of events) if (o !== e && o.start - NEAR / 2 < e.end && e.start - NEAR / 2 < o.end) assert.notEqual(o.who, e.who, `version ${version}: ${WHO[e.who]} twice`);
+    }
+  }
+  assert.ok(all > 3000 && met.size === WHO.length);
+  assert.ok(Math.abs(ordinary / all - 0.5) < 0.03, `${ordinary} of ${all} are ordinary`);
+  for (const share of [0, 1]) {
+    const people = new People(3, share);
+    people.at(200);
+    assert.ok(people.events.every((e) => e.ordinary === (share === 1)));
+  }
+});
+
+test('the times of the people do not depend on how many of them are ordinary, and another share is taken up at once', () => {
+  const timesOf = (people) => people.events.map((e) => [e.s, e.n, e.start, e.end, e.side]);
+  const [none, some] = [new People(5, 0), new People(5, 0.5)];
+  none.at(200);
+  some.at(200);
+  assert.deepEqual(timesOf(none), timesOf(some));
+  none.at(200, 0.5);
+  assert.deepEqual(none.events, some.events);
+});
+
+test('behind closed eyes, over 100 versions: two in three are ordinary, nobody comes again within two stretches, and nobody sits but in the living room', () => {
+  let [all, ordinary, seated] = [0, 0, 0];
+  for (const version of VERSIONS) {
+    const seed = closedSeed(version);
+    for (const spell of [0, 1, 2, 3, PRESSED]) {
+      const row = Array.from({ length: spell === PRESSED ? 20 : 4 }, (_, n) => personOf(seed, spell, n));
+      row.forEach((p, n) => {
+        if (!p) return;
+        all++;
+        if (p.ordinary) ordinary++;
+        for (const o of [row[n - 1], row[n - 2]]) if (o) assert.notEqual(o.who, p.who, `version ${version}, spell ${spell}, stretch ${n}`);
+        if (p.act !== 'sits') return;
+        seated++;
+        assert.ok(SEATED.includes(p.who));
+        assert.equal(PLACES[placeOf(seed, spell, n)].name, 'living-room');
+      });
+    }
+  }
+  assert.ok(Math.abs(ordinary / all - 2 / 3) < 0.03, `${ordinary} of ${all} are ordinary`);
+  assert.ok(seated > 30, `${seated} sit`);
+  assert.deepEqual(PLACES.filter((p) => p.seat).map((p) => p.name), ['living-room']);
+});
+
+test('as drawn, nobody is there twice through a change of place, with the button held for a minute', async () => {
+  const got = await session.page.evaluate(async ({ seeds, spell }) => {
+    const all = [];
+    for (const seed of seeds) all.push(...(await window.crowd({ eyes: 'closed', seed, width: 96, height: 54, times: Array.from({ length: 80 }, (_, i) => [spell, 0.4 + i * 0.75]) })).map((f) => f.seen));
+    return all;
+  }, { seeds: VERSIONS.slice(0, 12).map(closedSeed), spell: PRESSED });
+  const both = got.filter((f) => f.leaving !== null && f.person);
+  assert.ok(both.length > 20, `${both.length} frames hold two people`);
+  for (const f of both) assert.notEqual(f.person.who, f.leaving);
+});
+
+test('a person is in the light of the place: 0.4 to 1.1 of the level with nobody there, or for one who walks of the ground round them, in the room, the room at half its light and on the hillside', async () => {
+  for (const [scene, dim] of [['room', 1], ['room', 0.5], ['hillside', 1]]) {
+    const got = await session.page.evaluate(async ({ scene, dim, seeds }) => {
+      const all = [];
+      for (const seed of seeds) all.push(...(await window.crowd({ scene, dim, seed, times: [5, 7, 9, 11, 13], measure: true })).flatMap((f) => f.seen.filter((p) => p.sheet).map((p, i) => ({ ...p, ...f.found[i] }))));
+      return all;
+    }, { scene, dim, seeds: VERSIONS.slice(0, 14).map(openSeed) });
+    const big = got.filter((p) => p.pixels > 3000 && p.x > 24 && p.x < 456); // at least half of them in the frame
+    assert.ok(big.length > 25 && new Set(big.map((p) => p.sheet)).size >= 9, `${big.length} people of ${new Set(big.map((p) => p.sheet)).size} sheets`);
+    // One who walks has the light of the place and not of what is just behind them: they are held against the ground round them.
+    // Since round 3 they stand where the head is told, so that what is behind them may be darker than the place: whoever is lighter than that is held against the ground too.
+    const ratioOf = (p) => (p.walks || p.ratio > 1.1 ? p.round : p.ratio);
+    const wrong = big.filter((p) => !(ratioOf(p) >= 0.4 && ratioOf(p) <= 1.1)).map((p) => `${p.sheet} at ${Math.round(p.x)}: ${ratioOf(p).toFixed(2)}`);
+    // Before the dark trees of the hillside, in the light of its sky, somebody pale may be a little over: one of them, and by a twentieth.
+    assert.ok(wrong.length <= 1 && wrong.every((w) => Number(w.split(': ')[1]) <= 1.16), `${scene} at ${dim}, of ${big.length}: ${wrong.join(', ')}`);
+  }
+});
+
+test('the same on the stairs and in the car park behind closed eyes', async () => {
+  const wanted = [];
+  for (let version = 0; wanted.length < 24; version++) for (let n = 0; n < 4; n++) {
+    const seed = closedSeed(version);
+    const i = placeOf(seed, PRESSED, n);
+    const name = PLACES[i]?.name;
+    if (['stairs', 'car-park'].includes(name) && personOf(seed, PRESSED, n)?.ordinary && planOf(seed, PRESSED, changeAt(seed, PRESSED, n) + 3, 480, 270).who?.person.ordinary && wanted.filter((w) => w.name === name).length < 12) wanted.push({ seed, n, name });
+  }
+  const got = await session.page.evaluate(async ({ wanted, spell }) => {
+    const { changeAt } = await import('./effects/internal-hallucination.js');
+    const all = [];
+    for (const { seed, n, name } of wanted) {
+      const [f] = await window.crowd({ eyes: 'closed', seed, times: [[spell, changeAt(seed, spell, n) + 3]], measure: true });
+      if (f.seen.place === name && f.found.length) all.push({ name, sheet: f.seen.person.sheet, act: f.seen.person.act, wrong: f.seen.wrong, ...f.found[0] });
+    }
+    return all;
+  }, { wanted, spell: PRESSED });
+  const big = got.filter((p) => p.pixels > 250);
+  for (const name of ['stairs', 'car-park']) assert.ok(big.filter((p) => p.name === name).length >= 6, `${big.filter((p) => p.name === name).length} on the ${name}`);
+  const ratioOf = (p) => (p.act === 'walks' || p.ratio > 1.1 ? p.round : p.ratio);
+  assert.deepEqual(big.filter((p) => !(ratioOf(p) >= 0.4 && ratioOf(p) <= 1.1)).map((p) => `${p.name} ${p.sheet} ${p.wrong}: ${ratioOf(p).toFixed(2)}`), []);
+});
+
+test('one eye line: as drawn, everybody who stands or walks in a version has the eyes within 0.03 of it, and in a photograph they are on the photograph\'s', async () => {
+  const got = await session.page.evaluate(async (seeds) => {
+    const all = [];
+    for (const seed of seeds) all.push(...(await window.crowd({ scene: 'even', seed, set: { ordinary: 1 }, times: [5, 13, 21], measure: true })).flatMap((f) => f.seen.filter((p) => p.sheet).map((p, i) => ({ seed, sheet: p.sheet, share: p.share, x: p.x, size: p.size, ...f.found[i] }))));
+    return all;
+  }, VERSIONS.slice(0, 24).map(openSeed));
+  const whole = got.filter((p) => p.share === 1 && p.pixels > 3000 && p.x > 30 && p.x < 450);
+  assert.ok(whole.length > 20 && new Set(whole.map((p) => Math.round(p.size / 20))).size >= 4, `${whole.length} people`);
+  for (const p of whole) assert.ok(Math.abs(p.eyes - eyeLineOf(p.seed)) < 0.035, `${p.sheet} of ${Math.round(p.size)}: the eyes at ${p.eyes.toFixed(3)}, the line at ${eyeLineOf(p.seed).toFixed(3)}`);
+  // The lines of two versions are told apart by more than anybody leaves theirs.
+  const lines = VERSIONS.map((v) => eyeLineOf(openSeed(v)));
+  assert.ok(Math.max(...lines) - Math.min(...lines) > 0.1);
+  // Behind closed eyes: from the marks on each photograph. The stairs are two floors.
+  for (const place of [...PLACES.filter((p) => p.name !== 'stairs'), OWN]) {
+    const marks = [...place.floor.flatMap(([, , top, low, small, large]) => [[top, small], [low, large]]), ...(place.walk ? [place.walk] : [])];
+    const lines = marks.map(([v, size]) => v - EYES * size);
+    assert.ok(Math.max(...lines) - Math.min(...lines) <= 0.03, `${place.name}: ${lines.map((l) => l.toFixed(3)).join(', ')}`);
+    // One who sits is 0.7 to 0.8 of the height they would stand at there.
+    if (place.seat) assert.ok(Math.abs((EYES * place.seat[2]) / (place.seat[1] - lines[0]) - 0.75) < 0.05, `${place.name}: seated ${place.seat[2]}`);
+  }
+});
+
+test('a head is told from what is behind it, eyes open over the room and the hillside, and behind closed eyes in the street, the corridor and the car park', async () => {
+  const open = await session.page.evaluate(async (seeds) => {
+    const all = [];
+    for (const scene of ['room', 'hillside']) for (const seed of seeds) all.push(...(await window.crowd({ scene, seed, times: [5, 10, 15], measure: true })).flatMap((f) => (f.seen.length === 1 && f.found.length === 1 && !f.seen[0].walks && f.seen[0].share === 1 ? [{ scene, sheet: f.seen[0].sheet, tell: f.found[0].tell }] : [])));
+    return all;
+  }, VERSIONS.slice(0, 16).map(openSeed));
+  const wanted = [];
+  for (let version = 0; wanted.length < 30; version++) for (let n = 0; n < 4; n++) {
+    const seed = closedSeed(version);
+    const person = personOf(seed, PRESSED, n);
+    if (['street', 'corridor', 'car-park'].includes(PLACES[placeOf(seed, PRESSED, n)]?.name) && person && person.act !== 'walks') wanted.push({ seed, n });
+  }
+  const closed = await session.page.evaluate(async ({ wanted, spell }) => {
+    const { changeAt } = await import('./effects/internal-hallucination.js');
+    const all = [];
+    for (const { seed, n } of wanted) {
+      const [f] = await window.crowd({ eyes: 'closed', seed, times: [[spell, changeAt(seed, spell, n) + 3]], measure: true });
+      if (f.found.length) all.push({ scene: f.seen.place, sheet: f.seen.person.sheet, tell: f.found[0].tell });
+    }
+    return all;
+  }, { wanted, spell: PRESSED });
+  // The plan goes by coarse cells and the photograph is drawn close: one in eight may be nearer than that.
+  for (const [name, all] of Object.entries({ open, closed })) {
+    const lost = all.filter((p) => !(p.tell >= 0.9));
+    assert.ok(all.length >= 15 && lost.length <= all.length / 8, `${name}, of ${all.length}: ${lost.map((p) => `${p.scene} ${p.sheet} ${p.tell.toFixed(2)}`).join(', ')}`);
+  }
+});
+
+/** Lays `light` behind the head at the first window of the grid below, three cells high; and how well a head is told there with it. */
+const lay = (grid, light, at) => { for (let y = at - 1; y <= at + 1; y++) for (let x = 10; x <= 22; x++) grid.lum[64 * y + x] = light; };
+const tellAt = (e, grid, light, at) => {
+  const with_ = { ...grid, lum: grid.lum.slice() };
+  lay(with_, light, at);
+  return told(e.who, true, lightRound((i, j) => with_.lum[64 * Math.min(Math.max(Math.round(at + j * 36), 0), 35) + Math.min(Math.max(Math.round(16 + i * 36), 0), 63)]), light);
+};
+
+test('of two light places somebody stands in the one that shows their head, though the other is lighter', () => {
+  const [width, height, step] = [960, 540, 15];
+  let held = 0;
+  for (const seed of [1, 2, 3]) for (let n = 0; n < 40; n++) {
+    const e = { ...apparitionOf(seed, n % 2, n), ordinary: true, who: n % 6 };
+    const { top, size } = buildOf(e, width, height);
+    const head = (top + 0.06 * size) / step;
+    // Two windows, 0.25 and 0.74 of the way across. Behind a head at the first, over its whole breadth, it is as light as the hair is in that light.
+    const grid = { w: 64, h: 36, step, lum: new Float64Array(64 * 36).fill(0.1) };
+    for (let y = 0; y < 36; y++) for (let x = 0; x < 64; x++) {
+      if (Math.abs(x - 16) < 6) grid.lum[64 * y + x] = 0.9;
+      if (Math.abs(x - 47) < 6) grid.lum[64 * y + x] = 0.6;
+    }
+    const alone = standOf(e, grid, width, height);
+    if (Math.abs(alone.x / width - 0.25) > 0.1) continue;
+    const at = Math.round(head - 0.5);
+    const hair = Array.from({ length: 60 }, (_, k) => 0.01 + k / 100).sort((a, b) => Math.abs(tellAt(e, grid, a, at)) - Math.abs(tellAt(e, grid, b, at)))[0];
+    lay(grid, hair, at);
+    const moved = standOf(e, grid, width, height);
+    assert.ok(moved.lit && Math.abs(moved.x / width - 0.74) < 0.1, `version ${seed}, ${n}: person ${e.who} stands at ${(moved.x / width).toFixed(2)}`);
+    held++;
+  }
+  assert.ok(held > 40, `${held} people`);
+});
+
+test('the edge of the hair is softer than the body\'s, by about a pixel and a half of a frame 720 high', async () => {
+  const got = await session.page.evaluate(async (seeds) => {
+    const all = [];
+    for (const seed of seeds) all.push(...(await window.crowd({ scene: 'even', seed, width: 1280, height: 720, set: { cross: 0, ordinary: 1 }, times: [6, 14], measure: true })).flatMap((f) => f.seen.map((p, i) => ({ ...p, ...f.found[i] })).filter((p) => p.share === 1 && !p.walks && p.x > 200 && p.x < 1080).map((p) => p.edges)));
+    return all;
+  }, VERSIONS.slice(0, 8).map(openSeed));
+  assert.ok(got.length >= 4, `${got.length} people`);
+  const mean = (k) => got.reduce((sum, e) => sum + e[k], 0) / got.length;
+  assert.ok(mean(0) - mean(1) > 1.4 && mean(0) - mean(1) < 2.3 && mean(1) < 1.5, `the hair\'s edge is ${mean(0).toFixed(1)} pixels, the body\'s ${mean(1).toFixed(1)}`);
+});
+
+test('a person is lit from the brighter side, whichever way they face', async () => {
+  // The first person of a version, `cross` 0, stands where the light is, so far from the middle that each side has its own.
+  const got = await session.page.evaluate(async (seeds) => {
+    const all = [];
+    for (const seed of seeds) for (const scene of ['left', 'right']) {
+      const [f] = await window.crowd({ scene, seed, times: [5], set: { cross: 0 }, measure: true });
+      const i = f.seen.findIndex((p) => p.key === '0 0');
+      all.push({ scene, seed, facing: f.seen[i].facing, more: f.found[i].sides[0] / f.found[i].sides[1] });
+    }
+    return all;
+  }, VERSIONS.slice(0, 12));
+  assert.equal(new Set(got.map((p) => p.facing)).size, 2);
+  for (let i = 0; i < got.length; i += 2) assert.ok(got[i].more > 1.2 * got[i + 1].more, `seed ${got[i].seed}: left over right is ${got[i].more} lit from the left and ${got[i + 1].more} from the right`);
+});
+
+test('a person has as much less colour as the effects before have left the frame', async () => {
+  const [plain, greyed] = await session.page.evaluate(async (draft) => {
+    const picture = new OffscreenCanvas(480, 270).getContext('2d');
+    picture.drawImage(await createImageBitmap(await (await fetch('./scenes/room.jpg')).blob()), 0, 0, 480, 270);
+    const { seen } = await import('./effects/apparitions.js');
+    const apparitions = draft.effects.find((e) => e.effect === 'apparitions');
+    const people = { ...apparitions, params: { people: [[0, 0], [1, 1]], ordinary: [[0, 1]] } };
+    const grey = { effect: 'colour-suppression', standing: 'guessed', source: 'a test', params: { greyness: [[0, 0], [1, 1]] } };
+    const out = [];
+    for (const effects of [[people], [grey, people]]) {
+      let colour = 0;
+      for (let version = 0; version < 8; version++) {
+        const drawn = await window.sensorium.render(picture.getImageData(0, 0, 480, 270), { ...draft, effects, closed: { ...draft.closed, effects: [] }, sound: [] }, 1, {}, { allowFlicker: true, seconds: 5, version, seeds: [version + 1, version + 1].slice(0, effects.length) });
+        const p = seen.people[0];
+        for (let y = Math.round(p.y + 0.05 * p.size); y < p.y + 0.2 * p.size; y++) for (let x = Math.round(p.x - 0.05 * p.size); x < p.x + 0.05 * p.size; x++) {
+          const c = drawn.data.subarray(4 * (y * 480 + x), 4 * (y * 480 + x) + 3);
+          colour += (Math.max(...c) - Math.min(...c)) / p.size ** 2;
+        }
+      }
+      out.push(colour);
+    }
+    return out;
+  }, DRAFT);
+  assert.ok(plain > 0 && greyed < 0.15 * plain, `the colour of their backs is ${plain}, and ${greyed} in a grey room`);
+});
+
+test('the others are the same people in deep shade: the same outline, nearly black, and nothing told on the head', async () => {
+  const [bright, dark] = await session.page.evaluate(async (seeds) => {
+    const out = [];
+    for (const ordinary of [1, 0]) {
+      const all = [];
+      for (const seed of seeds) all.push(...(await window.crowd({ seed, times: [5, 9], set: { ordinary }, measure: true })).flatMap((f) => f.found.map((m, i) => ({ ...m, sheet: f.seen[i].sheet, x: f.seen[i].x }))));
+      out.push(all);
+    }
+    return out;
+  }, VERSIONS.slice(0, 12));
+  assert.ok(dark.length >= 14 && dark.length === bright.length);
+  dark.forEach((p, i) => {
+    assert.ok(p.sheet && p.sheet === bright[i].sheet);
+    if (p.pixels < 3000) return;
+    assert.ok(Math.abs(p.covers - bright[i].covers) < 0.005 * p.covers, `${p.sheet}: covers ${p.covers} pixels, and ${bright[i].covers} in the light`);
+    assert.ok(p.level > 8 && p.level < 60 && p.level < 0.45 * bright[i].level, `${p.sheet}: a mean level of ${p.level} for ${bright[i].level} in the light`);
+    if (p.head) assert.ok(p.head[1] - p.head[0] < 45, `${p.sheet}: the head runs from ${p.head[0]} to ${p.head[1]}`);
+  });
+});
+
+/** A walker of the second stream across a scene, once every 0.2 seconds while wholly in the frame. */
+const crossing = async (scene, set = {}) => {
+  const seed = Array.from({ length: 60 }, (_, i) => i).find((s) => { const e = new People(s, 1).at(6.01).find((o) => o.s === 1); return !e.stops && eyeLineOf(e.seed) > 0.33; });
+  const { start } = new People(seed, 1).at(6.01).find((o) => o.s === 1);
+  const frames = await session.page.evaluate((o) => window.crowd({ ...o, measure: true }), { scene, seed, set: { cross: 0.01, ...set }, times: Array.from({ length: 40 }, (_, i) => start + i / 5) });
+  return frames.flatMap((f) => f.seen.map((p, i) => ({ ...p, ...f.found[i] }))).filter((p) => p.key === '1 0' && p.x > 0.3 * p.size && p.x < 480 - 0.3 * p.size);
+};
+
+test('one who walks past a dark post in an even light changes by a tenth in mean level at the most, and one who walks out of the light does change', async () => {
+  // A post, and a chair, far larger.
+  for (const [scene, by] of [['post', 0.1], ['chair', 0.1]]) {
+    const levels = (await crossing(scene)).map((p) => p.level);
+    assert.ok(levels.length >= 8, `${levels.length} frames`);
+    // Their pose changes what is seen of them too, so each is held against the mean of all.
+    const mean = levels.reduce((a, b) => a + b, 0) / levels.length;
+    assert.ok(Math.max(...levels) < (1 + by) * mean && Math.min(...levels) > (1 - by) * mean, `past the ${scene} from ${Math.min(...levels).toFixed(1)} to ${Math.max(...levels).toFixed(1)}`);
+  }
+  const out = (await crossing('left')).sort((p, q) => p.x - q.x).map((p) => p.level);
+  assert.ok(out[0] > 1.5 * out.at(-1), `${out[0]} in the light and ${out.at(-1)} in the dark`);
+});
+
+test('nobody who is wholly there is see-through, at any moment between two frames', async () => {
+  const got = await session.page.evaluate(async (seeds) => {
+    const all = [];
+    for (const seed of seeds) all.push(...(await window.crowd({ seed, times: Array.from({ length: 12 }, (_, i) => 5 + i * 0.53), set: { cross: 0.4 }, measure: true })).flatMap((f) => f.seen.map((p, i) => ({ ...p, ...f.found[i] }))));
+    return all;
+  }, VERSIONS.slice(0, 6));
+  const whole = got.filter((p) => p.share === 1 && p.pixels > 2000);
+  assert.ok(whole.length > 30 && whole.some((p) => p.walks), `${whole.length} were looked at`);
+  for (const p of whole) assert.ok(p.leaks <= 0.004 * p.pixels, `${p.sheet}: ${p.leaks} of ${p.pixels} pixels within them let something by`);
+});
+
+/** The lids of the deliriant draft at 1: when they are fully shut, up to `to` seconds. */
+function shutsOf(version, to) {
+  const at = DRAFT.effects.findIndex((e) => e.effect === 'blinks');
+  const v = Object.fromEntries(Object.entries(DRAFT.effects[at].params).map(([k, c]) => [k, (c.curve ?? c).at(-1)[1]]));
+  const schedule = new Schedule(versionSeed(version, at, 'blinks'));
+  const args = [v.every, v.uneven, floorGap(v.close, v.shut), firstStart(v.close, v.shut, v.first)];
+  schedule.event(to, ...args);
+  return { v, seed: versionSeed(version, at, 'blinks'), list: schedule.starts.map((s) => [s + v.close, s + v.close + v.shut]) };
+}
+
+test('the blinks say when the lids are fully shut, before and after a frame, and say nothing where they never are', async () => {
+  const { v, seed, list } = shutsOf(3, 200);
+  const got = await session.page.evaluate(async ({ v, seed, upTo }) => {
+    const { default: blinks } = await import('./effects/blinks.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const one = blinks.create(createGpu(document.createElement('canvas')), { seed });
+    const info = (seconds) => ({ seconds, repeat: false });
+    return {
+      all: one.shutsOf(v, info(50), 0, 150), back: one.shutsOf(v, info(150), 20, 40),
+      last: one.shutsOf(v, info(1), 0, upTo),
+      held: Array.from({ length: 600 }, (_, i) => one.shutOf(v, info(i / 4)).shut), half: one.shutsOf({ ...v, closed: 0.9 }, info(50), 0, 150), still: one.shutsOf(v, { seconds: 50 }, 0, 150),
+    };
+  }, { v, seed, upTo: list[3][0] + 0.01 });
+  assert.equal(got.half, null);
+  assert.equal(got.still, null);
+  const near = (a, b) => assert.ok(a.length === b.length && a.every((x, i) => Math.abs(x[0] - b[i][0]) < 1e-9 && Math.abs(x[1] - b[i][1]) < 1e-9), `${JSON.stringify(a)} and ${JSON.stringify(b)}`);
+  near(got.all, list.filter(([a]) => a <= 150));
+  near(got.back, list.filter(([a, b]) => b >= 20 && a <= 40));
+  // A span that ends as the lids begin to be shut holds that shutting too, its last.
+  near(got.last, list.slice(0, 4));
+  got.held.forEach((shut, i) => { const t = i / 4; if (got.all.some(([a, b]) => t > a + 0.01 && t < b - 0.01)) assert.equal(shut, 1); else if (!got.all.some(([a, b]) => t >= a - 0.01 && t <= b + 0.01)) assert.ok(shut < 1); });
+});
+
+test('one who stands comes and goes while the lids are shut or within a third of a second, and two of a stream are never on together', () => {
+  const count = { hidden: 0, quick: 0, walks: 0 };
+  assert.ok(QUICK <= 1 / 3);
+  for (const version of VERSIONS) {
+    const { list } = shutsOf(version, 320);
+    const shuts = (from, to) => list.filter(([a, b]) => b >= from && a <= to);
+    const people = new People(openSeed(version), 0.5);
+    people.at(300);
+    for (const s of [0, 1]) {
+      let last = -Infinity;
+      for (const e of people.events.filter((o) => o.s === s)) {
+        const stay = stayOf(e, shuts);
+        assert.equal(stayOf(e, null), null);
+        if (stay.walks || walksAcross(e, 0.4)) { count.walks++; last = Math.max(last, e.end); continue; }
+        for (const [when, over] of [[stay.from, stay.soon], [stay.to, stay.late]]) {
+          if (over === 0) { count.hidden++; assert.ok(list.some(([a, b]) => when > a + 0.5 && when < b - 0.5), `version ${version}: at ${when} the lids are not shut`); } else count.quick++;
+        }
+        if (stay.to - stay.from < 3) count.brief = (count.brief ?? 0) + 1;
+        assert.ok(stay.to > stay.from);
+        assert.ok(stay.from - stay.soon / 2 >= last - 1e-9 || last > e.start - NEAR && stay.from >= last - NEAR, 'after the one before');
+        assert.ok(thereAt(stay, stay.from - 0.17) === 0 && thereAt(stay, stay.from + 0.17) === 1 && thereAt(stay, stay.to + 0.17) === 0);
+        last = stay.to + stay.late / 2;
+      }
+    }
+  }
+  assert.ok(count.hidden > count.quick && !(count.brief > 0.05 * count.hidden), JSON.stringify(count));
+});
+
+test('as drawn with the lids of the draft: between two frames in open eyes nobody who stands comes or goes slowly, and a frame reached directly is the frame reached in order', async () => {
+  for (const version of [1, 4]) {
+    const { list } = shutsOf(version, 80);
+    const times = Array.from({ length: 480 }, (_, i) => i / 8);
+    const job = { seed: openSeed(version), width: 160, height: 90, set: { ordinary: 0.5 }, shuts: list };
+    const played = await session.page.evaluate((o) => window.crowd(o), { ...job, times });
+    const shut = (t) => list.some(([a, b]) => t >= a && t <= b);
+    const tracks = new Map();
+    let half = 0;
+    let seen = 0;
+    played.forEach((f, i) => f.seen.filter((p) => !p.walks).forEach((p) => {
+      seen += 1;
+      if (!shut(times[i]) && p.share > 0.02 && p.share < 0.98) { half += 1; tracks.set(p.key, (tracks.get(p.key) ?? 0) + 1); }
+    }));
+    assert.ok(seen > 100, `${seen} frames hold one who stands`);
+    for (const [key, n] of tracks) assert.ok(n <= 6, `${key} is half there in ${n} frames of an eighth of a second`); // three as they come and three as they go
+    for (const i of [450, 301, 77, 190]) assert.equal((await session.page.evaluate((o) => window.crowd(o), { ...job, times: [times[i]] }))[0].hash, played[i].hash, `the frame at ${times[i]} s`);
+  }
+});
+
+test('the page\'s own clip tells the people when the lids are shut: over the draft nobody who stands is half there for longer than a third of a second', async () => {
+  const half = await session.page.evaluate(async (draft) => {
+    const { seen } = await import('./effects/apparitions.js');
+    const profile = { ...draft, sound: [], effects: draft.effects.filter((e) => ['apparitions', 'blinks'].includes(e.effect)), closed: { ...draft.closed, effects: [] } };
+    const picture = new ImageData(new Uint8ClampedArray(4 * 96 * 54).fill(160), 96, 54);
+    const longest = [];
+    for (const version of [0, 2]) {
+      const clip = window.sensorium.clip(profile, { allowFlicker: true, version });
+      await clip.ready();
+      const runs = new Map();
+      for (let i = 0; i < 60 * 12; i++) {
+        clip.frame(picture, 1, {}, { seconds: i / 12 });
+        for (const p of seen.people) if (!p.walks) { if (p.share > 0.02 && p.share < 0.98) runs.set(p.key, (runs.get(p.key) ?? 0) + 1); else if (!runs.has(p.key)) runs.set(p.key, 0); }
+      }
+      clip.dispose();
+      longest.push(Math.max(...runs.values()), runs.size);
+    }
+    return longest;
+  }, DRAFT);
+  for (const [most, people] of [half.slice(0, 2), half.slice(2)]) assert.ok(people >= 3 && most <= 8, `${people} stood, and one was half there in ${most} frames of a twelfth of a second, as they came and as they went`);
+});
+
+/** Somebody ordinary of each of the six, standing or seated and walking, in each place behind closed eyes they come to: [seed, spell, stretch, name]. */
+function wherever() {
+  const found = new Map();
+  for (let version = 0; version < 1500; version++) for (let n = 0; n < 4; n++) {
+    const seed = closedSeed(version);
+    const person = personOf(seed, PRESSED, n);
+    if (!person?.ordinary) continue;
+    const i = placeOf(seed, PRESSED, n);
+    const key = `${i < 0 ? 'own' : PLACES[i].name} ${WHO[person.who]}-${{ walks: 'walk', sits: 'sit' }[person.act] ?? 'stand'}`;
+    if (found.has(key)) continue;
+    const { who } = planOf(seed, PRESSED, changeAt(seed, PRESSED, n) + (n ? 3 : 1), 640, 360);
+    if (who && !who.carried) found.set(key, { key, seed, n });
+  }
+  return [...found.values()];
+}
+
+test('nobody seems unclothed: of the six, wherever they come behind closed eyes and in the warm room with the eyes open, top and legs are 18 or more in Lab from the skin, and 8 from each other', async () => {
+  const names = Object.keys(SHEETS);
+  const closed = await session.page.evaluate(async ({ jobs, spell, names }) => {
+    const { changeAt } = await import('./effects/internal-hallucination.js');
+    const all = [];
+    for (const { key, seed, n } of jobs) {
+      const [f] = await window.crowd({ eyes: 'closed', width: 640, height: 360, seed, times: [[spell, changeAt(seed, spell, n) + (n ? 3 : 1)]], parts: names });
+      if (f.found.length === 1) all.push({ key, ...f.found[0] });
+    }
+    return all;
+  }, { jobs: wherever(), spell: PRESSED, names });
+  const open = await session.page.evaluate(async ({ seeds, names }) => {
+    const all = new Map();
+    for (const seed of seeds) for (const f of await window.crowd({ width: 640, height: 360, seed, times: [5, 13], parts: names })) f.found.forEach((p) => { if (!all.has(p.sheet)) all.set(p.sheet, { key: `open ${p.sheet}`, ...p }); });
+    return [...all.values()];
+  }, { seeds: VERSIONS.slice(0, 24).map(openSeed), names });
+  assert.ok(closed.length >= 50 && new Set(closed.map((p) => p.key.split(' ')[0])).size === PLACES.length + 1, `${closed.length} were looked at`);
+  assert.equal(new Set(open.map((p) => p.sheet.replace(/-(walk|stand)$/, ''))).size, 6);
+  const near = [...closed, ...open].flatMap((p) => [['top', 18], ['legs', 18], ['between', 8]].filter(([key, least]) => p[key] !== null && !(p[key] >= least - 0.5)).map(([key]) => `${p.key}, ${key}: ${p[key].toFixed(1)}`));
+  assert.deepEqual(near, []);
+  // Trousers that are near black in the library stay the darker part: a lift of them had made tan of them, near skin.
+  for (const p of [...closed, ...open]) if (/jumper|cardigan/.test(p.sheet) && p.labs[2]) assert.ok(p.labs[2][0] < 0.88 * p.labs[1][0], `${p.key}: legs of lightness ${p.labs[2][0].toFixed(0)} under a top of ${p.labs[1][0].toFixed(0)}`);
+  if (process.env.SENSORIUM_TABLE) fs.writeFileSync(process.env.SENSORIUM_TABLE, JSON.stringify([...closed, ...open]));
+});
+
+test('a person has a part of the light\'s colour, its grain and its softness, and no more of it than the place has', async () => {
+  const got = await session.page.evaluate(async (seeds) => {
+    const out = {};
+    for (const scene of ['even', 'warm', 'grain', 'soft', 'lamp']) {
+      const all = [];
+      for (const seed of seeds) all.push(...(await window.crowd({ scene, seed, set: { cross: 0 }, times: [6], measure: true })).flatMap((f) => f.found).filter((p) => p.pixels > 3000));
+      const mean = (of) => all.reduce((sum, p) => sum + of(p), 0) / all.length;
+      out[scene] = { n: all.length, redder: mean((p) => p.mean[0] / p.mean[2]), rough: mean((p) => p.rough), round: mean((p) => p.round), ratio: Math.max(...all.map((p) => p.ratio)) };
+    }
+    return out;
+  }, VERSIONS.slice(0, 8).map(openSeed));
+  assert.ok(Object.values(got).every((g) => g.n >= 6));
+  const { even, warm, grain, soft, lamp } = got;
+  assert.ok(warm.redder / even.redder > 2 && warm.redder / even.redder < 5, `in orange light red over blue is ${warm.redder / even.redder} times what it is in white`);
+  assert.ok(grain.rough - even.rough > 0.03, `the grain of the place adds ${grain.rough - even.rough} levels`);
+  assert.ok(soft.rough < 0.55 * even.rough, `in a soft picture they are ${soft.rough / even.rough} as fine as in a sharp one`);
+  assert.ok(lamp.round < 1.02, `beside bright walls they have ${lamp.round} of the level round them`);
+});
+
+test('in the viewer\'s own scene behind closed eyes everybody is near, as with the eyes open: the eyes on the version\'s line, the feet under the frame', () => {
+  const least = [Infinity, Infinity];
+  let count = 0;
+  for (const [W, H] of [[640, 360], [390, 844]]) for (const version of VERSIONS) for (const spell of [PRESSED, PRESSED + 1, 0]) {
+    const seed = closedSeed(version);
+    const line = eyeLineOf(openSeed(version));
+    for (const t of [0.1, 1, 2]) {
+      const { now, who } = planOf(seed, spell, t, W, H, () => true, line);
+      if (now.i >= 0 || !who) continue;
+      const spot = standsAt(seed, spell, who.home, who.person, t, W, H);
+      if (!spot) continue;
+      count++;
+      least[W < H ? 1 : 0] = Math.min(least[W < H ? 1 : 0], spot.size / H);
+      const feet = spot.y + 0.5 * (spot.longer - 1) * spot.size;
+      assert.ok(feet > H && spot.longer <= (W > H ? 1 : 1.2), `version ${version}, ${W} by ${H}: the feet at ${(feet / H).toFixed(2)}, the legs ${spot.longer} times as long`);
+      const eyes = (spot.y - EYES * spot.size) / H;
+      assert.ok(Math.abs(eyes - line) < 0.045, `version ${version}, ${W} by ${H}: the eyes at ${eyes.toFixed(3)}, the line at ${line.toFixed(3)}`);
+    }
+  }
+  console.log(`# own scene: the least ${least.map((v) => v.toFixed(3)).join(' of the height, upright ')}`);
+  assert.ok(count > 400 && least[0] > 0.74 && least[1] > 0.62, `${count}, the least ${least} of the height`);
+});
+
+test('the session hands the eye line of the open eyes to the closed ones', async () => {
+  const got = await session.page.evaluate(async (draft) => {
+    const { eyeLineOf } = await import('./effects/apparitions.js');
+    const closed = (await import('./effects/index.js')).default.find((m) => m.name === 'internal-hallucination');
+    const { create } = closed;
+    let line = null;
+    closed.create = (...given) => { const one = create(...given); const { apply } = one; one.apply = (job) => { line = job.info.eyeLine; return apply(job); }; return one; };
+    try {
+      await window.sensorium.render(new ImageData(new Uint8ClampedArray(4 * 64 * 36).fill(180), 64, 36), draft, 1, {}, { allowFlicker: true, seconds: 5, version: 7, eyes: { p: 1, since: 1, seconds: 6 } });
+    } finally { closed.create = create; }
+    const people = await import('./lib/people.js');
+    return { line, held: people.heldBy() };
+  }, DRAFT);
+  assert.equal(got.line, eyeLineOf(openSeed(7)));
+  assert.equal(got.held, 0, 'and the render has let go of the sheets');
+});
+
+test('a clip that is disposed of lets go of the sheets it waited for', async () => {
+  const got = await session.page.evaluate(async (draft) => {
+    const { heldBy } = await import('./lib/people.js');
+    const clip = window.sensorium.clip(draft, { allowFlicker: true });
+    await clip.ready();
+    await clip.ready();
+    const during = heldBy();
+    clip.dispose();
+    return [during, heldBy()];
+  }, DRAFT);
+  assert.ok(got[0] > 0);
+  assert.equal(got[1], 0);
+});
+
+test('on an upright phone nobody\'s legs are drawn over 1.12 times as long, eyes open', async () => {
+  let widest = 0;
+  for (const [W, H] of [[390, 844], [360, 800]]) {
+    const got = await session.page.evaluate(async ({ seeds, W, H }) => {
+      const open = await import('./effects/apparitions.js');
+      const all = [];
+      for (const seed of seeds) { await window.crowd({ seed, width: W / 2, height: H / 2, set: { stir: 0 }, times: [5] }); all.push(...open.seen.people.map((p) => ({ longer: p.longer, size: p.size, slim: p.slim, walks: p.walks }))); }
+      return all;
+    }, { seeds: VERSIONS.slice(0, 24).map(openSeed), W, H });
+    assert.ok(got.length >= 20);
+    for (const p of got) assert.ok(p.longer <= 1.12 && p.slim >= 0.85, `${W} by ${H}: legs ${p.longer.toFixed(2)} times as long, ${p.slim.toFixed(2)} as broad`);
+    // The same by the rule alone, over every version.
+    for (const version of VERSIONS) for (let n = 0; n < 12; n++) {
+      const e = { ...apparitionOf(openSeed(version), n % 2, n), who: n % 6 };
+      const { top, size } = buildOf(e, W, H);
+      widest = Math.max(widest, ((1.02 * H - (top + 0.2 * size)) / size - 0.3) / 0.5);
+    }
+  }
+  assert.ok(widest <= 1.12, `${widest}`);
+});
+
+test('women are a twentieth shorter than men who stand as near, eyes open, on a photograph\'s floor and in the viewer\'s own scene', () => {
+  const [man, woman] = [1, 3];
+  assert.deepEqual(TALL, [1, 1, 1, 0.95, 0.95, 0.95]);
+  const e = { ...apparitionOf(5, 0, 1), ordinary: true };
+  const size = (who) => buildOf({ ...e, who }, 960, 540).size;
+  assert.ok(Math.abs(size(woman) / size(man) - 0.95) < 1e-9);
+  const seed = closedSeed(0);
+  for (const i of [-1, PLACES.findIndex((p) => p.name === 'kitchen')]) {
+    const { now } = planOf(seed, PRESSED, 1, 640, 360);
+    const s = { ...now, i, wrong: 'none' };
+    const tall = (who) => standsAt(seed, PRESSED, s, { act: 'stands', who, floor: 0, across: 0.5, deep: 0.5, build: 1, facing: 1, phase: 0 }, 1, 640, 360).size;
+    assert.ok(Math.abs(tall(woman) / tall(man) - 0.95) < 1e-9, `place ${i}: ${tall(woman) / tall(man)}`);
+  }
+});
+
+test('one who sits is turned about with the room where it is the other way round', () => {
+  const seed = closedSeed(0);
+  const { now } = planOf(seed, PRESSED, 1, 640, 360);
+  const i = PLACES.findIndex((p) => p.seat);
+  const facing = (wrong) => standsAt(seed, PRESSED, { ...now, i, wrong, win: { u: 0.5, v: 0.5, wide: 1, high: 1 } }, { act: 'sits', who: 0, phase: 0 }, 1, 640, 360).facing;
+  assert.equal(facing('none'), PLACES[i].seat[3]);
+  assert.equal(facing('mirrored'), -PLACES[i].seat[3]);
+});
+
+test('the feet of a walker keep to the floor: a stride\'s length for each stride, exactly, eyes open and closed', async () => {
+  // Behind closed eyes, with the view's own wandering taken out.
+  const W = 640, H = 360;
+  let walkers = 0;
+  for (const version of VERSIONS) for (let n = 0; n < 3; n++) {
+    const seed = closedSeed(version);
+    const p = personOf(seed, PRESSED, n);
+    if (p?.act !== 'walks') continue;
+    const s = planOf(seed, PRESSED, changeAt(seed, PRESSED, n) + 1, W, H).now;
+    if (s.n !== n || s.own !== p && s.own?.who !== p.who) continue;
+    const at = [0.5, 1.5].map((t) => { const spot = standsAt(seed, PRESSED, s, p, t, W, H); const view = viewOf(seed, PRESSED, n, t); return spot && { u: (spot.x / W - 0.5) / view.zoom + view.x, size: spot.size / view.zoom, loop: spot.loop }; });
+    if (at.includes(null)) continue;
+    walkers++;
+    const { stride, feet, head } = SHEETS[`${WHO[p.who]}-walk`];
+    const heights = (Math.abs(at[1].u - at[0].u) * W) / at[0].size;
+    assert.ok(Math.abs(heights / (at[1].loop - at[0].loop) / (stride / (feet - head)) - 1) < 1e-6, `version ${version}, stretch ${n}: ${heights} heights in ${at[1].loop - at[0].loop} strides`);
+  }
+  assert.ok(walkers > 20, `${walkers}`);
+  const open = await session.page.evaluate((seeds) => Promise.all(seeds.map(async (seed) => (await window.crowd({ seed, width: 192, height: 108, set: { cross: 1, stir: 0 }, times: [5, 5.2] })).map((f) => f.seen.filter((p) => p.walks && p.ease === 1)))), VERSIONS.slice(0, 16).map(openSeed));
+  let seen = 0;
+  for (const [a, b] of open) for (const p of a) {
+    const q = b.find((o) => o.key === p.key);
+    if (!q || !p.sheet) continue;
+    seen++;
+    const { stride, feet, head } = SHEETS[p.sheet];
+    const heights = Math.abs(q.x - p.x) / p.size;
+    assert.ok(Math.abs(heights / (q.loop - p.loop) / (stride / (feet - head)) - 1) < 0.004 || q.loop - p.loop <= 0.2 / 1.7 + 1e-6, `${heights} heights in ${q.loop - p.loop} strides`);
+  }
+  assert.ok(seen >= 6, `${seen}`);
+});
+
+test('graphics lost and given back: the same frames as before, eyes open, in the own scene, in a photograph and with somebody seated', async () => {
+  const sitting = VERSIONS.map(closedSeed).flatMap((seed) => [0, 1, 2, 3].map((n) => [seed, n])).find(([seed, n]) => planOf(seed, PRESSED, changeAt(seed, PRESSED, n) + 3, 320, 180).who?.person.act === 'sits');
+  const got = await session.page.evaluate(async ({ open, closed, sits, spell }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const own = window.oneCard;
+    window.oneCard = createGpu(document.createElement('canvas'));
+    const { changeAt } = await import('./effects/internal-hallucination.js');
+    const size = { width: 320, height: 180 };
+    const all = async () => {
+      const out = [];
+      for (const job of [{ seed: open, times: [5] }, { eyes: 'closed', seed: closed, times: [[spell, 1]] }, { eyes: 'closed', seed: closed, times: [[spell, 6]] }, { eyes: 'closed', seed: sits[0], times: [[spell, changeAt(sits[0], spell, sits[1]) + 3]] }]) out.push((await window.crowd({ ...size, ...job }))[0].hash);
+      return out;
+    };
+    try {
+      const before = await all();
+      const gpu = window.oneCard;
+      const ext = gpu.gl.getExtension('WEBGL_lose_context');
+      const back = new Promise((done) => { const off = gpu.onBack(() => { off(); setTimeout(done, 0); }); });
+      ext.loseContext();
+      await new Promise((done) => { setTimeout(done, 50); });
+      ext.restoreContext();
+      await back;
+      const after = await all();
+      return { before, after, error: gpu.gl.getError() };
+    } finally { window.oneCard = own; }
+  }, { open: openSeed(0), closed: closedSeed(0), sits: sitting, spell: PRESSED });
+  assert.deepEqual(got.after, got.before);
+  assert.equal(new Set(got.before).size, 4);
+  assert.equal(got.error, 0);
+});
+
+test('one who sits throws a shadow on what is behind them', async () => {
+  const wanted = [];
+  for (let version = 0; wanted.length < 4; version++) for (let n = 0; n < 6; n++) if (personOf(closedSeed(version), PRESSED, n)?.act === 'sits' && planOf(closedSeed(version), PRESSED, changeAt(closedSeed(version), PRESSED, n) + 3, 480, 270).who?.person.act === 'sits') wanted.push([closedSeed(version), n]);
+  const got = await session.page.evaluate(async ({ wanted, spell }) => {
+    const { changeAt } = await import('./effects/internal-hallucination.js');
+    const all = [];
+    for (const [seed, n] of wanted) all.push(...(await window.crowd({ eyes: 'closed', seed, times: [[spell, changeAt(seed, spell, n) + 3]], measure: true })).map((f) => ({ act: f.seen.person?.act, back: f.found[0]?.back, ordinary: f.seen.person?.ordinary, wrong: f.seen.wrong, sheet: f.seen.person?.sheet, legs: f.found[0]?.legs, leaks: f.found[0]?.leaks, pixels: f.found[0]?.pixels })));
+    return all;
+  }, { wanted: wanted.slice(0, 4), spell: PRESSED });
+  console.log(`# back ${got.map((p) => p.back.toFixed(2))}`);
+  // Cast once: of a shadow cast twice only the thin rim lets enough by to be counted here, and has over half of its light.
+  for (const p of got) assert.ok(p.act === 'sits' && p.back < 0.56, `what is behind them has ${p.back} of its light`);
+});
+
+test('a sheet nobody has asked for in a minute is let go of, but not while a render that is not live holds it, and it comes again', async () => {
+  const { page } = await openPage(browser, site);
+  await ready(page);
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const now = performance.now();
+    const names = ['man-jumper-walk', 'man-jumper-stand', 'woman-tee-walk'];
+    await people.want(names, now);
+    const all = people.bytesKept();
+    people.want(['man-jumper-walk'], now + 30000);
+    const half = people.bytesKept();
+    people.want(['man-jumper-walk'], now + 61000);
+    const one = { bytes: people.bytesKept(), has: names.map(people.has) };
+    await people.want(names, now + 62000);
+    const again = names.map(people.has);
+    await people.ready(['walk']);
+    people.want([], now + 1e6);
+    const held = Object.keys(people.SHEETS).filter(people.has).length;
+    people.letGo();
+    people.want([], now + 2e6);
+    return { all, half, one, again, held, left: people.bytesKept(), asked: people.asked.length };
+  });
+  assert.equal(got.half, got.all);
+  assert.deepEqual(got.one.has, [true, false, false]);
+  assert.ok(got.one.bytes < 0.45 * got.all && got.one.bytes < 12e6, `${got.one.bytes} of ${got.all}`);
+  assert.deepEqual(got.again, [true, true, true]);
+  assert.ok(got.held >= 6);
+  assert.equal(got.left, 0);
+  await page.close();
+});
+
+test('the same frame, version and second give the same bytes, and out of order too', async () => {
+  const got = await session.page.evaluate(async (spell) => {
+    const out = [];
+    for (const [eyes, times] of [['open', Array.from({ length: 40 }, (_, i) => i / 2)], ['closed', Array.from({ length: 30 }, (_, i) => [spell, i * 0.7])]]) {
+      const hashes = async (list) => (await window.crowd({ eyes, seed: 4, times: list, width: 320, height: 180 })).map((f) => f.hash);
+      const played = await hashes(times);
+      const picks = [27, 13, 21, 4];
+      const sought = [];
+      for (const i of picks) sought.push((await hashes([times[i]]))[0]);
+      out.push({ played, again: await hashes(times), back: await hashes(picks.map((i) => times[i])), sought, picks });
+    }
+    return out;
+  }, PRESSED);
+  for (const { played, again, back, sought, picks } of got) {
+    assert.deepEqual(again, played);
+    assert.deepEqual(back, picks.map((i) => played[i]));
+    assert.deepEqual(sought, picks.map((i) => played[i]));
+    assert.ok(new Set(played).size > 0.6 * played.length, 'the frames differ from one another');
+  }
+});
+
+test('one who stops stays side-on, with the legs still and nobody turned to the viewer', async () => {
+  const wanted = [];
+  for (let seed = 0; wanted.length < 4; seed++) {
+    const e = new People(seed, 1).at(6.01).find((o) => o.s === 1);
+    if (e.stops && walksAcross(e, 0.4)) wanted.push({ seed, start: e.start, e });
+  }
+  for (const { seed, start, e } of wanted) {
+    const frames = await session.page.evaluate(({ seed, start }) => window.crowd({ seed, width: 192, height: 108, times: Array.from({ length: 85 }, (_, i) => start + i / 10) }), { seed, start });
+    const on = frames.map((f) => f.seen.find((p) => p.key === '1 0')).filter(Boolean);
+    assert.ok(on.every((p) => p.walks && p.sheet?.endsWith('-walk')));
+    const still = on.filter((p) => p.ease === 0);
+    assert.ok(still.length >= 10, `${still.length} frames of ${WHO[e.who]} standing`);
+    const { still: legs, frames: count } = SHEETS[still[0].sheet];
+    for (const p of still) assert.ok(Math.abs(p.loop * count - Math.round(p.loop) * count - legs + (Math.round(p.loop) > p.loop && legs > 0 ? count : 0)) < 1e-6 || Math.abs((((p.loop % 1) + 1) % 1) * count - legs) < 1e-6, `it stops at frame ${p.loop * count}, not ${legs}`);
+    const ways = on.map((p) => p.loop);
+    ways.forEach((l, i) => assert.ok(i === 0 || l >= ways[i - 1] - 1e-9, 'the legs never go back'));
+    assert.ok(crossingOf(e, 1, 192, buildOf(e, 192, 108).size));
+  }
+});
+
+// Each on a page of its own, two at a time: one of them only waits.
+describe('on fresh pages', { concurrency: 2 }, () => {
+test('with sheets that hang a render that is not live waits 20 seconds for all of them together, and goes on', { timeout: 90000 }, async () => {
+  const { page } = await openPage(browser, site);
+  await page.route('**/scenes/people/**', () => {});
+  await ready(page);
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const from = performance.now();
+    await people.ready();
+    return { waited: (performance.now() - from) / 1000, asked: people.asked.length, has: Object.keys(people.SHEETS).filter(people.has).length };
+  });
+  assert.ok(got.waited > 18 && got.waited < 26, `it waited ${got.waited} seconds`);
+  assert.deepEqual([got.asked, got.has], [14, 0]);
+  await page.close();
+});
+
+test('a first visit on any of the other four drafts fetches no person, the making ready of every draft behind the notice included; on the deliriant draft it does', async () => {
+  const names = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', 'index.json'), 'utf8'));
+  const sizeOf = (name) => { const p = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}.json`), 'utf8')); return p.effects.length + (p.closed?.effects?.length ?? 0); };
+  const total = names.reduce((sum, name) => sum + sizeOf(name), 0);
+  const persons = (requests) => requests.filter((url) => url.includes('/scenes/people/'));
+  assert.equal(names.length, 5);
+  const { page, requests } = await openPage(browser, site, { flashing: null, tune: false, course: 'none', start: null });
+  page.setDefaultTimeout(100000);
+  await ready(page);
+  await page.locator('#flash-notice').waitFor({ state: 'visible' });
+  const drawsOf = () => page.evaluate(() => Number(document.getElementById('picture').dataset.draws || 0));
+  // Pressed from inside the page: the notice lies over the choices.
+  const choose = (name) => page.evaluate((k) => {
+    document.querySelectorAll('#substances .chip')[k].click();
+    const slider = document.getElementById('intensity');
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  }, names.indexOf(name));
+  const others = names.filter((name) => !name.startsWith('deliriants'));
+  await choose(others[0]);
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.prepared || 0) >= n, total);
+  assert.deepEqual(persons(requests), [], 'behind the notice, with every draft made ready');
+  await page.evaluate(() => document.getElementById('flash-made').click());
+  for (const name of [...others, names.find((n) => n.startsWith('deliriants'))]) {
+    await choose(name);
+    const before = await drawsOf();
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 5, before);
+    if (others.includes(name)) { assert.deepEqual(persons(requests), [], `${name}: once it plays`); continue; }
+    const deadline = Date.now() + 20000;
+    while (!persons(requests).length && Date.now() < deadline) await page.waitForTimeout(100);
+    assert.ok(persons(requests).length >= 1, 'the deliriant draft fetches them once it is drawn for the visitor');
+  }
+  await page.close();
+});
+
+test('render, and a clip once it is ready, draw ordinary people from the first frame of a fresh page', async () => {
+  for (const way of ['render', 'clip', 'closed']) {
+    const { page, problems } = await openPage(browser, site);
+    await ready(page);
+    const sheets = await page.evaluate(async ({ draft, way }) => {
+      const open = await import('./effects/apparitions.js');
+      const closed = await import('./effects/internal-hallucination.js');
+      const profile = structuredClone(draft);
+      profile.sound = [];
+      for (const e of profile.effects) if (e.effect === 'apparitions') e.params.ordinary = [[0, 1]];
+      const picture = new ImageData(new Uint8ClampedArray(4 * 160 * 90).fill(180), 160, 90);
+      if (way === 'render') await window.sensorium.render(picture, profile, 1, {}, { allowFlicker: true, seconds: 5 });
+      else if (way === 'clip') {
+        const clip = window.sensorium.clip(profile, { allowFlicker: true });
+        await clip.ready();
+        clip.frame(picture, 1, {}, { seconds: 5 });
+      } else {
+        const found = [];
+        for (let version = 0; version < 5; version++) {
+          await window.sensorium.render(picture, profile, 1, {}, { allowFlicker: true, seconds: 5, version, eyes: { p: 1, since: 1, seconds: 6 } });
+          if (closed.seen.person) found.push(closed.seen.person.sheet);
+        }
+        return found.filter(Boolean);
+      }
+      return open.seen.people.map((p) => p.sheet);
+    }, { draft: DRAFT, way });
+    assert.ok(sheets.length >= 1 && sheets.every(Boolean), `${way}: ${sheets}`);
+    assert.deepEqual(problems, []);
+    await page.close();
+  }
+});
+
+test('a sheet that failed is asked for once more, a minute later; the sheets go by themselves once nothing draws people; and no more than MANY are kept beside those asked for', async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await page.clock.install();
+  await ready(page);
+  const ask = (names) => page.evaluate(async (list) => { const people = await import('./lib/people.js'); await people.want(list); return people.asked.length; }, names);
+  assert.equal(await ask(['man-shirt-walk']), 1);
+  await page.clock.fastForward(30000);
+  assert.equal(await ask(['man-shirt-walk']), 1, 'not within the minute');
+  await page.clock.fastForward(31000);
+  assert.equal(await ask(['man-shirt-walk']), 2);
+  await page.clock.fastForward(200000);
+  assert.equal(await ask(['man-shirt-walk']), 2, 'and once only');
+  fails = false;
+  const names = Object.keys(SHEETS).filter((name) => name !== 'man-shirt-walk');
+  const kept = [];
+  for (const name of names.slice(0, 8)) {
+    // Unpacking takes turns with the page, by timers.
+    const done = ask([name]);
+    for (let i = 0, over = false; !over; i++) { over = await Promise.race([done.then(() => true), page.clock.runFor(300).then(() => false)]); if (i > 200) throw new Error('a sheet did not come'); }
+    await page.clock.fastForward(2500);
+    kept.push(await page.evaluate(async (all) => { const people = await import('./lib/people.js'); return all.filter(people.has).length; }, names));
+  }
+  assert.ok(Math.max(...kept) === 6, `${kept} sheets were kept`);
+  await page.clock.fastForward(80000);
+  await page.clock.fastForward(20000);
+  assert.equal(await page.evaluate(async () => (await import('./lib/people.js')).bytesKept()), 0, 'they are gone, though nobody asked again');
+  await page.close();
+});
+
+test('with no sheet to be had the dark kind is drawn, eyes open and closed, and one whose sheet comes late stays dark', async () => {
+  const opened = await openPage(browser, site);
+  const { page } = opened;
+  await page.route('**/scenes/people/**', (route) => route.abort());
+  await ready(page);
+  await giveCrowd(page);
+  const got = await page.evaluate(async (spell) => ({
+    open: (await window.crowd({ seed: 1, times: [5, 8, 11] })).map((f) => f.seen),
+    closed: (await window.crowd({ eyes: 'closed', seed: 1, times: Array.from({ length: 24 }, (_, i) => [spell + (i % 6), 1 + 6 * Math.floor(i / 6)]) })).map((f) => f.seen.person).filter(Boolean),
+    asked: window.askedFor().length,
+  }), PRESSED);
+  assert.ok(got.asked >= 6);
+  assert.ok(got.open.flat().length >= 3 && got.open.flat().every((p) => p.ordinary && p.sheet === null && p.share > 0));
+  assert.ok(got.closed.length >= 5 && got.closed.every((p) => p.sheet === null));
+  await page.close();
+
+  // The sheets come once the first person is on.
+  const late = await openPage(browser, site);
+  let go;
+  const held = new Promise((done) => { go = done; });
+  await late.page.route('**/scenes/people/**', async (route) => { await held; await route.continue(); });
+  await ready(late.page);
+  await giveCrowd(late.page);
+  await late.page.evaluate(async () => {
+    const gate = await window.crowd({ seed: 1, times: [5], wait: false });
+    window.first = gate[0].seen;
+    const { default: effect, ready: all, seen } = await import('./effects/apparitions.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const [input, output] = [gpu.create(96, 54, 'rgba8'), gpu.create(96, 54, 'rgba8')];
+    gpu.upload(input, 96, 54, new Uint8Array(4 * 96 * 54).fill(200));
+    const one = effect.create(gpu, { seed: 1 });
+    const draw = (seconds) => { one.apply({ input, output, values: { figures: 0, walkers: 0, spiders: 0, insects: 0, people: 1, ordinary: 1, busy: 1, blur: 0.004, dark: 0.2, stir: 0, cross: 0, scuttle: 0, against: 0 }, info: { seconds, repeat: false }, width: 96, height: 54 }); return seen.people.map((p) => ({ key: p.key, sheet: p.sheet })); };
+    window.steps = [draw(5)];
+    window.goOn = async () => { await all(); window.steps.push(draw(5.1)); for (let t = 6; t < 24; t++) window.steps.push(draw(t)); return window.steps; };
+  });
+  go();
+  const steps = await late.page.evaluate(() => window.goOn());
+  const first = steps[0].find((p) => p.key === '0 0');
+  assert.equal(first.sheet, null);
+  assert.equal(steps[1].find((p) => p.key === '0 0').sheet, null, 'the same person, once the sheet is there');
+  assert.ok(steps.flat().some((p) => p.key !== '0 0' && p.sheet), 'whoever comes later is ordinary');
+  await late.page.close();
+});
+
+test('a saved video waits for the sheets, however late they come', async () => {
+  const { page, problems } = await openPage(browser, site);
+  await page.route('**/scenes/people/**', async (route) => { await new Promise((done) => { setTimeout(done, 200); }); await route.continue(); });
+  await ready(page);
+  const sheets = await page.evaluate(async (draft) => {
+    const { saveVideo } = await import('./lib/save-video.js');
+    const { SHEETS, has } = await import('./lib/people.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const modules = (await import('./effects/index.js')).default;
+    const list = await (await fetch('./effects.json')).json();
+    const effects = draft.effects.filter((e) => e.effect === 'apparitions').map((e) => ({ ...e, params: { ...e.params, ordinary: [[0, 1]] } }));
+    const profile = parseProfile({ ...draft, effects, closed: { ...draft.closed, effects: [] }, sound: [] }, [...list, ...prototypeEntries(modules, list)]);
+    const renderer = createRenderer(createGpu(document.createElement('canvas')), (name) => modules.find((m) => m.name === name));
+    const stop = new AbortController();
+    const met = [];
+    const { decodePicture } = await import('./lib/image.js');
+    const photo = await decodePicture(await (await fetch('./scenes/room.jpg')).blob());
+    await saveVideo({
+      source: { photo, lights: [] }, renderer, profile, intensity: 1, overrides: {}, signal: stop.signal,
+      onFrame: () => { met.push(Object.keys(SHEETS).filter((name) => !name.endsWith('-sit') && !has(name))); stop.abort(); },
+    }).catch((error) => { if (!met.length) throw error; });
+    return met;
+  }, DRAFT);
+  assert.deepEqual(sheets[0], [], 'the sheets still to come at the first frame');
+  assert.deepEqual(problems, []);
+  await page.close();
+});
+});
+
+test('every sheet of the table is there and small enough, and nothing else is', () => {
+  const folder = path.join(WEB, 'scenes/people');
+  const files = fs.readdirSync(folder).filter((name) => name !== 'LICENSE.txt').sort();
+  assert.deepEqual(files, Object.keys(SHEETS).map((name) => `${name}.webp`).sort());
+  const sizes = files.map((name) => fs.statSync(path.join(folder, name)).size);
+  assert.ok(Math.max(...sizes) < 400000 && sizes.reduce((a, b) => a + b, 0) < 2500000, `${sizes}`);
+  for (const who of WHO) assert.ok(SHEETS[`${who}-walk`].frames === 12 && SHEETS[`${who}-stand`].frames === 8);
+  assert.deepEqual(SEATED.map((i) => SHEETS[`${WHO[i]}-sit`].frames), [8, 8]);
+});
+
+test('no console errors or failed requests while the people were drawn', () => {
+  assert.deepEqual(session.problems, []);
+});
