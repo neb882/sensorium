@@ -349,9 +349,17 @@ Parameters: `bend`, `speed`, `turn`, `far`, `end`, `x`, `y`. Missing: sources, a
 Nearest entry [environmental patterning](https://effectindex.com/effects/environmental-patterning), with a plain name.
 Page only, built, guessed. Rounded ridges run with the grain of each surface, wind into whorls where there is none,
 travel slowly and are lit as a relief in the scene's colours. `dye` turns whole ridges deep colours that cycle, and
-`tint` draws a thin coloured line beside each ridge. It sticks to the scene and dims a little on a fast move.
-Parameters: `amount`, `size`, `whorls`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `adapt`. Missing: ridges
-that follow a surface's depth.
+`tint` draws a thin coloured line beside each ridge. It sticks to the scene and dims a little on a fast move. `swell`
+lets each patch of the scene sink to nearly plain and rise again in its own time, one rise and fall every `breath`
+seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
+paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. A plain sky
+takes no ridges, in any light, between trees, and over snow or pale ground. Where a wall and a sky cannot be told apart the
+place is left clean, since a sky full of coils is seen at once. So a pale plain wall much lighter than its floor stays clean
+unless the frame shows a room by four things together: the wall runs down past the middle, the floor is smooth, the top is
+broken by hangings, and the wall's colour differs from side to side. A pale wall over a rough floor of its own light, or a
+grey or white one over any pale floor, stays clean too.
+Parameters: `amount`, `size`, `whorls`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`, `breath`,
+`gaze`, `adapt`. Missing: ridges that follow a surface's depth.
 
 ### `surface-geometry`
 
