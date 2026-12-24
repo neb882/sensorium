@@ -40,7 +40,7 @@ import { openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.
 import { encodeClip } from './savetools.mjs';
 import { loadClip } from './videotools.mjs';
 import { versionSeed } from '../lib/seed.js';
-import { PLACES, OWN, WRONGS, CHANGE, work, changeAt, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame } from '../effects/internal-hallucination.js';
+import { PLACES, WRONGS, CHANGE, work, changeAt, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame } from '../effects/internal-hallucination.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
 const seedOf = (version) => versionSeed(version, 0, 'closed internal-hallucination');
@@ -181,12 +181,15 @@ test('the schedule: every place is reached, and no stretch has the place of the 
 test('the choosing costs the same however long the button is held', () => {
   // Counted in numbers drawn from the hash, and not in milliseconds. Each seed is new to the module, so that nothing is kept.
   const cost = (seed, t, has) => { work.hashes = 0; const plan = planOf(seed, 1000000, t, 640, 360, has); return { hashes: work.hashes, n: plan.n }; };
+  const most = [0, 0, 0];
   for (let k = 0; k < 40; k++) {
     const at = (t, i) => cost(70001 + 10 * k + i, t);
     const [short, hour, ten] = [at(8, 0), at(3600, 1), at(36000, 2)];
     assert.ok(hour.n > 400 && ten.n > 4000, `an hour is stretch ${hour.n}, ten hours ${ten.n}`);
-    for (const long of [hour, ten]) assert.ok(long.hashes < 2 * short.hashes, `seed ${k}: ${long.hashes} at stretch ${long.n} against ${short.hashes} at 8 seconds`);
+    [short, hour, ten].forEach(({ hashes }, i) => { most[i] = Math.max(most[i], hashes); });
   }
+  // One stretch costs more than another, by the places on the floor weighed for somebody's head: the dearest of 40 are held against each other.
+  for (const long of most.slice(1)) assert.ok(long < 1.6 * most[0], `at the most ${most.join(', ')} at 8 seconds, an hour and ten hours`);
   // With no photograph to be had at all it looks further back, and not to the start.
   assert.ok(cost(5, 36000, () => false).hashes < 1000);
 });
@@ -218,8 +221,14 @@ test('somebody stands on the floor of the place, mirrored with it, and is carrie
     if (!who || who.person.act === 'walks') continue;
     const spot = standsAt(seed, spell, who.home, who.person, t - changeAt(seed, spell, who.home.n), W, H);
     const [u, v] = backTo(spot.x, spot.y, now, viewOf(seed, spell, now.n, now.t), W, H);
+    if (who.person.act === 'sits') { // FX-93: on the seat, and not on the floor
+      const [su, sv] = PLACES[now.i].seat;
+      assert.ok(Math.abs(u - su) < 0.001 && Math.abs(v - sv) < 0.001, `version ${version}, spell ${spell}: seated at ${u.toFixed(2)}, ${v.toFixed(2)}`);
+      continue;
+    }
+    if (now.i < 0) continue; // FX-93: near, with the feet under the frame (ordinary-people.test.mjs)
     const slack = who.carried ? 0.09 : 0.001;
-    const floors = (now.i < 0 ? OWN : PLACES[now.i]).floor;
+    const floors = PLACES[now.i].floor;
     assert.ok(floors.some(([a, b, c, d]) => u > a - slack && u < b + slack && v > c - slack && v < d + slack),
       `version ${version}, spell ${spell}, ${t.toFixed(1)} s: feet at ${u.toFixed(2)}, ${v.toFixed(2)} of ${now.i < 0 ? 'the scene' : PLACES[now.i].name} (${now.wrong}${who.carried ? ', carried over' : ''}) are on no floor`);
     if (who.carried) count.carried += 1;
@@ -397,8 +406,8 @@ const WIDE = [448, 252];
 const TALL = [252, 546];
 for (const [scene, version, spell, [W, H], what, change = 1] of [
   ['hillside', 0, 0, WIDE, ''], ['room', 1, 0, WIDE, ''], ['hillside', 2, 1, WIDE, ''], ['room', 5, 0, WIDE, ''], ['room', 7, 1, WIDE, ''], ['room', 4, 2, WIDE, ''], ['room', 2, 3, WIDE, ''], ['room', 5, 1, WIDE, ''], ['room', 8, 2, WIDE, ''],
-  ['room', 27, 1, TALL, 'somebody carried'], ['room', 88, 0, TALL, 'somebody carried'], ['room', 580484867, 1000003, TALL, 'somebody carried, the button held', 3],
-  ['room', 4360198, 1000003, WIDE, 'a walker crosses the middle of the shop'], ['room', 96, 0, WIDE, 'a walker crosses the middle of the shop'], ['room', 347, 3, WIDE, 'a walker crosses the middle of the shop'], ['room', 147, 2, WIDE, 'a walker crosses the middle of the shop'],
+  ['room', 27, 1, TALL, 'somebody carried'], ['room', 88, 0, TALL, 'somebody carried'], ['room', 5, 1000003, TALL, 'somebody carried, the button held', 3], ['room', 3, 3, TALL, 'somebody carried'], ['room', 9, 2, TALL, 'somebody carried, in the shade'], ['room', 10, 1000003, WIDE, 'somebody carried, the button held'],
+  ['room', 4360198, 1000003, WIDE, 'a walker crosses the middle of the shop'], ['room', 96, 0, WIDE, 'a walker crosses the middle of the shop'], ['room', 12, 3, WIDE, 'a walker crosses the middle of the shop'], ['room', 147, 2, WIDE, 'a walker crosses the middle of the shop'],
   ['room', 4, 2, TALL, 'a near walker'], ['room', 4, 2, [800, 200], 'a near walker'],
 ]) {
   test(`no cut: spell ${spell} of version ${version} on the ${scene}, ${W} by ${H}${what ? `, ${what}` : ''}`, async () => {

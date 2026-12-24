@@ -3,7 +3,7 @@
   "name": "ketamine-draft",
   "opens": 0.7,
   "class": "dissociative",
-  "about": "The world draws away down a dark hall until it is the only light left. On the way the room stretches and sways, soft copies of it swell and clear, and whatever moves leaves a trail. Colour drains, the picture softens and dims, and frames stick. Near the top it slips a little sideways in level slices. In the hall, rows of columns slide past as if you were sinking backward. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and partly fitted to measurements of one of them. Every figure is a guess that nobody has rated: an approximation.",
+  "about": "The world draws away until it is the only light left. In some versions it is the far end of a dark hall, and in others it hangs in an endless dark. On the way the room stretches and sways, soft copies of it swell and clear, and whatever moves leaves a trail. Colour drains, the picture softens and dims, and frames stick. Near the top it slips a little sideways in level slices. In the hall, rows of columns slide past as if you were sinking backward. In the endless dark you float, and dim clouds and great blurred shapes go slowly by. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and partly fitted to measurements of one of them. Every figure is a guess that nobody has rated: an approximation.",
   "effects": [
     {
       "effect": "perspective-distortion",
@@ -865,6 +865,43 @@
       }
     },
     {
+      "effect": "adrift",
+      "standing": "guessed",
+      "source": "The Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection) and PsychonautWiki's page of the same name, which say that at its strongest sight gives way to a great dark with no walls, that one seems to float there, and that dim colour and huge things drift by in it (described). FX-96 (2026-12-24): a second place beside the hall, taken by about half of the versions through the choice `place`; `distance` is 0 in the draft as written, which is the hall. Where it is taken the dark has closed round the scene at 0.5, and the scene is drawn at 0.57 of its size at 0.75, as in the hall, and at 0.25 at 1, farther than there. Every figure is guessed; nobody has rated them.",
+      "params": {
+        "distance": [
+          [
+            0,
+            0
+          ]
+        ],
+        "drift": [
+          [
+            0,
+            0.8
+          ]
+        ],
+        "clouds": [
+          [
+            0,
+            1
+          ]
+        ],
+        "shapes": [
+          [
+            0,
+            1
+          ]
+        ],
+        "soft": [
+          [
+            0,
+            0.75
+          ]
+        ]
+      }
+    },
+    {
       "effect": "frame-rate-suppression",
       "standing": "guessed",
       "source": "Frame rate suppression is listed for dissociatives (docs/EFFECTS.md; Effect Index frame-rate-suppression). The hold of an eighth of a second at 1, from intensity 0.5, and the unevenness of 0.5 are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: hold 0.2 (was 0.12). Guessed; nobody has rated it.",
@@ -1298,5 +1335,58 @@
         }
       }
     ]
-  }
+  },
+  "choices": [
+    {
+      "name": "place",
+      "options": [
+        {
+          "name": "hall",
+          "share": 0.5
+        },
+        {
+          "name": "adrift",
+          "share": 0.5,
+          "set": [
+            {
+              "effect": "receding",
+              "param": "distance",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "adrift",
+              "param": "distance",
+              "value": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.15,
+                  0
+                ],
+                [
+                  0.5,
+                  0.35
+                ],
+                [
+                  0.75,
+                  0.72
+                ],
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

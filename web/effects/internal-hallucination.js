@@ -11,9 +11,11 @@
 // - The place of a stretch (`placeOf`) is one of PLACES, photographs in web/scenes/dream/ (web/scenes/SOURCES.md), or the
 //   viewer's own scene: the first stretch of spell 0 and of the button's first press, and now and then of a later spell.
 //   No stretch has the place of the one before it.
-// - Somebody (`personOf` here): one of FX-90's five builds with its shader (apparitions.js), seen whole on the floor of the
-//   place, standing, turning the head away or walking through. A person may be carried over a change: they stay where they
-//   stand while the place round them changes.
+// - Somebody (`personOf` here), seen whole on the floor of the place, standing or walking through, or in the living room seated: a
+//   picture of a three-dimensional figure in the light of the place (lib/people.js, FX-93), two times in three an ordinary man or
+//   woman and otherwise the same in deep shade, with no face. A person may be carried over a change: they stay where they stand
+//   while the place round them changes. Until their picture has come a drawn dark figure (apparitions.js) stands in for them, and
+//   for one who would sit nobody does. Carried over a change they are lit by both places, mixed by how far it has gone.
 // - One thing not right (`wrongOf`): the place the other way round, a thing in it there twice, one part far too large, or the
 //   light from the other side. At times a page hangs in the place, with writing that is no writing and is new every spell.
 // - The view (`viewOf`) wanders closer and to one side, slowly.
@@ -24,10 +26,10 @@
 // The photographs are fetched at the first frame that has a `scene` and kept in the module. A stretch whose photograph is not
 // there when it would begin stays in the place before it, for all of that stretch, so that nothing is cut in; `ready()`
 // waits for them, for a render that is not live. One that fails leaves the viewer's own scene and says nothing.
-import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
-import { PERSON, personUniforms, strideOf, shapeTexels, SHAPE_W, SHAPE_H, LEG, TURNED } from './apparitions.js';
+import { buildOf, eyeLineOf, PERSON, personUniforms, strideOf, shapeTexels, SHAPE_W, SHAPE_H, LEG, TURNED } from './apparitions.js';
+import { WHO, SEATED, TALL, TOLD, told, lightRound, SHEETS, createPeople, sheetName, has, want, ready as readyPeople, letGo } from '../lib/people.js';
 
 export const prototype = true;
 
@@ -54,27 +56,64 @@ const HEIGHT = 504;
 /**
  * The places. `floor` is where somebody can stand, boxes [from u, to u, from v, to v, size at the first v, at the last]: u and
  * v are parts of the photograph's width and height, the feet are at v, and the size is the person's height in parts of the
- * photograph's. `walk` is a way across, [v, size, from u, to u]. `part` is what may be far too large, [u, v, how far
+ * photograph's. `seat` is where one can sit so that the face is not seen from the front: [u of the hips, v of the feet, the height from
+ * the floor to the crown, the way they face]. `walk` is a way across, [v, size, from u, to u]. `part` is what may be far too large, [u, v, how far
  * round it the place gives way, in heights]. `twice` is a thing that may be there twice: its middle, its half width and height,
  * the middle of the second one and how softly its rim is mixed in; a place with nothing that can be copied cleanly has none.
+ * The sizes keep the eyes of all who stand or walk in a place on about one line (FX-93), but on the stairs, where they are on two floors; and one who sits is as large as somebody standing there would be.
  * No place is ever folded back on itself: the owner has ruled a mirrored scene out. `page` is where a page hangs: a corner and its two sides.
  */
 export const PLACES = [
-  { name: 'living-room', floor: [[0.2, 0.3, 0.76, 0.84, 0.56, 0.7]], part: [0.47, 0.34, 0.42], page: [[0.6, 0.2], [0.13, -0.012], [0, 0.24]] },
-  { name: 'corridor', floor: [[0.38, 0.4, 0.7, 0.76, 0.36, 0.44], [0.38, 0.46, 0.9, 0.97, 0.66, 0.78]], part: [0.4, 0.62, 0.34], page: [[0.68, 0.28], [0.12, -0.03], [0, 0.3]] },
+  { name: 'living-room', floor: [[0.2, 0.3, 0.76, 0.84, 0.585, 0.67]], seat: [0.765, 0.975, 0.6, -1], part: [0.47, 0.34, 0.42], page: [[0.6, 0.2], [0.13, -0.012], [0, 0.24]] },
+  { name: 'corridor', floor: [[0.38, 0.4, 0.7, 0.76, 0.365, 0.43], [0.38, 0.46, 0.9, 0.97, 0.58, 0.655]], part: [0.4, 0.62, 0.34], page: [[0.68, 0.28], [0.12, -0.03], [0, 0.3]] },
   { name: 'stairs', floor: [[0.2, 0.3, 0.72, 0.8, 0.5, 0.58], [0.64, 0.7, 0.93, 0.97, 0.6, 0.64]], part: [0.61, 0.57, 0.36], page: [[0.68, 0.2], [0.1, 0.01], [0, 0.22]] },
   { name: 'kitchen', floor: [[0.72, 0.82, 0.93, 0.98, 0.76, 0.82]], part: [0.6, 0.7, 0.5], page: [[0.27, 0.14], [0.1, 0.004], [0, 0.24]] },
   { name: 'waiting-room', floor: [[0.12, 0.2, 0.95, 0.99, 0.74, 0.8], [0.83, 0.89, 0.95, 0.99, 0.74, 0.8]], walk: [1.0, 0.82, -0.15, 1.15], part: [0.61, 0.72, 0.42], twice: [[0.533, 0.08], [0.1005, 0.221], [0.305, 0.08], 0.003], page: [[0.16, 0.12], [0.13, 0], [0, 0.3]] },
   { name: 'street', floor: [[0.1, 0.2, 0.76, 0.8, 0.19, 0.24], [0.35, 0.6, 0.84, 0.92, 0.28, 0.37]], walk: [0.88, 0.33, -0.1, 1.1], part: [0.225, 0.4, 0.36] },
   { name: 'shop', floor: [[0.1, 0.36, 0.94, 0.98, 0.76, 0.8]], walk: [0.97, 0.8, -0.15, 1.15], part: [0.62, 0.62, 0.5], twice: [[0.491, 0.6], [0.0585, 0.118], [0.24, 0.8], 0.004], page: [[0.41, 0.1], [0.11, 0], [0, 0.22]] },
-  { name: 'car-park', floor: [[0.3, 0.7, 0.62, 0.68, 0.2, 0.27], [0.24, 0.72, 0.8, 0.9, 0.42, 0.54]], walk: [0.78, 0.4, -0.12, 1.12], part: [0.88, 0.45, 0.4], twice: [[0.87, 0.3], [0.036, 0.4], [0.655, 0.3], 0.003], page: [[0.055, 0.3], [0.075, 0], [0, 0.18]] },
+  { name: 'car-park', floor: [[0.3, 0.7, 0.62, 0.68, 0.22, 0.284], [0.24, 0.72, 0.8, 0.9, 0.413, 0.52]], walk: [0.78, 0.4, -0.12, 1.12], part: [0.88, 0.45, 0.4], twice: [[0.87, 0.3], [0.036, 0.4], [0.655, 0.3], 0.003], page: [[0.055, 0.3], [0.075, 0], [0, 0.18]] },
 ];
 
-/** The viewer's own scene as a place, whose floor nobody has marked: somebody stands to one side, seen whole. */
+/** The viewer's own scene as a place, whose floor nobody has marked. Somebody there is as tall as the people of the open eyes (`ownSpot`), who are near
+ *  and have their feet under the frame. Of `floor` only the way across counts, and of `walk` where it begins and ends. */
 export const OWN = {
-  name: 'own', floor: [[0.2, 0.36, 0.84, 0.94, 0.5, 0.68], [0.64, 0.8, 0.84, 0.94, 0.5, 0.68]], walk: [0.92, 0.62, -0.15, 1.15],
+  name: 'own', floor: [[0.2, 0.36, 0.84, 0.94, 0.536, 0.644], [0.64, 0.8, 0.84, 0.94, 0.536, 0.644]], walk: [0.92, 0.622, -0.15, 1.15],
   part: null,
 };
+
+/** How light each photograph is, 32 by 18 cells from the top left, each a digit of 36 for its level, by its name in PLACES: read off the photographs, for `headTold`. */
+const LIGHTS = {
+  'living-room': '5689behloqrrssttssrqomkhedcba87668acebceinqtuvvvutrpmljhfedba98768cfjgggilopqmrsssrpnlkigedcb98769dgqvutpqssudostuspnlkigfecba8779dhqxyyuvzyxgrxvvrpnlkigfedca9879ehqwxxuuyyxktwusqpomljigfecb9879ehqwxxuuyxxowvsolmonmljihfeca979ehqwxsrrxxviqusqmmnmmlkjihfdba79ehqtokjnouvfprsuqonmmlkjihgecb79ehqtlhknntvemojfhhiiiijjihgfdc79dhqtjjmnlrtlkeb7aeb957779abedd79dhnsjooqvutf9c976e96367db7578989chd9mqolnqqkhghgeba748gfc63477a9bg96florxyxsssohcedcbbfd6843668b9d55mtstwywsrrpnk88aaaa97423558cdc45msstvvtqppnmlb5567775323559bfb35nsrsuvlnlmmkh95433432222448beh65mrssttknhffbfeb84332222222',
+  'corridor': 'b4ltvwxsyylb899aa9876678ejjdca8jb5mtuvwqyyua99gpm8878aciospohfcmb4mtuuvpxyyg9acca978dhhhpsrrmjfnc4mtuutnwwyo9bkja89foqppqutsokfoc4ntuutmvvwe6bi978mnrsnmruurmicoc4ntuuslvtvgbia8dlrossmlsuurmgbpd4ntvuskutunkghlmotputnmtuurnhbpc4nuvvskvturnrrsrsvsvupotutroicpc5ouvvskvtusqttsrsvsvuoostsrnicpc4ouvvsjvtuqnrsrqrusuuopssrpnjdqc5ouuusjustojnonnpsrttoorrqnljeqb5ntuusiussmfaddhmpqrronqqomkieqb4nsttsitrqlid9adjnoppmloomkifdpb4mrssqirqolheb8afkmmonklmkifbcpa4lqrrphpolhheca7cgkjkmikkigdbboa4joppngnmjeiccb98cgggjhihgeaaan94imnnlfljfdhcba989dedgfgedca9am84gkkkjdigbaic99987abbccdcca999k',
+  'stairs': 'iiijjjedeefdcaaa66abefffffcfhjkliiiiicddegecbbba48aa77789adghjklhhihbddegfddccc84cconcaabcfgijklhhhacddffcebcdc48eeyzxoedeghikklhgacddfgcecccc84dekzzyxsigghjkkkg9bddefdddcccb47fenxwwvurihhjkklcbdddfebdbbcc749efnsssttrmhijkkkbdddeebcaaabb55cfhmnoprrroiijkkldddeecddbbbdb8bggoxxzropqojkllllddeeca999aa428hihsyxzrmnppmmnmmlddedbdcbaaaacfjjfqxwzpkmopooolllded99889aabbdfhhdltvylhjmoonkfijddb9b9889889efffd9gloefhjljgcaikdbabaabbbbbcefedca9caaadigaadijjc8966567899aefedb99779a9abcfhiij9bcaa9998767efeca896569cegffghhiaaaaaaaaaaaaffec889a9989egeefghi745457899aabfedb69eijebabdddefhi',
+  'kitchen': 'oqtsrlpjggfeeeddnpqprrtrrpsttsrmprusrlqifbegilgenonnqrtqrszzzzzoqrurqmqifbdgilhflmnopqsqrtzzzzyqqrsqpmpjfadghlgfeghijkmoquzzzzwrrrqpnmojfacghkgffijkjlnnquzzzyusqrpnmmnje9bgfkgfehijkmnoptxyyyurmllkkllke8bfdjfe9ad9cgknoppqqrrqmjkjikkle7aecked6589acinmoppqqqmnhghijilc69cbid8211222glmoppppnigggffihma5799h7a423346illooonmjf3bkigfhm97788edgdaaa9cikmnnmkigeelspnihl95656edh5568efgknmljigfdiqpmpnhl85546fcg3343aegjmljigfebkhouwrgk85546fbf8664befgjjigfed9nsvwws9ia5656d9dabcbdgehggfedcb8mrvvwt8db7546c8cbaacggbbcccccba6fpuvwvcbbbbbaabbbccdnmeca9988864bilrwuhbbbccdeeffeeeqyxrhba98654',
+  'waiting-room': 'cnopokmopppolg88899anrrqpmiioqjcclnonkmooponlha99acbnqqqonkkoqidckmnnklnnonnli9cdeeampppomllopidbjkmlkklmmmmliadeeedlooonmkloohdbijkkjjkkllkkhddabcajnnmlkjknnhdbhijjiiijjjjihbccddejllkkjijmmgdbghiihhhhhiihhhhiiiijjjjiihiklfdbgghhggggggghhhhhhhiiihhhgghjkedbfggggfggggggghhhggghhhhggghiiedbfgggggffffgggggghhhhgfffegghhedbfgggge777bgd777ehhhhgb887gghhedcefggdc6669fb788bcfged9778eeggedcfffecebacaefcbeaaccde8ccbeefgedcfgggb88998cb9a9989a9c7898bdggeecfgfecc9bb9ddbcba8abad7888bcfgfecfgfa9b7533564344343463333568efdcfggb643455675576677799889999a98dghf99abbcccccccddddddddddddcccc',
+  'street': '9lmkkkjjjkkjjjiihhhgffeeqomkjihbadlmlklmlggejmmllkkjjiiiutmjjkl8ah9hkdnonkehkpooonnnnnlklsllgbo87q8egfoompjgjnrrrrssrqonlned68faej6ohdghomljjiqtuwxwusrpinhdcc8jdfehhkcjiihmkhkvyzypquuqjhicklajelbjiihjhieomeiuzzqlopqjgckfkk6ccjbiknklheclgghnzypkogghkjnhid477edehoknmjfie88anlgkhchlihhfea5d57acfjhooffhcda9997ahglooklf987e78baccacmgdiibcabb86aca88877657e66aa9a9998cfkhdehe8ckia67555457aacfefikhjb24addgigebbclnkgb76557jlnqssngc88bdefhjhhfdacnomigdc86oppniddbbbccdefhhggfdcchhghgedcabccbbbbbbbccdddeffffeddeddcddcba78999aaaabbbbbccddddddddfeccba975788899aabbbbbbcccccbbbbaaa99876',
+  'shop': '789g4555677jhjjjjjjjnpkqplilkkib889g5567899kijjjkjjkmjkrqoqsrplg9aah6667899kiklmlkllmlprrkhlnoj29aci7667899lloonomnonmnrrkkljda49aah7666789llpnmnmmmomostjbffcbb9bch86768a9knponlknmqlnusiglgieeaabi7676c89jookmmnoorlooohaeehfebcek6566bc9kpqluqokmonnjqgbbffdccdei6556ab9jrqonoomjpkjnrhgb9dbcedeg5556787krpjfgnrnpkkmklneb645ffeg5456666jkpiiikfhlnmlniiec758eecf679acccjlplppossrqpssged8748bb9f4445556jmmkmmloolkjjlhhdec67cc9d589addfikh9999999a977adheb86656c7567abdhee96344643343cbfdaaa69adghiijkkied66666554443bdfbbcdbcdefggghhhhhgghggfgggfddedcbccbabccddccddfdeifhhiihihhhhgggffee',
+  'car-park': '7befffbabdddeffffffgffcbdeedbca97beddda8bfffehhhhgedccbabbcba988cfifffdbcheccdddbcbccc879ba97977dehgghedfoqpnpqoqrprsrhglnlfehdddgjiiidbcuwvuvwuwwuwwvc9ghga8e9a3chhhkl55ccdeikjllkklk95mombadab5chhhik68jlnooqrrqqomkd4surb9ngeceiiijd26dafgiopoigecgi5inidampldfiiijf3dkbhiiiqmjiecjj6fvldaqtnemqqppd5iqgigeihieijjmifhhmkihih5lqqqqc4hld9agheef98begfadimkb9c1kqqqp92234556778875434456gmj9997gllmnb79abdiieffehhba8768gjh887ccbffa9aaachgha9abbih75555488678eggdbbbbbcejkdccbbbfgh9766666898iedddcbaaalekbbbaa88idh766565556aabbbccbcmgnedeedcbbcmek98787777989abbcdjmgoefeceddbbhmgmb987688',
+};
+/** The same for the darkest quarter of each cell: bare trees with bright sky between them are light on the whole and dark behind a head. */
+const DARKS = {
+  'living-room': '5578aaclnpqqrrssrqponligdcba9876579bdabdgknquuvvurpomkjhfdcba97667behdefhknoqapsssqpmljhfedca98768cekplklnpqt8lpsuspmljhgfdcb98768cfmwyymozxw9pwvvqonljigfedba8768dfnvwxmnyyxbpvrqppomljhgfdca9879dfnvwwnnyxwevvrnllnmmljigfdba879dgnvwpmlxxs9nqpnllnmmlkjigfdb979dgosdbajhpu8mkotponmllkjihfecb79bgmtbaahdou8jhe8caaaajjjihgedc79bgmta9dhbmobdc959a953766654ddc39bgjrbihnusr735433984366883267778af66bmkhjmkbccefd76325fea42266989f566ffpwxwrssm96ccca9993422664b78457srsvyvrrrpmb66899952322554ba8459rrsuuspponml54455662312558be434jqqrtubmlmmlb54432332212238bdg44lprrssbm6dd9eda43322221222',
+  corridor: '648suwxfyy87788999866577ahhba97j649suvv9xyp8899a988778afnqnmedbl64asuuu7xyy999a888769fefosrqkidn64bsuut6wwya9ab9777bkpnnpttsmido74bsuus6vvw6679666gjpqmlquuqkgco74dsuts5uuv669866hqnqrlkquuqkfbp84dsuus5utuca89ghkrossmlsutqmfbp64euvur5ustmcqpqoqvsutontttrngbp64euvvr5ustokrsrppvrutnnstsqmgbp74duvvr5ustifrrqoqtrutnnssrpmhcp74dtuur5ussdaklmlorqssnnrrpmlhcp74dtuur5tsrfb8bcflppqrmmppnkjhcp64dsttr5srpjfb79bhmnoplknnljhecp64crssq4rqnigda78dillnmjkljheabo64bqrqp4pokefdb96aejjjlhjjhfaaao64aopon4mlh9fbaa86cfffighffd999n548mnml4kia9gba9876cdcfefddb998l547jkji4hf88fa888769bacbcbaa988k',
+  stairs: 'iiijji55ddfbaa9932a9efffeebfhjkliiiih35defbbbaa733a8677899cfhjklhhig24ddfcbcbbb33cbba99aabeghjklhhg25ddffadbbbb42ddzzxdccdfgijkkhg28dddgabbbbb339eezzywpffghikkkg26dddfaababba32eeewvvvtphhhjkkk26dddeb9b99aa333beerrrtsrihhjjkk6ddded9987899335cghmnoqrqmhijkkkddddda8c9788547e9mxuznnoqojjkklldddda987778112df9pyuzllnpolmmmlldde98cba7777ccij8mwqzkjlnooonllldeb87666688bdegg98rozhhjlonm43hidd9796565665eefec56aabehjlj478ikd986aaaaaaaaefedb9589889h6479ijj986565566656eeeca9977888779fghii87baa9765544eeec9884357ccfeeghhi6589aa9999aaeedb77899977dfeefghi5444444449aaeed8568ccaa98accefgh',
+  kitchen: 'npsrqjoheeeddccblopnqrsqqmoppomkoqtrqjnacbcggigblolkqrsqrqzzzzzmpqtrqjn9cabggigeimnmpqrpqqzzzzxpqqspojl8baaggigecghiijlnqqzzzztrqqqonjk7b9aggggedijkjlmmpqzzzysrqqnmlji6a89fffgedgijklmmppxyyxsrmkkkjii6988dddfd49435eimoppqqqrpliiiiih7768ccced1111119knoppqqpjmgfgghg9658aadb51111112iioopppnh8fffffff55678c23111111ehiooonlie258eeefg5577662ba98111ehlnnljhgc29snkfef556559292112abchmmkjhgfc7plhidde555459233333badglkjhgfe9ieguwdce5554582c3444bacfiihgedd7frvvwn3d555558298bccc8bgggfedcb6fovvws4a8333581ba888c79999bcbb85cmuvwu8aaaaa756abcccebbba98766348d6avt8aaabbcdeeebbdfyxfca987654',
+  'waiting-room': '8mopnjlopppnkc566665prrqolhgnqdc7lnonkmnooonlh777788kqqpomjiopdc7jlnmklmnnnmli678998hpponmkjopdd7ikmljklmmmlki688788eoonmlkjnodd7hjkkijjkkkkjh666655bmmmlkjjnndd7hijihhiiijjih677776jkkkjjiilmcd7ghihggghhhhhhhhhiiijjjiihhhklcd7gghgggggggggghhhhhhhhhhhgggjjcd8gggggfgggggggggggggggggggggiicd8gggggffgggggghhggggggf997gghhcdbgggggf5655g7666efgggf6565ggghcdbfggf634544c455557ggc63444e6ggcdcdgfd2ea9b23f98c2388ac2a99c8fgddc9gff233332a2343224322134243ggde8cgfeac9ba178bb9129b34133244efee8dgf95823312232311322312224458eb8dgf92323322532422433433544577659eg966777788889899999999aaaaaaaa',
+  street: '5llkjjjjjjjijihhgggffeddmlghhhh635mmlklll9a7fllkkkjjihghqpggijj53767f5momc49eooonnmmmmlkjodj95a43m4777onem54ahqqqqrqqpomlj7743a467485586ha6987lttvxvtrqo8e65573957666668876b75avxzydiutq77a7bd497a77899a776c957qzzh8bga887cbcb364888acef9869767azze7a77acbdbc93558a8beghba696569ba8796aeb9b8743634789bafc95956677756b7eihab7434645878986b55865555544344566555454347676543487a538g9249854433333424599bef9d1112adfggd411gjca732133efhmrsj58558cdegiggdb67lmkgfba64monhb8aaaabbcdefgffedbaffffeddca99aaaaaabbbbcccddeeedcbdcccbba9867889999aaaaabbbbccccccbcdbba987567888999aaaaaabbbbaaaaaa9988765',
+  shop: '788934555666hiiijjjiloappc9abda6778945667898hjjjjijjj9cqqlprrpjf999a45667898hjjkjjjjkanrr97fjm6199ad45666998ionlmklnmeirr5gig642899a45656888iomlkjjinejss66b966589ab45657888lomkigkkpdjts8bg7fce899a45558787nnihklmnqdked2213gedabci35558987opgskk87fac5g3213fccbcde35557877qq957d86g9cch6511d7bdcdd34446667qn666eldfbda9bi54111dddb34545666jl8869aaea7444544127ccab33445557ih8aeddjhihon4433227a77a33444556kd8887bb9998a7958646a87934454457f72234444232156766835449522233adda3334434233245965454458bdeeeeebca4334444233257864569bbcceeeeefffgeffcbccccba8222478aabbcc88ddcabffgghhhhghggggffeed',
+  'car-park': '79eeeea9acccddeededdddbacddcab9869dddc879dccdeeeedcaaa9899aa998869dddc867da99abaaa9888877888677689eeee867gjgfhhfkpjpqn86fid7697735efee656pvuqutqvurvvs868aa7587723hhgg5229889chfghgffe43acf8688835ggfg622hiklmpqqqpmjh33kql75b9778hiii422a2367fhd7644655bebb9bfe49iiii522h249a9nddc66a437rdb9eql3fqrqp244p8b76aba66hhlee76hea9a813qqqp234f757acaa85445ee679lj66511pqqn222223333455433222334lj33326bddm55678bcccccbba8865556jb556baaa987999aa99878999854434444444cba988888999a9876677775444344444ccbbbba989a9a999887687656545444599aabbaabdbcbdddcbbaaba8776766668659aabccccfeedbdccbbcddb9875467',
+};
+const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const cellOf = (name, u, v, of = LIGHTS) => linear(parseInt(of[name][clamp(Math.floor(18 * v), 0, 17) * 32 + clamp(Math.floor(32 * u), 0, 31)], 36) / 35);
+
+/** Whether the head of person `who`, `size` tall with the feet at (u, v) of a photograph, is told from what is behind it. */
+export function headTold(name, who, ordinary, u, v, size) {
+  const head = v - 0.94 * size;
+  const there = lightRound((i, j) => cellOf(name, u + (i * HEIGHT) / WIDTH, head + j));
+  const by = (of) => told(who, ordinary, there, [-0.03, 0, 0.03].reduce((sum, across) => sum + cellOf(name, u + across, head, of) / 3, 0));
+  // Lighter than all that is behind it, or darker than all of it: by half as much again as TOLD on the whole, since the cells are coarse.
+  return by(LIGHTS) >= 1.5 * TOLD || (by(LIGHTS) <= -1.5 * TOLD && by(DARKS) <= -TOLD);
+}
 
 /** What is not right: nothing, the other way round, a thing there twice, a part too large, the light from the other side. */
 export const WRONGS = ['none', 'mirrored', 'twice', 'large', 'light'];
@@ -164,30 +203,44 @@ export function wrongOf(seed, spell, n) {
   return u < 0.25 ? 'none' : can[Math.floor((can.length * (u - 0.25)) / 0.75)];
 }
 
-/** The colours of their clothes, in linear light under a full light: dark blue, brown, grey, wine, green (guessed). */
-const DYES = [[0.03, 0.042, 0.07], [0.075, 0.048, 0.03], [0.055, 0.053, 0.05], [0.08, 0.026, 0.028], [0.035, 0.05, 0.033]];
+/** How solid they are (guessed, FX-93). */
+const BODY = 1;
+const PEOPLE = WHO.map((_, i) => i);
 
-/** The hem of each build's coat or jacket over its trousers, in parts of its height, read off its outline; none under a dress. */
-const HEMS = [0.13, 0.07, 0.26, -1, 0.43];
+/** The places on the floor weighed for somebody, one after another, until their head is told from what is behind it. */
+const TRIES = 12;
 
-/** Who comes with stretch `n`, before anybody is carried over: null for nobody. `from` is the stretch they came with. */
+/** Who comes with stretch `n`, before anybody is carried over: null for nobody, as where no place on the floor would show their head. `from` is the stretch they came with. */
 export function personOf(seed, spell, n) {
   const u = (f) => hashOf(seed, spell, n, f);
   const i = placeOf(seed, spell, n);
   const place = placeAt(i);
   if (i >= 0 && u(10) > 0.8) return null;
   const doing = u(11);
-  const act = place.walk && doing < 0.35 ? 'walks' : doing < 0.7 ? 'looks away' : 'stands';
+  // Which of the six: a row of the spell's own without an end, so that nobody comes again within the two stretches after theirs.
+  const who = inRow(PEOPLE, n, (b, k) => hashOf(seed, spell, 16 * b + k, 51));
+  const sits = Boolean(place.seat) && SEATED.includes(who) && u(52) < 0.85;
+  const ordinary = u(50) < 0.71; // two in three of those who are seen, since a dark head in ordinary light is lost more often than one in shade
+  const shows = (across, v, size) => i < 0 || headTold(place.name, who, ordinary, across, v, size * TALL[who]);
+  // One who walks is told from what is behind them over most of the way.
+  const way = place.walk && [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].filter((across) => shows(across, place.walk[0], place.walk[1])).length >= 4;
+  const act = sits ? 'sits' : way && doing < 0.35 ? 'walks' : doing < 0.7 ? 'looks away' : 'stands';
+  let spot = null;
+  for (let k = 0; k < TRIES && !spot; k++) {
+    const [floor, across, deep] = k === 0 ? [15, 16, 17].map(u) : [0, 1, 2].map((f) => u(60 + 3 * k + f));
+    const [a, b, top, low, small, large] = place.floor[Math.floor(floor * place.floor.length)];
+    if (['sits', 'walks'].includes(act) || shows(a + (b - a) * across, top + (low - top) * deep, small + (large - small) * deep)) spot = { floor: Math.floor(floor * place.floor.length), across, deep };
+  }
+  if (!spot) return null;
   return {
     from: n, act,
-    // Mostly in an ordinary coat or a jacket: the hat and the long dress are rarer, and the hood, which reads as a story's, is left out.
-    build: u(12) < 0.1 ? 0 : u(12) < 0.5 ? 2 : u(12) < 0.65 ? 3 : 4,
-    dye: Math.min(Math.floor(DYES.length * u(26)), DYES.length - 1),
+    ordinary, who,
+    build: Math.min(Math.floor(3 * u(12)), 2), // of the drawn figure that stands in until their picture has come
     facing: u(13) < 0.5 ? -1 : 1,
     turned: act === 'looks away' || u(14) < 0.6,
-    floor: Math.floor(u(15) * place.floor.length), across: u(16), deep: u(17),
+    ...spot,
     along: 0.25 * u(18), breath: [3.6 + 2 * u(19), 7 + 4 * u(20), 6.2831853 * u(21)], phase: u(22), when: 0.6 + 1.6 * u(23),
-    solid: 0.9, carries: u(25) < 0.55,
+    solid: 0.92, carries: act !== 'sits' && u(25) < 0.55,
   };
 }
 
@@ -205,14 +258,16 @@ export function windowOf(i, person, width, height) {
   const high = height / (HEIGHT * scale);
   let u = 0.5;
   if (person && wide < 0.9) {
-    if (person.act !== 'walks') {
+    if (person.act === 'sits') u = PLACES[i].seat[0];
+    else if (person.act !== 'walks') {
       const [a, b] = PLACES[i].floor[person.floor];
       u = a + (b - a) * person.across;
     }
   }
   let v = 0.5;
   if (person && high < 0.9) {
-    const [a, b, small, large] = person.act === 'walks' ? [PLACES[i].walk[0], PLACES[i].walk[0], PLACES[i].walk[1], PLACES[i].walk[1]] : PLACES[i].floor[person.floor].slice(2);
+    const { seat } = PLACES[i];
+    const [a, b, small, large] = person.act === 'sits' ? [seat[1], seat[1], seat[2], seat[2]] : person.act === 'walks' ? [PLACES[i].walk[0], PLACES[i].walk[0], PLACES[i].walk[1], PLACES[i].walk[1]] : PLACES[i].floor[person.floor].slice(2);
     const top = a + (b - a) * person.deep - (small + (large - small) * person.deep);
     v = Math.min(0.5, top + (0.5 - HEAD) * high); // no lower than the middle, and up as far as the head asks
   }
@@ -238,14 +293,40 @@ export function toFrame(u, v, win, view, mirrored, width, height) {
 
 // ---- who is where ----
 
-/** Somebody in stretch `s` at `t` seconds of it: where the feet are and the height, in pixels, and the stride; null once gone. */
+/** The picture somebody is drawn from. */
+const sheetOf = (person) => sheetName(person.who, person.act === 'walks' ? 'walk' : person.act === 'sits' ? 'sit' : 'stand');
+
+/** The closeness of the view that the sizes in the viewer's own scene are worked out for: the middle of what `viewOf` gives. */
+const NEARNESS = 1.1;
+
+/** Somebody in the viewer's own scene (FX-93): the feet and the height, in parts of the scene's height, as `buildOf` has it for the open eyes, and how much
+ *  narrower they are drawn. The page cannot tell what is in the picture, so nobody is drawn far off: the feet are under the frame. */
+function ownSpot(seed, s, person, width, height) {
+  const { top, size, slim } = buildOf({ line: s.line ?? eyeLineOf(seed), legs: 1, tall: person.deep, who: person.who, build: person.build }, width, height);
+  return { v: 0.5 + ((top + size) / height - 0.5) / NEARNESS, size: size / height / NEARNESS, slim };
+}
+
+/** How much longer than they are the legs of somebody in the viewer's own scene are drawn, so that they go out of an upright frame however the view wanders. */
+const legsTo = (y, size, height) => Math.max(1, ((1.02 * height - y + 0.8 * size) / size - 0.3) / 0.5);
+
+/** Somebody in stretch `s` at `t` seconds of it: where the feet are and the height, in pixels, how far through their picture's loop they are and the drawn stand-in's stride; null once gone. */
 export function standsAt(seed, spell, s, person, t, width, height) {
   const place = placeAt(s.i);
   const mirrored = s.wrong === 'mirrored';
   const view = viewOf(seed, spell, s.n, t);
   const tall = (height / s.win.high) * view.zoom;
+  const { stride, feet, head, seconds } = SHEETS[sheetOf(person)];
+  const loop = t / seconds + person.phase;
+  if (person.act === 'sits') {
+    const [u, v, size, facing] = place.seat;
+    const [x, y] = toFrame(u, v, s.win, view, mirrored, width, height);
+    return { x, y, size: size * TALL[person.who] * tall, facing: mirrored ? -facing : facing, crossing: null, loop };
+  }
+  const own = s.i < 0 ? ownSpot(seed, s, person, width, height) : null;
   if (person.act === 'walks' && place.walk) {
-    const [v, size, from, to] = place.walk;
+    const [floor, high, from, to] = place.walk;
+    const v = own ? own.v : floor;
+    const size = own ? own.size : high * TALL[person.who];
     const right = person.facing > 0;
     const pace = Math.min(0.5, 0.23 / size); // heights a second: somebody near, who fills the frame, strolls
     const wide = s.i < 0 ? width / height : WIDTH / HEIGHT;
@@ -257,15 +338,23 @@ export function standsAt(seed, spell, s, person, t, width, height) {
     const steps = pace / 0.29;
     const half = Math.min(Math.asin(Math.min(pace / (steps * 2 * LEG), 1)), 0.45);
     const phase = Math.PI * steps * t + 6.2831853 * person.phase;
-    return { x, y, size: size * tall, facing: mirrored ? -person.facing : person.facing, crossing: { front: 0, phase, ease: 1, stride: strideOf(phase, half) } };
+    // A whole stride of the picture for each stride of the way, so that the feet keep to the floor.
+    return { x, y, size: size * tall, slim: own?.slim ?? 1, longer: own ? legsTo(y, size * tall, height) : 1, facing: mirrored ? -person.facing : person.facing, loop: (pace * t * (feet - head)) / stride + person.phase, crossing: { front: 0, phase, ease: 1, stride: strideOf(phase, half) } };
   }
   const [a, b, top, low, small, large] = place.floor[person.floor] ?? place.floor[0];
+  if (own) {
+    // Nearer the middle of an upright frame, which is little wider than they are.
+    const across = 0.5 + (a + (b - a) * person.across - 0.5) * (width < height ? 0.6 : 1);
+    const [x, y] = toFrame(across, own.v, s.win, view, mirrored, width, height);
+    return { x, y, size: own.size * tall, slim: own.slim, longer: legsTo(y, own.size * tall, height), facing: mirrored ? -person.facing : person.facing, crossing: null, loop };
+  }
   const [x, y] = toFrame(a + (b - a) * person.across, top + (low - top) * person.deep, s.win, view, mirrored, width, height);
-  return { x, y, size: (small + (large - small) * person.deep) * tall, facing: mirrored ? -person.facing : person.facing, crossing: null };
+  return { x, y, size: (small + (large - small) * person.deep) * TALL[person.who] * tall, facing: mirrored ? -person.facing : person.facing, crossing: null, loop };
 }
 
 /** Whether somebody whose feet are at (x, y) of the frame can go on standing there once stretch `s` has come. */
 function takes(seed, spell, s, at, width, height) {
+  if (s.i < 0) return false; // whoever stands on a photograph's floor would be small in the viewer's own scene, with nothing under them
   const view = viewOf(seed, spell, s.n, 1);
   const mirrored = s.wrong === 'mirrored';
   return placeAt(s.i).floor.some(([a, b, top, low, small, large]) => {
@@ -284,9 +373,9 @@ function takes(seed, spell, s, at, width, height) {
  * one before while the change runs, or null; `gone`, how far the change has gone; and `who` and `whoLast`, who is in each
  * ({ person, home, carried }, home the stretch they came with) or null. `has(n, i)` says whether the photograph of stretch `n`,
  * place `i`, can be drawn: a stretch that has none stays in the one before it, and a first stretch in the viewer's own scene.
- * It costs the same at any second.
+ * `line` is the eye line of the people of the open eyes. It costs the same at any second.
  */
-export function planOf(seed, spell, shutFor, width, height, has = () => true) {
+export function planOf(seed, spell, shutFor, width, height, has = () => true, line = eyeLineOf(seed)) {
   const drawable = (n) => {
     // Each place comes round within two lengths of its row, so past those only the first two stretches are left to look at.
     for (let k = n; k > 0; k = k > 1 && k <= n - 2 * ALL.length ? 1 : k - 1) if (has(k, placeOf(seed, spell, k))) return k;
@@ -296,13 +385,13 @@ export function planOf(seed, spell, shutFor, width, height, has = () => true) {
     const chosen = placeOf(seed, spell, n);
     const i = chosen >= 0 && has(n, chosen) ? chosen : -1;
     const own = personOf(seed, spell, n);
-    return { n, i, own, win: windowOf(i, own, width, height), t: shutFor - changeAt(seed, spell, n), wrong: i < 0 && chosen >= 0 ? 'mirrored' : wrongOf(seed, spell, n) };
+    return { n, i, own, line, win: windowOf(i, own, width, height), t: shutFor - changeAt(seed, spell, n), wrong: i < 0 && chosen >= 0 ? 'mirrored' : wrongOf(seed, spell, n) };
   };
   // Somebody is carried over only into a stretch of an odd number, so that who is there does not hang on all who came before.
   const whoIn = (s) => {
     if (s.n % 2 === 1) {
       const from = stretchOf(drawable(s.n - 1));
-      if (from.own && from.own.act !== 'walks' && from.own.carries) {
+      if (from.own && from.own.carries && from.own.act !== 'walks') {
         // Judged at the middle of the change, a moment the whole stretch shares.
         const then = changeAt(seed, spell, s.n) + CHANGE / 2;
         const at = standsAt(seed, spell, from, from.own, then - changeAt(seed, spell, from.n), width, height);
@@ -346,10 +435,13 @@ async function load(place, kept) {
 }
 
 /** Fetches the photographs, once, and resolves when each has come or failed. */
-export function ready() {
+function readyPlaces() {
   loading ??= Promise.all(PLACES.map((place, i) => load(place, photographs[i]))).then(() => undefined);
   return loading;
 }
+
+/** Fetches the photographs and the pictures of the people, and resolves when each has come or failed. */
+export const ready = () => Promise.all([readyPlaces(), readyPeople()]).then(() => undefined);
 
 /** For the tests: the last frame drawn, { spell, shutFor, stretch, place, person, wrong, page, change }. */
 export const seen = { spell: null, shutFor: null, stretch: null, place: null, person: null, wrong: null, page: false, change: 1 };
@@ -398,79 +490,6 @@ void main() {
     sum += w * vec4(texelFetch(uImage, clamp(here + ivec2(i, j), ivec2(0), last), 0).rgb, 1.0);
   }
   outColour = vec4(sum.rgb / sum.a, 1.0);
-}`;
-
-// What is seen of somebody's clothes: the people's shader takes most of the light of a ground it is handed, so the ground here
-// is their cloth in the light where they stand. It is rounded by the distance from their outline, so that they are a body and not
-// a cut-out, lighter on the side the light comes from and darker toward the floor, with a few soft folds.
-// Somebody carried over a change is lit by both places, the one that goes and the one that comes, by how far it has gone.
-const CLOTH = `
-uniform sampler2D uWide;      // the coarse light of the place
-uniform sampler2D uWideWas;   // and of the place before it, while a change runs
-uniform vec2 uAtWas;
-uniform bool uFlipWas;
-uniform float uGone;          // 1 for the place alone
-uniform sampler2D uShape;     // shapeTexels of their build
-uniform vec2 uAt;             // their middle in the source, parts of it
-uniform vec3 uSpot;           // their feet and height, pixels
-uniform float uFacing;
-uniform vec3 uDye;            // the cloth, linear
-uniform float uLeft;          // what the shader leaves of the light
-uniform bool uFlip;           // the light falls from the other side than in the source
-uniform int uFolds;
-uniform float uHem;           // the height of their coat's or jacket's hem: under it, dark trousers and shoes
-out vec4 outColour;
-${COLOUR_GLSL}
-${HASH_GLSL}
-float noise(vec2 p) {
-  vec2 i = floor(p), f = p - i;
-  f = f * f * (3.0 - 2.0 * f);
-  ivec2 c = ivec2(i);
-  vec4 v = vec4(grainHash(c.x, c.y, 0, uFolds, 93), grainHash(c.x + 1, c.y, 0, uFolds, 93), grainHash(c.x, c.y + 1, 0, uFolds, 93), grainHash(c.x + 1, c.y + 1, 0, uFolds, 93)) / 4294967296.0;
-  return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
-}
-vec3 lightRound(sampler2D wide, vec2 at, bool flips) {
-  vec2 aside = vec2(flips ? -0.22 : 0.22, 0.0);
-  return vec3(dot(srgbToLinear(texture(wide, at).rgb), LUMINANCE), dot(srgbToLinear(texture(wide, at - aside).rgb), LUMINANCE), dot(srgbToLinear(texture(wide, at + aside).rgb), LUMINANCE));
-}
-// The distance from the outline at q, x across and y up from the feet, in parts of their height: below 0 inside.
-float far(vec2 q) {
-  vec2 at = clamp(vec2(q.x * 256.0 + ${SHAPE_W / 2}.0, ${SHAPE_H - 8}.0 - q.y * 256.0) - 0.5, vec2(0.0), vec2(${SHAPE_W - 1}.0, ${SHAPE_H - 1}.0));
-  vec2 low = min(floor(at), vec2(${SHAPE_W - 2}.0, ${SHAPE_H - 2}.0)), f = at - low;
-  float v[4];
-  for (int k = 0; k < 4; k++) {
-    vec4 t = texelFetch(uShape, ivec2(low) + ivec2(k & 1, k >> 1), 0) * 255.0;
-    v[k] = ((t.r * 256.0 + t.g) / 65535.0 - 0.5) * 0.5;
-  }
-  return mix(mix(v[0], v[1], f.x), mix(v[2], v[3], f.x), f.y);
-}
-void main() {
-  vec2 q = vec2(gl_FragCoord.x - uSpot.x, uSpot.y - gl_FragCoord.y) / uSpot.z;
-  if (abs(q.x) > 0.35 || q.y < -0.1 || q.y > 1.1) { outColour = vec4(0.0, 0.0, 0.0, 1.0); return; }
-  // The light where they stand, to their left and to their right.
-  vec3 round = lightRound(uWide, uAt, uFlip);
-  if (uGone < 1.0) round = mix(lightRound(uWideWas, uAtWas, uFlipWas), round, uGone);
-  float here = round.x, left = round.y, right = round.z;
-  q.x *= uFacing;
-  const float e = 0.012;
-  float d = far(q);
-  vec2 g = vec2(far(q + vec2(e, 0.0)) - far(q - vec2(e, 0.0)), far(q + vec2(0.0, e)) - far(q - vec2(0.0, e))) / (2.0 * e);
-  g.x *= uFacing;
-  g.y *= smoothstep(0.76, 0.84, q.y); // a hem has no lit underside
-  float deep = smoothstep(0.0, 0.1, -d);
-  vec3 n = normalize(vec3(0.75 * g * (1.0 - deep), 0.55 + 0.6 * deep));
-  float fold = noise(vec2(q.x * 26.0 + 3.0 * noise(q * vec2(5.0, 4.0)), q.y * 5.0)) - 0.5;
-  n.x += 0.4 * fold * smoothstep(0.82, 0.7, q.y);
-  // From the brighter side, and from before them where the two are alike: it goes over smoothly as they walk or the light moves.
-  float lean = 6.0 * (right - left) / (right + left + 0.02);
-  vec3 light = normalize(vec3(0.75 * lean / sqrt(1.0 + lean * lean), 0.45, 0.45));
-  float lit = 0.18 + 1.35 * max(dot(normalize(n), light), 0.0);
-  lit *= mix(0.5, 1.05, smoothstep(0.0, 0.7, q.y));
-  vec3 dye = mix(vec3(0.028, 0.027, 0.03), uDye, smoothstep(uHem - 0.006, uHem + 0.006, q.y));
-  dye *= mix(0.35, 1.0, smoothstep(0.022, 0.034, q.y + (uHem > 0.0 ? 0.0 : 1.0)));
-  vec3 cloth = dye * lit * clamp(here * 1.9, 0.12, 0.36);
-  cloth = mix(cloth, vec3(0.011, 0.008, 0.006) * lit, smoothstep(0.85, 0.88, q.y)); // the head, dark as hair
-  outColour = vec4(clamp(linearToSrgb(cloth / uLeft), 0.0, 1.0), 1.0);
 }`;
 
 const STAGE = `
@@ -675,10 +694,11 @@ export default {
   name: 'internal-hallucination',
   prototype,
   ready,
+  letGo,
   index: 'https://effectindex.com/effects/internal-hallucination',
   title: 'Internal hallucination',
   summary:
-    'A waking dream over the whole frame: the viewer\'s own scene in the light of an evening, or an ordinary place that is somewhere else, with somebody in it who is not there and one thing that is not right. After a few seconds the place has become another. Drawn by the page\'s own code from the frame and from photographs that are in the public domain; every figure is guessed.',
+    'A waking dream over the whole frame: the viewer\'s own scene in the light of an evening, or an ordinary place that is somewhere else, with somebody in it who is not there and one thing that is not right. After a few seconds the place has become another. Drawn by the page\'s own code from the frame, from photographs that are in the public domain and from pictures of rendered people made from the Microsoft Rocketbox library (MIT licence); every figure is guessed.',
   flicker: false,
   built_to:
     'the owner\'s word of 2026-12-24, that it feels like dreaming while awake, vivid and like real life, and the descriptions of closed-eye scenes the order FX-91 links',
@@ -690,13 +710,19 @@ export default {
     const lower = gpu.program('internal-hallucination/low', LOW);
     const average = gpu.program('internal-hallucination/mean', MEAN);
     const spread = gpu.program('internal-hallucination/wide', WIDE);
-    const dress = gpu.program('internal-hallucination/cloth', CLOTH);
     const stage = gpu.program('internal-hallucination/stage', STAGE);
     const turn = gpu.program('internal-hallucination/turn', TURN);
     const lay = gpu.program('internal-hallucination/lay', LAY);
     const drawPerson = gpu.program('apparitions/person', PERSON);
-    if (!TABLES.has(gpu)) TABLES.set(gpu, { places: new Map(), shapes: new Map(), looks: new Map() });
+    if (!TABLES.has(gpu)) {
+      const tables = { places: new Map(), shapes: new Map(), looks: new Map() };
+      TABLES.set(gpu, tables);
+      // What a lost context held is gone with it (WB-68): made again from the photographs and the outlines on the new one.
+      gpu.onBack?.(() => { for (const table of Object.values(tables)) table.clear(); });
+    }
     const { places, shapes, looks } = TABLES.get(gpu);
+    const crowd = createPeople(gpu);
+    let warm = false;
 
     /** A source made ready to be read: sharp, small and its mean. */
     const readied = (texture, width, height, make) => {
@@ -731,15 +757,31 @@ export default {
       return shapes.get(key);
     };
 
-    /** Whether the photograph of a stretch can be drawn in this look: it had come when the stretch was first drawn. */
-    const hasBy = (spell, shutFor) => {
+    /** Whether the photograph of a stretch can be drawn in this look: it had come when the stretch was first drawn, or it was `waited` for and has come. */
+    const lookBy = (spell, shutFor, waited) => {
       let look = looks.get(seed);
-      if (!look || look.spell !== spell || shutFor < look.shutFor) looks.set(seed, (look = { spell, late: new Set() })); // another look
+      if (!look || look.spell !== spell || shutFor < look.shutFor) looks.set(seed, (look = { spell, late: new Set(), sheets: new Map() })); // another look
       look.shutFor = shutFor;
-      return (n, i) => {
-        if (i >= 0 && !photographs[i].bytes) look.late.add(n);
-        return i < 0 || !look.late.has(n);
+      if (waited) return { has: (n, i) => i < 0 || Boolean(photographs[i].bytes), sheet: (person) => (has(sheetOf(person)) ? sheetOf(person) : null) };
+      return {
+        has: (n, i) => {
+          if (i >= 0 && !photographs[i].bytes) look.late.add(n);
+          return i < 0 || !look.late.has(n);
+        },
+        /** The same of a person's picture, by the stretch they came with: its name, or null for one that had not come. */
+        sheet: (person) => {
+          const name = sheetOf(person);
+          if (!look.sheets.has(person.from)) look.sheets.set(person.from, has(name));
+          return look.sheets.get(person.from) && has(name) ? name : null;
+        },
       };
+    };
+
+    /** Asks for the pictures of whoever is in this stretch and the next, and of the next spell's first two: their sheets, the soonest first. */
+    const wantPeople = (spell, shutFor) => {
+      const n = stretchAt(seed, spell, shutFor);
+      const people = [[spell, n], [spell, Math.max(n - 1, 0)], [spell, n + 1], [spell + 1, 0], [spell + 1, 1]].map(([k, m]) => personOf(seed, k, m)).filter(Boolean);
+      want([...new Set(people.map(sheetOf))]);
     };
 
     /** What the person's shader is told, `spot` from `stands`. */
@@ -751,10 +793,10 @@ export default {
       return personUniforms({
         e: { build: person.build, smoke: [person.phase, person.across] }, walks, crossing: spot.crossing,
         x: spot.x, y: spot.y - 0.8 * spot.size, size: spot.size, turn: 0, share: person.solid, soft: 0, come: 1, lum: 1,
-        facing: spot.facing, slim: 1, longer: 1, view,
+        facing: spot.facing, slim: spot.slim ?? 1, longer: spot.longer ?? 1, view,
         head: view === 'turned' ? -TURNED * looked : 0,
-        lean: 0.005 * Math.sin((2 * Math.PI * t) / shift + 2 * phase), rise: 0.003 * Math.sin((2 * Math.PI * t) / breath + phase), eyes: 0, time: t,
-      }, Math.max(0.0012 * height, 0.7), 0); // of a frame 0 high, so that the cloth is read where it is and not spread
+        lean: 0.005 * Math.sin((2 * Math.PI * t) / shift + 2 * phase), rise: 0.003 * Math.sin((2 * Math.PI * t) / breath + phase), time: t,
+      }, Math.max(0.0012 * height, 0.7), height);
     };
 
     return {
@@ -765,41 +807,48 @@ export default {
         const spell = info?.spell ?? 0;
         const shutFor = Math.max(info?.shutFor ?? info?.seconds ?? 0, 0);
         const scene = info?.scene ?? input;
-        if (info?.scene) ready();
+        if (info?.scene) {
+          readyPlaces();
+          wantPeople(spell, shutFor);
+        }
+        if (info?.repeat !== undefined && !warm) {
+          warm = true;
+          crowd.warmUp(input, output);
+        }
+        const look = lookBy(spell, shutFor, info?.waited === true);
 
-        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, info?.waited ? (n, i) => i < 0 || Boolean(photographs[i].bytes) : hasBy(spell, shutFor));
+        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, look.has, info?.eyeLine);
 
         let home = null;
         const sourceOf = (i) => (i >= 0 ? photograph(i) : (home ??= readied(scene, width, height, take)));
 
-        /** Somebody drawn on `ground`, in the light of stretch `s`, and of `was` as well while the one becomes the other. */
-        const withPerson = (ground, found, s, was = null) => {
+        /** Somebody drawn on `ground`, in the light of `places`, the picture of each place with nobody in it: the one, or the one that goes and the one that comes, mixed by how far the change has gone. */
+        const withPerson = (ground, found, places = [ground]) => {
           if (!found?.spot) return ground;
-          const { person, spot, t } = found;
-          const walks = spot.crossing !== null;
+          const { person, spot, t, sheet } = found;
           const target = take(width, height, 'rgba16f');
+          if (sheet) {
+            const lit = places.length > 1 ? crowd.lightBetween(...places, gone) : crowd.lightOf(ground);
+            const [, shift, phase] = person.breath;
+            crowd.draw({
+              image: ground, ground, target, lit, name: sheet, x: spot.x, y: spot.y - 0.8 * spot.size, size: spot.size, slim: spot.slim ?? 1, longer: spot.longer ?? 1, loop: spot.loop, facing: spot.facing, shade: !person.ordinary,
+              move: ['walks', 'sits'].includes(person.act) ? [0, 0] : [0.004 * Math.sin((2 * Math.PI * t) / shift + phase), 0], share: BODY, seated: person.act === 'sits',
+            });
+            lit.release();
+            return target;
+          }
+          const walks = spot.crossing !== null;
           const shape = shapeTexture(person.build, walks ? 'side' : person.turned ? 'turned' : 'front');
-          const cloth = take(width, height, 'rgba16f');
-          const across = clamp(spot.x / width, 0, 1);
-          const flips = (q) => (q.wrong === 'mirrored') !== (q.wrong === 'light');
-          const atIn = (q) => [clamp(q.win.u + ((flips(q) ? 1 - across : across) - 0.5) * q.win.wide, 0, 1), clamp((spot.y - 0.5 * spot.size) / height, 0, 1)];
-          const other = was ?? s;
-          gpu.pass({
-            program: dress,
-            inputs: { uWide: sourceOf(s.i).wide, uWideWas: sourceOf(other.i).wide, uShape: shape },
-            uniforms: {
-              uAt: atIn(s), uFlip: flips(s), uAtWas: atIn(other), uFlipWas: flips(other), uGone: was ? gone : 1,
-              uSpot: [spot.x, spot.y, spot.size], uFacing: spot.facing, uDye: DYES[person.dye], uLeft: 1 - person.solid, uFolds: 1 + Math.floor(1e6 * person.phase), uHem: HEMS[person.build],
-            },
-            target: cloth,
-          });
-          gpu.pass({ program: drawPerson, inputs: { uImage: ground, uGround: cloth, uShape: shape, uSide: shape }, uniforms: uniformsOf(person, spot, t, height), target });
+          gpu.pass({ program: drawPerson, inputs: { uImage: ground, uGround: ground, uShape: shape, uSide: shape }, uniforms: uniformsOf(person, spot, t, height), target });
           return target;
         };
         const spotOf = (found) => {
           if (!found) return null;
           const t = shutFor - changeAt(seed, spell, found.home.n);
-          return { person: found.person, t, spot: standsAt(seed, spell, found.home, found.person, t, width, height) };
+          const sheet = look.sheet(found.person);
+          // Nobody stands in for one who sits.
+          const spot = sheet || found.person.act !== 'sits' ? standsAt(seed, spell, found.home, found.person, t, width, height) : null;
+          return { person: found.person, t, sheet, spot };
         };
 
         /** One stretch drawn, with `found` in it where they are given. */
@@ -826,12 +875,12 @@ export default {
               uOther: s.wrong === 'light' ? 1 : 0,
               uPaged: paged, uCorner: place.page?.[0] ?? [0, 0], uAcross: place.page?.[1] ?? [1, 0], uDown: place.page?.[2] ?? [0, 1],
               uWriting: grainHash(spell, s.n, 46, seed, K) & 0x7fffffff,
-              uFeet: spot ? [spot.x, spot.y - 0.005 * spot.size, spot.size] : [0, 0, 0], uFootDark: 0.55,
+              uFeet: spot ? [spot.x + (found.person.act === 'sits' ? 0.42 * spot.facing * spot.size : 0), spot.y - 0.005 * spot.size, spot.size] : [0, 0, 0], uFootDark: 0.55,
             },
             target,
           });
           s.paged = paged;
-          return floorOnly ? target : withPerson(target, found, s);
+          return floorOnly ? target : withPerson(target, found);
         };
 
         const found = spotOf(who);
@@ -841,13 +890,15 @@ export default {
           const before = drawStretch(last, same ? found : spotOf(whoLast), same);
           const target = take(width, height, 'rgba16f');
           gpu.pass({ program: turn, inputs: { uImage: before, uNext: dream }, uniforms: { uSize: [width, height], uGone: gone, uSeed: grainHash(spell, n, 47, seed, K) & 0x7fffffff }, target });
-          dream = same ? withPerson(target, found, now, last) : target;
+          dream = same ? withPerson(target, found, [before, dream]) : target;
         }
         gpu.pass({ program: lay, inputs: { uImage: input, uDream: dream }, uniforms: { uAmount: amount }, target: output });
         temps.forEach((t) => gpu.release(t));
         Object.assign(seen, {
           spell, shutFor, stretch: now.n, place: placeAt(now.i).name, wrong: now.wrong, page: now.paged, change: gone,
-          person: found?.spot ? { build: found.person.build, act: found.person.act, from: found.person.from, carried: who.carried, x: found.spot.x, y: found.spot.y, size: found.spot.size } : null,
+          person: found?.spot ? { who: found.person.who, ordinary: found.person.ordinary, sheet: found.sheet, loop: found.spot.loop, build: found.person.build, act: found.person.act, from: found.person.from, carried: who.carried, x: found.spot.x, y: found.spot.y, size: found.spot.size } : null,
+          // While a change runs, who is still there of the place before it, where that is another person.
+          leaving: last && !same && whoLast ? whoLast.person.who : null,
         });
       },
       dispose() {},

@@ -215,13 +215,14 @@ export class Session {
 
   /**
    * How shut the lids are at this frame, for every effect (FX-62): the first active `blinks` of the list's `shutOf`
-   * ({ shut, spell }), whether or not the profile has a `closed` list, and { shut: 0, spell: null } where there is none.
+   * ({ shut, spell }), whether or not the profile has a `closed` list, and { shut: 0, spell: null } where there is none. `shuts(from,
+   * to)` (FX-93) gives the stretches between two times in which they are fully shut, its `shutsOf`, or null where they never are.
    */
   shutInfo(values, info, active) {
     const i = this.effects.findIndex((effect, k) => effect.name === 'blinks' && active[k]);
     if (i < 0 || typeof this.instances[i].shutOf !== 'function') return { shut: 0, spell: null };
     const { shut, spell } = this.instances[i].shutOf(values[i], info);
-    return { shut, spell };
+    return { shut, spell, shuts: (from, to) => this.instances[i].shutsOf?.(values[i], info, from, to) ?? null };
   }
 
   /**
@@ -307,12 +308,14 @@ export class Session {
       else look = lids ? { ...blink, seconds: info.seconds, lids: null, from: eyes.seconds ?? info.seconds } : { own: true, lids: null };
     }
     this.look = look;
-    if (!look) return { scene, waited, ...blink };
+    // Where the open view's people have their eyes, so that nobody's go up or down as the lids shut (FX-93).
+    const eyeLine = this.instances.find((instance) => instance.eyeLine !== undefined)?.eyeLine;
+    if (!look) return { scene, waited, eyeLine, ...blink };
     const now = look.own
       ? { spell: PRESSED + (eyes.press ?? 0), shutFor: (eyes.since ?? 0) + (eyes.since > 0 ? eyes.gone ?? 0 : 0), seconds: closedInfoOf(info, 0, eyes).seconds }
       : (({ spell, shutFor, seconds }, gone) => ({ spell, shutFor: shutFor + gone, seconds: seconds + gone }))(look, (look.lids === null ? eyes.seconds ?? info.seconds : info.seconds) - look.from);
     look.last = now;
-    return { scene, waited, ...now };
+    return { scene, waited, eyeLine, ...now };
   }
 
   /**
@@ -539,16 +542,23 @@ export class Session {
 }
 
 /**
- * Waits until what the effects of a parsed profile's `closed` list load has come or failed (FX-91), for those whose module says
- * `ready`, or until `signal` (an AbortSignal) is aborted, whichever is first. It never rejects: the caller reads the signal.
+ * Waits until what the effects of a parsed profile load has come or failed, for those whose module says `ready`, or until `signal`
+ * (an AbortSignal) is aborted, whichever is first: the main list's (FX-93) and, with `closed`, the `closed` list's (FX-91). It never
+ * rejects: the caller reads the signal.
  */
-export async function closedReady(profile, moduleFor, signal = null) {
-  const loads = (profile.closed?.effects ?? []).map((use) => moduleFor(use.effect.name)?.ready?.()).filter(Boolean);
+export async function picturesReady(profile, moduleFor, signal = null, closed = true) {
+  const uses = [...profile.effects, ...(closed ? profile.closed?.effects ?? [] : [])];
+  const loads = uses.map((use) => moduleFor(use.effect.name)?.ready?.(use)).filter(Boolean);
   if (!loads.length || signal?.aborted) return;
   let stop;
   const stopped = new Promise((resolve) => { stop = resolve; });
   signal?.addEventListener('abort', stop);
   try { await Promise.race([Promise.all(loads), stopped]); } finally { signal?.removeEventListener('abort', stop); }
+}
+
+/** The end of a render that waited by `picturesReady`: what was held for it may go (FX-93). */
+export function picturesDone(profile, moduleFor, closed = true) {
+  for (const use of [...profile.effects, ...(closed ? profile.closed?.effects ?? [] : [])]) moduleFor(use.effect.name)?.letGo?.(use);
 }
 
 export function createRenderer(gpu, moduleFor) {

@@ -69,6 +69,7 @@ const state = {
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
   saveSize: null, // the height the visitor chose in the Save panel's list, 0 for "Full size", or null while they have chosen none (WB-66)
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
+  savingPhoto: false, // "Save picture" is at work on a chosen photo (WB-70): the button stays off until it is done
   saved: null, // the last saved video: what saveVideo gave, with `url`, its object address; kept to be offered
   compare: false, // the visitor holds "compare with the original" (WB-31): the input is on show, and nothing else here moves
   before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} (a video or a picture) or {test: its place}
@@ -781,9 +782,10 @@ function draw(fromFrame = false) {
     state.shownFrom = source; // the very frame that was drawn from, set in the same step as `shown`
     if (alone) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
-    $('save').disabled = false;
+    $('save').disabled = state.savingPhoto;
     $('save-note').hidden = true;
     if (messageFrom === 'draw') showMessage('');
+    sharpenSoon();
   } catch (error) {
     // A refusal is a message on the page. Nothing new is drawn, and nothing goes to the console.
     const { clip } = state;
@@ -792,6 +794,48 @@ function draw(fromFrame = false) {
     const smaller = large && [...$('draw-size').options].map((o) => Number(o.value)).find((cap) => cap > 0 && cap < Math.max(clip.drawWidth, clip.drawHeight));
     holdBack(smaller ? `This device cannot draw this photo at ${clip.drawWidth} by ${clip.drawHeight}. Choose ${smaller} under Tune, "Drawn at".` : error.message);
   }
+}
+
+// ---- a paused photo drawn sharp (WB-70) ----
+
+const SHARPEN_AFTER = 500; // milliseconds a photo stands paused, with nothing changed, before it is drawn larger. Guessed (WB-70)
+let sharpTimer = null;
+
+/** The photo has been drawn at Auto's size: if it stands paused, the larger picture comes half a second after the last such draw. */
+function sharpenSoon() {
+  const { clip } = state;
+  clearTimeout(sharpTimer);
+  if (clip?.still && clip.paused) sharpTimer = setTimeout(() => sharpen(clip), SHARPEN_AFTER);
+}
+
+/**
+ * Under Auto, which makes the picture smaller while it plays, a paused photo is drawn once more at Auto's first size: by itself, as
+ * "Save picture" draws it (`photoFrame`), off the screen and then shown, softened as the flash guard left it. The play's own
+ * session, the guard and the count of draws are not touched, so the next draw is at the size Auto had. Where the photo is drawn
+ * that large already nothing is done: a second draw would only take the trails away.
+ */
+function sharpen(clip) {
+  if (state.clip !== clip || !clip.paused || !clip.sharpens || !state.shown || $('draw-size').value !== 'auto') return;
+  // Each of these ends in a draw of its own, or in `savePicture`'s end, from which the half second is counted again.
+  if (state.compare || eyes.held || eyesFrame || pending || state.jump || state.savingPhoto || api.gpu.lost || resumeClip === clip) return;
+  const { width, height } = clip.sizeWithin(RUNGS[0]);
+  if (width <= clip.drawWidth && height <= clip.drawHeight) return;
+  if (canvas.width === width && canvas.height === height) return; // it is on show already: a save that ended asks again
+  const { gl } = api.gpu;
+  const memoryLeft = () => !api.gpu.lost && gl.getError() !== gl.OUT_OF_MEMORY;
+  let drawn = false;
+  try {
+    for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++); // an error from before is not this draw's
+    const picture = photoFrame(clip, clip.at(width, height), current(), width, height, state.guard.off ? 1 : state.guard.d);
+    if (memoryLeft() && picture.data[3] === 255) { // graphics lost during the read give an empty picture
+      renderer.showInput(picture);
+      drawn = memoryLeft();
+    }
+  } catch { /* the smaller picture stays */ }
+  api.gpu.trim(); // the larger textures are not kept
+  if (drawn) return;
+  clip.sharpens = false; // not tried again for this photo: a draw that costs a phone its graphics would do so at every pause
+  if (canvas.width !== clip.drawWidth) draw(); // it failed as it was shown
 }
 
 // ---- the graphics taken away and given back (WB-68) ----
@@ -2369,9 +2413,9 @@ async function stopCamera(why = '') {
 /**
  * One frame of the photo at the second on show and `width` by `height`, with the settings as they are, off the screen. It is drawn
  * as a clip's frame, so that a blink on show is in it, by a session of its own, so it has no trails and none of the swell of
- * `settle`. A photo that waits for its first Play is drawn alone, as it is on show.
+ * `settle`. A photo that waits for its first Play is drawn alone, as it is on show. `damp` is the flash guard's softening (`Session.frame`).
  */
-function photoFrame(clip, original, profile, width, height) {
+function photoFrame(clip, original, profile, width, height, damp = 1) {
   const intensity = state.profile ? state.intensity : 0;
   const seconds = clip.frameTime;
   const heard = heardNow(seconds);
@@ -2383,7 +2427,7 @@ function photoFrame(clip, original, profile, width, height) {
     const values = settledValues(profile, intensity, intensity, state.overrides, seconds, intensity, heard);
     const closing = profile.closed ? { closedValues: closedValues(profile, intensity, seconds, intensity, heard), light: closedLight(profile, intensity) } : {};
     const info = clip.fresh ? { index: 0, seconds } : { index: 0, seconds, repeat: false };
-    const out = session.frame(original, values, info, { show: false, ...closing, eyes: eyesNow(), intensity });
+    const out = session.frame(original, values, info, { show: false, damp, ...closing, eyes: eyesNow(), intensity });
     return new ImageData(out.data, width, height);
   } finally {
     session.dispose();
@@ -2429,6 +2473,50 @@ function drawPhoto(clip) {
   clip.saveHeight = next;
   showSaveSizes(saveHeight());
   return say(`This device cannot draw this photo at ${width} by ${height}. The next size down, ${next} pixels high, is chosen now: press "Save picture" again.`);
+}
+
+/**
+ * "Save picture": the picture on show as a file. A chosen photo is drawn at the size to be saved (WB-66), which can take many
+ * seconds in which the page stands still. So the words come first, a frame is painted with them, and then it is drawn (WB-70).
+ */
+async function savePicture() {
+  if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
+  const clip = state.clip?.still ? state.clip : null;
+  const focused = document.activeElement === $('save'); // a button that is turned off loses the focus
+  try {
+    if (clip) {
+      state.savingPhoto = true;
+      $('save').disabled = true;
+      $('save-picture-status').textContent = 'Saving the picture...';
+      await new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); }); // the task after a frame's callback runs once it is painted
+      if (state.clip !== clip) return; // something else was chosen meanwhile
+    }
+    const photo = clip && drawPhoto(clip);
+    if (clip && !photo) return;
+    if (photo && messageFrom === 'picture') showMessage('');
+    const version = photo ? state.version : state.shownVersion;
+    const link = document.createElement('a');
+    // The picture and the frame it was drawn from are taken in one step, with nothing awaited between: the page keeps the
+    // frame each draw was made from (`shownFrom`), so a later frame is never set beside an earlier one (WB-46).
+    const picture = photo?.picture ?? (state.shown === 'canvas' ? canvasPicture() : state.shown);
+    const original = $('save-beside').checked ? photo?.original ?? state.shownFrom : null;
+    const jpeg = $('save-file').value === 'smaller';
+    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
+    const tag = version ? `-v${version}` : '';
+    link.download = `sensorium${tag}.${jpeg ? 'jpg' : 'png'}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (error) {
+    showMessage(`The picture could not be saved: ${error.message}.`, 'picture');
+  } finally {
+    if (clip) {
+      state.savingPhoto = false;
+      $('save-picture-status').textContent = '';
+      $('save').disabled = !state.shown; // off still where nothing is drawn: the next draw turns it on
+      if (focused && document.activeElement === document.body) $('save').focus({ preventScroll: true });
+      sharpenSoon(); // the half second may have passed meanwhile
+    }
+  }
 }
 
 // ---- saving a video (WB-27) ----
@@ -3069,24 +3157,7 @@ async function start() {
   });
   $('save-size').addEventListener('change', () => { state.saveSize = Number($('save-size').value); showSaveSizes(saveHeight()); });
   $('save-beside').addEventListener('change', () => showSaveSizes(saveHeight()));
-  $('save').addEventListener('click', async () => {
-    if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
-    const photo = state.clip?.still ? drawPhoto(state.clip) : null; // a chosen picture is drawn at the size to be saved (WB-66)
-    if (state.clip?.still && !photo) return;
-    if (photo && messageFrom === 'picture') showMessage('');
-    const version = photo ? state.version : state.shownVersion;
-    const link = document.createElement('a');
-    // The picture and the frame it was drawn from are taken in one step, with nothing awaited between: the page keeps the
-    // frame each draw was made from (`shownFrom`), so a later frame is never set beside an earlier one (WB-46).
-    const picture = photo?.picture ?? (state.shown === 'canvas' ? canvasPicture() : state.shown);
-    const original = $('save-beside').checked ? photo?.original ?? state.shownFrom : null;
-    const jpeg = $('save-file').value === 'smaller';
-    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
-    const tag = version ? `-v${version}` : '';
-    link.download = `sensorium${tag}.${jpeg ? 'jpg' : 'png'}`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  });
+  $('save').addEventListener('click', savePicture);
 
   try {
     const names = await (await fetch('profiles/index.json')).json();

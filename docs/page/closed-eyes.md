@@ -30,10 +30,10 @@ Python does not (a prototype by HK-02's rule).
   from the blinks' own schedule. For the button the spell is `PRESSED` (1,000,000) and `eyes.press`, the number of the press from 0,
   which the caller counts: `app.js` does, and a press let go before the eyes were shut showed nothing and gives its number to the
   next. `window.sensorium.render` takes 0 where `eyes` has no `press`, so that the same call gives the same picture whatever was
-  drawn before it.
+  drawn before it. `eyeLine` (FX-93) is how far down the frame the open view's people have their eyes, where the open list has `apparitions`.
 - **What loads** (FX-91). A module may say `ready`, a promise that is done when what it loads has come or failed;
-  `internal-hallucination` gives each photograph 20 seconds. `closedReady` of `lib/render.js` waits for those of the `closed` list, or
-  until an AbortSignal it is given is aborted. A saved video waits so, and Stop ends the wait. `window.sensorium.render` does when it is
+  `internal-hallucination` gives each photograph 20 seconds. `picturesReady` of `lib/render.js` waits for those of the main list and of the `closed` list, or
+  until an AbortSignal it is given is aborted. A saved video waits so, and Stop ends the wait. `window.sensorium.render` does, for the `closed` list when it is
   given `eyes`. A clip of `window.sensorium.clip` has `ready({ signal })`, and the rating page waits for it before the first frame of its
   two sides and of its counts. `tools/page_clip.mjs` draws through the save. A frame that plays waits for nothing: a stretch that begins
   before its photograph has come goes on in the place before it to its end, over a still picture too. A draw that waited is told so

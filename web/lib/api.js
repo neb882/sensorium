@@ -2,7 +2,7 @@
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
 import { parseProfile, versionedWith, profileValues, settledValues, closedValues, closedLight, checkSeconds, ProfileError, isOff } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
-import { createRenderer, Session, closedReady } from './render.js';
+import { createRenderer, Session, picturesReady, picturesDone } from './render.js';
 import { GraphicsLost } from './gpu.js';
 import { Guard } from './guard.js';
 import { testFrame } from './test-clip.js';
@@ -117,10 +117,11 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
   }
 
   /**
-   * FX-91: waits for what the effects behind a parsed profile's closed eyes load, for those whose module says `ready`, so that a
-   * render that is not live does not depend on how fast it came. A failed load is done too, and `signal` ends the wait.
+   * Waits for the pictures a parsed profile's effects load, for those whose module says `ready`, so that a render that is not live does
+   * not depend on how fast they came: of the main list (FX-93), and with `closed` of what is behind closed eyes (FX-91). A failed load
+   * is done too, and `signal` ends the wait.
    */
-  const readyClosed = (profile, signal = null) => closedReady(profile, (name) => moduleMap.get(name), signal);
+  const readyFor = (profile, closed, signal = null) => picturesReady(profile, (name) => moduleMap.get(name), signal, closed);
 
   /** `render(imageData, profile, intensity, overrides, options)`: a promise of an ImageData of the same size. */
   async function render(image, profile, intensity, overrides = {}, options = {}) {
@@ -129,8 +130,13 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     checkVersion(options.version ?? 0);
     needGraphics();
     const parsed = parse(versioned(profile, options.version ?? 0));
-    if (options.eyes) await readyClosed(parsed); // only closed eyes show it
-    return drawing(() => renderParsed(image, parsed, intensity, overrides, { ...options, waited: Boolean(options.eyes) }));
+    const closed = Boolean(options.eyes); // only closed eyes show the closed list
+    const draw = () => drawing(() => renderParsed(image, parsed, intensity, overrides, { ...options, waited: closed }));
+    if (!(intensity > 0)) return draw();
+    try {
+      await readyFor(parsed, closed);
+      return draw();
+    } finally { picturesDone(parsed, (name) => moduleMap.get(name), closed); }
   }
 
   /**
@@ -178,13 +184,14 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     let frames = 0; // the new frames taken in so far, which is the index the next one gets
     let index = 0;
     let disposed = false;
+    let holds = 0; // how often `ready` was asked for: what it holds is let go of with the clip
     let waited = false; // `ready` has been waited for
     const guarding = guard ? new Guard() : null;
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
     const made = {
       guard: guarding,
-      /** FX-91: waits for what is behind the clip's closed eyes, so that its frames do not depend on how fast that loads. `signal` (an AbortSignal) ends the wait. */
-      ready: async ({ signal = null } = {}) => { await readyClosed(parsed, signal); waited = !signal?.aborted; },
+      /** Waits for the pictures the clip's effects load, eyes open (FX-93) or closed (FX-91), so that its frames do not depend on how fast they come. `signal` (an AbortSignal) ends the wait. */
+      ready: async ({ signal = null } = {}) => { holds += 1; await readyFor(parsed, true, signal); waited = !signal?.aborted; },
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         if (gpu.lost || gpu.generation !== generation) throw new GraphicsLost();
@@ -222,6 +229,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
       },
       dispose() {
         disposed = true;
+        for (; holds > 0; holds--) picturesDone(parsed, (name) => moduleMap.get(name));
         session?.dispose();
         session = null;
       },

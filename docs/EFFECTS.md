@@ -321,6 +321,17 @@ and growing with the scene, with a faint line drawing of a head and a row of pal
 `panels`, `drawing`, `frames`, `solid`, `lean`, `scroll`. Missing: pages that follow a wall's real angle or a camera
 that walks forward, a moving drawing, and content that matches the scene.
 
+### `adrift`
+
+Built to [visual disconnection](https://effectindex.com/effects/visual-disconnection), with a plain name, as `receding` is.
+Page only, built, guessed (FX-96); what it holds, a dark without an end, dim clouds and great shapes, is described there and on
+PsychonautWiki's page of the same name. The dark closes in from the frame's edges, and then the scene grows smaller and hangs
+in it, turning slowly, seen through an uneven round opening that dissolves at its edge. Very large dim clouds drift behind, and
+enormous blurred pillars, slabs, rings and stairs pass by, lit on the side that faces the scene and black on the other, with one
+more of them near the top. The ketamine draft shows it
+in about half of its versions, in place of the hall. Parameters: `distance`, `drift`, `clouds`, `shapes`, `soft`. Missing: a
+drift that turns right round, and shapes seen from more than one side.
+
 ### `apparitions`
 
 A plain name; it draws things of [external hallucination](https://effectindex.com/effects/external-hallucination).
@@ -329,13 +340,17 @@ small figures walking away, pale spiders and darting insects come and go in the 
 their places in the room when the camera moves. With `stir`, `cross` and `scuttle` figures move, walk across the
 room and spiders run, and `against` stands figures before walls, windows and skylines. With `people` (FX-90) the
 standing figures give way to people in clothes, near and cut off by the lower edge of the frame, who come out of haze
-over 2 to 4 seconds, take nearly all the light behind them and now and then have two dull red points for eyes; with
-`cross` some walk from one edge of the frame to the other instead, and may stop and turn to the viewer. Their
-height on show, solidity and haze, and that some have red points for eyes, are described by a second model; the eyes'
-share, size and light and the people's clothes, times and places are guessed.
-Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
-`against`. Missing: faces, following a camera that walks forward, things lit by the room, and people who stand behind the
-furniture.
+over 2 to 4 seconds; with `cross` some walk from one edge of the frame to the other instead, and may stop on the way. None
+turns to the viewer. They are pictures of three-dimensional figures set in the light of the room (FX-93): the share
+`ordinary` of them everyday men and women, the others the same people in deep shade, nearly black and with no face. Where the
+profile's `blinks` shut the view fully, one who stands comes and goes while the lids are shut, if they are near that moment, and
+otherwise within a third of a second. The eyes of all who stand or walk in one version are on about one line, and they stand where
+the head is told from what is behind it. That both kinds are seen, and that people are gone on a second look, is described
+(`docs/research/people-who-are-not-there.md`); their height on show is described by a second model; how many of each, how they are
+lit, their clothes, times and places are guessed.
+Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `ordinary`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
+`against`. Missing: faces, somebody the viewer knows, people who talk or do something, following a camera that walks forward,
+and people who stand behind the furniture.
 
 ### `internal-hallucination`
 
@@ -345,8 +360,9 @@ a profile's `closed` list. The whole frame is one lit place with somebody in it 
 right: the place is the other way round, a thing in it is there twice beside itself, one part is far too large, or the light comes from the
 other side. The first time the eyes close it is the viewer's own scene. After 2 to 3 seconds it becomes another place over 2
 seconds, first at the sides and where the two are alike in brightness. The other places are eight photographs of ordinary
-places. A page may hang in one, with marks that only look like writing. Parameters: `amount`. Missing: faces, people who
-sit or do something, people behind the furniture, a place that is not one of the eight, and a view that walks.
+places. A page may hang in one, with marks that only look like writing. Two times in three the person is an everyday man or woman in the
+light of the place, standing, walking or, in the living room, seated (FX-93, guessed), and otherwise somebody in deep shade. Parameters: `amount`. Missing: faces, people who
+do something, people behind the furniture, a place that is not one of the eight, and a view that walks.
 
 ### `corridor`
 
@@ -391,7 +407,7 @@ Built to [visual disconnection](https://effectindex.com/effects/visual-disconnec
 built, guessed. The scene draws away to the far end of a long dark hall and is its only light, glowing on the walls
 and a wet floor, with rows of columns sliding past toward it. The scene keeps its size up to a `distance` of about 0.11,
 while the walls come in from outside the frame, so no edge of it is seen twice; its light on the hall is near grey (DR-16).
-Parameters: `distance`, `walls`, `ribs`, `pace`, `sway`, `round`, `soft`. Missing: other places than a hall.
+Parameters: `distance`, `walls`, `ribs`, `pace`, `sway`, `round`, `soft`. Missing: walls that turn or branch. Another place is `adrift`.
 
 ### `tunnel`
 

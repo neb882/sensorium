@@ -36,6 +36,7 @@ export class StillClip {
     this.width = image.width;
     this.height = image.height;
     this.saveHeight = 0; // the largest height the Save panel offers, once the device could not draw it larger; 0 for its own
+    this.sharpens = true; // false once the device could not draw it larger while it stood paused (`sharpen` of app.js)
     this.events = new EventTarget();
     this.shown = 0; // the index of the frame on show
     this.fresh = true; // it has been neither played nor moved: the page then draws it as one picture alone
@@ -53,11 +54,15 @@ export class StillClip {
   get frameTime() { return this.shown / FPS; }
   get paused() { return !this.playing; }
 
+  /** Its size within `longSide` pixels on the longer side, 0 for its own size. */
+  sizeWithin(longSide) {
+    const scale = longSide > 0 ? Math.min(1, longSide / Math.max(this.width, this.height)) : 1;
+    return { width: Math.max(1, Math.round(this.width * scale)), height: Math.max(1, Math.round(this.height * scale)) };
+  }
+
   /** Caps the size it is drawn at, as `Clip.limit` does: `longSide` pixels on the longer side, 0 for its own size. */
   limit(longSide) {
-    const scale = longSide > 0 ? Math.min(1, longSide / Math.max(this.width, this.height)) : 1;
-    const width = Math.max(1, Math.round(this.width * scale));
-    const height = Math.max(1, Math.round(this.height * scale));
+    const { width, height } = this.sizeWithin(longSide);
     if (width === this.drawWidth && height === this.drawHeight) return;
     this.drawWidth = width;
     this.drawHeight = height;

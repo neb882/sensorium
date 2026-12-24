@@ -504,6 +504,8 @@ pageTest('a photo\'s "Save picture", lost and given back after 300 ms: a line sa
   let downloads = 0;
   page.on('download', () => { downloads += 1; });
   await press(page, 'save');
+  // The save says that it saves, has a frame painted and only then draws (WB-70), so its outcome comes later than the press.
+  await page.waitForFunction(() => !document.getElementById('message').hidden, null, { timeout: 30000 });
   assert.equal(await page.evaluate(() => window.__lost), true);
   const words = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
   assert.equal(await messageOf(page), words);
@@ -535,6 +537,7 @@ pageTest('a photo\'s "Save picture", lost as the largest texture is asked for: t
     };
     document.getElementById('save').click(); // in the same turn, so that no draw asks first
   });
+  await page.waitForFunction(() => !document.getElementById('message').hidden, null, { timeout: 30000 }); // the save draws after a painted frame (WB-70)
   const words = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
   assert.equal(await messageOf(page), words);
   await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws) > n + 1, count, { timeout: 30000 });

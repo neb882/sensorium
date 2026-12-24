@@ -153,7 +153,7 @@ test('a saved video is of the scene on show', async () => {
 test('each scene\'s source is written down: SOURCES.md has its file, address and licence, and About has its address', () => {
   const sources = fs.readFileSync(path.join(ROOT, 'web/scenes/SOURCES.md'), 'utf8');
   const about = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-  const files = fs.readdirSync(path.join(ROOT, 'web/scenes')).filter((name) => !['SOURCES.md', 'dream'].includes(name)).sort();
+  const files = fs.readdirSync(path.join(ROOT, 'web/scenes')).filter((name) => !['SOURCES.md', 'dream', 'people'].includes(name)).sort();
   assert.deepEqual(files, ['hillside.jpg', 'room.jpg']);
   // The places behind closed eyes (FX-91): a row each, with the page it came from and its licence.
   for (const name of fs.readdirSync(path.join(ROOT, 'web/scenes/dream'))) {
@@ -162,6 +162,11 @@ test('each scene\'s source is written down: SOURCES.md has its file, address and
     assert.match(row, /<https:\/\/(stocksnap\.io\/photo|flic\.kr\/p|commons\.wikimedia\.org\/wiki)\/[^>]+>/, `dream/${name}'s row has its address`);
     assert.match(row, /\| (CC0|Public Domain Mark)/, `dream/${name}'s row has its licence`);
   }
+  // The ordinary people (FX-93): one row for them all, and the licence beside them, which has to go with them.
+  const people = sources.split('\n').find((line) => line.startsWith('| `people/*.webp`'));
+  assert.match(people, /<https:\/\/github\.com\/microsoft\/Microsoft-Rocketbox>/);
+  assert.match(people, /\| MIT, copyright 2020 Microsoft/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'web/scenes/people/LICENSE.txt'), 'utf8'), /MIT License[^]*Copyright \(c\) 2020 Microsoft[^]*The above copyright notice/);
   for (const name of files) {
     const row = sources.split('\n').find((line) => line.startsWith(`| \`${name}\``));
     assert.ok(row, `${name} has a row`);
