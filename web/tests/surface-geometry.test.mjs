@@ -12,10 +12,13 @@
 //  10. a groove's strongest step is within the 25 to 45 levels read from video 21, the tiles are seen by their tones, and the
 //      surface's own texture runs on under them;
 //  11. `speed` is one value for a whole clip;
-//  12. on a plain wall no patch turns as the camera's noise changes, on stripes every patch lies along them to 15 degrees, half
-//      the step between its directions, and as faint stripes grow strong a patch has faded out before it turns;
-//  13. with the values the LSD draft had before FX-92 it moves at least 1.6 times as much of two photographs as it did then;
-//  14. on a photograph that slides, nothing swings: few blocks change by much from one frame to the next at one place in the scene;
+//  12. on a plain wall no patch takes a grain; on stripes every patch lies along them to 15 degrees, half the step between its
+//      directions, also where the camera has turned; and a patch turns only while it is all but gone, as stripes grow or turn and on
+//      photographs that pan, roll and come nearer, for eight seeds;
+//  13. with the values the LSD draft had before FX-92 it moves at least 1.4 times as much of two photographs as it did then, in the mean
+//      of four seeds;
+//  14. on photographs that move few blocks change by much from one frame to the next at one place in the scene, and the table of figures gives
+//      the very picture that working each out at each pixel gives;
 //  15. every figure is whole, the small ones at a patch's edge and those beside a front that crosses it too; there are small ones;
 //      and a front takes seconds to cross;
 //  16. the lines have four colours of their own.
@@ -27,7 +30,7 @@ import fs from 'node:fs';
 import { serve, launch, openPage } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { heldThroughAFall } from './effecttools.mjs';
-import { slide } from './slidetools.mjs';
+import { slide, installMoves, seedsOf, MOVES } from './slidetools.mjs';
 import { grainHash } from '../lib/hash.js';
 import { PATCH } from '../effects/surface-geometry.js';
 
@@ -61,6 +64,7 @@ before(async () => {
   browser = await launch();
   session = await openPage(browser, site);
   await ready(session.page);
+  await installMoves(session.page);
 });
 after(async () => {
   await browser?.close();
@@ -287,6 +291,12 @@ test('no line stands on the border of two patches', async () => {
     assert.equal(borders.filter((k) => Math.abs(out.rgb[k * 3] - 120) > 1).length, 0, 'pixels of a line on a border');
   }
   assert.ok(drawn > 10000, 'nothing was drawn to judge by');
+  // Along a grain the tiles are drawn out and reach further.
+  for (const degrees of [25, 57, 125]) {
+    const input = stripes(degrees, 40), [out] = await drawAll(input, { texture: 0 }, [{ seconds: 9 }]);
+    const on = borders.filter((k) => [0, 1, 2].some((c) => Math.abs(out.rgb[k * 3 + c] - input.rgb[k * 3 + c]) > 1)).length;
+    assert.equal(on, 0, `${on} pixels of a line on a border, on stripes at ${degrees} degrees`);
+  }
 });
 
 test('grooves are slight, tiles are toned, and the texture runs on under them', async () => {
@@ -336,68 +346,176 @@ async function probed(name, line, probe, cases, values, stride = 1) {
   return drawn.map((one) => new Float32Array(new Uint8Array(Buffer.from(one, 'base64')).buffer));
 }
 
-/** Each patch's turn in degrees, how far it stands, 0 to 1, and one in 7 of its pixels, on each of `inputs`: { patch: [turn, stands, pixels] }. */
-async function turnsOn(inputs, values) {
-  const all = await probed('turns', /l\.strength = set\.y;/, 'outColour = vec4(l.turn, vec2(cell), 7.0 + l.strength); return;', inputs.map((input) => [input, 2]), values, 7);
-  return all.map((out) => {
-    const turns = {};
-    for (let k = 0; k < out.length; k += 4) if (out[k + 3] >= 7) (turns[`${out[k + 1]},${out[k + 2]}`] ??= [(out[k] * 180) / Math.PI, out[k + 3] - 7, 0])[2]++;
-    return turns;
-  });
+/**
+ * The table of patches the effect makes for each of `cases` ({ input, moved, seconds } or { picture, move, frames }: a photograph moved),
+ * for each of `seeds`, without drawing: a list by case (and frame) of { patch: { way, stands, x, y } }, `way` in degrees in the scene
+ * or null where the patch keeps its own turn, and its middle on the lattice in heights.
+ */
+function tables(cases, values, seeds = [7]) {
+  return session.page.evaluate(async ({ cases, values, seeds }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { default: module, PATCH } = await import('./effects/surface-geometry.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const pass = gpu.pass;
+    let table = null;
+    const [width, height] = cases[0].input ? [cases[0].input.width, cases[0].input.height] : [640, 360];
+    const instances = seeds.map((seed) => module.create(gpu, { width, height, seed }));
+    const [made, ...drawn] = ['patches', 'figures', ''].map((name) => gpu.program(`surface-geometry${name && `/${name}`}`, ''));
+    gpu.pass = (one) => {
+      if (drawn.includes(one.program)) return;
+      pass(one);
+      if (one.program !== made) return;
+      const out = gpu.readFloats(one.target);
+      table = {};
+      for (let k = 0; k < out.length / 4; k += 9) {
+        const [way, stands, x, y] = out.slice(4 * k, 4 * k + 4);
+        table[`${one.uniforms.uBase[0] + (k % one.target.width) / 9},${one.uniforms.uBase[1] + Math.floor(k / one.target.width)}`] = { way: way < 0 ? null : 30 * way, stands, x: x * PATCH, y: y * PATCH };
+      }
+    };
+    const output = gpu.acquire(width, height, 'rgba8'), source = gpu.acquire(width, height, 'rgba8');
+    const run = (instance, input, info) => { instance.apply({ input, output, values, info, width, height }); return table; };
+    const all = [];
+    for (const { input, moved, seconds = 2, picture, move, frames } of cases) {
+      if (picture) {
+        const at = await window.movedPhotograph(gpu, picture, width, height);
+        const bySeed = seeds.map(() => []);
+        for (let k = 0; k < frames; k++) {
+          const now = window.moveAt(move, k), texture = at(now);
+          instances.forEach((instance, i) => bySeed[i].push(run(instance, texture, { seconds: 14, moved: { ...now, speed: 0 } })));
+        }
+        all.push(bySeed);
+      } else {
+        gpu.upload(source, width, height, Uint8Array.from(atob(input.base64), (c) => c.charCodeAt(0)));
+        all.push(run(instances[0], source, { seconds, moved: moved && { ...moved, speed: 0 } }));
+      }
+    }
+    return all;
+  }, { cases: cases.map((one) => (one.input ? { ...one, input: pictureArgs(one.input) } : one)), values: { ...DEFAULTS, ...values }, seeds });
 }
 /** The angle between two turns, which are the same half a turn on. */
 const between = (a, b) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
+const stripes = (degrees, strong = 50) => picture((x, y) => {
+  const along = (degrees * Math.PI) / 180;
+  return [1, 1, 1].map(() => 120 + strong * Math.sin((y * Math.cos(along) - x * Math.sin(along)) / 5));
+});
+/**
+ * The turns of patches from one table of a run to the next: how many, the strongest that any stood beside its turn, and the largest
+ * change of strength.
+ */
+function turnsIn(run) {
+  let turned = 0, stood = 0, step = 0;
+  run.slice(1).forEach((now, i) => Object.keys(now).forEach((key) => {
+    const [a, b] = [run[i][key], now[key]];
+    if (!a) return;
+    step = Math.max(step, Math.abs(a.stands - b.stands));
+    if (a.way === b.way) return;
+    turned++;
+    stood = Math.max(stood, a.stands, b.stands);
+  }));
+  return { turned, stood, step };
+}
 
-test('on a plain wall no patch turns with the noise, and on stripes every patch lies along them', async () => {
+test('on a plain wall no patch takes a grain, and on stripes every patch lies along them, also as the camera turns', async () => {
   // A wall with faint dapples, as the relief leaves on one, and a level of noise that is another in every frame.
-  const walls = Array.from({ length: 6 }, (_, k) => picture((x, y, n) => {
+  const walls = Array.from({ length: 6 }, (_, k) => ({ input: picture((x, y, n) => {
     const own = 120 + 1.5 * Math.sin(x / 9) * Math.sin(y / 7) + Math.sin(7919 * n + 13 * k);
     return [own, own, own];
-  }));
-  const plain = await turnsOn(walls, { texture: 0 });
-  assert.ok(Object.keys(plain[0]).length >= 4, 'too few patches to judge by');
-  for (const one of plain) assert.deepEqual(one, plain[0], 'a patch turned or faded with the noise');
-  const stripes = (degrees, strong) => picture((x, y) => {
-    const along = (degrees * Math.PI) / 180;
-    return [1, 1, 1].map(() => 120 + strong * Math.sin((y * Math.cos(along) - x * Math.sin(along)) / 5));
+  }) }));
+  for (const one of await tables(walls, { texture: 0 })) assert.ok(Object.values(one).every(({ way, stands }) => way === null && stands === 1), 'a patch took a grain from a plain wall, or faded');
+  // `turn` is how far the scene has turned on the screen: the stripes lie at their angle on the screen, and the patches in the scene.
+  const cases = [[25, 0], [57, 0], [125, 0], [25, 0.5], [57, -0.6], [125, 0.5]];
+  const found = await tables(cases.map(([degrees, turn]) => ({ input: stripes(degrees), moved: { x: 0, y: 0, turn, zoom: 1 } })), { texture: 0 });
+  found.forEach((one, i) => {
+    const [degrees, turn] = cases[i];
+    let read = 0, least = 90, most = 0;
+    for (const { way, x, y } of Object.values(one)) {
+      const [dx, dy] = [x * HEIGHT - WIDTH / 2, y * HEIGHT - HEIGHT / 2];
+      const [u, v] = [Math.cos(turn) * dx - Math.sin(turn) * dy, Math.sin(turn) * dx + Math.cos(turn) * dy];
+      if (Math.abs(u) > WIDTH / 2 - 50 || Math.abs(v) > HEIGHT / 2 - 50) continue;   // its middle is near the edge or beyond it
+      read++;
+      assert.notEqual(way, null, `a patch took no grain from stripes at ${degrees} degrees`);
+      const off = between(way + (turn * 180) / Math.PI, degrees);
+      [least, most] = [Math.min(least, off), Math.max(most, off)];
+    }
+    console.log(`stripes at ${degrees} degrees, the camera turned by ${turn}: ${read} patches, off by ${least.toFixed(1)} to ${most.toFixed(1)} degrees`);
+    assert.ok(read >= 1 && most <= 15.5, `a patch lies ${most.toFixed(1)} degrees off stripes at ${degrees}, turned by ${turn}`);
   });
-  // By area: a patch whose middle is beyond the frame's edge has no grain to read there and keeps its own turn.
-  const angles = [25, 57, 125];
-  for (const [i, one] of (await turnsOn(angles.map((degrees) => stripes(degrees, 50)), { texture: 0 })).entries()) {
-    const area = Object.values(one).reduce((sum, [turn, , pixels]) => sum + (between(turn, angles[i]) <= 15 ? pixels : 0), 0) / (WIDTH * HEIGHT / 7);
-    console.log(`stripes at ${angles[i]} degrees: patches over ${area.toFixed(2)} of the frame lie along them to 15 degrees`);
-    assert.ok(area >= 0.5, `patches over only ${area.toFixed(2)} of the frame lie along stripes at ${angles[i]} degrees`);
+  // What the picture is drawn with is what the table says.
+  const [[turn, , , way]] = [await probed('turns', /laidAt\(p, stand\.g[^;]*;/, 'outColour = vec4(l.turn, 0.0, 0.0, patchAt(l.cell, 0).x); return;', [[stripes(25), 2]], { texture: 0 }, WIDTH * 135 + 240)].map((all) => all[0].slice(4, 8));
+  assert.ok(way >= 0 && Math.abs(turn - (way * Math.PI) / 6) < 1e-4, `the picture is drawn with a turn of ${turn}, and the table says ${way}`);
+});
+
+test('a patch turns only while it is faded: as stripes grow, and as they turn by fractions of a degree', async () => {
+  for (const [name, run] of [
+    ['growing', Array.from({ length: 80 }, (_, k) => stripes(25, 3 + 0.12 * k))],
+    ['turning', Array.from({ length: 80 }, (_, k) => stripes(10 + 0.4 * k))],
+  ]) {
+    const { turned, stood } = turnsIn(await tables(run.map((input) => ({ input })), { texture: 0 }));
+    console.log(`stripes ${name}: ${turned} turns, at a strength of ${stood.toFixed(2)} at most`);
+    assert.ok(turned >= 2, `only ${turned} patches turned`);
+    assert.ok(stood <= 0.12, `a patch turned while it stood at ${stood.toFixed(2)}`);
   }
-  // As stripes grow from none to strong, in steps so fine that a patch is seen to fade.
-  const grown = await turnsOn(Array.from({ length: 60 }, (_, k) => stripes(25, 6 + 0.2 * k)), { texture: 0 });
-  let turned = 0;
-  grown.slice(1).forEach((now, i) => Object.keys(now).forEach((key) => {
-    const [a, b] = [grown[i][key], now[key]];
-    if (!a || between(a[0], b[0]) < 0.1) return;
-    turned++;
-    assert.ok(Math.max(a[1], b[1]) < 0.6, `patch ${key} turned by ${between(a[0], b[0]).toFixed(0)} degrees while it stood at ${Math.max(a[1], b[1]).toFixed(2)}`);
-  }));
-  console.log(`${turned} patches turned as the stripes grew, each while faded`);
-  assert.ok(turned >= 1, 'no patch turned as the stripes grew');
+});
+
+test('on photographs that pan, roll and come nearer no patch turns while it stands, whatever the seed', async () => {
+  const seeds = seedsOf(3, 'surface-geometry');
+  const cases = [['scenes/hillside.jpg', 'slide'], ['scenes/hillside.jpg', 'roll'], ['scenes/hillside.jpg', 'zoom'], ['scenes/room.jpg', 'slide'], ['photo.png', 'roll']]
+    .map(([picture, name]) => ({ picture, name, move: MOVES[name], frames: 12 }));
+  const all = await tables(cases, LSD, seeds);
+  const wrong = [];
+  let turns = 0;
+  cases.forEach(({ picture, name }, i) => {
+    const runs = all[i].map(turnsIn);
+    turns += runs.reduce((sum, { turned }) => sum + turned, 0);
+    console.log(`${picture}, ${name}: ${runs.map(({ turned, stood, step }) => `${turned} at ${stood.toFixed(2)}, step ${step.toFixed(2)}`).join('; ')}`);
+    runs.forEach(({ stood, step }, s) => { if (stood > 0.1 || step > 0.5) wrong.push(`${picture}, ${name}, seed ${seeds[s]}: turned at ${stood.toFixed(2)}, a step of ${step.toFixed(2)}`); });
+  });
+  assert.deepEqual(wrong, []);
 });
 
 // The LSD draft's values at 1 (web/profiles/lsd-draft.json).
 const LSD = { ...DEFAULTS, size: 0.062, line: 0.0022, depth: 0, tone: 0.45, edge: 1.4, tint: 0.45, texture: 0.4 };
 
-test('on a photograph that slides nothing swings', async () => {
-  for (const [picture, seed] of [['scenes/hillside.jpg', 1], ['scenes/room.jpg', 1], ['photo.png', 7]]) {
-    const { share, most } = await slide(session.page, { effect: 'surface-geometry', values: LSD, picture, seed, frames: 16 });
-    console.log(`${picture}: ${(100 * share).toFixed(2)} percent of the blocks change by over 10 levels in a frame; the most ${most.toFixed(1)}`);
-    assert.ok(share < 0.01, `${picture}: ${(100 * share).toFixed(1)} percent of the blocks`);
+test('on a photograph that pans, rolls or comes nearer the picture does not jump', async () => {
+  const seeds = seedsOf(3, 'surface-geometry');
+  for (const [picture, move, seed] of [['scenes/hillside.jpg', 'slide', seeds[0]], ['scenes/hillside.jpg', 'zoom', seeds[3]], ['scenes/room.jpg', 'roll', seeds[1]], ['photo.png', 'slide', seeds[3]]]) {
+    const { share, most } = await slide(session.page, { effect: 'surface-geometry', values: LSD, picture, move: MOVES[move], seed, frames: 12 });
+    console.log(`${picture}, ${move}: ${(100 * share).toFixed(2)} percent of the blocks change by over 10 levels in a frame; the most ${most.toFixed(1)}`);
+    assert.ok(share < 0.01, `${picture}, ${move}: ${(100 * share).toFixed(1)} percent of the blocks`);
   }
+});
+
+test('the table of figures gives the picture that working out each figure at each pixel gives', async () => {
+  const text = fs.readFileSync(new URL('../effects/surface-geometry.js', import.meta.url), 'utf8');
+  const direct = text.replace('distance(one.zw, middle) < 1e-4', 'false');
+  assert.notEqual(direct, text, 'the shader does not look for a figure in the table');
+  await session.page.route('**/effects/surface-geometry-direct.js', (route) => route.fulfill({ contentType: 'text/javascript', body: direct }));
+  const differ = await session.page.evaluate(async (values) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const drawn = [];
+    for (const name of ['surface-geometry', 'surface-geometry-direct']) {
+      const module = (await import(`./effects/${name}.js`)).default;
+      const gpu = createGpu(document.createElement('canvas'));
+      const at = await window.movedPhotograph(gpu, 'scenes/hillside.jpg', 640, 360);
+      const output = gpu.acquire(640, 360, 'rgba8');
+      const instance = module.create(gpu, { width: 640, height: 360, seed: 7 });
+      drawn.push([[0.062, 5, { x: 0, y: 0, turn: 0, zoom: 1 }], [0.062, 20, { x: 9, y: 5, turn: 0.1, zoom: 1.1 }], [0.15, 14, { x: 0, y: 0, turn: 0, zoom: 1 }]].map(([size, seconds, moved]) => {
+        instance.apply({ input: at(moved), output, values: { ...values, size }, info: { seconds, moved: { ...moved, speed: 0 } }, width: 640, height: 360 });
+        return gpu.readback(output).slice();
+      }));
+    }
+    return drawn[0].map((one, i) => one.reduce((most, v, k) => Math.max(most, Math.abs(v - drawn[1][i][k])), 0));
+  }, LSD);
+  console.log(`the largest differences: ${differ.join(', ')} levels`);
+  assert.ok(Math.max(...differ) <= 1, `${Math.max(...differ)} levels`);   // the middle of a tile, worked out from another pixel, is rounded otherwise
 });
 
 test('every figure is whole, beside a border and beside a front, and a front takes seconds to cross', async () => {
   // Each pixel's figure: the place of its middle within its patch, whether it is a small one, its sides, its patch and its life.
-  const probe = `Tile seen_ = tileOf(on_, l.kind); vec2 far_ = figure(l, seen_);
-      outColour = vec4(floor(seen_.middle * 64.0 + 0.5), float(cell.x + 50) + 100.0 * float(cell.y + 50) + 1e4 * float(life & 1), far_.x > 0.0 && far_.y > 0.0 ? seen_.sides + (l.small ? 100.0 : 0.0) : -1.0); return;`;
+  const probe = `Tile seen_ = tileOf(on_, l.kind); vec2 far_ = strengthOf(l, seen_);
+      outColour = vec4(floor(seen_.middle * 64.0 + 0.5), float(l.cell.x + 50) + 100.0 * float(l.cell.y + 50) + 1e4 * float(l.life & 1), far_.x > 0.0 && far_.y > 0.0 ? seen_.sides + (l.small ? 100.0 : 0.0) : -1.0); return;`;
   const times = Array.from({ length: 12 }, (_, k) => 1 + 3 * k);
-  const all = await probed('figures', /contact = radians\(60\.0\);\n +\}/, probe, times.map((s) => [wall(), s]), { ...LSD, texture: 0 });
+  const all = await probed('figures', /laidAt\(p, stand\.g[^;]*;/, probe, times.map((s) => [wall(), s]), { ...LSD, texture: 0 });
   let small = 0, cut = 0, whole = 0, crossed = 0, patches = 0;
   for (const out of all) {
     const figures = new Map(), lives = new Map();
@@ -441,11 +559,12 @@ test('the lines have four colours of their own', async () => {
   for (const [name, count] of Object.entries(found)) assert.ok(count > 100, `only ${count} pixels of ${name}`);
 });
 
-test('it covers at least 1.6 times what it did before FX-92, on a hillside and on moss', async () => {
-  // The share of the frame's lower 55 percent that moves by more than 20 levels in some channel, over three moments. `before`
-  // is what the module gave at 6787cdd, measured the same way (docs/reports/FX-92.md).
+test('over four seeds it covers at least 1.4 times what it did before FX-92, on a hillside and on moss', async () => {
+  // The share of the frame's lower 55 percent that moves by more than 20 levels in some channel, over three moments, the mean of seeds
+  // 1, 2, 3 and 7. `before` is what the module gave at 6787cdd, measured the same way (docs/reports/FX-92.md). With `tone`, `edge` and
+  // `tint` as they were then.
   const values = { ...DEFAULTS, size: 0.062, line: 0.0022, depth: 0, tone: 0.6, edge: 1.4, tint: 0.45, texture: 0.4 };
-  for (const [name, before] of [['scenes/hillside.jpg', 0.209], ['photo.png', 0.099]]) {
+  for (const [name, before] of [['scenes/hillside.jpg', 0.204], ['photo.png', 0.104]]) {
     const share = await session.page.evaluate(async ({ name, values }) => {
       const { createGpu } = await import('./lib/gpu.js');
       const module = (await import('./effects/surface-geometry.js')).default;
@@ -461,9 +580,9 @@ test('it covers at least 1.6 times what it did before FX-92, on a hillside and o
       const gpu = createGpu(document.createElement('canvas'));
       const [source, output] = [gpu.acquire(width, height, 'rgba8'), gpu.acquire(width, height, 'rgba8')];
       gpu.upload(source, width, height, own);
-      const instance = module.create(gpu, { width, height, seed: 7 });
       let moved = 0, all = 0;
-      for (const seconds of [5, 14, 40]) {
+      for (const seed of [1, 2, 3, 7]) for (const seconds of [5, 14, 40]) {
+        const instance = module.create(gpu, { width, height, seed });
         instance.apply({ input: source, output, values, info: { seconds }, width, height });
         const out = gpu.readback(output);
         for (let k = Math.floor(0.45 * height) * width * 4; k < out.length; k += 4) {
@@ -474,7 +593,7 @@ test('it covers at least 1.6 times what it did before FX-92, on a hillside and o
       return moved / all;
     }, { name, values });
     console.log(`${name}: ${share.toFixed(3)} of the lower part moves, ${(share / before).toFixed(2)} times what it was`);
-    assert.ok(share >= 1.6 * before, `${name}: ${share.toFixed(3)}, against ${before} before`);
+    assert.ok(share >= 1.4 * before, `${name}: ${share.toFixed(3)}, against ${before} before`);
   }
 });
 

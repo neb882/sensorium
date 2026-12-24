@@ -44,17 +44,49 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { movedOf } from '../lib/follow.js';
-import { meanLightness } from '../lib/adapt.js';
-import { AT_GLSL, BLUR, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
+import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
+import { AT_GLSL, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
 export const FIELD_HEIGHT = 240;   // the stars are drawn at full size, so what lies under them can be coarse (docs/reports/PF-03.md)
+const GRAIN_ROWS = 120;  // the rows of the copy that the grain is read from
 const PLACED = 360;      // the rows the patches' places are counted on: they are the same whatever FIELD_HEIGHT is
 const NEAR = 0.0045;     // the first blur of the lightness, of the height
 const BEND = 0.01;       // the blur of the lightness that shifts the lines
 const GRAIN = 0.05;      // how far slopes are averaged for the grain, of the height
 export const PATCH = 0.75;      // the spacing of the patches' middles, of the height
+
+// The lightness of the picture (a) on a copy of GRAIN_ROWS rows, for the grain, which needs no more. Each pixel takes the picture's over
+// twice its own width, less the further off they are. [FIELD in lib/textured.js holds one or two of the picture's by turns where the
+// copy is two thirds as high, and a grain read off that pulses by several degrees with every pixel that a camera moves.] The squares of
+// the channels stand for their light, which is near enough here.
+const EVEN = `
+uniform sampler2D uImage;
+uniform sampler2D uMean;
+uniform float uAdapt;
+uniform float uScale;
+out vec4 outColour;
+${COLOUR_GLSL}
+${ADAPT_GLSL}
+void main() {
+  ivec2 size = textureSize(uImage, 0);
+  vec2 middle = gl_FragCoord.xy * uScale;
+  ivec2 first = max(ivec2(0), ivec2(ceil(middle - uScale - 0.5))), last = min(size, ivec2(floor(middle + uScale + 0.5)));
+  float sum = 0.0, total = 0.0;
+  for (int y = first.y; y < last.y; y++) {
+    float down = 1.0 - abs(float(y) + 0.5 - middle.y) / uScale;
+    for (int x = first.x; x < last.x; x++) {
+      float w = max(0.0, down * (1.0 - abs(float(x) + 0.5 - middle.x) / uScale));
+      vec3 c = texelFetch(uImage, ivec2(x, y), 0).rgb;
+      sum += w * dot(c * c, LUMINANCE);
+      total += w;
+    }
+  }
+  float lightness = pow(max(sum / max(total, 1e-6), 1e-9), 1.0 / 3.0);
+  if (uAdapt > 0.0) lightness *= adaptGain(texelFetch(uMean, ivec2(0), 0).r, uAdapt);
+  outColour = vec4(0.0, 0.0, 0.0, lightness);
+}`;
 
 const GROUND = `
 uniform sampler2D uNear;
@@ -77,11 +109,12 @@ uniform sampler2D uGround;
 uniform float uTexture;
 uniform float uCeiling;
 out vec4 outColour;
+${AT_GLSL}
 ${TEXTURED_AT}
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   vec4 near = texelFetch(uNear, here, 0);
-  vec4 soft = texelFetch(uSoft, here, 0);
+  vec4 soft = at(uSoft, (vec2(here) + 0.5) * vec2(textureSize(uSoft, 0)) / vec2(textureSize(uNear, 0)) - 0.5);
   float textured = texturedAt(uTextured, vec2(here));
   // surface-relief takes for a sky what is 1.3 to 1.6 times as light as the ground, and so spares the pale walls of
   // web/scenes/room.jpg, at 1.7 to 1.8. Walls come first here, and the sky of web/scenes/hillside.jpg stands at 2.3 to 2.6.
@@ -140,6 +173,7 @@ uniform sampler2D uSlope;
 uniform ivec2 uBase;
 uniform float uHigh;
 uniform float uOff;
+uniform float uShare;      // the rows of the copy the grain is read from, over the field's
 uniform int uSeed;
 out vec4 outColour;
 ${HASH_GLSL}
@@ -147,11 +181,11 @@ ${SCENE_GLSL}
 ${AT_GLSL}
 float chance(ivec2 cell, int life, int k) { return float(grainHash(cell.x, cell.y, life, uSeed, k)) / 4294967296.0; }
 ${MIDDLE_GLSL}
-const float STRETCH = ${STRETCH};
+const float STRETCH = ${STRETCH}, SEEN = 0.2;
 void main() {
   ivec2 texel = ivec2(gl_FragCoord.xy), cell = uBase + ivec2(texel.x / 9, texel.y);
   int part_ = texel.x % 9;
-  vec2 at_ = middleOf(cell), middle = at_ * ${PATCH.toFixed(3)}, size = vec2(textureSize(uSlope, 0));
+  vec2 at_ = middleOf(cell), middle = at_ * ${PATCH.toFixed(3)}, size = vec2(textureSize(uSlope, 0)) / uShare;
   vec4 slope = vec4(0.0);
   float all = 0.0, seen = 0.0;
   for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
@@ -159,20 +193,26 @@ void main() {
     p = uCentre + uMoved + toScreen(p - uCentre) / dot(uInverse, uInverse);
     vec2 inside = min(p, size - 1.0 - p) / uHigh;
     float w = exp(-0.2 * float(i * i + j * j)), here = w * smoothstep(0.02, 0.16, min(inside.x, inside.y));
-    if (here > 0.0) slope += here * at(uSlope, p);
+    if (here > 0.0) slope += here * at(uSlope, (p + 0.5) * uShare - 0.5);
     all += w;
     seen += here;
   }
   slope /= max(seen, 1e-4);
   // How sure the grain is: nothing where the slopes are weak or point every way. The coils that surface-relief lays on a plain wall
   // are such weak slopes.
-  float sure = smoothstep(0.9, 1.5, uHigh * sqrt(slope.b / ${SLOPE_SCALE.toFixed(1)})) * smoothstep(0.1, 0.4, length(slope.rg) / (slope.b + ${1e-7 * SLOPE_SCALE}))
-    * smoothstep(0.05, 0.3, seen / all);
-  // The way the grain runs, a quarter turn from the slope, brought from the screen into the scene.
-  float steps = mod((0.5 * atan(-slope.g, -slope.r) - atan(uInverse.y, uInverse.x)) / 0.5235988 + 0.5, 6.0), part = fract(steps);
-  float stands = smoothstep(0.0, 0.06, abs(sure - 0.5));
-  if (sure > 0.5) stands = min(stands, smoothstep(0.0, 0.03, min(part, 1.0 - part)));
-  float way = sure > 0.5 ? min(floor(steps), 5.0) : -1.0;
+  float sure = smoothstep(0.7, 1.7, uHigh * uShare * sqrt(slope.b / ${SLOPE_SCALE.toFixed(1)})) * smoothstep(0.05, 0.45, length(slope.rg) / (slope.b + ${1e-7 * SLOPE_SCALE}));
+  // The way the grain runs, a quarter turn from the slope, brought from the screen into the scene, in steps of 30 degrees from the
+  // patch's own first direction.
+  float first = chance(cell, 0, 14);
+  float steps = mod((0.5 * atan(-slope.g, -slope.r) - atan(uInverse.y, uInverse.x)) / 0.5235988 + 0.5 - first, 6.0), part = fract(steps);
+  // How much of the reading is in the frame, 0 to 1: a patch with less than SEEN goes by its own turn.
+  float share = seen / all, wide = 1.0 + 9.0 * (1.0 - share);   // one that is only partly read changes faster
+  float asked = mix(0.2, 0.7, chance(cell, 0, 15));   // each patch its own, so that no surface leaves all of them undecided
+  bool grained = sure > asked && share > SEEN;
+  float stands = share > SEEN ? smoothstep(0.02, min(0.1 * wide, 0.19), abs(sure - asked)) : 1.0;
+  if (grained) stands = min(stands, smoothstep(0.01, min(0.045 * wide, 0.3), min(part, 1.0 - part)));
+  stands = min(stands, mix(1.0, smoothstep(0.0, 0.14, abs(share - SEEN)), smoothstep(0.0, asked, sure)));
+  float way = grained ? min(floor(steps), 5.0) + first : -1.0;
   outColour = vec4(way, stands, at_);
   if (part_ == 0) return;
   int n = part_ < 5 ? part_ - 1 : part_;
@@ -181,9 +221,8 @@ void main() {
   outColour = vec4(to / apart, 0.5 * apart, way < 0.0 ? 1.0 : sqrt(1.0 + (STRETCH * STRETCH - 1.0) * lean * lean));
 }`;
 
-const FRAGMENT = `
-uniform sampler2D uImage;
-uniform sampler2D uNear;
+// How a patch lies at a place, and how strong a figure of it is: the same text for the table of figures and for the picture.
+const LAID_GLSL = `
 uniform sampler2D uPatches;
 uniform sampler2D uStand;
 uniform ivec2 uBase;
@@ -194,20 +233,12 @@ uniform float uOff;        // from the middle of a field pixel to that of one of
 uniform float uAmount;
 uniform float uSize;
 uniform float uLine;
-uniform float uDepth;
-uniform float uTint;
-uniform float uTone;
-uniform float uEdge;
-uniform float uLift;
 uniform float uTime;       // seconds at \`speed\`
-out vec4 outColour;
-${COLOUR_GLSL}
 ${HASH_GLSL}
 ${SCENE_GLSL}
 const float PI = 3.14159265, PATCH = ${PATCH.toFixed(3)};
 const float CROSSING = 12.0, REACH = 0.8;   // seconds, and how far from its middle a patch goes, in heights
 float chance(ivec2 cell, int life, int k) { return float(grainHash(cell.x, cell.y, life, uSeed, k)) / 4294967296.0; }
-${AT_GLSL}
 ${TILES_GLSL}
 // When a line or a figure starts, 0 to 1. The same for the point opposite.
 float turnOf(vec2 m) { return 0.5 + 0.25 * cos(dot(m, vec2(9.1, 5.3))) + 0.25 * cos(dot(m, vec2(-6.7, 12.9))); }
@@ -232,7 +263,7 @@ void patchOf(vec2 q, out ivec2 cell, out vec2 middle) {
 // A patch, as its figures need it: where its tiles lie in the scene, and how far it has drawn itself. With \`all\` every tile
 // is drawn (the large pattern of \`lift\`). With \`small\` it is the small figures that fill a patch's edge, which stand only where the
 // patch's own figures do not.
-struct Laid { bool all; bool small; vec2 origin; float turn; float stretch; float tile; int kind; int whole; float share; float grown; vec2 lamp; vec3 front; float strength; float corner; };
+struct Laid { ivec2 cell; int life; bool all; bool small; vec2 origin; float turn; float stretch; float tile; int kind; int whole; float share; float grown; vec2 lamp; vec3 front; float strength; float corner; };
 // How much finer the small figures are than the patch's own, by its tiling: they are all about one size.
 float finer(Laid l) { return l.whole == 0 ? 2.0 : l.whole == 1 ? 2.5 : 3.5; }
 vec2 inScene(Laid l, vec2 p) { p = turned(p * l.tile, l.corner); p.x *= l.stretch; return l.origin + turned(p, l.turn); }
@@ -298,13 +329,118 @@ vec2 figure(Laid l, Tile t) {
   return vec2(drawn, shown * stand * smoothstep(0.3, 0.8, clear));
 }
 
+// Where a point of the scene, in heights, is on the screen, in field pixels.
+vec2 onScreen(vec2 s) { return uCentre + uMoved + toScreen(s * uHigh - uOff * uHigh - uCentre) / dot(uInverse, uInverse); }
+// What is laid at p, a pixel of the field, where the light is \`soft\`: the patch, the place in its tiling (on_), one screen pixel and
+// a groove's half width in tiles, the angle of its lines, its swell and the turn of its colours.
+void laidAt(vec2 p, float soft, out Laid l, out vec2 on_, out float px, out float wide, out float contact, out float swell, out float hue) {
+  vec2 s = scenePoint(p) / uHigh + uOff;
+  ivec2 cell; vec2 middle;
+  patchOf(s / PATCH, cell, middle);
+  // Its life: a tiling stays until a front crosses the patch in CROSSING seconds, and the next stands behind it, so a patch is
+  // never bare. Each life has its own length and its own moment.
+  float length_ = mix(24.0, 36.0, chance(cell, 0, 2));
+  float turns = uTime / length_ + chance(cell, 0, 3);
+  int life = int(floor(turns));
+  float age = (turns - floor(turns)) * length_, facing = 2.0 * PI * chance(cell, life, 13);
+  vec3 front = vec3(cos(facing), sin(facing), mix(-REACH, REACH, min(age / CROSSING, 1.0)));
+  if (dot(s - middle * PATCH, front.xy) < front.z) front = -front;
+  else life -= 1;
+  l.cell = cell;
+  l.life = life;
+  l.all = false;
+  l.small = false;
+  l.grown = 1.0;
+  l.front = front;
+  l.kind = l.whole = int(3.0 * chance(cell, life, 4));
+  // The first few figures come at a small \`amount\`, the rest as it rises.
+  l.share = uAmount * 1.15 - 0.12 * chance(cell, life, 12);
+  swell = sin(2.0 * PI * (uTime / mix(4.0, 6.0, chance(cell, 0, 5)) + chance(cell, 0, 6)));
+  // The surface's grain at the patch's middle, on the screen, then turned back into the scene.
+  l.origin = middle * PATCH;
+  vec4 set = patchAt(cell, 0);
+  l.turn = set.x < 0.0 ? PI * chance(cell, life, 7) : 0.5235988 * set.x;
+  l.stretch = set.x < 0.0 ? 1.0 : ${STRETCH};
+  l.strength = set.y;
+  for (int k = 0; k < 8; k++) borders[k] = patchAt(cell, k + 1);
+  // Octagons and squares stand on a corner: along a level grain they would read as graph paper.
+  l.corner = l.whole == 1 ? 0.25 * PI : 0.0;
+  l.lamp = turned(vec2(-0.5, -0.85), -l.turn - l.corner);
+  l.tile = uSize * mix(0.85, 1.15, chance(cell, life, 8)) * (l.kind == 2 ? 1.5 : l.kind == 1 ? 1.0 : 0.8);
+  // The light beneath shifts the lines, as the rise and fall of the surface would.
+  vec2 local = s - l.origin + clamp(0.02 * (soft - 0.5), -0.006, 0.006) * vec2(0.5, 0.85);
+  local = turned(local, -l.turn);
+  local.x /= l.stretch;
+  px = 1.0 / (uScale * uHigh * l.tile / length(uInverse));
+  contact = radians(mix(l.kind == 0 ? 38.0 : 52.0, l.kind == 0 ? 70.0 : 68.0, 0.5 + 0.5 * sin(2.0 * PI * (uTime / 23.0 + chance(cell, life, 9)))));
+  on_ = turned(local, -l.corner) / l.tile;
+  wide = 0.5 * max(uLine / l.tile, 0.9 * px);
+  // Toward the patch's border, where a tile would be cut, smaller ones stand in its place: stars of six, whole as well.
+  if (roomOf(l, tileOf(on_, l.kind)) <= 0.0) {
+    l.small = true;
+    l.kind = 0;
+    float times = finer(l);
+    l.tile /= times;
+    on_ *= times; px *= times; wide *= 0.75 * times;
+    contact = radians(60.0);
+  }
+  hue = chance(cell, life, 10) + 0.18 * (local.x + 0.6 * local.y) / 0.085 + uTime / 40.0;
+}
+`;
+
+// The figures' strengths, for the frame with \`uEdge\` field pixels more on every side, a pixel for two by two: at each the figure in whose tile it
+// lies, how far that is drawn (x) and how strong it is (y, and 2 more for a small one), and where its middle is (zw), by which the
+// picture tells that it has found the figure it looks for. All of this is the same for every pixel of a figure.
+const FIGURES = `
+uniform int uEdge;
+out vec4 outColour;
+${AT_GLSL}
+${LAID_GLSL}
+void main() {
+  vec2 p = 2.0 * gl_FragCoord.xy - 0.5 - float(uEdge), on_;
+  Laid l;
+  float px, wide, contact, swell, hue;
+  laidAt(p, 0.5, l, on_, px, wide, contact, swell, hue);
+  Tile t = tileOf(on_, l.kind);
+  vec2 drawn = figure(l, t);
+  outColour = vec4(drawn.x, drawn.y + (l.small ? 2.0 : 0.0), inScene(l, t.middle));
+}`;
+
+const FRAGMENT = `
+uniform sampler2D uImage;
+uniform sampler2D uNear;
+uniform sampler2D uFigures;
+uniform int uEdge;
+uniform float uDepth;
+uniform float uTint;
+uniform float uTone;
+uniform float uGroove;
+uniform float uLift;
+out vec4 outColour;
+${COLOUR_GLSL}
+${AT_GLSL}
+${LAID_GLSL}
+// The strength of the figure in a tile, from the table at the tile's middle; worked out here where the table holds another
+// figure there, as beside a front, or does not reach.
+vec2 strengthOf(Laid l, Tile t) {
+  if (l.all) return vec2(l.grown, 1.0);
+  vec2 middle = inScene(l, t.middle);
+  ivec2 k = ivec2(floor(0.5 * (onScreen(middle) + 0.5 + float(uEdge))));
+  if (all(greaterThanEqual(k, ivec2(0))) && all(lessThan(k, textureSize(uFigures, 0)))) {
+    vec4 one = texelFetch(uFigures, k, 0);
+    bool small = one.y >= 2.0;
+    if (small == l.small && distance(one.zw, middle) < 1e-4) return vec2(one.x, small ? one.y - 2.0 : one.y);
+  }
+  return figure(l, t);
+}
+
 // The pattern at p: the lit edge of the groove between two tiles (x) and its shaded edge (y), the tone of the tile (z), above 0
 // lighter and below 0 darker than the surface, and the groove itself (w); all by the strength of the surface under the figure.
 // \`px\` is one screen pixel and \`wide\` a groove's half width, both in tiles.
 vec4 lines(Laid l, vec2 p, float contact, float px, float wide, out float inside) {
   inside = 0.0;
   Tile t = tileOf(p, l.kind);
-  vec2 drawn = figure(l, t);
+  vec2 drawn = strengthOf(l, t);
   if (drawn.x <= 0.0 || drawn.y <= 0.0) return vec4(0.0);
   vec2 d = p - t.middle;
   float wedge = 2.0 * PI / t.sides;
@@ -326,7 +462,7 @@ vec4 lines(Laid l, vec2 p, float contact, float px, float wide, out float inside
   bool crossed = false;
   if (length(f - from) < 6.0 * hair) {
     float a = t.way + k * wedge;
-    vec2 next = figure(l, tileOf(t.middle + 1.02 * t.off * vec2(cos(a), sin(a)), l.kind));
+    vec2 next = strengthOf(l, tileOf(t.middle + 1.02 * t.off * vec2(cos(a), sin(a)), l.kind));
     crossed = next.x > 0.5 && next.y > 0.0;
   }
   vec4 cover = vec4(0.0);
@@ -403,64 +539,14 @@ void main() {
   vec2 p = (here + 0.5) / uScale - 0.5;
   vec4 stand = at(uStand, p);
   if (uAmount <= 0.0 && uLift <= 0.0) { outColour = vec4(own, 1.0); return; }
-  float zoomed = 1.0 / length(uInverse);
   vec4 cover = vec4(0.0);
   float hue = 0.0;
   if (uAmount > 0.0 && stand.a > 0.004) {
-    vec2 s = scenePoint(p) / uHigh + uOff;
-    ivec2 cell; vec2 middle;
-    patchOf(s / PATCH, cell, middle);
-    // Its life: a tiling stays until a front crosses the patch in CROSSING seconds, and the next stands behind it, so a patch is
-    // never bare. Each life has its own length and its own moment.
-    float length_ = mix(24.0, 36.0, chance(cell, 0, 2));
-    float turns = uTime / length_ + chance(cell, 0, 3);
-    int life = int(floor(turns));
-    float age = (turns - floor(turns)) * length_, facing = 2.0 * PI * chance(cell, life, 13);
-    vec3 front = vec3(cos(facing), sin(facing), mix(-REACH, REACH, min(age / CROSSING, 1.0)));
-    if (dot(s - middle * PATCH, front.xy) < front.z) front = -front;
-    else life -= 1;
-    {
-      Laid l;
-      l.all = false;
-      l.small = false;
-      l.grown = 1.0;
-      l.front = front;
-      l.kind = l.whole = int(3.0 * chance(cell, life, 4));
-      // The first few figures come at a small \`amount\`, the rest as it rises.
-      l.share = uAmount * 1.15 - 0.12 * chance(cell, life, 12);
-      float swell = sin(2.0 * PI * (uTime / mix(4.0, 6.0, chance(cell, 0, 5)) + chance(cell, 0, 6)));
-      // The surface's grain at the patch's middle, on the screen, then turned back into the scene.
-      l.origin = middle * PATCH;
-      vec4 set = patchAt(cell, 0);
-      l.turn = set.x < 0.0 ? PI * chance(cell, life, 7) : 0.5235988 * set.x;
-      l.stretch = set.x < 0.0 ? 1.0 : ${STRETCH};
-      l.strength = set.y;
-      for (int k = 0; k < 8; k++) borders[k] = patchAt(cell, k + 1);
-      // Octagons and squares stand on a corner: along a level grain they would read as graph paper.
-      l.corner = l.whole == 1 ? 0.25 * PI : 0.0;
-      l.lamp = turned(vec2(-0.5, -0.85), -l.turn - l.corner);
-      l.tile = uSize * mix(0.85, 1.15, chance(cell, life, 8)) * (l.kind == 2 ? 1.5 : l.kind == 1 ? 1.0 : 0.8);
-      // The light beneath shifts the lines, as the rise and fall of the surface would.
-      vec2 local = s - l.origin + clamp(0.02 * (stand.g - 0.5), -0.006, 0.006) * vec2(0.5, 0.85);
-      local = turned(local, -l.turn);
-      local.x /= l.stretch;
-      float px = 1.0 / (uScale * uHigh * l.tile * zoomed);
-      float contact = radians(mix(l.kind == 0 ? 38.0 : 52.0, l.kind == 0 ? 70.0 : 68.0, 0.5 + 0.5 * sin(2.0 * PI * (uTime / 23.0 + chance(cell, life, 9)))));
-      vec2 on_ = turned(local, -l.corner) / l.tile;
-      float wide = 0.5 * max(uLine / l.tile, 0.9 * px);
-      // Toward the patch's border, where a tile would be cut, smaller ones stand in its place: stars of six, whole as well.
-      if (roomOf(l, tileOf(on_, l.kind)) <= 0.0) {
-        l.small = true;
-        l.kind = 0;
-        float times = finer(l);
-        l.tile /= times;
-        on_ *= times; px *= times; wide *= 0.75 * times;
-        contact = radians(60.0);
-      }
-      cover = both(l, on_, contact, px, wide);
-      cover *= sqrt(uAmount) * stand.a * (0.88 + 0.12 * swell);
-      hue = chance(cell, life, 10) + 0.18 * (local.x + 0.6 * local.y) / 0.085 + uTime / 40.0;
-    }
+    Laid l;
+    vec2 on_;
+    float px, wide, contact, swell;
+    laidAt(p, stand.g, l, on_, px, wide, contact, swell, hue);
+    cover = both(l, on_, contact, px, wide) * sqrt(uAmount) * stand.a * (0.88 + 0.12 * swell);
   }
   if (uLift > 0.0) {
     // One large pattern about the middle of the frame, its lines mirrored into an even number of folds.
@@ -500,7 +586,7 @@ void main() {
   made = light + (made - light) * vivid;
   float now = max(pow(light, 1.0 / 2.4), 0.05);
   float round_ = max(pow(dot(at(uNear, p).rgb, LUMINANCE), 1.0 / 2.4), 0.05);
-  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * uEdge * (cover.x - cover.y);
+  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * uGroove * (cover.x - cover.y);
   float then_ = max(now + step_, 0.3 * now);
   made *= pow(then_ / now, 2.4);
   if (uTint > 0.0) made = mix(made, four(hue) * dot(made, LUMINANCE), uTint * cover.w);
@@ -551,13 +637,14 @@ export default {
   create(gpu, { seed }) {
     const programs = {
       field: gpu.program('textured/field', FIELD),
-      blur: gpu.program('textured/blur', BLUR),
-      pairs: gpu.program('textured/blur-pairs', BLUR_PAIRS),
+      even: gpu.program('surface-geometry/even', EVEN),
+      blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
       slope: gpu.program('textured/slope', SLOPE),
       textured: gpu.program('textured', TEXTURED),
       ground: gpu.program('surface-geometry/ground', GROUND),
       stand: gpu.program('surface-geometry/stand', STAND),
       patches: gpu.program('surface-geometry/patches', PATCHES),
+      figures: gpu.program('surface-geometry/figures', FIGURES),
       draw: gpu.program('surface-geometry', FRAGMENT),
     };
     return {
@@ -567,22 +654,23 @@ export default {
         const high = height / scale;
         const held = [];
         const take = (w = fw, h = fh) => { const t = gpu.acquire(w, h, 'rgba16f'); held.push(t); return t; };   // half floats, which the card can filter
-        const blur = (source, spare, target, sigma, stride = 1) => {
-          const program = stride === 1 ? programs.pairs : programs.blur;
-          gpu.pass({ program, inputs: { uImage: source }, uniforms: { uStep: [stride, 0], uSigma: sigma / stride }, target: spare });
-          gpu.pass({ program, inputs: { uImage: spare }, uniforms: { uStep: [0, stride], uSigma: sigma / stride }, target });
+        const blur = (source, spare, target, sigma) => {
+          gpu.pass({ program: programs.blur, inputs: { uImage: source }, uniforms: { uStep: [1, 0], uSigma: sigma }, target: spare });
+          gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, 1], uSigma: sigma }, target });
         };
-        const [field, near, slope, soft, stand, a, b] = [take(), take(), take(), take(), take(), take(), take()];
+        const [field, near, stand, a] = [take(), take(), take(), take()];
+        // The copy for the grain, and how many of its rows there are to one of the field's.
+        const coarse = Math.max(1, height / GRAIN_ROWS), share = scale / coarse, rows = height / coarse;
+        const [soft, slope, c, d] = [0, 1, 2, 3].map(() => take(Math.ceil(width / coarse), Math.ceil(height / coarse)));
         const textured = take(Math.ceil(fw / 2), Math.ceil(fh / 2));
         const mean = meanLightness(gpu, input, width, height);
         gpu.pass({ program: programs.field, inputs: { uImage: input, uMean: mean }, uniforms: { uAdapt: values.adapt, uScale: scale }, target: field });
+        gpu.pass({ program: programs.even, inputs: { uImage: input, uMean: mean }, uniforms: { uAdapt: values.adapt, uScale: coarse }, target: c });
         gpu.release(mean);
+        blur(c, d, soft, Math.hypot(NEAR, BEND) * rows);
         blur(field, a, near, NEAR * high);
-        blur(near, a, soft, BEND * high);
-        // From the softer lightness: the copy's pixels hold one or two of the picture's by turns, and the finer one's slopes grow and
-        // shrink with every pixel that a camera moves.
-        gpu.pass({ program: programs.slope, inputs: { uNear: soft }, target: b });
-        blur(b, a, slope, GRAIN * high, 3);
+        gpu.pass({ program: programs.slope, inputs: { uNear: soft }, target: c });
+        blur(c, d, slope, GRAIN * rows);
         gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: textured });
         const ground = take(1, 1);
         gpu.pass({ program: programs.ground, inputs: { uNear: near }, target: ground });
@@ -596,17 +684,19 @@ export default {
         const off = 0.5 / high - 0.5 / Math.min(height, PLACED);
         const { base, count } = patchesSeen(scene, fw, fh, high, off);
         const patches = gpu.acquire(9 * count[0], count[1], 'rgba32f');   // places, which a half float rounds
-        gpu.pass({ program: programs.patches, inputs: { uSlope: slope }, uniforms: { ...scene, uBase: base, uHigh: high, uOff: off, uSeed: seed }, target: patches });
+        gpu.pass({ program: programs.patches, inputs: { uSlope: slope }, uniforms: { ...scene, uBase: base, uHigh: high, uOff: off, uShare: share, uSeed: seed }, target: patches });
+        const laid = { ...scene, uBase: base, uSeed: seed, uScale: scale, uHigh: high, uOff: off, uAmount: values.amount, uSize: values.size, uLine: values.line, uTime: values.speed * info.seconds };
+        // Half the widest tile, on the screen: no figure that the frame shows has its middle further out.
+        const edge = Math.min(96, Math.ceil(1.05 * values.size * high * moved.zoom) + 2);
+        const figures = values.amount > 0 ? gpu.acquire(Math.ceil(fw / 2) + edge, Math.ceil(fh / 2) + edge, 'rgba32f') : null;   // places, which a half float rounds
+        if (figures) gpu.pass({ program: programs.figures, inputs: { uPatches: patches, uStand: stand }, uniforms: { ...laid, uEdge: edge }, target: figures });
         gpu.pass({
           program: programs.draw,
-          inputs: { uImage: input, uNear: near, uPatches: patches, uStand: stand },
-          uniforms: {
-            ...scene, uBase: base,
-            uSeed: seed, uScale: scale, uHigh: high, uOff: off, uAmount: values.amount, uSize: values.size, uLine: values.line, uDepth: values.depth,
-            uTint: values.tint, uTone: values.tone, uEdge: values.edge, uLift: values.lift, uTime: values.speed * info.seconds,
-          },
+          inputs: { uImage: input, uNear: near, uPatches: patches, uStand: stand, uFigures: figures ?? stand },
+          uniforms: { ...laid, uEdge: edge, uDepth: values.depth, uTint: values.tint, uTone: values.tone, uGroove: values.edge, uLift: values.lift },
           target: output,
         });
+        if (figures) gpu.release(figures);
         gpu.release(patches);
         for (const t of held) gpu.release(t);
       },

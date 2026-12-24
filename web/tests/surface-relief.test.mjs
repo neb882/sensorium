@@ -24,8 +24,8 @@
 //      goes from 0 to 1 or from one frame to the next;
 //  17. the checks of 5, 8 and a portrait frame, a frame of one pixel and the textures given back hold at `corners` 1 too;
 //  18. at `corners` 1 nothing changes at once on a photograph that slides; ridges lie along a strong grain; they are lit from one side,
-//      travel, swell, have the four colours and close into eyes; and no figure or eye is cut short by the
-//      search for them.
+//      travel, swell, have the four colours and close into eyes; no figure or eye is cut short by the
+//      search for them; and a thin trunk before the sky takes no ridges.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ import { serve, launch, openPage } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
 import { heldThroughAFall } from './effecttools.mjs';
-import { slide } from './slidetools.mjs';
+import { slide, installMoves } from './slidetools.mjs';
 import { MOST } from '../lib/follow.js';
 import relief, { cellsSeen, fieldRows, FIELD_HEIGHTS, MOST_CELLS } from '../effects/surface-relief.js';
 
@@ -70,6 +70,7 @@ before(async () => {
   browser = await launch();
   session = await openPage(browser, site);
   await ready(session.page);
+  await installMoves(session.page);
 });
 after(async () => {
   await browser?.close();
@@ -582,10 +583,11 @@ test('with corners nothing changes at once on a photograph that slides', async (
 
 test('with corners the ridges lie along a strong grain', async () => {
   // Fine stripes that run at 30 degrees and at 120. What is judged is the light the relief adds, not the stripes' own.
-  for (const angle of [30, 120]) {
+  // Also where the camera has turned: the stripes lie at their angle on the screen, and so must the ridges.
+  for (const [angle, turn] of [[30, 0], [120, 0], [30, 0.5], [120, -0.5]]) {
     const along = (angle * Math.PI) / 180;
     const input = picture((x, y) => [1, 1, 1].map(() => 120 + 40 * Math.sin((y * Math.cos(along) - x * Math.sin(along)) / 2.5)));
-    const got = await draw(input, { corners: 1, texture: 0, size: 0.045, paint: 0.002 }, { seconds: 2 });
+    const got = await draw(input, { corners: 1, texture: 0, size: 0.045, paint: 0.002 }, { seconds: 2, moved: { x: 0, y: 0, turn, zoom: 1, speed: 0 } });
     const added = (x, y) => {
       let sum = 0;
       for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const k = ((y + v) * WIDTH + x + u) * 3; sum += Math.log((got.rgb[k] + 8) / (input.rgb[k] + 8)); }
@@ -598,7 +600,7 @@ test('with corners the ridges lie along a strong grain', async () => {
       all += strong;
       if (90 - off <= 25) near += strong;
     }
-    console.log(`stripes at ${angle} degrees: ${(near / all).toFixed(3)} of the ridges' slope lies within 25 degrees of across them`);
+    console.log(`stripes at ${angle} degrees, the camera turned by ${turn}: ${(near / all).toFixed(3)} of the ridges' slope lies within 25 degrees of across them`);
     assert.ok(near / all > 0.6, `only ${(near / all).toFixed(3)} of the slope lies across stripes at ${angle} degrees`);
   }
 });
@@ -629,6 +631,16 @@ test('with corners the ridges are lit from one side, travel, and have four colou
   }
   console.log(`pixels by colour: ${JSON.stringify(found)}`);
   for (const [name, count] of Object.entries(found)) assert.ok(count > 200, `only ${count} pixels of ${name}`);
+});
+
+test('with corners a thin trunk before the sky takes no ridges, and a wide one does', async () => {
+  const wood = (wide) => picture((x, y, n) => (y > 180 ? trees(n) : Math.abs(x - 240) < wide / 2 ? [70 + 6 * n, 60 + 6 * n, 50 + 6 * n] : [190, 205, 215]));
+  const values = { corners: 1, texture: 0.5, size: 0.03, paint: 0.002, ceiling: 0.7 };
+  const [thin, wide] = await drawEach([wood(6), wood(90)], values);
+  const [on, off] = [moved(thin, wood(6), [238, 20, 243, 150]), moved(wide, wood(90), [215, 20, 266, 150])];
+  console.log(`a trunk of 6 pixels changes by ${on.toFixed(2)} levels, one of 90 by ${off.toFixed(2)}`);
+  assert.ok(on < 1, `the thin trunk changed by ${on.toFixed(2)} levels`);
+  assert.ok(off > 3, `the wide trunk changed by only ${off.toFixed(2)} levels`);
 });
 
 test('with corners and gaze some figures close into eyes', async () => {

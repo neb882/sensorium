@@ -664,10 +664,11 @@ void main() {
   }
 }`;
 
-// Where ridges may stand with `corners`: as DIRECTION says it, but less on clouds, and without what that
-// takes off where two ways cancel.
+// Where ridges may stand with `corners`: as DIRECTION says it, but less on clouds and on thin things before
+// a sky, and without what that takes off where two ways cancel.
 const STANDING = `
 uniform sampler2D uEye;
+uniform float uWave;
 uniform bool uGazing;
 out vec4 outColour;
 ${STAND_GLSL}
@@ -676,6 +677,22 @@ void main() {
   vec2 stand = standing(here);
   // Straight lines are seen sooner on a cloud than round ones: a pale place that is all but plain takes none.
   float mask = stand.x * mix(1.0, smoothstep(0.35, 0.85, texturedAt(uTextured, vec2(here))), stand.y);
+  // Nor does a thing before the sky that is narrower than about two ridges, such as a bare trunk: the ridges that cross it would cut
+  // it into beads. It has the sky, light and plain, on two opposite sides, as a hill's edge never has.
+  vec4 frame = texelFetch(uGround, ivec2(0), 0);
+  ivec2 last = textureSize(uNear, 0) - 1;
+  float thin = 0.0;
+  for (int k = 0; k < 6; k++) {
+    float a = 0.5235988 * float(k);
+    vec2 way = 1.6 * uWave * vec2(cos(a), sin(a));
+    float both = 1.0;
+    for (int side = -1; side <= 1; side += 2) {
+      ivec2 p = clamp(ivec2(floor(vec2(here) + float(side) * way + 0.5)), ivec2(0), last);
+      both = min(both, smoothstep(1.2, 1.5, texelFetch(uNear, p, 0).a / frame.r) * (1.0 - smoothstep(0.5, 1.0, texturedAt(uTextured, vec2(p)))));
+    }
+    thin = max(thin, both);
+  }
+  mask *= 1.0 - (1.0 - frame.a) * smoothstep(0.15, 0.6, thin);
   float eye = uGazing ? texelFetch(uEye, here, 0).b : 0.0;
   if (eye > 0.0) mask += 0.5 * eye * (1.0 - mask) * (1.0 - stand.y) * smoothstep(0.0, 0.3, mask);
   outColour = vec4(mask, 0.0, 0.0, 1.0);
@@ -1076,7 +1093,7 @@ export default {
           gpu.pass({ program: straight.figures, inputs: { uSlope: slope, uSoft: soft }, uniforms: { ...scene, ...nests, uSeed: seed, uHigh: high, uWhorls: values.whorls, uSeconds: info.seconds }, target: figures });
           nearest = gpu.acquire(fw, fh, 'rgba32f');   // whole numbers up to MOST_CELLS squared
           gpu.pass({ program: straight.nearest, inputs: { uFigures: figures, uSoft: soft, uSlope: slope }, uniforms: { ...scene, ...nests, uWave: wave, uHigh: high }, target: nearest });
-          gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near }, uniforms: { ...stand, uGazing: eye !== null }, target: standing });
+          gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near }, uniforms: { ...stand, uWave: wave, uGazing: eye !== null }, target: standing });
           gpu.pass({ program: straight.height, inputs: { uRound: b, uStanding: standing, uSwelling: swelling ?? near, uEye: eye ?? near }, uniforms: { uCorners: corners, uSwell: swell, uGazing: eye !== null }, target: spare });
           relief = spare;
         }
