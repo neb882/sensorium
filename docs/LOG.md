@@ -6,6 +6,11 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 02:35 The owner said what the deliriant state is like: dreaming while awake, lifelike and disorienting, nightmarish on the surface only, with no horror-film things. Checked against
+  what could be read: Wikipedia and PsychonautWiki on the class and one review paper agree on dreamlike, lifelike and believed. On fear they differ: the class's page lists anxiety and
+  a sense of doom beside a dulling of emotion, and no source read says that people are not afraid. The order for what is behind its closed eyes (FX-91) was written anew from it: the viewer's own
+  scene goes on behind the lids, and turns into other ordinary places.
+- 02:35 FX-88, the shards behind DMT's closed eyes, is with a builder.
 - 02:30 FX-86: the top of DMT is one of ten kinds of place where it was one hall: among them caverns, stars, roses, cages and a plain, dealt by version and stay
   so that none comes twice in a row. In its last stretch the colours and the way it is drawn change whole. Guessed. Six of versions 0 to 9 are
   over the flash limit, 5.0 a second at worst, and "Reduce flashing" takes the effects away at the top within about 20 seconds. A reviewer drew 1,408
