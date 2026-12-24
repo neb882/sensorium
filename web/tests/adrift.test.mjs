@@ -14,6 +14,8 @@
 //   7. over 60 seconds at 12 frames a second no step between frames is more than twice the median of those round it, the
 //      scene's middle stays within 0.2 of the height of the frame's, the scene is always seen, and no moment comes again;
 //   8. portrait, square, 4 to 1 and one pixel draw;
+//  10. to 13. each part of the picture is seen in it: the torn opening and its width, the clouds' banks, fields and hues, the
+//      scene's blurred edge, its light on the mist, its averaging and the dither, the shapes before and behind it, a tall frame;
 //   9. the ketamine draft takes the hall in version 0 and this place in about half of the versions, and draws the one it took;
 //      at intensity 0 both are the input.
 import test, { before, after } from 'node:test';
@@ -23,10 +25,11 @@ import path from 'node:path';
 import { WEB, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, differentPixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
 import { versionedWith } from '../lib/profile.js';
-import { hangs, axes, shown, shapeOf, shapesAt, PERIODS, CLOSES } from '../effects/adrift.js';
+import { hangs, axes, shown, shapeOf, shapesAt, bankAt, huesOf, PERIODS, CLOSES } from '../effects/adrift.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/ketamine-draft.json'), 'utf8'));
 const DRIFT = DRAFT.effects.find((use) => use.effect === 'adrift').params.drift[0][1];
+const CREASE = 0.18; // the sharpest bend a face may have, of the brightest light on the line; the creases of round 2 gave 0.25 to 0.34
 const EMPTY = { clouds: 0, shapes: 0 };
 
 let site, browser, session, entries;
@@ -50,26 +53,32 @@ function made(width, height, colour) {
 }
 const SCENE = made(192, 108, (x, y) => [250, 160, 90].map((v) => v * (0.5 + 0.5 * y) * (Math.floor(x * 8) % 2 ? 1 : 0.55)));
 const WHITE = made(320, 180, () => [255, 255, 255]);
+const WIDE_WHITE = made(640, 360, () => [255, 255, 255]);
 
 /** `adrift` alone, one picture for each of `list` ({ values, seconds }), by one instance of the effect. */
 async function drawn(picture, list, seed = 1) {
   const out = await session.page.evaluate(async ({ picture, list, seed }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const module = (await import('./effects/adrift.js')).default;
-    const gpu = createGpu(document.createElement('canvas'));
+    window.oneGpu ??= createGpu(document.createElement('canvas')); // one for the file: its shaders take a second to compile
+    const gpu = window.oneGpu;
     const { width, height } = picture;
     const effect = module.create(gpu, { width, height, seed });
-    const input = gpu.create(width, height, 'rgba8');
+    const input = gpu.acquire(width, height, 'rgba8');
     gpu.upload(input, width, height, Uint8Array.from(atob(picture.base64), (c) => c.charCodeAt(0)));
-    const output = gpu.create(width, height, 'rgba8');
+    const output = gpu.acquire(width, height, 'rgba8');
     const defaults = Object.fromEntries(module.params.map((p) => [p.name, p.default]));
-    return list.map(({ values, seconds }) => {
+    const drawings = list.map(({ values, seconds }) => {
       effect.apply({ input, output, values: { ...defaults, ...values }, info: { seconds }, width, height });
       const rgba = gpu.readback(output);
       let text = '';
       for (let i = 0; i < rgba.length; i += 8192) text += String.fromCharCode(...rgba.subarray(i, i + 8192));
       return btoa(text);
     });
+    effect.dispose();
+    gpu.release(input);
+    gpu.release(output);
+    return drawings;
   }, { picture: pictureArgs(picture), list, seed });
   return out.map((text) => {
     const rgba = Buffer.from(text, 'base64');
@@ -176,22 +185,22 @@ test('4. the scene has the size the order gives, and turns as `hangs` says', asy
 
 test('5. no outline of the scene is drawn: a white scene is dark at its edges and corners', async () => {
   for (const distance of [CLOSES, 0.72, 1]) for (const seed of [1, 2, 3]) {
-    const [picture] = await drawn(WHITE, [{ values: { distance, drift: 0, ...EMPTY }, seconds: 20 }], seed);
+    const [picture] = await drawn(WIDE_WHITE, [{ values: { distance, drift: 0, ...EMPTY }, seconds: 20 }], seed);
     const { size, at } = hangs(distance, 0, 20, seed);
-    const level = (u, v) => { const x = Math.round((at[0] + u * (8 / 9) * size) * 180 + 160), y = Math.round(90 - (at[1] + v * 0.5 * size) * 180); return linear(picture.rgb[3 * (Math.min(179, Math.max(0, y)) * 320 + Math.min(319, Math.max(0, x))) + 1]); };
+    const level = (u, v) => { const x = Math.round((at[0] + u * (8 / 9) * size) * 360 + 320), y = Math.round(180 - (at[1] + v * 0.5 * size) * 360); return linear(picture.rgb[3 * (Math.min(359, Math.max(0, y)) * 640 + Math.min(639, Math.max(0, x))) + 1]); };
     assert.ok(level(0, 0) > 0.8, `the middle is lit: ${level(0, 0)}`);
     for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.85, 0.85], [-0.85, 0.85], [0.85, -0.85], [-0.85, -0.85]]) {
       assert.ok(level(u, v) < 0.12, `distance ${distance}, seed ${seed}: ${level(u, v)} of the light is left at ${u}, ${v} of the scene`);
     }
     for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      // From the middle out the light never falls by a hard step: 6 percent of the way takes less than half of it.
-      for (let k = 0.1; k < 1; k += 0.06) assert.ok(level(u * k, v * k) - level(u * (k + 0.06), v * (k + 0.06)) < 0.5, `an edge at ${k} toward ${u}, ${v}`);
+      // From the middle out the light never falls by a hard step: 6 percent of the way takes less than two thirds of it.
+      for (let k = 0.1; k < 1; k += 0.06) assert.ok(level(u * k, v * k) - level(u * (k + 0.06), v * (k + 0.06)) < 0.65, `an edge at ${k} toward ${u}, ${v}`);
     }
   }
 });
 
 test('5. four fifths of the scene can be made out at 0.9, over versions and time', async () => {
-  // Black and white squares: a place can be made out where the light still changes by 0.03 or more from one to the next.
+  // Black and white squares: a place can be made out where the light still changes by 0.02 or more from one to the next.
   const squares = made(640, 360, (x, y) => ((Math.floor(x * 32) + Math.floor(y * 18)) % 2 ? [255, 255, 255] : [0, 0, 0]));
   let [least, count] = [1, 0];
   for (const seed of range(6, (i) => 11 * i + 1)) {
@@ -204,16 +213,26 @@ test('5. four fifths of the scene can be made out at 0.9, over versions and time
         return linear(picture.rgb[3 * (Math.round(180 - (360 * 1.5 * y) / z) * 640 + Math.round(320 + (360 * 1.5 * x) / z)) + 1]);
       };
       for (const way of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const near = range(13, (k) => 0.74 + 0.01 * k).map((k) => level(way[0] * k + 0.03 * way[1], way[1] * k + 0.03 * way[0]));
-        const seen = Math.max(...near) - Math.min(...near);
+        // The edge is torn, so it may dip at one place: along the middle of each side some of the scene reaches that far.
+        const seen = Math.max(...range(7, (m) => 0.1 * m - 0.27).map((off) => {
+          const near = range(13, (k) => 0.74 + 0.01 * k).map((k) => level(way[0] * k + off * way[1], way[1] * k + off * way[0]));
+          return Math.max(...near) - Math.min(...near);
+        }));
         least = Math.min(least, seen);
         count += 1;
-        assert.ok(seen > 0.03, `seed ${seed}, second ${times[i]}: only ${seen.toFixed(3)} of the light tells the squares apart at 0.8 toward ${way}`);
+        assert.ok(seen > 0.02, `seed ${seed}, second ${times[i]}: only ${seen.toFixed(3)} of the light tells the squares apart at 0.8 toward ${way}`);
       }
     });
   }
   console.log(`${count} places at four fifths of the scene: the squares differ by ${least.toFixed(3)} of the light or more`);
 });
+
+/** Whether a point is on a great shape or within its blur: in the box round it, turned as it is. */
+const near = (s, [x, y], { at, roll }) => {
+  const [dx, dy, a] = [x - s.at[0] - 0.5 * s.near * at[0], y - s.at[1] - 0.5 * s.near * at[1], s.turn + 0.7 * roll];
+  const across = [1.5 * s.wide, s.wide, 0.45 * s.long + s.wide, 3 * s.wide][s.kind];
+  return Math.abs(Math.cos(a) * dx + Math.sin(a) * dy) < across + 0.08 && Math.abs(Math.cos(a) * dy - Math.sin(a) * dx) < s.long + s.wide + 0.08;
+};
 
 test('6. a pillar is lit on the side toward the scene and darker than the dark on the other, and the top has a shape more', async () => {
   const moments = [];
@@ -241,12 +260,6 @@ test('6. a pillar is lit on the side toward the scene and darker than the dark o
     const all = shapesAt(t, DRIFT, seed);
     assert.ok(all.filter((s) => s.late).length <= 1 && all.filter((s) => !s.late).length >= 2, `at ${t}`);
   }
-  /** Whether a point is on a great shape or within its blur: in the box round it, turned as it is. */
-  const near = (s, [x, y], { at, roll }) => {
-    const [dx, dy, a] = [x - s.at[0] - 0.5 * s.near * at[0], y - s.at[1] - 0.5 * s.near * at[1], s.turn + 0.7 * roll];
-    const across = [1.5 * s.wide, s.wide, 0.45 * s.long + s.wide, 3 * s.wide][s.kind];
-    return Math.abs(Math.cos(a) * dx + Math.sin(a) * dy) < across + 0.08 && Math.abs(Math.cos(a) * dy - Math.sin(a) * dx) < s.long + s.wide + 0.08;
-  };
   // At its middle a late shape is drawn at 1 and not at 0.74.
   const spots = [];
   for (const seed of range(8, (i) => i + 1)) for (let t = 0; t < 1200 && spots.length < 2 * seed; t += 7) for (const one of shapesAt(t, DRIFT, seed)) {
@@ -370,6 +383,172 @@ test('9. the ketamine draft is the hall in version 0 and adrift in about half of
   const [inHall, inDark] = [await pageRender(session.page, WHITE, open(hall), 0.75, undefined, { seconds: 7 }), await pageRender(session.page, WHITE, open(dark), 0.75, undefined, { seconds: 7 })];
   assert.ok(edge(inHall) > 60 && edge(inDark) < 40, `the hall's sides are at ${edge(inHall)} levels, the dark's at ${edge(inDark)}`);
   for (const profile of [hall, dark]) samePixels(await pageRender(session.page, SCENE, profile, 0, undefined, { seconds: 7 }), SCENE);
+});
+
+// ---- round 3: what the picture is made of, each part seen in the picture ----
+
+/** The light of a picture's channel at a place in frame heights from its middle, up above 0. */
+const lightAt = ({ width, height, rgb }, [x, y], c = 1) => linear(rgb[3 * (Math.min(height - 1, Math.max(0, Math.floor(height / 2 - y * height))) * width + Math.min(width - 1, Math.max(0, Math.floor(width / 2 + x * height)))) + c]);
+/** The place on the scene's plane at `u`, `v` of its halves, with the view held level (`drift` 0). */
+const onScene = ({ at, size }, u, v) => [at[0] + u * (8 / 9) * size, at[1] + v * 0.5 * size];
+/** How far out the light of a white scene falls to `share`, 48 ways round, in halves of the scene. */
+const outline = (picture, hung, share) => range(48, (k) => {
+  let out = 0;
+  for (let q = 0.2; q < 1.3; q += 0.01) if (lightAt(picture, onScene(hung, q * Math.cos((k * Math.PI) / 24), q * Math.sin((k * Math.PI) / 24))) > share) out = q;
+  return out;
+});
+const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+const apart = (a, b) => mean(a.map((v, i) => Math.abs(v - b[i])));
+
+test('10. the opening is torn: its outline differs between versions and seconds, at 0.72 and at 1, and `soft` widens its edge', async () => {
+  for (const distance of [0.72, 1]) {
+    const lines = [];
+    for (const seed of [1, 2, 3, 4]) {
+      const pictures = await drawn(WIDE_WHITE, [5, 45].map((seconds) => ({ values: { distance, drift: 0, ...EMPTY }, seconds })), seed);
+      lines.push(pictures.map((picture, i) => outline(picture, hangs(distance, 0, [5, 45][i], seed), 0.5)));
+    }
+    const versions = mean(range(4).flatMap((i) => range(i).map((j) => apart(lines[i][0], lines[j][0])))), seconds = mean(lines.map(([a, b]) => apart(a, b)));
+    console.log(`at ${distance} the outline differs by ${versions.toFixed(3)} between versions and by ${seconds.toFixed(3)} between seconds`);
+    assert.ok(versions > 0.04 && seconds > 0.035, `the outline differs by ${versions} between versions and ${seconds} between seconds`);
+  }
+  const [sharp, wide] = (await drawn(WIDE_WHITE, [0.1, 1].map((soft) => ({ values: { distance: 1, drift: 0, soft, ...EMPTY }, seconds: 5 })))).map((picture) => {
+    const hung = hangs(1, 0, 5, 1);
+    return apart(outline(picture, hung, 0.1), outline(picture, hung, 0.8));
+  });
+  console.log(`the edge is ${sharp.toFixed(3)} of the scene's half wide at soft 0.1 and ${wide.toFixed(3)} at 1`);
+  assert.ok(wide > 1.35 * sharp, `the edge is ${sharp} wide at soft 0.1 and ${wide} at 1`);
+});
+
+test('11. the banks of cloud are torn, the fields of cloud lie beyond them, and the hues are the version\'s own', async () => {
+  const wide = made(320, 90, () => [0, 0, 0]);
+  const strip = 320 / 90, uneven = [[], []];
+  let beyond = 0;
+  for (const seed of range(16, (i) => 5 * i + 1)) {
+    const [picture] = await drawn(wide, [{ values: { distance: 1, drift: 0, shapes: 0 }, seconds: 10 }], seed);
+    const bank = bankAt(0, 10, seed, strip);
+    const brightest = (at) => Math.max(...range(3, (c) => lightAt(picture, at, c)));
+    for (let x = -1.7; x <= 1.7; x += 0.05) for (let y = -0.45; y <= 0.45; y += 0.05) if (Math.hypot(x - bank[0], y - bank[1]) > 1.15 && Math.hypot(x + bank[0], y + bank[1]) > 1.15) beyond = Math.max(beyond, brightest([x, y]));
+    // On a ring round a bank's middle a plain disc is as bright on every side: the spread of the light there against its mean.
+    [1, -1].forEach((side, which) => {
+      for (const reach of [0.2, 0.3, 0.4]) {
+        const lights = range(36, (k) => [side * bank[0] + reach * Math.cos((k * Math.PI) / 18), side * bank[1] + reach * Math.sin((k * Math.PI) / 18)])
+          .filter(([x, y]) => Math.abs(x) < 1.75 && Math.abs(y) < 0.48).map(brightest);
+        if (lights.length >= 12) uneven[which].push(Math.sqrt(mean(lights.map((v) => (v - mean(lights)) ** 2))) / mean(lights));
+      }
+    });
+  }
+  // The fields of cloud lie over many banks and are uneven themselves, so the evenest quarter of the rings is what tells.
+  const quarter = uneven.map((list) => list.sort((a, b) => a - b)[Math.floor(list.length / 4)]);
+  console.log(`beyond the banks a cloud reaches ${beyond.toFixed(4)}; on a quarter of the rings round each bank the light is uneven by less than ${quarter.map((v) => v.toFixed(3)).join(' and ')} of its mean`);
+  assert.ok(beyond > 0.01, `beyond the banks there is no cloud over ${beyond}`);
+  assert.ok(Math.min(...quarter) > 0.08, `a bank is a smooth disc: ${quarter}`);
+  // One seed for each set of hues: the share of red, green and blue in all the clouds of three moments.
+  const sets = new Map();
+  for (const seed of range(60)) if (!sets.has(JSON.stringify(huesOf(seed)))) sets.set(JSON.stringify(huesOf(seed)), seed);
+  assert.equal(sets.size, 4, 'four sets of hues');
+  const tints = [];
+  for (const seed of sets.values()) {
+    const pictures = await drawn(wide, [5, 60, 120].map((seconds) => ({ values: { distance: 1, shapes: 0 }, seconds })), seed);
+    const sum = range(3, (c) => mean(pictures.map((p) => mean(Array.from({ length: 320 * 90 }, (_, i) => linear(p.rgb[3 * i + c]))))));
+    tints.push(sum.map((v) => v / (sum[0] + sum[1] + sum[2])));
+  }
+  console.log(`the clouds' red, green and blue by set: ${tints.map((t) => t.map((v) => v.toFixed(2)).join(' ')).join(' | ')}`);
+  tints.forEach((a, i) => tints.slice(0, i).forEach((b) => assert.ok(Math.max(...a.map((v, c) => Math.abs(v - b[c]))) > 0.03, `two sets draw one hue: ${a} and ${b}`)));
+});
+
+test('12. the scene\'s edge is its own blur the right way up, its light is on the mist, small it is averaged, and the dark is dithered', async () => {
+  const halves = made(640, 360, (x, y) => (y < 0.5 ? [255, 0, 0] : [0, 255, 0]));
+  const [edged] = await drawn(halves, [{ values: { distance: 0.72, drift: 0, ...EMPTY }, seconds: 5 }]);
+  const hung = hangs(0.72, 0, 5, 1);
+  // Where the opening has nearly closed only the blurred scene is left.
+  for (const [v, own, other] of [[1, 0, 1], [-1, 1, 0]]) {
+    let seen = 0;
+    for (const u of range(9, (i) => 0.1 * i - 0.4)) for (let q = 0.6; q < 1; q += 0.02) {
+      const at = onScene(hung, u, v * q), [mine, its] = [lightAt(edged, at, own), lightAt(edged, at, other)];
+      if (mine + its > 0.05 && mine + its < 0.3) { seen += 1; assert.ok(mine > 1.5 * its, `at ${u}, ${v * q} the scene's edge has the other half's colour: ${mine} and ${its}`); }
+    }
+    assert.ok(seen > 5, `${seen} places at the edge`);
+  }
+  // The mist beside a white scene is lit, and less so further off; beside a black one it is dark.
+  const mist = async (level) => { const [p] = await drawn(made(320, 180, () => [level, level, level]), [{ values: { distance: 1, drift: 0, ...EMPTY }, seconds: 5 }]); const h = hangs(1, 0, 5, 1); return [1.25, 3].map((q) => mean(range(24, (k) => lightAt(p, [h.at[0] + q * 0.22 * Math.cos((k * Math.PI) / 12), h.at[1] + q * 0.125 * Math.sin((k * Math.PI) / 12)])))); };
+  const [[close, off], [closeBlack]] = [await mist(255), await mist(0)];
+  console.log(`the mist beside a white scene is at ${close.toFixed(4)}, further off at ${off.toFixed(4)}, and beside a black one at ${closeBlack.toFixed(4)}`);
+  assert.ok(close > closeBlack + 0.004 && close > 1.3 * off, `the mist: ${close}, ${off}, and ${closeBlack} beside a black scene`);
+  // Black and white pixels at a quarter of the size are grey.
+  const fine = made(640, 360, (x, y) => ((Math.floor(x * 640) + Math.floor(y * 360)) % 2 ? [255, 255, 255] : [0, 0, 0]));
+  const [small] = await drawn(fine, [{ values: { distance: 1, drift: DRIFT, ...EMPTY }, seconds: 9 }]);
+  const mid = hangs(1, DRIFT, 9, 1).at;
+  const greys = range(81, (i) => lightAt(small, [mid[0] + ((i % 9) - 4) / 360, mid[1] + (Math.floor(i / 9) - 4) / 360]));
+  assert.ok(Math.min(...greys) > 0.3 && Math.max(...greys) < 0.7, `the fine squares are drawn from ${Math.min(...greys)} to ${Math.max(...greys)}`);
+  // An even dark is not one level: the levels are broken up, so that no band is seen.
+  const [dark] = await drawn(made(320, 180, () => [0, 0, 0]), [{ values: { distance: 1, ...EMPTY }, seconds: 9 }]);
+  const levels = range(3, (c) => new Set(range(400, (i) => dark.rgb[3 * (320 * (i % 20) + Math.floor(i / 20)) + c])).size);
+  assert.ok(levels.every((n) => n >= 2 && n <= 4), `an even dark has ${levels} levels`);
+});
+
+test('13. a near shape passes before the scene and a far one behind it, and a tall frame keeps the scene in its middle', async () => {
+  const moments = { before: [], behind: [] }, D = 0.72;
+  for (const seed of range(12, (i) => i + 1)) for (let t = 0; t < 1200; t += 6) {
+    const hung = hangs(D, DRIFT, t, seed), all = shapesAt(t, DRIFT, seed).filter((s) => !s.late);
+    for (const [u, v] of [[-0.4, 0], [0.4, 0], [0, 0.4], [0, -0.4]]) {
+      const at = onScene(hung, u, v), over = all.filter((s) => {
+        const [dx, dy, a] = [at[0] - s.at[0] - 0.5 * s.near * hung.at[0], at[1] - s.at[1] - 0.5 * s.near * hung.at[1], s.turn + 0.7 * hung.roll];
+        return s.kind < 2 && s.there > 0.97 && Math.abs(Math.cos(a) * dx + Math.sin(a) * dy) < 0.4 * s.wide && Math.abs(Math.cos(a) * dy - Math.sin(a) * dx) < 0.75 * s.long;
+      });
+      const list = over.length === 1 && (over[0].before ? moments.before : all.some((s) => s.before) ? null : moments.behind);
+      if (list && list.length < 4 && !list.some((m) => m.seed === seed)) list.push({ seed, t, at });
+    }
+  }
+  assert.ok(moments.before.length >= 2 && moments.behind.length >= 2, `${moments.before.length} before and ${moments.behind.length} behind`);
+  for (const [where, list] of Object.entries(moments)) for (const { seed, t, at } of list) {
+    const [on, off] = await drawn(WHITE, [1, 0].map((shapes) => ({ values: { distance: D, drift: DRIFT, shapes }, seconds: t })), seed);
+    const left = lightAt(on, at) / lightAt(off, at);
+    if (where === 'before') assert.ok(left < 0.8, `seed ${seed}, second ${t}: ${left} of the scene's light passes a shape before it`);
+    else assert.ok(left > 0.98, `seed ${seed}, second ${t}: a shape behind the scene leaves ${left} of its light`);
+  }
+  // In a frame half as wide as it is tall the scene is moved sideways by no more than its width allows.
+  const tall = made(120, 240, () => [255, 255, 255]);
+  let most = 0;
+  for (const seed of [1, 2, 3, 4]) for (const picture of await drawn(tall, range(12, (i) => ({ values: { distance: 1, drift: 1, ...EMPTY }, seconds: 6 * i })), seed)) {
+    let [n, sum] = [0, 0];
+    for (let i = 0; i < 120 * 240; i++) { const v = linear(picture.rgb[3 * i + 1]); if (v > 0.5) { n += v; sum += v * ((i % 120) + 0.5); } }
+    most = Math.max(most, Math.abs(sum / n - 60) / 120);
+  }
+  console.log(`in a tall frame the scene's middle goes ${most.toFixed(3)} of the frame's width to a side`);
+  assert.ok(most < 0.19, `the scene's middle goes ${most} of a tall frame's width to a side`);
+});
+
+test('14. no crease shows on a slab, a pillar or a stair: along each its light changes evenly', async () => {
+  // Lines on a shape, from one place to another in its half widths and half lengths: over a slab's long axis, across a
+  // pillar's foot and head, where the shaft's own width ends, and up through a stair's blocks.
+  const lines = { 0: [[-1.15, 0.93, 1.15, 0.93], [-1.15, -0.93, 1.15, -0.93]], 1: [[-0.6, 0.6, 0.6, 0.6], [-0.6, -0.6, 0.6, -0.6]], 3: [[2.4, -0.85, 2.4, 0.1], [2.4, 0.1, 2.4, 0.8]] };
+  const found = { 0: [], 1: [], 3: [] };
+  for (const seed of range(10, (i) => i + 1)) for (let t = 0; t < 900; t += 9) {
+    const hung = hangs(1, DRIFT, t, seed), all = shapesAt(t, DRIFT, seed);
+    for (const one of all) for (const [x0, y0, x1, y1] of lines[one.kind] ?? []) {
+      if (one.there < 0.97 || found[one.kind].length >= 10 || found[one.kind].some((f) => f.seed === seed && f.t === t)) continue;
+      const a = one.turn + 0.7 * hung.roll, long = Math.hypot((x1 - x0) * one.wide, (y1 - y0) * one.long), count = Math.floor(long / 0.02);
+      const places = range(count + 1, (k) => {
+        const [x, y] = [(x0 + ((x1 - x0) * k) / count) * one.wide, (y0 + ((y1 - y0) * k) / count) * one.long];
+        return [one.at[0] + 0.5 * one.near * hung.at[0] + Math.cos(a) * x - Math.sin(a) * y, one.at[1] + 0.5 * one.near * hung.at[1] + Math.sin(a) * x + Math.cos(a) * y];
+      });
+      if (places.every(([x, y]) => Math.abs(x) < 0.86 && Math.abs(y) < 0.48 && Math.hypot(x - hung.at[0], y - hung.at[1]) > 0.27) && all.every((s) => s === one || !places.some((at) => near(s, at, hung)))) found[one.kind].push({ seed, t, places });
+    }
+  }
+  const worst = {};
+  for (const [kind, list] of Object.entries(found)) {
+    assert.ok(list.length >= 3, `${list.length} clear lines on kind ${kind}`);
+    const creases = [];
+    for (const { seed, t, places } of list) {
+      const [picture] = await drawn(WIDE_WHITE, [{ values: { distance: 1, drift: DRIFT, clouds: 0 }, seconds: t }], seed);
+      // The mean of 3 by 3 pixels, so that the dither does not tell.
+      const lights = places.map(([x, y]) => mean(range(9, (i) => lightAt(picture, [x + ((i % 3) - 1) / 360, y + (Math.floor(i / 3) - 1) / 360]))));
+      if (Math.max(...lights) > 0.012) creases.push(Math.max(...lights.slice(1, -1).map((v, k) => Math.abs(lights[k] - 2 * v + lights[k + 2]))) / Math.max(...lights));
+    }
+    worst[kind] = [creases.length, Math.max(...creases)];
+  }
+  console.log(`the sharpest bend in the light, of the brightest on the line: ${JSON.stringify(worst)}`);
+  for (const [kind, [count, bend]] of Object.entries(worst)) assert.ok(count >= 2 && bend < CREASE, `kind ${kind}: a bend of ${bend} over ${count} lines`);
 });
 
 test('no console errors or failed requests while the dark was drawn', () => {

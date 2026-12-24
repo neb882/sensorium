@@ -1,8 +1,8 @@
 // FX-96: the scene hangs far off in an endless dark that the viewer floats in, and is its light. A page prototype.
 //
 // `receding` puts the scene at the far end of a hall. The Effect Index and PsychonautWiki also describe a far end with no
-// walls at all: a vast dark chamber, black but for slow dim clouds, in which one floats without weight and enormous shapes
-// come slowly into view (https://effectindex.com/effects/visual-disconnection). That is the place drawn here:
+// walls at all: a great dark with nothing in it but slow dim clouds, where one floats and huge shapes
+// drift by (https://effectindex.com/effects/visual-disconnection). That is the place drawn here:
 // - Up to CLOSES of `distance` the dark comes in from the frame's edges, unevenly, over the scene at its full size. From there
 //   the scene grows smaller, to `1 - SHRINKS` of its size, and turns in depth and in the frame. It is a plane seen in
 //   perspective, but none of its outline is ever drawn: it is lit through an uneven round opening whose edge blurs and
@@ -47,17 +47,10 @@ void main() {
   outColour = vec4(sum / max(n, 1.0), 1.0);
 }`;
 
-// The clouds, drawn small, since nothing in them is: their light, and in the fourth channel the mist that the scene lights.
-const CLOUDS = `
-uniform vec2 uSize;
-uniform float uStep, uRoll, uClock;
-uniform vec2 uFloat;
+// A smooth noise in three dimensions, 0 to 1, that hangs on the seed: `k` tells one field from another.
+const NOISE = `
 uniform int uSeed;
-uniform vec3 uHueA, uHueB, uHueC;
-uniform vec2 uBankA, uBankB;   // two banks of cloud that are always in the frame, on opposite sides
-out vec4 outColour;
 ${HASH_GLSL}
-const float BRIGHTEST = 0.045;   // of linear light, which no cloud passes
 float corner(ivec3 i, int k) { return float(grainHash(i.x, i.y, i.z, uSeed, k) >> 8u) / 16777216.0; }
 float field(vec3 p, int k) {
   vec3 w = floor(p), f = p - w;
@@ -68,6 +61,18 @@ float field(vec3 p, int k) {
   vec4 v = mix(near, far, f.z);
   return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
 }
+`;
+
+// The clouds, drawn small, since nothing in them is: their light, and in the fourth channel the mist that the scene lights.
+const CLOUDS = `
+uniform vec2 uSize;
+uniform float uStep, uRoll, uClock;
+uniform vec2 uFloat;
+uniform vec3 uHueA, uHueB, uHueC;
+uniform vec2 uBankA, uBankB;   // two banks of cloud that are always in the frame, on opposite sides
+out vec4 outColour;
+${NOISE}
+const float BRIGHTEST = 0.045;   // of linear light, which no cloud passes
 float cloud(vec2 p, int k) {
   p = mat2(0.8, 0.6, -0.6, 0.8) * p;
   return 0.52 * field(vec3(p, uClock), k) + 0.26 * field(vec3(p * 2.1 + 7.0, 1.4 * uClock), k + 1)
@@ -79,16 +84,45 @@ void main() {
   vec2 flat_ = p;
   float c = cos(uRoll), s = sin(uRoll);
   p = mat2(c, -s, s, c) * p + uFloat;
-  vec2 bent = p + 0.9 * (vec2(field(vec3(p * 1.3, uClock), 20), field(vec3(p * 1.3 + 5.0, uClock), 21)) - 0.5);
+  // The noises' cells are turned against the frame, or their sides would show as upright and level edges.
+  const mat2 ASKEW = mat2(0.88, 0.47, -0.47, 0.88);
+  vec2 slant = ASKEW * p * 1.3;
+  vec2 bent = p + 0.9 * (vec2(field(vec3(slant, uClock), 20), field(vec3(slant + 5.0, uClock), 21)) - 0.5);
   bent += 0.35 * (vec2(field(vec3(bent * 3.1, uClock), 22), field(vec3(bent * 3.1 + 5.0, uClock), 23)) - 0.5);
   float a = cloud(bent * 0.8, 30), b = cloud(bent + 11.0, 40), d = cloud(bent * 0.9 - 9.0, 50);
   vec3 light = uHueA * smoothstep(0.46, 0.78, a) + uHueB * smoothstep(0.5, 0.8, b) + uHueC * smoothstep(0.5, 0.8, d);
   light *= smoothstep(0.36, 0.66, field(vec3(p * 0.75 + 31.0, 0.7 * uClock), 70));   // wide stretches with nothing in them
-  vec2 torn = flat_ + 0.6 * (bent - p);
-  light += uHueA * smoothstep(0.5, 0.0, length(torn - uBankA)) * (1.2 + 0.6 * b) + uHueB * smoothstep(0.5, 0.0, length(torn - uBankB)) * (1.2 + 0.6 * a);
+  // The banks are torn where they fall off. They are not bent as the fields are, which pressed them into bars with straight ends.
+  float bankA = length(flat_ - uBankA) + 1.25 * (cloud(flat_ * 2.4 + 3.0, 80) - 0.5), bankB = length(flat_ - uBankB) + 1.25 * (cloud(flat_ * 2.4 + 3.0, 90) - 0.5);
+  light += uHueA * smoothstep(0.64, -0.3, bankA) * (1.4 + 0.6 * b) + uHueB * smoothstep(0.64, -0.3, bankB) * (1.4 + 0.6 * a);
   float most = max(light.r, max(light.g, light.b));
   light *= BRIGHTEST * (1.0 - exp(-most / BRIGHTEST)) / max(most, 1e-5);   // where clouds lie over one another they stay dim
   outColour = vec4(light, smoothstep(0.25, 0.75, cloud(bent * 2.2 + 23.0, 60)));
+}`;
+
+// How far the opening's edge is moved in or out, over the scene's own plane from -SPAN to SPAN of its half size: -0.5 to 0.5.
+const SPAN = 1.7, EDGE = 64;
+const TORN = `
+uniform float uAspect, uClock;
+out vec4 outColour;
+${NOISE}
+void main() {
+  vec2 p = (gl_FragCoord.xy / ${EDGE.toFixed(1)} * 2.0 - 1.0) * ${SPAN} * vec2(uAspect, 1.0);
+  float n = 0.55 * field(vec3(p * 1.3, uClock), 100) + 0.3 * field(vec3(p * 3.1 + 7.0, 1.5 * uClock), 101) + 0.15 * field(vec3(p * 7.0 + 3.0, 2.2 * uClock), 102);
+  outColour = vec4(clamp(1.7 * (n - 0.5), -0.5, 0.5), 0.0, 0.0, 1.0);
+}`;
+
+// The scene's light as a whole, one value for the frame: the eye opens to a dark scene, by up to 2.4 times, and half the hue is kept.
+const WHOLE = `
+uniform sampler2D uGlow;
+out vec4 outColour;
+const vec3 LUMINANCE = vec3(0.2126, 0.7152, 0.0722);
+void main() {
+  vec2 size = vec2(textureSize(uGlow, 0));
+  vec3 all = vec3(0.0);
+  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) all += texelFetch(uGlow, ivec2((vec2(i, j) * 0.2 + 0.2) * size), 0).rgb / 16.0;
+  all *= clamp(sqrt(0.16 / max(dot(all, LUMINANCE), 1e-4)), 1.0, 2.4);
+  outColour = vec4(mix(vec3(dot(all, LUMINANCE)), all, 0.5), 1.0);
 }`;
 
 const slots = [0, 1, 2, 3];
@@ -96,24 +130,28 @@ const FRAGMENT = `
 uniform sampler2D uImage;
 uniform sampler2D uGlow;     // the scene blurred, in linear light, uStep times smaller
 uniform sampler2D uClouds;
+uniform sampler2D uTorn;     // how far the opening's edge is moved, over the scene's plane
+uniform sampler2D uAll;      // one pixel: the scene's light as a whole
 uniform vec2 uSize, uAt;     // the frame in pixels; where the scene's middle is, in heights from the frame's middle
-uniform float uStep, uShown, uGone, uWide, uSoft, uCloudy, uRoll, uClock;
+uniform float uStep, uShown, uGone, uSoft, uCloudy;
 uniform vec3 uAcross, uDown; // the scene's own axes, as it is turned
 ${slots.map((i) => `uniform vec3 uPlace${i}, uForm${i}, uMood${i};   // x, y, turn; half width, half length, blur; kind, how far there, before the scene`).join('\n')}
 out vec4 outColour;
 ${COLOUR_GLSL}
+const float TEARS = 0.5;    // how far the opening's edge is torn, out and in together, in halves of the scene
 const float EYE = 1.5;       // how far the eye is from the frame, in heights
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 
-vec4 smoothly(sampler2D from, vec2 at) {
+vec4 read(sampler2D from, vec2 q) {
   ivec2 top = textureSize(from, 0) - 1;
-  vec2 q = at * uSize / uStep - 0.5;
+  q -= 0.5;
   ivec2 i = ivec2(floor(q));
   vec2 f = fract(q);
   vec4 a = texelFetch(from, clamp(i, ivec2(0), top), 0), b = texelFetch(from, clamp(i + ivec2(1, 0), ivec2(0), top), 0);
   vec4 c = texelFetch(from, clamp(i + ivec2(0, 1), ivec2(0), top), 0), d = texelFetch(from, clamp(i + 1, ivec2(0), top), 0);
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
+vec4 smoothly(sampler2D from, vec2 at) { return read(from, at * uSize / uStep); }
 
 float box(vec2 p, vec2 half_) { vec2 d = abs(p) - half_; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
 // How far a point is outside a shape, below 0 within it. 'form' is its half width and half length.
@@ -128,11 +166,12 @@ float outside(vec2 p, vec2 form, int kind) {
     float k = length(q);
     return abs((k - 1.0) * k / max(length(q / round_), 1e-4)) - form.x;
   }
-  // Four blocks, each on the one below it and set back from its edge.
+  // Four blocks, each higher than the one before it and set back from its edge. All of them stand on the ground, so that no seam
+  // is seen where one ends.
   float d = 1e3;
   for (int i = 0; i < 4; i++) {
-    float n = float(i);
-    d = min(d, box(p - vec2(0.75 * n * form.x, (0.5 * n - 0.75) * form.y), vec2((3.0 - 0.75 * n) * form.x, 0.27 * form.y)));
+    float n = float(i), high = 0.27 + 0.25 * n;
+    d = min(d, box(p - vec2(0.75 * n * form.x, (high - 1.02) * form.y), vec2((3.0 - 0.75 * n) * form.x, high * form.y)));
   }
   return d;
 }
@@ -149,8 +188,12 @@ vec4 great(vec2 p, vec3 place, vec3 form, vec3 mood, vec3 lit) {
   if (whole <= 0.0) return vec4(0.0);
   // How its surface leans here, as a round body's: 0 where it faces the viewer, and 1 long at its outline.
   vec2 leans;
-  if (kind == 0) leans = vec2(clamp(q.x / form.x, -1.0, 1.0), 0.0);
-  else if (kind == 1) { vec2 m = q / form.xy; m *= m; leans = normalize(q / (form.xy * form.xy) + 1e-5) * min(pow(dot(m, m), 0.25), 1.0); }
+  if (kind == 0) {
+    // Its foot and head are wider blocks, each round over its own width; the one passes into the other over the blur.
+    float block = smoothstep(0.82 * form.y - 1.5 * blur, 0.82 * form.y + 1.5 * blur, abs(q.y));
+    leans = vec2(clamp(q.x / (form.x * mix(1.0 - 0.12 * q.y / form.y, 1.45, block)), -1.0, 1.0), 0.0);
+  }
+  else if (kind == 1) { leans = q * abs(q) / (form.xy * form.xy); leans /= max(length(leans), 1.0); }   // nothing along its axes, so no line down its middle
   else {
     // Taken over a wide step, so that no crease is seen where two of its outlines are as near.
     float wide = kind == 3 ? max(blur, 0.8 * form.x) : blur;
@@ -177,18 +220,15 @@ void main() {
   vec3 met = ray * dot(middle, face) / dot(ray, face) - middle;
   vec2 q = vec2(dot(met, uAcross), dot(met, uDown));
   vec2 at = q / vec2(0.5 * aspect, 0.5);
-  // The opening the scene is seen through: round, uneven and slowly changing. 'uGone' is how far the dark has come in, and
-  // 'uWide' how wide the opening is once it has.
-  float uneven = 0.11 * sin(2.3 * at.x + 1.7 * at.y + uClock) + 0.09 * sin(3.1 * at.y - 2.2 * at.x - uClock + 2.0) + 0.3 * (0.5 - mist.a);
-  float r = pow(pow(abs(at.x), 2.2) + pow(abs(at.y), 2.2), 1.0 / 2.2) + uneven, most = mix(1.8 + uSoft, uWide, uGone);
-  float open = smoothstep(most, most - uSoft, r);
-  float rim = pow(dot(at * at, abs(at)), 1.0 / 3.0) - mix(1.0, 0.0, uGone);   // nothing at the scene's own edge, and its corners cut round
-  open *= 1.0 - smoothstep(0.58, 1.0, rim);
+  // The opening the scene is seen through: round, torn and slowly changing, its light falling off over 'uSoft'. 'uGone' is how
+  // far the dark has come in. A second, wider mask closes it before the scene's own edge, wherever the first is torn outward.
+  float tear = read(uTorn, (at / ${SPAN} * 0.5 + 0.5) * ${EDGE.toFixed(1)}).r, still = 1.1 * (1.0 - uGone);
+  float r = pow(pow(abs(at.x), 2.2) + pow(abs(at.y), 2.2), 1.0 / 2.2) + TEARS * tear - still;
+  float open = 1.0 - smoothstep(0.89 - 0.32 * uSoft, 0.89 + 0.32 * uSoft, r);
+  open *= 1.0 - smoothstep(0.88 - 0.29 * uSoft, 1.0, pow(dot(at * at, at * at), 0.25) - still);
   open *= mix(1.0, open, uGone);   // the eye sees a light fade evenly when it falls as its square
   vec3 blurred = smoothly(uGlow, clamp(vec2(at.x, -at.y) * 0.5 + 0.5, 0.0, 1.0)).rgb;
-  vec3 all = 0.25 * (smoothly(uGlow, vec2(0.3)).rgb + smoothly(uGlow, vec2(0.7)).rgb + smoothly(uGlow, vec2(0.3, 0.7)).rgb + smoothly(uGlow, vec2(0.7, 0.3)).rgb);
-  all *= clamp(sqrt(0.16 / max(dot(all, LUMINANCE), 1e-4)), 1.0, 2.4);
-  all = mix(vec3(dot(all, LUMINANCE)), all, 0.5);
+  vec3 all = texelFetch(uAll, ivec2(0), 0).rgb;
   vec3 dark = vec3(0.0012, 0.0014, 0.002) + mist.rgb * uCloudy;
   // The light a great shape takes nearest the scene: about 0.1, for a dark scene somewhat less, and none from a black one.
   float strong = dot(all, LUMINANCE);
@@ -324,6 +364,11 @@ const HUES = [
   [[0.032, 0.012, 0.022], [0.014, 0.012, 0.040], [0.030, 0.019, 0.009]], // wine, violet, rust
   [[0.010, 0.026, 0.018], [0.008, 0.020, 0.036], [0.022, 0.014, 0.034]], // moss, slate, plum
 ];
+/** The middle of the first bank of cloud, in frame heights from the frame's middle. The second is as far off on the other side. */
+export function bankAt(drift, seconds, seed, aspect) {
+  const round = TURN * chance(seed, 0, 5) + 0.9 * drift * swing('bank', seconds, seed);
+  return [0.36 * aspect * Math.cos(round), 0.33 * Math.sin(round)];
+}
 export const huesOf = (seed) => HUES[Math.floor(4 * chance(seed, 0, 3))];
 
 export default {
@@ -346,6 +391,8 @@ export default {
     const small = gpu.program('adrift/small', SMALL);
     const blur = gpu.program('adrift/blur', blurPass(false));
     const clouds = gpu.program('adrift/clouds', CLOUDS);
+    const torn = gpu.program('adrift/torn', TORN);
+    const whole = gpu.program('adrift/whole', WHOLE);
     const draw = gpu.program('adrift/draw', FRAGMENT);
     return {
       apply({ input, output, values, info, width, height }) {
@@ -363,17 +410,19 @@ export default {
         const scene = hangs(distance, values.drift, seconds, seed, width / height);
         const floats = [0.5, 0.35].map((far, i) => values.drift * far * swing(i ? 'floatUp' : 'floatAcross', seconds, seed) + 0.4 * scene.at[i]);
         const [hueA, hueB, hueC] = huesOf(seed);
-        const round = TURN * chance(seed, 0, 5) + 0.9 * values.drift * swing('bank', seconds, seed);
-        const bank = [(0.36 * width * Math.cos(round)) / height, 0.33 * Math.sin(round)];
+        const bank = bankAt(values.drift, seconds, seed, width / height);
         gpu.pass({
           program: clouds,
           uniforms: { uSize: [width, height], uStep: step, uRoll: 0.7 * scene.roll, uClock: 0.018 * seconds, uFloat: floats, uSeed: seed, uHueA: hueA, uHueB: hueB, uHueC: hueC, uBankA: bank, uBankB: [-bank[0], -bank[1]] },
           target: sky,
         });
+        const edge = gpu.acquire(EDGE, EDGE, 'rgba32f'), all = gpu.acquire(1, 1, 'rgba32f');
+        gpu.pass({ program: torn, uniforms: { uAspect: Math.min(4, Math.max(0.25, width / height)), uClock: 0.03 * seconds, uSeed: seed }, target: edge });
+        gpu.pass({ program: whole, inputs: { uGlow: first }, target: all });
         const [across, up] = axes(scene);
         const uniforms = {
           uSize: [width, height], uStep: step, uAt: scene.at, uShown: scene.size, uAcross: across, uDown: up,
-          uGone: Math.min(1, distance / CLOSES) ** 0.6, uWide: mix(1.35, 1.55, smooth(CLOSES, 0.9, distance)), uSoft: values.soft, uCloudy: values.clouds, uClock: TURN * ((seconds / 53) % 1),
+          uGone: Math.min(1, distance / CLOSES) ** 0.6, uSoft: values.soft, uCloudy: values.clouds,
         };
         const list = shapesAt(seconds, values.drift, seed), strong = values.shapes * smooth(CLOSES - 0.05, 0.6, distance);
         for (let i = 0; i < 4; i++) {
@@ -382,10 +431,12 @@ export default {
           uniforms[`uForm${i}`] = one ? [one.wide, one.long, one.blur] : [1, 1, 1];
           uniforms[`uMood${i}`] = one ? [one.kind, strong * one.there * (one.late ? smooth(0.74, 0.95, distance) : 1), one.before ? 1 : 0] : [0, 0, 0];
         }
-        gpu.pass({ program: draw, inputs: { uImage: input, uGlow: first, uClouds: sky }, uniforms, target: output });
+        gpu.pass({ program: draw, inputs: { uImage: input, uGlow: first, uClouds: sky, uTorn: edge, uAll: all }, uniforms, target: output });
         gpu.release(first);
         gpu.release(second);
         gpu.release(sky);
+        gpu.release(edge);
+        gpu.release(all);
       },
       dispose() {},
     };
