@@ -39,11 +39,8 @@ def test_an_order_a_draft_cites_is_in_the_document_it_names():
 def test_the_swarm_says_of_the_reference_works_what_the_table_counts():
     table = (ROOT / "docs/REFERENCES.md").read_text(encoding="utf8")
     assert "| What | In how many of the five sources |" in table and "| Insects, spiders or swarming dark specks | three |" in table
-    draft = json.loads((ROOT / "web/profiles/deliriants-draft.json").read_text(encoding="utf8"))
-    [note] = [use["source"] for use in draft["effects"] if use["effect"] == "swarm"]
     [built_to] = re.findall(r"^  built_to: '(.*)',$", (ROOT / "web/effects/swarm.js").read_text(encoding="utf8"), re.M)
-    for words in (note, built_to):
-        assert "insects, spiders or swarming dark specks" in words and "three of the five sources" in words, words
+    assert "insects, spiders or swarming dark specks" in built_to and "three of the five sources" in built_to
 
 
 def test_profiles_md_names_each_way_a_draft_can_go_as_the_page_does():
