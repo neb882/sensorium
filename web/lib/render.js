@@ -108,6 +108,9 @@ export function opaqueCopy(image) {
   return { width: image.width, height: image.height, data };
 }
 
+/** The first number of the spells of the visitor's button (FX-91), so that a press is never taken for one of the blinks'. */
+export const PRESSED = 1000000;
+
 /** The frame's info with what is missing filled in (an index of 0, 0 seconds), and a refusal of a time that is no time. */
 function checkedInfo(info) {
   const { seconds = 0, index = 0 } = info ?? {};
@@ -120,14 +123,16 @@ function checkedInfo(info) {
  * picture's `index`. While the visitor's button is down (`eyes` given) the clock is `eyes.seconds`, the time the eyes have
  * been shut, and every frame is new; where the frame is at the top it keeps `sinceTop` and `topLasts`, so that an effect
  * that works out a place from them (`geometry`'s `places`) is at the open view's stay and not at one a clock of its own gives.
+ * `behind` (FX-91) is laid over it: `scene` (the frame that came in, a texture), `spell` (the number of this closing of the
+ * eyes) and `shutFor` (the seconds since they were shut).
  */
-export function closedInfoOf(info, index, eyes = null) {
-  if (!eyes) return { ...info, index };
+export function closedInfoOf(info, index, eyes = null, behind = {}) {
+  if (!eyes) return { ...info, index, ...behind };
   const seconds = Number.isFinite(eyes.seconds) && eyes.seconds >= 0 ? eyes.seconds : info.seconds;
   const top = {};
   if (info.sinceTop !== undefined) top.sinceTop = info.sinceTop;
   if (info.topLasts !== undefined) top.topLasts = info.topLasts;
-  return { index, seconds, repeat: false, ...top };
+  return { index, seconds, repeat: false, ...top, ...behind };
 }
 
 /**
@@ -273,12 +278,27 @@ export class Session {
   }
 
   /**
+   * What the closed list is told beside the frame's info (FX-91): `scene`, the frame that came in; `spell`, the number of this
+   * closing of the eyes; and `shutFor`, the seconds since they were shut, which goes on while they open and linger. For a blink
+   * they come from the blinks' own schedule. For the button the spell is PRESSED and the count of the renderer's presses
+   * (`pressOf`), and the seconds are `eyes.since` and, once it is let go, the seconds since then.
+   */
+  behindOf(scene, values, info, active, eyes) {
+    if (eyes && (eyes.p > 0 || this.buttonLinger(eyes) > 0)) {
+      return { scene, spell: PRESSED + this.renderer.pressOf(eyes), shutFor: (eyes.since ?? 0) + (eyes.since > 0 ? eyes.gone ?? 0 : 0) };
+    }
+    const view = this.blinkView(values, info, active);
+    const shutFor = !view ? 0 : view.c > 0 ? view.e : view.a >= 0 ? view.e0 + view.a : 0;
+    return { scene, spell: this.shutInfo(values, info, active).spell ?? 0, shutFor };
+  }
+
+  /**
    * The closed picture, as a texture the caller releases: `closed.effects` drawn over a flat picture of the field's grey at
    * the given 8-bit `level`. Its clock is `eyes.seconds` while the button is down and while the button's linger runs
    * (WB-50; and every frame is new to it), and the frame's own otherwise. With no `closed`, or an empty list, it is the flat
-   * field.
+   * field. FX-91: its effects are also told `scene`, `spell` and `shutFor` (`behindOf`).
    */
-  closedPicture(level, closedValues, info, eyes) {
+  closedPicture(level, closedValues, info, eyes, behind = {}) {
     const { gpu } = this.renderer;
     const { width, height } = this;
     const flat = new Uint8Array(width * height * 4);
@@ -293,7 +313,7 @@ export class Session {
     const button = Boolean(eyes && (eyes.p > 0 || this.buttonLinger(eyes) > 0));
     const repeat = button ? false : info.repeat;
     if (!repeat) this.closedIndex = this.closedFrames++;
-    const closedInfo = closedInfoOf(info, this.closedIndex, button ? eyes : null);
+    const closedInfo = closedInfoOf(info, this.closedIndex, button ? eyes : null, behind);
     const values = closedValues ?? this.closedSession.effects.map((effect) => Object.fromEntries(effect.params.map((p) => [p.name, p.default])));
     const drawn = this.closedSession.chain(field, values, closedInfo);
     if (drawn !== field) gpu.release(field);
@@ -446,7 +466,7 @@ export class Session {
     if (p > 0 || w > 0 || linger > 0) {
       const level = fieldLevel(light ?? CLOSED_LIGHT);
       const field = level / 255;
-      const shut = w > 0 || linger > 0 ? this.closedPicture(level, closedValues, info, eyes) : null;
+      const shut = w > 0 || linger > 0 ? this.closedPicture(level, closedValues, info, eyes, this.behindOf(source, values, info, active, eyes)) : null;
       const mixed = gpu.acquire(width, height, BETWEEN);
       gpu.pass({ program: this.renderer.mix, inputs: { uImage: current, uClosed: shut ?? current }, uniforms: { uField: field, uP: p, uW: w, uL: linger }, target: mixed });
       closedCounts.mixes += 1;
@@ -497,8 +517,23 @@ export function createRenderer(gpu, moduleFor) {
   const mix = gpu.program('closed-eyes', MIX);
   const dim = gpu.program('dim', DIM);
   let lastSize = '';
+  const pressed = { count: -1, at: null };
   return {
     gpu,
+    /**
+     * The number of the button's press `eyes` is in, from 0 (FX-91). It is kept here and not in a session, since a still picture
+     * makes a session for every draw. A press is told by the moment the eyes came to be shut, `eyes.seconds - eyes.since` (less
+     * `eyes.gone` once it is let go), which stays the same for as long as it lasts.
+     */
+    pressOf(eyes) {
+      if (!(eyes.since > 0)) return Math.max(pressed.count, 0); // on the way shut: nothing behind the eyelids shows yet
+      const at = eyes.seconds - eyes.since - (eyes.gone ?? 0);
+      if (pressed.at === null || Math.abs(at - pressed.at) > 0.02) {
+        pressed.count += 1;
+        pressed.at = at;
+      }
+      return pressed.count;
+    },
     present,
     blend,
     mix,

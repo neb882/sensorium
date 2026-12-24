@@ -1361,7 +1361,7 @@ function asSeen([x, y, corner], head, turned) {
 }
 
 /** How far to its side a quarter-turned person's head sits, in parts of its height. */
-const TURNED = 0.013;
+export const TURNED = 0.013;
 
 /** How many of an outline's edges are passed over together where their box is further off than an edge already found. */
 const RUN = 8;
@@ -1836,7 +1836,7 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
 }
 
 /** What the shader is told of a person drawn. */
-const personUniforms = (d, soft, height) => ({
+export const personUniforms = (d, soft, height) => ({
   uWalk: d.walks ? 1 : 0,
   uFront: d.crossing?.front ?? 0,
   uBob: d.walks ? 0.01 * Math.abs(Math.sin(d.crossing.phase)) * d.crossing.ease : 0,
@@ -1863,7 +1863,7 @@ const personUniforms = (d, soft, height) => ({
 });
 
 /** A person (FX-90): its outline read from its texture, laid on as a dark thing, with folds that are just told from the rest. */
-const PERSON = `
+export const PERSON = `
 uniform sampler2D uImage;
 uniform sampler2D uGround;   // the picture before any person was laid on it, so that one who passes before another hides them
 uniform sampler2D uShape;    // shapeTexels: the distance from the outline and the folds
