@@ -90,13 +90,13 @@ export const SPACE_COLOURS = {
 export const LOOK_PALETTES = {
   rainbow: [
     { mid: [0.95, 0.3, 0.45], swing: [0.35, 0.35, 0.45], apart: [0, 0.4, 0.75], edge: [1, 0.95, 0.3], second: [0.12, 0.06, 1], third: [0, 0.95, 0.5] },
-    { mid: [0.1, 0.72, 0.72], swing: [0.25, 0.4, 0.4], apart: [0.1, 0.45, 0.8], edge: [1, 0.4, 0.75], second: [0.6, 0.02, 1], third: [0.3, 1, 0.04] },
+    { mid: [0.1, 0.72, 0.72], swing: [0.25, 0.4, 0.4], apart: [0.1, 0.45, 0.8], edge: [1, 0.4, 0.75], second: [0.6, 0.02, 1], third: [0.03, 1, 0.24] },
     { mid: [0.95, 0.68, 0.1], swing: [0.3, 0.42, 0.25], apart: [0.1, 0.3, 0.7], edge: [0.3, 0.9, 1], second: [0.34, 0.04, 1], third: [1, 0.04, 0.42] },
     { mid: [0.42, 0.2, 0.95], swing: [0.45, 0.3, 0.3], apart: [0, 0.35, 0.6], edge: [0.5, 1, 0.4], second: [0, 0.75, 0.46], third: [1, 0.03, 0.26] },
     { mid: [0.18, 0.85, 0.2], swing: [0.4, 0.35, 0.3], apart: [0.3, 0, 0.6], edge: [1, 0.45, 0.2], second: [0.3, 0.04, 1], third: [1, 0.05, 0.32] },
   ],
   neon: [
-    { mid: [1.0, 0.14, 0.7], swing: [0.3, 0.46, 0.45], apart: [0, 0.5, 0.3], edge: [0.3, 1, 1], second: [0, 0.35, 1], third: [0.35, 1, 0.04] },
+    { mid: [1.0, 0.14, 0.7], swing: [0.3, 0.46, 0.45], apart: [0, 0.5, 0.3], edge: [0.3, 1, 1], second: [0, 0.35, 1], third: [0.05, 1, 0.2] },
     { mid: [0.08, 0.95, 0.5], swing: [0.3, 0.3, 0.5], apart: [0.5, 0, 0.3], edge: [1, 0.3, 0.9], second: [0.4, 0.03, 1], third: [0, 0.8, 1] },
     { mid: [0.15, 0.3, 1.0], swing: [0.4, 0.45, 0.25], apart: [0, 0.5, 0.2], edge: [1, 1, 0.25], second: [0.9, 0.02, 0.5], third: [0, 1, 0.45] },
     { mid: [0.8, 0.66, 0.08], swing: [0.5, 0.64, 0.3], apart: [0.08, 0, 0.6], edge: [1, 0.6, 0.85], second: [0.42, 0.03, 1], third: [0, 0.75, 1] },
@@ -533,11 +533,11 @@ vec3 richer(vec3 c, float k) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); r
 
 // FX-98: a colour of the palette with its light kept, as the form it is on has it: 'depth' 1 is that form's shade.
 float most(vec3 c) { return max(max(c.r, c.g), c.b); }
+float seenAs(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // An accent as light to the eye as the colour it stands for, as far as it can be: a blue is dark beside a gold of the same strength.
 vec3 asLight(vec3 a, vec3 c) {
-  const vec3 EYE = vec3(0.2126, 0.7152, 0.0722);
   float m = max(most(c), 0.35);
-  return a * clamp(dot(c, EYE) / dot(a, EYE), 1.2 * m, 2.4 * m);
+  return a * clamp(seenAs(c) / seenAs(a), 1.2 * m, 2.4 * m);
 }
 vec3 accented(vec3 c, float depth) {
   float share = max(uAccent.x, uAccent.y), third = pods.y * (1.0 - pods.x) * uAccent.y, second = pods.x * uAccent.x;
@@ -642,7 +642,7 @@ void main() {
     vec3 seen = min(richer(laid, 1.5) * 2.2, vec3(1.2));
     if (uDrawn.x > 0.0) {
       vec3 deep = paint(hue);
-      if (uAccent.y > 0.0) deep = mix(accented(deep, 1.0 - small), 1.6 * deep * GARNET, pods.x * (uAccent.y - uAccent.x)) * (1.0 + 0.8 * uAccent.y);
+      if (uAccent.y > 0.0) deep = mix(accented(deep, 1.0 - small), 1.6 * deep * GARNET, pods.x * (uAccent.y - uAccent.x)) * (1.0 + 0.3 * uAccent.y);
       vec3 ground = mix(deep * 0.09, seen * 0.3, uPainted) * shape + 0.012 * uEdgeLight;
       vec3 light = mix(uEdgeLight, paint(hue + 0.3), 0.35);
       if (uAccent.y > 0.0) light = mix(light, mix(richer(light, 1.5), asLight(uThird, light), small), uAccent.y);
@@ -657,7 +657,12 @@ void main() {
       one /= max(max(one.r, one.g), one.b);
       float tone = (0.1 + 0.75 * down + 0.6 * back) * (1.0 - 0.8 * second * close) * (0.08 + 0.92 * hollow) + 0.3 * edge + 0.25 * graze;
       tone *= mix(1.0, 0.35 + 1.3 * dot(seen, vec3(0.2126, 0.7152, 0.0722)), uPainted);
-      if (uAccent.y > 0.0) one = mix(one, mix(uLead, asLight(mix(uSecond, uDeepest, 1.0 - smoothstep(0.1, 0.24, tone)), uLead), 1.0 - smoothstep(0.32, 0.46, tone)), uAccent.y);
+      if (uAccent.y > 0.0) {
+        // The depths are under half as light to the eye as the light, so that the forms stand out by light as well as by hue.
+        vec3 depths = mix(uSecond, uDeepest, 1.0 - smoothstep(0.1, 0.24, tone)), light = 1.3 * uLead + 0.05;
+        depths *= clamp(0.4 * seenAs(light) / seenAs(depths), 0.5, 1.5);
+        one = mix(one, mix(light, depths, 1.0 - smoothstep(0.32, 0.46, tone)), uAccent.y);
+      }
       other += uDrawn.y * (one * (0.02 + 0.55 * tone) + vec3(1.3) * pow(clamp(tone, 0.0, 1.3), 3.0));
     }
     if (uDrawn.z > 0.0) {
@@ -670,13 +675,15 @@ void main() {
       float turn = mod(rung, 3.0);
       vec3 rim = uEdgeLight;
       vec2 led = vec2(1.0);
-      // FX-98: the light panes are by turns the edges' light and the look's own colour, so that neither whitens the other.
+      // FX-98: the light panes are by turns the edges' light and the look's own colour, so that neither whitens the other;
+      // where its own is too dark to be the light one, the edges' again, and where the edges' is dark, both.
       if (uAccent.y > 0.0) {
         rim = mix(rim, richer(rim, 1.8), uAccent.y);
-        led = mix(led, uAccent.x == 0.0 || mod(rung, 6.0) < 2.5 ? vec2(0.3, 1.0) : vec2(1.2, 0.2), uAccent.y);
+        float own = uAccent.x == 0.0 || mod(rung, 6.0) < 2.5 ? 0.0 : smoothstep(0.08, 0.2, seenAs(pane));
+        led = mix(led, mix(vec2(mix(1.0, 0.3, smoothstep(0.25, 0.45, seenAs(rim))), 1.0), vec2(1.2, 0.2), own), uAccent.y);
         // The deep panes take the second colour, the plain ones the third, or garnet, and the light ones keep the look's own.
-        vec3 plain = mix(pane, uAccent.x > 0.0 ? asLight(uThird, pane) : pane * GARNET, uAccent.y);
-        pane = turn < 1.5 ? accented(turn < 0.5 ? pane : plain, turn < 0.5 ? 1.0 : 0.0) * (1.0 + 0.8 * uAccent.y) : mix(pane, richer(pane, 1.5), uAccent.y);
+        vec3 taken = turn < 0.5 ? asLight(uSecond, pane) : turn > 1.5 ? richer(pane, 1.5) : uAccent.x > 0.0 ? asLight(uThird, pane) : pane * GARNET;
+        pane = mix(pane, taken * (turn < 1.5 ? 1.3 : 1.0), uAccent.y);
       }
       pane = mix(pane, seen, uPainted);
       pane = (turn < 0.5 ? 0.09 * pane : turn < 1.5 ? 0.3 * pane : mix(max(pane * led.x, rim * led.y), seen, 0.6 * uPainted)) * (0.55 + 0.45 * shape) + 0.03 * mix(uEdgeLight, uSecond, uAccent.y);
