@@ -88,7 +88,9 @@ const CLOSEST = 0.001; // seconds: a search whose moves either side of the frame
  * codec string, at level 4.0 for a picture of at most 2048 by 1152 and at level 5.1 for a larger one (`big`).
  * [Measured in WB-37 on a dim wall through deliriants-draft at 0.05, frame 25 (docs/reports/WB-37.md): VP8 left 0.43 of
  * its blocks flat, VP9 at quantizer 16 with the dither 0.15, AV1 at 12 with the dither 0.02, at 1.5 times VP8's size. AV1
- * at 14 and 16 gave the same file as each other, 0.06 flat; at 10 the same as at 12.]
+ * at 14 and 16 gave the same file as each other, 0.06 flat; at 10 the same as at 12. Measured again in DR-18, the draft
+ * lighter: AV1 at 12 with the dither of 0.9 left 0.052, at 9 to 11 gave the same file, and at 8 left 0.035 at 12 times the
+ * bytes. The dither was raised instead (`DITHER`): 0.021 for AV1 at 12, 0.138 for VP9 at 16 (docs/reports/DR-18.md).]
  */
 export const VIDEO_CODECS = [
   { name: 'AV1', track: 'V_AV1', option: 'av1', quantizer: 12, codec: (big) => (big ? 'av01.0.13M.08' : 'av01.0.08M.08') },
@@ -97,13 +99,14 @@ export const VIDEO_CODECS = [
 ];
 
 /**
- * The dither added to the luma before it is rounded (`toI420`), in levels from crest to trough: under one level, so that
- * no pixel moves by more than half a level. It is the same fixed pattern on every frame (`ditherAt`, a whole-number hash
+ * The dither added to the luma before it is rounded (`toI420`), in levels from crest to trough: at most 0.575 of a level
+ * either way, so that no pixel is rounded more than one level from where it would be. It is the same fixed pattern on every frame (`ditherAt`, a whole-number hash
  * of the place), so a save stays repeatable and a still picture stays still. [It breaks the runs of equal values that a
  * smooth dim surface rounds to, which the encoders otherwise keep as flat blocks (WB-37). A pattern that changed every frame
- * cost more bits and left more flat blocks than a fixed one.]
+ * cost more bits and left more flat blocks than a fixed one. 1.15 since DR-18, 0.9 before: the smallest tried that leaves
+ * the dim wall at 0.03 flat or less, at 1.07 times the bytes on a moving hillside.]
  */
-export const DITHER = 0.9;
+export const DITHER = 1.15;
 // Changed sound is written this much under the guard's caps in a lossy file: 0.25 dB, the command line's `LOSSY_MARGIN`
 // (sensorium/io.py), measured once there to bring every Opus and AAC file it tried back under the caps.
 export const LOSSY_MARGIN = 10 ** (-0.25 / 20);
