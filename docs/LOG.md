@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 02:23 The owner on FX-90, from a twelve-second clip of the bedroom at 1: "the people in the deliriant clip look good". Their look stays as it is.
 - 02:14 PF-03: at the top of the slider a frame of LSD takes 634 texture reads a pixel where it took 1420, psilocybin 774 for 1994, DMT 601 for
   1930. Old and new were looked at side by side at full size, on three scenes at 0.5 and 1, and look the same. Measured in software
   only: no real card has drawn it, and DMT's veins took longer there, not less. A test holds the three figures.
