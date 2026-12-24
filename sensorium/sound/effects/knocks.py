@@ -31,7 +31,9 @@ When. The first event starts at `u * every` seconds. After event `k` at `t`, the
 
 How loud, set by the largest sample. Each event is set so that its largest sample, in the nearer ear, is
 `0.5 + 0.5 * near` (6 dB down when far off), times `amount`, times `modal.reference`: half the clip's own largest
-sample over the 3 seconds before, or half the guard's quiet peak (`QUIET_PEAK`, -20 dB of full scale) where the clip's
+sample over the 3 seconds before, read from the input, the sound before the profile's first sound effect
+(`SoundContext.source`, AU-26: the deliriant draft muffles the room before this effect, and the knocks had sunk with it; run
+alone, the sound it is handed stands for the input), or half the guard's quiet peak (`QUIET_PEAK`, -20 dB of full scale) where the clip's
 is smaller. So at `amount` 1 a near event's largest sample is half the clip's largest nearby, and the guard, whose
 ceiling is never below the clip's largest sample, seldom has to turn the sound down around it. The loudness guard runs
 after this effect, as after every sound effect (`sensorium/sound/render.py`).
@@ -183,7 +185,7 @@ class Knocks(SoundEffect):
             1.0,
             0.0,
             "How loud the knocks and steps are, by their largest sample: at 1 a near event's largest sample is half the "
-            "clip's own largest over the 3 seconds before, or half of -20 dB of full scale where the clip's is smaller. "
+            "clip's own largest over the 3 seconds before (read before the profile's first sound effect), or half of -20 dB of full scale where the clip's is smaller. "
             "Standing: guessed.",
             strength=True,
         ),
@@ -235,7 +237,7 @@ class Knocks(SoundEffect):
                 bus[start:stop, 1] += right * sound
             else:
                 bus[start:stop, 0] += sound
-        level = np.asarray(values["amount"]) * reference(samples, rate)
+        level = np.asarray(values["amount"]) * reference(samples if self.context.source is None else self.context.source, rate)
         out = np.array(samples, dtype=np.float64)
         out += bus * level[:, None]  # one column is added to every channel
         return out

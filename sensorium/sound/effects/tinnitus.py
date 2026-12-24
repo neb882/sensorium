@@ -264,9 +264,11 @@ class Tinnitus(SoundEffect):
         Param(
             "hum",
             40.0,
-            160.0,
+            700.0,
             60.0,
-            "The drone's fundamental, in Hz. The DMT reference's buzz is locked on 118 Hz (measured by a second model). "
+            "The drone's fundamental, in Hz: a low bed, or higher a hum that a phone's speaker plays (the first reference "
+            "video's lysergamide hum is at 240 to 425 Hz and its psilocybin drone drifts from 673 down to 207 Hz, measured "
+            "by a second model). The DMT reference's buzz is locked on 118 Hz (measured by a second model). "
             "Standing: guessed.",
         ),
         Param(

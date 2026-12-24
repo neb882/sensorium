@@ -95,8 +95,8 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   (`sensorium/sound/effects/knocks.py`, `heartbeat.py`, `sensorium/sound/modal.py`) in the same way as the voices: plain loops for
   the resonators and the low-pass, the rounding of a half to the even number, the hash of `lib/hash.js` and one seed, so that the
   same events start at the same samples. A knock or a step is a short impulse into a few damped resonances (every one falls by 60 dB
-  in under a second, so nothing is held), a beat two low thumps; each is set by the clip's own largest sample over the 3 seconds
-  before (half of it at `amount` 1, or half of -20 dB of full scale over quiet sound), and the loudness guard runs after them as
+  in under a second, so nothing is held), a beat two low thumps, each with a soft, dull knock above it (AU-26); each is set by the clip's own largest sample over the 3 seconds
+  before, read from the input as tinnitus reads its level (`source`, AU-26) and not from a room already muffled (half of it at `amount` 1, or half of -20 dB of full scale over quiet sound), and the loudness guard runs after them as
   after every effect. Given the Python's seeds they are the Python's within 1e-12 in the tests (`tests/sound.test.mjs`: the sweep,
   the noise and the clicks through `tests/profiles/knocks.json`, `heartbeat.json` and `docs/drafts/deliriants-30.json` at 0, 0.5 and
   1). With no seed the page's is `defaultSeed(place, name)`, so the page and the command line place the events differently, each the

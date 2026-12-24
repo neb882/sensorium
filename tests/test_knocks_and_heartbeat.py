@@ -3,7 +3,8 @@
 The tests hand each effect one array for each parameter, as `render_sound` does, and check that it is off at `amount` 0,
 repeatable, takes one number from the renderer's stream, places its events in seconds, lets every resonance die, and,
 through `render_sound` with `tests/profiles/knocks.json` and `heartbeat.json`, stays under the loudness guard's caps.
-**Nobody listens to anything here**, and nothing here says the sounds are like anything.
+The heart's soft upper knock is held to its figures, and both take their size from the input (AU-26). **Nobody listens to
+anything here**, and nothing here says the sounds are like anything.
 
 The tests of `tests/test_sound_effects.py` find both effects by themselves as well.
 
@@ -14,6 +15,7 @@ by a break: the seed from an unseeded generator); `effects --sound` lists both.
 """
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -160,17 +162,30 @@ def test_at_rate_60_over_30_seconds_there_are_30_pairs():
     assert abs(len(heart_module.beats(1234, 30.0, lambda name, t: 60.0)) - 30) <= 1
 
 
-def test_nothing_above_250_hz_comes_within_40_db_of_the_thumps():
-    rate = 48000
-    y = make(HEARTBEAT, sounds.silence(rate, 30.0, 1), rate, seed=1, amount=1.0, rate=90.0)[:, 0]
-    power = np.abs(np.fft.rfft(y)) ** 2
-    hz = np.fft.rfftfreq(len(y), 1.0 / rate)
-    centres = 20.0 * 2.0 ** (np.arange(0, 31) / 3.0)  # third-octave bands from 20 Hz to about 20 kHz
-    bands = np.array([power[(hz >= c * 2 ** (-1 / 6)) & (hz < c * 2 ** (1 / 6))].sum() for c in centres])
-    peak = bands.max()
-    assert centres[bands.argmax()] < 100
-    high = bands[centres * 2 ** (-1 / 6) >= 250.0]
-    assert 10 * math.log10(high.max() / peak) <= -40.0
+def test_each_thump_has_a_soft_dull_knock_above_it():
+    """AU-26, over 40 hearts: the part of a whole beat above 250 Hz is 14 to 20 dB under the beat, so that a small speaker
+    plays something; what is added lies between 180 and 500 Hz and is over in about 60 ms, too soon to ring as a note; and
+    nothing above 1 kHz is within 40 dB of the thumps, so nothing clicks."""
+    rate = 44100
+    size = 2**16
+    hz = np.fft.rfftfreq(size, 1.0 / rate)
+    for seed in range(1, 41):
+        one = heart_module.heart(seed * 7919)
+        beat = heart_module.track(one, [(0.0, 1.0)], size, rate)
+        thumps = heart_module.track(replace(one, lub_knock=(), dub_knock=()), [(0.0, 1.0)], size, rate)
+        whole, bare = (np.abs(np.fft.rfft(x)) ** 2 for x in (beat, thumps))
+        under = 10 * math.log10(whole.sum() / whole[hz >= 250.0].sum())
+        assert 14.0 <= under <= 20.0, (seed, under)
+        assert 10 * math.log10(bare.sum() / bare[hz >= 250.0].sum()) > 40.0, "the thumps alone have nothing there"
+        assert 10 * math.log10(whole.sum() / whole[hz >= 1000.0].sum()) > 40.0, seed
+        knock = beat - thumps
+        power = np.abs(np.fft.rfft(knock)) ** 2
+        assert power[(hz >= 180.0) & (hz <= 500.0)].sum() > 0.85 * power.sum(), seed
+        # The lub's knock, over 2 ms at a time: 60 dB down 60 ms after its loudest, before the dub's begins.
+        w = round(0.002 * rate)
+        lub = knock[: round((one.gap - 0.005) * rate)]
+        level = np.sqrt((lub[: len(lub) // w * w] ** 2).reshape(-1, w).mean(axis=1))
+        assert level[level.argmax() + 30 :].max() <= 1e-3 * level.max(), seed
 
 
 # --- how loud: by the largest sample ---------------------------------------------------------------------------------
@@ -201,6 +216,24 @@ def test_at_amount_1_the_largest_added_sample_is_half_the_clips_largest(effect, 
     added = make(effect, x, rate, seed=2, **given) - x
     assert np.abs(x).max() > 0.199
     assert 0.089 <= np.abs(added).max() <= 0.1 * (1 + 1e-9)
+
+
+@pytest.mark.parametrize("effect", [KNOCKS, HEARTBEAT], ids=["knocks", "heartbeat"])
+def test_the_size_is_taken_from_the_input_and_not_from_a_sound_already_muffled(effect):
+    """AU-26: handed a room turned down to a tenth with the input as `source`, what is added is what is added to the input;
+    with no `source` the sound handed in stands for it."""
+    rate = 44100
+    source = sounds.noise(rate, 12.0, 0.4, channels=2)
+    muffled = 0.1 * source
+    values = {p.name: np.full(len(source), {"amount": 1.0, "every": 4.0}.get(p.name, p.default)) for p in effect.params}
+
+    def added(samples, given):
+        return effect(SoundContext(rate, 2, np.random.default_rng(3), source=given)).apply(samples, values) - samples
+
+    whole = added(source, None)
+    assert np.abs(whole).max() > 0.09
+    assert np.allclose(added(muffled, source), whole, rtol=0, atol=1e-12)
+    assert np.abs(added(muffled, None)).max() < 0.5 * np.abs(whole).max()
 
 
 @pytest.mark.parametrize("name", ["knocks", "heartbeat"])

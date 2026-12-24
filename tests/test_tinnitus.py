@@ -347,3 +347,25 @@ def test_the_drafts_change_only_their_sound_and_give_the_input_at_intensity_0():
         assert added == (["auditory-suppression", "tinnitus"] if new == "dmt-21" else ["tinnitus"])
         x = sounds.noise(48000, 1.0, 0.2, channels=2)
         assert render_sound(x, 48000, a, 0.0).samples is x
+
+
+def test_a_hum_that_moves_glides_with_no_click_and_no_jump():
+    """AU-26: a drone alone, its pitch a wave between 240 and 425 Hz as a draft writes it, over silence. Every turn of it lasts
+    what its pitch at that moment asks, so the phase never jumps; and no sample leaves the line of the two before it by more
+    than a tone of that size and pitch does, so there is no click."""
+    rate = 44100
+    hum = {"curve": [[0, 332.5]], "waves": [{"period": 8.0, "depth": [[0, 92.5]], "phase": 0.75}]}
+    params = {"drone": [[0, 0], [1, 1]], "hum": hum, "edge": [[0, 0]], "beat": [[0, 0]]}
+    raw = {"format": 1, "name": "gliding-test", "class": "test", "about": "One drone that glides, for a test.", "effects": []}
+    raw["sound"] = [{"effect": "tinnitus", "standing": "guessed", "source": "test", "params": params}]
+    y = render_sound(sounds.silence(rate, 10.0, 1), rate, parse_profile(raw), 1.0, seed=0).samples[:, 0]
+    y = y[rate + rate // 10 :]  # after its second of fading in
+    at = upward_crossings(y, rate)
+    middle = (at[1:] + at[:-1]) / 2 + 1.1
+    asked = 332.5 + 92.5 * np.sin(2 * math.pi * (middle / 8.0 + 0.75))
+    assert asked.min() < 241 and asked.max() > 424
+    assert np.abs(np.diff(at) * asked - 1.0).max() < 0.005
+    # The bed's harmonics weigh 1, 0.3 and 0.1, and the root of half their squares' sum is its level.
+    top = np.sqrt(2.0) * level(y[:, None]) / math.sqrt(1.1)
+    most = top * sum(w * (2 * math.pi * k * 425.0 / rate) ** 2 for k, w in ((1, 1.0), (2, 0.3), (3, 0.1)))
+    assert np.abs(np.diff(y, 2)).max() <= 1.05 * most
