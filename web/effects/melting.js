@@ -32,6 +32,7 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
+import { AT_GLSL } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -348,7 +349,7 @@ out vec4 outColour;
 ${COLOUR_GLSL}
 ${HASH_GLSL}
 ${WARP_GLSL}
-${BILINEAR}
+${AT_GLSL}
 // Tongues along a line, 0 to 1: a few long ones among short.
 float tongues(float x) {
   float i = floor(x), f = x - i;
@@ -384,8 +385,8 @@ void main() {
   back = max(back, smoothstep(0.05, 0.25, was));
   vec2 behind = here - by * mix(1.0, back, shape.a);
   float thing = smoothstep(0.32, 0.48, cut(from));
-  vec3 light = thing > 0.0 ? sampleMirrored(uLinear, from) : vec3(0.0);
-  if (thing < 1.0) light = mix(sampleMirrored(uLinear, behind), light, thing);
+  vec3 light = thing > 0.0 ? filterMirrored(uLinear, from) : vec3(0.0);
+  if (thing < 1.0) light = mix(filterMirrored(uLinear, behind), light, thing);
   outColour = vec4(clamp(linearToSrgb(clamp(light, 0.0, 1.0)), 0.0, 1.0), 1.0);
 }`;
 
@@ -461,9 +462,9 @@ export default {
         const zoom = moved.zoom / last.zoom, turn = moved.turn - last.turn;
         const [c, s] = [Math.cos(turn), Math.sin(turn)];
         const shift = [moved.x - zoom * (c * last.x - s * last.y), moved.y - zoom * (s * last.x + c * last.y)];
-        const ease = (found, before, w, h, per) => {
+        const ease = (found, before, w, h, per, format) => {
           if (share === 1) return found;
-          const target = take(w, h);
+          const target = take(w, h, format);
           pass(P.EASE, { uFound: found, uKept: before }, { uShare: share, uShift: shift.map((v) => v / per), uBack: [c / zoom, s / zoom] }, target);
           return target;
         };
@@ -480,17 +481,17 @@ export default {
         blur(rim, tight, sigmaTight);
         const scene = { uSeed: seed, uInverse: inverse };
         const shapeOf = (part, sigma) => {
-          const target = take(hw, hh);
+          const target = take(hw, hh, 'rgba16f');   // this and the outlines: half floats, which DRAW reads through the filter
           pass(P.SHAPE, { uWide: wide, uTight: tight, uMiddle: middle }, { ...scene, uMoved: [moved.x / (2 * scale), moved.y / (2 * scale)], uSigmaWide: sigmaWide, uSigmaTight: sigmaTight, uRows: half, uPart: part }, rim);
           blur(rim, target, sigma * half);
           return target;
         };
-        const shape = ease(shapeOf(0, 0.015), kept?.shape, hw, hh, 2 * scale);
-        const clocks = ease(shapeOf(1, 0.05), kept?.clocks, hw, hh, 2 * scale);
+        const shape = ease(shapeOf(0, 0.015), kept?.shape, hw, hh, 2 * scale, 'rgba16f');
+        const clocks = ease(shapeOf(1, 0.05), kept?.clocks, hw, hh, 2 * scale, 'rgba16f');
 
         const cutScale = Math.max(1, height / CUT_HEIGHT);
         const [cw, ch] = [Math.ceil(width / cutScale), Math.ceil(height / cutScale)];
-        const fine = take(cw, ch), cut = take(cw, ch);
+        const fine = take(cw, ch), cut = take(cw, ch, 'rgba16f');
         pass(P.FIELD, { uImage: input, uMean: mean }, { uScale: cutScale }, fine);
         gpu.release(mean);
         pass(P.CUT, { uFine: fine, uThing: thing }, { uScale: scale / cutScale }, cut);
