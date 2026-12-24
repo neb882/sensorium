@@ -14,6 +14,7 @@
 import { Clip } from './video.js';
 import { LiveHearing } from './sound/live.js';
 import { shutBy } from './sound/stream.js';
+import { sayHearing, doneHearing } from './sound/audio-session.js';
 
 export const CAMERA_WAIT = 20000; // a camera that gives no frame in this long is taken as missing
 
@@ -291,7 +292,13 @@ export function microphoneWords(error) {
  */
 export class Microphone {
   constructor() {
-    this.context = new AudioContext();
+    sayHearing(this); // an iPhone is told that the page records too, before anything is opened (AU-24)
+    try {
+      this.context = new AudioContext();
+    } catch (error) {
+      doneHearing(this);
+      throw error;
+    }
     this.hearing = new LiveHearing(this.context.sampleRate);
     this.stream = null;
     this.track = null;
@@ -486,6 +493,7 @@ export class Microphone {
     this.nodes = [];
     for (const track of this.stream?.getTracks() ?? []) track.stop();
     if (this.context.state !== 'closed') this.context.close().catch(() => {});
+    doneHearing(this);
   }
 }
 

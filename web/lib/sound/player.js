@@ -30,6 +30,7 @@ import { AFTER, BEFORE, FADE } from './compose.js';
 import { MOST_CHANNELS } from './render.js';
 import { readVoices, usesRecorded } from './voices.js';
 import { FEATURES } from './features.js';
+import { sayPlaying } from './audio-session.js';
 
 // How far ahead of the video's time a new track comes in, in seconds: the guard's stretch before the crossfade, and time to
 // make that stretch and hand it over. Guessed.
@@ -677,8 +678,9 @@ export class SoundPlayer {
     return this.ask({ type: 'track', which });
   }
 
-  /** Lets the browser start sound: called from the visitor's own press of a button. */
+  /** Lets the browser start sound: called from the visitor's own press of a button. An iPhone on silent is told that it plays (AU-24). */
   resume() {
+    sayPlaying();
     this.context?.resume();
   }
 }
