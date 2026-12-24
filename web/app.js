@@ -2518,6 +2518,8 @@ async function savePicture() {
       if (focused && document.activeElement === document.body) $('save').focus({ preventScroll: true });
       sharpenSoon(); // the half second may have passed meanwhile
     }
+    // Why it failed stands under the panel, which on a phone is below the edge of the screen. In sight already, nothing moves.
+    if (messageFrom === 'save') $('message').scrollIntoView({ block: 'nearest' });
   }
 }
 
