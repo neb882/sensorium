@@ -59,6 +59,16 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     throw new GraphicsLost();
   }
 
+  /** Does `work`, which draws, and notes where the graphics were lost under it, so that the next call makes a new canvas. */
+  function drawing(work) {
+    try {
+      return work();
+    } catch (error) {
+      if (error instanceof GraphicsLost) refused = gpu.lost;
+      throw error;
+    }
+  }
+
   // With the sound effects' list (web/sound-effects.json) a profile's `sound` list is checked as the Python checks it (WB-28).
   const parse = (data, fileName = null) => parseProfile(data, catalogue, (name) => moduleMap.has(name), fileName, soundEffects);
   // PF-02: one version of a profile's raw data, with what each choice took and the factor of each spread (`versionedWith` of
@@ -112,7 +122,8 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     // versioned before it is parsed, and the parsed profile is drawn as it is.
     checkVersion(options.version ?? 0);
     needGraphics();
-    return renderParsed(image, parse(versioned(profile, options.version ?? 0)), intensity, overrides, options);
+    const parsed = parse(versioned(profile, options.version ?? 0));
+    return drawing(() => renderParsed(image, parsed, intensity, overrides, options));
   }
 
   /**
@@ -162,14 +173,11 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     let disposed = false;
     const guarding = guard ? new Guard() : null;
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
-    return {
+    const made = {
       guard: guarding,
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
-        if (gpu.lost || gpu.generation !== generation) {
-          refused = gpu.lost;
-          throw new GraphicsLost();
-        }
+        if (gpu.lost || gpu.generation !== generation) throw new GraphicsLost();
         asImage(image);
         checkSeconds(seconds);
         const limit = gpu.limit();
@@ -207,6 +215,9 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         session = null;
       },
     };
+    const { frame } = made;
+    made.frame = (...given) => drawing(() => frame(...given));
+    return made;
   }
 
   /** The values a profile gives at an intensity and a time (`seconds`, default 0), as `EffectUse.values` does, with the

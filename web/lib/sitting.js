@@ -64,7 +64,7 @@ const GRAPHICS_TRIES = 10; // how often one clip is begun again before the page 
  * WB-68: does `work` (one clip played or counted from its first frame) and, where the graphics were lost under it, does it again
  * from the start once they are back. A read from a lost context gives zeros with no error, and the browser may tell of the
  * loss only a turn later, so what `work` gave is kept only if the context is still the one it began on. `onWait` is called at each
- * loss. Any other error, and a browser that gives no context, is thrown.
+ * loss. A browser that refuses a new context is asked again at the next try. Any other error, and the last try's, is thrown.
  */
 export async function onWholeGraphics(gpu, work, onWait = () => {}) {
   for (let tries = 1; ; tries++) {
@@ -77,8 +77,17 @@ export async function onWholeGraphics(gpu, work, onWait = () => {}) {
     } catch (error) {
       if (!(error instanceof GraphicsLost) || tries >= GRAPHICS_TRIES) throw error;
       onWait();
-      if (gpu.lost) await Promise.race([new Promise((resolve) => { gpu.onBack(resolve); }), new Promise((resolve) => { setTimeout(resolve, GRAPHICS_WAIT); })]);
-      if (!gpu.restart()) throw error; // true at once where they are back
+      if (gpu.lost) {
+        let takeOff;
+        let timer;
+        await new Promise((resolve) => {
+          takeOff = gpu.onBack(resolve);
+          timer = setTimeout(resolve, GRAPHICS_WAIT);
+        });
+        takeOff();
+        clearTimeout(timer);
+      }
+      gpu.restart(); // does nothing where they are back; where it is refused, the next try waits and asks again
     }
   }
 }

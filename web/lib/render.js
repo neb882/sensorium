@@ -502,7 +502,13 @@ export function createRenderer(gpu, moduleFor) {
     get mix() { return gpu.program('closed-eyes', MIX); },
     get dim() { return gpu.program('dim', DIM); },
   };
-  const makeAll = () => { if (!gpu.lost) Object.values(passes); }; // reads, and so makes, each
+  const makeAll = () => {
+    try {
+      Object.values(passes); // reads, and so makes, each
+    } catch (error) {
+      if (!(error instanceof GraphicsLost)) throw error; // they are made when the context is back
+    }
+  };
   makeAll();
   gpu.onBack?.(makeAll);
   let lastSize = '';

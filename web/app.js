@@ -72,6 +72,7 @@ const state = {
   compare: false, // the visitor holds "compare with the original" (WB-31): the input is on show, and nothing else here moves
   before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} (a video or a picture) or {test: its place}
   warm: null, // the camera's first WARM seconds (WB-33): {worstArea, frames}, the input's own worst window counted while it is shown as it is
+  warmFrom: 0, // the camera's second the warm-up is timed from: 0, or that at which lost graphics came back during it (WB-68)
   cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them, and the microphone's after them (AU-20)
   microphone: null, // the camera's last Microphone (AU-20), heard while "Let the picture hear the room" is ticked; kept, stopped, until the next tick or camera
   microphoneNote: '', // the line the camera's note adds when the microphone stopped by itself or could not be used
@@ -452,7 +453,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
-  const warming = Boolean(state.clip?.live) && seconds < WARM;
+  const warming = Boolean(state.clip?.live) && seconds < state.warmFrom + WARM;
   const guardD = state.guard.begin(seconds, repeat);
   const damp = warming ? 0 : guardD;
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
@@ -794,13 +795,13 @@ function draw(fromFrame = false) {
 
 // ---- the graphics taken away and given back (WB-68) ----
 
-/** Said where the graphics are lost while "Save picture" draws a photo (WB-66). It goes when they are back. */
-const GRAPHICS_GONE = 'This device ran out of graphics memory. Reload the page and choose a smaller size.';
+/** Said where the graphics are lost while "Save picture" draws a photo (WB-66). It stays once they are back: the file did not come. */
+const GRAPHICS_GONE = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
 
 const GRAPHICS_WAIT = 3000; // milliseconds without the graphics before "Start again" is offered
 const SAVE_LOST = 'Saving stopped, because this device took the graphics back. No file was made. Save again once the picture is back.';
 let graphicsTimer = null;
-let resumeClip = null; // the clip that was playing when the graphics were lost, which plays on once they are back
+let resumeClip = null; // the clip that plays once they are back: it was playing when they were lost, or was asked to play since
 
 /**
  * The browser took the graphics away: nothing is drawn, a save stops, and the video and its sound stop as a pause stops them, so
@@ -811,6 +812,7 @@ function graphicsLost() {
   if (playing() && !state.clip.live) {
     resumeClip = state.clip;
     state.clip.pause();
+    showPosition(); // the button goes on saying "Pause", which takes the playing on back
   }
   state.shown = null; // what is on the canvas is no longer the picture
   state.shownFrom = null;
@@ -829,22 +831,33 @@ function graphicsLost() {
 async function graphicsBack() {
   canvas = api.gpu.canvas;
   clearTimeout(graphicsTimer);
+  if (document.activeElement === $('graphics-again')) focusPicture();
   $('graphics-note').hidden = true;
   delete $('stage').dataset.graphics;
-  if ($('message').textContent === GRAPHICS_GONE) showMessage('');
   dropSession();
   if (state.clip) state.guard.jump();
+  if (state.clip?.live && !state.warm?.done) {
+    // The room was not counted to the end of the warm-up, so that starts again before any effect is drawn over it (WB-33).
+    state.warm = null;
+    state.warmFrom = state.clip.frameTime;
+  }
   draw();
-  state.keepUp?.resized(performance.now()); // the seconds without graphics are not the play falling behind (WB-51)
   if (!state.flashMode) { prepareAhead(); return; }
   const clip = resumeClip;
   if (!clip) return;
   await prepareAhead(PREPARE_AT_MOST);
   if (api.gpu.lost || resumeClip !== clip) return; // lost again: it plays on after that
   resumeClip = null;
+  showPosition();
   if (state.clip !== clip || !clip.paused || state.saving) return;
   try { await clip.play(); } catch { /* the browser wants a press first: Play is on the picture */ }
   showPosition();
+}
+
+/** The focus of a button that goes away moves to Play, or, over a picture that has none, to the first button on the picture. */
+function focusPicture() {
+  const play = $('play');
+  (play.offsetParent ? play : $('compare')).focus({ preventScroll: true });
 }
 
 /** Whether `error` came of a picture of `width` by `height` being more than the device's graphics can hold (WB-66). */
@@ -981,7 +994,7 @@ async function prepareAhead(most = null) {
 function playStill() {
   const { clip } = state;
   if (!clip?.still || !clip.paused || !state.flashMode || reducedMotion()) return;
-  clip.play();
+  if (api.gpu.lost) resumeClip = clip; else clip.play(); // unseen, it would run on under a dark picture (WB-68)
   showPosition();
 }
 
@@ -2085,6 +2098,7 @@ function show(image, clip, test) {
   // What is on show now is what "Stop the camera" goes back to (WB-33).
   if (!live) state.before = image ? { image } : clip?.file ? { file: clip.file } : clip ? { test: clip.place } : null;
   state.warm = null;
+  state.warmFrom = 0;
   delete canvas.dataset.warm;
   state.image = image;
   state.clip = clip;
@@ -2354,7 +2368,7 @@ function drawPhoto(clip) {
   const say = (words) => { showMessage(words, 'picture'); return null; }; // it goes with the next picture chosen, or a save that works
   if (needsFlashBox(profile) && !$('flash-ok').checked) return say('This can flash, so nothing is saved until you tick the box under Tune.');
   const { gl } = api.gpu;
-  if (gl.isContextLost()) return say(GRAPHICS_GONE);
+  if (api.gpu.lost) return say(GRAPHICS_GONE);
   const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   const { width, height } = sizeFor(clip.width, clip.height, Number($('save-size').value));
   let large = width > limit || height > limit;
@@ -2365,12 +2379,12 @@ function drawPhoto(clip) {
       const original = clip.at(width, height);
       const picture = photoFrame(clip, original, profile, width, height);
       // Graphics lost while the picture is read back give one that is empty: a drawn picture has no transparent pixel.
-      if (gl.isContextLost() || picture.data[3] !== 255) return say(GRAPHICS_GONE);
+      if (api.gpu.lost || picture.data[3] !== 255) return say(GRAPHICS_GONE);
       if (gl.getError() !== gl.OUT_OF_MEMORY) return { picture, original };
       large = true;
     }
   } catch (error) {
-    if (gl.isContextLost()) return say(GRAPHICS_GONE);
+    if (api.gpu.lost) return say(GRAPHICS_GONE);
     if (!tooLarge(error, width, height)) return say(`The picture could not be saved: ${error.message}.`);
   } finally {
     api.gpu.trim(); // the large textures are not kept while it plays on
@@ -2542,13 +2556,14 @@ function showPosition() {
   if (!state.scrubbing) $('position').value = String(clip.time);
   $('time').textContent = `${clock(clip.time)} / ${clock(clip.duration)}`;
   fillOf($('position'));
-  const words = clip.paused ? 'Play' : 'Pause';
+  const stands = clip.paused && resumeClip !== clip; // one that waits for the graphics to play on is one to pause (WB-68)
+  const words = stands ? 'Play' : 'Pause';
   const play = $('play');
   if (play.querySelector('.words').textContent !== words) {
     play.querySelector('.words').textContent = words;
     play.setAttribute('aria-label', words);
   }
-  play.dataset.playing = String(!clip.paused);
+  play.dataset.playing = String(!stands);
 }
 
 function watchClip(clip) {
@@ -2565,7 +2580,6 @@ function watchClip(clip) {
   // a slider moved or a pause draws it again by its own request.
   state.stopWatching = clip.watch((presented) => {
     seeLap(clip.frameTime); // every frame shown counts the course's loops, drawn through the effects or not (WB-38)
-    if (api.gpu.lost) { showPosition(); return; } // nothing can be drawn, and Auto does not judge it (WB-68)
     if (clip.paused && state.last !== null && state.last.seconds === clip.frameTime) return;
     if (!clip.paused) keepUpWith(clip, presented); // Auto judges the play as each new frame is drawn (WB-51)
     try {
@@ -2594,8 +2608,9 @@ function watchClip(clip) {
 async function togglePlay() {
   if (!state.clip || state.clip.live || !state.flashMode) return; // nothing plays behind the flash notice (FL-07)
   sound.resume(); // the visitor's own press lets the browser start the sound
-  if (api.gpu.lost) { resumeClip = resumeClip === state.clip ? null : state.clip; return; } // it plays, or stays, once they are back (WB-68)
-  if (state.clip.paused) await state.clip.play(); else state.clip.pause();
+  if (resumeClip === state.clip) resumeClip = null; // "Pause": it does not play on once the graphics are back (WB-68)
+  else if (api.gpu.lost && state.clip.paused) resumeClip = state.clip; // "Play": it plays once they are
+  else if (state.clip.paused) await state.clip.play(); else state.clip.pause();
   showPosition();
 }
 
@@ -2746,6 +2761,7 @@ async function start() {
   renderer = createRenderer(gpu, (name) => known.get(name));
   gpu.onLost(graphicsLost);
   gpu.onBack(graphicsBack);
+  if (gpu.lost) graphicsLost(); // lost while the lists were being read, before anyone was listening
   $('graphics-again').addEventListener('click', () => gpu.restart()); // where the browser refuses, the line and the button stay
   window.sensorium = { ...api.public, register: (entry, module) => { const made = api.public.register(entry, module); known.set(entry.name, module); return made; } };
   // For the tests (WB-28): where the sound stands, and a copy of a track the worker holds, as base64 of 32-bit floats.

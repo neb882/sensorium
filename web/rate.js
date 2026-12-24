@@ -6,6 +6,7 @@
 // or an intensity. The substance's own word is the one name it says. An error is shown in generic words: an error of
 // the api, which names effects, is never passed on.
 import { createCounting, loadSet, countClip, parityOf, sceneFrame, sideProfile, sideSeeds, sideIntensity, onWholeGraphics, SittingError } from './lib/sitting.js';
+import { GraphicsLost } from './lib/gpu.js';
 
 const SETS = 'rate/sets/index.json'; // the sets the page offers, in order, by name
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -44,6 +45,28 @@ function fail(text) {
   status.textContent = text;
   status.dataset.state = 'failed';
   $('rate').hidden = true;
+}
+
+/**
+ * The graphics are gone and the browser gives no others (WB-68): the sitting ends here. The answers so far can be saved, those of
+ * the substance under way among them; one with no answer yet is `not-reached`, as where the rater stops. False where there is no answer to save.
+ */
+function endWithoutGraphics() {
+  const { part, trial } = state;
+  if (trial && trial.answer !== null) state.records.push(trial);
+  state.trial = null;
+  if (state.records.length) {
+    Object.assign(part, { orderSeed: state.orderSeed, parity: state.parity, refused: state.refused, differs: state.differs, records: state.records, comment: null, status: 'rated' });
+  } else {
+    part.status = 'not-reached';
+  }
+  for (const other of pending()) other.status = 'not-reached';
+  if (!state.parts.some((one) => one.status === 'rated')) return false;
+  $('counting').hidden = true;
+  $('trial').hidden = true;
+  status.textContent = 'This device took the graphics back and gives no others, so the sitting ends here. Your answers so far can be saved below.';
+  finish();
+  return true;
 }
 
 // ---- the order of the trials ----
@@ -210,9 +233,11 @@ async function startPlay() {
       state.play = handle;
       return handle.done;
     }, () => { if (state.trial === record) $('play-note').textContent = GRAPHICS_WAIT_WORDS; });
-  } catch {
+  } catch (error) {
     // An error of the api names effects, so it is not shown or logged: the trial is marked as not shown whole.
     stopPlay();
+    if (state.trial !== record) return; // the rater went on meanwhile, and that trial has its own play
+    if (error instanceof GraphicsLost && endWithoutGraphics()) return;
     fail('Something went wrong drawing the clips, so this sitting cannot go on. Nothing was sent anywhere.');
     return;
   }
@@ -479,7 +504,8 @@ async function startPart(part) {
   try {
     await countAll();
     state.parity = await onWholeGraphics(state.counting.gpu, () => parityOf(state.counting.api, state.loaded));
-  } catch {
+  } catch (error) {
+    if (error instanceof GraphicsLost && endWithoutGraphics()) return;
     fail('The clips could not be counted in this browser, so none is shown. Nothing was sent anywhere.');
     return;
   }

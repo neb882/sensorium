@@ -51,6 +51,7 @@ function contextOf(canvas) {
 export function createGpu(canvas) {
   let gl = contextOf(canvas);
   let generation = 0;
+  let usable = true; // false where the browser gave the context back without the extension the page needs
   const lostListeners = [];
   const backListeners = [];
 
@@ -58,9 +59,12 @@ export function createGpu(canvas) {
   const pool = [];
   let vertex = null;
 
-  /** Throws where the context is lost: nothing is made, read or said from the zeros and nulls a lost context gives. */
+  /** Whether the context is lost, or came back as one the page cannot draw with. */
+  const isLost = () => !usable || gl.isContextLost();
+
+  /** Throws where it is: nothing is made, read or said from the zeros and nulls a lost context gives. */
   function check() {
-    if (gl.isContextLost()) throw new GraphicsLost();
+    if (isLost()) throw new GraphicsLost();
   }
 
   function onLost(event) {
@@ -74,11 +78,12 @@ export function createGpu(canvas) {
     programs.clear();
     pool.length = 0;
     vertex = null;
-    for (const listener of backListeners) listener();
+    for (const listener of [...backListeners]) listener(); // a copy: one may take itself off
   }
 
   function onRestored() {
-    if (gl.getExtension('EXT_color_buffer_float')) renew(); // an extension is asked for again in a restored context
+    usable = Boolean(gl.getExtension('EXT_color_buffer_float')); // an extension is asked for again in a restored context
+    if (usable) renew(); // otherwise it stays as lost, and `restart` makes another
   }
 
   function listen(on) {
@@ -90,7 +95,7 @@ export function createGpu(canvas) {
 
   /** Puts a new canvas with a new context in the place of one whose context is lost. False, with nothing changed, where the browser refuses. */
   function restart() {
-    if (!gl.isContextLost()) return true;
+    if (!isLost()) return true;
     const fresh = canvas.cloneNode(false);
     let next;
     try {
@@ -102,6 +107,7 @@ export function createGpu(canvas) {
     canvas.replaceWith(fresh);
     canvas = fresh;
     gl = next;
+    usable = true;
     listen(true);
     renew();
     return true;
@@ -288,9 +294,13 @@ export function createGpu(canvas) {
     get gl() { return gl; },
     get canvas() { return canvas; },
     get generation() { return generation; },
-    get lost() { return gl.isContextLost(); },
+    get lost() { return isLost(); },
     onLost: (listener) => lostListeners.push(listener),
-    onBack: (listener) => backListeners.push(listener), // called once a context, the old one or a new one, can be drawn with
+    /** `listener` is called each time a context, the old one or a new one, can be drawn with again. Returns a function that takes it off. */
+    onBack(listener) {
+      backListeners.push(listener);
+      return () => { const at = backListeners.indexOf(listener); if (at >= 0) backListeners.splice(at, 1); };
+    },
     restart,
     limit,
     program, pass, acquire, release, trim, create, upload, readback, readPixel, readFloats, finish,
