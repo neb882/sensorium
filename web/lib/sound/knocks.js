@@ -160,10 +160,11 @@ export function maker(values, { rate, seed, channels }) {
  * The sound with the knocks and steps added: one new Float64Array for each channel. `sound` is never written into.
  * `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at one sample.
  * `seed` is the effect's own number, a whole number below 2**32. `render.js` does not call this for an entry that is off.
- * It is `maker` over the whole clip in one call (AU-21).
+ * `source` is the clip's sound before the profile's first sound effect, by which the level is set (AU-26), or nothing, where
+ * `sound` stands for it. It is `maker` over the whole clip in one call (AU-21).
  */
-export function apply(sound, values, { rate, seed }) {
+export function apply(sound, values, { rate, seed, source = null }) {
   const out = sound.map((x) => Float64Array.from(x));
-  maker(values, { rate, seed, channels: sound.length }).make(0, sound[0].length, reference(sound, rate), out);
+  maker(values, { rate, seed, channels: sound.length }).make(0, sound[0].length, reference(source ?? sound, rate), out);
   return out;
 }

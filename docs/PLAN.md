@@ -11,11 +11,11 @@ guessed until the owner or a rater matches it, except where a source is named.
 
 | Profile | Picture: the signature | Sound: the signature |
 |---|---|---|
-| psilocybin | Breathing, flowing surfaces; warm vivid colour in each colour's own hue; trails; mirrored rosettes in textures. Breathing that swells on the sound. | Warmer and clearer at the low end; a pitch that wavers; soft echoes and a long room; a warm drone; a slow swell locked to the picture's breathing. |
-| LSD | Crisp, sharpened; patterning on surfaces; colour made stronger in its own hue; drifting. The patterning and the drifting swell slowly with the sound, over ten seconds. No light answers a sudden sound: in neither LSD reference did it (`docs/REFERENCES.md`, "How the references' pictures follow their sound"). | Bright and wide; sounds that move round the head; short metallic echoes that start over on each sound; a sweeping comb; a hum. |
+| psilocybin | Breathing, flowing surfaces; warm vivid colour in each colour's own hue; trails; mirrored rosettes in textures. Breathing that swells on the sound. At 1 the level is a heavy one (the owner's word of 2026-12-23): things swell, sag and drip, coils move over every surface, and eyes open in them and look about. | Warmer and clearer at the low end; a pitch that wavers; soft echoes and a long room; a warm drone; a slow swell locked to the picture's breathing. |
+| LSD | Crisp, sharpened; patterning on surfaces; colour made stronger in its own hue; drifting. At 1 the level is a heavy one (the owner's word of 2026-12-23): stars and hexagons lie on the surfaces like inlaid tiles. The patterning and the drifting swell slowly with the sound, over ten seconds. No light answers a sudden sound: in neither LSD reference did it (`docs/REFERENCES.md`, "How the references' pictures follow their sound"). | Bright and wide; sounds that move round the head; short metallic echoes that start over on each sound; a sweeping comb; a hum. |
 | DMT | An arc: shimmer and harsh sharpening; surfaces redrawn into crawling veins and eyes; geometry growing from the edges; at the top, full-frame geometry, pulsing on the sound. | The scene drowned under a rising whine; a pulsing that quickens into a buzz on 118 Hz (video 1, measured by the second model); a rising tear of noise at the top, then a vast bright room. |
 | ketamine | Grey, soft, hazy, slowed; trails; disconnection; slow swings (`docs/reports/PR-01.md`, "A second look"). | Muffled and distant, a tube-like comb, a room, about 4 dB under the clip at the top and not 13 to 18; a slow pulsing; at the top the scene falls away under a deep drone. |
-| Deliriants | Dim smoky room, dark shapes, blinks, jolts. No moving grain: neither room in the references has any (`docs/REFERENCES.md`). | The clip's own sound muffled and ducked with each blink; wind and hum heard as whispering; voices, knocks, a heartbeat, static, in one dark room. |
+| Deliriants | A waking dream: a vivid, believable room with bad sight, ordinary people who are not there, things that change unnoticed, blinks. (Until DR-18, FX-91 and the order for the people land it is a dim smoky room.) No moving grain: neither room in the references has any (`docs/REFERENCES.md`). | The clip's own sound muffled and ducked with each blink; wind and hum heard as whispering; voices, knocks, a heartbeat, static, in one dark room. |
 
 How a profile is judged against it:
 
@@ -42,6 +42,7 @@ Noted when they were found and not all seen again since.
 
 | Where | What |
 |---|---|
+| Deliriant draft's people | In a light room the near person is a black, hooded shape, which is more like a horror film than anything else left in the draft (the reader's trial of DR-18). An order for them waits on the check of the evidence |
 | Deliriant draft | The rim round a dark thing reads as a glowing outline over a dark scene (DR-11). It was not seen in the room clip of 2026-12-22. It waits on the owner's eye |
 | Deliriant draft's sound | `knocks` and `heartbeat` take their size from the sound after the muffling, not before it as the voices do (AU-19) |
 | Things put on a wall | They drift a few percent of the frame's width on a hand-held clip. At a cut they keep their place on the screen |

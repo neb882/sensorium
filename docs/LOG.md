@@ -4,8 +4,72 @@ What happened, newest first, one line for each landing (`docs/PIPELINE.md`, "Lan
 it was written. The log up to 2026-12-12 is `docs/history/LOG-to-2026-12-12.md`; a document that gives a date and a time
 from before then means that file.
 
+## 2026-12-24 (the main session)
+
+- 03:34 The evidence on the people who are not there is in: 65 replications by 34 makers, 53 accounts, about 50 papers (`docs/research/people-who-are-not-there.md`). Makers mostly draw the dark faceless person the draft
+  has. Reports mostly tell of an ordinary one, which it has not. FX-93 is ordered to add them. Two rows of `docs/REFERENCES.md` that claimed too much are corrected.
+- 03:31 WB-66: a photo a visitor picks plays as the page's own scenes do, breathing and changing, where it stood still. Right and Pause work on it, "Save picture" saves the moment on show, and the photo stays on
+  the device. A reviewer tried odd shapes, transparent pictures, saves and the camera and found nothing broken. Two losses are left for WB-70: a paused photo stays at the smaller size it played at, and a large save says
+  nothing while it draws. Not tried on a real phone.
+- 03:10 The thin ropes in front of LSD's closed-eye patterns are straight straps that turn at sharp corners and interlock, where they were smooth waves. The owner's word: LSD is "very angular, electric, defined", and mushrooms are "more organic, round, earthy".
+  With eyes open psilocybin's broad whorls are round already. LSD's thin lines wave and its angular stars are few and faint. FX-92 is ordered for that.
+- 03:08 LSD behind closed eyes is a little less neon: leaf green for highlighter green, rose for hot pink, and the other colours nearly as strong. Over 12 versions 1.4% of the picture is near a pure screen colour, where it was 7.9%. The
+  owner's word on the closed-eye clip. Of the sounds, heard one after another on the hillside, they said that each seems right so far, subject to change.
+- 03:02 FX-88: behind closed eyes DMT is now sharp, cut splinters that stream out of a dark oval, and from about 0.6 wide patterned plates that fill the view, where it was one soft rainbow net. Four arrangements by version, and
+  colours of their own. From 0.8 the draft's own places follow, unchanged. Guessed. 1.5 flashes a second at most over a quarter of the view. No graphics card has drawn it.
+- 02:55 FX-90, round 3: a person the camera goes close to is gone within a second, and is no longer a coat with no head or a dark skirt that fills the frame.
+- 02:51 PF-03, round 2: LSD's stars keep still on a plain wall and a carpet, where a pan or the picture's noise turned them. On rough ground a patch whose middle is off the frame can still swing in a pan. Per pixel LSD now
+  makes 545 reads and DMT 489, where they made 1,420 and 1,930 before the order. Counted in software: no graphics card has drawn it.
+- 02:43 FX-85: behind closed eyes psilocybin is soft eyed petals, honeycombs and vines, and LSD is barbed feathers, stars and plaits with hard edges, one scene growing out of the last. Before it
+  psilocybin was one honeycomb net on black. Guessed. Over 12 seconds at 1 psilocybin counts 0.5 flashes a second and LSD 2.0. It costs two to four times what was drawn there before, and no phone was measured. A reviewer
+  found sums that some cards may draw as black holes and tests that saw 4 of 17 breaks: both mended.
+- 02:43 AU-26: LSD's sound at 1 now changes the hillside's by 2.77 dB where it was 1.48, and it stands 3.41 dB from psilocybin's. The deliriant heart and knocks are above the muffled room. Nobody has listened.
+- 02:39 The people of the deliriant draft are no longer held still by the line of 02:23: the owner asked that they change where people's own replications or sourced reports support otherwise. That is being checked. Our own
+  record already says that the five references share dark human shapes, where FX-90's near people wear clothes.
+- 02:35 The owner said what the deliriant state is like: dreaming while awake, lifelike and disorienting, nightmarish on the surface only, with no horror-film things. Checked against
+  what could be read: Wikipedia and PsychonautWiki on the class and one review paper agree on dreamlike, lifelike and believed. On fear they differ: the class's page lists anxiety and
+  a sense of doom beside a dulling of emotion, and no source read says that people are not afraid. The order for what is behind its closed eyes (FX-91) was written anew from it: the viewer's own
+  scene goes on behind the lids, and turns into other ordinary places.
+- 02:35 FX-88, the shards behind DMT's closed eyes, is with a builder.
+- 02:30 FX-86: the top of DMT is one of ten kinds of place where it was one hall: among them caverns, stars, roses, cages and a plain, dealt by version and stay
+  so that none comes twice in a row. In its last stretch the colours and the way it is drawn change whole. Guessed. Six of versions 0 to 9 are
+  over the flash limit, 5.0 a second at worst, and "Reduce flashing" takes the effects away at the top within about 20 seconds. A reviewer drew 1,408
+  frames and found none broken; six breaks that no test saw are with the builder.
+- 02:30 FX-90, round 2: in an upright frame somebody walks across on every visit, and a new person no longer holds the picture up (70 ms at most, where it
+  was 201 to 361, in software). Seen in a 22-second upright clip, which showed a new fault: when the camera goes close, a person grows until only a dark
+  skirt fills half the frame. That is with the builder.
+- 02:23 The owner on FX-90, from a twelve-second clip of the bedroom at 1: "the people in the deliriant clip look good". Their look stays as it is.
+- 02:14 PF-03: at the top of the slider a frame of LSD takes 634 texture reads a pixel where it took 1420, psilocybin 774 for 1994, DMT 601 for
+  1930. Old and new were looked at side by side at full size, on three scenes at 0.5 and 1, and look the same. Measured in software
+  only: no real card has drawn it, and DMT's veins took longer there, not less. A test holds the three figures.
+- 01:53 FX-90: past the middle of the deliriant slider, near people in clothes come out of haze, stand and turn, or walk across. They are cut off by the lower
+  edge of the frame, in five builds, two of them now and then at once. They replace the see-through ones. Guessed. A second round is out for tall
+  phones, where most visits see nobody walk, and for a short stall when a new build first shows.
+- 01:41 FX-89: behind closed eyes on ketamine there is carved stone in the dark, lit from beside the viewer: a row of slabs, a field of
+  pillars or a stair going down, by version. The flat grey hall is gone. It costs about what the hall did, and counts 1.0 flash a second at
+  most. Guessed, after one maker's clip as a second model described it. Seen in three versions, at full size and in motion.
+- 01:26 CI: the rating page's tests, 12 of a run's 25 jobs, no longer run on the branch of one order. The branch it is merged into
+  runs them, and so does `main` before it publishes. With nine builders at work a run had waited two hours for its turn.
+- 01:19 DR-17: thin dark tree trunks came out blue, red and purple at the top of psilocybin. Its colours are parted after the ridges
+  now, so that a trunk stays dark and keeps a thin fringe. A test holds the order in every draft.
+- 01:03 DR-17: the top of psilocybin and LSD is a heavy level. On psilocybin things swell, sag and drip from about a quarter of the
+  slider, and at the top eyes open in the coils and look about. On LSD stars and hexagons lie on walls, cloth and ground like inlaid
+  tiles from the middle up. The two no longer look alike. Seen on three scenes over the whole slider, and in eight-second clips of a
+  bedroom at 1: both count 1.0 flash a second. Guessed. They cost a third to a half more to draw than before; PF-03 is written for that.
+- 01:03 AU-24: the sound follows the slider within about two seconds, where it had waited for the loop's end or longer, and a track is
+  made in 0.27 to 0.58 of the time. On an iPhone the page asks to be heard with the switch on silent; nobody has tried it.
+- 01:03 AU-25: each scene has a sound of its own: wind in dry grass and three calls on the hillside, leaves and a thin stream on the
+  moss path, a clock and a passing car in the bedroom. Made in code. Nobody has listened to it.
+- 01:03 DR-16: ketamine has lost its mirrored strips and hard cuts, its hall is a neutral grey, and colours fade to about half.
+- 01:03 FX-84: patterns stay off skies and stand on the ground below them, the relief rises and sinks patch by patch, and eyes can blink
+  and look round. FX-83: `melting`, a new page prototype. FX-82: `surface-geometry`, a new page prototype for patterned tiles.
+- 01:03 `tools/count_reads.mjs` counts what a frame costs to draw, by effect.
+
 ## 2026-12-23 (the main session)
 
+- 23:56 WB-65, WB-67 and the first part of DR-15 are on `main` (fe358e2) and live. The whole suite passed on the same files. 12 published files
+  equal `main`. The published page was opened as a first visit, by a link that cannot be used and by a link of before, with no error,
+  and three visits in a row each had a version of their own.
 - 19:22 WB-67: a shared link shows a picture, the page's name and one line that calls it an approximation, where it showed the bare
   word. Six statements in the documents that were no longer true are put right, the one on phones among them: nearly all can
   run the page.

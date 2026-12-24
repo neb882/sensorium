@@ -8,13 +8,16 @@ timed to one video, so it does not say that it was fitted to none.
 
 Psilocybin: the sound swells with the picture's breathing, wherever on the slider the picture breathes. Both are at a crest at 0
 seconds, and ten minutes later they are still within a hundredth of a swell of each other. Every slow wave in the draft is
-that breathing.
+that breathing. LSD's sound is held in the same way to its picture's waves of 2.4 seconds, and not to those of 2.1 (AU-26).
 
 LSD: the ridges on surfaces and the drifting grow with the sound's level over ten seconds, and answer no sudden sound.
 
 Psilocybin and LSD: with the eyes open nothing in either draft turns a hue, in any version (DR-15; the owner's word of
 2026-12-06, "psychedelics don't really "change" colors in my experience, they make them pop a lot more"). A red armchair had
 come out purple in one version and brown in another.
+
+Every draft: colours are parted after the ridges are drawn, never before. A ridge smooths and stretches what is under it, so a
+thin fringe of colour drawn first became the colour of the whole thing: dark tree trunks came out blue, red and purple.
 """
 
 import json
@@ -79,6 +82,16 @@ def test_no_hue_is_turned_with_the_eyes_open(name):
     assert "dye" not in used["surface-relief"], "the ridges keep the surface's own colour; colour of their own is in thin lines"
 
 
+@pytest.mark.parametrize("name", ["psilocybin", "lsd", "dmt", "ketamine", "deliriants"])
+def test_colours_are_parted_after_the_ridges(name):
+    draft = json.loads((PROFILES / f"{name}-draft.json").read_text(encoding="utf-8"))
+    order = [use["effect"] for use in draft["effects"]]
+    if "surface-relief" in order and "chromatic-aberration" in order:
+        assert order.index("chromatic-aberration") > order.index("surface-relief"), "a ridge spreads a fringe over a thin thing"
+    else:
+        assert name in ("ketamine", "deliriants"), "the other three have both"
+
+
 def test_neither_is_there_at_zero():
     assert {v["opacity"] for v in _values("tracers", 0.0)} == {0.0}
     assert {(v["reach"], v["solidity"]) for v in _values("stepped-copies", 0.0)} == {(0.0, 0.0)}
@@ -91,14 +104,17 @@ def test_ketamines_own_words_agree_with_its_notes():
     assert "not fitted" not in DRAFT.about and "fitted to measurements of one of them" in DRAFT.about
 
 
-def test_psilocybins_sound_swells_with_the_picture():
-    draft = load_profile(PROFILES / "psilocybin-draft.json")
+@pytest.mark.parametrize("name, period, least", [("psilocybin", 4.3, 3), ("lsd", 2.4, 2)])
+def test_the_sound_swells_with_the_picture(name, period, least):
+    draft = load_profile(PROFILES / f"{name}-draft.json")
     [pulse] = [use for use in draft.sound if use.effect.name == "pulse"]
     paces = {pulse.values(i / 4)["pace"] for i in range(5)}
     assert len(paces) == 1, "one pace at every intensity, so that the slider does not move the sound off the picture"
     [pace] = paces
     breaths = [wave for use in draft.effects for waves in use.waves.values() for wave in waves]
-    assert len(breaths) >= 3, "the breathing is in several effects"
+    if name == "lsd":  # its light and its colours swell in 2.1 seconds, on their own
+        breaths = [wave for wave in breaths if wave.period != 2.1]
+    assert len(breaths) >= least and {wave.period for wave in breaths} == {period}, "the breathing is in several effects"
     for step in range(1, 21):
         if any(_read(wave.depth, step / 20) > 0 for wave in breaths):
             assert pulse.values(step / 20)["pulse"] > 0, f"the picture breathes at {step / 20}, and the sound does not swell"

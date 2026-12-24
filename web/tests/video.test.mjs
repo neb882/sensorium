@@ -344,7 +344,8 @@ pageTest('replacing a file releases the old one\'s address, and so does a file t
   await choosePicture(page, scene);
   await drawnAfter(page, count);
   assert.ok((await released()).includes(second), 'the second clip\'s address was released');
-  assert.equal(await page.locator('#transport').isVisible(), false, 'a picture has no play button');
+  assert.equal(await page.locator('#position').isVisible(), false, 'a picture has no position');
+  assert.equal(await page.evaluate(() => window.sensorium.videoElement()), null, 'nor a <video>');
   // A video that cannot be played leaves no address behind.
   const before = (await made()).length;
   await page.locator('#picture-file').setInputFiles({ name: 'broken.webm', mimeType: 'video/webm', buffer: Buffer.from('not a video') });
@@ -361,6 +362,7 @@ pageTest('the playing video stops when another file replaces it', async (page) =
   await loadClip(page, clip);
   await playButton(page).click();
   await advance(page, 0.1);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // so that the photo waits at second 0 (WB-66)
   const count = await draws(page);
   await choosePicture(page, scene);
   await drawnAfter(page, count);
@@ -383,7 +385,7 @@ pageTest('a file dropped on the page is taken the same way: a video, then a pict
   await page.locator('#transport').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.getElementById('picture').width === 160);
   await drop(page, 'dropped.png', 'image/png', fs.readFileSync(scene));
-  await page.locator('#transport').waitFor({ state: 'hidden' });
+  await page.locator('#position').waitFor({ state: 'hidden' }); // a photo has a play button and no position (WB-66)
   await page.waitForFunction(() => document.getElementById('picture').width !== 160);
   await drop(page, 'dropped.txt', 'text/plain', Buffer.from('words'));
   await page.waitForFunction(() => /not a picture or a video/.test(document.getElementById('message').textContent));

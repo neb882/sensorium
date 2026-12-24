@@ -1,9 +1,10 @@
 // Texture liquidation, as sensorium/effects/texture_liquidation.py does it: a generalised Kuwahara filter in linear
 // light. Round each pixel, eight sectors are read at the same 64 points as the Python's (four rings at 1/8, 3/8, 5/8
 // and 7/8 of the radius, each of 16 directions at 11.25 degrees plus whole steps of 22.5), each point the mix of the
-// four pixels round it with the picture mirrored at the frame's edge, and the pixel itself. Each sector has a mean of
-// its light less the pixel's own and a spread; the result is the means weighted by the spread, raised to at least
-// FLAT, to the power -sharpness, relative to the smoothest sector, and `amount` mixes it into the input. The
+// four pixels round it with the picture mirrored at the frame's edge, and the pixel itself. The mix is the card's own
+// filter's, on a half float copy: one read a point, within a level of the Python. Each sector has a mean of its light
+// less the pixel's own and a spread; the result is the means weighted by the spread, raised to at least FLAT, to the
+// power -sharpness, relative to the smoothest sector, and `amount` mixes it into the input. The
 // directions, rings and shares are worked out here in 64-bit and written into the shader as constants. The name,
 // range and default of each parameter are in web/effects.json, not here.
 //
@@ -76,7 +77,7 @@ void main() {
     float alongSquares = 0.0;
     float weight = 0.0;
     for (int j = 0; j < ${RINGS}; j++) {
-      vec3 v = sampleMirrored(uLinear, at + (RING_T[j] * uRadius) * DIRECTIONS[i]) - own;
+      vec3 v = filterMirrored(uLinear, at + (RING_T[j] * uRadius) * DIRECTIONS[i]) - own;
       along += RING_G[j] * v;
       alongSquares += RING_G[j] * dot(v, v);
       weight += RING_G[j];
@@ -128,7 +129,7 @@ export default {
     const program = gpu.program('texture-liquidation', FRAGMENT);
     return {
       apply({ input, output, values, width, height }) {
-        const linear = gpu.acquire(width, height, 'rgba32f');
+        const linear = gpu.acquire(width, height, 'rgba16f'); // half floats, which the card can filter
         // FX-70: the mean is worked out only where `adapt` is above 0; otherwise uMean is bound to the input and not read.
         const adapt = values.adapt ?? 0;
         const mean = adapt > 0 ? meanLightness(gpu, input, width, height) : null;

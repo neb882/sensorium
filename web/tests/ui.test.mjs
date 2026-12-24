@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB } from './support.mjs';
+import { shownPicture } from './videotools.mjs';
 import { compare, pageRender, samePixels, differentPixels } from './pagetools.mjs';
 import { NOT_IN_THE_PAGE, needsNotInThePage, opener } from './extratools.mjs';
 import { draws, drawnAfter, openAndWait, lastPicture, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher, registerGrid } from './uitools.mjs';
@@ -89,10 +90,11 @@ pageTest('a file from the device: a PNG of the chart, which is not the sample, r
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 0.5);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // so that the photo waits at second 0 (WB-66)
   const count = await draws(page);
   await choosePicture(page, chart.file);
   await drawnAfter(page, count);
-  const fromFile = await lastPicture(page);
+  const fromFile = await shownPicture(page);
   assert.deepEqual([fromFile.width, fromFile.height], [chart.width, chart.height]);
   const rawChart = await pageRender(page, chart, example, 0.5);
   const rawSample = await pageRender(page, scene, example, 0.5); // the sample is the scene
@@ -445,18 +447,19 @@ pageTest('a profile loaded from the device is checked against its file\'s name, 
 });
 
 pageTest('a slow decode of an earlier picture does not replace a later one', async (page) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // so that the photo waits at second 0 (WB-66)
   await page.evaluate(() => { window.__hold = true; });
   await choosePicture(page, scene.file); // its decode is held back
   await page.waitForFunction(() => typeof window.__release === 'function');
   const count = await draws(page);
   await choosePicture(page, chart.file);
   await drawnAfter(page, count);
-  samePixels((await lastPicture(page)), chart, 'the chart, chosen last, is on the screen');
+  samePixels((await shownPicture(page)), chart, 'the chart, chosen last, is on the screen');
   const settled = await draws(page);
   await page.evaluate(() => window.__release());
   await page.waitForTimeout(500);
   assert.equal(await draws(page), settled, 'the held decode finishing draws nothing');
-  samePixels((await lastPicture(page)), chart);
+  samePixels((await shownPicture(page)), chart);
 }, {
   init: () => {
     const original = window.createImageBitmap.bind(window);

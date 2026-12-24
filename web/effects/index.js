@@ -36,14 +36,18 @@ import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
 import apparitions from './apparitions.js';
+import closedForms from './closed-forms.js';
 import corridor from './corridor.js';
 import longShadows from './long-shadows.js';
+import melting from './melting.js';
 import objectAlteration from './object-alteration.js';
 import peripheralInformationMisinterpretation from './peripheral-information-misinterpretation.js';
 import projections from './projections.js';
 import transformations from './transformations.js';
 import receding from './receding.js';
+import shards from './shards.js';
 import swarm from './swarm.js';
+import surfaceGeometry from './surface-geometry.js';
 import surfaceRelief from './surface-relief.js';
 import tunnel from './tunnel.js';
 import twitches from './twitches.js';
@@ -79,13 +83,15 @@ export default [
   scenerySlicing,
   visualDisconnection,
   apparitions,
+  closedForms,
   corridor,
   geometry,
   longShadows,
+  melting,
   objectAlteration,
   peripheralInformationMisinterpretation,
   projections,
-  receding, surfaceRelief, swarm,
+  receding, shards, surfaceGeometry, surfaceRelief, swarm,
   transformations,
   tunnel,
   twitches,

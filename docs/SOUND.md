@@ -112,7 +112,9 @@ nothing.
 
 `keep` scales the comb's, echo's and room's copies so they hold the sound's level on broad noise, leaving the guard to
 hold the peaks. On white noise at their tops, without it the comb takes about 16 dB, the echo 10 and the room up to
-28; with it, within 0.3 dB (measured). On sound of a few notes the level moves more.
+28; with it, within 0.3 dB (measured). On sound of a few notes the level moves more. Both rooms of the page's deliriant
+draft have `keep` 1 since AU-24: without it the first took the muffled scene down by 7.2 dB at 1 on the test video's room
+(measured). Nobody has listened to it.
 
 ### `auditory-hallucination`, one part: voices with no words
 
@@ -139,7 +141,8 @@ Missing: music, pops and tones, the entry's other parts. Knocks and steps are `k
 [Index](https://effectindex.com/effects/tinnitus). Guessed. Sound made in code is added to the clip's own.
 
 - **Drone,** `drone`, `hum`, `edge`, `beat`: a low bed (`edge` 0) or a buzz of harmonics (`edge` 1). Built to the low
-  beds of the table below and to the DMT reference's buzz locked on 118 Hz (measured by a second model).
+  beds of the table below and to the DMT reference's buzz locked on 118 Hz (measured by a second model). `hum` runs from 40
+  to 700 Hz: a hum over about 200 Hz is one a phone's speaker plays. One that moves glides, with no click (tested).
 - **Whine,** `whine`, `pitch`, `wobble`, `trill`: a wavering sine, climbing by a profile's curve. Built to DMT's onset
   whine (`docs/research/sound/report.md`) and the reference's whine near 3.8 to 4.7 kHz (measured by a second model).
 - **Crackle,** `crackle`, `rate`: short clicks of noise at random times. Built to the entry's clicking and DMT reports
@@ -156,14 +159,15 @@ reference's ringing bursts.
 No Index entry, so it is marked `index_entry = False`. Guessed. Now and then a short run of knocks or footsteps sounds
 somewhere in the room, at least 4 seconds apart. Built to the Index's own example of `auditory-hallucination`, a knock
 at the door when a visitor is due, and to the sudden knocks of video 5 (described). Made by modal synthesis, with no
-recording. Parameters: `amount` (by the largest sample, up to half of the clip's recent peak), `every`, `steps`,
-`near`. Loud events can make the guard turn the sound down 2 to 3 dB around them (measured).
+recording. Parameters: `amount` (by the largest sample, up to half of the clip's recent peak, read from the input before the
+sound effects), `every`, `steps`, `near`. Loud events can make the guard turn the sound down 2 to 3 dB around them (measured).
 
 ### `heartbeat`: a slow heartbeat
 
-No Index entry. Guessed. Two low thumps, lub and dub, repeat, felt more than heard. Built to the slow heartbeat of
-video 5 (described). Made by modal synthesis under a low-pass at 150 Hz, the same in both ears. Parameters: `amount`
-(by the largest sample, as `knocks`), `rate` (beats a minute).
+No Index entry. Guessed. Two low thumps, lub and dub, repeat. Built to the slow heartbeat of video 5 (described). Made by
+modal synthesis under a low-pass at 150 Hz, the same in both ears. Each thump has a short, dull knock between 300 and 370 Hz
+above it, over within 60 ms, so that a small speaker plays something: what a beat has above 250 Hz is 14 to 20 dB under
+the whole beat (measured over 40 hearts). Parameters: `amount` (by the largest sample, as `knocks`), `rate` (beats a minute).
 
 ### `auditory-misinterpretation`: the clip's own sound heard as voices
 
@@ -176,7 +180,7 @@ approximation of a mistake of recognition, which no sound can carry. Parameters:
 
 `auditory-enhancement` is the [Index entry](https://effectindex.com/effects/auditory-enhancement); `orbit` and `pulse`
 have no entry, so they are marked `index_entry = False`. All guessed. Drafts use them: psilocybin (enhancement,
-`pulse`), LSD (enhancement, `orbit`), DMT (all three) and ketamine (`pulse`).
+`pulse`), LSD (all three), DMT (all three) and ketamine (`pulse`).
 
 - **`auditory-enhancement` (AU-17):** lifts the presence band near 4 kHz, warms the low end and widens a stereo
   image. No frequency comes out quieter. Parameters: `amount`, `bright`, `warm`, `wide`.

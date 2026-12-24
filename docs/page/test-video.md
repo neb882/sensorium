@@ -13,18 +13,18 @@ the tests and the rating page are built on. Each plays a clip that the page make
 a visitor can try the effects on something that moves without bringing a file. No video file exists: no video file is
 committed, and no sound file but the readings of `sounds/voices/` (`tests/test_rules.py` fails if one is). `lib/test-clip.js` makes each frame in script from `photo.png`
 ([web/README.md](../../web/README.md), "Files"), by plain arithmetic on its bytes, with no use of the graphics card, and `tests/testclip.py` makes the same
-frames in the Python. The tests hold the two to the same bytes. Its sound is a quiet room, made in script too ([sound.md](sound.md),
+frames in the Python. The tests hold the two to the same bytes. Its sound is its place's, made in script too ([sound.md](sound.md),
 "Sound").
 
-- **The clip.** 640 by 360, 24 frames a second, 240 frames, 10 seconds, looping, no sound. Frame `i` is at `i / 24` seconds,
+- **The clip.** 640 by 360, 24 frames a second, 240 frames, 10 seconds, looping. Frame `i` is at `i / 24` seconds,
   which is the `seconds` the effects are given, as `sensorium render FOLDER --fps 24` gives frame `i`. The photograph is slid
   by 0.1 of the view's height and enlarged by 5 percent, there and back (`frame_at` of `tools/make_test_clip.py` at `u = t /
   5` up to 5 seconds and `(10 - t) / 5` after, in 64-bit floats, rounded half to even). Three small
   lights drift over the moss, each round its own ellipse a whole number of times in the clip, so that trails have something to
   follow (`LIGHTS`; a flat yellow disc until 2026-12-22, WB-58). The head of `lib/test-clip.js` has every number.
 - **The other two scenes** (`PLACES` in `lib/test-clip.js`; [web/scenes/SOURCES.md](../../web/scenes/SOURCES.md) has their
-  sources). They are the same clip in every way, its slide, length, size and room sound, made from `scenes/room.jpg` and
-  `scenes/hillside.jpg` with no lights. They are here because the deliriant and ketamine drafts were made for rooms, and a view
+  sources). They are the same clip in every way, its slide, length and size, made from `scenes/room.jpg` and
+  `scenes/hillside.jpg` with no lights, and each has a sound of its own ([sound.md](sound.md), "Sound"). They are here because the deliriant and ketamine drafts were made for rooms, and a view
   with a sky shows what a wood does not. "Save video" saves the scene on show, and stopping the camera goes back to it. Another
   scene chosen while a video plays goes on playing; chosen while nothing plays, it waits on its first frame. The hillside is
   read as the page starts. The pictures of the other two are fetched when "Use your own" is first opened, and the moss

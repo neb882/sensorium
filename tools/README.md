@@ -20,6 +20,13 @@ the files"). They are not part of the `sensorium` package and have no tests, apa
 
 Flashing is counted by the command `uv run sensorium flash PATH [--fps N]` (`sensorium/flash.py`), which replaced the two scripts that counted it before. It is a first try. `sensorium render` counts each clip it writes, prints the count and warns over the limit; the clip keeps the name asked for. A clip made by the library alone is not counted. The page counts as it draws (`docs/page/flashing.md`).
 
+## What a frame costs
+
+`node tools/count_reads.mjs PICTURE --profile web/profiles/lsd-draft.json` says how many times one frame of a profile reads its
+textures for each pixel, by effect and by shader. The count is exact and the same on every machine, so it says what a change saves
+where no graphics card is at hand. It does not say how fast a real card is. `--level`, `--size` and `--seconds` choose the frame,
+and `--time yes` gives milliseconds in its place, of use only to compare two effects on the same machine.
+
 ## The README's pictures
 
 Two scripts make the pictures in `README.md`, from the moss photograph and the forest frame in `docs/images/`, whose
@@ -53,6 +60,11 @@ after a change to a draft that a person would see, and look at it.
 draws a sheet with a column a profile and a row a picture. `--levels`, `--seconds` and `--versions` take lists and add rows, and
 `--eyes shut` draws what is behind closed eyes. It is for a trial beside the draft it would change, and for looking at a draft's
 versions. It writes nothing but the sheet and its tiles.
+
+## How much a draft changes the scenes' sound
+
+`node tools/scene_sounds.mjs` prints, for each draft at 0.5 and 1, how far it moves the sound of each of the page's own scenes, in dB by third
+of an octave and 0.1 second (AU-25). `--wav out/DIR` also writes the scenes' sounds as WAV files, to draw or to listen to.
 
 ## Clips drawn in the page
 

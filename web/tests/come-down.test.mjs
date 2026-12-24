@@ -20,7 +20,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, useOwn, BROWSER_FLAGS } from './support.mjs';
 import { compare, rgbaToRgb } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, setSlider } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, loadTestVideo } from './uitools.mjs';
 import { canvasPixels, loadClip } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
@@ -141,13 +141,6 @@ function pageTest(name, body, options = undefined, where = () => browser) {
       await opened.page.close();
     }
   });
-}
-
-async function loadTestVideo(page) {
-  const before = await draws(page);
-  await useOwn(page, '#test-video');
-  await page.locator('#transport').waitFor({ state: 'visible' });
-  await drawnAfter(page, before);
 }
 
 async function seekFrame(page, i) {

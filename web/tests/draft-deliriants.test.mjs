@@ -7,6 +7,7 @@
 //     projection is on, read from the profile's own curves.
 //   - The sound: through the page it is the Python's render_sound within 1e-6 and under the caps, the input itself at 0,
 //     and at 1 the static (tinnitus's crackle) comes in a burst round 16 seconds and adds nothing from 7 to 11 seconds.
+//   - The first room keeps the level of the muffled scene (AU-24): with its `keep` taken out the scene falls 7.2 dB at 1.
 // Nothing here is shown to a person, and nobody listens to anything.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,6 +19,7 @@ import { draftTests } from './drafttools.mjs';
 import { parseProfile } from '../lib/profile.js';
 import { windowLevels, channelLevels } from '../lib/sound/guard.js';
 import { renderSound } from '../lib/sound/render.js';
+import { room } from '../lib/sound/room.js';
 import { FILE_RATE } from '../lib/sound/auditory-hallucination.js';
 import { pythonTrack, largestDifference } from './soundtools.mjs';
 
@@ -46,7 +48,7 @@ const entry = (name) => data.effects.find((e) => e.effect === name);
 // 2026-12-08: the row of wire frames (projections' `frames`) was taken out of the draft; it read as shopping carts.
 // 2026-12-08: things misread at the edge of sight (FX-61) and things moved while the eyes are shut (FX-62) joined it.
 const STRENGTHS = {
-  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects'], projections: ['panels', 'drawing'],
+  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects', 'people'], projections: ['panels', 'drawing'],
   'object-alteration': ['amount'], 'peripheral-information-misinterpretation': ['amount'],
 };
 
@@ -158,4 +160,23 @@ test('the draft\'s sound through the page is the Python\'s render_sound within 1
     const quiet = differenceIn(mine.samples, without.samples, rate, 7, 11);
     assert.ok(quiet < 1e-5, `and adds nothing over -100 dB from 7 to 11 seconds (${quiet})`);
   }
+});
+
+test('the first room keeps the level of the muffled scene: at 1, on the test video\'s room, it is no more than 2 dB under the muffling alone (AU-24)', () => {
+  const rate = 48000;
+  const sound = room(rate, 10, 2).map((x) => Float64Array.from(x));
+  const muffling = data.sound.findIndex((e) => e.effect === 'auditory-suppression');
+  const first = data.sound.findIndex((e) => e.effect === 'auditory-distortion');
+  assert.ok(muffling >= 0 && first > muffling, 'the muffling, then the room');
+  const levelOf = (list) => {
+    const result = renderSound(sound, rate, profileOf({ ...data, sound: list.map((i) => data.sound[i]) }), 1);
+    assert.equal(result.changed, true);
+    assertUnderCaps(result, rate, 'the cut list');
+    let sum = 0;
+    for (const x of result.samples) for (const v of x) sum += v * v;
+    return 10 * Math.log10(sum / (result.samples.length * result.samples[0].length));
+  };
+  const under = levelOf([muffling]) - levelOf([muffling, first]);
+  console.log(`# the first room is ${under.toFixed(2)} dB under the muffling alone at 1`);
+  assert.ok(under <= 2, `the room takes the muffled scene ${under} dB down`);
 });

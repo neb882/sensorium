@@ -9,6 +9,8 @@
 // caps not taken from the input, the held cap not taken from the input, the caps not handed to effects, and tinnitus
 // ignoring its seed each fail it. Broken to prove it: the +24 dB cap lifted, and the gate dropped, each fail it.
 // Broken to prove it: the page's blink seed shifted by one (0.12 from the Python).
+// Broken to prove it (AU-24): the drone's weights kept when `edge` alone changes, and the cosines stepped by the sines' angle,
+// each fail the test that holds the drone to the loop it took the place of.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,6 +24,8 @@ import { defaultSeed } from '../lib/seed.js';
 import { prototypeEntries } from '../lib/prototypes.js';
 import pageModules from '../effects/index.js';
 import { room, LEVEL as ROOM_LEVEL } from '../lib/sound/room.js';
+import * as tinnitus from '../lib/sound/tinnitus.js';
+import { clipLevel } from '../lib/sound/auditory-hallucination.js';
 
 const folder = tempFolder('sound');
 after(() => fs.rmSync(folder, { recursive: true, force: true }));
@@ -687,6 +691,61 @@ test('tinnitus is the same for the same seed and differs for another, and every 
   assert.ok(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { seeds: [12345] }).samples) > 1e-4, 'another seed, other clicks');
 });
 
+/** The drone as the page made it before AU-24, a sine and a cosine for every harmonic of every sample, over its level. */
+function droneByTheOldLoop(values, size, rate) {
+  const { SOFT, TOP, TOP_FADE } = tinnitus;
+  const weight = (f, edge, k) => {
+    const soft = k <= SOFT.length ? SOFT[k - 1] : 0.0;
+    const band = Math.min(1.0, Math.max(0.0, (TOP - k * f) / (TOP - TOP_FADE)));
+    return ((1.0 - edge) * soft + edge / k) * band;
+  };
+  const drone = tinnitus.slewed(values.one('drone', 0, size), rate);
+  const hum = values.one('hum', 0, size), beat = values.one('beat', 0, size), edge = values.one('edge', 0, size);
+  const out = new Float64Array(size);
+  let p = 0.0, q = 0.0;
+  for (let i = 0; i < size; i++) {
+    const upper = hum[i] + beat[i];
+    let d = 0.0, energy = 0.0;
+    const mostK = Math.floor(TOP / hum[i]) + 1;
+    for (let k = 1; k <= mostK; k++) {
+      const a1 = weight(hum[i], edge[i], k);
+      const a2 = weight(upper, edge[i], k);
+      if (a1 === 0 && a2 === 0) continue;
+      d += a1 * Math.sin(k * p) + a2 * Math.cos(k * q);
+      energy += a1 * a1 + a2 * a2;
+    }
+    out[i] = drone[i] * d / Math.sqrt(energy / 2.0);
+    p += 2.0 * Math.PI * hum[i] / rate;
+    q += 2.0 * Math.PI * upper / rate;
+  }
+  return out;
+}
+
+test('the drone, its harmonics stepped one from the next, is the old loop\'s within 1e-9 while `hum`, `beat` and `edge` each change (AU-24)', () => {
+  const rate = 48000;
+  const size = 6 * rate;
+  const still = { drone: 1, whine: 0, crackle: 0, rate: 8, hum: 60, beat: 0.5, edge: 0.6, trill: 5, pitch: 6000, wobble: 0 };
+  // Each moves over its whole range in the clip, alone and then all three; `edge` at 0 for a time, where three harmonics sound.
+  const moves = { hum: (t) => 40 + 20 * t, beat: (t) => 0.5 * t, edge: (t) => Math.max(0, Math.min(1, (t - 1) / 4)) };
+  const source = [Float64Array.from({ length: size }, (_, n) => Math.sin(2 * Math.PI * 300 * n / rate))];
+  const silence = [new Float64Array(size)];
+  const level = clipLevel(source, rate);
+  for (const moving of [[], ['hum'], ['beat'], ['edge'], ['hum', 'beat', 'edge']]) {
+    const at = (name, n) => (moving.includes(name) ? moves[name](n / rate) : still[name]);
+    const values = { at, one: (name, start, stop) => Float64Array.from({ length: stop - start }, (_, i) => at(name, start + i)) };
+    const [got] = tinnitus.apply(silence, values, { rate, seed: 7, source });
+    const want = droneByTheOldLoop(values, size, rate);
+    let worst = 0, most = 0;
+    for (let n = 0; n < size; n++) {
+      worst = Math.max(worst, Math.abs(got[n] / (tinnitus.UNDER * level[n]) - want[n]));
+      most = Math.max(most, Math.abs(want[n]));
+    }
+    assert.ok(most > 1, `the drone sounds (${most})`);
+    console.log(`# the drone with ${moving.join(', ') || 'nothing'} changing is ${worst.toExponential(1)} from the old loop's`);
+    assert.ok(worst <= 1e-9, `${moving.join(', ') || 'nothing'} changing: ${worst} from the old loop`);
+  }
+});
+
 test('every draft in docs/drafts plays its sound in the page, its voices too, and none names `recorded` (AU-12, AU-18)', () => {
   const folder = path.join(ROOT, 'docs/drafts');
   let voiced = 0;
@@ -764,6 +823,22 @@ test('the knocks and the heartbeat through the page are the Python\'s render_sou
   }
   assert.equal(compared, 3 * 3 * 3);
   console.log(`# AU-10: the largest difference of the page from the Python, over every comparison: ${worstOverall}`);
+});
+
+test('the four drafts of AU-26 through the page, each a hum that glides or a heart, are the Python\'s render_sound within 1e-6 with the Python\'s seeds', () => {
+  // The page's own drafts at 1 over four seconds of noise. `settle` is the page's alone, so it is left out.
+  const sound = synth('noise', 44100, 4, 2);
+  for (const name of ['lsd', 'psilocybin', 'ketamine', 'deliriants']) {
+    // Its sound alone: the Python does not know the picture effects that only the page draws.
+    const file = path.join(folder, `${name}-draft.json`);
+    const { settle, closed, ...draft } = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}-draft.json`), 'utf8'));
+    fs.writeFileSync(file, JSON.stringify({ ...draft, effects: [] }));
+    const theirs = pythonRender(sound, 44100, file, 1);
+    const mine = renderSound(sound, 44100, profileOf(file), 1, { seeds: theirs.seeds, recordings: readings() });
+    const worst = largestDifference(mine.samples, theirs.samples);
+    assert.ok(worst <= 1e-6, `${name}: the page is ${worst} from the Python`);
+    assertUnderCaps(mine, 44100, name);
+  }
 });
 
 test('the draft\'s knocks and its heartbeat are each heard: the page without either entry differs, in the stretch where they fall', () => {

@@ -37,9 +37,17 @@ function watchPrograms() {
   window.__slow = 0;
   const { useProgram, drawArrays } = WebGL2RenderingContext.prototype;
   let used = null;
+  // The programs drawn with for each effect counted as ready, in the order they were counted.
+  window.__each = [];
+  let since = new Set();
+  document.addEventListener('DOMContentLoaded', () => {
+    new MutationObserver(() => { window.__each.push(since); since = new Set(); })
+      .observe(document.getElementById('picture'), { attributes: true, attributeFilter: ['data-prepared'] });
+  });
   WebGL2RenderingContext.prototype.useProgram = function use(program) { used = program; return useProgram.call(this, program); };
   WebGL2RenderingContext.prototype.drawArrays = function draw(...args) {
     window.__drawn.add(used);
+    since.add(used);
     const until = performance.now() + window.__slow;
     while (performance.now() < until) { /* as a slow graphics card does */ }
     return drawArrays.call(this, ...args);
@@ -112,11 +120,18 @@ const readyTo = (page, count) => page.waitForFunction((n) => Number(document.get
 
 test('an effect made ready has been drawn: with the opening profile ready, its video plays at the top of the slider and then with the eyes closed, and draws with no new program', async () => {
   await firstVisit(async (page) => {
-    const before = await page.evaluate(() => window.__drawn.size);
     await setSlider(page, '#intensity', 1);
-    await readyTo(page, sizeOf(profileOf(await page.locator('#profile-list').inputValue())));
+    const opening = profileOf(await page.locator('#profile-list').inputValue());
+    const uses = [...opening.effects, ...opening.closed.effects].map((use) => use.effect);
+    await readyTo(page, uses.length);
     const answered = await answerNow(page);
-    assert.ok(answered >= before + 15, `${before} programs were drawn with at first, and ${answered} by the answer`);
+    // Counted as ready is not enough: each was drawn with a program that not every one of them is drawn with, so one of its own.
+    const own = await page.evaluate((n) => {
+      const each = window.__each.slice(0, n);
+      return each.map((set) => [...set].filter((one) => !each.every((other) => other.has(one))).length);
+    }, uses.length);
+    assert.equal(own.length, uses.length);
+    assert.deepEqual(uses.filter((_, i) => own[i] === 0), [], 'counted as ready with no program of its own drawn');
     const met = await programsAfter(page, 3) - answered;
     assert.ok(met <= RENDERERS_OWN, `with every effect of the list in play, it met ${met} programs for the first time`);
     await page.locator('#closed-eyes').click();
@@ -130,7 +145,6 @@ test('a substance pressed behind the notice is made ready next, and none is made
   const names = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', 'index.json'), 'utf8'));
   const total = names.reduce((sum, name) => sum + sizeOf(profileOf(name)), 0);
   const press = async (page) => {
-    await setSlider(page, '#intensity', 1);
     // The last of the list, which the list alone would leave for last. It is pressed from inside the page, as soon as an effect
     // has been made ready: a press from outside comes seconds later on a slow machine, after the opening profile.
     const [opening, last] = [await page.locator('#profile-list').inputValue(), names.at(-1)];
@@ -142,6 +156,8 @@ test('a substance pressed behind the notice is made ready next, and none is made
       step();
     }), names.indexOf(last));
     assert.ok(at < sizeOf(profileOf(opening)), `${at} were ready at the press: the opening profile was under way`);
+    // Only now: moving the slider takes a while, in which the page could come to the end of a short opening profile.
+    await setSlider(page, '#intensity', 1);
     return sizeOf(profileOf(opening)) + sizeOf(profileOf(last));
   };
   await firstVisit(async (page) => {

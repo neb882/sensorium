@@ -270,6 +270,22 @@ def test_the_nightly_run_tests_the_rating_page_alone_and_a_run_by_hand_tests_eve
     assert decide("workflow_dispatch", "c1", "r1", github) == (True, True)
 
 
+@pytest.mark.parametrize("branch", ["fx-90", "wb-66", "au-21b", "fx-59-look", "pf-03"])
+def test_an_orders_own_branch_leaves_the_rating_page_to_the_branch_it_is_merged_into(branch):
+    github = GitHub()
+    assert decide("push", "c1", "r1", github, branch) == (True, False)
+    github.passed("code", "c1")
+    assert decide("push", "c1", "r1", github, branch) == (False, False)
+    assert decide("workflow_dispatch", "c1", "r1", github, branch) == (True, True), "by hand everything runs"
+    # What was left out on the order's branch has no record, so it runs where the work goes next.
+    assert decide("push", "c1", "r1", github, "main") == (False, True)
+
+
+@pytest.mark.parametrize("branch", ["main", "ccr-3336c323-o8d9o0", "exchange", "lane-page", "claude/fx-90", "fx-", ""])
+def test_any_other_branch_runs_the_rating_pages_tests(branch):
+    assert decide("push", "c1", "r1", GitHub(), branch) == (True, True)
+
+
 def needs(run_code, run_rating, **results):
     """The `needs` of whole.yml's last job: each job that had to run passed and the others were skipped, unless `results`
     (a job's name with _ for -) says otherwise."""
@@ -403,6 +419,8 @@ def test_the_tool_tests_everything_when_github_cannot_be_reached(repository, tmp
     assert answers["rating_record"] == record_name("rating", digest("HEAD", is_rating, root=repository.folder))
     for kind in ("code", "rating"):
         assert answers[f"{kind}_failure"] == answers[f"{kind}_record"].replace("passed-", "failed-", 1)
+    run, answers = run_tool(repository, "decide", folder, GITHUB_EVENT_NAME="push", GITHUB_REF_NAME="fx-90")
+    assert (answers["run_code"], answers["run_rating"]) == ("true", "false"), "the tool passes the branch's name on"
     run, answers = run_tool(repository, "decide", folder, GITHUB_EVENT_NAME="schedule")
     assert (answers["run_code"], answers["run_rating"]) == ("false", "true")
 

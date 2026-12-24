@@ -42,10 +42,15 @@ whatever the device's setting, and the picture is the page.
   picture", "Save video" while a video or the test video is loaded, a size and a file choice, and a save's progress. Closing
   the panel stops nothing: while a save is under way the button reads "Saving", and the panel opens again when the save
   ends. Whether it is open is kept in the tab's `sessionStorage`, as Tune's is.
-  - **Size** (`#save-size`): "Full size", and 1080, 720, 480 and 360 pixels high where that is below the height of the picture
+  - **Size** (`#save-size`): "Full size", and 1920, 1440, 1080, 720, 480 and 360 pixels high where that is below the height of the picture
     or the video on show; the list is not shown where none is. A video's frames are made smaller by the browser's own scaling
-    as they are read and the effects are drawn at that size, as "Drawn at" does for the screen. A picture is drawn at its own
-    size and the file made smaller.
+    as they are read and the effects are drawn at that size, as "Drawn at" does for the screen, and so is a picture the
+    visitor chose. The sample picture is drawn at its own size and the file made smaller. The list opens on "Full size" where the
+    picture or video has at most 3.2 million pixels, and otherwise on the tallest height whose picture has (`openingHeight`,
+    `lib/save-video.js`, WB-66; the figure is guessed): 1080 for a video of 3840 by 2160, 1440 for a photo of 4032 by 3024. A line
+    (`#save-large-note`) says that a smaller size is chosen and that full size takes a lot of memory. A size the visitor chose is
+    kept while it is offered, and is taken again for the next picture that has it. With the original beside it, a size left out
+    that the visitor chose gives way to the largest that fits.
   - **With the original beside it** (`#save-beside`, WB-46): off at first and not remembered. Ticked, a saved video and a saved
     picture are twice as wide, the original on the left and the changed picture on the right, each at the chosen size, with
     nothing between them. For a video `saveVideo` takes the option `beside`: each frame's input bytes and changed bytes are put

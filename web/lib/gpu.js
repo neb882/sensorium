@@ -1,9 +1,11 @@
 // A thin layer over WebGL 2 for the effects: programs, textures and full-picture passes.
 // An effect module is given this object (`gpu`) and nothing else of WebGL's state.
 //
-// Every texture holds one picture, one texel to a pixel, read with `texelFetch` and never filtered. The
-// formats: 'rgba8' (the uploaded picture and the read-back), 'rgba16f' (sRGB-encoded values between effects),
-// 'rgba32f' (a picture in linear light between the passes of one effect).
+// Every texture holds one picture, one texel to a pixel. `texelFetch` reads one texel and is never filtered. `texture`
+// reads between texels: of an 'rgba16f' texture it gives the mix of the four texels round the point, which the card works
+// out in one read, and of the others the nearest texel. The formats: 'rgba8' (the uploaded picture and the read-back),
+// 'rgba16f' (what is read between texels, and anything a half float holds well enough: 11 bits of each number),
+// 'rgba32f' (a picture in linear light between the passes of one effect, places in pixels, very small numbers).
 
 const FORMATS = {
   rgba8: (gl) => ({ internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE }),
@@ -95,10 +97,10 @@ export function createGpu(canvas) {
     const handle = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, handle);
     gl.texStorage2D(gl.TEXTURE_2D, 1, spec.internal, width, height);
-    // Nearest, because a 32-bit float texture cannot be filtered without an extension, and nothing here
-    // reads between texels.
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    // A 32-bit float texture cannot be filtered without an extension that phones lack. A half float one always can.
+    const filter = format === 'rgba16f' ? gl.LINEAR : gl.NEAREST;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return { handle, framebuffer: null, width, height, format, spec };

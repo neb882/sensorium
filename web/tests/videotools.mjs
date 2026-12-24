@@ -1,6 +1,7 @@
 // Helpers for tests that play a video through the page. A test clip is made at test time inside the test
 // browser, by recording a small drawn canvas with the browser's own recorder as WebM. No ffmpeg is used and no
 // clip is committed.
+import { rgbaToRgb } from './pagetools.mjs';
 
 /**
  * Records a canvas of `width` by `height` for `seconds`, as WebM, and returns the file's bytes. A square moves
@@ -102,6 +103,12 @@ export async function canvasPixels(page) {
   });
   const rgba = new Uint8Array(Buffer.from(got.base64, 'base64'));
   return { width: got.width, height: got.height, hash: got.hash, rgba };
+}
+
+/** The picture on the canvas as `lastPicture` (uitools.mjs) gives a render: with `rgb` beside `rgba`. A chosen photo is a clip, which `lastRender()` does not see (WB-66). */
+export async function shownPicture(page) {
+  const got = await canvasPixels(page);
+  return { ...got, rgb: rgbaToRgb(got.rgba) };
 }
 
 /** The colour of one pixel of the visible canvas, as 'r,g,b'. */

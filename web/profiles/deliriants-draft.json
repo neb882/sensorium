@@ -479,7 +479,7 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it. 2026-12-24, FX-90: `people`, from 0.5 of the slider and whole at 1: people in clothes, near and cut off by the lower edge, take the place of the standing and crossing figures, which had read as shop mannequins one can see through. Their height on show, solidity, haze and that some have red points for eyes are described by the second model (docs/REFERENCES.md, video 5); the eyes' share, size and light and the rest are guessed. `cross` rises from 0.2 at 0.5 to 0.4 at 1, so that two people in five walk across, and the first of the second stream always does. Nobody has rated it.",
       "params": {
         "insects": [
           [
@@ -585,6 +585,14 @@
             [
               0,
               0.2
+            ],
+            [
+              0.5,
+              0.2
+            ],
+            [
+              1,
+              0.4
             ]
           ],
           "spread": 0.4
@@ -598,6 +606,20 @@
           ],
           "spread": 0.3
         },
+        "people": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
         "against": [
           [
             0,
@@ -968,7 +990,7 @@
     {
       "effect": "knocks",
       "standing": "guessed",
-      "source": "docs/SOUND.md: video 5's sudden knocks, and the Effect Index's own example of auditory hallucination, a knock. AU-10: none below intensity 0.3, then up to 0.9 at 1 (at 1 an event's largest sample is half the clip's own largest over the 3 seconds before), an event about every 20 seconds at 0.3 and every 10 at 1, a third of them steps, fairly far off. Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md: video 5's sudden knocks, and the Effect Index's own example of auditory hallucination, a knock. AU-10: none below intensity 0.3, then up to 0.9 at 1 (at 1 an event's largest sample is half the clip's own largest over the 3 seconds before), an event about every 20 seconds at 0.3 and every 10 at 1, a third of them steps, fairly far off. Guessed; nobody has listened to it. AU-26 (2026-12-24): the knocks take their size from the room before it is muffled, which made them louder; `amount` 1 at 1 (was 0.9). Guessed; nobody has listened to it.",
       "params": {
         "amount": [
           [
@@ -985,7 +1007,7 @@
           ],
           [
             1,
-            0.9
+            1
           ]
         ],
         "every": {
@@ -1018,7 +1040,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where deliriants-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it. deliriants-15 (2026-12-03): the room 0.2 at intensity 0.5 (was 0.07) and 0.6 at 1 (was 0.35), its tail 3.5 seconds at 1 (was 2.5), so that the clip's own sound, the voices and the knocks sit far off in one dark room. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. Since AU-19 (2026-12-04) the voices are added after this entry and do not pass through its room: the owner could not hear them through it.",
+      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where deliriants-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it. deliriants-15 (2026-12-03): the room 0.2 at intensity 0.5 (was 0.07) and 0.6 at 1 (was 0.35), its tail 3.5 seconds at 1 (was 2.5), so that the clip's own sound, the voices and the knocks sit far off in one dark room. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. Since AU-19 (2026-12-04) the voices are added after this entry and do not pass through its room: the owner could not hear them through it. AU-24 (2026-12-24): `keep` 1 at every intensity, so that the room is as loud as the sound it trails. At `keep` 0 the muffled scene fell by about 7 dB at 1 as the room came in (measured). The muffling and the quieting before it are as they were. Nobody has listened to it.",
       "params": {
         "room": [
           [
@@ -1061,13 +1083,23 @@
             1,
             0.7
           ]
+        ],
+        "keep": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
         ]
       }
     },
     {
       "effect": "heartbeat",
       "standing": "guessed",
-      "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, quickening from 72 to 84 beats a minute (slowing from 55 to 48 until 2026-12-07; reply 048, part C, measured about 76 a minute, 67 to 92, in the references' heartbeats, by the second model's reading). Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, quickening from 72 to 84 beats a minute (slowing from 55 to 48 until 2026-12-07; reply 048, part C, measured about 76 a minute, 67 to 92, in the references' heartbeats, by the second model's reading). Guessed; nobody has listened to it. AU-26 (2026-12-24): the heart takes its size from the room before it is muffled, which made it louder, and each beat has a soft knock at 300 to 370 Hz above its thump, for a small speaker; `amount` 0.7 at 1 (was 0.8). Guessed; nobody has listened to it.",
       "params": {
         "amount": {
           "curve": [
@@ -1085,7 +1117,7 @@
             ],
             [
               1,
-              0.8
+              0.7
             ]
           ],
           "spread": 0.2

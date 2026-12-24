@@ -50,6 +50,11 @@ from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothi
 that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
 flash by design. They are counted and never shown.
 
+`still-clip.test.mjs` holds a picture the visitor chooses, which plays as a clip of one frame (WB-66). Another test that chooses a
+picture and compares it asks for reduced motion first, so that the photo waits at second 0, and reads the canvas (`shownPicture` in
+`tests/videotools.mjs`), since `lastRender()` does not see a clip's frames. `loadTestVideo` in `tests/uitools.mjs` waits for a draw of
+the scene itself.
+
 The test video has three test files, `places.test.mjs` holds the two scenes beside it (WB-60), and `opening.test.mjs` which one a visit opens on (WB-62). `test-clip.test.mjs` holds `photo.png` to `docs/images/source.png` resized as [web/README.md](../../web/README.md), "Files", says (the
 same pixels as `tests/photo_resize.py` writes now, no colour chunk, and the same bytes read by the page), nine frames of `testFrame` to `tests/testclip.py`'s to the byte, a frame
 to the same bytes however it is reached, frames 0 to 48 through `tests/profiles/ketamine.json` at 0.5 and 1 and three frames
@@ -67,7 +72,7 @@ whole frames at rising seconds, redraws, trails, the loop, the guard, loading an
 the layout at three phone sizes. The frames show only the photograph and the disc; the made-up flashing effect the guard's
 test plays through it is only counted.
 
-The sound has four test files (WB-28, AU-12; the last two are for the recorded voices, below). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
+The sound has five test files (WB-28, AU-12, AU-25; two are for the recorded voices, below). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
 Python (`tests/sound_values.py`, on the test sounds of `sensorium/sound/synth.py`), the guard's caps and both of its steps, a
 profile's `sound` list over three sounds at three intensities and under a rise, the voices with the Python's seed, the
 voices the same for the same seed and other for another, a slider set by hand, the crossfade against the guard of the whole,
@@ -76,9 +81,10 @@ made in the test (`tests/soundtools.mjs`) through a profile with the `sound` lis
 made against the Python, the tick box and its line, the track in step with the video within 50 milliseconds after play, a
 move and a change, the voices' track against the modules in node with the page's seed, what is left alone, the saved file's sound within the caps of the input (measured by the Python on the
 sound the browser decodes, and by `uv run sensorium loudness` where `ffmpeg` is on PATH), the phone sizes, and the time
-for a 60-second clip with and without the voices. It also plays the test video, whose quiet room is the room of
-`lib/sound/room.js` and is changed by a profile in step with the clip across its loop, and moves the track to a second
-`<video>` element (`soundFollow`). `sound.test.mjs` holds the room to -40 dB, its knocks, the same samples twice, and three
+for a 60-second clip with and without the voices. It also plays the hillside, and the test video, whose sounds are those of
+`lib/sound/scenes.js`, the test video's changed by a profile in step with the clip across its loop, and moves the track to a second
+`<video>` element (`soundFollow`). `sound-scenes.test.mjs` (node, AU-25) holds the sound of each of the page's own scenes: its level and
+loudest moment, the hillside's calls, the loop, and intensity 0. `sound.test.mjs` holds the old quiet room (`lib/sound/room.js`) to -40 dB, its knocks, the same samples twice, and three
 drafts' sound lists over it under its caps. `sound-recorded.test.mjs` (node) holds the recorded voices to the Python's
 `render_sound` (the readings as the Python reads them), that every phrase is left out when there are none (never made in code in its place, the owner's word of 2026-12-04), that a profile naming `recorded` is refused (AU-18), the sliders, when
 the readings are asked for, and `wholeSteps`. `sound-recorded-page.test.mjs` decodes the four readings in the test browser and
@@ -105,3 +111,7 @@ words): a single effect and a slider moved by hand are softened, it stays down a
 `d` climb, loading each kind of thing starts it afresh, a paused video holds `d` through twenty redraws, the page's video comes back
 to `d` 1 after a clip that flashes only in its first 2 seconds, and on a phone the words are in the screen with the picture. A
 wait that times out prints the trace's last ten draws and each played video's `currentTime`, `paused` and `readyState` first.
+
+People who are not there (FX-90) have `people.test.mjs`: with `people` at 0 the module is the one before (`tests/apparitions-before.mjs`) byte
+for byte, and the other kinds come and go at the same times at any `people`, though they may stand elsewhere, clear of a person; then the schedule, the outlines, the place, the coming and
+going, the lower end, the eyes and those who walk across, on pictures the test draws with the module's own instance.

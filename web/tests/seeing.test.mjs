@@ -129,13 +129,17 @@ test('with no profile one effect is listed once a slider of it is moved, and the
     const have = await page.evaluate(() => window.sensorium.effects.filter((e) => e.prototype).map((e) => [e.name, e.index]));
     assert.deepEqual(Object.fromEntries(have), {
       apparitions: null,
+      'closed-forms': 'https://effectindex.com/effects/geometry',
       corridor: null,
       geometry: 'https://effectindex.com/effects/geometry',
       'long-shadows': null,
+      melting: 'https://effectindex.com/effects/drifting',
       'object-alteration': 'https://effectindex.com/effects/object-alteration',
       'peripheral-information-misinterpretation': 'https://effectindex.com/effects/peripheral-information-misinterpretation',
       projections: null,
       receding: 'https://effectindex.com/effects/visual-disconnection',
+      shards: null,
+      'surface-geometry': 'https://effectindex.com/effects/geometry',
       'surface-relief': null,
       swarm: null,
       transformations: 'https://effectindex.com/effects/transformations',
