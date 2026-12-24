@@ -115,3 +115,8 @@ wait that times out prints the trace's last ten draws and each played video's `c
 People who are not there (FX-90) have `people.test.mjs`: with `people` at 0 the module is the one before (`tests/apparitions-before.mjs`) byte
 for byte, and the other kinds come and go at the same times at any `people`, though they may stand elsewhere, clear of a person; then the schedule, the outlines, the place, the coming and
 going, the lower end, the eyes and those who walk across, on pictures the test draws with the module's own instance.
+
+Choosing another substance (PF-04) has `look-change.test.mjs`. It counts WebGL's calls and reads each frame as it is drawn, on a later visit
+whose video plays: the first frames of the new look link no program and draw with none for the first time, every frame until then is the old
+look with the old look's panel, and the last press wins. It also holds a link, "Another version", a save started meanwhile, a program that does
+not compile, the extension for compiling side by side (faked: the tests' browser has none), and the preparing while a video plays. How long the page stops is not judged.

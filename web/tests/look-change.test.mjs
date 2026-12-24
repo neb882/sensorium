@@ -71,6 +71,11 @@ function watch() {
         version: document.getElementById('app').dataset.version,
       });
     }).observe(picture, { attributes: true, attributeFilter: ['data-draws'] });
+    window.__named = []; // each change of the name, with what the picture shows in that same step
+    new MutationObserver(() => {
+      small.drawImage(picture, 0, 0, 32, 18);
+      window.__named.push({ title: named(), mean: small.getImageData(16, 9, 1, 1).data[1] });
+    }).observe(document.getElementById('profile-title'), { childList: true });
   });
 }
 
@@ -175,6 +180,8 @@ test('until the change every frame is the old look, with its name, level and ver
     assert.ok(change >= 1, 'the old look was drawn on after the press');
     frames.slice(0, change).forEach((f, i) => assert.ok(isBright(f) && f.intensity === 0.4 && f.marked === 'dark-draft', `frame ${i} before the change: ${JSON.stringify(f)}`));
     frames.slice(change).forEach((f, i) => assert.ok(isDark(f) && f.intensity === 0.8, `frame ${i} after it: ${JSON.stringify(f)}`));
+    const named = await page.evaluate(() => window.__named.at(-1));
+    assert.ok(named.title === DARK && isDark(named), `the picture changes in the same step as the name: ${JSON.stringify(named)}`);
   });
 });
 
@@ -198,7 +205,13 @@ test('of two quick presses the second comes and the first never does; a press of
     assert.equal(await page.locator('#profile-list').inputValue(), 'middle-draft');
     // A second press once the first has been read and is being made ready.
     await page.evaluate(() => { window.sensorium.preparing.most = 600000; window.__slow = 200; });
-    await press(page, 'broken-draft');
+    const marked = await page.evaluate(() => { // from the list this time, as the number keys do too
+      const list = document.getElementById('profile-list');
+      list.value = 'broken-draft';
+      list.dispatchEvent(new Event('change', { bubbles: true }));
+      return document.querySelector('#substances [aria-pressed="true"]').dataset.profile;
+    });
+    assert.equal(marked, 'broken-draft', 'the marker moves at once from the list too');
     await page.waitForTimeout(300);
     assert.equal((await press(page, 'middle-draft')).marked, 'middle-draft');
     await page.evaluate(() => { window.__slow = 0; });

@@ -1069,17 +1069,34 @@ async function changeTo(next, wait = true) {
   return true;
 }
 
+const TOGETHER = 300; // milliseconds of effects of a chosen look that may be made between two frames of the video. Guessed
+
+/**
+ * Gives the function that ends a turn between two effects of a chosen look, in which a press is answered. Where a frame is slow to
+ * draw, the video's frames would take every turn and few effects would be done in the time there is: so for up to TOGETHER the next
+ * effect goes before the frame that waits, and then the frame and the page's timers have theirs.
+ */
+function turns() {
+  let since = -Infinity;
+  return async () => {
+    if (window.scheduler?.postTask && performance.now() - since < TOGETHER) {
+      await new Promise((resolve) => { window.scheduler.postTask(resolve, { priority: 'user-blocking' }); });
+      return;
+    }
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    since = performance.now();
+  };
+}
+
 async function madeReady(next) {
   const { generation } = api.gpu;
   let over = false;
   const end = next.at + preparing.most;
   const going = () => !over && performance.now() < end && coming === next && !api.gpu.lost && api.gpu.generation === generation;
-  // A turn for the page between two effects. Not a frame's: the video draws in those, and in a slow one few effects would be done.
-  const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
   const { parsed: profile, version } = next;
   let timer;
   const limit = new Promise((resolve) => { timer = setTimeout(resolve, Math.max(0, end - performance.now())); });
-  await Promise.race([limit, prepareProfile(renderer, profile, { going, pause, onDrawn: countPrepared, version, done: readyOf(next.name, version), whole: shownSeconds() }).catch(() => {})]);
+  await Promise.race([limit, prepareProfile(renderer, profile, { going, pause: turns(), onDrawn: countPrepared, version, done: readyOf(next.name, version), whole: shownSeconds() }).catch(() => {})]);
   clearTimeout(timer);
   over = true;
 }
@@ -1104,8 +1121,9 @@ function quiet() {
 
 /** While the page is `quiet`, one effect of the profiles of the list is made ready at each call, the profile in use first. */
 let preparingOne = false;
+let restUntil = 0; // after an effect the page rests ten times as long as it took, so that a slow one does not hold the play up again soon
 async function prepareQuietly() {
-  if (!quiet() || preparingOne) return;
+  if (preparingOne || !quiet() || performance.now() < restUntil) return;
   preparingOne = true;
   const { generation } = api.gpu;
   const names = [...$('profile-list').options].filter((o) => o.value && o.value !== '#file' && !o.disabled).map((o) => o.value);
@@ -1117,7 +1135,12 @@ async function prepareQuietly() {
       const done = readyOf(name, version);
       if (done.size >= sizeOf(profile)) continue;
       const going = () => quiet() && api.gpu.generation === generation;
-      await prepareProfile(renderer, profile, { going, pause: () => new Promise((resolve) => { setTimeout(resolve, 0); }), onDrawn: countPrepared, version, done, most: 1 });
+      let began = performance.now();
+      const pause = async () => { await new Promise((resolve) => { setTimeout(resolve, 0); }); began = performance.now(); };
+      await prepareProfile(renderer, profile, { going, pause, onDrawn: countPrepared, version, done, most: 1 });
+      const now = performance.now();
+      restUntil = now + 10 * (now - began);
+      state.keepUp?.resized(now); // the time it took is not the play falling behind (WB-51)
       return;
     }
   } finally {
@@ -1276,14 +1299,17 @@ function anotherVersion() {
   changeVersion(version, [...state.versionsLeft, state.version]);
 }
 
-/** Goes to a version once it is ready (PF-04). A substance chosen and not on show yet comes at that version, in the same step. */
+/**
+ * Goes to a version once it is ready (PF-04). A substance chosen and not on show yet comes at that version, in the same step. A profile
+ * from the visitor's own file goes to it at once, as it came.
+ */
 function changeVersion(version, left) {
   if (coming?.parse) {
     changeTo({ ...coming, at: performance.now(), version, left, ...coming.parse(version) });
-  } else if (state.profile && state.raw) {
-    const name = state.listValue === '#file' ? `#file ${state.token}` : state.listValue;
-    changeTo({ at: performance.now(), version, left, name, ...versionParse(state.raw, version, state.rawName), land: () => setVersion(version) });
+  } else if (state.profile && state.raw && state.listValue !== '#file') {
+    changeTo({ at: performance.now(), version, left, name: state.listValue, ...versionParse(state.raw, version, state.rawName), land: () => setVersion(version) });
   } else {
+    coming = null;
     state.version = version;
     state.versionsLeft = left;
     setVersion(version);

@@ -96,6 +96,20 @@ whatever the device's setting, and the picture is the page.
   notice read for 3 seconds: the 14 seconds after the answer had 12 frames and a longest stop of 2.6 seconds, against 5 frames
   and 4.8 seconds before. Not measured on a graphics card. `data-prepared` on the canvas counts the effects made ready, for
   `tests/prepare.test.mjs`.
+- **A look is made ready before it is shown** (PF-04, `madeReady` and `changeTo` in `app.js`). A press of another substance moves the marker
+  at once. The look before it plays on, with its own name, sliders, sound and "What am I seeing". Meanwhile each effect of the new look is
+  drawn once out of sight, and then the picture and the panel change in one step. The page waits 3 seconds from the press at most (guessed),
+  and then changes whether or not all is ready. The number keys, the list, a link and "Another version" do the same. These change at once: "None", a
+  profile from the visitor's own file, a press while a video is being saved, and a picture that has not been played.
+  - **Another press meanwhile.** The last press is the one that comes. A press of the look still on show gives the coming one up. A substance pressed after "Another version" comes at that version.
+  - **A save started meanwhile** is of the look the panel names. It gives the coming look up, and the marker goes back. [A change after it would take the file away.]
+  - **Programs beside one another** (`gpu.js`, `start`, `together` and `compiling`). Where the browser has `KHR_parallel_shader_compile`, every program of the look is begun first,
+    and the page asks later whether each is done, without waiting. A program that failed gives the same words as before. Without the extension nothing differs.
+- **The other substances are made ready while nothing is happening** (PF-04, `prepareQuietly`). Once a video has played for 5 seconds, one
+  effect at a time is made ready between frames, a quarter of a second apart or more: the page rests ten times as long as the effect took. It
+  does so only where the last 24 frames took under 16 milliseconds each on average to draw (guessed). It stops for a save, the camera, a hidden tab, a pause and a look on its
+  way. Auto ("Drawn at") does not count the time as the play falling behind. `window.sensorium.preparing` holds the times, for `tests/look-change.test.mjs`. What
+  it costs is in `docs/reports/PF-04.md`.
 - **Every visit opens on the test video** (WB-39, at the owner's word of 2026-12-04), of the burnt hillside (WB-62, at the
   owner's word of 2026-12-22; the moss path before). A later visit opens on it too, with what
   was remembered or linked put back first, and plays it at once, since the answer to the flash notice was kept. Where the
