@@ -6,6 +6,8 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 02:51 PF-03, round 2: LSD's stars keep still on a plain wall and a carpet, where a pan or the picture's noise turned them. On rough ground a patch whose middle is off the frame can still swing in a pan. Per pixel LSD now
+  makes 545 reads and DMT 489, where they made 1,420 and 1,930 before the order. Counted in software: no graphics card has drawn it.
 - 02:43 FX-85: behind closed eyes psilocybin is soft eyed petals, honeycombs and vines, and LSD is barbed feathers, stars and plaits with hard edges, one scene growing out of the last. Before it
   psilocybin was one honeycomb net on black. Guessed. Over 12 seconds at 1 psilocybin counts 0.5 flashes a second and LSD 2.0. It costs two to four times what was drawn there before, and no phone was measured. A reviewer
   found sums that some cards may draw as black holes and tests that saw 4 of 17 breaks: both mended.
