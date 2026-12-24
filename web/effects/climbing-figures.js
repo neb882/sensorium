@@ -600,7 +600,7 @@ void thing(int slot, vec3 foot, vec3 top, vec3 wide, vec3 lit, vec3 run, vec3 se
   // Round: a side toward the light and a side away from it.
   float shade = clamp(0.25 + 0.75 * bend + 0.45 * u * lit.z, 0.12, 1.3) * exp(1.0 * tone) * (1.0 - 0.45 * cut);
   // The band of light.
-  float wave = exp(-pow((s - run.y) / (0.17 * len + 0.6 * pitch), 2.0));
+  float far = (s - run.y) / (0.17 * len + 0.6 * pitch), wave = exp(-far * far);
   float come = smoothstep(0.0, 1.0, (run.x - number * pitch - self.z) / pitch) * smoothstep(-0.02, 0.01, t) * smoothstep(1.02, 0.97, t);
   float glow = mix(0.45, 1.35, wave);
   vec3 painted = (body * mix(0.9, 1.3, wave) + lines * glow) * shade;
