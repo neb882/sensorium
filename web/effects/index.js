@@ -35,6 +35,7 @@ import blinks from './blinks.js';
 import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
+import adrift from './adrift.js';
 import apparitions from './apparitions.js';
 import closedForms from './closed-forms.js';
 import corridor from './corridor.js';
@@ -82,6 +83,7 @@ export default [
   jolts,
   scenerySlicing,
   visualDisconnection,
+  adrift,
   apparitions,
   closedForms,
   corridor,

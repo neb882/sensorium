@@ -17,7 +17,8 @@ crackle, voices) takes its seed from `versionSeed(version, place, name)` of `lib
 effects unrelated seeds. What varies is where and when things fall, and, in a profile that has them, its spreads and choices
 (PF-02, `docs/PROFILES.md`, "Versions: spreads and choices"): a figure scaled within a bound and a passage taken one of several
 ways, which a change of version takes again from the profile as read, leaving the sliders a visitor moved where they are. Every
-draft has spreads, and the DMT draft has a choice, its way into the top (2026-12-07, guessed; `docs/PROFILES.md` lists them).
+draft has spreads, the DMT draft has a choice, its way into the top (2026-12-07, guessed), and so has the ketamine
+draft, the place it ends in (2026-12-24, guessed; `docs/PROFILES.md` lists them).
 
 - **"Another version"** (`#another`, the `V` key) picks a number from 1 to 2147483647 with `crypto.getRandomValues`, never 0 and
   never the one in use. This and the opening of a visit are the two places where chance enters the page; a render is still fixed

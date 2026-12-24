@@ -480,6 +480,10 @@ The DMT draft has one choice, its way into the top (2026-12-07; shares 0.3, 0.35
 written), `a light opens` (no tunnel: the rimmed disc opens in the middle of the flat scene) and `the whole view opens` (no
 tunnel, and `iris` 1: the space takes the whole frame at once from about 0.62).
 
+The ketamine draft has one choice, `place` (FX-96, 2026-12-24; shares 0.5 and 0.5, guessed): `hall` (the draft as written, with
+`receding`) and `adrift` (no hall: the scene hangs in an endless dark, drawn by `adrift`). The spread of `receding`'s
+`distance` acts in the hall only.
+
 Each of the five drafts has spreads (guessed; as the drafts are since 2026-12-23): 8 to 10 figures a draft, each of a parameter whose curve is 0 at
 intensity 0 or of an effect whose strength is 0 there, so that intensity 0 stays the input in every version. A spread is held
 under the top of its parameter's range, so that it scales the figure both ways.
