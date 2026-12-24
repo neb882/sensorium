@@ -2,7 +2,7 @@
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
 import { parseProfile, versionedWith, profileValues, settledValues, closedValues, closedLight, checkSeconds, ProfileError, isOff } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
-import { createRenderer, Session, picturesReady } from './render.js';
+import { createRenderer, Session, picturesReady, picturesDone } from './render.js';
 import { Guard } from './guard.js';
 import { testFrame } from './test-clip.js';
 import { prototypeEntries } from './prototypes.js';
@@ -105,8 +105,10 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     // versioned before it is parsed, and the parsed profile is drawn as it is.
     checkVersion(options.version ?? 0);
     const parsed = parse(versioned(profile, options.version ?? 0));
-    if (intensity > 0) await readyFor(parsed, Boolean(options.eyes)); // only closed eyes show the closed list
-    return renderParsed(image, parsed, intensity, overrides, options);
+    if (!(intensity > 0)) return renderParsed(image, parsed, intensity, overrides, options);
+    const closed = Boolean(options.eyes); // only closed eyes show the closed list
+    await readyFor(parsed, closed);
+    try { return renderParsed(image, parsed, intensity, overrides, options); } finally { picturesDone(parsed, (name) => moduleMap.get(name), closed); }
   }
 
   /**
@@ -149,12 +151,13 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     let frames = 0; // the new frames taken in so far, which is the index the next one gets
     let index = 0;
     let disposed = false;
+    let waited = 0; // how often `ready` was asked for: what it holds is let go of with the clip
     const guarding = guard ? new Guard() : null;
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
     return {
       guard: guarding,
       /** Waits for the pictures the clip's effects load, eyes open (FX-93) or closed (FX-91), so that its frames do not depend on how fast they come. `signal` (an AbortSignal) ends the wait. */
-      ready: ({ signal = null } = {}) => readyFor(parsed, true, signal),
+      ready: ({ signal = null } = {}) => { waited += 1; return readyFor(parsed, true, signal); },
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);
@@ -190,6 +193,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
       },
       dispose() {
         disposed = true;
+        for (; waited > 0; waited--) picturesDone(parsed, (name) => moduleMap.get(name));
         session?.dispose();
         session = null;
       },

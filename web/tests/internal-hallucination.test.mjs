@@ -211,6 +211,11 @@ test('somebody stands on the floor of the place, mirrored with it, and is carrie
     if (!who || who.person.act === 'walks') continue;
     const spot = standsAt(seed, spell, who.home, who.person, t - changeAt(seed, spell, who.home.n), W, H);
     const [u, v] = backTo(spot.x, spot.y, now, viewOf(seed, spell, now.n, now.t), W, H);
+    if (who.person.act === 'sits') { // FX-93: on the seat, and not on the floor
+      const [su, sv] = PLACES[now.i].seat;
+      assert.ok(Math.abs(u - su) < 0.001 && Math.abs(v - sv) < 0.001, `version ${version}, spell ${spell}: seated at ${u.toFixed(2)}, ${v.toFixed(2)}`);
+      continue;
+    }
     const slack = who.carried ? 0.09 : 0.001;
     const floors = (now.i < 0 ? OWN : PLACES[now.i]).floor;
     assert.ok(floors.some(([a, b, c, d]) => u > a - slack && u < b + slack && v > c - slack && v < d + slack),

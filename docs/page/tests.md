@@ -114,4 +114,5 @@ wait that times out prints the trace's last ten draws and each played video's `c
 
 People who are not there (FX-90) have `people.test.mjs`: with `people` at 0 the module is the one before (`tests/apparitions-before.mjs`) byte
 for byte, and the other kinds come and go at the same times at any `people`, though they may stand elsewhere, clear of a person; then the schedule, the outlines, the place, the coming and
-going, the lower end, the eyes and those who walk across, on pictures the test draws with the module's own instance.
+going, the lower end and those who walk across, on pictures the test draws with the module's own instance. Since FX-93 these are the
+drawn figures that stand in until a person's picture has come, so that file lets none come; the pictures have `ordinary-people.test.mjs`.

@@ -527,6 +527,11 @@ export async function picturesReady(profile, moduleFor, signal = null, closed = 
   try { await Promise.race([Promise.all(loads), stopped]); } finally { signal?.removeEventListener('abort', stop); }
 }
 
+/** The end of a render that waited by `picturesReady`: what was held for it may go (FX-93). */
+export function picturesDone(profile, moduleFor, closed = true) {
+  for (const use of [...profile.effects, ...(closed ? profile.closed?.effects ?? [] : [])]) moduleFor(use.effect.name)?.letGo?.(use);
+}
+
 export function createRenderer(gpu, moduleFor) {
   const present = gpu.program('present', PRESENT);
   const blend = gpu.program('blend', BLEND);

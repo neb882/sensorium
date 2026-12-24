@@ -1,6 +1,14 @@
 // Ordinary people (FX-93): lib/people.js, `ordinary` of apparitions and the people of internal-hallucination.
-//   - Over 100 versions: half of the near people are ordinary at `ordinary` 0.5, and behind closed eyes two in three; one dark person in
-//     ten has a hat and never two dark ones in a row of a stream; the same person is never on twice at once, as laid and as drawn.
+//   - Over 100 versions: half of the near people are ordinary at `ordinary` 0.5, and behind closed eyes two in three; the same person is
+//     never on twice at once, as laid and as drawn.
+//   - The others are the same people in deep shade: the same outline, nearly black, and nothing told on the head.
+//   - The light changes slowly: one who walks past a dark post in an even light changes by a tenth at the most, and one who walks from the
+//     light to the dark does change.
+//   - Nobody who is wholly there is see-through: no pixel within them lets anything by, at any moment between two frames of a walk.
+//   - With blinks that shut the view, one who stands comes and goes while the lids are shut or within a third of a second, the same
+//     whatever was drawn before; without them the haze's times stay. `shutsOf` of the blinks says when the lids are shut.
+//   - One who sits throws a shadow on what is behind them.
+//   - A sheet nobody has asked for in a minute is let go of, but not while a render that is not live holds it.
 //   - The light of the place: the mean level of a person over the mean level of the same pixels with nobody there is 0.4 to 1.1, in
 //     the room, in the room at half its light, on the hillside, and on the stairs and in the car park behind closed eyes; and a
 //     person is lit from the brighter side.
@@ -21,8 +29,9 @@ import path from 'node:path';
 import { serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { versionSeed } from '../lib/seed.js';
-import { People, buildOf, crossingOf, walksAcross, SHOULDERS } from '../effects/apparitions.js';
-import { personOf, placeOf, PLACES } from '../effects/internal-hallucination.js';
+import { People, buildOf, crossingOf, walksAcross, stayOf, thereAt, SHOULDERS, NEAR, QUICK } from '../effects/apparitions.js';
+import { Schedule, floorGap, firstStart } from '../effects/blinks.js';
+import { personOf, placeOf, planOf, changeAt, PLACES } from '../effects/internal-hallucination.js';
 import { SHEETS, WHO, SEATED } from '../lib/people.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
@@ -53,6 +62,12 @@ async function giveCrowd(page) {
           across.addColorStop(1, '#111');
           context.fillStyle = across;
           context.fillRect(0, 0, width, height);
+        } else if (scene === 'post' || scene === 'chair') { // an even light with a dark post in the middle, or a dark chair as wide as the room's
+          context.fillStyle = 'rgb(200,200,200)';
+          context.fillRect(0, 0, width, height);
+          context.fillStyle = 'rgb(12,12,12)';
+          if (scene === 'post') context.fillRect(width / 2 - 0.08 * height, 0, 0.16 * height, height);
+          else context.fillRect(width / 2 - 0.2 * height, 0.3 * height, 0.4 * height, 0.6 * height);
         } else context.drawImage(await createImageBitmap(await (await fetch(`./scenes/${scene}.jpg`)).blob()), 0, 0, width, height);
         const { data } = context.getImageData(0, 0, width, height);
         for (let i = 0; i < data.length; i++) if (i % 4 < 3) data[i] *= dim;
@@ -66,7 +81,7 @@ async function giveCrowd(page) {
      * With `measure` each ordinary person drawn is measured: `ratio`, the mean level of their pixels over that of the same pixels
      * with nobody there, and `sides`, the mean levels of their left and right halves.
      */
-    window.crowd = async ({ eyes = 'open', scene = 'room', dim = 1, seed = 0, width = 480, height = 270, set = {}, times, wait = true, measure = false, moved = null }) => {
+    window.crowd = async ({ eyes = 'open', scene = 'room', dim = 1, seed = 0, width = 480, height = 270, set = {}, times, wait = true, measure = false, moved = null, shuts = null }) => {
       if (wait) await (eyes === 'open' ? open.ready() : closed.ready());
       const gpu = createGpu(document.createElement('canvas'));
       const input = gpu.create(width, height, 'rgba8');
@@ -88,6 +103,26 @@ async function giveCrowd(page) {
           return gpu.readback(bytes);
         });
         const [before, after] = [read(p.inputs.uGround), read(p.target)];
+        const after0 = (x, y) => after[4 * (y * width + x) + 1];
+        const before0 = (x, y) => before[4 * (y * width + x) + 1];
+        // How much of what is behind shows through at each pixel, 0 to 255; and the pixels that let some of it by with no bare one within 4.
+        const through = new Uint8Array(width * height);
+        for (let i = 0; i < through.length; i++) through[i] = Math.max(on[1][4 * i + 1] - on[0][4 * i + 1], 0);
+        let leaks = 0;
+        for (let y = 5; y < height - 5; y++) for (let x = 5; x < width - 5; x++) {
+          if (through[y * width + x] < 12) continue;
+          let bare = false;
+          for (let v = -4; v <= 4 && !bare; v++) for (let u = -4; u <= 4 && !bare; u++) bare = through[(y + v) * width + x + u] > 235;
+          if (!bare) leaks += 1;
+        }
+        const { uAnchor: [ax, ay, tall], uFacing: way } = p.uniforms;
+        // The head, but for its rim, and the ground just behind the small of the back.
+        const head = [];
+        const behind = [0, 0];
+        for (let y = Math.max(Math.round(ay - 0.17 * tall), 0); y < ay - 0.09 * tall; y++) for (let x = Math.max(Math.round(ax - 0.1 * tall), 0); x < Math.min(ax + 0.1 * tall, width); x++) if (through[y * width + x] === 0) head.push(after0(x, y));
+        for (let y = Math.max(Math.round(ay + 0.12 * tall), 0); y < Math.min(ay + 0.4 * tall, height); y++) {
+          for (let k = 2, x = Math.round(ax); x >= 0 && x < width; x -= way) if (on[0][4 * (y * width + x) + 1] < 3 && through[y * width + x] > 90 && k++ < 12) { behind[0] += before0(x, y); behind[1] += after0(x, y); }
+        }
         const sums = { before: 0, after: 0, pixels: 0, left: [0, 0], right: [0, 0] };
         for (let i = 0; i < before.length; i += 4) {
           if (on[1][i + 1] - on[0][i + 1] > 40) continue;
@@ -99,12 +134,19 @@ async function giveCrowd(page) {
           side[0] += level(after);
           side[1] += 1;
         }
-        found.push({ pixels: sums.pixels, ratio: sums.after / sums.before, sides: [sums.left[0] / sums.left[1], sums.right[0] / sums.right[1]] });
+        // The ground round them: their own rows, and 0.4 of the frame's height to each side of their middle.
+        const round = [0, 0];
+        for (let y = Math.max(Math.round(ay - 0.2 * tall), 0); y < Math.min(ay + 0.8 * tall, height); y++) for (let x = Math.max(Math.round(ax - 0.4 * height), 0); x < Math.min(ax + 0.4 * height, width); x++) {
+          const k = 4 * (y * width + x);
+          round[0] += (before[k] + before[k + 1] + before[k + 2]) / 3;
+          round[1] += 1;
+        }
+        found.push({ covers: through.reduce((n, v) => n + (v < 128), 0), leaks, level: sums.after / sums.pixels, head: head.length ? [Math.min(...head), Math.max(...head)] : null, back: behind[1] / behind[0], pixels: sums.pixels, ratio: sums.after / sums.before, round: (sums.after / sums.pixels) / (round[0] / round[1]), sides: [sums.left[0] / sums.left[1], sums.right[0] / sums.right[1]] });
       };
       const kept = times.map((time, i) => {
         found = [];
         const info = eyes === 'open'
-          ? { seconds: time, repeat: false, ...(moved ? { moved: moved[i] } : {}) }
+          ? { seconds: time, repeat: false, ...(moved ? { moved: moved[i] } : {}), ...(shuts ? { shuts: (from, to) => shuts.filter(([a, b]) => b >= from && a <= to) } : {}) }
           : { seconds: time[1], repeat: false, spell: time[0], shutFor: time[1], scene: input };
         effect.apply({ input, output, values: eyes === 'open' ? { ...values, ...set } : { amount: 1 }, info, width, height });
         const seen = eyes === 'open'
@@ -133,8 +175,8 @@ after(async () => {
   await site?.close();
 });
 
-test('eyes open, over 100 versions: half are ordinary, one dark one in ten has a hat and never two in a row, and nobody is on twice at once', () => {
-  let [all, ordinary, dark, hats] = [0, 0, 0, 0];
+test('eyes open, over 100 versions: half are ordinary, and nobody is on twice at once', () => {
+  let [all, ordinary] = [0, 0];
   const met = new Set();
   for (const version of VERSIONS) {
     const people = new People(openSeed(version), 0.5);
@@ -142,21 +184,15 @@ test('eyes open, over 100 versions: half are ordinary, one dark one in ten has a
     const { events } = people;
     all += events.length;
     ordinary += events.filter((e) => e.ordinary).length;
-    for (const s of [0, 1]) {
-      const row = events.filter((e) => e.s === s && !e.ordinary);
-      dark += row.length;
-      hats += row.filter((e) => e.build === 0).length;
-      row.forEach((e, i) => assert.ok(!(i && e.build === 0 && row[i - 1].build === 0), `version ${version}: two hats in a row`));
-    }
     for (const e of events) {
       met.add(e.who);
       assert.ok(e.build >= 0 && e.build < SHOULDERS.length);
-      for (const o of events) if (o !== e && o.start < e.end && e.start < o.end) assert.notEqual(o.who, e.who, `version ${version}: ${WHO[e.who]} twice`);
+      // By NEAR to either side as well, since the blinks can move them so far.
+      for (const o of events) if (o !== e && o.start - NEAR / 2 < e.end && e.start - NEAR / 2 < o.end) assert.notEqual(o.who, e.who, `version ${version}: ${WHO[e.who]} twice`);
     }
   }
   assert.ok(all > 3000 && met.size === WHO.length);
   assert.ok(Math.abs(ordinary / all - 0.5) < 0.03, `${ordinary} of ${all} are ordinary`);
-  assert.ok(Math.abs(hats / dark - 0.1) < 0.025, `${hats} of ${dark} dark ones have a hat`);
   for (const share of [0, 1]) {
     const people = new People(3, share);
     people.at(200);
@@ -174,30 +210,25 @@ test('the times of the people do not depend on how many of them are ordinary, an
   assert.deepEqual(none.events, some.events);
 });
 
-test('behind closed eyes, over 100 versions: two in three are ordinary, one dark one in ten has a hat and never two in a row, and nobody sits but in the living room', () => {
-  let [all, ordinary, dark, hats, seated] = [0, 0, 0, 0, 0];
+test('behind closed eyes, over 100 versions: two in three are ordinary, nobody comes again within two stretches, and nobody sits but in the living room', () => {
+  let [all, ordinary, seated] = [0, 0, 0];
   for (const version of VERSIONS) {
     const seed = closedSeed(version);
-    let last = null;
-    const row = [];
-    for (let spell = 0; spell < 10; spell++) for (let n = 0; n < 4; n++) row.push([spell, n]);
-    for (const [spell, n] of row) {
-      const p = personOf(seed, spell, n);
-      if (!p) continue;
-      all++;
-      if (p.act === 'sits') {
+    for (const spell of [0, 1, 2, 3, PRESSED]) {
+      const row = Array.from({ length: spell === PRESSED ? 20 : 4 }, (_, n) => personOf(seed, spell, n));
+      row.forEach((p, n) => {
+        if (!p) return;
+        all++;
+        if (p.ordinary) ordinary++;
+        for (const o of [row[n - 1], row[n - 2]]) if (o) assert.notEqual(o.who, p.who, `version ${version}, spell ${spell}, stretch ${n}`);
+        if (p.act !== 'sits') return;
         seated++;
-        assert.ok(p.ordinary && SEATED.includes(p.who));
+        assert.ok(SEATED.includes(p.who));
         assert.equal(PLACES[placeOf(seed, spell, n)].name, 'living-room');
-      }
-      if (p.ordinary) { ordinary++; continue; }
-      dark++;
-      if (p.build === 0) { hats++; assert.notEqual(last, 0, `version ${version}: two hats in a row`); }
-      last = p.build;
+      });
     }
   }
   assert.ok(Math.abs(ordinary / all - 2 / 3) < 0.03, `${ordinary} of ${all} are ordinary`);
-  assert.ok(Math.abs(hats / dark - 0.1) < 0.025, `${hats} of ${dark} dark ones have a hat`);
   assert.ok(seated > 30, `${seated} sit`);
   assert.deepEqual(PLACES.filter((p) => p.seat).map((p) => p.name), ['living-room']);
 });
@@ -208,20 +239,12 @@ test('as drawn, nobody is there twice through a change of place, with the button
     for (const seed of seeds) all.push(...(await window.crowd({ eyes: 'closed', seed, width: 96, height: 54, times: Array.from({ length: 80 }, (_, i) => [spell, 0.4 + i * 0.75]) })).map((f) => f.seen));
     return all;
   }, { seeds: VERSIONS.slice(0, 12).map(closedSeed), spell: PRESSED });
-  const both = got.filter((f) => f.leaving && f.leaving.who !== null && f.person?.who !== undefined && f.person?.who !== null);
-  assert.ok(both.length > 20, `${both.length} frames hold two ordinary people`);
-  for (const f of both) assert.notEqual(f.person.who, f.leaving.who);
-  // Versions 22, 590 and 1065 carry somebody over so many changes that whoever comes would have been the same person again: a dark one comes.
-  const rare = await session.page.evaluate(async ({ all, spell }) => {
-    const { changeAt } = await import('./effects/internal-hallucination.js');
-    const seen = [];
-    for (const [seed, n] of all) seen.push((await window.crowd({ eyes: 'closed', seed, width: 96, height: 54, times: [[spell, changeAt(seed, spell, n) + 1]] }))[0].seen);
-    return seen;
-  }, { all: [[22, 7], [590, 5], [1065, 3]].map(([version, n]) => [closedSeed(version), n]), spell: PRESSED });
-  for (const f of rare) assert.ok(f.leaving.who !== null && f.person && f.person.who === null, JSON.stringify([f.person, f.leaving]));
+  const both = got.filter((f) => f.leaving !== null && f.person);
+  assert.ok(both.length > 20, `${both.length} frames hold two people`);
+  for (const f of both) assert.notEqual(f.person.who, f.leaving);
 });
 
-test('a person is in the light of the place: 0.4 to 1.1 of the level with nobody there, in the room, the room at half its light and on the hillside', async () => {
+test('a person is in the light of the place: 0.4 to 1.1 of the level with nobody there, or for one who walks of the ground round them, in the room, the room at half its light and on the hillside', async () => {
   for (const [scene, dim] of [['room', 1], ['room', 0.5], ['hillside', 1]]) {
     const got = await session.page.evaluate(async ({ scene, dim, seeds }) => {
       const all = [];
@@ -230,7 +253,9 @@ test('a person is in the light of the place: 0.4 to 1.1 of the level with nobody
     }, { scene, dim, seeds: VERSIONS.slice(0, 14).map(openSeed) });
     const big = got.filter((p) => p.pixels > 3000 && p.x > 24 && p.x < 456); // at least half of them in the frame
     assert.ok(big.length > 25 && new Set(big.map((p) => p.sheet)).size >= 9, `${big.length} people of ${new Set(big.map((p) => p.sheet)).size} sheets`);
-    const wrong = big.filter((p) => !(p.ratio >= 0.4 && p.ratio <= 1.1)).map((p) => `${p.sheet} at ${Math.round(p.x)}: ${p.ratio.toFixed(2)}`);
+    // One who walks has the light of the place and not of what is just behind them: they are held against the ground round them.
+    const ratioOf = (p) => (p.walks ? p.round : p.ratio);
+    const wrong = big.filter((p) => !(ratioOf(p) >= 0.4 && ratioOf(p) <= 1.1)).map((p) => `${p.sheet} at ${Math.round(p.x)}: ${ratioOf(p).toFixed(2)}`);
     assert.deepEqual(wrong, [], `${scene} at ${dim}, of ${big.length}`);
   }
 });
@@ -241,7 +266,7 @@ test('the same on the stairs and in the car park behind closed eyes', async () =
     const seed = closedSeed(version);
     const i = placeOf(seed, PRESSED, n);
     const name = PLACES[i]?.name;
-    if (['stairs', 'car-park'].includes(name) && personOf(seed, PRESSED, n)?.ordinary && wanted.filter((w) => w.name === name).length < 12) wanted.push({ seed, n, name });
+    if (['stairs', 'car-park'].includes(name) && personOf(seed, PRESSED, n)?.ordinary && planOf(seed, PRESSED, changeAt(seed, PRESSED, n) + 3, 480, 270).who?.person.ordinary && wanted.filter((w) => w.name === name).length < 12) wanted.push({ seed, n, name });
   }
   const got = await session.page.evaluate(async ({ wanted, spell }) => {
     const { changeAt } = await import('./effects/internal-hallucination.js');
@@ -296,6 +321,201 @@ test('a person has as much less colour as the effects before have left the frame
     return out;
   }, DRAFT);
   assert.ok(plain > 0 && greyed < 0.15 * plain, `the colour of their backs is ${plain}, and ${greyed} in a grey room`);
+});
+
+test('the others are the same people in deep shade: the same outline, nearly black, and nothing told on the head', async () => {
+  const [bright, dark] = await session.page.evaluate(async (seeds) => {
+    const out = [];
+    for (const ordinary of [1, 0]) {
+      const all = [];
+      for (const seed of seeds) all.push(...(await window.crowd({ seed, times: [5, 9], set: { ordinary }, measure: true })).flatMap((f) => f.found.map((m, i) => ({ ...m, sheet: f.seen[i].sheet, x: f.seen[i].x }))));
+      out.push(all);
+    }
+    return out;
+  }, VERSIONS.slice(0, 12));
+  assert.ok(dark.length >= 14 && dark.length === bright.length);
+  dark.forEach((p, i) => {
+    assert.ok(p.sheet && p.sheet === bright[i].sheet);
+    if (p.pixels < 3000) return;
+    assert.ok(Math.abs(p.covers - bright[i].covers) < 0.012 * p.covers, `${p.sheet}: covers ${p.covers} pixels, and ${bright[i].covers} in the light`);
+    assert.ok(p.level > 8 && p.level < 60 && p.level < 0.45 * bright[i].level, `${p.sheet}: a mean level of ${p.level} for ${bright[i].level} in the light`);
+    if (p.head) assert.ok(p.head[1] - p.head[0] < 45, `${p.sheet}: the head runs from ${p.head[0]} to ${p.head[1]}`);
+  });
+});
+
+/** A walker of the second stream across a scene, once every 0.2 seconds while wholly in the frame. */
+const crossing = async (scene, set = {}) => {
+  const seed = Array.from({ length: 60 }, (_, i) => i).find((s) => { const e = new People(s, 1).at(6.01).find((o) => o.s === 1); return !e.stops && e.top > 0.2; });
+  const { start } = new People(seed, 1).at(6.01).find((o) => o.s === 1);
+  const frames = await session.page.evaluate((o) => window.crowd({ ...o, measure: true }), { scene, seed, set: { cross: 0.01, ...set }, times: Array.from({ length: 40 }, (_, i) => start + i / 5) });
+  return frames.flatMap((f) => f.seen.map((p, i) => ({ ...p, ...f.found[i] }))).filter((p) => p.key === '1 0' && p.x > 0.3 * p.size && p.x < 480 - 0.3 * p.size);
+};
+
+test('one who walks past a dark post in an even light changes by a tenth in mean level at the most, and one who walks out of the light does change', async () => {
+  // A post, and a chair, far larger.
+  for (const [scene, by] of [['post', 0.1], ['chair', 0.1]]) {
+    const levels = (await crossing(scene)).map((p) => p.level);
+    assert.ok(levels.length >= 8, `${levels.length} frames`);
+    // Their pose changes what is seen of them too, so each is held against the mean of all.
+    const mean = levels.reduce((a, b) => a + b, 0) / levels.length;
+    assert.ok(Math.max(...levels) < (1 + by) * mean && Math.min(...levels) > (1 - by) * mean, `past the ${scene} from ${Math.min(...levels).toFixed(1)} to ${Math.max(...levels).toFixed(1)}`);
+  }
+  const out = (await crossing('left')).sort((p, q) => p.x - q.x).map((p) => p.level);
+  assert.ok(out[0] > 1.5 * out.at(-1), `${out[0]} in the light and ${out.at(-1)} in the dark`);
+});
+
+test('nobody who is wholly there is see-through, at any moment between two frames', async () => {
+  const got = await session.page.evaluate(async (seeds) => {
+    const all = [];
+    for (const seed of seeds) all.push(...(await window.crowd({ seed, times: Array.from({ length: 12 }, (_, i) => 5 + i * 0.53), set: { cross: 0.4 }, measure: true })).flatMap((f) => f.seen.map((p, i) => ({ ...p, ...f.found[i] }))));
+    return all;
+  }, VERSIONS.slice(0, 6));
+  const whole = got.filter((p) => p.share === 1 && p.pixels > 2000);
+  assert.ok(whole.length > 30 && whole.some((p) => p.walks), `${whole.length} were looked at`);
+  for (const p of whole) assert.ok(p.leaks <= 0.004 * p.pixels, `${p.sheet}: ${p.leaks} of ${p.pixels} pixels within them let something by`);
+});
+
+/** The lids of the deliriant draft at 1: when they are fully shut, up to `to` seconds. */
+function shutsOf(version, to) {
+  const at = DRAFT.effects.findIndex((e) => e.effect === 'blinks');
+  const v = Object.fromEntries(Object.entries(DRAFT.effects[at].params).map(([k, c]) => [k, (c.curve ?? c).at(-1)[1]]));
+  const schedule = new Schedule(versionSeed(version, at, 'blinks'));
+  const args = [v.every, v.uneven, floorGap(v.close, v.shut), firstStart(v.close, v.shut, v.first)];
+  schedule.event(to, ...args);
+  return { v, seed: versionSeed(version, at, 'blinks'), list: schedule.starts.map((s) => [s + v.close, s + v.close + v.shut]) };
+}
+
+test('the blinks say when the lids are fully shut, before and after a frame, and say nothing where they never are', async () => {
+  const { v, seed, list } = shutsOf(3, 200);
+  const got = await session.page.evaluate(async ({ v, seed }) => {
+    const { default: blinks } = await import('./effects/blinks.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const one = blinks.create(createGpu(document.createElement('canvas')), { seed });
+    const info = (seconds) => ({ seconds, repeat: false });
+    return {
+      all: one.shutsOf(v, info(50), 0, 150), back: one.shutsOf(v, info(150), 20, 40),
+      held: Array.from({ length: 600 }, (_, i) => one.shutOf(v, info(i / 4)).shut), half: one.shutsOf({ ...v, closed: 0.9 }, info(50), 0, 150), still: one.shutsOf(v, { seconds: 50 }, 0, 150),
+    };
+  }, { v, seed });
+  assert.equal(got.half, null);
+  assert.equal(got.still, null);
+  const near = (a, b) => assert.ok(a.length === b.length && a.every((x, i) => Math.abs(x[0] - b[i][0]) < 1e-9 && Math.abs(x[1] - b[i][1]) < 1e-9), `${JSON.stringify(a)} and ${JSON.stringify(b)}`);
+  near(got.all, list.filter(([a]) => a <= 150));
+  near(got.back, list.filter(([a, b]) => b >= 20 && a <= 40));
+  got.held.forEach((shut, i) => { const t = i / 4; if (got.all.some(([a, b]) => t > a + 0.01 && t < b - 0.01)) assert.equal(shut, 1); else if (!got.all.some(([a, b]) => t >= a - 0.01 && t <= b + 0.01)) assert.ok(shut < 1); });
+});
+
+test('one who stands comes and goes while the lids are shut or within a third of a second, and two of a stream are never on together', () => {
+  const count = { hidden: 0, quick: 0, walks: 0 };
+  assert.ok(QUICK <= 1 / 3);
+  for (const version of VERSIONS) {
+    const { list } = shutsOf(version, 320);
+    const shuts = (from, to) => list.filter(([a, b]) => b >= from && a <= to);
+    const people = new People(openSeed(version), 0.5);
+    people.at(300);
+    for (const s of [0, 1]) {
+      let last = -Infinity;
+      for (const e of people.events.filter((o) => o.s === s)) {
+        const stay = stayOf(e, shuts);
+        assert.equal(stayOf(e, null), null);
+        if (stay.walks || walksAcross(e, 0.4)) { count.walks++; last = Math.max(last, e.end); continue; }
+        for (const [when, over] of [[stay.from, stay.soon], [stay.to, stay.late]]) {
+          if (over === 0) { count.hidden++; assert.ok(list.some(([a, b]) => when > a + 0.5 && when < b - 0.5), `version ${version}: at ${when} the lids are not shut`); } else count.quick++;
+        }
+        if (stay.to - stay.from < 3) count.brief = (count.brief ?? 0) + 1;
+        assert.ok(stay.to > stay.from);
+        assert.ok(stay.from - stay.soon / 2 >= last - 1e-9 || last > e.start - NEAR && stay.from >= last - NEAR, 'after the one before');
+        assert.ok(thereAt(stay, stay.from - 0.17) === 0 && thereAt(stay, stay.from + 0.17) === 1 && thereAt(stay, stay.to + 0.17) === 0);
+        last = stay.to + stay.late / 2;
+      }
+    }
+  }
+  assert.ok(count.hidden > count.quick && !(count.brief > 0.05 * count.hidden), JSON.stringify(count));
+});
+
+test('as drawn with the lids of the draft: between two frames in open eyes nobody who stands comes or goes slowly, and a frame reached directly is the frame reached in order', async () => {
+  for (const version of [1, 4]) {
+    const { list } = shutsOf(version, 80);
+    const times = Array.from({ length: 480 }, (_, i) => i / 8);
+    const job = { seed: openSeed(version), width: 160, height: 90, set: { ordinary: 0.5 }, shuts: list };
+    const played = await session.page.evaluate((o) => window.crowd(o), { ...job, times });
+    const shut = (t) => list.some(([a, b]) => t >= a && t <= b);
+    const tracks = new Map();
+    let half = 0;
+    let seen = 0;
+    played.forEach((f, i) => f.seen.filter((p) => !p.walks).forEach((p) => {
+      seen += 1;
+      if (!shut(times[i]) && p.share > 0.02 && p.share < 0.98) { half += 1; tracks.set(p.key, (tracks.get(p.key) ?? 0) + 1); }
+    }));
+    assert.ok(seen > 100, `${seen} frames hold one who stands`);
+    for (const [key, n] of tracks) assert.ok(n <= 6, `${key} is half there in ${n} frames of an eighth of a second`); // three as they come and three as they go
+    for (const i of [450, 301, 77, 190]) assert.equal((await session.page.evaluate((o) => window.crowd(o), { ...job, times: [times[i]] }))[0].hash, played[i].hash, `the frame at ${times[i]} s`);
+  }
+});
+
+test('the page\'s own clip tells the people when the lids are shut: over the draft nobody who stands is half there for longer than a third of a second', async () => {
+  const half = await session.page.evaluate(async (draft) => {
+    const { seen } = await import('./effects/apparitions.js');
+    const profile = { ...draft, sound: [], effects: draft.effects.filter((e) => ['apparitions', 'blinks'].includes(e.effect)), closed: { ...draft.closed, effects: [] } };
+    const picture = new ImageData(new Uint8ClampedArray(4 * 96 * 54).fill(160), 96, 54);
+    const longest = [];
+    for (const version of [0, 2]) {
+      const clip = window.sensorium.clip(profile, { allowFlicker: true, version });
+      await clip.ready();
+      const runs = new Map();
+      for (let i = 0; i < 60 * 12; i++) {
+        clip.frame(picture, 1, {}, { seconds: i / 12 });
+        for (const p of seen.people) if (!p.walks) { if (p.share > 0.02 && p.share < 0.98) runs.set(p.key, (runs.get(p.key) ?? 0) + 1); else if (!runs.has(p.key)) runs.set(p.key, 0); }
+      }
+      clip.dispose();
+      longest.push(Math.max(...runs.values()), runs.size);
+    }
+    return longest;
+  }, DRAFT);
+  for (const [most, people] of [half.slice(0, 2), half.slice(2)]) assert.ok(people >= 3 && most <= 8, `${people} stood, and one was half there in ${most} frames of a twelfth of a second, as they came and as they went`);
+});
+
+test('one who sits throws a shadow on what is behind them', async () => {
+  const wanted = [];
+  for (let version = 0; wanted.length < 4; version++) for (let n = 0; n < 6; n++) if (personOf(closedSeed(version), PRESSED, n)?.act === 'sits' && planOf(closedSeed(version), PRESSED, changeAt(closedSeed(version), PRESSED, n) + 3, 480, 270).who?.person.act === 'sits') wanted.push([closedSeed(version), n]);
+  const got = await session.page.evaluate(async ({ wanted, spell }) => {
+    const { changeAt } = await import('./effects/internal-hallucination.js');
+    const all = [];
+    for (const [seed, n] of wanted) all.push(...(await window.crowd({ eyes: 'closed', seed, times: [[spell, changeAt(seed, spell, n) + 3]], measure: true })).map((f) => ({ act: f.seen.person?.act, back: f.found[0]?.back })));
+    return all;
+  }, { wanted: wanted.slice(0, 4), spell: PRESSED });
+  for (const p of got) assert.ok(p.act === 'sits' && p.back < 0.8, `what is behind them has ${p.back} of its light`);
+});
+
+test('a sheet nobody has asked for in a minute is let go of, but not while a render that is not live holds it, and it comes again', async () => {
+  const { page } = await openPage(browser, site);
+  await ready(page);
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const now = performance.now();
+    const names = ['man-jumper-walk', 'man-jumper-stand', 'woman-tee-walk'];
+    await people.want(names, now);
+    const all = people.bytesKept();
+    people.want(['man-jumper-walk'], now + 30000);
+    const half = people.bytesKept();
+    people.want(['man-jumper-walk'], now + 61000);
+    const one = { bytes: people.bytesKept(), has: names.map(people.has) };
+    await people.want(names, now + 62000);
+    const again = names.map(people.has);
+    await people.ready(['walk']);
+    people.want([], now + 1e6);
+    const held = Object.keys(people.SHEETS).filter(people.has).length;
+    people.letGo();
+    people.want([], now + 2e6);
+    return { all, half, one, again, held, left: people.bytesKept(), asked: people.asked.length };
+  });
+  assert.equal(got.half, got.all);
+  assert.deepEqual(got.one.has, [true, false, false]);
+  assert.ok(got.one.bytes < 0.45 * got.all && got.one.bytes < 12e6, `${got.one.bytes} of ${got.all}`);
+  assert.deepEqual(got.again, [true, true, true]);
+  assert.ok(got.held >= 6);
+  assert.equal(got.left, 0);
+  await page.close();
 });
 
 test('the same frame, version and second give the same bytes, and out of order too', async () => {

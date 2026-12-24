@@ -53,7 +53,7 @@
 // first frame, a move, a play to the next frame, a read of a frame not yet drawn, the test video's turn between frames) runs
 // while the page is shown: where the page turns hidden, the step is called off at once (the save's video paused, its timers
 // cleared), and it is done again from the start, with fresh timers, once the page is shown. No timer counts hidden time.
-import { Session, picturesReady } from './render.js';
+import { Session, picturesReady, picturesDone } from './render.js';
 import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
 import { heardAt } from './sound/features.js';
@@ -1408,7 +1408,10 @@ async function encodeSound(file, seconds, signal, change = null) {
 async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0 }) {
   // People (FX-93) and what is behind closed eyes (FX-91) are pictures to load: a saved file waits for them, until the visitor stops it.
   await picturesReady(profile, renderer.moduleFor, signal);
-  if (signal?.aborted) throw new Stopped();
+  if (signal?.aborted) {
+    picturesDone(profile, renderer.moduleFor);
+    throw new Stopped();
+  }
   await frames.open();
   const codedWidth = beside ? width * 2 : width;
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
@@ -1482,6 +1485,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
   } finally {
     if (encoder.state !== 'closed') encoder.close();
     session.dispose();
+    picturesDone(profile, renderer.moduleFor);
     frames.close();
   }
   return { chunks, times, worst: counter.worst.output, input };

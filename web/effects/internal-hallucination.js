@@ -29,7 +29,7 @@
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { PERSON, personUniforms, strideOf, shapeTexels, SHAPE_W, SHAPE_H, LEG, TURNED } from './apparitions.js';
-import { WHO, SEATED, TALL, SHEETS, createPeople, sheetName, has, want, ready as readyPeople } from '../lib/people.js';
+import { WHO, SEATED, TALL, SHEETS, createPeople, sheetName, has, want, ready as readyPeople, letGo } from '../lib/people.js';
 
 export const prototype = true;
 
@@ -168,7 +168,7 @@ export function wrongOf(seed, spell, n) {
 }
 
 /** How solid they are (guessed, FX-93). */
-const BODY = 0.995;
+const BODY = 1;
 const PEOPLE = WHO.map((_, i) => i);
 
 /** Who comes with stretch `n`, before anybody is carried over: null for nobody. `from` is the stretch they came with. */
@@ -622,6 +622,7 @@ export default {
   name: 'internal-hallucination',
   prototype,
   ready,
+  letGo,
   index: 'https://effectindex.com/effects/internal-hallucination',
   title: 'Internal hallucination',
   summary:
@@ -796,7 +797,7 @@ export default {
               uOther: s.wrong === 'light' ? 1 : 0,
               uPaged: paged, uCorner: place.page?.[0] ?? [0, 0], uAcross: place.page?.[1] ?? [1, 0], uDown: place.page?.[2] ?? [0, 1],
               uWriting: grainHash(spell, s.n, 46, seed, K) & 0x7fffffff,
-              uFeet: spot ? [spot.x, spot.y - 0.005 * spot.size, spot.size] : [0, 0, 0], uFootDark: 0.55,
+              uFeet: spot ? [spot.x + (found.person.act === 'sits' ? 0.42 * spot.facing * spot.size : 0), spot.y - 0.005 * spot.size, spot.size] : [0, 0, 0], uFootDark: 0.55,
             },
             target,
           });
