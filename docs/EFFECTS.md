@@ -285,6 +285,17 @@ row; a profile's `hears` can make its light follow the sound, `docs/PROFILES.md`
 Missing: the entry's levels other than full-frame geometry of fixed families, and geometry that follows the scene's
 surfaces.
 
+### `closed-forms`
+
+[Index](https://effectindex.com/effects/geometry). Page only, built, guessed, to a second model's descriptions of
+eyes-closed clips (`docs/REFERENCES.md`, "Behind closed eyes"). It is a second effect under the entry for geometry, made
+for the `closed` lists of the psilocybin and LSD drafts: flat patterns that fill the view with colour from edge to edge.
+`amount` brings in dim mottled clouds, then forms that gather and part, then a whole field of them, then depth, fine
+detail and a faster layer in front. `round` is the look: soft petals with eyes, honeycombs and vines at 1, crisp feathers,
+stars and thin plaited lines at 0. The seed picks among six arrangements (a mandala, tiles, arches, a vortex, a fan, a
+weave), and one grows out of another every 15 seconds. Missing: forms that follow the scene, depth beyond flat layers, and
+the afterimage of the scene that the psilocybin clip opens with.
+
 ### `transformations`
 
 [Index](https://effectindex.com/effects/transformations). Page only, built, guessed, to the DMT state of video 1. The

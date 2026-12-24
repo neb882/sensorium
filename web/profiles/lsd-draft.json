@@ -1064,7 +1064,7 @@
       {
         "effect": "visual-haze",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F): very dim grain with a faint web at the bottom of the slider, a sharper, brighter web that turns faster higher up, a spiral at the top. No rating.",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
         "params": {
           "density": [
             [
@@ -1097,9 +1097,9 @@
         }
       },
       {
-        "effect": "geometry",
+        "effect": "closed-forms",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F): very dim grain with a faint web at the bottom of the slider, a sharper, brighter web that turns faster higher up, a spiral at the top. No rating.",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
         "params": {
           "amount": [
             [
@@ -1107,92 +1107,14 @@
               0
             ],
             [
-              0.2,
-              0
-            ],
-            [
-              0.5,
-              0.45
-            ],
-            [
               1,
-              0.9
-            ]
-          ],
-          "neon": [
-            [
-              0,
-              0
-            ],
-            [
-              0.2,
-              0
-            ],
-            [
-              0.3,
               1
             ]
           ],
-          "form": [
+          "round": [
             [
               0,
-              3
-            ],
-            [
-              0.6,
-              3
-            ],
-            [
-              1,
-              2
-            ]
-          ],
-          "folds": [
-            [
-              0,
-              16
-            ]
-          ],
-          "scale": [
-            [
-              0,
-              1
-            ],
-            [
-              1,
-              0.8
-            ]
-          ],
-          "inward": [
-            [
-              0,
-              0.3
-            ]
-          ],
-          "turn": [
-            [
-              0,
-              24
-            ]
-          ],
-          "hue": [
-            [
-              0,
-              0.15
-            ]
-          ],
-          "glow": [
-            [
-              0,
-              0.3
-            ],
-            [
-              0.5,
-              0.5
-            ],
-            [
-              1,
-              0.8
+              0
             ]
           ]
         }
@@ -1200,7 +1122,7 @@
       {
         "effect": "colour-enhancement",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F): very dim grain with a faint web at the bottom of the slider, a sharper, brighter web that turns faster higher up, a spiral at the top. No rating.",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
         "params": {
           "vividness": [
             [
@@ -1209,11 +1131,11 @@
             ],
             [
               0.3,
-              0.3
+              0.15
             ],
             [
               1,
-              0.6
+              0.3
             ]
           ]
         }
@@ -1221,7 +1143,7 @@
       {
         "effect": "visual-acuity-enhancement",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F): very dim grain with a faint web at the bottom of the slider, a sharper, brighter web that turns faster higher up, a spiral at the top. No rating.",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
         "params": {
           "amount": [
             [
@@ -1234,7 +1156,7 @@
             ],
             [
               1,
-              1
+              0.4
             ]
           ]
         }
@@ -1242,7 +1164,7 @@
       {
         "effect": "chromatic-aberration",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F): very dim grain with a faint web at the bottom of the slider, a sharper, brighter web that turns faster higher up, a spiral at the top. No rating.",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
         "params": {
           "spread": [
             [
@@ -1269,7 +1191,7 @@
       {
         "effect": "visual-noise",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F): very dim grain with a faint web at the bottom of the slider, a sharper, brighter web that turns faster higher up, a spiral at the top. No rating.",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
         "params": {
           "amount": [
             [
