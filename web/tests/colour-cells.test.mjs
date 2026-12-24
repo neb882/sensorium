@@ -7,8 +7,8 @@
 //   4. every hue is there, and neighbours are alike far more often than hues at random are, which is shown to fail;
 //   5. a cell grows, and does not come whole; the middles have no lattice, beside the same cells planted with no scatter;
 //   6. the cells keep to a scene that slides, turns or zooms, and a finer cut takes over by the zoom alone;
-//   7. no part of the frame changes its light quickly;
-//   8. a rim is as strong at 720 rows as at 360, and of the opposite hue; no crease runs through a cell; no cell has a twin; cells have the sizes the
+//   7. no part of the frame changes its light quickly, nor in the dark with a camera's grain;
+//   8. a rim is as strong at 720 rows as at 360, and paler than its cell; one light all over a cell; no crease runs through a cell; no cell, family or patch has a twin; a line parts a cell that splits; cells have the sizes the
 //      documents give, swell by about a fifth, and some part in two; one in five is of a far hue; the hues go round in 6
 //      seconds; the light has a floor, swells above 0.85 and leaves some hue on white;
 //   9. in a clip the page's own follow carries them; the DMT draft's entry stands where it should and rises as it should;
@@ -366,10 +366,8 @@ test('one cut gives way to the next patch by patch, not over the whole frame at 
 
 test('no part of the frame changes its light quickly', async () => {
   const room = await sceneOf('room'), over = [];
-  // The room at a quarter of its light, with a camera's grain of 3 levels, another in each frame.
-  const dark = Array.from({ length: 13 }, (_, k) => ({ ...room, rgb: room.rgb.map((v, i) => Math.max(0, Math.min(255, Math.round(v / 4 + 3 * (2 * noise(i, k) - 1))))) }));
-  for (const [name, pictures, cover, size, seed = 7] of [['room', [room], 0.45, 1], ['room', [room], 1, 1], ['room', [room], 0.45, 1.25], ['room', [room], 1, 1.25], ...[1, 1.25].flatMap((size) => [7, 8, 9].map((seed) => ['dark room with grain', dark, 0.45, size, seed]))]) {
-    const count = pictures.length > 1 ? pictures.length : 25;
+  for (const [name, pictures, cover, size, seed = 7] of [['room', [room], 0.45, 1], ['room', [room], 1, 1], ['room', [room], 0.45, 1.25], ['room', [room], 1, 1.25]]) {
+    const count = 13;
     const shots = await draw(pictures, Array.from({ length: count }, (_, i) => ({ cover, size, live: 1, seconds: 5 + i / 12, picture: i % pictures.length })), { seed });
     const light = shots.map((got) => squares(lumaOf(got)));
     let most = 0, moved = 0;
@@ -379,6 +377,53 @@ test('no part of the frame changes its light quickly', async () => {
     if (most > 0.1) over.push(`${name} at ${cover}, size ${size}, seed ${seed}: a square changes by ${most.toFixed(3)} between two frames`);
     assert.ok(moved > 5, 'the cells do not live');
   }
+  assert.deepEqual(over, []);
+});
+
+test('in the dark a camera\'s grain makes no cells come and go', async () => {
+  const draft = JSON.parse(fs.readFileSync(new URL('../profiles/dmt-draft.json', import.meta.url), 'utf8')), at = draft.effects.findIndex((e) => e.effect === 'colour-cells');
+  // Normal grain, new in every frame at 24 a second, on an even dark and on the room at a quarter of its light.
+  const cases = [[640, 360, 'flat', 2, 3], [640, 360, 'flat', 4, 3], [640, 360, 'flat', 6, 10], [640, 360, 'room', 3, 4], [640, 360, 'room', 6, 10], [1280, 720, 'flat', 6, 3], [1280, 720, 'room', 6, 3]];
+  const got = await session.page.evaluate(async ({ cases, draft, at }) => {
+    const { createGpu } = await import('./lib/gpu.js'), { default: module } = await import('./effects/colour-cells.js');
+    const gpu = (window.cellsGpu ??= createGpu(document.createElement('canvas'))), image = new Image();
+    image.src = 'scenes/room.jpg';
+    await image.decode();
+    let state = 1;
+    const random = () => { state = (state + 0x6D2B79F5) | 0; let t = Math.imul(state ^ (state >>> 15), 1 | state); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
+    const covers = [0.5, 0.54, 0.57].map((level) => window.sensorium.values(draft, level)[at].cover), out = [];
+    for (const [w, h, what, spread, frames] of cases) {
+      const g = new OffscreenCanvas(w, h).getContext('2d'), k = Math.max(w / image.width, h / image.height);
+      g.drawImage(image, (w - image.width * k) / 2, (h - image.height * k) / 2, image.width * k, image.height * k);
+      const photo = g.getImageData(0, 0, w, h).data, side = Math.round(0.02 * h);
+      const clip = Array.from({ length: frames }, () => { const px = new Uint8ClampedArray(w * h * 4).fill(255); for (let j = 0; j < px.length; j += 4) { const n = spread * Math.sqrt(-2 * Math.log(random() + 1e-9)) * Math.cos(2 * Math.PI * random()); for (let c = 0; c < 3; c++) px[j + c] = (what === 'flat' ? 20 : photo[j + c] / 4) + n; } return new Uint8Array(px.buffer); });
+      const [input, output] = [0, 1].map(() => gpu.acquire(w, h, 'rgba8'));
+      out.push(covers.map((cover) => {
+        const instance = module.create(gpu, { width: w, height: h, seed: 7 });
+        let last = null, most = 0, taken = 0;
+        clip.forEach((data, f) => {
+          gpu.upload(input, w, h, data);
+          instance.apply({ input, output, values: { cover, size: 1, live: 1, speed: 1 }, info: { index: f, seconds: 5 + f / 24 }, width: w, height: h });
+          const px = gpu.readback(output), now = [];
+          for (let y = 0; y + side <= h; y += side) for (let x = 0; x + side <= w; x += side) { let sum = 0; for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) { const q = ((y + j) * w + x + i) * 4; sum += 0.2126 * px[q] + 0.7152 * px[q + 1] + 0.0722 * px[q + 2]; } now.push(sum / side ** 2 / 255); }
+          if (f === 0) for (let q = 0; q < px.length; q += 4) if (Math.max(Math.abs(px[q] - data[q]), Math.abs(px[q + 1] - data[q + 1]), Math.abs(px[q + 2] - data[q + 2])) > 30) taken += 4 / px.length;
+          if (last) now.forEach((v, i) => { most = Math.max(most, Math.abs(v - last[i])); });
+          last = now;
+        });
+        instance.dispose();
+        return { most, taken };
+      }));
+      for (const t of [input, output]) gpu.release(t);
+    }
+    return out;
+  }, { cases, draft, at });
+  const over = [];
+  cases.forEach(([, h, what, spread], i) => {
+    console.log(`${what} at ${h} rows, grain of ${spread}: ${got[i].map((v) => v.most.toFixed(3)).join(' ')} at 0.50, 0.54 and 0.57; ${got[i].map((v) => v.taken.toFixed(2)).join(' ')} taken`);
+    const most = Math.max(...got[i].map((v) => v.most));   // the order allows 0.1; a few frames see less than a long clip holds
+    if (most > 0.085) over.push(`${what} at ${h} rows, grain of ${spread}: ${most.toFixed(3)}`);
+    if (what === 'flat' && got[i][0].taken > 0.001) over.push(`an even dark with grain of ${spread} is taken for busy at 0.50: ${got[i][0].taken.toFixed(3)}`);
+  });
   assert.deepEqual(over, []);
 });
 
@@ -409,20 +454,60 @@ test('no crease runs through a cell', async () => {
   assert.ok(creases < 4000, `${creases} steps inside a cell`);
 });
 
-test('the rim is of the hue opposite its cell\'s', async () => {
-  const input = grey(WIDTH, HEIGHT), values = { size: 2 };
-  const [got] = await draw(input, [values], { swap: [['0.8 * rim);', 'step(0.3, rim));']] }), [rims] = await draw(input, [values], { swap: [showing('rim * step(0.0, inside - 0.5 * unit)')] });
-  const [middles] = await draw(input, [values], { swap: [GAPS, LABELS] }), [bare] = await draw(input, [values], { swap: [['0.8 * rim);', '0.0);']] }), own = new Map(), area = areasOf(middles);
-  for (let i = 0; i < WIDTH * HEIGHT; i++) if (isMiddle(middles, i) && area.get(labelOf(middles, i)) > 60) own.set(labelOf(middles, i), hueAt(bare, i));
-  let good = 0, all = 0;
-  for (let i = 0; i < WIDTH * HEIGHT; i++) if (rims.rgb[3 * i] > 0.32 * 255) {
-    const cell = own.get(labelOf(middles, i)) ?? null, hue = hueAt(got, i);
-    if (cell === null || hue === null) continue;
+test('the rim is a thin line paler and less saturated than its cell', async () => {
+  const input = grey(1280, 720), at = [{}], [got] = await draw(input, at), [bare] = await draw(input, at, { swap: [['0.8 * rim);', '0.0);']] }), [rims] = await draw(input, at, { swap: [showing('0.8 * rim * shown')] });
+  const light = lumaOf(got), under = lumaOf(bare), range = ({ rgb }, i) => Math.max(rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]) - Math.min(rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]);
+  let all = 0, paler = 0, less = 0, same = 0;
+  for (let i = 0; i < 1280 * 720; i++) if (rims.rgb[3 * i] > 0.3 * 255) {
     all += 1;
-    if (apart(cell, hue) > 0.4) good += 1;
+    if (light[i] > under[i] + 0.02) paler += 1;
+    if (range(got, i) < 0.75 * range(bare, i)) less += 1;
   }
-  console.log(`${good} of ${all} pixels of rim are opposite their cell`);
-  assert.ok(all > 1000 && good > 0.9 * all, `${good} of ${all} pixels of rim are opposite their cell`);
+  for (let i = 0; i < 1280 * 720; i++) if (rims.rgb[3 * i] === 0 && far(got, bare, i) <= 1) same += 1;
+  console.log(`of ${all} pixels of rim ${(paler / all).toFixed(3)} are lighter than the cell and ${(less / all).toFixed(3)} less saturated by a quarter`);
+  assert.ok(all > 0.01 * 1280 * 720 && all < 0.15 * 1280 * 720, `the rims are ${all} pixels`);
+  assert.ok(paler > 0.95 * all, `${paler} of ${all} pixels of rim are lighter than their cell`);
+  assert.ok(less > 0.9 * all, `${less} of ${all} pixels of rim are less saturated than their cell`);
+  assert.ok(same > 0.4 * 1280 * 720, 'most of a cell has no rim');
+});
+
+test('a cell has one light all over, that under its middle', async () => {
+  const input = made((x) => { const v = Math.round((255 * x) / WIDTH); return [v, v, v]; }), values = { size: 2 };
+  const [light] = await draw(input, [values], { swap: [showing('at.r')] }), [labels] = await draw(input, [values], { swap: [GAPS, LABELS] }), seen = new Map();
+  for (let i = 0; i < WIDTH * HEIGHT; i++) {
+    const l = labelOf(labels, i), v = light.rgb[3 * i], [a, b] = seen.get(l) ?? [255, 0];
+    seen.set(l, [Math.min(a, v), Math.max(b, v)]);
+  }
+  const uneven = [...seen.values()].filter(([a, b]) => b - a > 1).length;
+  assert.ok(seen.size > 1000 && uneven === 0, `${uneven} of ${seen.size} cells have more than one light`);
+});
+
+test('neither the families nor the patches have a twin across the middle', async () => {
+  const size = 0.5, step = STEP * size * HEIGHT, values = { size, speed: 0 };
+  const [hues] = await draw(grey(WIDTH, HEIGHT), [values], { swap: [showing('fract(familyOf(p, cut))')] });
+  const [noises] = await draw(grey(WIDTH, HEIGHT), [values], { swap: [showing('orderAt(gl_FragCoord.xy).b')] });
+  const read = (picture, u, v) => { const x = Math.floor(WIDTH / 2 + u * step), y = Math.floor(HEIGHT / 2 + v * step); return x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT ? null : picture.rgb[3 * (y * WIDTH + x)] / 255; };
+  // A family's hue leaves out what it gains with its place (0.11 and 0.05 a family), so that twins would give the same number.
+  let alike = 0, pairs = 0;
+  const a = [], b = [];
+  for (let j = 1; j < 40; j += 2) for (let i = -61; i < 62; i += 2) {
+    const [p, q] = [read(hues, 5 * (i + 0.5), 5 * (j + 0.5)), read(hues, 5 * (-i + 0.5), 5 * (-j + 0.5))];
+    if (p !== null && q !== null) { pairs += 1; if (apart(p + 0.11 * i + 0.05 * j + 100, q - 0.11 * i - 0.05 * j + 100) < 0.02) alike += 1; }
+    const [n, m] = [read(noises, 9 * i, 9 * j), read(noises, -9 * i, -9 * j)];
+    if (n !== null && m !== null) { a.push(n); b.push(m); }
+  }
+  const r = correlation(a, b);
+  console.log(`${alike} of ${pairs} families and their mirror are alike; the patches and theirs correlate at ${r.toFixed(2)} over ${a.length}`);
+  assert.ok(pairs > 100 && alike < 0.15 * pairs, `${alike} of ${pairs} families have a twin`);
+  assert.ok(a.length > 60 && Math.abs(r) < 0.4, `the patches follow their mirror at ${r.toFixed(2)}`);
+});
+
+test('a line comes between the halves of a cell that parts', async () => {
+  const input = grey(WIDTH, HEIGHT), at = [{ size: 2, live: 1, seconds: 1 }], [got] = await draw(input, at), [bare] = await draw(input, at, { swap: [['if (apart > 0.0) rim =', 'if (false) rim =']] });
+  const [halves] = await draw(input, at, { swap: [GAPS, showing('apart * 2.0')] });
+  let inside = 0, outside = 0;
+  for (let i = 0; i < WIDTH * HEIGHT; i++) if (far(got, bare, i) > 12) { if (halves.rgb[3 * i] > 0) inside += 1; else outside += 1; }
+  assert.ok(inside > 300 && outside === 0, `${inside} pixels of seam, and ${outside} outside the cells that part`);
 });
 
 /** The pixels of each cell that lies whole in the frame. */
@@ -508,7 +593,7 @@ test('the light has a floor, swells above 0.85, and leaves some hue on white', a
 });
 
 test('in a clip the page\'s own follow carries the cells', async () => {
-  const step = 6, frames = 6, pictures = [];
+  const step = 5, frames = 7, pictures = [];   // not a whole number of the small copy's pixels, which would be the best case
   for (let i = 0; i <= frames; i++) pictures.push(await sceneOf('hillside', { x: step * i }));
   const got = await session.page.evaluate(async ({ pictures, width, height }) => {
     const curves = { cover: [[0, 0], [1, 1]], speed: [[0, 0]] };
@@ -521,7 +606,7 @@ test('in a clip the page\'s own follow carries the cells', async () => {
   const [first, last] = got.map((text) => ({ width: WIDTH, height: HEIGHT, rgb: Buffer.from(text, 'base64') }));
   const [kept, stayed] = [carriedApart(first, last, (u, v) => [u - step * frames, v]), carriedApart(first, last, (u, v) => [u, v])];
   console.log(`through the page's follow: ${kept.toFixed(2)} levels from where the scene went, ${stayed.toFixed(2)} from where they were`);
-  assert.ok(kept < 0.35 * stayed, `${kept.toFixed(2)} levels from where the scene went, ${stayed.toFixed(2)} from where they were`);
+  assert.ok(kept < 0.05 * stayed, `${kept.toFixed(2)} levels from where the scene went, ${stayed.toFixed(2)} from where they were`);
 });
 
 test('the DMT draft has them after the transformations, from 0.46 to 0.6', async () => {

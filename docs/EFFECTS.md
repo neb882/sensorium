@@ -466,7 +466,7 @@ No Index entry. Page only, built, guessed, to 49 to 54 seconds of the longer Sym
 (`docs/REFERENCES.md`, "A second, longer Symmetric Vision DMT replication"), as the main session described it from frames.
 Small cells of every colour grow over the scene as `cover` rises, each from a point, patch by patch: first over what is busy,
 such as leaves, stones and folds, and last over plain walls and the sky. From 0.85 they are all there is, and above it their
-light swells. A cell has one saturated colour, a brighter middle and a thin, faint rim of the opposite hue on one side. Its light is
+light swells. A cell has one saturated colour, a brighter middle and a thin, faint line, paler than the cell, along one side. Its light is
 the scene's coarse light, so the scene's large masses can still be read at 1. Cells of three reaches are mixed: the median is
 0.010 of the height across, and nine in ten are from 0.0035 to 0.022. Neighbours share a hue in patches of some twenty, one cell in five is of a far hue, and the hues
 travel through the scene and go round once in 6 seconds. With `live` the cells swell and shrink by about a fifth of their area, and a few part in two and close

@@ -12,8 +12,8 @@
 // hue the seed's. Hues go by families (`familyOf`), patches of some twenty cells, each family with a hue of its own from the
 // whole circle; one cell in five is far from its family's. A hue at random for each cell averages to grey from a distance.
 // The families' hues turn once in 6 seconds, later the farther along, which reads as a wave going through the scene. The luma
-// of a cell does not turn with its hue (`coloured`). There is a faint thin rim of the opposite hue on one side,
-// the same in the cell at every size of frame, and no dark line.
+// of a cell does not turn with its hue (`coloured`). There is a faint thin rim, paler than the cell, on one
+// side, the same in the cell at every size of frame, and no dark line.
 //
 // How they come. `ORDER` says when a place is taken: the busy places of `source` (its light changes much from one small pixel to
 // the next) before the plain ones, in patches by a smooth noise fixed to the scene. A cell has its own moment near that, small
@@ -30,7 +30,6 @@
 //
 // Flashing: a cell's light changes only with the scene's, so it sets no `flicker`.
 import { HASH_GLSL } from '../lib/hash-glsl.js';
-import { BLUR_PAIRS } from '../lib/textured.js';
 import { movedOf } from '../lib/follow.js';
 
 export const prototype = true;
@@ -45,11 +44,15 @@ export const LEVELS = 1.6;
 const ROWS = 240;
 /** The blur of the light and of the busyness, parts of the height. The second is wide so that a camera's grain, which it averages
  *  away, does not make cells come and go. */
-const SOFT = 0.01, WIDE = 0.034;
+const SOFT = 0.01, WIDE = 0.075;
+/** How far the small copy is softened before its steps are measured, in its own pixels. */
+const CALM = 1.3;
+/** The longest step of light that is taken for grain, on the small copy and on the one of half its size. */
+const GRAIN = [0.014, 0.006];
 /** The part of `cover` a cell grows over, and that at which every cell is whole. */
 const GROWS = 0.1, FULL = 0.85;
 
-// The small copy: the mean luma of `input` (r), and the mean of the log of `source`'s light (g).
+// The small copy: the mean luma of `input` (r) and of `source` (g).
 const MEASURE = `
 uniform sampler2D uImage, uSource;
 uniform float uScale;
@@ -66,19 +69,50 @@ void main() {
     count += 1.0;
   }
   sum /= count;
-  outColour = vec4(sum.x, log(sum.y + 0.06), 0.0, 1.0);
+  outColour = vec4(sum, 0.0, 1.0);
 }`;
 
-// How much the light changes from one small pixel to the next (g). The light goes through (r).
+// How much the light of `source` changes over two of the pixels it is given, as a step of its log (g), with what `uFiner` found
+// added. The light goes through (r). It is measured twice, on the small copy and on one of half that, each softened first by CALM,
+// so that a camera's grain is averaged away before the step is taken. Fine detail counts where it stands above strong grain; in
+// the dark, where little does, the coarser steps are left, which hold hardly any grain.
 const BUSY = `
-uniform sampler2D uImage;
+uniform sampler2D uImage, uFiner;
+uniform float uGrain;
+uniform bool uSecond;
 out vec4 outColour;
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uImage, 0) - 1;
+  #define LOG(x, y) log(texelFetch(uImage, min(here + ivec2(x, y), last), 0).g + 0.06)
   vec2 own = texelFetch(uImage, here, 0).rg;
-  float a = texelFetch(uImage, min(here + ivec2(1, 0), last), 0).g, b = texelFetch(uImage, min(here + ivec2(0, 1), last), 0).g;
-  // A step under 0.03 is the grain of a camera, and so is one of under 3 levels of light, which in the dark is a longer step of the log.
-  outColour = vec4(own.r, max(0.0, length(vec2(a, b) - own.g) - max(0.03, 0.02 * exp(-own.g))), 0.0, 1.0);
+  // The grain that is left is a step of up to uGrain of light, which in the dark is a longer step of the log.
+  float change = max(0.0, length(vec2(LOG(2, 0), LOG(0, 2)) - LOG(0, 0)) - max(0.02, uGrain / (own.g + 0.06)));
+  if (uSecond) change += texture(uFiner, gl_FragCoord.xy / vec2(textureSize(uImage, 0))).g;
+  outColour = vec4(own.r, change, 0.0, 1.0);
+}`;
+
+// A Gaussian blur along one axis, its taps read two at a time, over what lies inside the frame alone. (That of lib/textured.js
+// repeats the edge, which counts the grain of one row many times over: cells came and went along the frame's top.)
+const BLUR = `
+uniform sampler2D uImage;
+uniform ivec2 uStep;
+uniform float uSigma;
+out vec4 outColour;
+void main() {
+  vec2 size = vec2(textureSize(uImage, 0));
+  int here = uStep.x > 0 ? int(gl_FragCoord.x) : int(gl_FragCoord.y), count = uStep.x > 0 ? int(size.x) : int(size.y);
+  int reach = int(ceil(2.5 * uSigma));
+  vec4 sum = vec4(0.0);
+  float total = 0.0;
+  for (int i = -reach; i <= reach; i += 2) {
+    float a = here + i < 0 || here + i >= count ? 0.0 : exp(-0.5 * float(i * i) / (uSigma * uSigma));
+    float b = i == reach || here + i + 1 < 0 || here + i + 1 >= count ? 0.0 : exp(-0.5 * float((i + 1) * (i + 1)) / (uSigma * uSigma));
+    float w = a + b;
+    if (w == 0.0) continue;
+    sum += w * texture(uImage, (gl_FragCoord.xy + (float(i) + b / w) * vec2(uStep)) / size);
+    total += w;
+  }
+  outColour = sum / total;
 }`;
 
 // The same picture at another size, read between texels.
@@ -91,7 +125,7 @@ void main() { outColour = texture(uImage, gl_FragCoord.xy / uSize); }`;
 // The place of the scene a pixel shows, in heights from the frame's middle at the run's first frame. The same in both shaders.
 const SCENE = `
 // Added to a place's two whole numbers before they are hashed, so that none is below 0: the hash gives (-i, -j) the number of
-// (i, j) where both are odd, and a quarter of the cells had a twin across the middle of the scene.
+// (i, j) where both are odd, and 15 in 100 of the cells had a twin across the middle of the scene.
 const int FAR = 1048576;
 uniform vec2 uMoved, uInverse, uMiddle;
 uniform float uHigh;
@@ -130,7 +164,7 @@ void main() {
   vec2 scene = sceneOf(gl_FragCoord.xy);
   float noise = patches(scene, uCut, uStep);
   if (uNext > 0.0) noise = mix(noise, patches(scene, uCut + 1, uStep / ${LEVELS.toFixed(3)}), uNext);
-  float change = texture(uBusy, gl_FragCoord.xy / vec2(textureSize(uLight, 0))).g, busy = change / (change + 0.04);
+  float change = texture(uBusy, gl_FragCoord.xy / vec2(textureSize(uLight, 0))).g, busy = change / (change + 0.06);
   outColour = vec4(texelFetch(uLight, here, 0).r, clamp(1.0 - 1.15 * busy, 0.0, 1.0) * 0.68 + 0.32 * noise, noise, 1.0);
 }`;
 
@@ -237,9 +271,10 @@ vec3 laid(vec3 under, vec2 scene, int cut, float cell, float there, float pixel)
   light += swell * 0.18 * (0.95 - light);
   float out_ = clamp(1.0 - inside / max(d1 + inside, 1e-4), 0.0, 1.0);   // 0 at the middle, 1 at the side
   vec3 colour = coloured(hue + 0.05 * out_, light * mix(1.3, 0.86, smoothstep(0.0, 1.0, out_)));
-  // The rim, of the opposite hue: bright and wide toward one side and gone on the other, so that the rims do not close into a
-  // net. Each cell has a side of its own: with one for all the scene looked embossed. It is as faint and as wide, in the cell, at
-  // every size of frame.
+  // The rim: a thin pale line, the cell's colour mixed with some of the opposite hue, which takes its saturation more than it
+  // turns its hue. It is bright and wide toward one side and gone on the other, so that the rims do not close into a net. Each
+  // cell has a side of its own: with one for all the scene looked embossed. It is as faint and as wide, in the cell, at every
+  // size of frame.
   float lamp = TAU * fract(a * 29.0);
   float facing = 0.5 + 0.5 * dot(toOwn, vec2(cos(lamp), sin(lamp)));
   float soft = max(0.28, unit);
@@ -305,7 +340,7 @@ export default {
       copy: gpu.program('colour-cells/copy', COPY),
       measure: gpu.program('colour-cells/measure', MEASURE),
       busy: gpu.program('colour-cells/busy', BUSY),
-      blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
+      blur: gpu.program('colour-cells/blur', BLUR),
       resized: gpu.program('colour-cells/resized', RESIZED),
       order: gpu.program('colour-cells/order', ORDER),
       draw: gpu.program('colour-cells', DRAW),
@@ -334,10 +369,14 @@ export default {
           gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, 1], uSigma: sigma }, target: to });
         };
         gpu.pass({ program: programs.measure, inputs: { uImage: input, uSource: source }, uniforms: { uScale: scale }, target: small });
-        gpu.pass({ program: programs.busy, inputs: { uImage: small }, target: order });
-        blur(order, spare, light, Math.max(0.3, SOFT * high));
+        // Softened: `light` at the small size and `spared` at half that. Their steps: `small`, then `halved` with both.
+        blur(small, spare, light, CALM);
         gpu.pass({ program: programs.resized, inputs: { uImage: light }, uniforms: { uSize: half }, target: halved });
+        gpu.pass({ program: programs.busy, inputs: { uImage: light, uFiner: light }, uniforms: { uGrain: GRAIN[0], uSecond: false }, target: small });
+        blur(halved, spared, busy, CALM);
+        gpu.pass({ program: programs.busy, inputs: { uImage: busy, uFiner: small }, uniforms: { uGrain: GRAIN[1], uSecond: true }, target: halved });
         blur(halved, spared, busy, Math.max(0.3, (WIDE * high) / 2));
+        blur(small, spare, light, Math.max(0.3, SOFT * high));
         gpu.pass({ program: programs.order, inputs: { uLight: light, uBusy: busy }, uniforms: { ...cells, ...scene(scale) }, target: order });
         gpu.pass({
           program: programs.draw,
