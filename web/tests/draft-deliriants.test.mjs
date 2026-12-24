@@ -6,7 +6,12 @@
 //   - The slider is the come-up: at 0.2 neither prototype draws anything, and at 1 every kind of thing and every
 //     projection is on, read from the profile's own curves.
 //   - The sound: through the page it is the Python's render_sound within 1e-6 and under the caps, the input itself at 0,
-//     and at 1 the static (tinnitus's crackle) comes in a burst round 16 seconds and adds nothing from 7 to 11 seconds.
+//     and the static, `tinnitus`'s crackle and the effect of that name, is 0 at every intensity: the track is the same to
+//     the bit with the two entries taken out. (Until DR-18 this held that a burst came round 16 seconds and not between.)
+//   - A waking dream and not a haunted house (DR-18, the owner's word of 2026-12-24): on the room and the hillside at 640 by
+//     360, second 5, version 0, intensity 1, the picture keeps 0.6 to 0.85 of the input's mean linear light (it kept 0.20 and
+//     0.22), and with the things that are not there left out it still differs from the input by 12 levels or more on average.
+//     The surge, the swarm and the jolts are 0 at every intensity. No strength falls from 0.5 to 1.
 //   - The first room keeps the level of the muffled scene (AU-24): with its `keep` taken out the scene falls 7.2 dB at 1.
 // Nothing here is shown to a person, and nobody listens to anything.
 import { test, before, after } from 'node:test';
@@ -77,6 +82,33 @@ after(async () => {
   await site?.close();
 });
 
+test('no surge, no smoke, no swarm, no jolt and no static at any intensity, in any version, and no strength falls from 0.5 to 1 (DR-18)', () => {
+  const every = (list, name, key) => {
+    const written = list.find((e) => e.effect === name).params[key];
+    assert.ok(Array.isArray(written), `${name} ${key} is a plain curve, with no waves and no spread`);
+    for (const [x, y] of written) assert.equal(y, 0, `${name} ${key} at ${x}`);
+  };
+  every(data.effects, 'dark-edge', 'surge');
+  every(data.effects, 'dark-edge', 'smoke');
+  every(data.effects, 'swarm', 'amount');
+  every(data.effects, 'jolts', 'size');
+  every(data.sound, 'static', 'amount');
+  every(data.sound, 'tinnitus', 'crackle');
+  const strengths = (catalogue, name) => (catalogue.find((e) => e.name === name)?.params ?? []).filter((p) => p.strength).map((p) => p.name);
+  let read = 0;
+  for (const [list, catalogue] of [[data.effects, EFFECTS], [data.sound, SOUND_EFFECTS]]) {
+    for (const use of list) {
+      for (const key of [...strengths(catalogue, use.effect), ...(STRENGTHS[use.effect] ?? [])]) {
+        if (!use.params[key]) continue;
+        read += 1;
+        const [half, top] = [0.5, 1].map((x) => Math.abs(curveAt(use.params[key], x)));
+        assert.ok(top >= half, `${use.effect} ${key} falls from ${half} at 0.5 to ${top} at 1`);
+      }
+    }
+  }
+  assert.ok(read >= 20, `${read} strengths were read`);
+});
+
 test('intensity 0 is the test video as it is, frame by frame, through a clip of the draft', async () => {
   const changed = await session.page.evaluate(async (profile) => {
     const clip = window.sensorium.clip(profile, { allowFlicker: true });
@@ -91,6 +123,40 @@ test('intensity 0 is the test video as it is, frame by frame, through a clip of 
     return most;
   }, data);
   assert.equal(changed, 0);
+  assert.deepEqual(session.problems, []);
+});
+
+test('a waking dream: on the room and the hillside at 1 the picture keeps 0.6 to 0.85 of the light, and without its things still differs from the input by 12 levels (DR-18)', async () => {
+  const bare = structuredClone(data);
+  for (const [name, keys] of [['apparitions', STRENGTHS.apparitions], ['projections', STRENGTHS.projections], ['peripheral-information-misinterpretation', ['amount']]]) {
+    for (const key of keys) bare.effects.find((e) => e.effect === name).params[key] = [[0, 0]];
+  }
+  for (const scene of ['room', 'hillside']) {
+    const got = await session.page.evaluate(async ({ scene, whole, bare }) => {
+      const photo = new Image();
+      photo.src = `./scenes/${scene}.jpg`;
+      await photo.decode();
+      const canvas = new OffscreenCanvas(640, 360);
+      const g = canvas.getContext('2d', { willReadFrequently: true });
+      g.drawImage(photo, 0, 0, 640, 360);
+      const input = g.getImageData(0, 0, 640, 360);
+      const options = { allowFlicker: true, seconds: 5, version: 0 };
+      const drawn = await window.sensorium.render(input, whole, 1, {}, options);
+      const without = await window.sensorium.render(input, bare, 1, {}, options);
+      const linear = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      const light = ({ data: d }) => {
+        let sum = 0;
+        for (let k = 0; k < d.length; k += 4) sum += 0.2126 * linear(d[k]) + 0.7152 * linear(d[k + 1]) + 0.0722 * linear(d[k + 2]);
+        return sum;
+      };
+      let apart = 0;
+      for (let k = 0; k < input.data.length; k += 4) for (let c = 0; c < 3; c++) apart += Math.abs(without.data[k + c] - input.data[k + c]);
+      return { kept: light(drawn) / light(input), apart: apart / (640 * 360 * 3) };
+    }, { scene, whole: data, bare });
+    console.log(`# ${scene} at 1: ${got.kept.toFixed(3)} of the light; ${got.apart.toFixed(1)} levels from the input without its things`);
+    assert.ok(got.kept >= 0.6 && got.kept <= 0.85, `${scene}: ${got.kept} of the input's light`);
+    assert.ok(got.apart >= 12, `${scene}: ${got.apart} levels from the input without its things`);
+  }
   assert.deepEqual(session.problems, []);
 });
 
@@ -134,7 +200,7 @@ function differenceIn(a, b, rate, from, to) {
   return most;
 }
 
-test('the draft\'s sound through the page is the Python\'s render_sound within 1e-6, under the caps, the input at 0, and its static comes in a burst', () => {
+test('the draft\'s sound through the page is the Python\'s render_sound within 1e-6, under the caps, the input at 0, and with no static in it', () => {
   const rate = 44100;
   const sound = wind(rate, 20, 2);
   const readings = pythonReadings();
@@ -150,16 +216,12 @@ test('the draft\'s sound through the page is the Python\'s render_sound within 1
     const worst = largestDifference(mine.samples, theirs.channels);
     assert.ok(worst <= 1e-6, `at ${intensity}: the page is ${worst} from the Python`);
     assertUnderCaps(mine, rate, `deliriants-draft at ${intensity}`);
-    const place = data.sound.findIndex((e) => e.effect === 'tinnitus');
-    assert.ok(place >= 0, 'the draft has static');
-    const kept = data.sound.map((_, i) => i).filter((i) => i !== place);
+    // DR-18 (2026-12-24): no static. With the crackle and the static taken out of the list, and every other entry's seed
+    // kept, not one sample differs.
+    const kept = data.sound.map((_, i) => i).filter((i) => !['tinnitus', 'static'].includes(data.sound[i].effect));
+    assert.equal(kept.length, data.sound.length - 2, 'the draft keeps the two entries');
     const without = renderSound(sound, rate, profileOf({ ...data, sound: kept.map((i) => data.sound[i]) }), intensity, { seeds: kept.map((i) => theirs.head.seeds[i]), recordings: readings });
-    assert.ok(differenceIn(mine.samples, without.samples, rate, 14, 18) > 1e-4, 'the static is heard round 16 seconds');
-    // Since 2026-12-04 a room is the draft's last entry (the voices' tail, AU-19), so the tail of the static's small burst at 4 to
-    // 6 seconds reaches these seconds: 1.1e-6 at most, about -119 dB of full scale, falling 60 dB in under 3 seconds (measured).
-    // Static that went on through these seconds would be a thousand times over this.
-    const quiet = differenceIn(mine.samples, without.samples, rate, 7, 11);
-    assert.ok(quiet < 1e-5, `and adds nothing over -100 dB from 7 to 11 seconds (${quiet})`);
+    assert.equal(differenceIn(mine.samples, without.samples, rate, 0, 20), 0, 'no static is heard');
   }
 });
 

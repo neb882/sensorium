@@ -210,13 +210,14 @@ export class Session {
 
   /**
    * How shut the lids are at this frame, for every effect (FX-62): the first active `blinks` of the list's `shutOf`
-   * ({ shut, spell }), whether or not the profile has a `closed` list, and { shut: 0, spell: null } where there is none.
+   * ({ shut, spell }), whether or not the profile has a `closed` list, and { shut: 0, spell: null } where there is none. `shuts(from,
+   * to)` (FX-93) gives the stretches between two times in which they are fully shut, its `shutsOf`, or null where they never are.
    */
   shutInfo(values, info, active) {
     const i = this.effects.findIndex((effect, k) => effect.name === 'blinks' && active[k]);
     if (i < 0 || typeof this.instances[i].shutOf !== 'function') return { shut: 0, spell: null };
     const { shut, spell } = this.instances[i].shutOf(values[i], info);
-    return { shut, spell };
+    return { shut, spell, shuts: (from, to) => this.instances[i].shutsOf?.(values[i], info, from, to) ?? null };
   }
 
   /**
