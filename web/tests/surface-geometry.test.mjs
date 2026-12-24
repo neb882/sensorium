@@ -3,7 +3,7 @@
 //   2. it is repeatable, holds nothing from one frame to the next, and moves;
 //   3. no patch blinks: from one frame to the next no part of the picture changes by more than a small share of the effect;
 //   4. it stands on textured ground and leaves a plain bright sky exactly as it is while `lift` is 0; with `lift` it crosses it;
-//   5. textured green ground takes less than half of what the same ground in grey takes;
+//   5. textured green ground, as leaves and moss are, takes at least 0.8 of what the same ground in grey takes;
 //   6. the surface keeps its hue between the lines, to 3 degrees;
 //   7. it sticks to the scene: a wall that `info.moved` says moved, turned and zoomed carries its lines with it;
 //   8. `amount` brings the figures in a few at a time;
@@ -13,7 +13,8 @@
 //      surface's own texture runs on under them;
 //  11. `speed` is one value for a whole clip;
 //  12. on a plain wall no patch turns by more than 2 degrees as the camera's noise changes, on stripes every patch lies along
-//      them, and as faint stripes grow strong the patches come round by degrees.
+//      them, and as faint stripes grow strong the patches come round by degrees;
+//  13. with the values the LSD draft had before FX-92 it moves at least 1.6 times as much of two photographs as it did then.
 // That lines pass over and under each other by turns is looked at and not tested.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
@@ -161,11 +162,14 @@ test('it stands on the ground and leaves the plain sky, until `lift` takes it ac
   assert.ok(lifted.mean > 0.5, `at lift 1 the sky changed by ${lifted.mean.toFixed(2)} levels`);
 });
 
-test('leaves, moss and grass take less than half of what stone does', async () => {
+test('leaves, moss and grass take as much as stone, or nearly', async () => {
   const values = { tint: 0 };   // so that a line's own colour, further from green than from grey, is not counted
-  const [stone, moss] = [change(await draw(grey(), values, { seconds: 2 }), grey()), change(await draw(green(), values, { seconds: 2 }), green())];
+  // By luma, as the eye weighs the channels: a step of light moves a green's dark red and blue by few levels, and a mean of the
+  // three channels would count that as a weaker figure.
+  const luma = (a, b) => ({ mean: [0.2126, 0.7152, 0.0722].reduce((sum, share, c) => sum + share * a.rgb.reduce((s, v, k) => s + (k % 3 === c ? Math.abs(v - b.rgb[k]) : 0), 0), 0) / (WIDTH * HEIGHT) });
+  const [stone, moss] = [luma(await draw(grey(), values, { seconds: 2 }), grey()), luma(await draw(green(), values, { seconds: 2 }), green())];
   console.log(`stone ${stone.mean.toFixed(2)}, moss ${moss.mean.toFixed(2)} levels`);
-  assert.ok(moss.mean < 0.5 * stone.mean, `moss ${moss.mean.toFixed(2)} against stone ${stone.mean.toFixed(2)}`);
+  assert.ok(moss.mean >= 0.8 * stone.mean, `moss ${moss.mean.toFixed(2)} against stone ${stone.mean.toFixed(2)}`);
 });
 
 test('between the lines the surface keeps its hue', async () => {
@@ -345,6 +349,43 @@ test('on a plain wall no patch turns with the noise, and on stripes every patch 
   // A patch's own turn still pulls it by up to asin(0.4 / (2.2 * 0.45)) / 2, 12 degrees, where the grain is just sure.
   assert.ok(off < 14, `a patch lies ${off.toFixed(1)} degrees off strong stripes`);
   assert.ok(mostTurned(grown) < 45, `a patch jumped by ${mostTurned(grown).toFixed(1)} degrees as the stripes grew by a little`);
+});
+
+test('it covers at least 1.6 times what it did before FX-92, on a hillside and on moss', async () => {
+  // The share of the frame's lower 55 percent that moves by more than 20 levels in some channel, over three moments. `before`
+  // is what the module gave at 6787cdd, measured the same way (docs/reports/FX-92.md).
+  const values = { ...DEFAULTS, size: 0.062, line: 0.0022, depth: 0, tone: 0.6, edge: 1.4, tint: 0.45, texture: 0.4 };
+  for (const [name, before] of [['scenes/hillside.jpg', 0.209], ['photo.png', 0.099]]) {
+    const share = await session.page.evaluate(async ({ name, values }) => {
+      const { createGpu } = await import('./lib/gpu.js');
+      const module = (await import('./effects/surface-geometry.js')).default;
+      const [width, height] = [640, 360];
+      const image = new Image();
+      image.src = `./${name}`;
+      await image.decode();
+      const context = new OffscreenCanvas(width, height).getContext('2d');
+      context.imageSmoothingQuality = 'high';
+      const scale = Math.max(width / image.width, height / image.height);
+      context.drawImage(image, 0, 0, image.width * scale, image.height * scale);
+      const own = new Uint8Array(context.getImageData(0, 0, width, height).data.buffer);
+      const gpu = createGpu(document.createElement('canvas'));
+      const [source, output] = [gpu.acquire(width, height, 'rgba8'), gpu.acquire(width, height, 'rgba8')];
+      gpu.upload(source, width, height, own);
+      const instance = module.create(gpu, { width, height, seed: 7 });
+      let moved = 0, all = 0;
+      for (const seconds of [5, 14, 40]) {
+        instance.apply({ input: source, output, values, info: { seconds }, width, height });
+        const out = gpu.readback(output);
+        for (let k = Math.floor(0.45 * height) * width * 4; k < out.length; k += 4) {
+          all++;
+          if ([0, 1, 2].some((c) => Math.abs(out[k + c] - own[k + c]) > 20)) moved++;
+        }
+      }
+      return moved / all;
+    }, { name, values });
+    console.log(`${name}: ${share.toFixed(3)} of the lower part moves, ${(share / before).toFixed(2)} times what it was`);
+    assert.ok(share >= 1.6 * before, `${name}: ${share.toFixed(3)}, against ${before} before`);
+  }
 });
 
 test('the speed is steady: it takes no wave, and a fall leaves it as it was', () => {

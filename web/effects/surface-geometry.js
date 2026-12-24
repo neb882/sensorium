@@ -10,7 +10,7 @@
 //   1. On a small copy of the picture, at most FIELD_HEIGHT pixels high: its light and lightness, the grain of each surface
 //      averaged over GRAIN of the height, how textured each place is and whether it is a sky. These are the passes
 //      of lib/textured.js, which surface-relief shares. STAND joins them into one map of how strongly lines may stand: less on
-//      plain places by `texture`, none on a sky, and less than half on textured green, which is taken for leaves, moss and grass.
+//      plain places by `texture`, and none on a sky.
 //   2. At full size, the lines, worked out at each pixel and not kept, so that they are crisp at any size. The scene is divided
 //      into patches round points scattered over it. Each has a tiling of its own (hexagons; octagons and squares; or
 //      twelve-sided shapes with hexagons and squares), a size, a turn, and a life.
@@ -28,11 +28,13 @@
 //
 // Whole figures. A tile's star stands only where all of it lies inside its own patch and off the sky, and it is as strong as the
 // surface under the whole of it, so that no star is cut, by a patch's border or by a thing's, and no two patches overlap.
-// One that lies over two surfaces of different light stands back. Toward a patch's border the tiles fade one after another.
-// `amount` says how many stand as well as how solid they are.
+// One that lies over two surfaces of different light stands back. Where a tile would be cut by its patch's border, small stars
+// stand in its place, each whole too and on none of the tiles that stand (FX-92). `amount` says how many stand as well as how
+// solid they are.
 //
-// A life. The figures of a patch are drawn one after another. Each line starts at the middle of its tile's edge and grows until
-// it meets the others. The patch holds, then goes the way it came, and its next life has another tiling.
+// A life. A tiling holds for 24 to 36 seconds. Then a front crosses the patch: ahead of it the old figures withdraw one after
+// another, behind it those of the next tiling draw themselves, each line from the middle of its tile's edge until it meets the
+// others. No figure stands across the front, and no patch is ever bare.
 //
 // `lift` adds one large pattern about the middle of the frame, over the air as well, mirrored into 6 to 12 folds. Only its lines
 // are mirrored, never the scene. It comes in from the frame's edges, line by line.
@@ -52,7 +54,7 @@ const PLACED = 360;      // the rows the patches' places are counted on: they ar
 const NEAR = 0.0045;     // the first blur of the lightness, of the height
 const BEND = 0.01;       // the blur of the lightness that shifts the lines
 const GRAIN = 0.05;      // how far slopes are averaged for the grain, of the height
-export const PATCH = 0.62;      // the spacing of the patches' middles, of the height
+export const PATCH = 0.75;      // the spacing of the patches' middles, of the height
 
 const GROUND = `
 uniform sampler2D uNear;
@@ -88,9 +90,6 @@ void main() {
   // Twigs against a sky make it look textured, so a sky is held apart by its light alone: no figure touches one.
   float clear = 1.0 - sky;
   mask *= 1.0 - smoothstep(uCeiling, uCeiling + 0.12, near.a);
-  // Textured and green: leaves, moss and grass. A plain green wall is a wall.
-  float green = (soft.g - max(soft.r, soft.b)) / (soft.g + 1e-4);
-  mask *= 1.0 - 0.6 * textured * smoothstep(0.04, 0.2, green);
   outColour = vec4(mask, soft.a, textured, clear);
 }`;
 
@@ -146,6 +145,7 @@ ${COLOUR_GLSL}
 ${HASH_GLSL}
 ${SCENE_GLSL}
 const float PI = 3.14159265, PATCH = ${PATCH.toFixed(3)};
+const float CROSSING = 12.0, REACH = 0.8;   // seconds, and how far from its middle a patch goes, in heights
 float chance(ivec2 cell, int life, int k) { return float(grainHash(cell.x, cell.y, life, uSeed, k)) / 4294967296.0; }
 ${AT_GLSL}
 ${TILES_GLSL}
@@ -165,35 +165,65 @@ void patchOf(vec2 q, out ivec2 cell, out vec2 middle) {
     if (r < first) { first = r; cell = c; middle = m; }
   }
 }
-// Round the patch's own cell, not q's: a neighbour of the patch can be two cells from q.
-float borderOf(vec2 q, ivec2 cell, vec2 middle) {
+// The middles of the eight patches round this one: round the patch's own cell, not q's, since one can be two cells from q.
+vec2 beside[8];
+void lookRound(ivec2 cell) { for (int k = 0; k < 8; k++) { int n = k < 4 ? k : k + 1; beside[k] = middleOf(cell + ivec2(n % 3 - 1, n / 3 - 1)); } }
+// A patch, as its figures need it: where its tiles lie in the scene, and how far it has drawn itself. With \`all\` every tile
+// is drawn (the large pattern of \`lift\`). With \`small\` it is the small figures that fill a patch's edge, which stand only where the
+// patch's own figures do not.
+struct Laid { bool all; bool small; vec2 origin; float turn; float stretch; float tile; int kind; int whole; float share; float grown; vec2 lamp; vec3 front; };
+// How much finer the small figures are than the patch's own, by its tiling: they are all about one size.
+float finer(Laid l) { return l.whole == 0 ? 2.0 : l.whole == 1 ? 2.5 : 3.5; }
+vec2 inScene(Laid l, vec2 p) { p *= l.tile; p.x *= l.stretch; return l.origin + turned(p, l.turn); }
+
+// How far a tile lies inside its patch's nearest border, in heights, less what a figure wants for itself: above 0 the figure stands.
+// A figure drawn out along the grain reaches further that way than across it.
+float roomOf(Laid l, Tile t) {
+  vec2 q = inScene(l, t.middle) / PATCH, middle = l.origin / PATCH, along = turned(vec2(1.0, 0.0), l.turn);
   float first = dot(q - middle, q - middle), border = 1e9;
-  for (int k = 0; k < 9; k++) if (k != 4) {
-    vec2 m = middleOf(cell + ivec2(k % 3 - 1, k / 3 - 1));
-    border = min(border, (dot(q - m, q - m) - first) / (2.0 * length(m - middle)));
+  for (int k = 0; k < 8; k++) {
+    vec2 to = beside[k] - middle, d = q - beside[k];
+    float apart = length(to), lean = dot(to, along) / apart;
+    float reach = t.off * l.tile * sqrt(1.0 + (l.stretch * l.stretch - 1.0) * lean * lean);
+    border = min(border, PATCH * (dot(d, d) - first) / (2.0 * apart) - reach);
   }
-  return border;
+  return border - 0.004 - 0.003 * turnOf(1.9 * t.middle + 1.7);
+}
+// Whether the whole of a small figure lies on tiles whose own figures do not stand: the points of its star, which
+// are the middles of its tile's edges.
+bool bare(Laid l, Tile t) {
+  float times = finer(l);
+  l.tile *= times;
+  l.kind = l.whole;
+  for (int k = 0; k < int(t.sides); k++) {
+    float a = t.way + 2.0 * PI * float(k) / t.sides;
+    vec2 p = t.middle + 0.98 * t.off * vec2(cos(a), sin(a));
+    if (roomOf(l, tileOf(p / times, l.kind)) > 0.0) return false;
+  }
+  return true;
 }
 
-// A patch, as its figures need it: where its tiles lie in the scene, and how far it has drawn itself. With \`all\` every tile
-// is drawn (the large pattern of \`lift\`).
-struct Laid { bool all; ivec2 cell; vec2 origin; float turn; float stretch; float tile; int kind; float share; float grown; vec2 lamp; };
-vec2 inScene(Laid l, vec2 p) { p *= l.tile; p.x *= l.stretch; return l.origin + turned(p, l.turn); }
+// How far a figure has been drawn by how far it is on its own side of the front (\`l.front\`: the way across the front, and where
+// it is) between a patch's old tiling and its new one.
+float drawnBy(Laid l, Tile t) {
+  float past = dot(inScene(l, t.middle) - l.origin, l.front.xy) - l.front.z - t.off * l.tile * l.stretch;
+  return clamp((past - 0.02 * turnOf(2.3 * t.middle + 0.7)) / 0.07, 0.0, 1.0);
+}
 
 // How far the figure in a tile has been drawn, 0 to 1, less what the surface under it holds back (y). A figure stands only
 // where the whole of it lies inside its own patch and off the sky, so none is cut and no two patches overlap.
 vec2 figure(Laid l, Tile t) {
   if (l.all) return vec2(l.grown, 1.0);
   vec2 at_ = inScene(l, t.middle);
-  float room = PATCH * borderOf(at_ / PATCH, l.cell, l.origin / PATCH) - t.off * l.tile * l.stretch - 0.012;
-  if (room <= 0.0) return vec2(0.0);
+  float room = roomOf(l, t);
+  if (room <= 0.0 || (l.small && !bare(l, t))) return vec2(0.0);
+  float drawn = drawnBy(l, t);
+  if (drawn <= 0.0) return vec2(0.0);
   float mine = turnOf(2.3 * t.middle + 0.7);
   if (t.sides < 5.0) mine = 0.55 + 0.45 * mine;   // the small squares fill in after the stars they join
   // By \`amount\`, a figure is there faintly and whole before it is strong: never as a stub.
   float shown = smoothstep(0.75 * mine, 0.75 * mine + 0.2, l.share);
-  // A field ends by its tiles fading one after another toward the border, each from its own distance.
-  float from = 0.03 * turnOf(1.9 * t.middle + 1.7);
-  shown *= smoothstep(from, from + 0.04, room);
+  shown *= smoothstep(0.0, 0.008, room);
   // The surface under the whole figure: its middle and six places round it.
   float stand = 0.0, clear = 1.0, sum = 0.0, squares = 0.0;
   for (int k = 0; k < 7; k++) {
@@ -209,7 +239,7 @@ vec2 figure(Laid l, Tile t) {
   // Rough ground differs more within itself, and is allowed more.
   float most = 0.08 + 0.2 * stand;
   shown *= 1.0 - smoothstep(most, most + 0.1, sqrt(max(0.0, squares - sum * sum)));
-  return vec2(clamp(l.grown * 3.0 - 2.0 * mine, 0.0, 1.0), shown * stand * smoothstep(0.3, 0.8, clear));
+  return vec2(drawn, shown * stand * smoothstep(0.3, 0.8, clear));
 }
 
 // The pattern at p: the lit edge of the groove between two tiles (x) and its shaded edge (y), the tone of the tile (z), above 0
@@ -302,9 +332,9 @@ vec4 both(Laid l, vec2 p, float contact, float px, float wide) {
   return c;
 }
 
-// Pastel pink, gold, green and violet in turn, in linear light, each of luminance near 1.
-vec3 pastel(float t) {
-  vec3 c[4] = vec3[4](vec3(1.75, 0.70, 1.15), vec3(1.50, 0.92, 0.32), vec3(0.45, 1.20, 0.72), vec3(1.10, 0.80, 2.10));
+// Cyan, magenta, violet and gold in turn, in linear light, each of luminance near 1.
+vec3 four(float t) {
+  vec3 c[4] = vec3[4](vec3(0.25, 1.15, 1.35), vec3(1.90, 0.60, 1.60), vec3(1.15, 0.78, 2.30), vec3(1.70, 0.90, 0.15));
   t = 4.0 * fract(t);
   int i = int(t);
   return mix(c[i % 4], c[(i + 1) % 4], smoothstep(0.25, 0.75, fract(t)));
@@ -323,18 +353,23 @@ void main() {
     vec2 s = scenePoint(p) / uHigh + uOff;
     ivec2 cell; vec2 middle;
     patchOf(s / PATCH, cell, middle);
-    // Its life: 4.5 s to draw itself, a hold, 4.5 s to withdraw. Each has its own length and its own moment.
+    // Its life: a tiling stays until a front crosses the patch in CROSSING seconds, and the next stands behind it, so a patch is
+    // never bare. Each life has its own length and its own moment.
     float length_ = mix(24.0, 36.0, chance(cell, 0, 2));
     float turns = uTime / length_ + chance(cell, 0, 3);
     int life = int(floor(turns));
-    float age = (turns - floor(turns)) * length_;
-    float grown = smoothstep(0.0, 4.5, age) * (1.0 - smoothstep(length_ - 4.5, length_, age));
-    if (grown > 0.0) {
+    float age = (turns - floor(turns)) * length_, facing = 2.0 * PI * chance(cell, life, 13);
+    vec3 front = vec3(cos(facing), sin(facing), mix(-REACH, REACH, min(age / CROSSING, 1.0)));
+    if (dot(s - middle * PATCH, front.xy) < front.z) front = -front;
+    else life -= 1;
+    {
       Laid l;
       l.all = false;
-      l.cell = cell;
-      l.grown = grown;
-      l.kind = int(3.0 * chance(cell, life, 4));
+      l.small = false;
+      lookRound(cell);
+      l.grown = 1.0;
+      l.front = front;
+      l.kind = l.whole = int(3.0 * chance(cell, life, 4));
       // The first few figures come at a small \`amount\`, the rest as it rises.
       l.share = uAmount * 1.15 - 0.12 * chance(cell, life, 12);
       float swell = sin(2.0 * PI * (uTime / mix(4.0, 6.0, chance(cell, 0, 5)) + chance(cell, 0, 6)));
@@ -367,7 +402,18 @@ void main() {
       local.x /= l.stretch;
       float px = 1.0 / (uScale * uHigh * l.tile * zoomed);
       float contact = radians(mix(l.kind == 0 ? 38.0 : 52.0, l.kind == 0 ? 70.0 : 68.0, 0.5 + 0.5 * sin(2.0 * PI * (uTime / 23.0 + chance(cell, life, 9)))));
-      cover = both(l, local / l.tile, contact, px, 0.5 * max(uLine / l.tile, 0.9 * px));
+      vec2 on_ = local / l.tile;
+      float wide = 0.5 * max(uLine / l.tile, 0.9 * px);
+      // Toward the patch's border, where a tile would be cut, smaller ones stand in its place: stars of six, whole as well.
+      if (roomOf(l, tileOf(on_, l.kind)) <= 0.0) {
+        l.small = true;
+        l.kind = 0;
+        float times = finer(l);
+        l.tile /= times;
+        on_ *= times; px *= times; wide *= 0.75 * times;
+        contact = radians(60.0);
+      }
+      cover = both(l, on_, contact, px, wide);
       cover *= sqrt(uAmount) * stand.a * (0.88 + 0.12 * swell);
       hue = chance(cell, life, 10) + 0.18 * (local.x + 0.6 * local.y) / 0.085 + uTime / 40.0;
     }
@@ -386,6 +432,7 @@ void main() {
     float contact = radians(61.0 + 7.0 * sin(uTime / 5.0));
     Laid l;
     l.all = true;
+    l.small = false;
     l.kind = 2;
     l.grown = clamp(grown, 0.0, 1.0);
     l.lamp = turned(vec2(-0.5, -0.85), 0.0);
@@ -412,7 +459,7 @@ void main() {
   float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * uEdge * (cover.x - cover.y);
   float then_ = max(now + step_, 0.3 * now);
   made *= pow(then_ / now, 2.4);
-  if (uTint > 0.0) made = mix(made, pastel(hue) * dot(made, LUMINANCE), uTint * cover.w);
+  if (uTint > 0.0) made = mix(made, four(hue) * dot(made, LUMINANCE), uTint * cover.w);
   float most = max(made.r, max(made.g, made.b));
   if (most > 1.0) made /= most;
   outColour = vec4(clamp(linearToSrgb(max(made, 0.0)), 0.0, 1.0), 1.0);
@@ -435,8 +482,8 @@ export default {
     { name: 'depth', low: 0, high: 1, default: 0.2, does: 'How strongly a smaller pattern stands inside the stars, where they are drawn large enough to hold it. At 0 there is none.', strength: false },
     { name: 'tone', low: 0, high: 1.5, default: 1, does: 'How far the tiles differ in light and vividness from the surface\'s own colour. At 0 only the grooves are seen.', strength: false },
     { name: 'edge', low: 0, high: 2, default: 1, does: 'How strongly the lit and the shaded edge of a groove show. At 0 there are only the tiles.', strength: false },
-    { name: 'tint', low: 0, high: 1, default: 0.1, does: 'How much pastel colour of its own runs along a groove. At 0 it keeps to the surface\'s colour.', strength: false },
-    { name: 'speed', low: 0, high: 3, default: 1, does: 'How fast patches draw themselves in, swell, turn from stars to crosses and withdraw. At 1 a patch lasts 24 to 36 seconds; at 0 all stands still.', strength: false, steady: true },
+    { name: 'tint', low: 0, high: 1, default: 0.1, does: 'How much colour of its own, cyan, magenta, violet and gold in turn, runs along a groove. At 0 it keeps to the surface\'s colour.', strength: false },
+    { name: 'speed', low: 0, high: 3, default: 1, does: 'How fast patches swell, turn from stars to crosses and change their tiling. At 1 a tiling lasts 24 to 36 seconds; at 0 all stands still.', strength: false, steady: true },
     { name: 'texture', low: 0, high: 1, default: 0.65, does: 'How far the lines keep to textured places. At 0 they are as strong on plain ones; a sky takes none either way.', strength: false },
     { name: 'ceiling', low: 0, high: 1, default: 0.85, does: 'The lightness above which the lines on surfaces fade out.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },
