@@ -146,7 +146,7 @@ input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); out
 .own .btn { flex: 1 1 10rem; }
 .own .note { flex-basis: 100%; }
 #saving #save-video-box { flex-basis: 100%; margin: 0; }
-#save-picture-status { align-self: center; }
+#save-picture-status { flex: 0 0 100%; height: 1.4em; line-height: 1.4; }
 #saving .save-choices { flex-basis: 100%; margin: 0; }
 #saving .save-choices select { flex: 1 1 8rem; }
 .actions .btn { padding-inline: var(--s3); white-space: nowrap; }

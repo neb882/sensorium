@@ -92,7 +92,7 @@ let renderer = null; // the renderer a video's sessions are made with (lib/rende
 const sound = new SoundPlayer(); // a video's changed sound, played in step with it (lib/sound/player.js, WB-28)
 sound.lapAt = (seconds) => lapAt(seconds); // the sound of a course over several loops plays at the loop the picture is in (WB-38)
 
-// Who wrote the message: a draw ('draw'), a picture that could not be read ('picture'), or a load or the like. A draw that works takes away only a
+// Who wrote the message: a draw ('draw'), a picture that could not be read ('picture'), "Save picture" ('save'), or a load or the like. A draw that works takes away only a
 // message from a draw, so that the refusal of a profile is not wiped by a draw that was already on its way.
 let messageFrom = 'load';
 function showMessage(text, from = 'load') {
@@ -800,6 +800,7 @@ function draw(fromFrame = false) {
 
 const SHARPEN_AFTER = 500; // milliseconds a photo stands paused, with nothing changed, before it is drawn larger. Guessed (WB-70)
 let sharpTimer = null;
+const sliding = new Set(); // the pointers that are down on a slider: the page must not stand still in the middle of a drag
 
 /** The photo has been drawn at Auto's size: if it stands paused, the larger picture comes half a second after the last such draw. */
 function sharpenSoon() {
@@ -816,11 +817,11 @@ function sharpenSoon() {
  */
 function sharpen(clip) {
   if (state.clip !== clip || !clip.paused || !clip.sharpens || !state.shown || $('draw-size').value !== 'auto') return;
-  // Each of these ends in a draw of its own, or in `savePicture`'s end, from which the half second is counted again.
-  if (state.compare || eyes.held || eyesFrame || pending || state.jump || state.savingPhoto || api.gpu.lost || resumeClip === clip) return;
+  // The half second is counted again once these are over: from a draw of their own, or, for a slider let go, a save that ended and a
+  // photo that waited for the graphics and is paused, from the call of `sharpenSoon` there.
+  if (sliding.size || state.compare || eyes.held || eyesFrame || pending || state.jump || state.savingPhoto || api.gpu.lost || resumeClip === clip) return;
   const { width, height } = clip.sizeWithin(RUNGS[0]);
-  if (width <= clip.drawWidth && height <= clip.drawHeight) return;
-  if (canvas.width === width && canvas.height === height) return; // it is on show already: a save that ended asks again
+  if (canvas.width === width && canvas.height === height) return; // Auto draws it that large, or it is on show already
   const { gl } = api.gpu;
   const memoryLeft = () => !api.gpu.lost && gl.getError() !== gl.OUT_OF_MEMORY;
   let drawn = false;
@@ -2193,6 +2194,7 @@ function show(image, clip, test) {
   // The camera's video is not saved in this order (WB-33): "Save picture" saves the frame on show.
   $('save-video-note').hidden = !hasLength();
   $('save-video').hidden = !hasLength(); // nor is a chosen picture (WB-66)
+  $('save-picture-status').hidden = !still; // its place under the button is kept, so that nothing moves as the words come (WB-70)
   $('draw-size').hidden = !clip || test; // the test video is 512 by 288, within every cap
   $('draw-size-group').hidden = $('draw-size').hidden;
   $('draw-size').setAttribute('aria-label', `The size the ${still ? 'photo' : 'video'} is drawn at`);
@@ -2223,7 +2225,7 @@ function show(image, clip, test) {
   $('preview-note').hidden = !hasLength();
   $('preview-size').hidden = !hasLength() || test;
   showPreviewSize();
-  if (messageFrom === 'picture') showMessage('');
+  if (['picture', 'save'].includes(messageFrom)) showMessage('');
   scheduleDraw();
 }
 
@@ -2441,7 +2443,7 @@ function photoFrame(clip, original, profile, width, height, damp = 1) {
  */
 function drawPhoto(clip) {
   const profile = current();
-  const say = (words) => { showMessage(words, 'picture'); return null; }; // it goes with the next picture chosen, or a save that works
+  const say = (words) => { showMessage(words, 'save'); return null; }; // it goes with the next picture chosen, or a save that works
   if (needsFlashBox(profile) && !$('flash-ok').checked) return say('This can flash, so nothing is saved until you tick the box under Tune.');
   const { gl } = api.gpu;
   if (api.gpu.lost) return say(GRAPHICS_GONE);
@@ -2480,7 +2482,7 @@ function drawPhoto(clip) {
  * seconds in which the page stands still. So the words come first, a frame is painted with them, and then it is drawn (WB-70).
  */
 async function savePicture() {
-  if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
+  if (!state.shown) { showMessage('There is no picture to save yet.', 'save'); return; }
   const clip = state.clip?.still ? state.clip : null;
   const focused = document.activeElement === $('save'); // a button that is turned off loses the focus
   try {
@@ -2493,7 +2495,6 @@ async function savePicture() {
     }
     const photo = clip && drawPhoto(clip);
     if (clip && !photo) return;
-    if (photo && messageFrom === 'picture') showMessage('');
     const version = photo ? state.version : state.shownVersion;
     const link = document.createElement('a');
     // The picture and the frame it was drawn from are taken in one step, with nothing awaited between: the page keeps the
@@ -2505,9 +2506,10 @@ async function savePicture() {
     const tag = version ? `-v${version}` : '';
     link.download = `sensorium${tag}.${jpeg ? 'jpg' : 'png'}`;
     link.click();
+    if (messageFrom === 'save') showMessage(''); // the line of a save before this one
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   } catch (error) {
-    showMessage(`The picture could not be saved: ${error.message}.`, 'picture');
+    showMessage(`The picture could not be saved: ${error.message}.`, 'save');
   } finally {
     if (clip) {
       state.savingPhoto = false;
@@ -2730,7 +2732,10 @@ function watchClip(clip) {
 async function togglePlay() {
   if (!state.clip || state.clip.live || !state.flashMode) return; // nothing plays behind the flash notice (FL-07)
   sound.resume(); // the visitor's own press lets the browser start the sound
-  if (resumeClip === state.clip) resumeClip = null; // "Pause": it does not play on once the graphics are back (WB-68)
+  if (resumeClip === state.clip) { // "Pause": it does not play on once the graphics are back (WB-68)
+    resumeClip = null;
+    sharpenSoon(); // they may be back, and the photo drawn, already
+  }
   else if (api.gpu.lost && state.clip.paused) resumeClip = state.clip; // "Play": it plays once they are
   else if (state.clip.paused) await state.clip.play(); else state.clip.pause();
   showPosition();
@@ -3080,6 +3085,10 @@ async function start() {
   $('closed-eyes').addEventListener('click', () => setEyes(!eyes.held));
   $('another').addEventListener('click', anotherVersion);
   $('version-back').addEventListener('click', versionBefore);
+  document.addEventListener('pointerdown', (event) => { if (event.button === 0 && event.target instanceof HTMLElement && event.target.matches('input[type="range"]')) sliding.add(event.pointerId); }, true);
+  const letGo = (event) => { if (sliding.delete(event.pointerId) && !sliding.size) sharpenSoon(); };
+  for (const end of ['pointerup', 'pointercancel']) document.addEventListener(end, letGo, true);
+  window.addEventListener('blur', () => { if (sliding.size) { sliding.clear(); sharpenSoon(); } }); // a release outside the page may never be told
   const hold = $('compare');
   hold.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
