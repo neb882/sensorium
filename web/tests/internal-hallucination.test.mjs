@@ -13,7 +13,7 @@
 //   - The photographs are not fetched by a visit that closes no eyes, `render` with closed eyes waits for them, and each is on
 //     the size the module reads.
 //
-// Broken to prove it: see docs/reports/FX-91.md.
+// Broken to prove it: the table in docs/reports/FX-91.md.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -333,7 +333,7 @@ test('two presses of the page\'s own button in a row are another place or anothe
 
 /** The deliriant draft at the top of the slider, on the page's own controls. */
 async function chooseDraft(page) {
-  await chooseProfile(page, { ...DRAFT, sound: [] }, 'deliriants.json');
+  await chooseProfile(page, { ...DRAFT, sound: [] }, 'deliriants-draft.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
 }

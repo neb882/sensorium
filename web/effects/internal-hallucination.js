@@ -146,6 +146,9 @@ export function wrongOf(seed, spell, n) {
 /** The colours of their clothes, in linear light under a full light: dark blue, brown, grey, wine, green (guessed). */
 const DYES = [[0.03, 0.042, 0.07], [0.075, 0.048, 0.03], [0.055, 0.053, 0.05], [0.08, 0.026, 0.028], [0.035, 0.05, 0.033]];
 
+/** The hem of each build's coat or jacket over its trousers, in parts of its height, read off its outline; none under a dress. */
+const HEMS = [0.13, 0.07, 0.26, -1, 0.43];
+
 /** Who comes with stretch `n`, before anybody is carried over: null for nobody. `from` is the stretch they came with. */
 export function personOf(seed, spell, n) {
   const u = (f) => hashOf(seed, spell, n, f);
@@ -293,6 +296,7 @@ uniform vec3 uDye;            // the cloth, linear
 uniform float uLeft;          // what the shader leaves of the light
 uniform bool uFlip;           // the light falls from the other side than in the source
 uniform int uFolds;
+uniform float uHem;           // the height of their coat's or jacket's hem: under it, dark trousers and shoes
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${HASH_GLSL}
@@ -334,7 +338,9 @@ void main() {
   vec3 light = normalize(vec3(right < left ? -0.75 : 0.75, 0.45, 0.45));
   float lit = 0.18 + 1.35 * max(dot(normalize(n), light), 0.0);
   lit *= mix(0.5, 1.05, smoothstep(0.0, 0.7, q.y));
-  vec3 cloth = uDye * lit * clamp(here * 1.9, 0.12, 0.36);
+  vec3 dye = mix(vec3(0.028, 0.027, 0.03), uDye, smoothstep(uHem - 0.006, uHem + 0.006, q.y));
+  dye *= mix(0.35, 1.0, smoothstep(0.022, 0.034, q.y + (uHem > 0.0 ? 0.0 : 1.0)));
+  vec3 cloth = dye * lit * clamp(here * 1.9, 0.12, 0.36);
   cloth = mix(cloth, vec3(0.011, 0.008, 0.006) * lit, smoothstep(0.85, 0.88, q.y)); // the head, dark as hair
   outColour = vec4(clamp(linearToSrgb(cloth / uLeft), 0.0, 1.0), 1.0);
 }`;
@@ -720,7 +726,7 @@ export default {
             inputs: { uWide: sourceOf(s.i).wide, uShape: shape },
             uniforms: {
               uAt: [clamp(s.win.u + ((flip ? 1 - across : across) - 0.5) * s.win.wide, 0, 1), clamp((spot.y - 0.5 * spot.size) / height, 0, 1)],
-              uSpot: [spot.x, spot.y, spot.size], uFacing: spot.facing, uDye: DYES[person.dye], uLeft: 1 - person.solid, uFlip: flip, uFolds: 1 + Math.floor(1e6 * person.phase),
+              uSpot: [spot.x, spot.y, spot.size], uFacing: spot.facing, uDye: DYES[person.dye], uLeft: 1 - person.solid, uFlip: flip, uFolds: 1 + Math.floor(1e6 * person.phase), uHem: HEMS[person.build],
             },
             target: cloth,
           });
