@@ -1757,10 +1757,18 @@ export function crossingOf(e, t, width, size) {
   };
 }
 
+/** A standing person goes back into the haze once the scene's zoom has made them this many times the size they came with, or
+ *  once the top of their head has been carried over the frame's upper edge, and is gone GOES_IN seconds later (guessed). */
+export const GROWN = 1.5;
+export const GOES_IN = 1;
+
 /**
  * The people drawn at `seconds` (FX-90), each `{ e, key, x, y, top, size, turn, slim, share, come, view, ... }` as the shader and the tests
  * take them. A person's place is found on the first frame it is asked for and kept in `stands`, after that of the
  * person who was there when it came, so that on a still picture a frame reached directly is the frame reached in order.
+ * `stands` also keeps `leaves`, the time of the first frame drawn on which they had grown by GROWN or their head was over the upper
+ * edge: from then they go, whatever the camera does next. Like the place, it depends on the frames drawn before, as the follow
+ * does: a saved video and a played one agree to within a frame, and a frame reached directly after a zoom does not know of it.
  */
 function peopleNow({ people, stands, seed, seconds, values, moved, width, height, light }) {
   const strength = values.people ?? 0;
@@ -1793,7 +1801,6 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const kept = placeFor(e);
     const crossing = kept.walks ? crossingOf(e, seconds - e.start, width, buildOf(e, width, height).size) : null;
     if (kept.walks && !(crossing?.share > 0)) continue;
-    const come = kept.walks ? 1 : arrivedOf(e, seconds);
     // A walker goes from edge to edge of the frame and is only carried up and down with the scene, its head in the frame.
     const { turn, zoom } = kept.walks ? { turn: 0, zoom: 1 } : carried(kept.at, moved);
     const at = carry(kept.at, moved, kept.place, width, height);
@@ -1805,6 +1812,10 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
       at.y = Math.min(Math.max(at.y, 0.12 * height + (1 - PIVOT) * size), 0.4 * height + (1 - PIVOT) * size);
     }
     const top = at.y - (1 - PIVOT) * size;
+    if (!kept.walks && kept.leaves === undefined && (zoom > GROWN || top < 0)) kept.leaves = seconds;
+    const going = kept.leaves === undefined ? 1 : clamp01(1 - (seconds - kept.leaves) / GOES_IN);
+    if (going === 0) continue;
+    const come = kept.walks ? 1 : Math.min(arrivedOf(e, seconds), going);
     if (at.x < -0.3 * size || at.x > width + 0.3 * size || top > height) continue;
     // Its lower end is never above the frame's lower edge: what is under its waist is drawn longer where the scene has
     // been carried up. `below` is how far under its shoulders the frame ends along it, with the edge's own slant.
@@ -1828,7 +1839,7 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
       head: e.turned && !kept.walks ? -TURNED * looked : TURNED * away * (1 - looked),
       rise: 0.004 * kept.stir * Math.sin((2 * Math.PI * t) / breath + phase),
       lean: 0.006 * kept.stir * Math.sin((2 * Math.PI * t) / shift + 2 * phase),
-      eyes: eyes * weight,
+      eyes: Math.min(eyes, smooth(3 * going - 2)) * weight,
       time: t,
     });
   }
