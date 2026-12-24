@@ -6,6 +6,20 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 03:34 The evidence on the people who are not there is in: 65 replications by 34 makers, 53 accounts, about 50 papers (`docs/research/people-who-are-not-there.md`). Makers mostly draw the dark faceless person the draft
+  has. Reports mostly tell of an ordinary one, which it has not. FX-93 is ordered to add them. Two rows of `docs/REFERENCES.md` that claimed too much are corrected.
+- 03:31 WB-66: a photo a visitor picks plays as the page's own scenes do, breathing and changing, where it stood still. Right and Pause work on it, "Save picture" saves the moment on show, and the photo stays on
+  the device. A reviewer tried odd shapes, transparent pictures, saves and the camera and found nothing broken. Two losses are left for WB-70: a paused photo stays at the smaller size it played at, and a large save says
+  nothing while it draws. Not tried on a real phone.
+- 03:10 The thin ropes in front of LSD's closed-eye patterns are straight straps that turn at sharp corners and interlock, where they were smooth waves. The owner's word: LSD is "very angular, electric, defined", and mushrooms are "more organic, round, earthy".
+  With eyes open psilocybin's broad whorls are round already. LSD's thin lines wave and its angular stars are few and faint. FX-92 is ordered for that.
+- 03:08 LSD behind closed eyes is a little less neon: leaf green for highlighter green, rose for hot pink, and the other colours nearly as strong. Over 12 versions 1.4% of the picture is near a pure screen colour, where it was 7.9%. The
+  owner's word on the closed-eye clip. Of the sounds, heard one after another on the hillside, they said that each seems right so far, subject to change.
+- 03:02 FX-88: behind closed eyes DMT is now sharp, cut splinters that stream out of a dark oval, and from about 0.6 wide patterned plates that fill the view, where it was one soft rainbow net. Four arrangements by version, and
+  colours of their own. From 0.8 the draft's own places follow, unchanged. Guessed. 1.5 flashes a second at most over a quarter of the view. No graphics card has drawn it.
+- 02:55 FX-90, round 3: a person the camera goes close to is gone within a second, and is no longer a coat with no head or a dark skirt that fills the frame.
+- 02:51 PF-03, round 2: LSD's stars keep still on a plain wall and a carpet, where a pan or the picture's noise turned them. On rough ground a patch whose middle is off the frame can still swing in a pan. Per pixel LSD now
+  makes 545 reads and DMT 489, where they made 1,420 and 1,930 before the order. Counted in software: no graphics card has drawn it.
 - 02:43 FX-85: behind closed eyes psilocybin is soft eyed petals, honeycombs and vines, and LSD is barbed feathers, stars and plaits with hard edges, one scene growing out of the last. Before it
   psilocybin was one honeycomb net on black. Guessed. Over 12 seconds at 1 psilocybin counts 0.5 flashes a second and LSD 2.0. It costs two to four times what was drawn there before, and no phone was measured. A reviewer
   found sums that some cards may draw as black holes and tests that saw 4 of 17 breaks: both mended.

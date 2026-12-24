@@ -3,19 +3,25 @@
 // others; a seed's arrangement is what the module says, at least five are reached at each end of `round`, and two seeds of one
 // arrangement are two pictures; at the top the frame is filled, with little of it dark, in every arrangement at both ends; the
 // slider moves it by even steps; one arrangement grows out of another with no cut; `round` blends between its ends; and a
-// portrait frame and a frame of one pixel are drawn. Nothing here is shown to a person.
+// portrait frame and a frame of one pixel are drawn. Read from the uniforms, with no browser: `amount` moves no clock, each clock
+// starts again only after its own whole round, the three layers go at three speeds, cells are measured by the short side, each
+// pass has its own scene's figures, and no texture is kept. By picture: the fine detail, the front layer and the walls and ribs
+// each add at least a measured floor, and the next scene grows from the place it is told. The LSD draft's colours behind closed
+// eyes stay rich and short of neon. No module of the page squares by
+// `pow`. Nothing here is shown to a person.
 //
-// Broken to prove it (FX-85): the early copy at `amount` 0 taken out and the cover given a floor of 0.02 fails the first test.
+// Broken to prove it (FX-85): 25 ways, each noticed. docs/reports/FX-85.md has the table.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { ARRANGEMENTS, STAY, GROW, arrangementOf, sceneOf, turnAt } from '../effects/closed-forms.js';
+import closedForms, { ARRANGEMENTS, STAY, GROW, arrangementOf, sceneOf, turnAt } from '../effects/closed-forms.js';
 
 const GREY = 8;
 const ENDS = [0, 1];
+const TAU = 2 * Math.PI;
 
 let site, browser, session;
 before(async () => {
@@ -28,11 +34,21 @@ before(async () => {
     const { createGpu } = await import('./lib/gpu.js');
     const module = (await import('./effects/closed-forms.js')).default;
     const gpu = createGpu(document.createElement('canvas'));
-    window.drawForms = ({ seed, amount, round, times, width = 160, height = 90 }) => {
+    // `edits` are lines of the shader to draw without, each with what stands in its place; `given` takes the place of uniforms.
+    window.drawForms = ({ seed, amount, round, times, width = 160, height = 90, edits = [], given = {} }) => {
+      const program = (key, source) => {
+        if (key !== 'closed-forms') return gpu.program(key, source);
+        for (const [line, instead] of edits) {
+          if (source.split(line).length !== 2) throw new Error(`not once in the shader: ${line}`);
+          source = source.replace(line, () => instead);
+        }
+        return gpu.program(key + JSON.stringify(edits), source);
+      };
+      const pass = (one) => gpu.pass(one.uniforms ? { ...one, uniforms: { ...one.uniforms, ...given } } : one);
       const input = gpu.acquire(width, height, 'rgba8');
       gpu.upload(input, width, height, new Uint8Array(width * height * 4).map((_, i) => (i % 4 === 3 ? 255 : grey)));
       const output = gpu.acquire(width, height, 'rgba8');
-      const made = module.create(gpu, { width, height, seed });
+      const made = module.create({ ...gpu, program, pass }, { width, height, seed });
       const frames = times.map((seconds) => {
         made.apply({ input, output, values: { amount, round }, info: { seconds }, width, height });
         return gpu.readback(output);
@@ -53,7 +69,8 @@ after(async () => {
 /** The first `count` seeds from 1 up that draw arrangement `kind` first. */
 function seedsOf(kind, count = 1) {
   const found = [];
-  for (let seed = 1; found.length < count; seed++) if (arrangementOf(seed) === kind) found.push(seed);
+  for (let seed = 1; seed <= 400 && found.length < count; seed++) if (arrangementOf(seed) === kind) found.push(seed);
+  assert.equal(found.length, count, `seeds 1 to 400 draw ${ARRANGEMENTS[kind]} first ${found.length} times`);
   return found;
 }
 
@@ -174,6 +191,121 @@ test('a portrait frame and a frame of one pixel are drawn, in every arrangement'
   }
 });
 
+// ---- what the module hands its shader, read with no browser ----
+
+/**
+ * The passes the module makes over `times`, one list a time, on a stand-in for `gpu` that draws nothing and counts what is held.
+ * A texture let go of that is not held, or held after a frame, fails.
+ */
+function passesOf({ seed, amount = 1, round, times, width = 160, height = 90 }) {
+  const held = new Set();
+  let made = null;
+  const gpu = {
+    program: (key) => key,
+    pass: (one) => made.push(one),
+    acquire: () => { const texture = {}; held.add(texture); return texture; },
+    release: (texture) => assert.ok(held.delete(texture), 'let go of a texture that was not held'),
+  };
+  const drawing = closedForms.create(gpu, { width, height, seed });
+  const input = { is: 'input' }, output = { is: 'output' };
+  const frames = times.map((seconds) => {
+    made = [];
+    drawing.apply({ input, output, values: { amount, round }, info: { seconds }, width, height });
+    assert.equal(held.size, 0, `${held.size} textures held after the frame at ${seconds} seconds`);
+    assert.equal(made[0].inputs.uImage, input);
+    assert.equal(made.at(-1).target, output);
+    return made.map((one) => one.uniforms);
+  });
+  drawing.dispose();
+  assert.equal(held.size, 0);
+  return frames;
+}
+
+test('amount moves nothing: every clock is the same at 0.3 and at 1', () => {
+  for (const round of [0, 0.5, 1]) for (let seed = 1; seed <= 12; seed++) {
+    const clocks = (amount) => passesOf({ seed, amount, round, times: [0, 3.3, 12, 40.7] }).map((frame) => frame.map(({ uFlow, uTurn, uHue }) => ({ uFlow, uTurn, uHue })));
+    assert.deepEqual(clocks(0.3), clocks(1));
+  }
+});
+
+// Where a clock starts again it must be after a whole round of what it moves, or the picture jumps.
+test('over 150 seconds of 30 seeds each clock runs evenly and starts again only after its own whole round, and the three layers go at three speeds', () => {
+  const STEP = 0.1;
+  const times = Array.from({ length: 1501 }, (_, i) => i * STEP);
+  for (const round of ENDS) {
+    const again = { far: 0, forms: 0, front: 0, turn: 0, hue: 0 };
+    for (let seed = 1; seed <= 30; seed++) {
+      const frames = passesOf({ seed, round, times });
+      // Each scene's clocks from its first growing to its going, across the moment it takes over from the one before.
+      const scenes = new Map();
+      frames.forEach((frame, i) => frame.forEach((u) => {
+        const n = turnAt(times[i]).n + (u.uNext ? 1 : 0);
+        if (!scenes.has(n)) scenes.set(n, []);
+        scenes.get(n).push(u);
+      }));
+      for (const [n, us] of scenes) {
+        if (us.length < 10) continue; // cut off by the end of the clip
+        const { name, rows } = sceneOf(seed, n, round === 1);
+        const rates = {};
+        const rounds = { far: [2 * rows, (u) => u.uFlow[0]], forms: [rows, (u) => u.uFlow[1]], front: [rows, (u) => u.uFlow[2]], hue: [1, (u) => u.uHue], turn: [TAU, (u) => u.uTurn] };
+        for (const [clock, [whole, read]] of Object.entries(rounds)) {
+          const steps = us.slice(1).map((u, i) => read(u) - read(us[i]));
+          if (clock === 'turn' && name === 'fan') { // it swings
+            assert.ok(Math.max(...us.map((u) => Math.abs(read(u)))) <= 0.121 && Math.max(...steps.map(Math.abs)) < 0.01);
+            continue;
+          }
+          const usual = [...steps].sort((a, b) => a - b)[steps.length >> 1];
+          rates[clock] = usual / STEP;
+          for (const step of steps) {
+            if (Math.abs(step - usual) < 1e-6) continue;
+            assert.ok(Math.abs(Math.abs(step - usual) - whole) < 1e-6, `seed ${seed}, round ${round}, scene ${n} (${name}): the ${clock} clock steps by ${step.toFixed(4)}, where ${usual.toFixed(4)} is usual and ${whole.toFixed(4)} a whole round`);
+            again[clock] += 1;
+          }
+        }
+        // The far layer is drawn at half the size and the front one at twice, so this is how fast each goes on the screen.
+        const [far, forms, front] = [rates.far / 2, rates.forms, rates.front * 2];
+        assert.ok(far > 0.05 && forms > 1.3 * far && front > 1.3 * forms, `layers at ${[far, forms, front].map((v) => v.toFixed(3)).join(', ')} rows a second`);
+      }
+    }
+    for (const [clock, count] of Object.entries(again)) assert.ok(count > 0, `round ${round}: the ${clock} clock was seen to start again`);
+  }
+});
+
+test('cells are measured by the frame\'s short side, in portrait and in landscape', () => {
+  for (const [width, height] of [[160, 90], [90, 160], [90, 90]]) for (const u of passesOf({ seed: 1, round: 0.5, times: [12], width, height })[0]) {
+    assert.equal(u.uShort, 90);
+    assert.deepEqual(u.uSize, [width, height]);
+  }
+});
+
+test('each pass is given its own scene\'s figures in its own look, the next scene\'s middle to grow from, and nothing is held after a change of scene', () => {
+  for (const round of [0, 0.5, 1]) for (let seed = 1; seed <= 30; seed++) {
+    const times = [0, 9, 14.9, 15.1, 27, 31, 44, 61];
+    passesOf({ seed, round, times }).forEach((frame, i) => {
+      const { n, grown } = turnAt(times[i]);
+      const looks = round === 0 ? [false] : round === 1 ? [true] : [false, true];
+      assert.deepEqual(frame.map((u) => [u.uNext, u.uSoft]), (grown > 0 ? [false, true] : [false]).flatMap((next) => looks.map((soft) => [next, soft])));
+      const next = sceneOf(seed, n + 1, looks[0]);
+      for (const u of frame) {
+        const { kind, folds, wind, rows, centre, motif, colours } = sceneOf(seed, n + (u.uNext ? 1 : 0), u.uSoft);
+        assert.deepEqual([u.uKind, u.uFolds, u.uWind, u.uRows, u.uCentre, u.uMotif, [u.uP0, u.uP1, u.uP2, u.uP3, u.uP4]], [kind, folds, wind, rows, centre, motif, colours]);
+        assert.deepEqual([u.uGrown, u.uNextCentre, u.uGrowsFlat], [grown, next.centre, ['tiles', 'weave'].includes(next.name)]);
+      }
+    });
+  }
+});
+
+test('the layers of a round arrangement meet where its circle closes', () => {
+  for (const soft of [false, true]) for (let seed = 1; seed <= 200; seed++) for (let n = 0; n < 4; n++) {
+    const { name, folds, wind, rows } = sceneOf(seed, n, soft);
+    assert.equal(rows % 4, 0, 'the front layer\'s colours and rows come round with the others');
+    if (!['mandala', 'vortex', 'fan'].includes(name)) continue;
+    // The front layer has half as many cells round, and the soft look's tendrils three quarters.
+    assert.equal(Math.abs(folds) % (soft ? 4 : 2), 0, `${name}, ${folds} folds`);
+    assert.equal(Math.abs(wind) % (soft ? 8 : 4), 0, `${name}, wind ${wind}`);
+  }
+});
+
 /** The two arguments of every `pow(` in a source, with the line each is on. */
 function powsOf(source) {
   const found = [];
@@ -207,6 +339,90 @@ test('nothing the page draws with squares by pow, which GLSL leaves undefined be
   }
   assert.ok(read > 60, `${read} files read`);
   assert.deepEqual(wrong, []);
+});
+
+// ---- what each part adds to the picture ----
+
+// Lines of the shader as they are, and as they stand with one thing held at its 0.75 or left out, all else drawn at 1.
+const WITHOUT = {
+  detail: ['float detail = smoothstep(0.4, 1.05, a);', 'float detail = smoothstep(0.4, 1.05, 0.75);'],
+  front: ['float front = smoothstep(0.6, 1.0, a);', 'float front = smoothstep(0.6, 1.0, 0.75);'],
+  frame: ['made = framed(made, m, mid, e, detail);', ''],
+};
+// In mean 8-bit levels. The least measured on 2026-12-24 over two seeds of every motif were 1.31, 5.29 and 9.07.
+const FLOORS = { detail: 0.8, front: 3.5, frame: 6 };
+
+test('from 0.75 to 1 the fine detail and the front layer each change the picture, in every motif, and at 1 so do the tiles\' walls and the arches\' ribs', async () => {
+  for (const round of ENDS) {
+    const motifs = new Map();
+    for (let seed = 1; seed <= 400; seed++) {
+      const { name, motif } = sceneOf(seed, 0, round === 1);
+      if (!motifs.has(`${name} ${motif}`)) motifs.set(`${name} ${motif}`, { seed, name });
+    }
+    assert.ok(motifs.size >= 11, [...motifs.keys()].join(', '));
+    for (const [which, { seed, name }] of motifs) {
+      const parts = ['tiles', 'arches'].includes(name) ? ['detail', 'front', 'frame'] : ['detail', 'front'];
+      const apart = await session.page.evaluate(({ seed, round, edits }) => {
+        const draw = (edits) => window.drawForms({ seed, amount: 1, round, times: [3], width: 480, height: 270, edits })[0];
+        const whole = draw([]);
+        return edits.map((edit) => window.meanApart(whole, draw([edit])));
+      }, { seed, round, edits: parts.map((part) => WITHOUT[part]) });
+      parts.forEach((part, i) => assert.ok(apart[i] >= FLOORS[part], `${which} at round ${round}: the ${part} changes it by ${apart[i].toFixed(2)} levels, under ${FLOORS[part]}`));
+    }
+  }
+});
+
+test('the next scene grows from the place it is told', async () => {
+  // The same moment told to grow from one side and then from the other: the noise is the same, so where it has grown under one
+  // and not under the other is the place's doing alone.
+  for (const round of ENDS) for (const [from, to] of [[[-0.6, 0], [0.6, 0]], [[0, -0.35], [0, 0.35]]]) {
+    const seed = seedsOf(3)[0]; // a vortex, and then an arrangement with a middle or not: it is told that it has one
+    const shares = await session.page.evaluate(({ seed, round, from, to, time }) => {
+      const [width, height] = [160, 90];
+      const draw = (centre, grown) => window.drawForms({ seed, amount: 1, round, times: [time], given: { uNextCentre: centre, uGrowsFlat: false, ...(grown === undefined ? {} : { uGrown: grown }) } })[0];
+      const none = draw(from, 0);
+      return [from, to].map((centre) => {
+        const frame = draw(centre);
+        let near = 0, all = 0;
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+          const i = 4 * (y * width + x);
+          if (Math.abs(frame[i] - none[i]) + Math.abs(frame[i + 1] - none[i + 1]) + Math.abs(frame[i + 2] - none[i + 2]) < 6) continue;
+          const p = [(x + 0.5 - width / 2) / height, (height / 2 - y - 0.5) / height]; // up is up
+          all += 1;
+          if (p[0] * centre[0] + p[1] * centre[1] > 0) near += 1;
+        }
+        return { grown: all / (width * height), near: near / Math.max(all, 1) };
+      });
+    }, { seed, round, from, to, time: STAY - 0.62 * GROW });
+    const told = `round ${round}, from ${from} and from ${to}: ${JSON.stringify(shares)}`;
+    for (const { grown } of shares) assert.ok(grown > 0.03 && grown < 0.8, told);
+    assert.ok(shares[0].near + shares[1].near > 1.2, told);
+  }
+});
+
+test('behind closed eyes at 1 the LSD draft is rich and not neon: few pixels near a colour the screen gives pure', async () => {
+  // The owner found the first colours a little too neon. A pixel counts where its strongest and weakest colours are over 200 levels apart.
+  const profile = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/lsd-draft.json'), 'utf8'));
+  const shares = await session.page.evaluate(async (profile) => {
+    const [width, height] = [320, 180];
+    const grey = new ImageData(new Uint8ClampedArray(width * height * 4).map((_, i) => (i % 4 === 3 ? 255 : 128)), width, height);
+    const found = [];
+    for (let version = 0; version < 12; version++) {
+      const { data } = await window.sensorium.render(grey, profile, 1, {}, { allowFlicker: true, seconds: 30, version, eyes: { p: 1, since: 26, seconds: 6 } });
+      let pure = 0, spread = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const apart = Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]);
+        pure += apart > 200;
+        spread += apart;
+      }
+      found.push({ pure: pure / (width * height), spread: spread / (width * height) });
+    }
+    return found;
+  }, profile);
+  const mean = (key) => shares.reduce((sum, one) => sum + one[key], 0) / shares.length;
+  const told = shares.map(({ pure, spread }) => `${pure.toFixed(3)} ${spread.toFixed(0)}`).join(', ');
+  assert.ok(mean('pure') < 0.03, `${mean('pure').toFixed(3)} of the picture is near a pure colour (0.079 was too neon, 0.014 is what it draws): ${told}`);
+  assert.ok(mean('spread') > 65, `the colours are ${mean('spread').toFixed(0)} levels from grey, and 77 is what it draws: ${told}`);
 });
 
 test('no console errors or failed requests while the closed forms were drawn', () => {

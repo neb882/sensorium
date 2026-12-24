@@ -14,6 +14,7 @@
 //     In a tall frame a walker comes within 24 seconds as well.
 //   - Its head turns, it breathes and leans with `stir`, its folds are just told, it is slimmer where `buildOf` says, it grows
 //     with the scene's zoom, and other things keep clear of it.
+//   - Where the camera goes close, a person whose head has left the frame or who has grown by half is gone within a second.
 //   - No frame of a clip after the first works out more than ROWS_A_FRAME rows of shapes, and `dispose` gives every texture back.
 //   - A still picture shows a person who has wholly come; a frame reached directly is the frame reached in order; the same
 //     seed gives the same picture and another seed another.
@@ -506,6 +507,46 @@ test('no frame of a clip but the first works out more than a few rows of a shape
     assert.ok(each[0] <= SHAPE_H + ROWS_A_FRAME, `the first frame works out ${each[0]} rows`);
     assert.ok(mostOf(each.slice(1)) <= ROWS_A_FRAME, `frame ${each.indexOf(mostOf(each.slice(1)))} works out ${mostOf(each.slice(1))}`);
     assert.ok(made.at(-1) >= 3 * SHAPE_H);
+  }
+});
+
+test('where the scene zooms in to 2 times, nobody is seen for longer than a second with their head out of the frame or far larger than they came', async () => {
+  const got = await session.page.evaluate(({ seeds }) => [[270, 480], [480, 270]].flatMap(([width, height]) => seeds.map((seed) => {
+    const times = Array.from({ length: 24 * 8 }, (_, i) => 3 + i / 24);
+    return window.drawPeople({ seed, width, height, set: { people: 1, cross: 0.4 }, times, moved: (i) => ({ x: 0, y: 0, turn: 0, zoom: 1 + Math.min(i / 72, 1) }) },
+      (_, seen) => seen.people.filter((p) => !p.walks).map((p) => ({ key: p.key, headless: p.top < -0.01 * height, grown: p.size, share: p.share })));
+  })), { seeds: SEEDS });
+  let headless = 0;
+  let large = 0;
+  let steepest = 0;
+  for (const frames of got) {
+    const track = new Map();
+    for (const f of frames) for (const p of f) {
+      const t = track.get(p.key) ?? track.set(p.key, { came: p.grown, headless: 0, large: 0, last: p.share }).get(p.key);
+      if (p.headless) t.headless++;
+      if (p.grown > 1.5 * t.came) t.large++;
+      steepest = Math.max(steepest, Math.abs(p.share - t.last));
+      t.last = p.share;
+    }
+    for (const t of track.values()) {
+      headless = Math.max(headless, t.headless / 24);
+      large = Math.max(large, t.large / 24);
+    }
+  }
+  assert.ok(headless <= 1.05 && large <= 1.05, `headless for ${headless} s, over half as large again for ${large} s`);
+  assert.ok(headless > 0.3, 'some head did leave the frame');
+  assert.ok(steepest <= 0.15, `a share changes by ${steepest} in a frame`);
+});
+
+test('with a still camera nobody goes before their time', async () => {
+  const got = await session.page.evaluate(({ seeds }) => [[270, 480], [480, 270]].flatMap(([width, height]) => seeds.flatMap((seed) => window.drawPeople(
+    { seed, width, height, set: { people: 1 }, times: Array.from({ length: 48 }, (_, i) => i / 2) },
+    (_, seen) => seen.people.map((p) => ({ come: p.come, time: p.time, fin: p.e.fin, hold: p.e.hold, fout: p.e.fout })),
+  ).flat())), { seeds: SEEDS });
+  assert.ok(got.length > 500);
+  for (const { come, time, fin, hold, fout } of got) {
+    const own = arrivedOf({ start: 0, fin, end: fin + hold + fout, fout }, time);
+    assert.ok(Math.abs(come - own) < 1e-9, `${time} s in it has come ${come}, not ${own}`);
   }
 });
 

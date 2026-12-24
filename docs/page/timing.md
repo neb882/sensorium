@@ -55,7 +55,8 @@ none itself.
   that is not a finite number from 0 up, with the words `render` uses. `render` reads the values at its `seconds` option (and the steady
   ones at its `hold` option, the intensity set, for a frame of a course),
   and `clip` at each frame's `seconds`.
-- **The page.** A still picture is at 0 seconds. Under a course of several loops a wave runs on from loop to loop, at the time in
+- **The page.** A picture drawn alone (the sample picture, `render` with no `seconds`) is at 0 seconds. A picture the visitor chooses
+  is a clip whose seconds run on without a loop (WB-66, [video.md](video.md), "Video"). Under a course of several loops a wave runs on from loop to loop, at the time in
   the course, as the sound's waves do (DR-13). Each frame of a video is drawn with the values at that frame's own time (the
   `seconds` the session is given, `clip.frameTime`), whether it is a new frame or a redraw of the one on show. **A slider and
   its number show the value the frame on show has**: for a parameter with a wave they move while the video plays, and a

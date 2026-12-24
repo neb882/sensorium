@@ -273,3 +273,46 @@ pageTest('WB-49: the second sentence of the note under the file choice, about a 
   assert.equal((await second.textContent()), 'A smaller size, where one is offered, is quicker to save.');
   assert.ok((await note.textContent()).startsWith(first));
 });
+
+pageTest('WB-66: the list opens on "Full size" up to 3.2 million pixels and on the tallest smaller height within them above', async (page) => {
+  const opened = await page.evaluate(async () => {
+    const { openingHeight } = await import('./lib/save-video.js');
+    return [[1920, 1080], [1080, 1920], [1440, 1920], [3840, 2160], [2160, 3840], [4032, 3024]].map(([w, h]) => openingHeight(w, h));
+  });
+  assert.deepEqual(opened, [0, 0, 0, 1080, 1920, 1440]);
+});
+
+pageTest('WB-66: a large picture opens the list on a smaller size and a line says so; a size the visitor chose is kept while it is offered, over pictures without it too', async (page) => {
+  const make = (width, height) => page.evaluate(([w, h]) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const context = canvas.getContext('2d');
+    context.fillStyle = 'teal';
+    context.fillRect(0, 0, w, h);
+    return canvas.toDataURL('image/png').split(',')[1];
+  }, [width, height]);
+  const choose = async (width, height) => {
+    await page.locator('#picture-file').setInputFiles({ name: `${width}.png`, mimeType: 'image/png', buffer: Buffer.from(await make(width, height), 'base64') });
+    await page.waitForFunction(([w, h]) => { const c = document.getElementById('picture'); return Math.abs(c.width / c.height - w / h) < 0.005; }, [width, height], { timeout: 20000 });
+  };
+  await page.locator('#save-open').click();
+  const size = page.locator('#save-size');
+  const line = page.locator('#save-large-note');
+  await choose(2400, 1600);
+  assert.deepEqual(await size.locator('option').allTextContents(), ['Full size', '1440 pixels high', '1080 pixels high', '720 pixels high', '480 pixels high', '360 pixels high']);
+  assert.equal(await size.inputValue(), '1440');
+  assert.equal(await line.isVisible(), true);
+  assert.equal(await line.textContent(), 'This is large, so a smaller size is chosen. Full size takes a lot of memory.');
+  await choose(800, 800);
+  assert.equal(await size.inputValue(), '0', 'a small one opens on "Full size"');
+  assert.equal(await line.isVisible(), false);
+  await choose(2400, 1600);
+  await size.selectOption('0');
+  assert.equal(await line.isVisible(), false, 'the visitor chose, so there is nothing to say');
+  await size.selectOption('1080');
+  await choose(800, 800);
+  assert.equal(await size.inputValue(), '0', '1080 is not offered here');
+  await choose(2400, 1600);
+  assert.equal(await size.inputValue(), '1080', 'and is chosen again where it is');
+});

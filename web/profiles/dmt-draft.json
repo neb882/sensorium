@@ -2557,7 +2557,7 @@
       {
         "effect": "visual-noise",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are not drawn. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are drawn by `shards` below 0.8 (FX-88). No rating.",
         "params": {
           "amount": [
             [
@@ -2580,7 +2580,7 @@
       {
         "effect": "geometry",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. FX-50 (2026-12-06): `places` with the open list's curve and `visits` 14, so that behind the eyelids the stays at the top are the open view's places, drawn from the open geometry's seed, in this list's own colours, and `hall` 1 as the open list has it (guessed). The clip's sharp shards are not drawn. No rating. 2026-12-08: `rooms` 0.35 (guessed) by the main session, FX-63: a share of the stays at the top are a chamber seen down its length (reply 047 part E.2). FX-77 (2026-12-22): from 0.8 the place behind the eyelids is the open view's space, with none of the scene on it. Guessed.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. FX-50 (2026-12-06): `places` with the open list's curve and `visits` 14, so that behind the eyelids the stays at the top are the open view's places, drawn from the open geometry's seed, in this list's own colours, and `hall` 1 as the open list has it (guessed). The clip's sharp shards are drawn by `shards` below 0.8 (FX-88). No rating. 2026-12-08: `rooms` 0.35 (guessed) by the main session, FX-63: a share of the stays at the top are a chamber seen down its length (reply 047 part E.2). FX-77 (2026-12-22): from 0.8 the place behind the eyelids is the open view's space, with none of the scene on it. Guessed. FX-88 (2026-12-24): `amount` and `wheel` are 0 below 0.8, where `shards` is drawn in their place, and have the values they had from 0.8: a cut, so that the two are never half clear over one another. Guessed.",
         "params": {
           "amount": [
             [
@@ -2588,15 +2588,11 @@
               0
             ],
             [
-              0.1,
+              0.7999,
               0
             ],
             [
-              0.5,
-              0.7
-            ],
-            [
-              0.7,
+              0.8,
               1
             ]
           ],
@@ -2678,11 +2674,11 @@
               0
             ],
             [
-              0.5,
+              0.7999,
               0
             ],
             [
-              0.75,
+              0.8,
               1
             ]
           ],
@@ -2781,9 +2777,50 @@
         }
       },
       {
+        "effect": "shards",
+        "standing": "guessed",
+        "source": "FX-88 (2026-12-24): a guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C): sharp shards that stream outward from a dark oval with coloured fringes, at 0.25 to 0.45 heights a second (`pace` 0.35, the middle of that). They come up to 0.3, widen into cut plates that fill the view by 0.7 (`fill`), and give way to the wheel and the place at the top at 0.8. Where each begins and ends is guessed. No rating.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              0.7999,
+              1
+            ],
+            [
+              0.8,
+              0
+            ]
+          ],
+          "fill": [
+            [
+              0,
+              0
+            ],
+            [
+              0.7,
+              1
+            ]
+          ],
+          "pace": [
+            [
+              0,
+              0.35
+            ]
+          ]
+        }
+      },
+      {
         "effect": "visual-acuity-enhancement",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are not drawn. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are drawn by `shards` below 0.8 (FX-88). No rating.",
         "params": {
           "amount": [
             [
@@ -2800,7 +2837,7 @@
       {
         "effect": "chromatic-aberration",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are not drawn. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are drawn by `shards` below 0.8 (FX-88). No rating.",
         "params": {
           "spread": [
             [
@@ -2827,7 +2864,7 @@
       {
         "effect": "brightness-alteration",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are not drawn. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are drawn by `shards` below 0.8 (FX-88). No rating.",
         "params": {
           "stops": [
             [

@@ -1,6 +1,6 @@
 # WB-66: a photo a visitor chooses moves
 
-> **Status 2026-12-23:** built and reviewed. A second round is with the builder.
+> **Status 2026-12-24:** built, reviewed and merged into the session branch. What the review left is in WB-70.
 
 **Branch:** `wb-66`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** five
 hours. Stop and report when the checks pass or the time is out.

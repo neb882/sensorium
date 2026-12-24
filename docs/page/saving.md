@@ -14,7 +14,7 @@ A line under the picture (`#preview-note`, 2026-12-08, at the owner's report tha
 device) says so to a visitor while a video or the test video is loaded: a playing video is drawn as fast as the device can
 draw it and skips frames on a slow one, and "Save video" draws every frame. Where "Drawn at" is offered (not the test video)
 it adds that a smaller size plays more smoothly, or, once Auto has stepped down (WB-51, [video.md](video.md), "Video"), the size the picture
-is drawn at so that it keeps up and that "Save video" draws at the size its own panel gives. It is not shown for the camera or a picture. `flash-notice-own.test.mjs`
+is drawn at so that it keeps up and that "Save video" draws at the size its own panel gives. It is not shown for the camera or a picture, a chosen one included. `flash-notice-own.test.mjs`
 and `camera.test.mjs` check where it shows.
 
 - **Frames decoded from the file** (WB-55, `DecodedFrames`). Where the browser can, a chosen video's frames are decoded from
@@ -163,3 +163,25 @@ and `camera.test.mjs` check where it shows.
   DR-05's measure; 0.025 measured, and 0.43 with VP8 before WB-37), is AV1 tagged BT.601 at limited range, and plays in the
   page. With AV1 refused the wall is saved as VP9 (0.15 flat), with VP9 refused too the disc is saved as VP8. These tests
   need an ffmpeg that decodes AV1: Playwright's own does not.
+
+## Saving a chosen picture
+
+While a photo plays it is drawn within "Drawn at", which is smaller than a phone's photo. "Save picture" draws the photo once at the
+size the Save panel gives (WB-66, `drawPhoto` of `app.js`), at the second on show and with the sliders, the version, the closed eyes
+and the flash box as they are. It is drawn off the screen, so the canvas stays as it was.
+
+- **It is the frame on show, drawn by itself.** `photoFrame` draws it through a `Session` of its own as a clip's frame, so a blink on
+  show is in the file. A photo that has not been played or moved is drawn alone, as it is on show.
+- **What still differs from the canvas:** it has no trails, nothing of an effect that needs the frames before it, none of the slow
+  swell of a profile's `settle` and none of the flash guard's softening (measured, `docs/reports/WB-66.md`).
+- **The size.** The effects are drawn at the size chosen, so a smaller size takes less memory and time. The list opens on a smaller
+  size than a phone's photo ([layout.md](layout.md), "The layout"). The original beside it is the photo at the same size.
+- **A device that cannot draw it so large** says so, takes the sizes it cannot draw off the list and chooses the next size down,
+  which the next press draws. It is told by the device's largest texture, by a texture that could not be made, by the browser's
+  report that memory ran out, and by a read-back there is no memory for. The line goes with a save that works, and the line and the
+  smaller size go with the next picture.
+- **A browser that takes the graphics away** while the picture is drawn: nothing is saved, and a line says to reload the page and
+  choose a smaller size. Bringing the graphics back is not built yet.
+- **What it takes.** A photo of 4032 by 3024 takes 377 to 845 MB of textures at the size the list opens on, 1440 high, and 1.7 to
+  3.6 GB at full size, by the draft (`docs/reports/WB-66.md`).
+- "Save video" for a chosen picture, and sound for it, are not built yet.

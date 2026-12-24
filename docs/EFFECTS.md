@@ -292,7 +292,7 @@ eyes-closed clips (`docs/REFERENCES.md`, "Behind closed eyes"). It is a second e
 for the `closed` lists of the psilocybin and LSD drafts: flat patterns that fill the view with colour from edge to edge.
 `amount` brings in dim mottled clouds, then forms that gather and part, then a whole field of them, then depth, fine
 detail and a faster layer in front. `round` is the look: soft petals with eyes, honeycombs and vines at 1, crisp feathers,
-stars and thin plaited lines at 0. The seed picks among six arrangements (a mandala, tiles, arches, a vortex, a fan, a
+stars and thin straight straps that interlock at 0. The seed picks among six arrangements (a mandala, tiles, arches, a vortex, a fan, a
 weave), and one grows out of another every 15 seconds. Missing: forms that follow the scene, depth beyond flat layers, and
 the afterimage of the scene that the psilocybin clip opens with.
 
@@ -362,6 +362,15 @@ No Index entry. Page only, built, guessed. Small dark insects, up to about four 
 over the surfaces in a file and in strays, and are gone, again and again. They keep to the surface as the camera
 moves. Parameters: `amount`, `size`, `speed`, `every`, `shine`, `dark`. Missing: insects that follow edges and go
 round corners, and the feeling of them on the skin.
+
+### `shards`
+
+No Index entry. Page only, built, guessed, to a second model's description of an eyes-closed clip its maker calls DMT
+(`docs/REFERENCES.md`, "Behind closed eyes"). Hard-edged splinters with lit facets stream outward from a dark oval, growing
+and speeding up as they come, with the colours parted at their edges and black between them. `fill` takes them from a few
+thin splinters to wide cut plates with small patterns on them, which overlap and fill the view round a small bright
+opening. By version it is a round stream, a fan from one side, a twisted stream or a stream of 6, 8 or 10 mirrored arms.
+Parameters: `amount`, `fill`, `pace`. Missing: shards that tumble, light that moves over them, and an oval that wanders.
 
 ### `receding`
 

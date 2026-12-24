@@ -644,6 +644,7 @@ test('WB-50: over a still the page keeps drawing through the button\'s linger, a
     uv(['python', '-c', `from PIL import Image\nim = Image.new('RGB', (${W}, ${H}), (${BRIGHT},) * 3)\nim.paste((${DARK},) * 3, (0, 0, ${W / 2}, ${H}))\nim.save(${JSON.stringify(still)})`]);
     await chooseProfile(page, withLinger(NO_BLINKS, LINGER), 'closed-button.json');
     await page.locator('#intensity').waitFor({ state: 'visible' });
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // a photo that plays is drawn by its own frames; so that the photo waits at second 0 (WB-66)
     const start = await draws(page);
     await choosePicture(page, still);
     await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, start, { timeout: 20000 });

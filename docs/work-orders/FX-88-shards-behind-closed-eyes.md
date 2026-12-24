@@ -1,6 +1,6 @@
 # FX-88: behind closed eyes on DMT, the lower half is sharp shards and petals
 
-> **Status 2026-12-24:** read against the code, mended from what the reader found, and with a builder.
+> **Status 2026-12-24:** read against the code, mended from what the reader found, built and merged into the session branch. What it measured is in `docs/reports/`.
 
 **Branch:** `fx-88`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** three
 hours. Stop and report when the look is reached or the time is out.

@@ -54,7 +54,8 @@ export function turnAt(seconds) {
   return { n, grown: x };
 }
 
-// Five colours a palette, sRGB. Soft: earths and jewels. Crisp: electric.
+// Five colours a palette, sRGB. Soft: earths and jewels. Crisp: electric, and short of the pure green, pink and violet of a
+// screen, which the owner found a little too neon.
 const SOFT = [
   ['8f1530', 'dc8a22', '23743f', '6a2580', '1f7d8c'],
   ['2148ad', '14927f', 'c8642e', '96205a', '8050c4'],
@@ -64,12 +65,12 @@ const SOFT = [
   ['a83a14', '1f5f9c', 'd9a62c', '71205f', '4f9a48'],
 ];
 const CRISP = [
-  ['4dff28', 'ff1fae', '2348ff', '12e2ff', 'ff7a12'],
-  ['9226ff', 'baff18', 'ff2a72', '1890ff', 'ffe220'],
-  ['ff2a34', '10f7c4', '4a22ff', 'ffbe14', 'f128ff'],
-  ['00c8ff', 'ff3d9a', '7dff3a', '6a1cff', 'fff04a'],
-  ['ff5a14', '1affe0', 'c41cff', '38ff5c', '2a5cff'],
-  ['ff18d8', '20ff86', 'ff9a18', '1c6cff', 'd8ff30'],
+  ['60d94d', 'ec4fa9', '3058df', '12e2ff', 'ff7a12'],
+  ['894ddd', 'a1de15', 'f34676', '1890ff', 'ffe220'],
+  ['f24544', '10f7c4', '4948d5', 'ffbe14', 'd964e1'],
+  ['00c8ff', 'f5509a', '74dc44', '6547d8', 'fff04a'],
+  ['fe5b18', '1affe0', 'b355dd', '49db5c', '3564ea'],
+  ['e65ac7', '00df71', 'ff9a18', '296ff3', 'badf00'],
 ];
 
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -463,14 +464,14 @@ vec4 crispStars(vec2 q, float rows, float e, float detail) {
   return vec4(col, 1.0);
 }
 
-// Two strands a column that cross over and under one another, each a band of thin bright lines.
+// Two straight straps a column that cross over and under one another and turn at sharp corners, each a band of thin bright lines.
 vec4 crispPlait(vec2 q, float rows, float e, float detail, float thick) {
   float ph = uHue + q.y / rows;
   float x = fract(q.x) - 0.5;
-  float s = 0.36 * sin(PI * q.y);
+  float s = 0.36 * (1.0 - 4.0 * abs(fract(0.5 * q.y + 0.25) - 0.5));
   float over = cos(PI * q.y);
   vec4 col = vec4(0.0);
-  float slope = 1.0 / sqrt(1.0 + squared(0.36 * PI * cos(PI * q.y)));
+  const float slope = 1.0 / sqrt(1.0 + 0.72 * 0.72);
   for (int k = 0; k < 2; k++) {
     float way = (k == 0) == (over > 0.0) ? 1.0 : -1.0; // the lower strand first
     float d = (x - way * s) * slope;
@@ -604,7 +605,7 @@ void main() {
   else light = pow(light, vec3(1.15)) * (0.42 + 0.75 * swell);
   light *= mix(uSoft ? 0.4 : 0.3, 1.0, clamp((uAmount - 0.1) / 0.9, 0.0, 1.0));
   float bright = dot(light, LUMINANCE);
-  light = max(mix(vec3(bright), light, uSoft ? 1.3 : 1.35), 0.0);
+  light = max(mix(vec3(bright), light, uSoft ? 1.3 : 1.15), 0.0);
   outColour = vec4(mix(input_.rgb, clamp(linearToSrgb(light), 0.0, 1.0), over), 1.0);
 }`;
 

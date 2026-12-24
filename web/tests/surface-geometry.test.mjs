@@ -11,11 +11,14 @@
 //      of two patches, where it would be cut;
 //  10. a groove's strongest step is within the 25 to 45 levels read from video 21, the tiles are seen by their tones, and the
 //      surface's own texture runs on under them;
-//  11. `speed` is one value for a whole clip.
+//  11. `speed` is one value for a whole clip;
+//  12. on a plain wall no patch turns by more than 2 degrees as the camera's noise changes, on stripes every patch lies along
+//      them, and as faint stripes grow strong the patches come round by degrees.
 // That lines pass over and under each other by turns is looked at and not tested.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { serve, launch, openPage } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { heldThroughAFall } from './effecttools.mjs';
@@ -291,6 +294,57 @@ test('grooves are slight, tiles are toned, and the texture runs on under them', 
   assert.ok(most >= 25 && most <= 45, `a groove's strongest step is ${most} levels`);
   assert.ok(toned > 0.08, `only ${(100 * toned).toFixed(1)} percent of the wall is toned`);
   assert.ok(grain > 0.9, `the grain under the tiles is lost: ${grain.toFixed(3)}`);
+});
+
+/**
+ * How far each patch is turned, in degrees, on each of `inputs`: a map from the patch to its turn. The module is served once more
+ * with one line added, which writes the turn in place of the colour.
+ */
+async function turnsOn(inputs, values) {
+  const text = fs.readFileSync(new URL('../effects/surface-geometry.js', import.meta.url), 'utf8');
+  const probe = text.replace(/\n( +l\.stretch = .*)\n/, '\n$1\n      outColour = vec4(l.turn, vec2(cell), 7.0); return;\n');
+  assert.notEqual(probe, text, 'the shader has no line that sets l.stretch');
+  await session.page.route('**/effects/surface-geometry-turns.js', (route) => route.fulfill({ contentType: 'text/javascript', body: probe }));
+  return session.page.evaluate(async ({ inputs, values }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const module = (await import('./effects/surface-geometry-turns.js')).default;
+    const gpu = createGpu(document.createElement('canvas'));
+    const { width, height } = inputs[0];
+    const source = gpu.acquire(width, height, 'rgba8'), output = gpu.acquire(width, height, 'rgba32f');
+    const instance = module.create(gpu, { width, height, seed: 7 });
+    return inputs.map(({ base64 }) => {
+      gpu.upload(source, width, height, Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
+      instance.apply({ input: source, output, values, info: { seconds: 2 }, width, height });
+      const out = gpu.readFloats(output), turns = {};
+      for (let k = 0; k < out.length; k += 4) if (out[k + 3] === 7) turns[`${out[k + 1]},${out[k + 2]}`] = (out[k] * 180) / Math.PI;
+      return turns;
+    });
+  }, { inputs: inputs.map(pictureArgs), values: { ...DEFAULTS, ...values } });
+}
+/** The angle between two turns, which are the same half a turn on. */
+const between = (a, b) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
+/** The most that a patch turned from one of `turns` to the next. */
+const mostTurned = (turns) => Math.max(...turns.slice(1).flatMap((now, i) => Object.keys(now).filter((key) => key in turns[i]).map((key) => between(now[key], turns[i][key]))));
+
+test('on a plain wall no patch turns with the noise, and on stripes every patch lies along them', async () => {
+  // A wall with faint dapples, as the relief leaves on one, and a level of noise that is another in every frame.
+  const walls = Array.from({ length: 6 }, (_, k) => picture((x, y, n) => {
+    const own = 120 + 1.5 * Math.sin(x / 9) * Math.sin(y / 7) + Math.sin(7919 * n + 13 * k);
+    return [own, own, own];
+  }));
+  const plain = await turnsOn(walls, { texture: 0 });
+  assert.ok(Object.keys(plain[0]).length >= 5, 'too few patches to judge by');
+  console.log(`the most a patch turned with the noise: ${mostTurned(plain).toFixed(2)} degrees`);
+  assert.ok(mostTurned(plain) <= 2, `a patch turned by ${mostTurned(plain).toFixed(1)} degrees`);
+  // Stripes that run at 30 degrees, from none to strong ones.
+  const along = Math.PI / 6;
+  const stripes = (strong) => picture((x, y) => [1, 1, 1].map(() => 120 + strong * Math.sin((y * Math.cos(along) - x * Math.sin(along)) / 5)));
+  const grown = await turnsOn(Array.from({ length: 41 }, (_, k) => stripes(1.5 * k)), { texture: 0 });
+  const off = Math.max(...Object.values(grown.at(-1)).map((turn) => between(turn, 30)));
+  console.log(`off strong stripes by ${off.toFixed(1)} degrees at most; the most between two steps ${mostTurned(grown).toFixed(1)}`);
+  // A patch's own turn still pulls it by up to asin(0.4 / (2.2 * 0.45)) / 2, 12 degrees, where the grain is just sure.
+  assert.ok(off < 14, `a patch lies ${off.toFixed(1)} degrees off strong stripes`);
+  assert.ok(mostTurned(grown) < 45, `a patch jumped by ${mostTurned(grown).toFixed(1)} degrees as the stripes grew by a little`);
 });
 
 test('the speed is steady: it takes no wave, and a fall leaves it as it was', () => {
