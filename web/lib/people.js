@@ -383,7 +383,9 @@ void main() {
     // A slit between an arm and the body that is open in one frame and shut in the next would be half open for half a second: one too thin to
     // see through is kept shut.
     float gap = max(wide, 0.012 * body);
-    vec4 near = mix(area(a, uFrames.x, gap), area(b, uFrames.y, gap), between);
+    vec4 near = vec4(0.0);
+    // Only where there is body to both sides, which the empty places round them have not.
+    if (min(texture(uColour, sheetAt(p - vec2(gap, 0.0), uFrames.x, 0.5)).a, texture(uColour, sheetAt(p + vec2(gap, 0.0), uFrames.x, 0.5)).a) > 0.0) near = mix(area(a, uFrames.x, gap), area(b, uFrames.y, gap), between);
     float shut = smoothstep(0.62, 0.8, near.a) * (1.0 - hair);
     if (shut > cover) {
       cloth += (shut - cover) * vec4(near.rgb / near.a, 1.0);
