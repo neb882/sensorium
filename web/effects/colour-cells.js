@@ -188,7 +188,7 @@ vec3 laid(vec3 under, vec2 scene, int cut, float cell, float there, float pixel)
   vec2 p = scene / cell;
   float unit = pixel / cell;               // a pixel, in lattice steps
   int row = int(floor(p.y / ROW + 0.5));
-  Site own, next;
+  Site own;
   float least = 1e9, second = 1e9, d1 = 0.0, all = 0.0;
   vec2 toOwn = vec2(0.0), toNext = vec2(0.0);
   for (int j = row - 2; j <= row + 2; j++) {
