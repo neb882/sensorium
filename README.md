@@ -70,10 +70,10 @@ saying which is which. It saves a file on your device and sends nothing. No rati
 - **Effects share a vocabulary.** They are named after the entries of the Effect Index. [`docs/EFFECTS.md`](docs/EFFECTS.md)
   and [`docs/SOUND.md`](docs/SOUND.md) say what each does and what it is built to.
 - **The same input gives the same pixels.** A Python library and command line are the reference for the effects they have,
-  and the page is tested against them. Twenty effects are drawn by the page only: `adrift`, `apparitions`,
-  `closed-forms`, `corridor`, `geometry`, `insects`, `internal-hallucination`, `long-shadows`, `melting`, `object-alteration`,
-  `peripheral-information-misinterpretation`, `projections`, `receding`, `shards`, `surface-geometry`, `surface-relief`,
-  `swarm`, `transformations`, `tunnel` and `twitches`.
+  and the page is tested against them. Twenty-one effects are drawn by the page only: `adrift`, `apparitions`,
+  `climbing-figures`, `closed-forms`, `corridor`, `geometry`, `insects`, `internal-hallucination`, `long-shadows`, `melting`,
+  `object-alteration`, `peripheral-information-misinterpretation`, `projections`, `receding`, `shards`,
+  `surface-geometry`, `surface-relief`, `swarm`, `transformations`, `tunnel` and `twitches`.
 - **It warns and it guards.** Flashing is warned of before anything plays. Changed sound is never louder than the loudest
   moment of the sound before the effects.
 - **The page is plain files.** WebGL 2, no build step, no framework and nothing from another site

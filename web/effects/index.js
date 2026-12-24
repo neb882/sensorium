@@ -37,6 +37,7 @@ import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
 import adrift from './adrift.js';
 import apparitions from './apparitions.js';
+import climbingFigures from './climbing-figures.js';
 import closedForms from './closed-forms.js';
 import corridor from './corridor.js';
 import insects from './insects.js';
@@ -87,6 +88,7 @@ export default [
   visualDisconnection,
   adrift,
   apparitions,
+  climbingFigures,
   closedForms,
   corridor,
   geometry,

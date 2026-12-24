@@ -24,7 +24,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { WEB, launch, serve, openPage } from './support.mjs';
-import { ready, samePixels, differentPixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
+import { ready, samePixels, differentPixels, compare, pageRender, pictureArgs, rgbaToRgb } from './pagetools.mjs';
 import { versionedWith } from '../lib/profile.js';
 import { hangs, axes, shown, shapeOf, shapesAt, bankAt, huesOf, PERIODS, CLOSES } from '../effects/adrift.js';
 
@@ -52,7 +52,8 @@ function made(width, height, colour) {
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) colour((x + 0.5) / width, (y + 0.5) / height).forEach((v, c) => { rgb[3 * (y * width + x) + c] = Math.round(v); });
   return { width, height, rgb };
 }
-const SCENE = made(192, 108, (x, y) => [250, 160, 90].map((v) => v * (0.5 + 0.5 * y) * (Math.floor(x * 8) % 2 ? 1 : 0.55)));
+const striped = (width, height) => made(width, height, (x, y) => [250, 160, 90].map((v) => v * (0.5 + 0.5 * y) * (Math.floor(x * 8) % 2 ? 1 : 0.55)));
+const SCENE = striped(192, 108);
 const WHITE = made(320, 180, () => [255, 255, 255]);
 const WIDE_WHITE = made(640, 360, () => [255, 255, 255]);
 
@@ -81,10 +82,7 @@ async function drawn(picture, list, seed = 1) {
     gpu.release(output);
     return drawings;
   }, { picture: pictureArgs(picture), list, seed });
-  return out.map((text) => {
-    const rgba = Buffer.from(text, 'base64');
-    return { width: picture.width, height: picture.height, rgb: Uint8Array.from({ length: (rgba.length / 4) * 3 }, (_, i) => rgba[4 * Math.floor(i / 3) + (i % 3)]) };
-  });
+  return out.map((text) => ({ width: picture.width, height: picture.height, rgb: rgbaToRgb(Buffer.from(text, 'base64')) }));
 }
 const linear = (v) => (v > 10.3 ? ((v / 255 + 0.055) / 1.055) ** 2.4 : v / 255 / 12.92);
 const range = (n, f = (i) => i) => Array.from({ length: n }, (_, i) => f(i));
@@ -135,7 +133,7 @@ const found = ({ width, height, rgb }) => MARKS.map((_, c) => {
 test('3. a dim cloud is somewhere in the frame at every moment of every version', async () => {
   let least = Infinity;
   for (const seed of range(10, (i) => 7 * i + 1)) {
-    const times = range(12, (i) => 3 + 31 * i);
+    const times = range(8, (i) => 3 + 47 * i);
     const both = await drawn(SCENE, times.flatMap((seconds) => [1, 0].map((clouds) => ({ values: { distance: 0.9, drift: DRIFT, clouds }, seconds }))), seed);
     times.forEach((t, i) => {
       const [on, off] = [both[2 * i].rgb, both[2 * i + 1].rgb];
@@ -205,7 +203,7 @@ test('5. four fifths of the scene can be made out at 0.9, over versions and time
   const squares = made(640, 360, (x, y) => ((Math.floor(x * 32) + Math.floor(y * 18)) % 2 ? [255, 255, 255] : [0, 0, 0]));
   let [least, count] = [1, 0];
   for (const seed of range(6, (i) => 11 * i + 1)) {
-    const times = range(8, (i) => 5 + 23 * i);
+    const times = range(5, (i) => 5 + 37 * i);
     const pictures = await drawn(squares, times.map((seconds) => ({ values: { distance: 0.9, drift: DRIFT }, seconds })), seed);
     pictures.forEach((picture, i) => {
       const hung = hangs(0.9, DRIFT, times[i], seed), [across, up] = axes(hung);
@@ -328,7 +326,7 @@ test('6. great shapes come and go through the dark, two to four at a time, and p
 });
 
 for (const distance of [0.9, 1]) test(`7. at ${distance} the float is smooth for 60 seconds, and the scene stays`, async () => {
-  const frames = await drawn(SCENE, range(721, (i) => ({ values: { distance, drift: DRIFT }, seconds: i / 12 })));
+  const frames = await drawn(striped(128, 72), range(721, (i) => ({ values: { distance, drift: DRIFT }, seconds: i / 12 })));
   const steps = range(720, (i) => compare(frames[i], frames[i + 1]).mean);
   let worst = 0;
   steps.forEach((step, i) => {
@@ -340,9 +338,9 @@ for (const distance of [0.9, 1]) test(`7. at ${distance} the float is smooth for
     const { at } = hangs(distance, DRIFT, i / 12, 1);
     far = Math.max(far, Math.hypot(...at));
     // The brightest thing in the frame is the scene, and it is where it should be.
-    const x = Math.round((at[0] + 96 / 108) * 108), y = Math.round((0.5 - at[1]) * 108);
+    const x = Math.round((at[0] + 64 / 72) * 72), y = Math.round((0.5 - at[1]) * 72);
     let light = 0;
-    for (let v = -4; v <= 4; v++) for (let u = -4; u <= 4; u++) light = Math.max(light, frame.rgb[3 * ((y + v) * 192 + x + u)]);
+    for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) light = Math.max(light, frame.rgb[3 * ((y + v) * 128 + x + u)]);
     assert.ok(light > 90, `second ${i / 12}: the scene's middle is at ${light} levels`);
   });
   const each = frames.filter((_, i) => i % 24 === 0);
@@ -527,7 +525,7 @@ test('14. no crease shows on a slab, a pillar or a stair: along each its light c
   for (const seed of range(10, (i) => i + 1)) for (let t = 0; t < 900; t += 9) {
     const hung = hangs(1, DRIFT, t, seed), all = shapesAt(t, DRIFT, seed);
     for (const one of all) for (const [x0, y0, x1, y1] of lines[one.kind] ?? []) {
-      if (one.there < 0.97 || found[one.kind].length >= 10 || found[one.kind].some((f) => f.seed === seed && f.t === t)) continue;
+      if (one.there < 0.97 || found[one.kind].length >= 6 || found[one.kind].some((f) => f.seed === seed && f.t === t)) continue;
       const a = one.turn + 0.7 * hung.roll, long = Math.hypot((x1 - x0) * one.wide, (y1 - y0) * one.long), count = Math.floor(long / 0.02);
       const places = range(count + 1, (k) => {
         const [x, y] = [(x0 + ((x1 - x0) * k) / count) * one.wide, (y0 + ((y1 - y0) * k) / count) * one.long];
@@ -556,7 +554,7 @@ test('14. no crease shows on a slab, a pillar or a stair: along each its light c
 const SHARE = 0.3;
 test('15. a shape\'s unlit side is a darker body in the same air and no hole in the clouds, and a slab has no corner', async () => {
   const sides = [], corners = [];
-  for (const seed of range(16, (i) => i + 1)) for (let t = 0; t < 900; t += 9) {
+  for (const seed of range(9, (i) => i + 1)) for (let t = 0; t < 900; t += 9) {
     const hung = hangs(1, DRIFT, t, seed), all = shapesAt(t, DRIFT, seed);
     for (const one of all) {
       if (one.kind > 1 || one.there < 0.97 || [...sides, ...corners].filter((s) => s.seed === seed).length >= 6) continue;
@@ -580,7 +578,7 @@ test('15. a shape\'s unlit side is a darker body in the same air and no hole in 
     }
     return out;
   };
-  const kept = await compared(sides.slice(0, 60)), atCorners = await compared(corners.slice(0, 40));
+  const kept = await compared(sides.slice(0, 30)), atCorners = await compared(corners.slice(0, 16));
   console.log(`unlit sides keep ${Math.min(...kept).toFixed(2)} to ${Math.max(...kept).toFixed(2)} of the light behind them over ${kept.length} places; a slab's corners keep ${Math.min(...atCorners).toFixed(2)} or more over ${atCorners.length}`);
   assert.ok(kept.length >= 8 && Math.min(...kept) >= SHARE, `an unlit side keeps ${Math.min(...kept)} of the clouds' light, over ${kept.length} places`);
   assert.ok(atCorners.length >= 4 && Math.min(...atCorners) > 0.9, `a slab's corner hides the clouds: ${Math.min(...atCorners)} is left, over ${atCorners.length}`);

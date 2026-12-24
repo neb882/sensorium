@@ -130,6 +130,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
     assert.deepEqual(Object.fromEntries(have), {
       adrift: 'https://effectindex.com/effects/visual-disconnection',
       apparitions: null,
+      'climbing-figures': null,
       'closed-forms': 'https://effectindex.com/effects/geometry',
       corridor: null,
       geometry: 'https://effectindex.com/effects/geometry',
