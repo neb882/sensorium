@@ -1,6 +1,6 @@
 // `insects` (FX-95), a page prototype, so nothing holds it to the Python; these hold it to its order and to what it says of itself.
 //   1. the stays: 6 to 20 seconds, one at a time up to `amount` 0.5 and three above, half of them spiders, no kind three times in
-//      a row, sizes 0.6 to 1.4 with one in twelve twice as large;
+//      a row, a spider 1.2 to 1.8 times `size` and the others 0.8 to 1.1, and none drawn smaller than its least;
 //   2. the draft on the room over ten versions of 60 seconds, its blinks among them: none at 0.2 of the slider, never more than one
 //      at 0.4 and three at 1, one there 35 to 65 percent of the time at 0.5 and 80 or more at 1, and still for 80 percent of a stay;
 //   3. the room's light wall gets them, a dim room too, and seed 7 has one by 2.5 seconds;
@@ -14,6 +14,8 @@
 //      near its end, and finds one whole at its start;
 //   8. on an upright picture it is no larger than on the same scene cut wide;
 //   9. the trial's list drawn by `draw` on the room is the trial's picture (docs/research/deliriant/insects-try/room.jpg), nearly.
+//  10. where a person or a figure stands in the draft is the same with insects and without;
+//  11. a clip that plays has a stay's place before the stay begins, the same as one sought finds, a step of the look a frame.
 // Broken to prove it: docs/reports/FX-95.md lists what was broken and which of these failed.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { Schedule, shareOf } from '../effects/insects.js';
+import { Schedule, SIZES, shareOf } from '../effects/insects.js';
 import { versionSeed } from '../lib/seed.js';
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file));
@@ -85,15 +87,14 @@ function curveAt(written, x) {
 test('1. the stays: their lengths, how many at once, their kinds and their sizes', () => {
   const kinds = { spider: 0, beetle: 0, roach: 0 };
   let count = 0;
-  let twice = 0;
   for (let seed = 1; seed <= 60; seed++) {
     const all = new Schedule(seed * 7919).until(600);
     for (const e of all) {
       assert.ok(e.life >= 6 && e.life <= 20 && Math.abs(e.end - e.start - e.life) < 1e-9);
-      assert.ok(e.size === 2 || (e.size >= 0.6 && e.size <= 1.4), `a size of ${e.size}`);
+      const [least, most] = { spider: [1.2, 1.8], beetle: [0.8, 1.1], roach: [0.8, 1.1] }[e.kind];
+      assert.ok(e.size >= least && e.size <= most, `a ${e.kind} of ${e.size}`);
       kinds[e.kind] += 1;
       count += 1;
-      twice += e.size === 2;
     }
     for (const [amount, most] of [[0.3, 1], [0.5, 1], [1, 3]]) {
       const shown = all.filter((e) => shareOf(e, amount) > 0);
@@ -106,7 +107,7 @@ test('1. the stays: their lengths, how many at once, their kinds and their sizes
   }
   assert.ok(Math.abs(kinds.spider / count - 0.5) < 0.03, `${kinds.spider} spiders of ${count}`);
   assert.ok(Math.abs(kinds.beetle / count - 0.25) < 0.03 && Math.abs(kinds.roach / count - 0.25) < 0.03, JSON.stringify(kinds));
-  assert.ok(twice / count > 0.05 && twice / count < 0.12, `${twice} of ${count} twice as large`);
+  assert.equal(SIZES.spider[2], 1, 'a spider is never made smaller than `size`');
 });
 
 test('2. the draft on the room, ten versions of 60 seconds: how many and how often by the slider, and still for most of a stay', async () => {
@@ -130,6 +131,7 @@ test('2. the draft on the room, ten versions of 60 seconds: how many and how oft
           const { drawn } = draw(seconds, info, { amount, pixels: false });
           most = Math.max(most, drawn.length);
           if (i % 4 === 0) { frames += 1; there += drawn.length > 0; }
+          for (const d of drawn) if (d.size < (d.kind === 'spider' ? 1 : 0.6) * 0.09 * 360 - 1e-6) throw new Error(`a ${d.kind} of ${d.size} pixels`);
           for (const d of drawn) running[`${v} ${d.s} ${d.n}`] = d.runs.filter((r) => r.t0 < d.end - d.start).reduce((sum, r) => sum + r.t1 - r.t0, 0) / (d.end - d.start);
         }
       });
@@ -276,21 +278,25 @@ test('6. amount 0 is the input; a still picture\'s seconds are the same in any o
 
 test('7. nothing pops: a coming and a going change no block more in a frame than a run does; a blink takes one away and finds one whole', async () => {
   const got = await session.page.evaluate(async () => {
-    const { picture, on, module } = window.kit;
+    const { picture, on, module, gpu } = window.kit;
     const W = 640, H = 360, image = await picture('room', W, H);
     const out = [];
     for (const [kind, leaves] of [['spider', 'mark'], ['spider', 'run'], ['roach', 'mark'], ['beetle', 'run']]) {
       for (let seed = 1; seed < 300; seed++) {
         const e = new module.Schedule(seed).until(3)[0];
-        if (e.kind !== kind || e.leaves !== leaves || e.size < 0.75) continue;
+        if (e.kind !== kind || e.leaves !== leaves || e.start > 1) continue;
         const draw = on(image, seed), amount = Math.min(1, e.least + 0.061);
         const mine = (t, info) => { const { data, drawn } = draw(e.start + t, info, { amount }); return { data, d: drawn.find((x) => x.s === e.s && x.n === e.n) }; };
         const { d } = mine(4);
         if (!d || d.leaves !== leaves || d.runs.length < 3 || d.runs[0].t1 > e.life - 3) continue;
-        const most = (from, to) => {
+        const input = gpu.create(W, H, 'rgba8'), output = gpu.create(W, H, 'rgba8');
+        gpu.upload(input, W, H, image.data);
+        // The same stay drawn whole all the time: its last run as a run, with no fade in it.
+        const whole = (t) => { module.draw(gpu, input, output, [{ ...d, at: t, form: 1, mark: 0, share: 1 }]); return { data: gpu.readback(output) }; };
+        const most = (from, to, of = mine) => {
           let before = null, worst = 0;
           for (let t = from; t <= to; t += 1 / 24) {
-            const blocks = new Float64Array(40 * 23), { data } = mine(t);
+            const blocks = new Float64Array(40 * 23), { data } = of(t);
             if (before) {
               for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); blocks[(y >> 4) * 40 + (x >> 4)] += Math.abs(data[i] - before[i]) + Math.abs(data[i + 1] - before[i + 1]) + Math.abs(data[i + 2] - before[i + 2]); }
               worst = Math.max(worst, ...blocks);
@@ -300,7 +306,7 @@ test('7. nothing pops: a coming and a going change no block more in a frame than
           return worst / 768;
         };
         const r = d.runs[0];
-        const row = { kind, leaves, run: most(r.t0 - 0.05, r.t1 + 0.05), comes: most(-0.1, r.t0 - 0.1), goes: most(e.life - (leaves === 'run' ? 0.34 : 2.1), e.life + 0.1) };
+        const row = { kind, leaves, run: Math.max(...d.runs.slice(0, -1).map((q) => most(q.t0 - 0.05, q.t1 + 0.05, whole))), comes: most(-0.1, r.t0 - 0.1), goes: most(e.life - (leaves === 'run' ? 0.34 : 2.1), e.life + 0.1) };
         // A blink 2 seconds before the end; and, for one new to the frame, a blink as it comes.
         const late = on(image, seed), early = on(image, seed);
         const has = (drawIt, t, info) => drawIt(e.start + t, info, { amount }).drawn.find((x) => x.s === e.s && x.n === e.n);
@@ -319,6 +325,8 @@ test('7. nothing pops: a coming and a going change no block more in a frame than
   for (const row of got) {
     console.log(`# ${row.kind}, leaves by a ${row.leaves}: ${row.run.toFixed(1)} levels in a run, ${row.comes.toFixed(1)} coming, ${row.goes.toFixed(1)} going`);
     assert.ok(row.run > 2 && row.comes <= row.run && row.goes <= row.run, JSON.stringify(row));
+    // What comes, and what goes as a mark, does not move: it changes far less.
+    assert.ok(row.comes < row.run / 2 && (row.leaves === 'run' || row.goes < row.run / 2), JSON.stringify(row));
     assert.ok(row.there && row.gone, 'a blink near the end takes it away');
     assert.equal(row.whole, 1, 'a blink as it comes finds it whole');
   }
@@ -363,6 +371,55 @@ test('9. the trial\'s list, drawn by `draw` on the room, is nearly the trial\'s 
   for (const { kind, added, apart } of got) {
     console.log(`# ${kind}: ${added.toFixed(1)} levels added by the trial, ${apart.toFixed(1)} apart from it`);
     assert.ok(added > 5 && apart < 0.4 * added, `${kind}: ${apart} of ${added}`);
+  }
+});
+
+test('10. a person or a figure stands in the draft where it does without the insects', async () => {
+  const bare = structuredClone(DRAFT);
+  bare.effects.find((e) => e.effect === 'insects').params.amount = [[0, 0]];
+  const got = await session.page.evaluate(async ({ draft, bare }) => {
+    const { picture, module } = window.kit;
+    const { seen } = await import('./effects/apparitions.js');
+    const image = await picture('room', 640, 360);
+    const rows = [];
+    // Three versions of which each had a person elsewhere while the places were found on the picture with the insects in it.
+    for (const version of [2, 3, 18]) {
+      const row = [];
+      for (const profile of [draft, bare]) {
+        module.seen.drawn = [];
+        await window.sensorium.render(image, profile, 1, {}, { allowFlicker: true, seconds: 5, version });
+        row.push({ insects: module.seen.drawn.length, places: [...seen.people, ...seen.placed].map((d) => [d.key, d.x, d.y]) });
+      }
+      rows.push(row);
+    }
+    return rows;
+  }, { draft: DRAFT, bare });
+  for (const [w, without] of got) {
+    assert.ok(w.insects > 0 && without.insects === 0 && w.places.length > 0);
+    assert.deepEqual(w.places, without.places);
+  }
+});
+
+test('11. a clip that plays looks for a place before the stay begins, a step a frame, and finds the one a sought frame does', async () => {
+  const got = await session.page.evaluate(async () => {
+    const { picture, on, module } = window.kit;
+    const image = await picture('room', 640, 360);
+    const out = [];
+    for (const seed of [2, 7, 11]) {
+      const e = new module.Schedule(seed).until(60).find((x) => x.s === 0 && x.n === 1);
+      const played = on(image, seed), sought = on(image, seed);
+      const found = [];
+      for (let i = -20; i <= 4; i++) { played(e.start + i / 24, {}, { pixels: false }); if (module.seen.ground) found.push(i); }
+      const one = played(e.start + 1, {}, { pixels: false }).drawn.find((d) => d.n === 1 && d.s === 0);
+      const other = sought(e.start + 1, {}, { pixels: false }).drawn.find((d) => d.n === 1 && d.s === 0);
+      out.push({ found, one: one && [one.x, one.y, one.size], other: other && [other.x, other.y, other.size] });
+    }
+    return out;
+  });
+  for (const { found, one, other } of got) {
+    assert.ok(found.length >= 1 && found.at(-1) < 0, `the ground was found on the frames ${found} from the stay's start`);
+    assert.ok(one);
+    assert.deepEqual(one, other);
   }
 });
 

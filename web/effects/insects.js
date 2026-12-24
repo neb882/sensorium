@@ -21,9 +21,10 @@
 // When (`Schedule`, from the hash of lib/hash.js and the clock alone). Three streams of stays, one after another. The first is on
 // at any `amount` and never overlaps itself; the other two only above 0.5. Each stay has its own threshold: it is there while
 // `amount` is above it, and fainter within RAMP of it. A stay lasts 6 to 20 seconds. Its kind is drawn so that no kind comes
-// three times in a row at any of LEVELS, its size so that it is not that of another on screen.
+// three times in a row at any of LEVELS, its size by its kind (SIZES) and not that of another on screen.
 //
-// Where (`groundOf`, `placeFor`), read on the first frame of a stay. The picture is cut into cells of 12/720 of its shorter side.
+// Where (`groundOf`, `placeFor`), read in the half second before a stay, a step a frame, on a copy no
+// larger than LOOK, or at once on a frame sought. The picture is cut into cells of 12/720 of its shorter side.
 // A cell is calm where the spread of what is finer than 3/720, in a patch of 48/720 round it, is under CALM of 255 (less in a
 // dim or a soft picture, whose edges are fainter), and that of what is finer than 10/720 is under PLAIN. It is left out where it is taken for a sky, as `surface-relief` tells one, and where
 // it is too dark beside the picture's own brightest parts to show anything. The insect stands only where its whole width is on
@@ -395,8 +396,11 @@ export const BLINKS_OFF = 3.5;
 const SHUT = 0.999;
 /** The share of a stay it may spend running. */
 const RUNNING = 0.17;
+/** How large each kind is, in `size`, and the smallest it is made where the picture has no room for it: a spider smaller than
+ *  `size` reads as a fly. */
+export const SIZES = { spider: [1.2, 1.8, 1], beetle: [0.8, 1.1, 0.6], roach: [0.8, 1.1, 0.6] };
 const STREAMS = [
-  { first: [0.15, 0.6], gap: [1.2, 3.4] },
+  { first: [0.3, 0.7], gap: [1.2, 3.4] },
   { first: [2, 14], gap: [6, 18] },
   { first: [6, 24], gap: [12, 30] },
 ];
@@ -440,9 +444,9 @@ export class Schedule {
     const kind = this.kindOf(least, u(45));
     let size = 1;
     for (let tries = 0; tries < 6; tries++) {
-      size = u(46, 0) < 1 / 12 ? 2 : mix(0.6, 1.4, u(47, tries));
+      size = mix(SIZES[kind][0], SIZES[kind][1], u(47, tries));
       const others = this.events.filter((o) => o.end > start - 2);
-      if (others.every((o) => Math.max(o.size / size, size / o.size) > 1.2)) break;
+      if (others.every((o) => Math.max(o.size / size, size / o.size) > 1.1)) break;
     }
     const seed = grainHash(s, n, 48, this.seed, K) >>> 1;
     return { s, n, seed, start, end: start + life, life, least, kind, size, hold: mix(0.2, 0.9, u(49)), leaves: u(50) < 0.55 ? 'mark' : 'run' };
@@ -551,6 +555,12 @@ export const SHOWS = 0.035;
 const SKY = 0.25;
 /** The rows of the small copy the sky is told on, as `surface-relief` has them for a small ridge. */
 const FIELD_ROWS = 240;
+/** The most the copy looked at has on its shorter side. */
+const LOOK = 360;
+/** How long before a stay its place is looked for, in seconds: a clip has a frame for each step of the look in that time. */
+const AHEAD = 0.6;
+/** The steps of a look but the last, which takes the place. */
+const STEPS = 5;
 
 const CELLS = `
 uniform sampler2D uImage;
@@ -574,6 +584,21 @@ void main() {
     count += 1.0;
   }
   outColour = vec4(fine / max(count, 1.0), light / max(count, 1.0), broad / max(count, 1.0), 1.0);
+}`;
+
+// The picture averaged down by boxes, as it is written.
+const SMALLER = `
+uniform sampler2D uImage;
+uniform vec2 uOne;            // a pixel of the copy, as a part of it
+out vec4 outColour;
+void main() {
+  ivec2 size = textureSize(uImage, 0);
+  vec2 over = vec2(size) * uOne;
+  ivec2 first = ivec2(floor(gl_FragCoord.xy) * over + 1e-3), last = min(max(first + 1, ivec2(floor(gl_FragCoord.xy + 0.5) * over + 1e-3)), size);
+  vec3 sum = vec3(0.0);
+  float count = 0.0;
+  for (int y = first.y; y < last.y; y++) for (int x = first.x; x < last.x; x++) { sum += texelFetch(uImage, ivec2(x, y), 0).rgb; count += 1.0; }
+  outColour = vec4(sum / max(count, 1.0), 1.0);
 }`;
 
 const HALVE = `
@@ -642,11 +667,12 @@ export function skyOf(look, cw, ch) {
 }
 
 /**
- * The ground an insect may stand on: a function (input, width, height) => { cell, cw, ch, spread, lum, sky, bright, far, .. }, rows
+ * The ground an insect may stand on: a generator (input, width, height) that returns { cell, cw, ch, spread, lum, sky, bright, far, .. }, rows
  * from the top. `far` is each cell's distance in pixels to the nearest one that will not do, or to the edge of the frame.
  */
 function groundOf(gpu) {
   const programs = {
+    smaller: gpu.program('insects/smaller', SMALLER),
     soft: gpu.program('insects/soft', blurPass(false)),
     half: gpu.program('insects/half', HALVE),
     cells: gpu.program('insects/cells', CELLS),
@@ -655,36 +681,46 @@ function groundOf(gpu) {
     textured: gpu.program('textured', TEXTURED),
     sky: gpu.program('insects/sky-cells', SKY_CELLS),
   };
-  return function ground(input, width, height) {
-    const short = Math.min(width, height);
-    const cell = Math.max(2, (12 * short) / 720);
-    const cw = Math.ceil(width / cell - 1e-6), ch = Math.ceil(height / cell - 1e-6);
-    const held = [];
-    const take = (w, h, format) => { const t = gpu.acquire(w, h, format); held.push(t); return t; };
+  /** The look in steps, each a frame's worth: `yield`s between them, and returns the ground. */
+  return function* ground(input, width, height) {
+    // On a copy of its own, for a video goes on under it, and no larger than it need be: what is measured goes with the frame.
+    const over = Math.max(1, Math.min(width, height) / LOOK), w = Math.round(width / over), h = Math.round(height / over);
+    const short = Math.min(w, h), cell = Math.max(2, (12 * short) / 720);
+    const cw = Math.ceil(w / cell - 1e-6), ch = Math.ceil(h / cell - 1e-6);
+    const held = new Set();
+    const take = (a, b, format = 'rgba16f') => { const t = gpu.acquire(a, b, format); held.add(t); return t; };
+    const give = (...all) => { for (const t of all) { held.delete(t); gpu.release(t); } };
     try {
-      const across = take(width, height, 'rgba16f'), blurred = take(width, height, 'rgba16f');
+      const copy = take(w, h), across = take(w, h), blurred = take(w, h);
       const k = kernelOf((3 * short) / 720), kernel = { uSigma: k.sigma, uRadius: k.radius, uNorm: k.norm };
-      gpu.pass({ program: programs.soft, inputs: { uImage: input }, uniforms: { ...kernel, uStep: [1, 0] }, target: across });
+      gpu.pass({ program: programs.smaller, inputs: { uImage: input }, uniforms: { uOne: [1 / w, 1 / h] }, target: copy });
+      gpu.pass({ program: programs.soft, inputs: { uImage: copy }, uniforms: { ...kernel, uStep: [1, 0] }, target: across });
+      yield;
       gpu.pass({ program: programs.soft, inputs: { uImage: across }, uniforms: { ...kernel, uStep: [0, 1] }, target: blurred });
+      give(across);
+      yield;
       // The wider blur, of the blurred picture at half its size.
-      const hw = Math.ceil(width / 2), hh = Math.ceil(height / 2), wide = take(hw, hh, 'rgba16f'), other = take(hw, hh, 'rgba16f');
+      const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2), wide = take(hw, hh), other = take(hw, hh);
       const rest = (Math.sqrt(10 ** 2 - 3 ** 2) * short) / 720 / 2;
       gpu.pass({ program: programs.half, inputs: { uImage: blurred }, target: wide });
       gpu.pass({ program: programs.blur, inputs: { uImage: wide }, uniforms: { uStep: [1, 0], uSigma: rest }, target: other });
       gpu.pass({ program: programs.blur, inputs: { uImage: other }, uniforms: { uStep: [0, 1], uSigma: rest }, target: wide });
       const cells = take(cw, ch, 'rgba32f');
-      gpu.pass({ program: programs.cells, inputs: { uImage: input, uBlurred: blurred, uWide: wide }, uniforms: { uCell: cell }, target: cells });
+      gpu.pass({ program: programs.cells, inputs: { uImage: copy, uBlurred: blurred, uWide: wide }, uniforms: { uCell: cell }, target: cells });
       const read = gpu.readFloats(cells);
-
-      const scale = Math.max(1, height / FIELD_ROWS), fw = Math.ceil(width / scale), fh = Math.ceil(height / scale), high = height / scale;
-      const field = take(fw, fh, 'rgba16f'), spare = take(fw, fh, 'rgba16f'), near = take(fw, fh, 'rgba16f');
-      const textured = take(Math.ceil(fw / 2), Math.ceil(fh / 2), 'rgba16f');
-      gpu.pass({ program: programs.field, inputs: { uImage: input, uMean: input }, uniforms: { uAdapt: 0, uScale: scale }, target: field });
+      give(blurred, wide, other);
+      yield;
+      const scale = Math.max(1, h / FIELD_ROWS), fw = Math.ceil(w / scale), fh = Math.ceil(h / scale), high = h / scale;
+      const field = take(fw, fh), spare = take(fw, fh), near = take(fw, fh), textured = take(Math.ceil(fw / 2), Math.ceil(fh / 2));
+      gpu.pass({ program: programs.field, inputs: { uImage: copy, uMean: copy }, uniforms: { uAdapt: 0, uScale: scale }, target: field });
       gpu.pass({ program: programs.blur, inputs: { uImage: field }, uniforms: { uStep: [1, 0], uSigma: 0.0045 * high }, target: spare });
       gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, 1], uSigma: 0.0045 * high }, target: near });
+      yield;
       gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: textured });
       gpu.pass({ program: programs.sky, inputs: { uNear: near, uTextured: textured }, uniforms: { uCells: [cw, ch] }, target: cells });
-      return groundFrom({ read, look: gpu.readFloats(cells), cell, cw, ch });
+      const look = gpu.readFloats(cells);
+      yield;
+      return groundFrom({ read, look, cell: (cell * width) / w, cw, ch });
     } finally {
       for (const t of held) gpu.release(t);
     }
@@ -763,8 +799,9 @@ export function placeFor(e, ground, width, height, whole, others = []) {
     return i < 0 || j < 0 || i >= cw || j >= ch ? 0 : far[j * cw + i];
   };
   const [stands, feels] = REACHES[e.kind];
-  // One too large for any calm place of the picture is made smaller, down to the smallest there are.
-  for (let size = e.size * whole; size >= 0.6 * whole * 0.999; size = size > 0.6 * whole ? Math.max(0.8 * size, 0.6 * whole) : 0) {
+  // One too large for any calm place of the picture is made smaller, down to the least of its kind.
+  const least = SIZES[e.kind][2] * whole;
+  for (let size = e.size * whole; size > 0; size = size > least ? Math.max(0.85 * size, least) : 0) {
     // A cell is calm where its patch, 24/720 out from it, holds no edge.
     const need = Math.max(stands * size - (24 * short) / 720, 2 * cell);
     const found = [], room = 0.9 * stands * size;
@@ -887,6 +924,7 @@ uniform float uSoft;          // the photograph's softness: the sigma of a point
 uniform float uGrain;         // the photograph's grain, of 1
 uniform float uBlack;         // the photograph's black, in linear light
 uniform float uVeil;          // the share of the light round a place that the lens lays over it
+uniform float uThin;          // how much of a limb's shadow is laid on: less where the limb is thin on the screen
 uniform float uSofter;        // how much softer than the trial's an edge is here, in the insect's sizes: its shadow is as much
 uniform float uSeed;           // a small number of the event and the frame
 uniform float uGrainWide;      // how wide the grain is, in pixels
@@ -966,11 +1004,11 @@ float reaches(float row, vec3 p, vec3 l, float spread, int nb, int nl, bool limb
     if (((i < 32 ? which.x >> uint(i) : which.y >> uint(i - 32)) & 1u) == 0u) continue;
     int at = 2 + 4 * nb + 3 * i;
     vec4 a = cell(row, at), b = cell(row, at + 1), c = cell(row, at + 2);
-    if (c.w != was) { open *= 1.0 - most; most = 0.0; was = c.w; }
+    if (c.w != was) { open *= 1.0 - uThin * most; most = 0.0; was = c.w; }
     vec3 q = passes(p, l, a.xyz, b.xyz);
     most = max(most, hides(q.x, mix(a.w, b.w, q.z), max(q.y * spread, 0.011) + uSofter));
   }
-  return open * (1.0 - most);
+  return open * (1.0 - uThin * most);
 }
 
 struct Skin { vec3 colour; float shine; float gloss; float glint; vec3 n; };
@@ -1069,7 +1107,8 @@ void main() {
       vec2 m = (g0.xy - vec2(0.0, uBlot.z)) / uBlot.xy;
       blot = uMark * exp(-0.5 * dot(m, m));
     }
-    for (int j = 0; j < nb; j++) {
+    // a mark alone has no body to look for
+    for (int j = 0; j < nb && uForm > 0.0; j++) {
       vec4 a = cell(0.0, 2 + 4 * j), b = cell(0.0, 3 + 4 * j), c = cell(0.0, 4 + 4 * j);
       vec3 mid = 0.5 * (a.xyz + b.xyz);
       float all = 0.5 * length(b.xyz - a.xyz) + max(a.w, b.w) * max(1.0, max(c.x, c.y)), sweep = went + 0.05;
@@ -1082,7 +1121,7 @@ void main() {
       vec3 s0 = passes(g0 * inv, normalize(k0 * inv), a.xyz * inv, b.xyz * inv), s1 = passes(g1 * inv, normalize(k1 * inv), a.xyz * inv, b.xyz * inv);
       if (min(d0.x - 1.15 * d0.y, d1.x - 1.15 * d1.y) < wide + 0.006 || min(s0.x - uSpread * s0.y, s1.x - uSpread * s1.y) < wide + 0.006) dark = true;
     }
-    for (int j = 0; j < nl; j++) {
+    for (int j = 0; j < nl && uForm > 0.0; j++) {
       int at = 2 + 4 * nb + 3 * j;
       vec4 a = cell(0.0, at), b = cell(0.0, at + 1), a1 = cell(last, at), b1 = cell(last, at + 1);
       float d = min(passes(g0 + e0, -e0, a.xyz, b.xyz).x, passes(g1 + e1, -e1, a1.xyz, b1.xyz).x);
@@ -1102,7 +1141,7 @@ void main() {
   vec3 sum = vec3(0), wide = vec3(0);
   float cover = 0.0, spreadCover = 0.0, dim = 0.0, dims = 0.0;
   for (int i = 0; i < SAMPLES; i++) {
-    if (!touched && i >= SHADES) break;
+    if (!touched && (i >= SHADES || uForm <= 0.0)) break;
     bool sharp = i < SHARP;
     float r = sharp ? uSoft * sqrt(-2.0 * log(1.0 - (float(i) + 0.5) / float(SHARP))) : uSmear * sqrt(-2.0 * log(1.0 - (float(i - SHARP) + 0.5) / float(SAMPLES - SHARP)));
     float turn = float(i) * 2.39996;
@@ -1244,6 +1283,13 @@ export function surface(slant, toward = 90, turn = 0) {
   return all;
 }
 
+/** How much of its limbs' shadow an insect `pixels` large (of 720) has: a limb under 0.9 of a pixel in its half width, in the mean,
+ *  is drawn the fainter for it, and its shadow must be fainter still, or the shadow is read as a leg. The trial's large ones have all. */
+export function thinOf(kind, pixels) {
+  const r = ANIMALS[kind].radii;
+  return Math.min(1, (r.reduce((a, b) => a + b) / r.length) * pixels / 0.9) ** 1.5;
+}
+
 /** The mark an insect comes from, in its own sizes: half its width, half its length, its middle along the body. */
 const BLOTS = { spider: [0.055, 0.08, -0.06], beetle: [0.085, 0.14, -0.05], roach: [0.08, 0.16, -0.02] };
 
@@ -1292,7 +1338,7 @@ function drawOne(gpu, program, light, source, target, o, t) {
       inputs: { uPhoto: source, uShape: shape, uCoarse: coarse },
       uniforms: {
         uSize: [W, H], uAt: [x, y], uScale: o.size, uE1: s.e1, uE2: s.e2, uN: s.n, uKey: l, uLight: light.bright.map((c) => mix(mean, c, 0.7) * level),
-        uKeyShare: o.keyShare ?? 0.5, uSpread: o.spread ?? 0.2, uSoft: soft, uSmear: smear, uGrain: o.grain ?? 0.0025, uSofter: (1.2 * Math.max(soft - Math.max(px, 0.4), 0)) / o.size, uGrainWide: Math.max(1.5 * px, 1), uBlack: light.black,
+        uKeyShare: o.keyShare ?? 0.5, uSpread: o.spread ?? 0.2, uSoft: soft, uSmear: smear, uGrain: o.grain ?? 0.0025, uThin: thinOf(o.kind, o.size / px), uSofter: (1.2 * Math.max(soft - Math.max(px, 0.4), 0)) / o.size, uGrainWide: Math.max(1.5 * px, 1), uBlack: light.black,
         // A small number: a seed is too large for the shader's floats, and the grain would stand still.
         uVeil: o.veil ?? 0.02, uSeed: grainHash(Math.floor(t * 30 + 1e-6), 0, 70, o.seed, K) % 997, uShadow: o.shadow ?? 1, uMoves: moves * o.size > 0.25 ? 1 : 0, uRoom: o.room ?? 0.42,
         uRich: o.rich ?? clamp(0.55 + 1.1 * light.rich, 0.6, 1.35), uForm: form, uMark: 0.6 * mark, uShare: share, uBlot: BLOTS[o.kind],
@@ -1354,7 +1400,7 @@ export default {
   built_to: 'what people tell of spiders and insects that are not there, as counted in docs/research/things-that-are-not-there.md',
   params: [
     { name: 'amount', low: 0, high: 1, default: 0, does: 'How many insects there are and how solid: at most one at a time up to 0.5, about half the time there, and up to three at 1. 0 draws nothing.', strength: true },
-    { name: 'size', low: 0.02, high: 0.2, default: 0.09, does: 'The size of the middle one, a part of the frame\'s shorter side: a spider\'s span or a beetle\'s length. Others are 0.6 to 1.4 times it, and one in twelve twice it.', steady: true },
+    { name: 'size', low: 0.02, high: 0.2, default: 0.09, does: 'The size the kinds are measured by, a part of the frame\'s shorter side. A spider is 1.2 to 1.8 times it across, and a beetle or a cockroach 0.8 to 1.1 times it long; where there is no room for that, a smaller one, a spider never under it.', steady: true },
   ],
   create(gpu, { seed = 0 } = {}) {
     const programs = programsOf(gpu);
@@ -1363,7 +1409,12 @@ export default {
     const schedule = new Schedule(seed);
     const places = new Map(); // a stay's stream and number -> { e, place, at }, the place null where there is none, `at` the follow's answer then
     let shuts = []; // the times of the frames seen with the view shut by a blink
+    let looking = null; // the look for a place under way: { steps, at, due, taken }, `at` the follow's answer of the frame it is of
     let warm = false;
+    const drop = () => {
+      looking?.steps.return();
+      looking = null;
+    };
 
     /** The insects' shader run once on a few pixels nobody sees, on a clip's first frame, for the kinds of picture it reads and
      *  draws into: a browser makes a shader ready again for each, and that would hold up the first insect. */
@@ -1399,19 +1450,41 @@ export default {
         seen.ground = null;
         for (const [key, kept] of places) if (kept.e.end < seconds - 1 || kept.e.start > seconds + 1) places.delete(key);
         let map = null;
+        /** The ground: that of the look under way, brought to its end, or of this frame. */
+        const groundNow = () => {
+          if (!map) {
+            looking ??= { steps: ground(input, width, height), at: moved, due: seconds };
+            let step;
+            do step = looking.steps.next(); while (!step.done);
+            seen.ground = step.value;
+            map = { ground: step.value, at: looking.at };
+            looking = null;
+          }
+          return map;
+        };
         /** A stay's place, found on this frame if it has none. Those there before it come first: it keeps clear of them. */
         const placeOf = (e) => {
           const key = `${e.s} ${e.n}`;
           if (!places.has(key)) {
-            const others = schedule.at(e.start).filter((o) => o !== e && (o.start < e.start || (o.start === e.start && o.s < e.s))).map((o) => {
-              const kept = placeOf(o);
-              return kept.place && { size: kept.place.size * carried(kept.at, moved).zoom, path: kept.place.path.map((p) => carry(kept.at, moved, p, width, height)) };
-            }).filter(Boolean);
-            seen.ground = map ??= ground(input, width, height);
-            places.set(key, { e, place: placeFor(e, map, width, height, (values.size ?? 0.09) * Math.min(width, height), others), at: moved });
+            const others = schedule.at(e.start).filter((o) => o !== e && (o.start < e.start || (o.start === e.start && o.s < e.s))).map(placeOf);
+            const { ground: found, at } = groundNow();
+            const clear = others.filter((kept) => kept.place).map((kept) => ({ size: kept.place.size * carried(kept.at, at).zoom, path: kept.place.path.map((p) => carry(kept.at, at, p, width, height)) }));
+            places.set(key, { e, place: placeFor(e, found, width, height, (values.size ?? 0.09) * Math.min(width, height), clear), at });
           }
           return places.get(key);
         };
+        // A look whose stay has come and gone, or from which the clip was taken elsewhere, is of no use.
+        if (looking && !(looking.due > seconds - 0.1 && looking.due <= seconds + AHEAD)) drop();
+        // On a clip's new frames the next stay's place is looked for before it begins, a step a frame.
+        if (info?.repeat === false) {
+          const wants = schedule.until(seconds + AHEAD).filter((e) => e.start > seconds && values.amount > e.least && !places.has(`${e.s} ${e.n}`));
+          if (wants.length) {
+            looking ??= { steps: ground(input, width, height), at: moved, due: wants[0].start };
+            looking.taken = (looking.taken ?? 0) + 1;
+            if (looking.taken <= STEPS) looking.steps.next();
+            else for (const e of wants) placeOf(e);
+          }
+        }
         const list = [];
         for (const e of schedule.at(seconds)) {
           const solid = shareOf(e, values.amount);
@@ -1434,7 +1507,9 @@ export default {
         }
         draw(gpu, input, output, list, 0, light(input, width, height)).forEach((d, i) => Object.assign(seen.drawn[i], { atX: d.x, atY: d.y, running: d.running ?? 0, onScreen: d.drawn }));
       },
-      dispose() {},
+      dispose() {
+        drop();
+      },
     };
   },
 };
