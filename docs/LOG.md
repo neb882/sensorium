@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 19:14 FX-93 round 7: whoever is on a paused picture stays the same person however long it stands, and in a picture saved from it (after a minute it was a grey hooded figure); they are there in the first frame after lost graphics; on an upright phone somebody who walks off behind closed eyes is gone only once no leg is in the frame.
 - 19:11 FX-97 merged: on DMT, between 0.46 and 0.60 of the slider, small cells of every colour come in clumps on what is busy, reach plain walls and the sky last, and take the whole scene before the tunnel opens (`colour-cells`, page only). At most 1.5 flashes a second at 0.54, by the report. Built to the references; nobody has rated it.
 - 19:11 WB-70 round 2: the words "Saving the picture..." have a line of their own under the button, so nothing moves as they come; the line that a picture could not be saved goes with the next save that works; a paused photo is not drawn larger while a finger is on a slider, and is after a pause pressed just as lost graphics come back.
 - 18:01 The paused-photo tests wait for the smaller picture itself, not for the next draw: a playing photo is drawn 24 times a second, so a frame between the count and the size change was taken for the smaller one (run 51634195783, which failed on this and on the eyes button only).

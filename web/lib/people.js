@@ -3,9 +3,9 @@
 // web/scenes/people/ (web/scenes/SOURCES.md), made by tools/people_sheets.mjs, whose first lines say how a sheet is laid out.
 //
 // - A sheet is one person walking, standing or seated. It is fetched when a profile that draws people is drawn for the visitor, one
-//   sheet after another, the soonest needed first (`want`). `ready()` fetches them all side by side, for a render that is not live, and waits WAIT for all of
-//   them together. One that has failed is asked for once more, a minute later. One that nobody has asked for in a minute is let go of (`KEPT_FOR`), by a timer,
-//   so also where nothing draws people any more, and sooner where more than MANY are kept, but not while a render that is not live
+//   sheet after another, the soonest needed first (`want`). `ready()` fetches them all side by side, for a render that is not live. A sheet
+//   gives up once no byte of any has come for WAIT, so that a slow connection gets them all and one that hangs is waited for WAIT. One that has failed is asked for once more, a minute later. One that nobody has asked for in a minute is let go of (`KEPT_FOR`), by a timer,
+//   so also where nothing draws people any more, and sooner where more than MANY are kept, but not while the frame on show was drawn with it (`onShow`), however long that stays, nor while a render that is not live
 //   holds them (`ready` until `letGo`), and comes from the browser's own store the next time. Nothing is fetched while the page only makes its shaders ready (`info.preparing`, lib/prepare.js).
 // - Between two frames of a sheet every point is moved along its own way (`uReach` and the sheet's last part), so that a slow
 //   walk does not go by jerks. Where the two frames do not agree on where a point goes, as at a fast hand or a thin edge, only the
@@ -97,6 +97,7 @@ const LIGHT_H = 36;
 
 const kept = new Map(); // a sheet's name -> { colour, ways, done, coming, asked, failed }, the bytes null until it has come, `failed` when and `tries` how often it was asked for
 const queue = [];
+const shown = new Map(); // a gpu -> the names asked for by the frame on show and by the one being drawn: [{ frame, names }], by the card's own numbers
 let running = null;
 let holds = 0; // the renders that are not live and wait for no sheet
 
@@ -156,17 +157,32 @@ async function unpack(name, blob) {
   return { colour, ways };
 }
 
-/** Fetches a sheet, once however many ask. It has WAIT to come in; unpacking is not counted in it. */
+let heard = 0; // when a byte of any sheet last came
+
+/** Fetches a sheet, once however many ask. It gives up once nothing has come for WAIT, of it or of any other: some browsers make one wait for another. */
 function load(name) {
   const sheet = kept.get(name);
   sheet.coming ??= (async () => {
     const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), WAIT);
+    const from = performance.now();
+    let timer = null;
+    const watch = () => {
+      const left = Math.max(from, heard) + WAIT - performance.now();
+      if (left > 0) timer = setTimeout(watch, left); else stop.abort();
+    };
+    watch();
     try {
       const answer = await fetch(new URL(`../scenes/people/${name}.webp`, import.meta.url), { signal: stop.signal });
-      const blob = answer.ok ? await answer.blob() : null;
+      heard = performance.now();
+      const parts = [];
+      if (answer.ok) for (const reader = answer.body.getReader(); ;) {
+        const { done, value } = await reader.read();
+        heard = performance.now();
+        if (done) break;
+        parts.push(value);
+      }
       clearTimeout(timer);
-      if (blob) Object.assign(sheet, await unpack(name, blob));
+      if (parts.length) Object.assign(sheet, await unpack(name, new Blob(parts, { type: 'image/webp' })));
     } catch { /* the dark kind goes on in their place */ } finally {
       clearTimeout(timer);
       sheet.done = true;
@@ -179,13 +195,19 @@ function load(name) {
 const cards = new Set(); // what each card in use holds of the sheets, for the timer to clear
 let timer = null;
 
+/** Whether the frame on a canvas was drawn with this sheet: a paused picture is not drawn again until something changes, and must not lose anybody meanwhile. */
+const onShow = (name) => [...shown].some(([gpu, frames]) => frames.some(({ frame, names }) => frame === gpu.shown && names.has(name)));
+
 /** Lets go of what nobody has asked for in KEPT_FOR, and looks again for as long as anything is kept. */
 function tidyLater() {
   if (timer !== null) return;
   timer = setTimeout(() => {
     timer = null;
     const now = performance.now();
-    if (holds === 0) for (const [name, sheet] of kept) if (sheet.colour && now - sheet.asked >= KEPT_FOR) kept.delete(name);
+    for (const [name, sheet] of kept) {
+      if (onShow(name)) sheet.asked = now; // the minute begins once that frame has gone
+      else if (holds === 0 && sheet.colour && now - sheet.asked >= KEPT_FOR) kept.delete(name);
+    }
     for (const tidy of cards) tidy();
     if ([...kept.values()].some((sheet) => sheet.colour || !sheet.done)) tidyLater();
   }, KEPT_FOR / 4);
@@ -204,10 +226,17 @@ function listed(name, now) {
   return made;
 }
 
-/** Asks for sheets by name, one after another. Those that are there are passed over. Lets go of what nobody has asked for in KEPT_FOR. */
-export function want(names, now = performance.now()) {
+/** Asks for sheets by name, one after another. Those that are there are passed over. Lets go of what nobody has asked for in KEPT_FOR. `gpu` is
+ *  the card that draws a frame with them, where one does. */
+export function want(names, now = performance.now(), gpu = null) {
+  if (gpu) {
+    const frames = (shown.get(gpu) ?? []).filter(({ frame }) => frame === gpu.shown || frame === gpu.frame);
+    if (frames.at(-1)?.frame !== gpu.frame) frames.push({ frame: gpu.frame, names: new Set() });
+    for (const name of names) frames.at(-1).names.add(name);
+    shown.set(gpu, frames);
+  }
   if (holds === 0) {
-    const idle = [...kept].filter(([name, sheet]) => sheet.colour && !names.includes(name) && now - sheet.asked > 0).sort(([, p], [, q]) => p.asked - q.asked);
+    const idle = [...kept].filter(([name, sheet]) => sheet.colour && !names.includes(name) && now - sheet.asked > 0 && !onShow(name)).sort(([, p], [, q]) => p.asked - q.asked);
     let count = [...kept.values()].filter((sheet) => sheet.colour).length;
     // The longest unasked first: past KEPT_FOR, and sooner where more than MANY are kept and it was not asked for in the last 2 seconds,
     // since two lists take turns to ask, the open eyes' and the closed eyes'.
@@ -224,6 +253,15 @@ export function want(names, now = performance.now()) {
 /** The sheet of person `who` in `kind`. */
 export const sheetName = (who, kind) => `${WHO[who]}-${kind}`;
 
+/** For the tests: the textures a card holds of the sheets, as WebGL has them. */
+export const texturesOn = (gpu) => [...(CARDS.get(gpu)?.textures.values() ?? [])].flatMap(({ colour, ways }) => [colour.handle, ways.handle]);
+
+/** How far a walker reaches to either side of the hips over a stride, in parts of their height. */
+export function reachOf(name) {
+  const { cell: [w, h], feet, head, middle } = SHEETS[name];
+  return (Math.max(middle, 1 - middle) * w) / ((feet - head) * h);
+}
+
 /** Whether a sheet can be drawn. */
 export const has = (name) => Boolean(kept.get(name)?.colour);
 
@@ -238,8 +276,7 @@ export function ready(kinds = ['walk', 'stand', 'sit']) {
 
 /** The end of a render that asked for `ready`: the sheets are kept as those of a live one are. */
 export function letGo() {
-  holds = Math.max(holds - 1, 0);
-  if (kept.size) tidyLater();
+  holds = Math.max(holds - 1, 0); // the timer runs for as long as anything is kept
 }
 
 // ---- the shaders ----
@@ -466,7 +503,15 @@ void main() {
 
 /** The textures of a sheet a card holds at once: two people on, and two more through a change of place. The oldest goes first. */
 const HELD = 4;
-const CARDS = new WeakMap(); // a gpu -> Map of a sheet's name -> { colour, ways }
+const CARDS = new WeakMap(); // a gpu -> { generation, textures }, `textures` a Map of a sheet's name -> { colour, ways }
+
+/** What a card holds of the sheets. What a lost context held is gone with it (WB-68): it is told by the context's number and not by
+ *  `onBack`, whose listeners the page is among, and the page draws at once. */
+function heldOn(gpu) {
+  const card = CARDS.get(gpu);
+  if (card.generation !== gpu.generation) { card.textures.clear(); card.generation = gpu.generation; }
+  return card.textures;
+}
 
 // Two lights mixed, and the same of how fine the two pictures are.
 const BETWEEN = `
@@ -477,7 +522,8 @@ out vec4 outColour;
 void main() { ivec2 here = ivec2(gl_FragCoord.xy); outColour = mix(texelFetch(uImage, here, 0), texelFetch(uNext, here, 0), uGone); }`;
 
 /** Takes off a card what it holds of sheets that have been let go of. */
-function drop(gpu, held) {
+function drop(gpu) {
+  const held = heldOn(gpu);
   for (const [name, textures] of held) if (!has(name)) { for (const t of Object.values(textures)) gpu.gl.deleteTexture(t.handle); held.delete(name); }
 }
 
@@ -489,13 +535,9 @@ export function createPeople(gpu) {
   const lay = gpu.program('people/ordinary', ORDINARY);
   const between = gpu.program('people/between', BETWEEN);
   if (!CARDS.has(gpu)) {
-    const textures = new Map();
-    CARDS.set(gpu, textures);
-    // What a lost context held is gone with it (WB-68), and a new one is handed the sheets again.
-    gpu.onBack?.(() => textures.clear());
-    cards.add(() => { if (!gpu.lost) drop(gpu, textures); });
+    CARDS.set(gpu, { generation: gpu.generation, textures: new Map() });
+    cards.add(() => { if (!gpu.lost) drop(gpu); });
   }
-  const held = CARDS.get(gpu);
 
   /** A texture that is read between its texels, with these bytes. */
   const smooth = (width, height, bytes) => {
@@ -507,6 +549,7 @@ export function createPeople(gpu) {
     return texture;
   };
   const texturesOf = (name) => {
+    const held = heldOn(gpu);
     let found = held.get(name);
     if (found) held.delete(name);
     else {
@@ -524,7 +567,7 @@ export function createPeople(gpu) {
   };
 
   /** What the card holds of sheets that have been let go of goes too. */
-  const tidy = () => drop(gpu, held);
+  const tidy = () => drop(gpu);
 
   /** The light of a picture, how fine it is and how much of the colour of `source`, the frame as it came in, it has kept, for `draw`. The caller gives them back with `release`. */
   const lightOf = (picture, source = picture) => {

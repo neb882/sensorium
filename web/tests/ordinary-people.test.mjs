@@ -41,7 +41,7 @@ import { ready } from './pagetools.mjs';
 import { versionSeed } from '../lib/seed.js';
 import { People, standOf, personOf as apparitionOf, buildOf, eyeLineOf, crossingOf, walksAcross, stayOf, thereAt, SHOULDERS, NEAR, QUICK } from '../effects/apparitions.js';
 import { Schedule, floorGap, firstStart } from '../effects/blinks.js';
-import { personOf, placeOf, planOf, changeAt, standsAt, viewOf, PLACES, OWN } from '../effects/internal-hallucination.js';
+import { personOf, placeOf, planOf, changeAt, standsAt, viewOf, toFrame, PLACES, OWN } from '../effects/internal-hallucination.js';
 import { SHEETS, WHO, SEATED, TALL, EYES, told, lightRound } from '../lib/people.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
@@ -140,7 +140,7 @@ async function giveCrowd(page) {
      * With `measure` each ordinary person drawn is measured: `ratio`, the mean level of their pixels over that of the same pixels
      * with nobody there, and `sides`, the mean levels of their left and right halves.
      */
-    window.crowd = async ({ eyes = 'open', scene = 'room', dim = 1, seed = 0, width = 480, height = 270, set = {}, times, wait = true, measure = false, parts = false, moved = null, shuts = null }) => {
+    window.crowd = async ({ eyes = 'open', line, scene = 'room', dim = 1, seed = 0, width = 480, height = 270, set = {}, times, wait = true, measure = false, parts = false, moved = null, shuts = null }) => {
       if (wait) await (eyes === 'open' ? open.ready() : closed.ready());
       // One card for all calls that wait, since making the shaders ready is most of the time a call takes.
       const gpu = wait ? (window.oneCard ??= createGpu(document.createElement('canvas'))) : createGpu(document.createElement('canvas'));
@@ -263,13 +263,13 @@ async function giveCrowd(page) {
           round[0] += (before[k] + before[k + 1] + before[k + 2]) / 3;
           round[1] += 1;
         }
-        found.push({ mean: body.slice(0, 3).map((v) => v / body[4]), rough: body[3] / body[4], eyes: (first + 0.068 * tall) / height, tell, legs: legs[0] / legs[1], edges: [edgeOf(-0.185, -0.14), edgeOf(0.08, 0.2)], covers: through.reduce((n, _, i) => n + 1 - lin(on[1][4 * i + 1]) + lin(on[0][4 * i + 1]), 0), leaks, level: sums.after / sums.pixels, head: head.length ? [Math.min(...head), Math.max(...head)] : null, back: behind[1] / behind[0], pixels: sums.pixels, ratio: sums.after / sums.before, round: (sums.after / sums.pixels) / (round[0] / round[1]), sides: [sums.left[0] / sums.left[1], sums.right[0] / sums.right[1]] });
+        found.push({ slim: p.uniforms.uSlim, at: p.uniforms.uAnchor[0], covered: through.reduce((n, v) => n + (v < 250 ? 1 : 0), 0), mean: body.slice(0, 3).map((v) => v / body[4]), rough: body[3] / body[4], eyes: (first + 0.068 * tall) / height, tell, legs: legs[0] / legs[1], edges: [edgeOf(-0.185, -0.14), edgeOf(0.08, 0.2)], covers: through.reduce((n, _, i) => n + 1 - lin(on[1][4 * i + 1]) + lin(on[0][4 * i + 1]), 0), leaks, level: sums.after / sums.pixels, head: head.length ? [Math.min(...head), Math.max(...head)] : null, back: behind[1] / behind[0], pixels: sums.pixels, ratio: sums.after / sums.before, round: (sums.after / sums.pixels) / (round[0] / round[1]), sides: [sums.left[0] / sums.left[1], sums.right[0] / sums.right[1]] });
       };
       const kept = times.map((time, i) => {
         found = [];
         const info = eyes === 'open'
           ? { seconds: time, repeat: false, ...(moved ? { moved: moved[i] } : {}), ...(shuts ? { shuts: (from, to) => shuts.filter(([a, b]) => b >= from && a <= to) } : {}) }
-          : { seconds: time[1], repeat: false, spell: time[0], shutFor: time[1], scene: input };
+          : { seconds: time[1], repeat: false, spell: time[0], shutFor: time[1], scene: input, eyeLine: line };
         effect.apply({ input, output, values: eyes === 'open' ? { ...values, ...set } : { amount: 1 }, info, width, height });
         const seen = eyes === 'open'
           ? open.seen.people.map((d) => ({ key: d.key, sheet: d.sheet, who: d.e.who, ordinary: d.e.ordinary, share: d.share, x: d.x, size: d.size, walks: d.walks, loop: d.loop, stops: d.e.stops, ease: d.crossing?.ease ?? null, facing: d.facing }))
@@ -783,20 +783,73 @@ test('in the viewer\'s own scene behind closed eyes everybody is near, as with t
   assert.ok(count > 400 && least[0] > 0.74 && least[1] > 0.62, `${count}, the least ${least} of the height`);
 });
 
+test('in an upright frame somebody who walks in the viewer\'s own scene is gone only once no part of them is in it, as broad and where the open eyes\' rule and their start have them', async () => {
+  const [W, H] = [390, 844];
+  const gone = [];
+  let [walkers, narrow] = [0, 0];
+  for (let version = 0; version <= 60; version++) for (const spell of [PRESSED, PRESSED + 1]) {
+    const seed = closedSeed(version);
+    const line = eyeLineOf(openSeed(version));
+    const { now, who } = planOf(seed, spell, 0, W, H, () => true, line);
+    if (now.i >= 0 || who?.person.act !== 'walks') continue;
+    walkers++;
+    const { person } = who;
+    const { slim } = buildOf({ line, legs: 1, tall: person.deep, who: person.who, build: person.build }, W, H);
+    const first = standsAt(seed, spell, now, person, 0, W, H);
+    if (slim < 1) narrow++;
+    assert.ok(Math.abs(first.slim - slim) < 1e-9, `version ${version}: drawn ${first.slim} as broad, not ${slim}`);
+    const [x] = toFrame(person.facing > 0 ? person.along : 1 - person.along, 0.5, now.win, viewOf(seed, spell, 0, 0), now.wrong === 'mirrored', W, H);
+    assert.ok(Math.abs(first.x - x) < 1e-6, `version ${version}: begins at ${first.x}, not ${x}`);
+    const change = changeAt(seed, spell, 1);
+    for (let k = 1; k / 24 < change; k++) if (!standsAt(seed, spell, now, person, k / 24, W, H)) { gone.push({ version, seed, spell, line, t: (k - 1) / 24 }); break; }
+  }
+  assert.ok(walkers > 20 && narrow > 5 && gone.filter((g) => g.version <= 12).length >= 1 && gone.length >= 4, `${walkers} walkers, ${narrow} drawn narrower, ${gone.length} gone before the place changes`);
+  const got = await session.page.evaluate(async ({ gone, W, H }) => {
+    const out = [];
+    for (const { version, seed, spell, t, line } of gone) out.push({ version, t, ...(await window.crowd({ eyes: 'closed', seed, line, width: W, height: H, times: [[spell, t]], measure: true }))[0].found[0] });
+    return out;
+  }, { gone, W, H });
+  for (const p of got) assert.equal(p.covered ?? 0, 0, `version ${p.version} at ${p.t.toFixed(2)} s: ${p.covered} of their pixels are still in the frame`);
+  const [one] = await session.page.evaluate((job) => window.crowd(job), { eyes: 'closed', seed: gone[0].seed, line: gone[0].line, width: W, height: H, times: [[gone[0].spell, 0.2]], measure: true });
+  const { now, who } = planOf(gone[0].seed, gone[0].spell, 0.2, W, H, () => true, gone[0].line);
+  const spot = standsAt(gone[0].seed, gone[0].spell, now, who.person, 0.2, W, H);
+  assert.ok(Math.abs(one.found[0].slim - spot.slim) < 1e-6 && Math.abs(one.found[0].at - spot.x) < 1e-3, 'and are drawn so');
+});
+
+test('nobody is carried out of the viewer\'s own scene or into it, in an upright frame and in a wide one', () => {
+  let carried = 0;
+  for (const [W, H] of [[390, 844], [640, 360]]) for (const version of VERSIONS) for (const spell of [0, 1, 2, 3, PRESSED, PRESSED + 1, PRESSED + 2, PRESSED + 3]) for (const n of [1, 3]) {
+    const seed = closedSeed(version);
+    const { now, last, who } = planOf(seed, spell, changeAt(seed, spell, n) + 1, W, H);
+    if (!who?.carried) continue;
+    carried++;
+    assert.ok(now.i >= 0 && last.i >= 0 && who.home.i >= 0, `version ${version}, spell ${spell}, ${W} by ${H}: carried from place ${last.i} to ${now.i}`);
+  }
+  assert.ok(carried > 40, `${carried} are carried between photographs`);
+});
+
 test('the session hands the eye line of the open eyes to the closed ones', async () => {
-  const got = await session.page.evaluate(async (draft) => {
-    const { eyeLineOf } = await import('./effects/apparitions.js');
+  const got = await session.page.evaluate(async ({ draft, shutAt }) => {
     const closed = (await import('./effects/index.js')).default.find((m) => m.name === 'internal-hallucination');
     const { create } = closed;
     let line = null;
+    let blink = null;
     closed.create = (...given) => { const one = create(...given); const { apply } = one; one.apply = (job) => { line = job.info.eyeLine; return apply(job); }; return one; };
     try {
       await window.sensorium.render(new ImageData(new Uint8ClampedArray(4 * 64 * 36).fill(180), 64, 36), draft, 1, {}, { allowFlicker: true, seconds: 5, version: 7, eyes: { p: 1, since: 1, seconds: 6 } });
+      const clip = window.sensorium.clip(draft, { allowFlicker: true, version: 7 });
+      await clip.ready();
+      const pressed = line;
+      line = null;
+      clip.frame(new ImageData(new Uint8ClampedArray(4 * 64 * 36).fill(180), 64, 36), 1, {}, { seconds: shutAt });
+      [line, blink] = [pressed, line];
+      clip.dispose();
     } finally { closed.create = create; }
     const people = await import('./lib/people.js');
-    return { line, held: people.heldBy() };
-  }, DRAFT);
+    return { line, blink, held: people.heldBy() };
+  }, { draft: DRAFT, shutAt: shutsOf(7, 60).list[0][0] + 1 });
   assert.equal(got.line, eyeLineOf(openSeed(7)));
+  assert.equal(got.blink, eyeLineOf(openSeed(7)), 'in a blink as well as under the button');
   assert.equal(got.held, 0, 'and the render has let go of the sheets');
 });
 
@@ -1089,6 +1142,79 @@ test('render, and a clip once it is ready, draw ordinary people from the first f
     assert.deepEqual(problems, []);
     await page.close();
   }
+});
+
+/** Five times 16 seconds of a faked clock: its timers run as they would. */
+const wait80 = async (page) => { for (let i = 0; i < 5; i++) await page.clock.fastForward(16000); };
+
+test('what a render holds stays however long it takes; let go of, the sheets leave the card as well as the page', async () => {
+  const { page } = await openPage(browser, site);
+  await page.clock.install();
+  await ready(page);
+  await giveCrowd(page);
+  const [kept, card] = await page.evaluate(async (seed) => {
+    const people = await import('./lib/people.js');
+    await people.ready();
+    await window.crowd({ seed, width: 96, height: 54, times: [5] });
+    window.handles = people.texturesOn(window.oneCard);
+    return [Object.keys(people.SHEETS).filter(people.has).length, window.handles.filter((h) => window.oneCard.gl.isTexture(h)).length];
+  }, openSeed(0));
+  assert.ok(kept === 14 && card >= 2, `${kept} sheets, ${card} textures`);
+  await wait80(page);
+  const count = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return [Object.keys(people.SHEETS).filter(people.has).length, window.handles.filter((h) => window.oneCard.gl.isTexture(h)).length]; });
+  assert.deepEqual(await count(), [14, card], 'held by a render for 80 seconds');
+  await page.evaluate(async () => (await import('./lib/people.js')).letGo());
+  await wait80(page);
+  assert.deepEqual(await count(), [0, 0]);
+  await page.close();
+});
+
+test('sheets that come slowly all come, and one that stops half way is given up 20 seconds after its last byte', async () => {
+  const { page } = await openPage(browser, site);
+  await page.clock.install();
+  await ready(page);
+  await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const real = window.fetch;
+    const bytes = new Map();
+    for (const name of Object.keys(people.SHEETS)) bytes.set(name, new Uint8Array(await (await real(`./scenes/people/${name}.webp`)).arrayBuffer()));
+    // Eight parts, one each 15 seconds, so 105 seconds in all. `window.stops` never gives its fifth.
+    window.stops = null;
+    window.fetch = (url, options) => {
+      const name = String(url).match(/people\/(.*)\.webp/)?.[1];
+      if (!name) return real(url, options);
+      const all = bytes.get(name);
+      const part = Math.ceil(all.length / 8);
+      let k = 0;
+      return Promise.resolve(new Response(new ReadableStream({
+        start(control) { options.signal.addEventListener('abort', () => control.error(options.signal.reason)); },
+        pull(control) {
+          return new Promise((done) => {
+            if (name === window.stops && k === 4) return;
+            setTimeout(() => { control.enqueue(all.subarray(k * part, (k + 1) * part)); k++; if (k === 8) control.close(); done(); }, k ? 15000 : 0);
+          });
+        },
+      }, { highWaterMark: 0 })));
+    };
+    window.done = false;
+    people.ready().then(() => { window.done = true; people.letGo(); });
+  });
+  const pass = async (seconds) => { for (let i = 0; i < seconds; i += 5) { await page.clock.fastForward(5000); await page.evaluate(() => new Promise((r) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = r; port2.postMessage(0); })); } };
+  const has = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return [window.done, Object.keys(people.SHEETS).filter(people.has).length]; });
+  await pass(80);
+  assert.deepEqual(await has(), [false, 0], 'after 80 seconds they are on their way');
+  await pass(60);
+  for (let i = 0; i < 100 && !(await has())[0]; i++) await page.clock.runFor(200); // unpacking takes turns with the page, by timers
+  assert.deepEqual(await has(), [true, 14]);
+  // One alone that stops.
+  await wait80(page);
+  assert.deepEqual(await has(), [true, 0]);
+  await page.evaluate(async () => { window.stops = 'man-shirt-walk'; window.done = false; const people = await import('./lib/people.js'); people.want(['man-shirt-walk']).then(() => { window.done = true; }); });
+  await pass(55);
+  assert.deepEqual(await has(), [false, 0], 'ten seconds after its last byte');
+  await pass(20);
+  assert.deepEqual(await has(), [true, 0]);
+  await page.close();
 });
 
 test('a sheet that failed is asked for once more, a minute later; the sheets go by themselves once nothing draws people; and no more than MANY are kept beside those asked for', async () => {
