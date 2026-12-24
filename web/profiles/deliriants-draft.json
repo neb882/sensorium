@@ -479,7 +479,7 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it. 2026-12-24, FX-90: `people`, from 0.5 of the slider and whole at 1: people in clothes, near and cut off by the lower edge, take the place of the standing and crossing figures, which had read as shop mannequins one can see through. Their height on show, solidity, haze and red eyes are described by the second model (docs/REFERENCES.md, video 5); the rest is guessed. `cross` rises from 0.2 at 0.5 to 0.4 at 1, so that two people in five walk across, and the first of the second stream always does. Nobody has rated it.",
       "params": {
         "insects": [
           [
@@ -585,6 +585,14 @@
             [
               0,
               0.2
+            ],
+            [
+              0.5,
+              0.2
+            ],
+            [
+              1,
+              0.4
             ]
           ],
           "spread": 0.4
@@ -598,6 +606,20 @@
           ],
           "spread": 0.3
         },
+        "people": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
         "against": [
           [
             0,
