@@ -970,7 +970,9 @@ function startSoundOnPress() {
 const EYES_RAMP = 0.25;
 // The button's state: held or not, `p` at the last press or release (`from`) and its wall time in seconds (`at`), and `e_p`
 // as it was at the last release (`since`). It is kept in no link and no memory, and nothing but the button changes it.
-const eyes = { held: false, from: 0, at: 0, since: 0 };
+// `press` is the number of the press, from 0 (FX-91): what is behind the eyelids may differ from one to the next. A press let go before
+// the eyes were shut showed nothing, and the next one has its number.
+const eyes = { held: false, from: 0, at: 0, since: 0, press: -1 };
 let eyesFrame = 0;
 
 /**
@@ -985,9 +987,9 @@ function eyesState(now = performance.now() / 1000) {
   const gone = Math.max(now - eyes.at, 0);
   if (eyes.held) {
     const reached = eyes.at + (1 - eyes.from) * EYES_RAMP;
-    return { p: Math.min(1, eyes.from + gone / EYES_RAMP), since: now >= reached ? now - reached : 0, seconds: now };
+    return { p: Math.min(1, eyes.from + gone / EYES_RAMP), since: now >= reached ? now - reached : 0, seconds: now, press: eyes.press };
   }
-  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now, from: eyes.from, gone };
+  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now, press: eyes.press, from: eyes.from, gone };
 }
 
 /** The chosen profile's `closed.linger` in seconds (WB-50), 0 with none (a single effect has no `closed`). */
@@ -1080,7 +1082,8 @@ function versionBefore() {
 function setEyes(shut) {
   const now = performance.now() / 1000;
   const was = eyesState(now);
-  Object.assign(eyes, { held: shut, from: was.p, at: now, since: shut ? 0 : was.since });
+  const press = shut && (eyes.press < 0 || eyes.since > 0) ? eyes.press + 1 : eyes.press;
+  Object.assign(eyes, { held: shut, from: was.p, at: now, since: shut ? 0 : was.since, press });
   const button = $('closed-eyes');
   const words = shut ? 'Open your eyes' : 'Close your eyes';
   button.setAttribute('aria-pressed', String(shut));

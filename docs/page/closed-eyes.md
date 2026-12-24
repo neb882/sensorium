@@ -27,13 +27,16 @@ Python does not (a prototype by HK-02's rule).
 - **What the closed list is told** (FX-91). Beside the frame's info each effect of the list gets `scene`, the frame that came in, as
   a texture (its `input` and `source` stay the field's grey); `spell`, the number of this closing of the eyes; and `shutFor`, the
   seconds since they were shut, which goes on while they open and linger (`behindOf` of `lib/render.js`). For a blink both come
-  from the blinks' own schedule. For the button the spell is `PRESSED` (1,000,000) and the count of presses. The renderer keeps
-  that count (`pressOf`), since a still picture makes a new session for every draw; a press is told by the moment the eyes came to
-  be shut. So what a press shows depends on how many came before it since the page loaded.
-- **What loads** (FX-91). A module may say `ready`, a promise that is done when what it loads has come or failed. A saved video
-  waits for those of the `closed` list, and `window.sensorium.render` does when it is given `eyes`. A clip of
-  `window.sensorium.clip` has a `ready()` that waits for them, and the rating page waits for it before the first frame of its two
-  sides and of its counts. `tools/page_clip.mjs` draws through the save. A frame that plays waits for nothing.
+  from the blinks' own schedule. For the button the spell is `PRESSED` (1,000,000) and `eyes.press`, the number of the press from 0,
+  which the caller counts: `app.js` does, and a press let go before the eyes were shut showed nothing and gives its number to the
+  next. `window.sensorium.render` takes 0 where `eyes` has no `press`, so that the same call gives the same picture whatever was
+  drawn before it.
+- **What loads** (FX-91). A module may say `ready`, a promise that is done when what it loads has come or failed;
+  `internal-hallucination` gives each photograph 20 seconds. `picturesReady` of `lib/render.js` waits for those of the `closed` list, or
+  until an AbortSignal it is given is aborted. A saved video waits so, and Stop ends the wait. `window.sensorium.render` does when it is
+  given `eyes`. A clip of `window.sensorium.clip` has `ready({ signal })`, and the rating page waits for it before the first frame of its
+  two sides and of its counts. `tools/page_clip.mjs` draws through the save. A frame that plays waits for nothing: a stretch that begins
+  before its photograph has come goes on in the place before it to its end, over a still picture too.
 - **How shut the view is.** Two numbers a frame. `w_b = c * s(e / arrive)` from the main list's first active `blinks`, whose
   instance hands out `c` (its closedness times `closed`) and `e` (the seconds since the blink became fully shut) by its `view`
   method, from the frame's own values and seconds: a frame drawn twice, or out of order, is the same. `p` and `w_p = p *

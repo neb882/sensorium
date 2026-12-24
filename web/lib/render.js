@@ -280,12 +280,12 @@ export class Session {
   /**
    * What the closed list is told beside the frame's info (FX-91): `scene`, the frame that came in; `spell`, the number of this
    * closing of the eyes; and `shutFor`, the seconds since they were shut, which goes on while they open and linger. For a blink
-   * they come from the blinks' own schedule. For the button the spell is PRESSED and the count of the renderer's presses
-   * (`pressOf`), and the seconds are `eyes.since` and, once it is let go, the seconds since then.
+   * they come from the blinks' own schedule. For the button the spell is PRESSED and `eyes.press`, the number of the press
+   * from 0, which the caller counts (0 where it gives none), and the seconds are `eyes.since` and, once it is let go, the seconds since then.
    */
   behindOf(scene, values, info, active, eyes) {
     if (eyes && (eyes.p > 0 || this.buttonLinger(eyes) > 0)) {
-      return { scene, spell: PRESSED + this.renderer.pressOf(eyes), shutFor: (eyes.since ?? 0) + (eyes.since > 0 ? eyes.gone ?? 0 : 0) };
+      return { scene, spell: PRESSED + (eyes.press ?? 0), shutFor: (eyes.since ?? 0) + (eyes.since > 0 ? eyes.gone ?? 0 : 0) };
     }
     const view = this.blinkView(values, info, active);
     const shutFor = !view ? 0 : view.c > 0 ? view.e : view.a >= 0 ? view.e0 + view.a : 0;
@@ -511,29 +511,29 @@ export class Session {
   }
 }
 
+/**
+ * Waits until what the effects of a parsed profile load has come or failed, for those whose module says `ready`, or until `signal`
+ * (an AbortSignal) is aborted, whichever is first: the main list's (FX-93) and, with `closed`, the `closed` list's (FX-91). It never
+ * rejects: the caller reads the signal.
+ */
+export async function picturesReady(profile, moduleFor, signal = null, closed = true) {
+  const uses = [...profile.effects, ...(closed ? profile.closed?.effects ?? [] : [])];
+  const loads = uses.map((use) => moduleFor(use.effect.name)?.ready?.(use)).filter(Boolean);
+  if (!loads.length || signal?.aborted) return;
+  let stop;
+  const stopped = new Promise((resolve) => { stop = resolve; });
+  signal?.addEventListener('abort', stop);
+  try { await Promise.race([Promise.all(loads), stopped]); } finally { signal?.removeEventListener('abort', stop); }
+}
+
 export function createRenderer(gpu, moduleFor) {
   const present = gpu.program('present', PRESENT);
   const blend = gpu.program('blend', BLEND);
   const mix = gpu.program('closed-eyes', MIX);
   const dim = gpu.program('dim', DIM);
   let lastSize = '';
-  const pressed = { count: -1, at: null };
   return {
     gpu,
-    /**
-     * The number of the button's press `eyes` is in, from 0 (FX-91). It is kept here and not in a session, since a still picture
-     * makes a session for every draw. A press is told by the moment the eyes came to be shut, `eyes.seconds - eyes.since` (less
-     * `eyes.gone` once it is let go), which stays the same for as long as it lasts.
-     */
-    pressOf(eyes) {
-      if (!(eyes.since > 0)) return Math.max(pressed.count, 0); // on the way shut: nothing behind the eyelids shows yet
-      const at = eyes.seconds - eyes.since - (eyes.gone ?? 0);
-      if (pressed.at === null || Math.abs(at - pressed.at) > 0.02) {
-        pressed.count += 1;
-        pressed.at = at;
-      }
-      return pressed.count;
-    },
     present,
     blend,
     mix,

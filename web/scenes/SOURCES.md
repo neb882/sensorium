@@ -15,19 +15,26 @@ Both by `ffmpeg -ss SECONDS -i VIDEO -frames:v 1 -vf scale=896:504:flags=lanczos
 
 `dream/` holds eight photographs of ordinary places that `effects/internal-hallucination.js` draws behind closed eyes on the
 deliriants (FX-91). They are 896 by 504, JPEG, each under 120,000 bytes, with no person in them and no name or sign that can be
-read. Each one's own page was opened and its licence read there on 2026-12-24. Every one was cropped to 16 by 9 and resized with
-Pillow's Lanczos filter; what else was done is in the table. "Painted out" means filled from the pixels round it.
+read. Every one was cropped to 16 by 9 and resized with Pillow's Lanczos filter; what else was done is in the table. "Painted out"
+means filled from the pixels round it.
 
-| File | Source | Licence, as the page states it | What else was done |
-|---|---|---|---|
-| `living-room.jpg` | "Room Interior", <https://stocksnap.io/photo/room-interior-WKMVXACB6C> | CC0 | Nothing |
-| `corridor.jpg` | "Hardwood Floor", <https://stocksnap.io/photo/hardwood-floor-14914FC182> | CC0 | Nothing |
-| `stairs.jpg` | "Just a stairwell.", <https://flic.kr/p/e8bWAm> | Public Domain Mark 1.0, <https://creativecommons.org/publicdomain/mark/1.0/> | Nothing |
-| `kitchen.jpg` | "Fridge & stove", <https://flic.kr/p/bqqqZh> | Public Domain Mark 1.0, <https://creativecommons.org/publicdomain/mark/1.0/> | A sticker on the door and a maker's badge painted out |
-| `waiting-room.jpg` | "Doctor office waiting room", <https://commons.wikimedia.org/wiki/File:Doctor_office_waiting_room.jpg> | CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/> | Cropped at the sides: a second picture hung at the right. The picture on the wall is a print of a painting by Claude Monet, who died in 1926 |
-| `street.jpg` | "Architecture Building", <https://stocksnap.io/photo/architecture-building-7Y551NFMHW> | CC0 | Two number plates, a car's name and words on the road painted out |
-| `shop.jpg` | "Vegetable Stall", <https://stocksnap.io/photo/vegetable-stall-KZ19NV9MVY> | CC0 | Cropped below the house number |
-| `car-park.jpg` | "Parking garage Parking spaces", <https://stocksnap.io/photo/parkinggarage-parkingspaces-8U9IMYL2CQ> | CC0 | Cropped above the words on the floor; the words on two pillars and a number painted out |
+How the licences were read: each photograph's own page was fetched by a program (curl) on 2026-12-24, and the text of what came back
+was read. No page was looked at in a browser. Every page answered, with status 200. The five from StockSnap were fetched twice that
+day, the second time to check. Beside the download button each page of theirs says "CC0", and at its foot "Beautiful, high-resolution
+stock photos. Free to use under the Creative Commons CC0 license. No attribution required." The site's licence page,
+<https://stocksnap.io/license>, says that "every single image on StockSnap are governed exclusively by the generous terms of the
+Creative Commons CC0 license". That is the site's word for what its contributors gave it. The makers' own pages were not asked.
+
+| File | Source | Maker, as the page names them | Licence, as the page states it | What else was done |
+|---|---|---|---|---|
+| `living-room.jpg` | "Room Interior", <https://stocksnap.io/photo/room-interior-WKMVXACB6C> | Travel Adventures | CC0 | Nothing |
+| `corridor.jpg` | "Hardwood Floor", <https://stocksnap.io/photo/hardwood-floor-14914FC182> | Jay Mantri | CC0 | Nothing |
+| `stairs.jpg` | "Just a stairwell.", <https://flic.kr/p/e8bWAm> | maggie jones. | Public Domain Mark 1.0, <https://creativecommons.org/publicdomain/mark/1.0/> | Nothing |
+| `kitchen.jpg` | "Fridge & stove", <https://flic.kr/p/bqqqZh> | Kim Siever | Public Domain Mark 1.0, <https://creativecommons.org/publicdomain/mark/1.0/> | A sticker on the door and a maker's badge painted out |
+| `waiting-room.jpg` | "Doctor office waiting room", <https://commons.wikimedia.org/wiki/File:Doctor_office_waiting_room.jpg> | Kurt Kaiser ("Own work") | CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/> | Cropped at the sides: a second picture hung at the right. The picture on the wall is a print of a painting by Claude Monet, who died in 1926 |
+| `street.jpg` | "Architecture Building", <https://stocksnap.io/photo/architecture-building-7Y551NFMHW> | Christian Vasile | CC0 | Two number plates, a car's name and words on the road painted out |
+| `shop.jpg` | "Vegetable Stall", <https://stocksnap.io/photo/vegetable-stall-KZ19NV9MVY> | Bruce Mars | CC0 | Cropped below the house number |
+| `car-park.jpg` | "Parking garage Parking spaces", <https://stocksnap.io/photo/parkinggarage-parkingspaces-8U9IMYL2CQ> | Jay Mantri | CC0 | Cropped above the words on the floor; the words on two pillars and a number painted out |
 
 ## The people
 
