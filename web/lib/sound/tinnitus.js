@@ -156,13 +156,29 @@ export function maker(values, { rate, seed, channels }) {
   let atHum = NaN, atBeat = NaN, atEdge = NaN;
   let ones = new Float64Array(0), twos = new Float64Array(0); // the weights of harmonic `k` of the two copies, at `k`
   let top = 0, energy = 0.0;
+  // A harmonic of both copies at or under `TOP_FADE` weighs what `edge` alone gives it (`whole`), and `sums[k]` is the energy of
+  // the first `k` of those: kept while a hum moves, which would else work every weight out again at every sample (AU-26).
+  const whole = new Float64Array(Math.floor(TOP_FADE / 40.0) + 2), sums = new Float64Array(whole.length);
   const weigh = (hum, beat, edge) => {
+    if (edge !== atEdge) {
+      for (let k = 1; k < whole.length; k++) {
+        const a = droneWeight(0.0, edge, k);
+        whole[k] = a;
+        sums[k] = sums[k - 1] + (a * a + a * a);
+      }
+    }
     atHum = hum; atBeat = beat; atEdge = edge;
     const most = Math.floor(TOP / hum) + 1;
     if (ones.length <= most) { ones = new Float64Array(most + 1); twos = new Float64Array(most + 1); }
+    let kept = Math.min(most, whole.length - 1, Math.floor(TOP_FADE / (hum + beat)));
+    while (kept > 0 && kept * (hum + beat) > TOP_FADE) kept -= 1;
     top = 0;
-    energy = 0.0;
-    for (let k = 1; k <= most; k++) {
+    for (let k = 1; k <= kept; k++) {
+      ones[k] = twos[k] = whole[k];
+      if (whole[k] !== 0) top = k;
+    }
+    energy = sums[kept];
+    for (let k = kept + 1; k <= most; k++) {
       const a1 = droneWeight(hum, edge, k);
       const a2 = droneWeight(hum + beat, edge, k);
       ones[k] = a1;
