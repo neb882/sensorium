@@ -575,8 +575,8 @@ export function drawingsOf(seed) {
 }
 
 /** The three or four drawings a version uses, none of which makes turning arms with another above or below it. */
-export function chosenOf(seed) {
-  const all = drawingsOf(seed), r = streamOf(seed, 7), many = 3 + Math.floor(r() * 2), out = [];
+export function chosenOf(seed, drawings = drawingsOf(seed)) {
+  const all = [...drawings], r = streamOf(seed, 7), many = 3 + Math.floor(r() * 2), out = [];
   while (all.length && out.length < many) {
     const [one] = all.splice(Math.floor(r() * all.length), 1);
     if (out.every((o) => [[o, one], [one, o]].every(([a, b]) => ['shape', 'inside'].every((k) => !turns(stacked(a[k], b[k]), 2 * GRID))))) out.push(one);
