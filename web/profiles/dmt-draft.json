@@ -1139,6 +1139,79 @@
       }
     },
     {
+      "effect": "colour-cells",
+      "standing": "guessed",
+      "source": "FX-97 (2026-12-24): between the climbing figures and the tunnel, small cells of every colour cover the scene and thicken until it is only its coarse light. Built to 49 to 54 seconds of the longer Symmetric Vision replication (docs/REFERENCES.md, \"A second, longer Symmetric Vision DMT replication\"), as the main session described it from frames. Nothing before 0.46, the first patches at 0.48, about half of the busy ground at 0.52, nearly all of the scene at 0.57, all of it from 0.6. It stands after `transformations`, so that no vein is drawn over the cells and no hue turned, and before `tunnel`, which bends them into its walls. Every figure is guessed; nobody has rated it.",
+      "params": {
+        "cover": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.46,
+              0
+            ],
+            [
+              0.48,
+              0.18
+            ],
+            [
+              0.52,
+              0.32
+            ],
+            [
+              0.57,
+              0.77
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "spread": 0.15
+        },
+        "size": {
+          "curve": [
+            [
+              0,
+              1
+            ]
+          ],
+          "spread": 0.25
+        },
+        "live": [
+          [
+            0,
+            0
+          ],
+          [
+            0.46,
+            0
+          ],
+          [
+            0.5,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
       "effect": "visual-noise",
       "standing": "guessed",
       "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). A fine shimmer of coloured grain that changes every two thirds of a second, from the first stage, with no slow swell (video 1, by eye: every 0.5 to 1 second). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
