@@ -1,6 +1,6 @@
 // Tinnitus: a drone, a whine and a crackle that no outside source makes, added to the clip's own sound. The arithmetic of
-// sensorium/sound/effects/tinnitus.py, line for line in 64-bit numbers; its text says what the effect is built to, how
-// loud each part is and what is left out. Nobody has listened to it.
+// sensorium/sound/effects/tinnitus.py, line for line in 64-bit numbers but for the drone's harmonics (below); its text says
+// what the effect is built to, how loud each part is and what is left out. Nobody has listened to it.
 //
 // The effect takes one number, its seed, and draws every other number from the repository's whole-number hash
 // (lib/hash.js, the hash of sensorium/lattice.py). The Python draws that seed from the stream the renderer gives it; the
@@ -14,6 +14,9 @@
 // `render.js` hands every effect, as the Python's `SoundContext.source`), not by the sound this effect is handed: the main
 // session's choice of 2026-12-03 (AU-07b), so that an effect before it that turns the scene down (dmt-21's
 // `auditory-suppression`) does not turn the buzz down with it. Run alone, the sound handed in stands for the input.
+//
+// The drone's harmonics are stepped from one to the next and not each worked out by a sine (AU-24), so that the drone is the
+// Python's within rounding and not line for line.
 //
 // The phases are running sums, one addition a sample in order, as NumPy's `cumsum` adds them. Where the Python rounds
 // (`round`) it rounds half to even, and where it sums an array with NumPy (`np.sum`) it sums in pairs, and both are done
@@ -148,6 +151,27 @@ export function maker(values, { rate, seed, channels }) {
   let p = 0.0, q = 0.0, r = 0.0, w = 0.0; // the phases
   let next = { j: 0, t: 0.0 }; // the clock of the clicks: the last click's time, and the next click's number
   const live = []; // the clicks made and not yet over: { start, sound, left, right }
+  // The drone's weights and their energy, worked out again only when `hum`, `beat` or `edge` changes (AU-24): the same lines
+  // in the same order, so the same numbers. `top` is the last harmonic that has a weight.
+  let atHum = NaN, atBeat = NaN, atEdge = NaN;
+  let ones = new Float64Array(0), twos = new Float64Array(0); // the weights of harmonic `k` of the two copies, at `k`
+  let top = 0, energy = 0.0;
+  const weigh = (hum, beat, edge) => {
+    atHum = hum; atBeat = beat; atEdge = edge;
+    const most = Math.floor(TOP / hum) + 1;
+    if (ones.length <= most) { ones = new Float64Array(most + 1); twos = new Float64Array(most + 1); }
+    top = 0;
+    energy = 0.0;
+    for (let k = 1; k <= most; k++) {
+      const a1 = droneWeight(hum, edge, k);
+      const a2 = droneWeight(hum + beat, edge, k);
+      ones[k] = a1;
+      twos[k] = a2;
+      if (a1 === 0 && a2 === 0) continue;
+      energy += a1 * a1 + a2 * a2;
+      top = k;
+    }
+  };
   return {
     make(a, b, room, out) {
       // The clicks that start before `b`, as `clicks` and `crackleSound` make them.
@@ -211,14 +235,17 @@ export function maker(values, { rate, seed, channels }) {
         // The drone, worked out only where it sounds; its phases advance all the same.
         const upper = hum[i] + beat[i];
         if (sDrone !== 0) {
-          let d = 0.0, energy = 0.0;
-          const mostK = Math.floor(TOP / hum[i]) + 1;
-          for (let k = 1; k <= mostK; k++) {
-            const a1 = droneWeight(hum[i], edge[i], k);
-            const a2 = droneWeight(upper, edge[i], k);
-            if (a1 === 0 && a2 === 0) continue;
-            d += a1 * Math.sin(k * p) + a2 * Math.cos(k * q);
-            energy += a1 * a1 + a2 * a2;
+          if (hum[i] !== atHum || beat[i] !== atBeat || edge[i] !== atEdge) weigh(hum[i], beat[i], edge[i]);
+          // sin(k p) and cos(k q), each harmonic from the two before it: s[k] = 2 cos(p) s[k-1] - s[k-2], and the same for the
+          // cosines (AU-24). Within 1e-9 of a sine and a cosine worked out for every harmonic (tests/sound.test.mjs).
+          let d = 0.0;
+          const stepP = 2.0 * Math.cos(p), stepQ = 2.0 * Math.cos(q);
+          let s0 = 0.0, s1 = Math.sin(p), c0 = 1.0, c1 = Math.cos(q);
+          for (let k = 1; k <= top; k++) {
+            d += ones[k] * s1 + twos[k] * c1;
+            const s2 = stepP * s1 - s0, c2 = stepQ * c1 - c0;
+            s0 = s1; s1 = s2;
+            c0 = c1; c1 = c2;
           }
           added += sDrone * level * d / Math.sqrt(energy / 2.0);
         }
