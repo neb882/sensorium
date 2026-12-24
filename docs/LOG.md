@@ -6,6 +6,10 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 02:43 FX-85: behind closed eyes psilocybin is soft eyed petals, honeycombs and vines, and LSD is barbed feathers, stars and plaits with hard edges, one scene growing out of the last. Before it
+  psilocybin was one honeycomb net on black. Guessed. Over 12 seconds at 1 psilocybin counts 0.5 flashes a second and LSD 2.0. It costs two to four times what was drawn there before, and no phone was measured. A reviewer
+  found sums that some cards may draw as black holes and tests that saw 4 of 17 breaks: both mended.
+- 02:43 AU-26: LSD's sound at 1 now changes the hillside's by 2.77 dB where it was 1.48, and it stands 3.41 dB from psilocybin's. The deliriant heart and knocks are above the muffled room. Nobody has listened.
 - 02:39 The people of the deliriant draft are no longer held still by the line of 02:23: the owner asked that they change where people's own replications or sourced reports support otherwise. That is being checked. Our own
   record already says that the five references share dark human shapes, where FX-90's near people wear clothes.
 - 02:35 The owner said what the deliriant state is like: dreaming while awake, lifelike and disorienting, nightmarish on the surface only, with no horror-film things. Checked against

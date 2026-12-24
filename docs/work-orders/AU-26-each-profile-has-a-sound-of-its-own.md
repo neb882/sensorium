@@ -1,6 +1,6 @@
 # AU-26: each profile has a sound of its own
 
-> **Status 2026-12-24:** read against the code, mended from what the reader measured, and with a builder.
+> **Status 2026-12-24:** built and merged into the session branch. Nobody has listened to it. What it measured is in `docs/reports/`.
 
 **Branch:** `au-26`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four
 hours. Stop and report when the checks pass or the time is out.
