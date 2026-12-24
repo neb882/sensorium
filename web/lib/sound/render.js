@@ -25,7 +25,7 @@ import * as pulse from './pulse.js';
 import * as noiseBand from './static.js';
 import { versionSeed } from '../seed.js';
 import { swellFactor } from '../settle.js';
-import { ALLOWANCE, Schedule, closedness, floorGap } from '../../effects/blinks.js';
+import { ALLOWANCE, Schedule, closedness, firstStart, floorGap } from '../../effects/blinks.js';
 
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
 export const MOST_CHANNELS = 2;
@@ -221,7 +221,7 @@ export function viewClosed(effects, intensity, size, rate, { seed = null, rise =
   const least = floorGap(close, shut);
   const schedule = new Schedule(seed ?? versionSeed(version, place, 'blinks'));
   const lastSeconds = size ? (size - 1) / rate : 0;
-  schedule.event(lastSeconds, steady.every, steady.uneven, least, -(close + shut));
+  schedule.event(lastSeconds, steady.every, steady.uneven, least, firstStart(close, shut, steady.first));
   const starts = schedule.starts;
   const count = Math.ceil(lastSeconds * 100) + 1;
   const times = new Float64Array(count);

@@ -177,6 +177,7 @@ export async function countClip(api, photo, set, scene, side, { frames = set.fra
   let input = 0;
   const kept = {};
   try {
+    await made.ready(); // FX-91: what is behind closed eyes has come before the first frame
     for (let i = 0; i < frames; i++) {
       const seconds = i / set.fps;
       const drawn = made.frame(sceneFrame(photo, set, scene, i), intensity, {}, { seconds });

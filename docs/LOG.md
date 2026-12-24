@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 12:34 FX-91 merged after four rounds: behind closed eyes on the deliriants the viewer's own room goes on, with somebody in it who was not there and one thing a little off, and melts into other ordinary places (a kitchen, stairs, a waiting room, a street) with nothing marking the change. The places are eight freely licensed photographs. Ordinary people in ordinary clothes take the place of its drawn figures with FX-93.
 - 12:17 FX-87 merged after two rounds: the flight at the top of DMT winds, tips and gathers speed, and no longer comes round to the same gates. One of its ten spaces, a net of thin wires over a flat haze, was taken out as the main session's choice of look. It flashes more than before, since the walls pass faster: 4.5 to 6.5 times a second at the top over ten versions, where it was 2.0 to 5.0. The limit the page warns by is 3.
 - 12:16 The pages on the deliriant room's walls no longer hold a circle with lines across it. It read as a pentagram, which is horror-film furniture, and no reference shows one; a table or joined boxes stand there instead.
 - 12:16 The owner's word: the angular LSD room and hillside of FX-92 seem fine, so it goes no further. The owner also opened the photo site's licence page, which is headed as its CC0 licence: FX-91's five photographs from there may go on the page.

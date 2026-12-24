@@ -144,9 +144,11 @@ function play(trial) {
     return state.counting.api.clip(sideProfile(set, side, profiles), { seeds: sideSeeds(set, side, profiles), allowFlicker: true, guard: state.flashing === 'reduced' });
   });
   let stopped = false;
+  const waiting = new AbortController();
   const handle = {
     stop() {
       stopped = true;
+      waiting.abort();
     },
   };
   handle.done = (async () => {
@@ -154,6 +156,7 @@ function play(trial) {
     let began = null;
     let last = null;
     try {
+      await Promise.all(clips.map((made) => made.ready({ signal: waiting.signal }))); // what is behind closed eyes has come before the first frame (FX-91)
       for (let i = 0; i < set.frames; i++) {
         // Never faster than the clip's own rate: frame i waits for its time from the first frame.
         while (!stopped && began !== null && performance.now() < began + (i * SECOND) / set.fps) await nextFrame();

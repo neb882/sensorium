@@ -901,7 +901,7 @@
     {
       "effect": "blinks",
       "standing": "guessed",
-      "source": "A guess: long spells of closed eyes in the top half of the slider (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'). No rating.",
+      "source": "A guess: long spells of closed eyes in the top half of the slider (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'). No rating. FX-91 (2026-12-24): `first` 5, so that a clip and a saved video open on their scene and the first blink comes about 5 seconds in; `spread` moves it by version. Guessed; nobody has rated it.",
       "params": {
         "closed": [
           [
@@ -950,7 +950,16 @@
             0,
             1
           ]
-        ]
+        ],
+        "first": {
+          "curve": [
+            [
+              0,
+              5
+            ]
+          ],
+          "spread": 0.15
+        }
       }
     }
   ],

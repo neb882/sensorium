@@ -5,6 +5,8 @@
 //   - Each on every frame of the disc and of the pan, each frame at its own seconds, with the Python's seed: at 24
 //     frames a second (the first second: the first blink's opening, the whole first jolt) and at 8 (three seconds: the
 //     whole second blink, the first two jolts).
+//   - `first` (FX-91): with the first blink at 0.4 seconds every frame is the Python's, the ones before it the input, and
+//     the sound's view of the blinks is the Python's `view_closed`.
 //   - The starts of the blinks and the jolts, and the closedness and the knock, worked out in script equal the
 //     Python's.
 import { test, before, after } from 'node:test';
@@ -83,6 +85,36 @@ for (const name of Object.keys(FILES)) {
     }
   }
 }
+
+test('`first`: the page\'s frames are the Python\'s, open until the first blink begins, and the sound follows the same blinks', async () => {
+  const profile = structuredClone(PROFILES.blinks);
+  profile.name = 'blinks-first';
+  profile.effects[0].params.first = [[0, 0.4]];
+  const file = path.join(folder, 'blinks-first.json');
+  fs.writeFileSync(file, JSON.stringify(profile));
+  const clip = clips.pan;
+  const wanted = pythonRender(clip, file, 1, 24, path.join(folder, 'first'));
+  const out = await runSteps(page(), [{ profile, options: { seeds: pythonSeeds(file) } }], playSteps('pan', { to: clip.count - 1, fps: 24, intensity: 1 }));
+  holdsClip(assert, 'blinks first 0.4', out, wanted);
+  out.forEach((frame, n) => { if (n / 24 <= 0.4) assert.equal(levels(clip, frame.rgb, clip.rgb[n]), 0, `frame ${n} is open`); });
+  assert.ok(out.some((frame, n) => levels(clip, frame.rgb, clip.rgb[n]) > 10), 'and a blink comes');
+  const seed = pythonSeeds(file)[0];
+  const count = 1200;
+  const rate = 100;
+  const python = JSON.parse(uv(['python', '-c', [
+    'import json, numpy as np',
+    'from sensorium.profile import load_profile',
+    'from sensorium.effects.blinks import view_closed',
+    `print(json.dumps(view_closed(load_profile(${JSON.stringify(file)}), 1.0, np.arange(${count}) / ${rate}).tolist()))`,
+  ].join('\n')]));
+  const script = await page().evaluate(async ({ profile, seed, count, rate }) => {
+    const { viewClosed } = await import('./lib/sound/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const catalogue = await (await fetch('./effects.json')).json();
+    return Array.from(viewClosed(parseProfile(profile, catalogue).effects, 1, count, rate, { seed }));
+  }, { profile, seed, count, rate });
+  script.forEach((value, n) => assert.ok(Math.abs(value - python[n]) < 1e-9, `the view at ${n / rate}: ${value} against ${python[n]}`));
+});
 
 test('the starts, the closedness and the knock the script works out are the Python\'s', () => {
   const [blinkSeed] = seeds.blinks;
