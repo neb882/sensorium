@@ -283,13 +283,16 @@ test('6. painted brings the scene onto the surfaces: two scenes differ at 1 and 
   // In every drawing of a look the scene is still there, at the draft's share at 1: by its light, which is all that one
   // colour can carry.
   const [BRIGHT, DIM] = [scene([255, 235, 215]), scene([70, 50, 40])];
+  // Over five stays, since one view may look down a way with few surfaces near.
   for (let d = 0; d < DRAWINGS.length; d++) {
     let count = 1;
     while (spaceLookOf(5, count, worldOf(5).name).drawing !== d) count += 1;
-    const look = [{ seconds: (count + 0.6) / 2.5, sinceTop: 6 }];
-    const [bright, dim] = [(await draw(BRIGHT, { ...TOP, restyle: 2.5, painted: 0.35 }, look)).drawn[0], (await draw(DIM, { ...TOP, restyle: 2.5, painted: 0.35 }, look)).drawn[0]];
-    const { mean } = compare(bright, dim);
-    assert.ok(mean > 3, `${DRAWINGS[d]}: two scenes differ by ${mean} levels`);
+    const looks = [0, 1, 2, 3, 4].map((stay) => ({ seconds: (count + 0.6) / 2.5, sinceTop: (stay + 0.5) * TOP.visits }));
+    const values = { ...TOP, restyle: 2.5, painted: 0.35 };
+    const [bright, dim] = [(await draw(BRIGHT, values, looks)).drawn, (await draw(DIM, values, looks)).drawn];
+    const apart = bright.map((frame, i) => compare(frame, dim[i]).mean);
+    console.log(`${DRAWINGS[d]}: ${apart.map((v) => v.toFixed(1)).join(', ')} levels between two scenes`);
+    assert.ok(apart.reduce((x, y) => x + y) / apart.length > 3, `${DRAWINGS[d]}: two scenes differ by ${apart} levels`);
   }
 });
 
