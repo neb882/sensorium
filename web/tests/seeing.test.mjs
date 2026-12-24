@@ -138,6 +138,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
       'peripheral-information-misinterpretation': 'https://effectindex.com/effects/peripheral-information-misinterpretation',
       projections: null,
       receding: 'https://effectindex.com/effects/visual-disconnection',
+      shards: null,
       'surface-geometry': 'https://effectindex.com/effects/geometry',
       'surface-relief': null,
       swarm: null,
