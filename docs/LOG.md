@@ -7,7 +7,7 @@ from before then means that file.
 ## 2026-12-24 (the main session)
 
 - 03:10 The thin ropes in front of LSD's closed-eye patterns are straight straps that turn at sharp corners and interlock, where they were smooth waves. The owner's word: LSD is "very angular, electric, defined", and mushrooms are "more organic, round, earthy".
-  With eyes open the two drafts still share most of one carved pattern, with the same whorls, and nearly the same strength of colour. That is open.
+  With eyes open psilocybin's broad whorls are round already. LSD's thin lines wave and its angular stars are few and faint. FX-92 is ordered for that.
 - 03:08 LSD behind closed eyes is a little less neon: leaf green for highlighter green, rose for hot pink, and the other colours nearly as strong. Over 12 versions 1.4% of the picture is near a pure screen colour, where it was 7.9%. The
   owner's word on the closed-eye clip. Of the sounds, heard one after another on the hillside, they said that each seems right so far, subject to change.
 - 03:02 FX-88: behind closed eyes DMT is now sharp, cut splinters that stream out of a dark oval, and from about 0.6 wide patterned plates that fill the view, where it was one soft rainbow net. Four arrangements by version, and
