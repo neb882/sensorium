@@ -56,10 +56,10 @@ export function turnAt(seconds) {
 
 // Five colours a palette, sRGB. Soft: earths and jewels. Crisp: electric.
 const SOFT = [
-  ['8f1530', 'dc8a22', '23743f', '6a2580', 'dc9c3e'],
-  ['2148ad', '14927f', 'c8642e', '96205a', 'd2952a'],
+  ['8f1530', 'dc8a22', '23743f', '6a2580', '1f7d8c'],
+  ['2148ad', '14927f', 'c8642e', '96205a', '8050c4'],
   ['10834f', '94a030', 'bd4a1e', '3338ab', 'd9677f'],
-  ['7434ae', 'd8661c', '11697f', 'b01a35', 'dca636'],
+  ['7434ae', 'd8661c', '11697f', 'b01a35', '459f5c'],
   ['1c936a', '91511f', '5430ad', 'e2704e', '2fb0ae'],
   ['a83a14', '1f5f9c', 'd9a62c', '71205f', '4f9a48'],
 ];
@@ -392,7 +392,9 @@ vec4 softVines(vec2 q, float rows, float e, float detail, float thick) {
   float round_ = sqrt(clamp(1.0 - pow(d / (1.05 * thick), 2.0), 0.0, 1.0));
   vec3 stemCol = pal(ph) * (0.25 + round_) + pal(ph + 0.8) * 0.4 * pow(round_, 6.0);
   float a = max(leafy, stem);
-  float shadow = 0.6 * exp(-max(min(abs(d) - thick, -0.4 * shape), 0.0) * 9.0);
+  // The shadow is gone at the sides of the column and, for a leaf's, of the row, where the next one's begins.
+  float leafShade = exp(3.6 * min(shape, 0.0)) * smoothstep(0.5, 0.4, abs(y));
+  float shadow = 0.6 * max(exp(-9.0 * max(abs(d) - thick, 0.0)), leafShade) * smoothstep(0.5, 0.35, abs(x));
   return vec4(mix(leafCol, stemCol, stem) * step(0.001, a), max(a, shadow * (1.0 - a)));
 }
 
@@ -595,7 +597,7 @@ void main() {
   vec3 light = scene(p);
   // Large slow swells of light and shade, and a curve that deepens the colours.
   float swell = 0.5 + 0.3 * sin(3.1 * p.x + 1.7 * p.y + 0.41 * uSeconds + TAU * uSpare) + 0.2 * sin(4.3 * p.y - 2.2 * p.x - 0.33 * uSeconds);
-  if (uSoft) light = pow(light, vec3(1.35)) * (0.68 + 0.95 * swell);
+  if (uSoft) light = pow(light, vec3(1.35)) * (0.85 + 0.8 * swell);
   else light = pow(light, vec3(1.15)) * (0.42 + 0.75 * swell);
   light *= mix(uSoft ? 0.4 : 0.3, 1.0, clamp((uAmount - 0.1) / 0.9, 0.0, 1.0));
   float bright = dot(light, LUMINANCE);
