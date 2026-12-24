@@ -254,7 +254,7 @@ pageTest('loading a new video after it has stayed down starts the guard afresh: 
 /** What each kind of load is, and does to a page whose video is playing through the flashing effect. */
 const LOADS = {
   'a new video': (page) => loadClip(page, grey, 'another.webm'),
-  'a new picture': async (page) => { const before = await draws(page); await choosePicture(page, path.join(WEB, 'sample.png')); await drawnAfter(page, before); },
+  'a new picture': async (page) => { await page.emulateMedia({ reducedMotion: 'reduce' }); /* it waits, as a new video does (WB-66) */ const before = await draws(page); await choosePicture(page, path.join(WEB, 'sample.png')); await drawnAfter(page, before); },
   'a new profile': (page) => chooseProfile(page, example, 'example.json'),
   'a new effect': (page) => page.locator('#effect-list').selectOption('colour-enhancement'),
 };

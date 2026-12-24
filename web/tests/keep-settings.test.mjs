@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT, uv } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, lastPicture, draws, drawnAfter, messageOf } from './uitools.mjs';
-import { loadClip } from './videotools.mjs';
+import { loadClip, shownPicture } from './videotools.mjs';
 import { soundClip, soundMark, soundSettled, pageTrack, largestDifference } from './soundtools.mjs';
 import { interpolate } from '../lib/profile.js';
 import { writeLink, readLink, placeSliders } from '../lib/settings.js';
@@ -142,10 +142,11 @@ pageTest('settings copied and loaded back draw the same frame, make the same sou
   assert.equal(largestDifference(heard.channels, again.channels), 0, 'the same sound, sample for sample');
 
   // And the frame: the sample picture again, through the copy.
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // so that the photo waits at second 0 (WB-66)
   const before = await draws(page);
   await choosePicture(page, path.join(ROOT, 'web/sample.png'));
   await drawnAfter(page, before);
-  const drawn = await lastPicture(page);
+  const drawn = await shownPicture(page);
   assert.equal(Buffer.compare(Buffer.from(moved.rgba), Buffer.from(drawn.rgba)), 0, 'the copy draws the frame the moved sliders drew');
   assert.deepEqual(await sliderValues(page), shown, 'every slider shows what it showed');
 });

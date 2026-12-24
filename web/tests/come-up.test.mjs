@@ -15,9 +15,9 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, useOwn } from './support.mjs';
+import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { compare, rgbaToRgb, ready } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, loadTestVideo } from './uitools.mjs';
 import { canvasPixels, loadClip } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
@@ -73,14 +73,6 @@ function pageTest(name, body, options = undefined) {
       await opened.page.close();
     }
   });
-}
-
-/** Presses "Try the test video" and waits until its first frame has been drawn. */
-async function loadTestVideo(page) {
-  const before = await draws(page);
-  await useOwn(page, '#test-video');
-  await page.locator('#transport').waitFor({ state: 'visible' });
-  await drawnAfter(page, before);
 }
 
 /** Moves the position slider to frame `i` of the test video and waits for it to be drawn. */
@@ -168,7 +160,7 @@ pageTest('"Come up" and "Come down" show beside Intensity for a video, the test 
     assert.ok(box.height >= 40, `${id} is ${box.height} pixels high`);
   }
   await choosePicture(page, path.join(ROOT, 'web/sample.png'));
-  await page.locator('#transport').waitFor({ state: 'hidden' });
+  await page.locator('#position').waitFor({ state: 'hidden' }); // a photo has a play button and no position (WB-66)
   assert.equal(await page.locator('#rise-group').isVisible(), false, 'a picture again');
   assert.equal(await page.locator('#fall-group').isVisible(), false);
   await loadTestVideo(page);

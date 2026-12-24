@@ -144,7 +144,7 @@ export function bitrateFor(width, height, fps) {
 export const SMALLER = { quantizer: 18, bitrate: 0.4 };
 
 /** The heights the Save panel offers below a picture's or a video's own. */
-export const SAVE_HEIGHTS = [1080, 720, 480, 360];
+export const SAVE_HEIGHTS = [1920, 1440, 1080, 720, 480, 360];
 
 /**
  * The size a picture of `width` by `height` is saved at for a wanted height: its own where `wanted` is 0 or not below its
@@ -154,6 +154,19 @@ export function sizeFor(width, height, wanted = 0) {
   if (!(wanted > 0) || wanted >= height) return { width, height };
   const even = (v) => Math.max(2, 2 * Math.round(v / 2));
   return { width: even((width * wanted) / height), height: even(wanted) };
+}
+
+/** The most pixels the Save panel's list opens on (WB-66). Guessed: 1080p and 1440 by 1920 are under it, 4K and a phone's photo over. */
+export const OPENS_AT_MOST = 3.2e6;
+
+/**
+ * The height the Save panel's list opens on for a picture or video of `width` by `height`: the first of `offered` (0 for its own size,
+ * then heights from the tallest) whose picture has at most OPENS_AT_MOST pixels, or the last where none has. [Drawing 12
+ * megapixels takes 1.7 to 3.6 GB of graphics memory (docs/reports/WB-66.md), which a phone may not have.]
+ */
+export function openingHeight(width, height, offered = [0, ...SAVE_HEIGHTS.filter((h) => h < height)]) {
+  const fits = offered.find((wanted) => { const at = sizeFor(width, height, wanted); return at.width * at.height <= OPENS_AT_MOST; });
+  return fits ?? offered.at(-1) ?? 0;
 }
 
 /**

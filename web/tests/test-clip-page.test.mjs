@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB, useOwn } from './support.mjs';
 import { compare, rgbaToRgb } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, loadTestVideo } from './uitools.mjs';
 import { canvasPixels, registerCounter, counterProfile, makeClip, loadClip } from './videotools.mjs';
 import { registerSquare, traceDraws, traced } from './guardtools.mjs';
 import { MAX_LEVELS, MEAN_LEVELS } from './effecttools.mjs';
@@ -51,14 +51,6 @@ function pageTest(name, body, options) {
       await opened.page.close();
     }
   });
-}
-
-/** Presses "Try the test video" and waits until its first frame has been drawn. */
-async function loadTestVideo(page) {
-  const before = await draws(page);
-  await useOwn(page, '#test-video');
-  await page.locator('#transport').waitFor({ state: 'visible' });
-  await drawnAfter(page, before);
 }
 
 /**
@@ -348,11 +340,10 @@ pageTest('loading: the test video after a picture, a picture after the test vide
   assert.equal(await page.evaluate(() => window.__disposed), disposed + 2, 'the clip before and the first press\'s clip were let go of');
 
   // A picture after the test video.
-  const count = await draws(page);
   await choosePicture(page, SAMPLE);
-  await drawnAfter(page, count);
-  assert.equal(await liveClips(page), 0, 'no clip');
-  assert.equal(await page.locator('#transport').isVisible(), false, 'the transport is hidden');
+  await page.locator('#position').waitFor({ state: 'hidden' });
+  assert.equal(await liveClips(page), 0, 'no clip of a scene');
+  assert.equal(await page.locator('#position').isVisible(), false, 'the photo has no position to move to (it has a play button, WB-66)');
   assert.equal(await page.locator('#save-video-note').isVisible(), false);
   assert.equal(await page.locator('#test-video-note').isVisible(), false);
   assert.equal(await page.locator('#guard-note').isVisible(), false);
@@ -370,8 +361,8 @@ pageTest('loading: a picture chosen while the photograph is still being read is 
   await choosePicture(page, SAMPLE);
   await drawnAfter(page, count);
   await page.waitForTimeout(2500); // the photograph has come by now
-  assert.equal(await liveClips(page), 0, 'no clip is played');
-  assert.equal(await page.locator('#transport').isVisible(), false);
+  assert.equal(await liveClips(page), 0, 'no clip of a scene is played');
+  assert.equal(await page.locator('#position').isVisible(), false, 'the photo is on show');
   assert.equal(await page.locator('#test-video-note').isVisible(), false);
   assert.equal(await page.evaluate(() => window.__disposed), 1, 'the test video that came late was let go of');
   await loadTestVideo(page); // and the button still works
@@ -397,9 +388,8 @@ pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 while
   assert.ok(about.includes(ADDRESS), `About holds the address: ${about}`);
   assert.equal(await page.locator('#sources .address a').count(), 0, 'the address is text, not a link');
   assert.equal(photo(), 1, 'the photograph was read once');
-  const count = await draws(page);
   await choosePicture(page, SAMPLE);
-  await drawnAfter(page, count);
+  await note.waitFor({ state: 'hidden' });
   assert.equal(await note.isVisible(), false, 'hidden once a picture is chosen');
   await loadTestVideo(page);
   assert.equal(photo(), 1, 'and not read again on a second press');
