@@ -1190,7 +1190,7 @@
       {
         "effect": "corridor",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. Since 2026-12-08 its slabs and pillars are drawn by `corridor` (FX-64). FX-89 (2026-12-24) lights them from beside the view and from lamps along the way, opens the hall into a place without an end, and draws by version a row of slabs, a field of pillars or a stair going down. `amount` reaches 1 at the top, since the black between the stones is part of the look. `speed` 0.32 (the effect's own default is 0.18) brings a great slab past about every 6 seconds; the description has a pair every 3 to 4, and this is slower to keep the glide heavy. Guessed; nobody has rated it.",
         "params": {
           "amount": [
             [
@@ -1207,56 +1207,13 @@
             ],
             [
               1,
-              0.85
-            ]
-          ]
-        }
-      },
-      {
-        "effect": "scenery-slicing",
-        "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
-        "params": {
-          "shift": [
-            [
-              0,
-              0
-            ],
-            [
-              0.3,
-              0
-            ],
-            [
-              0.6,
-              0.05
-            ],
-            [
-              1,
-              0.09
+              1
             ]
           ],
-          "slices": [
+          "speed": [
             [
               0,
-              7
-            ]
-          ],
-          "uneven": [
-            [
-              0,
-              0.7
-            ]
-          ],
-          "angle": [
-            [
-              0,
-              90
-            ]
-          ],
-          "cycle": [
-            [
-              0,
-              14
+              0.32
             ]
           ]
         }
@@ -1264,7 +1221,7 @@
       {
         "effect": "colour-suppression",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. FX-89 (2026-12-24): kept, so that the stone stays near grey. Guessed; nobody has rated it.",
         "params": {
           "greyness": [
             [
@@ -1281,7 +1238,7 @@
       {
         "effect": "brightness-alteration",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. FX-89 (2026-12-24): kept, a lean toward cold slate. Guessed; nobody has rated it.",
         "params": {
           "warmth": [
             [
@@ -1298,7 +1255,7 @@
       {
         "effect": "visual-noise",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. Since 2026-12-08 the clip's carved slabs and pillars are drawn by `corridor` (FX-64, from reply 044's design 3), a dark hall of stone seen down its length, in place of the grey tunnel of `geometry` that stood in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. FX-89 (2026-12-24): kept, a faint grain with no colour in the black. Guessed; nobody has rated it.",
         "params": {
           "amount": [
             [
