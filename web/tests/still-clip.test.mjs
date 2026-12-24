@@ -5,9 +5,12 @@
 // stands; where reduced motion is asked for it waits for Play; nothing moves behind the flash notice; Left and Right move its
 // second, with no top; the flash guard acts on it; "Save picture" draws it whole, larger than it plays; where the device cannot
 // draw it so large, a line says so and the next size down is chosen; after the camera it comes back; one clip runs at a time; and
-// it is made smaller once for a size, with a count of frames that a seek does not move.
+// it is made smaller once for a size, with a count of frames that a seek does not move. From a review: a photo that waits for its
+// first Play is the picture drawn alone; the saved picture is the one on show (its second, its version, a blink, closed eyes) at the
+// size chosen, and leaves the canvas alone; a texture, a memory error, a read-back or graphics that fail are each said in a line, and
+// no empty file is saved; Auto takes no slow save for a slow play.
 // Broken to prove it (2026-12-24): `playStill` made to do nothing fails the first test, and `grab` handing back a copy with one
-// level added to its first byte fails the second. docs/work-orders/WB-66-a-chosen-photo-moves.md.
+// level added to its first byte fails the second. The breaks of the later tests are listed in docs/reports/WB-66.md. docs/work-orders/WB-66-a-chosen-photo-moves.md.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,6 +25,7 @@ let site;
 let browser;
 let folder;
 let small; // 320 by 240, within every size a photo is drawn at
+let middle; // 500 by 375, just over Auto's last size
 let large; // 1600 by 1200, over Auto's 1280
 
 /** A synthetic picture: two slopes of colour under a fine pattern, so that a pixel out of place or a level off shows. */
@@ -41,6 +45,7 @@ before(async () => {
   site = await serve();
   browser = await chromium.launch({ args: [...BROWSER_FLAGS, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   small = makePicture('small', 320, 240);
+  middle = makePicture('middle', 500, 375);
   large = makePicture('large', 1600, 1200);
 });
 after(async () => {
@@ -334,4 +339,203 @@ pageTest('the clip makes the photo smaller once for a size, and counts the frame
   const played = ((got.after.at - got.before.at) / 1000) * 24;
   assert.ok(Math.abs(got.after.count - got.before.count - played) <= 3, `${got.after.count - got.before.count} frames counted over a play of ${played.toFixed(1)}`);
   assert.equal(got.low, 0);
+});
+
+// ---- round 2: what a review of the page found ----
+
+const DRAFTS = ['psilocybin-draft', 'lsd-draft', 'dmt-draft', 'deliriants-draft', 'ketamine-draft'];
+
+pageTest('a photo that waits for Play is the picture drawn alone, under every draft at 0.5, on the canvas and in "Save picture"', async (page) => {
+  await choose(page, small);
+  await page.evaluate(async (base64) => {
+    const { decodePicture } = await import('./lib/image.js');
+    window.__photo = await decodePicture(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+  }, fs.readFileSync(small).toString('base64'));
+  for (const name of DRAFTS) {
+    const count = await draws(page);
+    await page.locator('#profile-list').selectOption(name);
+    await page.waitForFunction((n) => document.getElementById('app') && document.querySelector('#substances [aria-pressed="true"]')?.dataset.profile === n, name);
+    await setSlider(page, '#intensity', 0.5);
+    await drawnAfter(page, count);
+    await page.waitForTimeout(100);
+    await draws(page);
+    const shown = await pictureOf(page);
+    const alone = await page.evaluate(async (n) => {
+      const data = await (await fetch(`profiles/${n}.json`)).json();
+      return Array.from((await window.sensorium.render(window.__photo, data, 0.5, {}, { allowFlicker: true })).data);
+    }, name);
+    samePixels(shown, { width: 320, height: 240, rgb: rgbaToRgb(Uint8Array.from(alone)) }, `${name}: the waiting photo is the picture drawn alone`);
+    assert.equal(await seconds(page), 0);
+    if (name === 'ketamine-draft') samePixels(await save(page), { width: 320, height: 240, rgb: rgbaToRgb(Uint8Array.from(alone)) }, 'and so is the file');
+  }
+}, { reduced: true });
+
+/** Turns one effect on, so that the graphics card has something to draw. */
+async function pickEffect(page) {
+  await page.locator('#effect-list').selectOption('colour-enhancement');
+  await setSlider(page, '#param-0-vividness', 0.8);
+}
+
+/** Holds the page's clock where it is, so that what is behind the eyelids stands still between the canvas and the file. */
+const holdClock = (page) => page.evaluate(() => { const now = performance.now(); performance.now = () => now; });
+
+pageTest('"Save picture" gives the picture on show: at the second on show, in the version on show, in a blink, and with the eyes closed; the canvas is as it was', async (page) => {
+  await page.locator('#profile-list').selectOption('ketamine-draft'); // it blinks, and it has no settle, which a saved picture leaves out
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 0.7);
+  await choose(page, small);
+  await page.locator('#play').click();
+  const pictures = [];
+  const check = async (what) => {
+    const before = await pictureOf(page);
+    const file = await save(page);
+    assert.equal(file.name, 'sensorium-v5.png');
+    const { max } = compare(file, before);
+    assert.ok(max <= 1, `${what}: the file is within 1 level of the canvas (largest ${max})`);
+    samePixels(await pictureOf(page), before, `${what}: the canvas is as it was`);
+    pictures.push(file);
+  };
+  await moveTo(page, 1 / 24); // the first blink's lids have only begun to open
+  await check('in a blink');
+  await moveTo(page, 9);
+  await check('at second 9');
+  await page.locator('#closed-eyes').click();
+  await page.waitForTimeout(1500);
+  await holdClock(page);
+  await drawnAfter(page, await draws(page));
+  await check('with the eyes closed');
+  assert.ok(compare(pictures[0], pictures[1]).max > 20 && compare(pictures[1], pictures[2]).max > 20, 'and they are three pictures');
+}, { version: 5 });
+
+pageTest('a size chosen in the Save panel is the size the photo is drawn at: no texture is larger; the canvas is left alone', async (page) => {
+  await pickEffect(page);
+  await choose(page, large);
+  await page.locator('#play').click();
+  await draws(page);
+  const before = await pictureOf(page);
+  assert.deepEqual([(await save(page)).width, (await pictureOf(page)).width], [1600, before.width], 'a save larger than the canvas leaves its size alone');
+  samePixels(await pictureOf(page), before, 'and its pixels');
+  await page.locator('#save-size').selectOption('360');
+  await page.evaluate(() => {
+    const make = WebGL2RenderingContext.prototype.texStorage2D;
+    window.__side = 0;
+    WebGL2RenderingContext.prototype.texStorage2D = function (target, levels, format, width, height) { window.__side = Math.max(window.__side, width, height); return make.call(this, target, levels, format, width, height); };
+  });
+  const file = await save(page);
+  assert.deepEqual([file.width, file.height], [480, 360]);
+  assert.equal(await page.evaluate(() => window.__side), 480);
+});
+
+for (const [how, refuse] of Object.entries({
+  'a texture that is not made': () => {
+    const make = WebGL2RenderingContext.prototype.texStorage2D;
+    WebGL2RenderingContext.prototype.texStorage2D = function (target, levels, format, width, height) { if (width <= 1400) make.call(this, target, levels, format, width, height); };
+  },
+  'an error of memory that nothing else tells of': () => {
+    const { texStorage2D, getError } = WebGL2RenderingContext.prototype;
+    let over = false;
+    WebGL2RenderingContext.prototype.texStorage2D = function (...args) { if (args[3] > 1400) over = true; return texStorage2D.apply(this, args); };
+    WebGL2RenderingContext.prototype.getError = function () { if (over) { over = false; return this.OUT_OF_MEMORY; } return getError.call(this); };
+  },
+  'a read-back there is no memory for': () => {
+    const read = WebGL2RenderingContext.prototype.readPixels;
+    WebGL2RenderingContext.prototype.readPixels = function (...args) { if (args[2] > 1400) throw new RangeError('Array buffer allocation failed'); return read.apply(this, args); };
+  },
+})) {
+  pageTest(`${how}: "Save picture" says that the device cannot draw the photo so large and chooses the next size down; the line and the size go with a save that works and with the next photo`, async (page) => {
+    await pickEffect(page);
+    await page.evaluate(refuse);
+    await choose(page, large);
+    const refused = async () => {
+      await page.locator('#save').click();
+      await page.waitForFunction(() => !document.getElementById('message').hidden);
+    };
+    await refused();
+    // 1080 high is 1440 wide, which is within the device's largest texture: the next size down is tried in its turn.
+    if (/1080 pixels high/.test(await messageOf(page))) await page.locator('#save').click();
+    await page.waitForFunction(() => /720 pixels high/.test(document.getElementById('message').textContent));
+    assert.equal(await page.locator('#save-size').inputValue(), '720');
+    assert.doesNotMatch(await messageOf(page), /null/);
+    const file = await save(page);
+    assert.deepEqual([file.width, file.height], [960, 720]);
+    assert.equal(await messageOf(page), '', 'a save that works takes the line away');
+    await choose(page, large);
+    assert.equal(await page.locator('#save-size').inputValue(), '0', 'another photo is offered its own size again');
+    await refused();
+    await choose(page, small);
+    assert.equal(await messageOf(page), '', 'another photo takes the line away');
+  });
+}
+
+pageTest('graphics lost while the picture is read back: nothing is saved, and the line says to reload and choose a smaller size', async (page) => {
+  await pickEffect(page);
+  await choose(page, large);
+  await page.evaluate(() => {
+    const read = WebGL2RenderingContext.prototype.readPixels;
+    WebGL2RenderingContext.prototype.readPixels = function (...args) {
+      if (args[2] === 1600) this.getExtension('WEBGL_lose_context').loseContext();
+      return read.apply(this, args);
+    };
+  });
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.locator('#save').click();
+  await page.waitForFunction(() => !document.getElementById('message').hidden);
+  const words = 'This device ran out of graphics memory. Reload the page and choose a smaller size.';
+  assert.equal(await messageOf(page), words);
+  await page.waitForTimeout(800); // the photo goes on asking for its frames
+  assert.equal(await messageOf(page), words, 'and no other line takes its place');
+  assert.equal(downloads, 0);
+});
+
+/** Adds a made-up effect that takes `window.__slow` milliseconds a frame, picks it and turns it on. */
+async function pickSlow(page) {
+  await page.evaluate(() => {
+    window.__slow = 0;
+    window.sensorium.register(
+      { name: 'test-slow', summary: 'Takes its time. Made up, for a test.', flicker: false, built_to: '', params: [{ name: 'amount', low: 0, high: 1, default: 0, does: 'Nothing to see.', strength: true }] },
+      {
+        create(gpu) {
+          const program = gpu.program('test-slow', 'uniform sampler2D uImage; out vec4 outColour; void main() { outColour = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0); }');
+          return {
+            apply({ input, output }) { const until = performance.now() + window.__slow; while (performance.now() < until); gpu.pass({ program, inputs: { uImage: input }, target: output }); },
+            dispose() {},
+          };
+        },
+      },
+    );
+  });
+  await page.locator('#effect-list').selectOption('test-slow');
+  await setSlider(page, '#param-0-amount', 1);
+}
+const width = (page) => page.evaluate(() => document.getElementById('picture').width);
+
+pageTest('Auto counts a slow save as nothing, and steps down over a photo that is slow to draw', async (page) => {
+  await pickSlow(page);
+  await choose(page, middle);
+  assert.equal(await width(page), 500);
+  await playsPast(page, 1.5);
+  await page.evaluate(() => {
+    window.__slow = 4000; // the save alone
+    document.getElementById('save').click();
+    window.__slow = 0;
+  });
+  const at = await seconds(page);
+  await playsPast(page, at + 5);
+  assert.equal(await width(page), 500, 'the photo is as sharp after a slow save');
+  await page.evaluate(() => { window.__slow = 250; });
+  await page.waitForFunction(() => document.getElementById('picture').width === 480, null, { timeout: 30000 });
+});
+
+pageTest('a photo\'s alpha is dropped before it is made smaller: a transparent part keeps its colour', async (page) => {
+  const got = await page.evaluate(async () => {
+    const { StillClip } = await import('./lib/still-clip.js');
+    const image = new ImageData(40, 40);
+    for (let i = 0; i < image.data.length; i += 4) image.data.set([200, 100, 50, i % 8 ? 0 : 128], i);
+    const clip = new StillClip(image);
+    const own = [...clip.grab().data.slice(0, 8)];
+    clip.limit(20);
+    return { own, small: [...clip.grab().data.slice(0, 4)] };
+  });
+  assert.deepEqual(got, { own: [200, 100, 50, 255, 200, 100, 50, 255], small: [200, 100, 50, 255] });
 });

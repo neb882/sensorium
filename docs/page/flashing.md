@@ -192,6 +192,6 @@ fall over 0.1 seconds is a step of 3 frames in the picture at each act.
 
 **What it does not do.** It does not count saturated red. It does not act on a flash the effects make larger, or on a flashing
 video the effects make flash in other places, without raising the output's worst window above the input's. It misses fine
-patterns (above, "The area"). It does not look at a picture drawn alone, as the sample picture and a saved picture are (nothing has a time to flash in), and
+patterns (above, "The area"). It does not look at a picture drawn alone, as the sample picture is and a photo that waits for Play (nothing has a time to flash in), nor at a saved picture, and
 it does not soften a paused frame or a slider moved by hand while nothing plays. It does not count what a screen shows, only the page's own pixels. A saved video is
 drawn without it, and counted whole before it is offered ([saving.md](saving.md), "Saving a video").

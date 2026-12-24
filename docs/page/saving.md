@@ -166,17 +166,22 @@ and `camera.test.mjs` check where it shows.
 
 ## Saving a chosen picture
 
-While a photo plays it is drawn within "Drawn at", which is smaller than a phone's photo. "Save picture" draws the whole photo once
-(WB-66, `drawPhoto` of `app.js`, through `api.renderParsed`), at the second on show and with the sliders, the version, the closed
-eyes and the flash box as they are. The page then draws what was on show again.
+While a photo plays it is drawn within "Drawn at", which is smaller than a phone's photo. "Save picture" draws the photo once at the
+size the Save panel gives (WB-66, `drawPhoto` of `app.js`), at the second on show and with the sliders, the version, the closed eyes
+and the flash box as they are. It is drawn off the screen, so the canvas stays as it was.
 
-- **It is one picture drawn alone.** It has no trails, none of the slow swell of a profile's `settle`, and none of the flash
-  guard's softening. The effects that time things by a clip's frames draw it as a still: no blink, jolt or twitch is under way in it, and
-  apparitions, for one, are those of a still's own second. So the file can differ from the frame on show.
-- **The size.** The list of sizes and "With the original beside it" treat it as a picture. The original is the whole photo. A
-  smaller size is made from the whole drawing.
+- **It is the frame on show, drawn by itself.** `photoFrame` draws it through a `Session` of its own as a clip's frame, so a blink on
+  show is in the file. A photo that has not been played or moved is drawn alone, as it is on show.
+- **What still differs from the canvas:** it has no trails, nothing of an effect that needs the frames before it, none of the slow
+  swell of a profile's `settle` and none of the flash guard's softening (measured, `docs/reports/WB-66.md`).
+- **The size.** The effects are drawn at the size chosen, so a smaller size takes less memory and time. The list opens on a smaller
+  size than a phone's photo ([layout.md](layout.md), "The layout"). The original beside it is the photo at the same size.
 - **A device that cannot draw it so large** says so, takes the sizes it cannot draw off the list and chooses the next size down,
-  which the next press draws. It is told by the device's largest texture, by a texture that could not be made, and by the browser's
-  report that memory ran out. A device that stops the page's graphics altogether instead is not handled.
-- **What it takes.** The textures of a photo of 4032 by 3024 take 1.5 to 3.6 GB while it is drawn, by the draft (`docs/reports/WB-66.md`).
+  which the next press draws. It is told by the device's largest texture, by a texture that could not be made, by the browser's
+  report that memory ran out, and by a read-back there is no memory for. The line goes with a save that works, and the line and the
+  smaller size go with the next picture.
+- **A browser that takes the graphics away** while the picture is drawn: nothing is saved, and a line says to reload the page and
+  choose a smaller size. Bringing the graphics back is not built yet.
+- **What it takes.** A photo of 4032 by 3024 takes 377 to 845 MB of textures at the size the list opens on, 1440 high, and 1.7 to
+  3.6 GB at full size, by the draft (`docs/reports/WB-66.md`).
 - "Save video" for a chosen picture, and sound for it, are not built yet.

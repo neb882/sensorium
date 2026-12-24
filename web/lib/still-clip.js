@@ -29,15 +29,16 @@ export class StillClip {
   /** `image` is the photo's raw pixels (`decodePicture`), which the clip takes over; `file` is the file they came from. */
   constructor(image, file = null) {
     for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255; // alpha is ignored, as in a video's frame
-    this.photo = image; // the whole photo, which "Save picture" draws
+    this.photo = image; // the whole photo, which "Save picture" draws from
     this.file = file; // read again when the camera that took its place is stopped
     this.still = true;
     this.duration = 0;
     this.width = image.width;
     this.height = image.height;
-    this.saveHeight = 0; // the most pixels high "Save picture" draws it, once the device could not draw it larger; 0 for the whole
+    this.saveHeight = 0; // the largest height the Save panel offers, once the device could not draw it larger; 0 for its own
     this.events = new EventTarget();
     this.shown = 0; // the index of the frame on show
+    this.fresh = true; // it has been neither played nor moved: the page then draws it as one picture alone
     this.playing = false;
     this.start = 0; // the index when the clock was last taken
     this.began = 0; // performance.now() then
@@ -87,6 +88,7 @@ export class StillClip {
   async play() {
     if (this.disposed || this.playing) return;
     this.playing = true;
+    this.fresh = false;
     this.takeClock();
     this.events.dispatchEvent(new Event('play'));
   }
@@ -105,6 +107,7 @@ export class StillClip {
     if (this.playing) this.counted += this.shown - this.start;
     this.shown = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds * FPS + 1e-9)) : 0;
     this.seeks += 1;
+    this.fresh = false;
     this.takeClock();
     return new Promise((resolve) => {
       setTimeout(() => {

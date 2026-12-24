@@ -89,9 +89,9 @@ settings of that moment. A slider moved while it plays changes the next frame dr
     slow for is skipped. Left and Right move its second by 5, not below 0 and with no top.
   - It has no length, so it has no course, no position slider, no time, no "Save video" and no note on the preview. It has no sound.
   - It is drawn within "Drawn at", Auto included, as a video is. It is decoded once, and made smaller once for each size.
-  - Second 0 is a clip's second 0 for every effect. A profile with blinks starts as the lids of a blink begin to open, so a photo
-    that waits there can be dark behind the eyelids until Play (seen with the ketamine draft).
-  - "Save picture" draws it whole ([saving.md](saving.md), "Saving a chosen picture").
+  - To a clip, second 0 is in the middle of a blink. So a photo that has been neither played nor moved is drawn alone, as the
+    sample picture is (`fresh`), and does not wait in the dark. Once played, its first frames open from that blink.
+  - "Save picture" draws it at the size the Save panel gives ([saving.md](saving.md), "Saving a chosen picture").
   - The sample picture a visit falls back to, and what `window.sensorium.render` draws, are stills at 0 seconds as before.
   - `tests/still-clip.test.mjs` holds all of this.
 - A video whose size changes while it plays is not handled: the page reads the size when the file is opened.

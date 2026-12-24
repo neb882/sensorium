@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT, uv } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, lastPicture, draws, drawnAfter, messageOf } from './uitools.mjs';
-import { loadClip } from './videotools.mjs';
+import { loadClip, shownPicture } from './videotools.mjs';
 import { soundClip, soundMark, soundSettled, pageTrack, largestDifference } from './soundtools.mjs';
 import { interpolate } from '../lib/profile.js';
 import { writeLink, readLink, placeSliders } from '../lib/settings.js';
@@ -146,10 +146,7 @@ pageTest('settings copied and loaded back draw the same frame, make the same sou
   const before = await draws(page);
   await choosePicture(page, path.join(ROOT, 'web/sample.png'));
   await drawnAfter(page, before);
-  // `moved` was drawn as one picture alone, with the profile's blinks open. A photo's frames are a clip's, and second 0 of a clip
-  // is a blink of this profile, so the photo is read as "Save picture" draws it: one picture alone at the second on show (WB-66).
-  await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
-  const drawn = await lastPicture(page);
+  const drawn = await shownPicture(page);
   assert.equal(Buffer.compare(Buffer.from(moved.rgba), Buffer.from(drawn.rgba)), 0, 'the copy draws the frame the moved sliders drew');
   assert.deepEqual(await sliderValues(page), shown, 'every slider shows what it showed');
 });

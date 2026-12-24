@@ -12,7 +12,7 @@ import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { createSettle, createEyes } from './lib/settle.js';
 import { prepareProfile } from './lib/prepare.js';
-import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
+import { saveVideo, Stopped, sizeFor, openingHeight, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
 import { makesSound } from './lib/sound/stream.js';
@@ -66,6 +66,7 @@ const state = {
   pictureSeq: 0, // each choice of a picture, a video, a scene or the camera takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
+  saveSize: null, // the height the visitor chose in the Save panel's list, 0 for "Full size", or null while they have chosen none (WB-66)
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
   saved: null, // the last saved video: what saveVideo gave, with `url`, its object address; kept to be offered
   compare: false, // the visitor holds "compare with the original" (WB-31): the input is on show, and nothing else here moves
@@ -768,12 +769,15 @@ function draw(fromFrame = false) {
       return;
     }
     const intensity = state.profile ? state.intensity : 0;
-    state.shown = state.clip
+    // A chosen picture that waits for its first Play is drawn alone, as the sample picture is: to a clip, second 0 is in the middle
+    // of a blink, and the photo would wait in the dark (WB-66).
+    const alone = !state.clip || (state.clip.still && state.clip.fresh);
+    state.shown = !alone
       ? renderClipFrame(source, profile, intensity, seconds, gate && $('flash-ok').checked)
       : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds, eyes: eyesNow(), version: state.version });
     state.shownVersion = state.version;
     state.shownFrom = source; // the very frame that was drawn from, set in the same step as `shown`
-    if (!state.clip) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
+    if (alone) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = false;
     $('save-note').hidden = true;
@@ -781,11 +785,15 @@ function draw(fromFrame = false) {
   } catch (error) {
     // A refusal is a message on the page. Nothing new is drawn, and nothing goes to the console.
     const { clip } = state;
+    if (clip?.still && api.gpu.gl.isContextLost()) { holdBack(GRAPHICS_GONE); return; }
     const large = clip?.still && tooLarge(error, clip.drawWidth, clip.drawHeight);
     const smaller = large && [...$('draw-size').options].map((o) => Number(o.value)).find((cap) => cap > 0 && cap < Math.max(clip.drawWidth, clip.drawHeight));
     holdBack(smaller ? `This device cannot draw this photo at ${clip.drawWidth} by ${clip.drawHeight}. Choose ${smaller} under Tune, "Drawn at".` : error.message);
   }
 }
+
+/** Said of a photo once the browser has taken the page's graphics away (WB-66). Bringing them back is not built yet (WB-68). */
+const GRAPHICS_GONE = 'This device ran out of graphics memory. Reload the page and choose a smaller size.';
 
 /** Whether `error` came of a picture of `width` by `height` being more than the device's graphics can hold (WB-66). */
 function tooLarge(error, width, height) {
@@ -1768,12 +1776,12 @@ function showOwn(open) {
 
 /**
  * The sizes the Save panel offers: "Full size" and the heights of SAVE_HEIGHTS below `height`, the height of what is saved (a
- * video's own, or a picture's). With none below it the list is not shown. A choice that is still offered is kept. "Save
- * picture" on a video saves the frame as it is drawn (the size under Tune's Playback), or the height chosen where that is lower.
+ * video's own, or a picture's). With none below it the list is not shown. A size the visitor chose is kept while it is offered.
+ * Otherwise the list opens on "Full size", or, for a large picture or video, on a smaller size (`openingHeight`), and a line says
+ * so. "Save picture" on a video saves the frame as it is drawn (the size under Tune's Playback), or the height chosen where that is lower.
  */
 function showSaveSizes(height) {
   const list = $('save-size');
-  const kept = list.value;
   const heights = SAVE_HEIGHTS.filter((h) => h < height);
   const most = state.clip?.still ? state.clip.saveHeight : 0; // the device could not draw the photo any higher (`drawPhoto`)
   let offered = most ? heights.filter((h) => h <= most) : [0, ...heights];
@@ -1796,7 +1804,14 @@ function showSaveSizes(height) {
     option.textContent = h ? `${h} pixels high` : 'Full size';
     list.append(option);
   }
-  list.value = offered.map(String).includes(kept) ? kept : String(offered[0]);
+  const { width = 0 } = clip && !clip.live ? clip : state.image ?? {};
+  const chosen = state.saveSize;
+  const opening = openingHeight(width, height, offered);
+  const own = chosen !== null && offered.includes(chosen);
+  // Where the device could not draw a larger size, or the original beside it leaves out the size chosen, the largest left is taken.
+  const largest = most > 0 || (chosen !== null && all.includes(chosen));
+  list.value = String(own ? chosen : largest ? offered[0] : opening);
+  $('save-large-note').hidden = own || largest || opening === 0 || !offered.includes(0);
   const shown = heights.length > 0 || offered.length < all.length;
   $('save-size-sentence').hidden = !shown;
   list.hidden = !shown;
@@ -2255,43 +2270,63 @@ async function stopCamera(why = '') {
 // ---- saving a chosen picture (WB-66) ----
 
 /**
- * Draws the whole photo once, at the second on show and with the settings as they are, and then what was on show again. While it
- * plays it is drawn within "Drawn at", which is smaller. It is one frame alone: it has no trails and no settle. Gives
- * `{ picture, original }`, or null with the reason said. Where the device cannot draw it so large, the next size down of the Save
- * panel's list becomes the largest offered and is chosen, and a line says so.
+ * One frame of the photo at the second on show and `width` by `height`, with the settings as they are, off the screen. It is drawn
+ * as a clip's frame, so that a blink on show is in it, by a session of its own, so it has no trails and none of the swell of
+ * `settle`. A photo that waits for its first Play is drawn alone, as it is on show.
+ */
+function photoFrame(clip, original, profile, width, height) {
+  const intensity = state.profile ? state.intensity : 0;
+  const seconds = clip.frameTime;
+  const heard = heardNow(seconds);
+  const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, state.version);
+  try {
+    const values = settledValues(profile, intensity, intensity, state.overrides, seconds, intensity, heard);
+    const closing = profile.closed ? { closedValues: closedValues(profile, intensity, seconds, intensity, heard), light: closedLight(profile, intensity) } : {};
+    const info = clip.fresh ? { index: 0, seconds } : { index: 0, seconds, repeat: false };
+    const out = session.frame(original, values, info, { show: false, ...closing, eyes: eyesNow(), intensity });
+    return new ImageData(out.data, width, height);
+  } finally {
+    session.dispose();
+  }
+}
+
+/**
+ * Draws the photo once for "Save picture", at the size the Save panel gives: while it plays it is drawn within "Drawn at", which can be
+ * smaller. The canvas is not touched. Gives `{ picture, original }`, or null with the reason said. Where the device cannot draw it so
+ * large, the next size down of the panel's list becomes the largest offered and is chosen, and a line says so.
  */
 function drawPhoto(clip) {
   const profile = current();
+  const say = (words) => { showMessage(words, 'picture'); return null; }; // it goes with the next picture chosen, or a save that works
+  if (needsFlashBox(profile) && !$('flash-ok').checked) return say('This can flash, so nothing is saved until you tick the box under Tune.');
   const { gl } = api.gpu;
+  if (gl.isContextLost()) return say(GRAPHICS_GONE);
   const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  const { width, height } = sizeFor(clip.width, clip.height, clip.saveHeight);
-  let made = null;
-  let refused = null;
-  let large = !gl.isContextLost() && (width > limit || height > limit);
-  if (!large) {
-    api.gpu.trim();
-    for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++); // an error from before is not this draw's
-    try {
+  const { width, height } = sizeFor(clip.width, clip.height, Number($('save-size').value));
+  let large = width > limit || height > limit;
+  try {
+    if (!large) {
+      api.gpu.trim();
+      for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++); // an error from before is not this draw's
       const original = clip.at(width, height);
-      const picture = api.renderParsed(original, profile, state.profile ? state.intensity : 0, state.overrides, { allowFlicker: needsFlashBox(profile) && $('flash-ok').checked, seconds: clip.frameTime, eyes: eyesNow(), version: state.version });
-      if (gl.getError() === gl.OUT_OF_MEMORY) large = true;
-      else made = { picture, original };
-    } catch (error) {
-      large = tooLarge(error, width, height);
-      refused = error.message;
+      const picture = photoFrame(clip, original, profile, width, height);
+      // Graphics lost while the picture is read back give one that is empty: a drawn picture has no transparent pixel.
+      if (gl.isContextLost() || picture.data[3] !== 255) return say(GRAPHICS_GONE);
+      if (gl.getError() !== gl.OUT_OF_MEMORY) return { picture, original };
+      large = true;
     }
-    api.gpu.trim(); // the whole photo's textures are not kept while it plays on
-    draw();
+  } catch (error) {
+    if (gl.isContextLost()) return say(GRAPHICS_GONE);
+    if (!tooLarge(error, width, height)) return say(`The picture could not be saved: ${error.message}.`);
+  } finally {
+    api.gpu.trim(); // the large textures are not kept while it plays on
+    state.keepUp?.resized(performance.now()); // the seconds the save took are not the play falling behind (WB-51)
   }
-  if (made) return made;
-  if (!large) { showMessage(`The picture could not be saved: ${refused}.`); return null; }
   const next = SAVE_HEIGHTS.find((h) => { const at = sizeFor(clip.width, clip.height, h); return h < height && at.width <= limit; });
-  if (!next) { showMessage(`This device cannot draw this photo at ${width} by ${height}, and there is no smaller size to save it at.`); return null; }
+  if (!next) return say(`This device cannot draw this photo at ${width} by ${height}, and there is no smaller size to save it at.`);
   clip.saveHeight = next;
   showSaveSizes(saveHeight());
-  $('save-size').value = String(next);
-  showMessage(`This device cannot draw this photo at ${width} by ${height}. The next size down, ${next} pixels high, is chosen now: press "Save picture" again.`);
-  return null;
+  return say(`This device cannot draw this photo at ${width} by ${height}. The next size down, ${next} pixels high, is chosen now: press "Save picture" again.`);
 }
 
 // ---- saving a video (WB-27) ----
@@ -2918,11 +2953,13 @@ async function start() {
     scheduleDraw();
     remember();
   });
+  $('save-size').addEventListener('change', () => { state.saveSize = Number($('save-size').value); showSaveSizes(saveHeight()); });
   $('save-beside').addEventListener('change', () => showSaveSizes(saveHeight()));
   $('save').addEventListener('click', async () => {
     if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
-    const photo = state.clip?.still ? drawPhoto(state.clip) : null; // a chosen picture is drawn whole (WB-66)
+    const photo = state.clip?.still ? drawPhoto(state.clip) : null; // a chosen picture is drawn at the size to be saved (WB-66)
     if (state.clip?.still && !photo) return;
+    if (photo && messageFrom === 'picture') showMessage('');
     const version = photo ? state.version : state.shownVersion;
     const link = document.createElement('a');
     // The picture and the frame it was drawn from are taken in one step, with nothing awaited between: the page keeps the
