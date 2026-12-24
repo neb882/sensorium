@@ -454,6 +454,7 @@ pageTest('two visits with no link are two versions, a first one and one with a m
   // The same visitor again: the profile and the intensity are remembered, and the version is another.
   await page.reload();
   await ready(page);
+  await drawnAfter(page, 0); // ready says the page can draw, not that it has: on a busy runner the picture was read before there was one
   assert.equal(await page.locator('#app').getAttribute('data-memory'), 'applied');
   assert.equal(await page.locator('#profile-list').inputValue(), LISTED);
   const second = await number(page);
