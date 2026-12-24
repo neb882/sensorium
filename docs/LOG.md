@@ -6,6 +6,16 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 05:32 FX-94 ordered: DMT's slider is nearly one picture from 0.45 to 0.55, so stepped figures are to climb what stands upright before the tunnel opens. A trial finds the trunks and the curtains. Its reader found that the search marked edges and not things, and that the entry has to come before `magnification`.
+- 04:58 PF-04 mended: compiling is 5 to 7 percent of the stall when a substance is chosen, and the first draws are the rest, so the chosen look is drawn once out of sight before it is shown. It waits for WB-68. FX-93 started.
+- 04:56 FX-93 and WB-70 mended from what their readers measured. A trial for FX-93: a figure of the 3D library, cut out and lit by the room's own light, reads as somebody in the room, by day and dimmed. The still was sent to the owner. FX-93 goes to a builder.
+- 04:53 The jumps in loudness between profiles that the survey named (up to 19 dB, on harder sounds) are small on the page's own scenes since AU-24 to AU-26: at 1, 3.4 dB between the loudest and the quietest on the hillside, 6.9 on the moss, 3.4 in the room. No order is written for it.
+- 04:52 On `main` at bb1430e and live: the heavy level at the top of psilocybin and LSD, new closed eyes for psilocybin, LSD and DMT, a sound for each profile and each scene, deliriant people who stand and walk, lighter drawing,
+  and a chosen photo that moves. The whole suite passed on 6787cdd (run 51502001005), the 42 changed files on the page equal `main`, and the published page opens without an error. The button pictures, the link card and the README's
+  pictures are of the looks before; they are drawn again when DR-18, FX-92 and FX-93 are in.
+- 04:46 The four changed drafts swept on the merged code. No marks on psilocybin, LSD and the deliriants. DMT's marks are its opening. At the deliriants' top a hooded figure stands in front; FX-93 takes the hood out.
+- 04:46 The test of two visits read the picture after a reload before there was one, and failed once on a busy runner. It waits for the first draw now. Shown by holding the first picture back: the old test fails with the runner's own error.
+- 04:44 Builders started on DR-18, FX-87, FX-92, WB-68 and WB-69. FX-91 has its second round: no place folded back on itself, and clips wait for the photographs.
 - 03:34 The evidence on the people who are not there is in: 65 replications by 34 makers, 53 accounts, about 50 papers (`docs/research/people-who-are-not-there.md`). Makers mostly draw the dark faceless person the draft
   has. Reports mostly tell of an ordinary one, which it has not. FX-93 is ordered to add them. Two rows of `docs/REFERENCES.md` that claimed too much are corrected.
 - 03:31 WB-66: a photo a visitor picks plays as the page's own scenes do, breathing and changing, where it stood still. Right and Pause work on it, "Save picture" saves the moment on show, and the photo stays on
