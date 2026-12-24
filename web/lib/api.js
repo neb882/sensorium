@@ -64,7 +64,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    *  number; each that is given goes into the frame's `info` under its own name (FX-44).
    *  `eyes` (FX-47, none unless given) is the visitor's closed-eyes button, `{ p, since, seconds, press }` (`press`, FX-91, the number of the press, 0 unless given): the page passes it while
    *  the button is down over a still picture. The profile's `closed` list is drawn with values made as the main list's are. */
-  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null, version = 0 } = {}) {
+  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null, version = 0, waited = false } = {}) {
     asImage(image);
     checkSeconds(seconds);
     if (hold !== null && !(typeof hold === 'number' && hold >= 0 && hold <= 1)) throw new ProfileError(`hold is the intensity set, from 0 to 1, not ${hold}`);
@@ -85,7 +85,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     if (sinceTop !== null) info.sinceTop = sinceTop;
     if (topLasts !== null) info.topLasts = topLasts;
     const closed = profile.closed ?? null;
-    const frameOptions = { eyes, intensity };
+    const frameOptions = { eyes, intensity, waited };
     if (closed) Object.assign(frameOptions, { closedValues: closedValues(profile, intensity, seconds, hold), light: closedLight(profile, intensity) });
     const out = renderer.render(image, steps, info, seeds ?? undefined, closed, frameOptions, version);
     last = new ImageData(out.data, out.width, out.height);
@@ -105,7 +105,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     checkVersion(options.version ?? 0);
     const parsed = parse(versioned(profile, options.version ?? 0));
     if (options.eyes) await readyClosed(parsed); // only closed eyes show it
-    return renderParsed(image, parsed, intensity, overrides, options);
+    return renderParsed(image, parsed, intensity, overrides, { ...options, waited: Boolean(options.eyes) });
   }
 
   /**
@@ -148,12 +148,13 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     let frames = 0; // the new frames taken in so far, which is the index the next one gets
     let index = 0;
     let disposed = false;
+    let waited = false; // `ready` has been waited for
     const guarding = guard ? new Guard() : null;
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
     return {
       guard: guarding,
       /** FX-91: waits for what is behind the clip's closed eyes, so that its frames do not depend on how fast that loads. `signal` (an AbortSignal) ends the wait. */
-      ready: ({ signal = null } = {}) => readyClosed(parsed, signal),
+      ready: async ({ signal = null } = {}) => { await readyClosed(parsed, signal); waited = !signal?.aborted; },
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);
@@ -172,6 +173,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
           gpu.trim();
           session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined, parsed.closed ?? null, version);
         }
+        session.waited = waited;
         if (!repeat) index = frames++;
         const info = { index, seconds, repeat };
         const damp = guarding ? guarding.begin(seconds, repeat) : 1;

@@ -247,7 +247,7 @@ export function standsAt(seed, spell, s, person, t, width, height) {
   if (person.act === 'walks' && place.walk) {
     const [v, size, from, to] = place.walk;
     const right = person.facing > 0;
-    const pace = Math.min(0.5, 0.26 / size); // heights a second: somebody near, who fills the frame, strolls
+    const pace = Math.min(0.5, 0.23 / size); // heights a second: somebody near, who fills the frame, strolls
     const wide = s.i < 0 ? width / height : WIDTH / HEIGHT;
     // Already on the way when the eyes shut, a little inside the window.
     const edge = right ? s.win.u - s.win.wide * (0.5 - person.along) : s.win.u + s.win.wide * (0.5 - person.along);
@@ -351,8 +351,8 @@ export function ready() {
   return loading;
 }
 
-/** For the tests: the last frame drawn, { spell, stretch, place, person, wrong, page, change }. */
-export const seen = { spell: null, stretch: null, place: null, person: null, wrong: null, page: false, change: 1 };
+/** For the tests: the last frame drawn, { spell, shutFor, stretch, place, person, wrong, page, change }. */
+export const seen = { spell: null, shutFor: null, stretch: null, place: null, person: null, wrong: null, page: false, change: 1 };
 
 // ---- the shaders ----
 
@@ -403,8 +403,13 @@ void main() {
 // What is seen of somebody's clothes: the people's shader takes most of the light of a ground it is handed, so the ground here
 // is their cloth in the light where they stand. It is rounded by the distance from their outline, so that they are a body and not
 // a cut-out, lighter on the side the light comes from and darker toward the floor, with a few soft folds.
+// Somebody carried over a change is lit by both places, the one that goes and the one that comes, by how far it has gone.
 const CLOTH = `
-uniform sampler2D uWide;
+uniform sampler2D uWide;      // the coarse light of the place
+uniform sampler2D uWideWas;   // and of the place before it, while a change runs
+uniform vec2 uAtWas;
+uniform bool uFlipWas;
+uniform float uGone;          // 1 for the place alone
 uniform sampler2D uShape;     // shapeTexels of their build
 uniform vec2 uAt;             // their middle in the source, parts of it
 uniform vec3 uSpot;           // their feet and height, pixels
@@ -424,6 +429,10 @@ float noise(vec2 p) {
   vec4 v = vec4(grainHash(c.x, c.y, 0, uFolds, 93), grainHash(c.x + 1, c.y, 0, uFolds, 93), grainHash(c.x, c.y + 1, 0, uFolds, 93), grainHash(c.x + 1, c.y + 1, 0, uFolds, 93)) / 4294967296.0;
   return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
 }
+vec3 lightRound(sampler2D wide, vec2 at, bool flips) {
+  vec2 aside = vec2(flips ? -0.22 : 0.22, 0.0);
+  return vec3(dot(srgbToLinear(texture(wide, at).rgb), LUMINANCE), dot(srgbToLinear(texture(wide, at - aside).rgb), LUMINANCE), dot(srgbToLinear(texture(wide, at + aside).rgb), LUMINANCE));
+}
 // The distance from the outline at q, x across and y up from the feet, in parts of their height: below 0 inside.
 float far(vec2 q) {
   vec2 at = clamp(vec2(q.x * 256.0 + ${SHAPE_W / 2}.0, ${SHAPE_H - 8}.0 - q.y * 256.0) - 0.5, vec2(0.0), vec2(${SHAPE_W - 1}.0, ${SHAPE_H - 1}.0));
@@ -438,10 +447,10 @@ float far(vec2 q) {
 void main() {
   vec2 q = vec2(gl_FragCoord.x - uSpot.x, uSpot.y - gl_FragCoord.y) / uSpot.z;
   if (abs(q.x) > 0.35 || q.y < -0.1 || q.y > 1.1) { outColour = vec4(0.0, 0.0, 0.0, 1.0); return; }
-  float flip = uFlip ? -1.0 : 1.0;
-  float here = dot(srgbToLinear(texture(uWide, uAt).rgb), LUMINANCE);
-  float left = dot(srgbToLinear(texture(uWide, uAt - vec2(0.22 * flip, 0.0)).rgb), LUMINANCE);
-  float right = dot(srgbToLinear(texture(uWide, uAt + vec2(0.22 * flip, 0.0)).rgb), LUMINANCE);
+  // The light where they stand, to their left and to their right.
+  vec3 round = lightRound(uWide, uAt, uFlip);
+  if (uGone < 1.0) round = mix(lightRound(uWideWas, uAtWas, uFlipWas), round, uGone);
+  float here = round.x, left = round.y, right = round.z;
   q.x *= uFacing;
   const float e = 0.012;
   float d = far(q);
@@ -452,7 +461,9 @@ void main() {
   vec3 n = normalize(vec3(0.75 * g * (1.0 - deep), 0.55 + 0.6 * deep));
   float fold = noise(vec2(q.x * 26.0 + 3.0 * noise(q * vec2(5.0, 4.0)), q.y * 5.0)) - 0.5;
   n.x += 0.4 * fold * smoothstep(0.82, 0.7, q.y);
-  vec3 light = normalize(vec3(right < left ? -0.75 : 0.75, 0.45, 0.45));
+  // From the brighter side, and from before them where the two are alike: it goes over smoothly as they walk or the light moves.
+  float lean = 6.0 * (right - left) / (right + left + 0.02);
+  vec3 light = normalize(vec3(0.75 * lean / sqrt(1.0 + lean * lean), 0.45, 0.45));
   float lit = 0.18 + 1.35 * max(dot(normalize(n), light), 0.0);
   lit *= mix(0.5, 1.05, smoothstep(0.0, 0.7, q.y));
   vec3 dye = mix(vec3(0.028, 0.027, 0.03), uDye, smoothstep(uHem - 0.006, uHem + 0.006, q.y));
@@ -756,27 +767,29 @@ export default {
         const scene = info?.scene ?? input;
         if (info?.scene) ready();
 
-        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, hasBy(spell, shutFor));
+        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, info?.waited ? (n, i) => i < 0 || Boolean(photographs[i].bytes) : hasBy(spell, shutFor));
 
         let home = null;
         const sourceOf = (i) => (i >= 0 ? photograph(i) : (home ??= readied(scene, width, height, take)));
 
-        /** Somebody drawn on `ground`. */
-        const withPerson = (ground, found, s) => {
+        /** Somebody drawn on `ground`, in the light of stretch `s`, and of `was` as well while the one becomes the other. */
+        const withPerson = (ground, found, s, was = null) => {
           if (!found?.spot) return ground;
           const { person, spot, t } = found;
           const walks = spot.crossing !== null;
           const target = take(width, height, 'rgba16f');
           const shape = shapeTexture(person.build, walks ? 'side' : person.turned ? 'turned' : 'front');
           const cloth = take(width, height, 'rgba16f');
-          const flip = (s.wrong === 'mirrored') !== (s.wrong === 'light');
           const across = clamp(spot.x / width, 0, 1);
+          const flips = (q) => (q.wrong === 'mirrored') !== (q.wrong === 'light');
+          const atIn = (q) => [clamp(q.win.u + ((flips(q) ? 1 - across : across) - 0.5) * q.win.wide, 0, 1), clamp((spot.y - 0.5 * spot.size) / height, 0, 1)];
+          const other = was ?? s;
           gpu.pass({
             program: dress,
-            inputs: { uWide: sourceOf(s.i).wide, uShape: shape },
+            inputs: { uWide: sourceOf(s.i).wide, uWideWas: sourceOf(other.i).wide, uShape: shape },
             uniforms: {
-              uAt: [clamp(s.win.u + ((flip ? 1 - across : across) - 0.5) * s.win.wide, 0, 1), clamp((spot.y - 0.5 * spot.size) / height, 0, 1)],
-              uSpot: [spot.x, spot.y, spot.size], uFacing: spot.facing, uDye: DYES[person.dye], uLeft: 1 - person.solid, uFlip: flip, uFolds: 1 + Math.floor(1e6 * person.phase), uHem: HEMS[person.build],
+              uAt: atIn(s), uFlip: flips(s), uAtWas: atIn(other), uFlipWas: flips(other), uGone: was ? gone : 1,
+              uSpot: [spot.x, spot.y, spot.size], uFacing: spot.facing, uDye: DYES[person.dye], uLeft: 1 - person.solid, uFolds: 1 + Math.floor(1e6 * person.phase), uHem: HEMS[person.build],
             },
             target: cloth,
           });
@@ -828,12 +841,12 @@ export default {
           const before = drawStretch(last, same ? found : spotOf(whoLast), same);
           const target = take(width, height, 'rgba16f');
           gpu.pass({ program: turn, inputs: { uImage: before, uNext: dream }, uniforms: { uSize: [width, height], uGone: gone, uSeed: grainHash(spell, n, 47, seed, K) & 0x7fffffff }, target });
-          dream = same ? withPerson(target, found, now) : target;
+          dream = same ? withPerson(target, found, now, last) : target;
         }
         gpu.pass({ program: lay, inputs: { uImage: input, uDream: dream }, uniforms: { uAmount: amount }, target: output });
         temps.forEach((t) => gpu.release(t));
         Object.assign(seen, {
-          spell, stretch: now.n, place: placeAt(now.i).name, wrong: now.wrong, page: now.paged, change: gone,
+          spell, shutFor, stretch: now.n, place: placeAt(now.i).name, wrong: now.wrong, page: now.paged, change: gone,
           person: found?.spot ? { build: found.person.build, act: found.person.act, from: found.person.from, carried: who.carried, x: found.spot.x, y: found.spot.y, size: found.spot.size } : null,
         });
       },

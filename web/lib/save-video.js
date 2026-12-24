@@ -1412,6 +1412,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
   await frames.open();
   const codedWidth = beside ? width * 2 : width;
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
+  session.waited = true;
   // A view that builds at rest (FX-51, the profile's `settle`): made here, since a retry calls this again with a new session.
   // A saved video has no button, so only the profile's blinks open its eyes.
   const calm = profile.settle ? { rest: createSettle(profile.settle, version), eyes: createEyes() } : null;

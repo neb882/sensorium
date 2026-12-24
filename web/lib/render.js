@@ -189,6 +189,8 @@ export class Session {
     this.closedSession = null;
     this.closedFrames = 0; // the new frames the closed picture has taken in, which is the index the next one gets
     this.closedIndex = 0;
+    this.look = null; // what goes on behind the eyelids while the button is held, and after it under a blink (`behindOf`)
+    this.waited = false; // whether what the closed list loads was waited for (FX-91)
     if (this.closed) {
       const list = this.closed.effects.map((use) => use.effect);
       const places = closedPlaceSeeds(effects.map((effect) => effect.name), list.map((effect) => effect.name), seeds, version);
@@ -278,18 +280,36 @@ export class Session {
   }
 
   /**
-   * What the closed list is told beside the frame's info (FX-91): `scene`, the frame that came in; `spell`, the number of this
+   * What the closed list is told beside the frame's info (FX-91): `waited`, whether what it loads was waited for; `scene`, the frame that came in; `spell`, the number of this
    * closing of the eyes; and `shutFor`, the seconds since they were shut, which goes on while they open and linger. For a blink
    * they come from the blinks' own schedule. For the button the spell is PRESSED and `eyes.press`, the number of the press
    * from 0, which the caller counts (0 where it gives none), and the seconds are `eyes.since` and, once it is let go, the seconds since then.
    */
   behindOf(scene, values, info, active, eyes) {
-    if (eyes && (eyes.p > 0 || this.buttonLinger(eyes) > 0)) {
-      return { scene, spell: PRESSED + (eyes.press ?? 0), shutFor: (eyes.since ?? 0) + (eyes.since > 0 ? eyes.gone ?? 0 : 0) };
-    }
     const view = this.blinkView(values, info, active);
-    const shutFor = !view ? 0 : view.c > 0 ? view.e : view.a >= 0 ? view.e0 + view.a : 0;
-    return { scene, spell: this.shutInfo(values, info, active).spell ?? 0, shutFor };
+    const lids = Boolean(view && (view.c > 0 || view.a >= 0)); // a blink holds the view, or lingers
+    const blink = { spell: this.shutInfo(values, info, active).spell ?? 0, shutFor: !view ? 0 : view.c > 0 ? view.e : view.a >= 0 ? view.e0 + view.a : 0 };
+    const button = Boolean(eyes && (eyes.p > 0 || this.buttonLinger(eyes) > 0));
+    const waited = this.waited === true;
+    // What is on show goes on for as long as either holds the eyes shut (FX-91): a press during a blink carries on that blink's
+    // spell, its seconds and its clock, over a paused video by the wall clock, and letting go while the lids are shut changes
+    // nothing. `look` is what goes on: where it was at `from`, a time of the clock it goes by.
+    let look = this.look;
+    if (look && !button && (!lids || look.lids === null || look.lids !== blink.spell || info.seconds < look.from)) {
+      // Let go: it goes on by the frame's clock while the lids of a blink are shut, and is over where they are not.
+      look = lids && look.lids === null ? { ...look.last, lids: blink.spell, from: info.seconds } : null;
+    }
+    if (button && (!look || look.lids !== null)) {
+      if (look) look = { ...look.last, lids: null, from: eyes.seconds ?? info.seconds };
+      else look = lids ? { ...blink, seconds: info.seconds, lids: null, from: eyes.seconds ?? info.seconds } : { own: true, lids: null };
+    }
+    this.look = look;
+    if (!look) return { scene, waited, ...blink };
+    const now = look.own
+      ? { spell: PRESSED + (eyes.press ?? 0), shutFor: (eyes.since ?? 0) + (eyes.since > 0 ? eyes.gone ?? 0 : 0), seconds: closedInfoOf(info, 0, eyes).seconds }
+      : (({ spell, shutFor, seconds }, gone) => ({ spell, shutFor: shutFor + gone, seconds: seconds + gone }))(look, (look.lids === null ? eyes.seconds ?? info.seconds : info.seconds) - look.from);
+    look.last = now;
+    return { scene, waited, ...now };
   }
 
   /**
@@ -461,6 +481,7 @@ export class Session {
     let current = this.chain(source, values, effectInfo, active);
     let held = current !== source ? current : null; // the float texture last drawn, to give back at the end
 
+    if (!(p > 0 || w > 0 || linger > 0)) this.look = null;
     let base = source; // what the guard's blend softens toward
     let baseHeld = null;
     if (p > 0 || w > 0 || linger > 0) {
@@ -563,6 +584,7 @@ export function createRenderer(gpu, moduleFor) {
       const size = `${image.width}x${image.height}`;
       if (size !== lastSize) { gpu.trim(); lastSize = size; }
       const session = new Session(this, image.width, image.height, steps.map((s) => s.effect), seeds, closed, version);
+      session.waited = options.waited === true;
       try {
         return session.frame(image, steps.map((s) => s.values), info, options);
       } finally {
