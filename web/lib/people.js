@@ -1,0 +1,16 @@
+export const SHEETS = {
+  'man-jumper-walk': {"cell":[298,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.969,"head":0.0131,"middle":0.4601,"reach":0.1649,"stride":0.7874,"still":6},
+  'man-jumper-stand': {"cell":[250,704],"columns":4,"frames":8,"seconds":5,"feet":0.974,"head":0.0133,"middle":0.495,"reach":0.0191},
+  'man-jumper-sit': {"cell":[310,512],"columns":4,"frames":8,"seconds":5,"feet":0.9866,"head":0.0162,"middle":0.292,"reach":0.0877},
+  'man-jacket-walk': {"cell":[306,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.9663,"head":0.0131,"middle":0.4549,"reach":0.1788,"stride":0.7613,"still":6},
+  'man-jacket-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9633,"head":0.013,"middle":0.5261,"reach":0.01},
+  'man-denim-walk': {"cell":[290,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9616,"head":0.0125,"middle":0.4424,"reach":0.1721,"stride":0.6386,"still":0},
+  'man-denim-stand': {"cell":[244,704],"columns":4,"frames":8,"seconds":5,"feet":0.9711,"head":0.0137,"middle":0.4608,"reach":0.0123},
+  'woman-jacket-walk': {"cell":[324,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9708,"head":0.0143,"middle":0.4669,"reach":0.2183,"stride":0.8081,"still":6},
+  'woman-jacket-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9684,"head":0.0143,"middle":0.4652,"reach":0.0347},
+  'woman-cardigan-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9718,"head":0.013,"middle":0.4865,"reach":0.2015,"stride":0.8776,"still":0},
+  'woman-cardigan-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9722,"head":0.0148,"middle":0.48,"reach":0.016},
+  'woman-cardigan-sit': {"cell":[260,512],"columns":4,"frames":8,"seconds":5,"feet":1.0239,"head":0.0174,"middle":0.3981,"reach":0.0205},
+  'woman-blouse-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9761,"head":0.0137,"middle":0.5031,"reach":0.1934,"stride":0.9009,"still":0},
+  'woman-blouse-stand': {"cell":[226,704],"columns":4,"frames":8,"seconds":5,"feet":0.9591,"head":0.018,"middle":0.5517,"reach":0.0551},
+};
