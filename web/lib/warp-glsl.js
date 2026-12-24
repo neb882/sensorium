@@ -1,6 +1,7 @@
 // Reading a picture at points that are not on its grid, as sensorium/warp.py does with edge="mirror", as shader
-// source that effect modules put into their shaders. The picture is a texture of linear light, read with
-// `texelFetch`: the graphics card's own smoothing is not used, so the mix of the four pixels is ours.
+// source that effect modules put into their shaders. The picture is a texture of linear light. `sampleMirrored` reads
+// it with `texelFetch`, so that the mix of the four pixels is ours. `filterMirrored` leaves the mix to the card, in one
+// read in place of four: its picture has to be an 'rgba16f' (lib/gpu.js).
 import { COLOUR_GLSL } from './colour-glsl.js';
 
 export const WARP_GLSL = `
@@ -24,6 +25,12 @@ vec3 sampleMirrored(sampler2D picture, vec2 point) {
   vec3 top = texelFetch(picture, ivec2(p0.x, p0.y), 0).rgb * (1.0 - f.x) + texelFetch(picture, ivec2(p1.x, p0.y), 0).rgb * f.x;
   vec3 bottom = texelFetch(picture, ivec2(p0.x, p1.y), 0).rgb * (1.0 - f.x) + texelFetch(picture, ivec2(p1.x, p1.y), 0).rgb * f.x;
   return top * (1.0 - f.y) + bottom * f.y;
+}
+
+// The same mix worked out by the card's filter, in one read of an 'rgba16f' picture.
+vec3 filterMirrored(sampler2D picture, vec2 point) {
+  vec2 size = vec2(textureSize(picture, 0));
+  return texture(picture, (vec2(mirrored(point.x, size.x - 1.0), mirrored(point.y, size.y - 1.0)) + 0.5) / size).rgb;
 }
 
 // How much a read at a point counts, 0 to 1 (inside in the Python): 1 anywhere inside the frame (out to the centres of
