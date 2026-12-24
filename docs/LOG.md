@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 18:01 The paused-photo tests wait for the smaller picture itself, not for the next draw: a playing photo is drawn 24 times a second, so a frame between the count and the size change was taken for the smaller one (run 51634195783, which failed on this and on the eyes button only).
 - 17:43 The test that a paused photo is not sharpened behind closed eyes presses the button from inside the page: what is behind the lids is drawn again at every frame, so the press that opens the eyes waited 4 to 7 seconds in software here, and on a slow test machine longer than the 15 a click is given (run 51629578753).
 - 17:24 PF-04 is shelved on its branch after a review: in software, making a substance ready out of sight stops the page for longer on most presses, and a new version takes 4 to 5 seconds where it took about one. On a stand-in for a graphics card no gain was seen. Whether the stop is felt at all on a real phone or computer is asked of the owner. FX-98 ordered: at the top of DMT 42 in a hundred of 60 moments are nearly one colour, and a trial that gives part of each place's forms a second colour brings that to 3.
 - 17:24 The button pictures of LSD and the deliriants drawn again, since the old ones showed looks that are gone. The tools that draw the button pictures and the link card can now be told a version.

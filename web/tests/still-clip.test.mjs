@@ -565,10 +565,8 @@ pageTest('a photo\'s alpha is dropped before it is made smaller: a transparent p
 const status = (page) => page.locator('#save-picture-status').evaluate((e) => e.textContent);
 /** Has the page draw the photo on show within `side` pixels, as Auto does once it has stepped down. */
 const shrinkTo = async (page, side) => {
-  const count = await draws(page);
   await page.evaluate((s) => window.__stills.at(-1).limit(s), side);
-  await drawnAfter(page, count);
-  assert.equal(await width(page), side);
+  await becomes(page, side); // the width itself, not the next draw: a frame between a count and the limit was taken for the smaller one (run 51634195783)
 };
 const becomes = (page, wide, timeout = 15000) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
 
