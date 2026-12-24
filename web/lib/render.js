@@ -308,12 +308,14 @@ export class Session {
       else look = lids ? { ...blink, seconds: info.seconds, lids: null, from: eyes.seconds ?? info.seconds } : { own: true, lids: null };
     }
     this.look = look;
-    if (!look) return { scene, waited, ...blink };
+    // Where the open view's people have their eyes, so that nobody's go up or down as the lids shut (FX-93).
+    const eyeLine = this.instances.find((instance) => instance.eyeLine !== undefined)?.eyeLine;
+    if (!look) return { scene, waited, eyeLine, ...blink };
     const now = look.own
       ? { spell: PRESSED + (eyes.press ?? 0), shutFor: (eyes.since ?? 0) + (eyes.since > 0 ? eyes.gone ?? 0 : 0), seconds: closedInfoOf(info, 0, eyes).seconds }
       : (({ spell, shutFor, seconds }, gone) => ({ spell, shutFor: shutFor + gone, seconds: seconds + gone }))(look, (look.lids === null ? eyes.seconds ?? info.seconds : info.seconds) - look.from);
     look.last = now;
-    return { scene, waited, ...now };
+    return { scene, waited, eyeLine, ...now };
   }
 
   /**

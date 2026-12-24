@@ -233,7 +233,7 @@ test('on a plain ground a person is on show over 0.55 of the height, takes 0.8 o
   }
 });
 
-test('the eyes are on the version\'s own line, the whole 0.77 to 1.5 of the height with the feet out of the frame, the shoulders within 0.4 of the width', () => {
+test('the eyes are on the version\'s own line, the whole 0.77 to 1.5 of the height with the feet out of the frame, the shoulders within 0.4 of the width of a frame that is not upright', () => {
   for (const seed of SEEDS) for (let n = 0; n < 40; n++) {
     const e = personOf(seed, n % 2, n);
     const wide = buildOf(e, 960, 540);
@@ -244,7 +244,8 @@ test('the eyes are on the version\'s own line, the whole 0.77 to 1.5 of the heig
     assert.ok(wide.size >= 0.77 * 540 && wide.size <= 1.5 * 540 && wide.top + wide.size > 540, `from ${wide.top} for ${wide.size}`);
     for (const [w, h] of [[960, 540], [540, 960], [720, 720], [400, 900]]) {
       const b = buildOf(e, w, h);
-      assert.ok(SHOULDERS[e.build] * b.size * b.slim <= 0.4 * w + 1e-9 && b.slim >= 0.85 - 1e-9);
+      // In an upright frame broader, so that the legs need not be drawn much longer to go out of it.
+      assert.ok(SHOULDERS[e.build] * b.size * b.slim <= (w < h ? 0.62 : 0.4) * w + 1e-9 && b.slim >= 0.85 - 1e-9, `${w} by ${h}: ${(SHOULDERS[e.build] * b.size * b.slim) / w}`);
     }
   }
 });

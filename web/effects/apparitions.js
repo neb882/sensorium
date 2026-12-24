@@ -1664,10 +1664,13 @@ export const eyeLineOf = (seed) => 0.3 + 0.12 * hashOf(seed, STREAMS.length, 0, 
 /** How much lower the crown of one who walks is than of one who stands, over a stride: the mean of the six in their sheets. */
 const DIP = 0.014;
 
-/** A person's size and where its top is, in pixels, by the eye line, carried `shift` pixels down with the scene, and `slim`, how much narrower it is drawn: its shoulders are at most
- *  0.4 of the frame's width, made narrower by up to 0.15 first and then smaller. */
+/** How much longer a person's legs may be drawn in an upright frame, so that they go out of it: in a frame that stands still. */
+const LONGEST_LEGS = 1.1;
+
+/** A person's size and where its top is, in pixels, by the eye line (its own seed's, or `line` where it is given), carried `shift` pixels down with the scene, and `slim`, how much narrower it is drawn: its shoulders are at most
+ *  0.4 of the frame's width, made narrower by up to 0.15 first and then smaller, but for an upright frame, where they may be wider. */
 export function buildOf(e, width, height, shift = 0) {
-  const line = eyeLineOf(e.seed);
+  const line = e.line ?? eyeLineOf(e.seed);
   // The furthest has the feet just out of the frame.
   const least = Math.max(0.82, (1.09 - line) / EYES / 0.95);
   const size = (least + (1.5 - least) * e.tall) * (TALL[e.who] ?? 1) * height;
@@ -1676,8 +1679,10 @@ export function buildOf(e, width, height, shift = 0) {
   const topOf = (tall) => at + Math.min(Math.max(underLine(e.who, tall), -0.01 * height), 0.01 * height) - (1 - EYES) * tall;
   const most = (0.4 * width) / SHOULDERS[e.build];
   if (size <= most) return { top: topOf(size), size, slim: 1 };
-  const held = Math.max(most, Math.min(size, 0.9 * height, most / 0.85));
-  return { top: topOf(held), size: held, slim: most / held };
+  // In an upright frame, never so small that the legs are drawn over LONGEST_LEGS longer to reach the frame's lower edge: there the shoulders are wider.
+  const enough = (1.03 * height - at) / (EYES - 0.5 + 0.5 * (e.legs ?? LONGEST_LEGS));
+  const held = Math.max(most, Math.min(size, 0.9 * height, most / 0.85), enough);
+  return { top: topOf(held), size: held, slim: Math.max(most / held, 0.85) };
 }
 
 /**
@@ -2380,6 +2385,8 @@ export default {
         lit?.release();
         temps.forEach((t) => gpu.release(t));
       },
+      /** The picture's eye line, for whoever stands behind closed eyes (FX-93). */
+      eyeLine: eyeLineOf(seed),
       dispose() {
         for (const texture of shapes.values()) gpu.release(texture);
         shapes.clear();

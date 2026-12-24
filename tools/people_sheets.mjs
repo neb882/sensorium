@@ -29,14 +29,18 @@ import { chromium } from 'playwright';
 const ADULTS = 'Assets/Avatars/Adults';
 const MOVES = 'Assets/Animations/all_animations_max_motextr_';
 
-/** The six. `turn` is how far a stand is turned from facing the viewer, in degrees: 180 is seen from behind. */
+/**
+ * The six. `turn` is how far a stand is turned from facing the viewer, in degrees: 180 is seen from behind. `dyes` give a piece of clothing another
+ * colour, since many of the library's own are close to skin, or a top to the trousers: `to` is its mean as sRGB, `boxes` are where it lies in the body's picture, [from
+ * across, from down, to across, to down] in parts of it, and a point there darker than `over` (a luminance) is lining or shadow and is left. With `warm`, only cloth that is warm in the library (true) or is not (false) is dyed.
+ */
 export const PEOPLE = [
-  { name: 'man-jumper', from: 'Male_Adult_02', walk: 'm_walk_neutral', stand: ['m_idle_neutral_01', 172], sit: ['m_sit_chair_idle_neutral_01', 125] },
-  { name: 'man-shirt', from: 'Male_Adult_14', walk: 'm_walk_neutral_02', stand: ['m_idle_neutral_03', 222] },
-  { name: 'man-denim', from: 'Male_Adult_12', walk: 'm_walk_neutral_01', stand: ['m_idle_neutral_02', 150] },
-  { name: 'woman-shirt', from: 'Female_Adult_01', walk: 'f_walk_neutral_01', stand: ['f_idle_neutral_02', 195] },
-  { name: 'woman-cardigan', from: 'Female_Adult_14', walk: 'f_walk_neutral', stand: ['f_idle_neutral_01', 168], sit: ['f_sit_chair_idle_neutral_01', 135] },
-  { name: 'woman-tee', from: 'Female_Adult_17', walk: 'f_walk_neutral_02', stand: ['f_idle_neutral_06', 140] },
+  { name: 'man-jumper', from: 'Male_Adult_02', dyes: [{ to: [78, 95, 120], boxes: [[0.31, 0.04, 0.69, 0.85], [0, 0.42, 0.225, 0.835], [0.225, 0.42, 0.31, 0.7], [0.69, 0.42, 0.775, 0.7], [0.775, 0.42, 1, 0.835]], over: 0.05 }], walk: 'm_walk_neutral', stand: ['m_idle_neutral_01', 172], sit: ['m_sit_chair_idle_neutral_01', 125] },
+  { name: 'man-shirt', from: 'Male_Adult_14', dyes: [{ to: [66, 99, 104], boxes: [[0.3, 0.14, 0.7, 0.9], [0, 0.42, 0.3, 0.84], [0.7, 0.42, 1, 0.84], [0.25, 0.4, 0.36, 0.73], [0.64, 0.4, 0.75, 0.73]], over: 0.03, warm: false }, { to: [62, 68, 80], boxes: [[0, 0.02, 0.3, 0.46], [0.7, 0.02, 1, 0.46]], over: 0.05, warm: true }], walk: 'm_walk_neutral_02', stand: ['m_idle_neutral_03', 222] },
+  { name: 'man-denim', from: 'Male_Adult_12', dyes: [{ to: [44, 58, 96], boxes: [[0.31, 0.1, 0.69, 0.6], [0.36, 0.6, 0.65, 0.74], [0.46, 0.74, 0.56, 0.86], [0, 0.43, 0.245, 0.825], [0.245, 0.43, 0.31, 0.6], [0.69, 0.43, 0.755, 0.6], [0.755, 0.43, 1, 0.825], [0.31, 0.935, 0.71, 1]], over: 0.004 }, { to: [126, 158, 198], boxes: [[0, 0, 0.3, 0.425], [0.7, 0, 1, 0.425]], over: 0.01 }], walk: 'm_walk_neutral_01', stand: ['m_idle_neutral_02', 150] },
+  { name: 'woman-shirt', from: 'Female_Adult_01', dyes: [{ to: [124, 62, 102], boxes: [[0.32, 0.03, 0.68, 0.45], [0.32, 0.45, 0.46, 1], [0.54, 0.45, 0.68, 1], [0.46, 0.58, 0.54, 1], [0.222, 0.25, 0.32, 0.54], [0.68, 0.25, 0.778, 0.54], [0, 0.25, 0.025, 0.54], [0.975, 0.25, 1, 0.54]], over: 0.02 }], walk: 'f_walk_neutral_01', stand: ['f_idle_neutral_02', 195] },
+  { name: 'woman-cardigan', from: 'Female_Adult_14', dyes: [{ to: [84, 90, 106], boxes: [[0, 0.55, 0.285, 1], [0.715, 0.55, 1, 1]], over: 0.002 }, { to: [74, 110, 78], boxes: [[0.3, 0, 0.7, 1], [0, 0.28, 0.39, 0.51], [0.61, 0.28, 1, 0.51], [0.28, 0.5, 0.4, 1], [0.6, 0.5, 0.71, 0.9]], over: 0.05 }], walk: 'f_walk_neutral', stand: ['f_idle_neutral_01', 168], sit: ['f_sit_chair_idle_neutral_01', 135] },
+  { name: 'woman-tee', from: 'Female_Adult_17', dyes: [{ to: [72, 90, 118], boxes: [[0, 0.55, 0.335, 1], [0.665, 0.55, 1, 1]], over: 0.02 }], walk: 'f_walk_neutral_02', stand: ['f_idle_neutral_06', 140] },
 ];
 
 /** Each kind: its frames, the columns of its grid, the height of a cell in pixels, and WebP's quality. */
@@ -53,7 +57,7 @@ const LOOP = 5;
 const EVEN = 114;
 
 /** Drawn in the browser: one sheet, as { url, png, about }. */
-async function drawSheet({ from, move, kind, turn, frames, columns, high, quality, loop, even, png }) {
+async function drawSheet({ from, dyes = [], move, kind, turn, frames, columns, high, quality, loop, even, png }) {
   const T = await import('three');
   const { FBXLoader } = await import('/three/examples/jsm/loaders/FBXLoader.js');
   const { TGALoader } = await import('/three/examples/jsm/loaders/TGALoader.js');
@@ -73,6 +77,26 @@ async function drawSheet({ from, move, kind, turn, frames, columns, high, qualit
   body.frustumCulled = false;
   const materials = [].concat(body.material);
   for (const m of materials) if (m.map) { m.map.colorSpace = T.SRGBColorSpace; m.map.anisotropy = 8; }
+  for (const dye of dyes) {
+    const map = materials.find((m) => /body/i.test(m.map?.name ?? '') || /body/i.test(m.name)).map;
+    const { data, width, height } = map.image;
+    const light = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const coded = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.min(v, 1) ** (1 / 2.4) - 0.055));
+    const found = [];
+    let sum = 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const [u, v] = [(x + 0.5) / width, (y + 0.5) / height];
+      if (!dye.boxes.some(([a, b, c, d]) => u >= a && u < c && v >= b && v < d)) continue;
+      const i = 4 * (y * width + x);
+      const l = 0.2126 * light(data[i] / 255) + 0.7152 * light(data[i + 1] / 255) + 0.0722 * light(data[i + 2] / 255);
+      if (l < dye.over || (dye.warm !== undefined && dye.warm !== data[i] > 1.2 * data[i + 2])) continue;
+      found.push([i, l]);
+      sum += l;
+    }
+    // Each point keeps how light it is beside the mean of the cloth: the folds, the ribs and the shading.
+    for (const [i, l] of found) for (let c = 0; c < 3; c++) data[i + c] = coded(light(dye.to[c] / 255) * l * found.length / sum);
+    map.needsUpdate = true;
+  }
   // Hair and lashes are sheets with holes. They are cut where they are over a third solid, so that depth sorts them.
   const holes = (m) => (m.transparent || m.alphaMap ? { alphaTest: 0.35, side: T.DoubleSide } : {});
   const colour = materials.map((m) => new T.MeshBasicMaterial({ map: m.map, ...holes(m) }));
@@ -375,7 +399,7 @@ async function main() {
       const files = git('ls-tree', '-r', '-z', '--name-only', 'HEAD', `${ADULTS}/${person.from}`).toString().split('\0');
       files.filter((f) => /_(color|normal|specular)\.tga$/.test(f) || f.endsWith(`/${person.from}.fbx`)).forEach(take);
       take(`${MOVES}${kind === 'walk' ? 'xy' : 'static'}/${move}.max.fbx`);
-      jobs.push([name, { from: person.from, move, kind, turn, loop: LOOP, even: EVEN, png: Boolean(pngs), ...KINDS[kind] }]);
+      jobs.push([name, { from: person.from, dyes: person.dyes, move, kind, turn, loop: LOOP, even: EVEN, png: Boolean(pngs), ...KINDS[kind] }]);
     }
   }
   const server = http.createServer((req, res) => {

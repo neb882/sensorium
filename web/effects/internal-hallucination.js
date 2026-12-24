@@ -28,7 +28,7 @@
 // waits for them, for a render that is not live. One that fails leaves the viewer's own scene and says nothing.
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
-import { PERSON, personUniforms, strideOf, shapeTexels, SHAPE_W, SHAPE_H, LEG, TURNED } from './apparitions.js';
+import { buildOf, eyeLineOf, PERSON, personUniforms, strideOf, shapeTexels, SHAPE_W, SHAPE_H, LEG, TURNED } from './apparitions.js';
 import { WHO, SEATED, TALL, TOLD, told, lightRound, SHEETS, createPeople, sheetName, has, want, ready as readyPeople, letGo } from '../lib/people.js';
 
 export const prototype = true;
@@ -74,7 +74,8 @@ export const PLACES = [
   { name: 'car-park', floor: [[0.3, 0.7, 0.62, 0.68, 0.22, 0.284], [0.24, 0.72, 0.8, 0.9, 0.413, 0.52]], walk: [0.78, 0.4, -0.12, 1.12], part: [0.88, 0.45, 0.4], twice: [[0.87, 0.3], [0.036, 0.4], [0.655, 0.3], 0.003], page: [[0.055, 0.3], [0.075, 0], [0, 0.18]] },
 ];
 
-/** The viewer's own scene as a place, whose floor nobody has marked: somebody stands to one side, seen whole. */
+/** The viewer's own scene as a place, whose floor nobody has marked. Somebody there is as tall as the people of the open eyes (`ownSpot`), who are near
+ *  and have their feet under the frame. Of `floor` only the way across counts, and of `walk` where it begins and ends. */
 export const OWN = {
   name: 'own', floor: [[0.2, 0.36, 0.84, 0.94, 0.536, 0.644], [0.64, 0.8, 0.84, 0.94, 0.536, 0.644]], walk: [0.92, 0.622, -0.15, 1.15],
   part: null,
@@ -295,6 +296,19 @@ export function toFrame(u, v, win, view, mirrored, width, height) {
 /** The picture somebody is drawn from. */
 const sheetOf = (person) => sheetName(person.who, person.act === 'walks' ? 'walk' : person.act === 'sits' ? 'sit' : 'stand');
 
+/** The closeness of the view that the sizes in the viewer's own scene are worked out for: the middle of what `viewOf` gives. */
+const NEARNESS = 1.1;
+
+/** Somebody in the viewer's own scene (FX-93): the feet and the height, in parts of the scene's height, as `buildOf` has it for the open eyes, and how much
+ *  narrower they are drawn. The page cannot tell what is in the picture, so nobody is drawn far off: the feet are under the frame. */
+function ownSpot(seed, s, person, width, height) {
+  const { top, size, slim } = buildOf({ line: s.line ?? eyeLineOf(seed), legs: 1, tall: person.deep, who: person.who, build: person.build }, width, height);
+  return { v: 0.5 + ((top + size) / height - 0.5) / NEARNESS, size: size / height / NEARNESS, slim };
+}
+
+/** How much longer than they are the legs of somebody in the viewer's own scene are drawn, so that they go out of an upright frame however the view wanders. */
+const legsTo = (y, size, height) => Math.max(1, ((1.02 * height - y + 0.8 * size) / size - 0.3) / 0.5);
+
 /** Somebody in stretch `s` at `t` seconds of it: where the feet are and the height, in pixels, how far through their picture's loop they are and the drawn stand-in's stride; null once gone. */
 export function standsAt(seed, spell, s, person, t, width, height) {
   const place = placeAt(s.i);
@@ -308,9 +322,11 @@ export function standsAt(seed, spell, s, person, t, width, height) {
     const [x, y] = toFrame(u, v, s.win, view, mirrored, width, height);
     return { x, y, size: size * TALL[person.who] * tall, facing: mirrored ? -facing : facing, crossing: null, loop };
   }
+  const own = s.i < 0 ? ownSpot(seed, s, person, width, height) : null;
   if (person.act === 'walks' && place.walk) {
-    const [v, high, from, to] = place.walk;
-    const size = high * TALL[person.who];
+    const [floor, high, from, to] = place.walk;
+    const v = own ? own.v : floor;
+    const size = own ? own.size : high * TALL[person.who];
     const right = person.facing > 0;
     const pace = Math.min(0.5, 0.23 / size); // heights a second: somebody near, who fills the frame, strolls
     const wide = s.i < 0 ? width / height : WIDTH / HEIGHT;
@@ -323,15 +339,22 @@ export function standsAt(seed, spell, s, person, t, width, height) {
     const half = Math.min(Math.asin(Math.min(pace / (steps * 2 * LEG), 1)), 0.45);
     const phase = Math.PI * steps * t + 6.2831853 * person.phase;
     // A whole stride of the picture for each stride of the way, so that the feet keep to the floor.
-    return { x, y, size: size * tall, facing: mirrored ? -person.facing : person.facing, loop: (pace * t * (feet - head)) / stride + person.phase, crossing: { front: 0, phase, ease: 1, stride: strideOf(phase, half) } };
+    return { x, y, size: size * tall, slim: own?.slim ?? 1, longer: own ? legsTo(y, size * tall, height) : 1, facing: mirrored ? -person.facing : person.facing, loop: (pace * t * (feet - head)) / stride + person.phase, crossing: { front: 0, phase, ease: 1, stride: strideOf(phase, half) } };
   }
   const [a, b, top, low, small, large] = place.floor[person.floor] ?? place.floor[0];
+  if (own) {
+    // Nearer the middle of an upright frame, which is little wider than they are.
+    const across = 0.5 + (a + (b - a) * person.across - 0.5) * (width < height ? 0.6 : 1);
+    const [x, y] = toFrame(across, own.v, s.win, view, mirrored, width, height);
+    return { x, y, size: own.size * tall, slim: own.slim, longer: legsTo(y, own.size * tall, height), facing: mirrored ? -person.facing : person.facing, crossing: null, loop };
+  }
   const [x, y] = toFrame(a + (b - a) * person.across, top + (low - top) * person.deep, s.win, view, mirrored, width, height);
   return { x, y, size: (small + (large - small) * person.deep) * TALL[person.who] * tall, facing: mirrored ? -person.facing : person.facing, crossing: null, loop };
 }
 
 /** Whether somebody whose feet are at (x, y) of the frame can go on standing there once stretch `s` has come. */
 function takes(seed, spell, s, at, width, height) {
+  if (s.i < 0) return false; // whoever stands on a photograph's floor would be small in the viewer's own scene, with nothing under them
   const view = viewOf(seed, spell, s.n, 1);
   const mirrored = s.wrong === 'mirrored';
   return placeAt(s.i).floor.some(([a, b, top, low, small, large]) => {
@@ -350,9 +373,9 @@ function takes(seed, spell, s, at, width, height) {
  * one before while the change runs, or null; `gone`, how far the change has gone; and `who` and `whoLast`, who is in each
  * ({ person, home, carried }, home the stretch they came with) or null. `has(n, i)` says whether the photograph of stretch `n`,
  * place `i`, can be drawn: a stretch that has none stays in the one before it, and a first stretch in the viewer's own scene.
- * It costs the same at any second.
+ * `line` is the eye line of the people of the open eyes. It costs the same at any second.
  */
-export function planOf(seed, spell, shutFor, width, height, has = () => true) {
+export function planOf(seed, spell, shutFor, width, height, has = () => true, line = eyeLineOf(seed)) {
   const drawable = (n) => {
     // Each place comes round within two lengths of its row, so past those only the first two stretches are left to look at.
     for (let k = n; k > 0; k = k > 1 && k <= n - 2 * ALL.length ? 1 : k - 1) if (has(k, placeOf(seed, spell, k))) return k;
@@ -362,7 +385,7 @@ export function planOf(seed, spell, shutFor, width, height, has = () => true) {
     const chosen = placeOf(seed, spell, n);
     const i = chosen >= 0 && has(n, chosen) ? chosen : -1;
     const own = personOf(seed, spell, n);
-    return { n, i, own, win: windowOf(i, own, width, height), t: shutFor - changeAt(seed, spell, n), wrong: i < 0 && chosen >= 0 ? 'mirrored' : wrongOf(seed, spell, n) };
+    return { n, i, own, line, win: windowOf(i, own, width, height), t: shutFor - changeAt(seed, spell, n), wrong: i < 0 && chosen >= 0 ? 'mirrored' : wrongOf(seed, spell, n) };
   };
   // Somebody is carried over only into a stretch of an odd number, so that who is there does not hang on all who came before.
   const whoIn = (s) => {
@@ -675,7 +698,7 @@ export default {
   index: 'https://effectindex.com/effects/internal-hallucination',
   title: 'Internal hallucination',
   summary:
-    'A waking dream over the whole frame: the viewer\'s own scene in the light of an evening, or an ordinary place that is somewhere else, with somebody in it who is not there and one thing that is not right. After a few seconds the place has become another. Drawn by the page\'s own code from the frame and from photographs that are in the public domain; every figure is guessed.',
+    'A waking dream over the whole frame: the viewer\'s own scene in the light of an evening, or an ordinary place that is somewhere else, with somebody in it who is not there and one thing that is not right. After a few seconds the place has become another. Drawn by the page\'s own code from the frame, from photographs that are in the public domain and from pictures of rendered people made from the Microsoft Rocketbox library (MIT licence); every figure is guessed.',
   flicker: false,
   built_to:
     'the owner\'s word of 2026-12-24, that it feels like dreaming while awake, vivid and like real life, and the descriptions of closed-eye scenes the order FX-91 links',
@@ -691,7 +714,12 @@ export default {
     const turn = gpu.program('internal-hallucination/turn', TURN);
     const lay = gpu.program('internal-hallucination/lay', LAY);
     const drawPerson = gpu.program('apparitions/person', PERSON);
-    if (!TABLES.has(gpu)) TABLES.set(gpu, { places: new Map(), shapes: new Map(), looks: new Map() });
+    if (!TABLES.has(gpu)) {
+      const tables = { places: new Map(), shapes: new Map(), looks: new Map() };
+      TABLES.set(gpu, tables);
+      // What a lost context held is gone with it (WB-68): made again from the photographs and the outlines on the new one.
+      gpu.onBack?.(() => { for (const table of Object.values(tables)) table.clear(); });
+    }
     const { places, shapes, looks } = TABLES.get(gpu);
     const crowd = createPeople(gpu);
     let warm = false;
@@ -765,7 +793,7 @@ export default {
       return personUniforms({
         e: { build: person.build, smoke: [person.phase, person.across] }, walks, crossing: spot.crossing,
         x: spot.x, y: spot.y - 0.8 * spot.size, size: spot.size, turn: 0, share: person.solid, soft: 0, come: 1, lum: 1,
-        facing: spot.facing, slim: 1, longer: 1, view,
+        facing: spot.facing, slim: spot.slim ?? 1, longer: spot.longer ?? 1, view,
         head: view === 'turned' ? -TURNED * looked : 0,
         lean: 0.005 * Math.sin((2 * Math.PI * t) / shift + 2 * phase), rise: 0.003 * Math.sin((2 * Math.PI * t) / breath + phase), time: t,
       }, Math.max(0.0012 * height, 0.7), height);
@@ -789,7 +817,7 @@ export default {
         }
         const look = lookBy(spell, shutFor, info?.waited === true);
 
-        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, look.has);
+        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, look.has, info?.eyeLine);
 
         let home = null;
         const sourceOf = (i) => (i >= 0 ? photograph(i) : (home ??= readied(scene, width, height, take)));
@@ -803,7 +831,7 @@ export default {
             const lit = places.length > 1 ? crowd.lightBetween(...places, gone) : crowd.lightOf(ground);
             const [, shift, phase] = person.breath;
             crowd.draw({
-              image: ground, ground, target, lit, name: sheet, x: spot.x, y: spot.y - 0.8 * spot.size, size: spot.size, loop: spot.loop, facing: spot.facing, shade: !person.ordinary,
+              image: ground, ground, target, lit, name: sheet, x: spot.x, y: spot.y - 0.8 * spot.size, size: spot.size, slim: spot.slim ?? 1, longer: spot.longer ?? 1, loop: spot.loop, facing: spot.facing, shade: !person.ordinary,
               move: ['walks', 'sits'].includes(person.act) ? [0, 0] : [0.004 * Math.sin((2 * Math.PI * t) / shift + phase), 0], share: BODY, seated: person.act === 'sits',
             });
             lit.release();

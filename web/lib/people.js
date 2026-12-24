@@ -3,8 +3,9 @@
 // web/scenes/people/ (web/scenes/SOURCES.md), made by tools/people_sheets.mjs, whose first lines say how a sheet is laid out.
 //
 // - A sheet is one person walking, standing or seated. It is fetched when a profile that draws people is drawn for the visitor, one
-//   sheet after another, the soonest needed first (`want`). `ready()` fetches them all, for a render that is not live. One that has
-//   failed is not asked for again. One that nobody has asked for in a minute is let go of (`KEPT_FOR`), and sooner where more than MANY are kept, but while a render that is not live
+//   sheet after another, the soonest needed first (`want`). `ready()` fetches them all side by side, for a render that is not live, and waits WAIT for all of
+//   them together. One that has failed is asked for once more, a minute later. One that nobody has asked for in a minute is let go of (`KEPT_FOR`), by a timer,
+//   so also where nothing draws people any more, and sooner where more than MANY are kept, but not while a render that is not live
 //   holds them (`ready` until `letGo`), and comes from the browser's own store the next time. Nothing is fetched while the page only makes its shaders ready (`info.preparing`, lib/prepare.js).
 // - Between two frames of a sheet every point is moved along its own way (`uReach` and the sheet's last part), so that a slow
 //   walk does not go by jerks. Where the two frames do not agree on where a point goes, as at a fast hand or a thin edge, only the
@@ -34,9 +35,6 @@ export const EYES = 0.932;
 const CAMERA = 0.975 * EYES;
 /** How far under the picture's eye line the eyes of somebody `size` tall are, in the units of `size`: a man's a little over it, a woman's a little under, the more the nearer. */
 export const underLine = (who, size) => -size * EYES + (size / (TALL[who] ?? 1)) * CAMERA;
-
-/** How many times lighter the darkest cloth under the waist of one who sits is made, beside a sheet's own `tone` (guessed). */
-const TROUSERS = 13;
 
 /** How much of the light their hair gives back, read off the sheets, and how much a head in deep shade does. */
 const HAIR = [0.04, 0.05, 0.035, 0.22, 0.11, 0.21];
@@ -68,20 +66,23 @@ export function lightRound(at) {
  */
 export const SHEETS = {
   'man-jumper-walk': {"cell":[298,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.969,"head":0.0131,"middle":0.4601,"reach":0.1649,"tone":3.5,"stride":0.7874,"still":6},
-  'man-jumper-stand': {"cell":[250,704],"columns":4,"frames":8,"seconds":5,"feet":0.974,"head":0.0133,"middle":0.495,"reach":0.0191,"tone":3.45},
-  'man-jumper-sit': {"cell":[310,512],"columns":4,"frames":8,"seconds":5,"feet":0.9866,"head":0.0162,"middle":0.292,"reach":0.0877,"tone":2.85},
-  'man-shirt-walk': {"cell":[312,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.9662,"head":0.0138,"middle":0.4571,"reach":0.18,"tone":0.3,"stride":0.77,"still":6},
-  'man-shirt-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.962,"head":0.0123,"middle":0.5202,"reach":0.01,"tone":0},
-  'man-denim-walk': {"cell":[290,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9616,"head":0.0125,"middle":0.4424,"reach":0.1721,"tone":3.2,"stride":0.6386,"still":0},
-  'man-denim-stand': {"cell":[244,704],"columns":4,"frames":8,"seconds":5,"feet":0.9711,"head":0.0137,"middle":0.4608,"reach":0.0123,"tone":3.2},
-  'woman-shirt-walk': {"cell":[320,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9711,"head":0.0142,"middle":0.4647,"reach":0.2161,"tone":1.7,"stride":0.7988,"still":0},
-  'woman-shirt-stand': {"cell":[208,704],"columns":4,"frames":8,"seconds":5,"feet":0.9712,"head":0.0147,"middle":0.4566,"reach":0.0373,"tone":0.75},
-  'woman-cardigan-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9718,"head":0.013,"middle":0.4865,"reach":0.2015,"tone":3.5,"stride":0.8776,"still":0},
-  'woman-cardigan-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9722,"head":0.0148,"middle":0.48,"reach":0.016,"tone":3.5},
-  'woman-cardigan-sit': {"cell":[260,512],"columns":4,"frames":8,"seconds":5,"feet":1.0239,"head":0.0174,"middle":0.3981,"reach":0.0205,"tone":3.5},
+  'man-jumper-stand': {"cell":[250,704],"columns":4,"frames":8,"seconds":5,"feet":0.974,"head":0.0133,"middle":0.495,"reach":0.0191,"tone":3.5},
+  'man-jumper-sit': {"cell":[310,512],"columns":4,"frames":8,"seconds":5,"feet":0.9866,"head":0.0162,"middle":0.292,"reach":0.0877,"tone":3.5},
+  'man-shirt-walk': {"cell":[312,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.9662,"head":0.0138,"middle":0.4571,"reach":0.18,"tone":3.5,"stride":0.77,"still":6},
+  'man-shirt-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.962,"head":0.0123,"middle":0.5202,"reach":0.01,"tone":3.3},
+  'man-denim-walk': {"cell":[290,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9616,"head":0.0125,"middle":0.4424,"reach":0.1721,"tone":1.75,"stride":0.6386,"still":0},
+  'man-denim-stand': {"cell":[244,704],"columns":4,"frames":8,"seconds":5,"feet":0.9711,"head":0.0137,"middle":0.4608,"reach":0.0123,"tone":1.8},
+  'woman-shirt-walk': {"cell":[320,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9711,"head":0.0142,"middle":0.4647,"reach":0.2161,"tone":2.7,"stride":0.7988,"still":0},
+  'woman-shirt-stand': {"cell":[208,704],"columns":4,"frames":8,"seconds":5,"feet":0.9712,"head":0.0147,"middle":0.4566,"reach":0.0373,"tone":2.4},
+  'woman-cardigan-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9718,"head":0.013,"middle":0.4865,"reach":0.2015,"tone":2.95,"stride":0.8776,"still":0},
+  'woman-cardigan-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9722,"head":0.0148,"middle":0.48,"reach":0.016,"tone":2.85},
+  'woman-cardigan-sit': {"cell":[260,512],"columns":4,"frames":8,"seconds":5,"feet":1.0239,"head":0.0174,"middle":0.3981,"reach":0.0205,"tone":2.9},
   'woman-tee-walk': {"cell":[314,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9765,"head":0.0131,"middle":0.4993,"reach":0.1939,"tone":0,"stride":0.8942,"still":6},
   'woman-tee-stand': {"cell":[220,704],"columns":4,"frames":8,"seconds":5,"feet":0.9598,"head":0.0195,"middle":0.5528,"reach":0.0545,"tone":0},
 };
+
+/** How much of the light the shadow of one who sits takes (guessed). */
+const SEAT = 0.7;
 
 /** The light's figures (guessed). */
 export const EXPOSURE = 1.8;
@@ -94,7 +95,7 @@ const LIGHT_H = 36;
 
 // ---- the sheets ----
 
-const kept = new Map(); // a sheet's name -> { colour, ways, done }, the bytes null until it has come
+const kept = new Map(); // a sheet's name -> { colour, ways, done, coming, asked, failed }, the bytes null until it has come, `failed` when and `tries` how often it was asked for
 const queue = [];
 let running = null;
 let holds = 0; // the renders that are not live and wait for no sheet
@@ -107,6 +108,9 @@ const WAIT = 20000;
 
 /** For the tests and the report: the bytes of the sheets kept unpacked now. */
 export const bytesKept = () => [...kept.values()].reduce((sum, s) => sum + (s.colour ? s.colour.length + s.ways.length : 0), 0);
+
+/** For the tests: how many renders hold the sheets now. */
+export const heldBy = () => holds;
 
 /** For the tests: the sheets asked for, in order. */
 export const asked = [];
@@ -152,17 +156,52 @@ async function unpack(name, blob) {
   return { colour, ways };
 }
 
-async function load(name) {
+/** Fetches a sheet, once however many ask. It has WAIT to come in; unpacking is not counted in it. */
+function load(name) {
   const sheet = kept.get(name);
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), WAIT);
-  try {
-    const answer = await fetch(new URL(`../scenes/people/${name}.webp`, import.meta.url), { signal: stop.signal });
-    if (answer.ok) Object.assign(sheet, await unpack(name, await answer.blob()));
-  } catch { /* the dark kind goes on in their place */ } finally {
-    clearTimeout(timer);
-    sheet.done = true;
+  sheet.coming ??= (async () => {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), WAIT);
+    try {
+      const answer = await fetch(new URL(`../scenes/people/${name}.webp`, import.meta.url), { signal: stop.signal });
+      const blob = answer.ok ? await answer.blob() : null;
+      clearTimeout(timer);
+      if (blob) Object.assign(sheet, await unpack(name, blob));
+    } catch { /* the dark kind goes on in their place */ } finally {
+      clearTimeout(timer);
+      sheet.done = true;
+      if (!sheet.colour) sheet.failed = performance.now();
+    }
+  })();
+  return sheet.coming;
+}
+
+const cards = new Set(); // what each card in use holds of the sheets, for the timer to clear
+let timer = null;
+
+/** Lets go of what nobody has asked for in KEPT_FOR, and looks again for as long as anything is kept. */
+function tidyLater() {
+  if (timer !== null) return;
+  timer = setTimeout(() => {
+    timer = null;
+    const now = performance.now();
+    if (holds === 0) for (const [name, sheet] of kept) if (sheet.colour && now - sheet.asked >= KEPT_FOR) kept.delete(name);
+    for (const tidy of cards) tidy();
+    if ([...kept.values()].some((sheet) => sheet.colour || !sheet.done)) tidyLater();
+  }, KEPT_FOR / 4);
+}
+
+/** A sheet put on the list, or null where it is there, on its way, or has failed twice or less than KEPT_FOR ago. */
+function listed(name, now) {
+  const sheet = kept.get(name);
+  if (sheet) {
+    sheet.asked = now;
+    if (!sheet.failed || sheet.tries > 1 || now - sheet.failed < KEPT_FOR) return null;
   }
+  const made = { colour: null, ways: null, done: false, coming: null, asked: now, failed: null, tries: (sheet?.tries ?? 0) + 1 };
+  kept.set(name, made);
+  asked.push(name);
+  return made;
 }
 
 /** Asks for sheets by name, one after another. Those that are there are passed over. Lets go of what nobody has asked for in KEPT_FOR. */
@@ -174,14 +213,10 @@ export function want(names, now = performance.now()) {
     // since two lists take turns to ask, the open eyes' and the closed eyes'.
     for (const [name, sheet] of idle) if (now - sheet.asked > KEPT_FOR || (count > MANY && now - sheet.asked > 2000)) { kept.delete(name); count -= 1; }
   }
-  for (const name of names) {
-    if (kept.has(name)) { kept.get(name).asked = now; continue; }
-    kept.set(name, { colour: null, ways: null, done: false, asked: now });
-    asked.push(name);
-    queue.push(name);
-  }
+  for (const name of names) if (listed(name, now)) queue.push(name);
+  if (names.length) tidyLater();
   if (!running && queue.length) {
-    running = (async () => { while (queue.length) await load(queue.shift()); })().then(() => { running = null; });
+    running = (async () => { while (queue.length) { const name = queue.shift(); if (kept.has(name)) await load(name); } })().then(() => { running = null; });
   }
   return running ?? Promise.resolve();
 }
@@ -195,12 +230,16 @@ export const has = (name) => Boolean(kept.get(name)?.colour);
 /** Every sheet of the kinds, fetched and made ready; resolves when each has come or failed. They are held until `letGo`. */
 export function ready(kinds = ['walk', 'stand', 'sit']) {
   holds += 1;
-  return want(Object.keys(SHEETS).filter((name) => kinds.includes(name.split('-').at(-1))));
+  const names = Object.keys(SHEETS).filter((name) => kinds.includes(name.split('-').at(-1)));
+  for (const name of names) listed(name, performance.now());
+  tidyLater();
+  return Promise.all(names.map((name) => load(name))).then(() => undefined);
 }
 
 /** The end of a render that asked for `ready`: the sheets are kept as those of a live one are. */
 export function letGo() {
   holds = Math.max(holds - 1, 0);
+  if (kept.size) tidyLater();
 }
 
 // ---- the shaders ----
@@ -281,7 +320,7 @@ uniform float uReach;         // the most a point moves between two, in cell hei
 uniform vec3 uFit;            // the crown, the feet and the hips in the cell
 uniform bool uShade;          // in deep shade
 uniform bool uSlow;           // the sheet's frames are far apart in time: somebody who stands or sits
-uniform vec2 uSeat;           // for one who sits: how dark their shadow is and how much lighter their dark trousers are, and 0 for the others
+uniform float uSeat;          // for one who sits: how dark their shadow is, and 0 for the others
 uniform vec2 uSmoke;
 uniform float uTime;
 out vec4 outColour;
@@ -337,7 +376,7 @@ void main() {
   float body = (uFit.y - uFit.x) * uCell.y; // their height in pixels of the sheet
   vec2 p = vec2(uFit.z * uCell.x + q.x * body, (uFit.x + (1.0 - q.y) * (uFit.y - uFit.x)) * uCell.y);
   float wide = body / size * (texelFetch(uFine, ivec2(0), 0).r + uSoft);
-  float edge = wide + (uSeat.x > 0.0 ? 0.14 * uCell.y : 0.0);
+  float edge = wide + (uSeat > 0.0 ? 0.14 * uCell.y : 0.0);
   if (p.x < -edge || p.y < -edge || p.x > uCell.x + edge || p.y > uCell.y + edge) return;
   // Each of the two frames with its points moved on, or back, to this moment.
   vec2 a = p, b = p;
@@ -365,10 +404,10 @@ void main() {
     if (cloth.a < 0.02) cloth = round;
     cover = cloth.a > 0.0 ? soft : 0.0;
   }
-  if (uSeat.x > 0.0) {
+  if (uSeat > 0.0) {
     // One who sits throws a soft shadow on what is behind and under them: their own shape, spread and moved back and down.
     vec4 thrown = area(p + vec2(0.05, -0.035) * uCell.y, uFrames.x, 0.16 * uCell.y);
-    float dark = uSeat.x * smoothstep(0.0, 0.5, thrown.a) * (1.0 - smoothstep(0.62, 0.86, q.y));
+    float dark = uSeat * smoothstep(0.0, 0.5, thrown.a) * (1.0 - smoothstep(0.62, 0.86, q.y));
     texel = linearToSrgb(srgbToLinear(texel) * (1.0 - dark));
     outColour = vec4(texel, 1.0);
   }
@@ -401,9 +440,7 @@ void main() {
   vec3 lit = 0.6 * there + 0.8 * max(-n.x, 0.0) * light(at - vec2(off, 0.0)) + 0.8 * max(n.x, 0.0) * light(at + vec2(off, 0.0)) + 0.5 * max(n.y, 0.0) * light(at - vec2(0.0, off));
   // Never far over the light where they stand, however bright it is beside them.
   lit *= min(1.0, ${MOST.toFixed(2)} * dot(there, LUMINANCE) / max(dot(lit, LUMINANCE), 1e-5));
-  // Of one who sits dark trousers are lighter still, or they are as dark as the shadowed seat and seem to let it through.
-  float dim = uTone + uSeat.y * (1.0 - smoothstep(0.4, 0.5, q.y)) * smoothstep(0.1, 0.16, q.y);
-  vec3 seen = ${EXPOSURE.toFixed(3)} * cloth.rgb / cloth.a * (1.0 + dim * exp(-dot(cloth.rgb / cloth.a, LUMINANCE) / 0.08)) * lit;
+  vec3 seen = ${EXPOSURE.toFixed(3)} * cloth.rgb / cloth.a * (1.0 + uTone * exp(-dot(cloth.rgb / cloth.a, LUMINANCE) / 0.08)) * lit;
   if (uShade) {
     // What they wear is only just told, and the lit side of it; on the head nothing is lighter than hair, so that there is no face.
     float left = max(-n.x, 0.0) * dot(light(at - vec2(off, 0.0)), LUMINANCE), right = max(n.x, 0.0) * dot(light(at + vec2(off, 0.0)), LUMINANCE);
@@ -439,6 +476,11 @@ uniform float uGone;          // 0 for the first, 1 for the second
 out vec4 outColour;
 void main() { ivec2 here = ivec2(gl_FragCoord.xy); outColour = mix(texelFetch(uImage, here, 0), texelFetch(uNext, here, 0), uGone); }`;
 
+/** Takes off a card what it holds of sheets that have been let go of. */
+function drop(gpu, held) {
+  for (const [name, textures] of held) if (!has(name)) { for (const t of Object.values(textures)) gpu.gl.deleteTexture(t.handle); held.delete(name); }
+}
+
 /** What draws ordinary people with `gpu`. */
 export function createPeople(gpu) {
   const small = gpu.program('people/small', SMALL);
@@ -446,7 +488,13 @@ export function createPeople(gpu) {
   const fine = gpu.program('people/fine', FINE);
   const lay = gpu.program('people/ordinary', ORDINARY);
   const between = gpu.program('people/between', BETWEEN);
-  if (!CARDS.has(gpu)) CARDS.set(gpu, new Map());
+  if (!CARDS.has(gpu)) {
+    const textures = new Map();
+    CARDS.set(gpu, textures);
+    // What a lost context held is gone with it (WB-68), and a new one is handed the sheets again.
+    gpu.onBack?.(() => textures.clear());
+    cards.add(() => { if (!gpu.lost) drop(gpu, textures); });
+  }
   const held = CARDS.get(gpu);
 
   /** A texture that is read between its texels, with these bytes. */
@@ -476,9 +524,7 @@ export function createPeople(gpu) {
   };
 
   /** What the card holds of sheets that have been let go of goes too. */
-  const tidy = () => {
-    for (const [name, textures] of held) if (!has(name)) { for (const t of Object.values(textures)) gpu.gl.deleteTexture(t.handle); held.delete(name); }
-  };
+  const tidy = () => drop(gpu, held);
 
   /** The light of a picture, how fine it is and how much of the colour of `source`, the frame as it came in, it has kept, for `draw`. The caller gives them back with `release`. */
   const lightOf = (picture, source = picture) => {
@@ -523,7 +569,7 @@ export function createPeople(gpu) {
         uniforms: {
           uAnchor: [x, y, size], uTurn: turn, uFacing: facing, uSlim: slim, uLonger: longer, uMove: move, uShare: share, uHaze: haze, uSoft: soft,
           uCell: cell, uGrid: [columns, Math.ceil(frames / columns)], uFrames: [k, (k + 1) % frames], uBetween: at - k, uReach: reach, uTone: tone,
-          uFit: [head, feet, middle], uShade: shade, uSlow: seconds / frames > 0.25, uSeat: seated ? [0.8, TROUSERS] : [0, 0], uSmoke: smoke, uTime: time,
+          uFit: [head, feet, middle], uShade: shade, uSlow: seconds / frames > 0.25, uSeat: seated ? SEAT : 0, uSmoke: smoke, uTime: time,
         },
         target,
       });
