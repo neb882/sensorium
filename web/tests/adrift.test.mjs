@@ -2,12 +2,15 @@
 // to the Python; these hold it to what it says of itself.
 //   1. at distance 0 the picture is the input byte for byte, and the first of the distance changes little;
 //   2. frames asked for in any order are the same frames, and another seed draws another dark;
-//   3. where nothing is, the dark is below 0.02 of linear light, and with clouds it is never above 0.055;
+//   3. where nothing is, the dark is below 0.02 of linear light, and with clouds it is never above 0.055, and somewhere in the frame
+//      a cloud reaches 0.02 at every moment of every version;
 //   4. the scene is drawn at the size the order gives, measured between marks in the drawn picture, and it turns: the marks lie
 //      where a plane turned by `hangs` puts them, by up to 25 degrees in depth and 15 in the frame;
-//   5. no outline of the scene is drawn: along its edges and at its corners a white scene has gone dark;
+//   5. no outline of the scene is drawn: along its edges and at its corners a white scene has gone dark; and yet at 0.9 four
+//      fifths of its width and of its height can be made out, over versions and time, the shapes and clouds with it;
 //   6. two to four great shapes are there at a time, none begins within 3 seconds of another, each takes 4 seconds or more to
-//      come and to go, and in the drawn picture none appears at once, and they move;
+//      come and to go, and in the drawn picture none appears at once, and they move; a pillar's side toward the scene is lit,
+//      the side turned away is darker than what is behind it, and one shape more is there at the top of `distance`;
 //   7. over 60 seconds at 12 frames a second no step between frames is more than twice the median of those round it, the
 //      scene's middle stays within 0.2 of the height of the frame's, the scene is always seen, and no moment comes again;
 //   8. portrait, square, 4 to 1 and one pixel draw;
@@ -119,6 +122,22 @@ const found = ({ width, height, rgb }) => MARKS.map((_, c) => {
   return [(sx / n - width / 2) / height, (height / 2 - sy / n) / height];
 });
 
+test('3. a dim cloud is somewhere in the frame at every moment of every version', async () => {
+  let least = Infinity;
+  for (const seed of range(10, (i) => 7 * i + 1)) {
+    const times = range(12, (i) => 3 + 31 * i);
+    const both = await drawn(SCENE, times.flatMap((seconds) => [1, 0].map((clouds) => ({ values: { distance: 0.9, drift: DRIFT, clouds }, seconds }))), seed);
+    times.forEach((t, i) => {
+      const [on, off] = [both[2 * i].rgb, both[2 * i + 1].rgb];
+      let most = 0;
+      for (let k = 0; k < on.length; k++) most = Math.max(most, linear(on[k]) - linear(off[k]));
+      assert.ok(most >= 0.019, `seed ${seed}, second ${t}: no cloud is brighter than ${most}`);
+      least = Math.min(least, most);
+    });
+  }
+  console.log(`the brightest cloud, over 10 versions and 6 minutes, is never below ${least.toFixed(4)}`);
+});
+
 test('4. the scene has the size the order gives, and turns as `hangs` says', async () => {
   for (const [distance, size] of [[CLOSES, 1], [0.72, 0.573], [0.9, 0.365], [1, 0.25]]) {
     assert.ok(Math.abs(shown(distance) - size) < 0.001);
@@ -169,6 +188,80 @@ test('5. no outline of the scene is drawn: a white scene is dark at its edges an
       for (let k = 0.1; k < 1; k += 0.06) assert.ok(level(u * k, v * k) - level(u * (k + 0.06), v * (k + 0.06)) < 0.5, `an edge at ${k} toward ${u}, ${v}`);
     }
   }
+});
+
+test('5. four fifths of the scene can be made out at 0.9, over versions and time', async () => {
+  // Black and white squares: a place can be made out where the light still changes by 0.03 or more from one to the next.
+  const squares = made(640, 360, (x, y) => ((Math.floor(x * 32) + Math.floor(y * 18)) % 2 ? [255, 255, 255] : [0, 0, 0]));
+  let [least, count] = [1, 0];
+  for (const seed of range(6, (i) => 11 * i + 1)) {
+    const times = range(8, (i) => 5 + 23 * i);
+    const pictures = await drawn(squares, times.map((seconds) => ({ values: { distance: 0.9, drift: DRIFT }, seconds })), seed);
+    pictures.forEach((picture, i) => {
+      const hung = hangs(0.9, DRIFT, times[i], seed), [across, up] = axes(hung);
+      const level = (u, v) => {
+        const [x, y, z] = range(3, (j) => [...hung.at, 1.5][j] / hung.size + u * (8 / 9) * across[j] + v * 0.5 * up[j]);
+        return linear(picture.rgb[3 * (Math.round(180 - (360 * 1.5 * y) / z) * 640 + Math.round(320 + (360 * 1.5 * x) / z)) + 1]);
+      };
+      for (const way of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const near = range(13, (k) => 0.74 + 0.01 * k).map((k) => level(way[0] * k + 0.03 * way[1], way[1] * k + 0.03 * way[0]));
+        const seen = Math.max(...near) - Math.min(...near);
+        least = Math.min(least, seen);
+        count += 1;
+        assert.ok(seen > 0.03, `seed ${seed}, second ${times[i]}: only ${seen.toFixed(3)} of the light tells the squares apart at 0.8 toward ${way}`);
+      }
+    });
+  }
+  console.log(`${count} places at four fifths of the scene: the squares differ by ${least.toFixed(3)} of the light or more`);
+});
+
+test('6. a pillar is lit on the side toward the scene and darker than the dark on the other, and the top has a shape more', async () => {
+  const moments = [];
+  for (let t = 0; t < 1500 && moments.length < 16; t += 5) {
+    const { at: scene, roll } = hangs(1, DRIFT, t, 1), all = shapesAt(t, DRIFT, 1);
+    for (const one of all.filter((s) => s.kind === 0 && s.there > 0.97)) {
+      const at = [0, 1].map((k) => one.at[k] + 0.5 * one.near * scene[k]), a = one.turn + 0.7 * roll;
+      const [nx, ny] = [Math.cos(a), Math.sin(a)], side = Math.sign((scene[0] - at[0]) * nx + (scene[1] - at[1]) * ny);
+      const point = (s) => [at[0] + s * side * 0.6 * one.wide * nx, at[1] + s * side * 0.6 * one.wide * ny];
+      const toward = Math.abs((scene[0] - at[0]) * nx + (scene[1] - at[1]) * ny) / Math.hypot(scene[0] - at[0], scene[1] - at[1]);
+      const alone = all.every((s) => s === one || Math.hypot(s.at[0] - one.at[0], s.at[1] - one.at[1]) > 1.05 * s.long + one.wide + 0.1);
+      if (alone && toward > 0.8 && [point(1), point(-1)].every(([x, y]) => Math.abs(x) < 0.85 && Math.abs(y) < 0.47 && Math.hypot(x - scene[0], y - scene[1]) > 0.32)) moments.push({ t, lit: point(1), away: point(-1) });
+    }
+  }
+  assert.ok(moments.length >= 5, `${moments.length} moments with a pillar by itself`);
+  const pairs = await drawn(WHITE, moments.flatMap(({ t }) => [1, 0].map((shapes) => ({ values: { distance: 1, drift: DRIFT, shapes }, seconds: t }))));
+  const level = (picture, [x, y]) => { const at = 3 * (Math.round(90 - 180 * y) * 320 + Math.round(160 + 180 * x)); return (linear(picture.rgb[at]) + linear(picture.rgb[at + 1]) + linear(picture.rgb[at + 2])) / 3; };
+  const lights = moments.map(({ lit, away }, i) => [level(pairs[2 * i], lit), level(pairs[2 * i], away), level(pairs[2 * i + 1], away)]);
+  console.log(`pillars, lit side, side turned away, and what is behind that: ${lights.map((v) => v.map((x) => x.toFixed(4)).join(' ')).join(' | ')}`);
+  for (const [lit, away, behind] of lights) {
+    assert.ok(lit > 2 * away && lit > 0.008, `the lit side is at ${lit}, the other at ${away}`);
+    assert.ok(away < behind, `the side turned away is at ${away}, the dark behind it at ${behind}`);
+  }
+  for (const seed of range(5)) for (let t = 0; t < 1000; t += 1) {
+    const all = shapesAt(t, DRIFT, seed);
+    assert.ok(all.filter((s) => s.late).length <= 1 && all.filter((s) => !s.late).length >= 2, `at ${t}`);
+  }
+  /** Whether a point is on a great shape or within its blur: in the box round it, turned as it is. */
+  const near = (s, [x, y], { at, roll }) => {
+    const [dx, dy, a] = [x - s.at[0] - 0.5 * s.near * at[0], y - s.at[1] - 0.5 * s.near * at[1], s.turn + 0.7 * roll];
+    const across = [1.5 * s.wide, s.wide, 0.45 * s.long + s.wide, 3 * s.wide][s.kind];
+    return Math.abs(Math.cos(a) * dx + Math.sin(a) * dy) < across + 0.08 && Math.abs(Math.cos(a) * dy - Math.sin(a) * dx) < s.long + s.wide + 0.08;
+  };
+  // At its middle a late shape is drawn at 1 and not at 0.74.
+  const spots = [];
+  for (const seed of range(8, (i) => i + 1)) for (let t = 0; t < 1200 && spots.length < 2 * seed; t += 7) for (const one of shapesAt(t, DRIFT, seed)) {
+    const at = (distance) => [0, 1].map((k) => one.at[k] + 0.5 * one.near * hangs(distance, DRIFT, t, seed).at[k]);
+    if (one.late && one.there > 0.97 && one.kind < 2 && Math.abs(at(1)[0]) < 0.8 && Math.abs(at(1)[1]) < 0.45 && Math.hypot(...at(1)) > 0.45 && [1, 0.74].every((distance) => shapesAt(t, DRIFT, seed).every((s) => s.n === one.n || !near(s, at(distance), hangs(distance, DRIFT, t, seed))))) spots.push({ t, at, seed });
+  }
+  assert.ok(spots.length >= 5, `${spots.length} moments with a late shape by itself`);
+  let shows = 0; // a side turned away, over black, changes nearly nothing
+  for (const { t, at, seed } of spots) {
+    const four = await drawn(WHITE, [1, 0.74].flatMap((distance) => [1, 0].map((shapes) => ({ values: { distance, drift: DRIFT, shapes }, seconds: t }))), seed);
+    const change = (i, distance) => Math.abs(level(four[i], at(distance)) - level(four[i + 1], at(distance)));
+    assert.ok(change(2, 0.74) < 0.0002, `second ${t}: a late shape changes the picture by ${change(2, 0.74)} at 0.74`);
+    if (change(0, 1) > 0.0008) shows += 1;
+  }
+  assert.ok(shows >= 0.6 * spots.length, `${shows} of ${spots.length} late shapes are seen at 1`);
 });
 
 test('6. great shapes come and go through the dark, two to four at a time, and pass', async () => {
@@ -270,7 +363,7 @@ test('9. the ketamine draft is the hall in version 0 and adrift in about half of
   const [hall, dark] = [version(0).profile, version(afloat).profile];
   assert.ok(curve(hall, 'adrift').every(([, y]) => y === 0) && curve(hall, 'receding').some(([, y]) => y > 0.5));
   assert.ok(curve(dark, 'receding').every(([, y]) => y === 0));
-  assert.deepEqual(curve(dark, 'adrift'), [[0, 0], [0.15, 0], [0.5, 0.35], [0.75, 0.72], [1, 0.9]]);
+  assert.deepEqual(curve(dark, 'adrift'), [[0, 0], [0.15, 0], [0.5, 0.35], [0.75, 0.72], [1, 1]]);
   // Drawn without the blinks: the hall's floor and walls take the light that the dark leaves out.
   const open = (profile) => ({ ...profile, effects: profile.effects.filter((use) => use.effect !== 'blinks') });
   const edge = ({ width, height, rgb }) => { let sum = 0, n = 0; for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (x < 0.15 * width || x > 0.85 * width) { sum += rgb[3 * (y * width + x) + 1]; n++; } return sum / n; };

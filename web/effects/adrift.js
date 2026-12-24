@@ -8,8 +8,8 @@
 //   perspective, but none of its outline is ever drawn: it is lit through an uneven round opening whose edge blurs and
 //   dissolves over `soft` of its half size, and what lies past that is mist that takes a little of the scene's light.
 // - The dark holds clouds: three slow fields of noise, very large, each in a dim hue of the version's own.
-// - Great shapes (KINDS) pass, two to four at a time, each a flat distance field with a second one behind it for its side.
-//   They are blurred, half transparent and darker than the clouds, and take the scene's light on the edges that face it.
+// - Great shapes (KINDS) pass, two to four at a time, each a flat distance field lit as a round body.
+//   They are blurred and half transparent. The side turned to the scene takes its light, and the other is darker than the dark.
 //   Some pass before the scene. One begins every 6 to 12 seconds, fades in, passes, and fades out.
 // - The view floats: sines of periods that share no multiple move the scene, the clouds and the shapes, the near ones most.
 // The places are worked out in script from the clock and the seed alone, in 64-bit numbers, so nothing is held from frame to
@@ -52,6 +52,7 @@ uniform float uStep, uRoll, uClock;
 uniform vec2 uFloat;
 uniform int uSeed;
 uniform vec3 uHueA, uHueB, uHueC;
+uniform vec2 uBankA, uBankB;   // two banks of cloud that are always in the frame, on opposite sides
 out vec4 outColour;
 ${HASH_GLSL}
 const float BRIGHTEST = 0.045;   // of linear light, which no cloud passes
@@ -73,6 +74,7 @@ float cloud(vec2 p, int k) {
 void main() {
   vec2 p = (gl_FragCoord.xy * uStep - 0.5 * uSize) / uSize.y;
   p.y = -p.y;
+  vec2 flat_ = p;
   float c = cos(uRoll), s = sin(uRoll);
   p = mat2(c, -s, s, c) * p + uFloat;
   vec2 bent = p + 0.9 * (vec2(field(vec3(p * 1.3, uClock), 20), field(vec3(p * 1.3 + 5.0, uClock), 21)) - 0.5);
@@ -80,6 +82,8 @@ void main() {
   float a = cloud(bent * 0.8, 30), b = cloud(bent + 11.0, 40), d = cloud(bent * 0.9 - 9.0, 50);
   vec3 light = uHueA * smoothstep(0.46, 0.78, a) + uHueB * smoothstep(0.5, 0.8, b) + uHueC * smoothstep(0.5, 0.8, d);
   light *= smoothstep(0.36, 0.66, field(vec3(p * 0.75 + 31.0, 0.7 * uClock), 70));   // wide stretches with nothing in them
+  vec2 torn = flat_ + 0.6 * (bent - p);
+  light += uHueA * smoothstep(0.5, 0.0, length(torn - uBankA)) * (1.2 + 0.6 * b) + uHueB * smoothstep(0.5, 0.0, length(torn - uBankB)) * (1.2 + 0.6 * a);
   float most = max(light.r, max(light.g, light.b));
   light *= BRIGHTEST * (1.0 - exp(-most / BRIGHTEST)) / max(most, 1e-5);   // where clouds lie over one another they stay dim
   outColour = vec4(light, smoothstep(0.25, 0.75, cloud(bent * 2.2 + 23.0, 60)));
@@ -139,31 +143,26 @@ vec4 great(vec2 p, vec3 place, vec3 form, vec3 mood, vec3 lit) {
   vec2 from = p - place.xy, q = turn * from;
   if (length(from) > 1.1 * form.y + 3.2 * form.x + 8.0 * form.z) return vec4(0.0);
   int kind = int(mood.x);
-  // Its near face, and its side: the same shape swept back, toward the middle of the view.
-  vec2 back = turn * (-0.16 * place.xy + vec2(0.10, 0.05)) * (0.5 + form.y);
-  back *= min(1.0, 3.6 * form.z / max(length(back), 1e-4));   // three steps of it, each within the blur
-  float d = outside(q, form.xy, kind), e = d;
-  for (int i = 1; i < 4; i++) {
-    float next = outside(q + float(i) / 3.0 * back, form.xy, kind), k = max(1.0 - abs(e - next) / (1.5 * form.z), 0.0);
-    e = min(e, next) - 0.375 * form.z * k * k;   // rounded where two meet, or the sweep would show its steps
-  }
-  float blur = form.z, face = smoothstep(blur, -blur, d), whole = smoothstep(blur, -blur, e);
+  float d = outside(q, form.xy, kind), blur = form.z, whole = smoothstep(blur, -blur, d);
   if (whole <= 0.0) return vec4(0.0);
-  // Which way its outline looks here, over the width of its blur, so that no crease is seen where two edges are as near.
-  vec2 h = vec2(blur, 0.0);
-  vec2 looks = vec2(outside(q + h.xy, form.xy, kind) - outside(q - h.xy, form.xy, kind), outside(q + h.yx, form.xy, kind) - outside(q - h.yx, form.xy, kind)) / (2.0 * blur);
-  // A pillar and a slab are lit as round bodies, by where on them this is, or a bevel would be seen at their corners.
-  float edge = 0.0;
-  if (kind == 0) { looks = vec2(clamp(q.x / form.x, -1.0, 1.0), 0.0); edge = abs(looks.x); }
-  if (kind == 1) { vec2 m = q / form.xy; m *= m; edge = min(pow(dot(m, m), 0.25), 1.0); looks = normalize(q / (form.xy * form.xy) + 1e-5) * edge; }
+  // How its surface leans here, as a round body's: 0 where it faces the viewer, and 1 long at its outline.
+  vec2 leans;
+  if (kind == 0) leans = vec2(clamp(q.x / form.x, -1.0, 1.0), 0.0);
+  else if (kind == 1) { vec2 m = q / form.xy; m *= m; leans = normalize(q / (form.xy * form.xy) + 1e-5) * min(pow(dot(m, m), 0.25), 1.0); }
+  else {
+    // Taken over a wide step, so that no crease is seen where two of its outlines are as near.
+    float wide = kind == 3 ? max(blur, 0.8 * form.x) : blur;
+    vec2 h = vec2(wide, 0.0);
+    leans = vec2(outside(q + h.xy, form.xy, kind) - outside(q - h.xy, form.xy, kind), outside(q + h.yx, form.xy, kind) - outside(q - h.yx, form.xy, kind)) / (2.0 * wide);
+    leans *= clamp(1.0 + d / form.x, 0.0, 1.0);
+  }
+  // The scene lights the whole side that is turned to it. One beyond the scene is lit from the front as well, and one before
+  // it a little from behind. What is turned away is black, so that it stands dark against the dark.
   vec2 toScene = uAt - p;
-  float far = length(toScene);
-  float facing = smoothstep(-0.1, 1.0, dot(looks, turn * toScene / max(far, 1e-3)));
-  float reaches = 1.0 / (1.0 + 3.5 * far * far);
-  float deep = (kind == 2 ? 1.1 : 0.8) * form.x + blur, lip = kind < 2 ? edge : clamp(1.0 + d / deep, 0.0, 1.0);
-  lip *= lip * facing * face;
-  float side = whole * (1.0 - face) * smoothstep(-1.0, 1.0, dot(-back, turn * toScene) / (length(back) * max(far, 1e-3) + 1e-4));
-  return vec4(lit * reaches * (0.24 * lip + 0.09 * side + mix(0.035, 0.012, mood.z) * face), whole) * mood.y;
+  float far = length(toScene), beyond = mix(0.45, -0.1, mood.z);
+  float turned = clamp(dot(leans, turn * toScene / max(far, 1e-3)) + beyond * sqrt(max(1.0 - dot(leans, leans), 0.0)), 0.0, 1.0);
+  far = max(far - 0.45 * uShown, 0.0);
+  return vec4(lit * whole * turned / (1.0 + 11.0 * far * far), whole) * mood.y;
 }
 
 void main() {
@@ -181,20 +180,23 @@ void main() {
   float uneven = 0.11 * sin(2.3 * at.x + 1.7 * at.y + uClock) + 0.09 * sin(3.1 * at.y - 2.2 * at.x - uClock + 2.0) + 0.3 * (0.5 - mist.a);
   float r = pow(pow(abs(at.x), 2.2) + pow(abs(at.y), 2.2), 1.0 / 2.2) + uneven, most = mix(1.8 + uSoft, uWide, uGone);
   float open = smoothstep(most, most - uSoft, r);
-  float rim = pow(dot(at * at, at * at), 0.25) - mix(1.0, 0.0, uGone);   // nothing at the scene's own edge, and its corners cut round
-  open *= 1.0 - smoothstep(0.55, 1.0, rim);
+  float rim = pow(dot(at * at, abs(at)), 1.0 / 3.0) - mix(1.0, 0.0, uGone);   // nothing at the scene's own edge, and its corners cut round
+  open *= 1.0 - smoothstep(0.58, 1.0, rim);
   open *= mix(1.0, open, uGone);   // the eye sees a light fade evenly when it falls as its square
   vec3 blurred = smoothly(uGlow, clamp(vec2(at.x, -at.y) * 0.5 + 0.5, 0.0, 1.0)).rgb;
   vec3 all = 0.25 * (smoothly(uGlow, vec2(0.3)).rgb + smoothly(uGlow, vec2(0.7)).rgb + smoothly(uGlow, vec2(0.3, 0.7)).rgb + smoothly(uGlow, vec2(0.7, 0.3)).rgb);
   all *= clamp(sqrt(0.16 / max(dot(all, LUMINANCE), 1e-4)), 1.0, 2.4);
   all = mix(vec3(dot(all, LUMINANCE)), all, 0.5);
   vec3 dark = vec3(0.0012, 0.0014, 0.002) + mist.rgb * uCloudy;
+  // The light a great shape takes nearest the scene: about 0.1, for a dark scene somewhat less, and none from a black one.
+  float strong = dot(all, LUMINANCE);
+  vec3 lit = all * 0.14 / (strong + 0.05);
   dark += all * 0.07 * exp(-2.6 * max(length(at) - 0.5, 0.0) * uShown) * mist.a;
-  vec4 s0 = great(p, uPlace0, uForm0, uMood0, all), s1 = great(p, uPlace1, uForm1, uMood1, all);
-  vec4 s2 = great(p, uPlace2, uForm2, uMood2, all), s3 = great(p, uPlace3, uForm3, uMood3, all);
+  vec4 s0 = great(p, uPlace0, uForm0, uMood0, lit), s1 = great(p, uPlace1, uForm1, uMood1, lit);
+  vec4 s2 = great(p, uPlace2, uForm2, uMood2, lit), s3 = great(p, uPlace3, uForm3, uMood3, lit);
   // From the furthest to the nearest, with the scene among them.
   vec3 seen = dark;
-  ${slots.map((i) => `if (uMood${i}.z < 0.5) seen = seen * (1.0 - 0.88 * s${i}.a) + s${i}.rgb;`).join('\n  ')}
+  ${slots.map((i) => `if (uMood${i}.z < 0.5) seen = seen * (1.0 - 0.93 * s${i}.a) + s${i}.rgb;`).join('\n  ')}
   if (open > 0.0) {
     vec2 centre = vec2(q.x, -q.y) * uSize.y + 0.5 * uSize;
     vec3 sum = vec3(0.0);
@@ -203,7 +205,7 @@ void main() {
       vec2 here = centre + ((vec2(i, j) + 0.5) / 4.0 - 0.5) / uShown;
       sum += srgbToLinear(texelFetch(uImage, clamp(ivec2(floor(here)), ivec2(0), top), 0).rgb);
     }
-    vec3 scene = mix(blurred, sum / 16.0, smoothstep(0.1, 0.75, open));
+    vec3 scene = mix(blurred, sum / 16.0, smoothstep(0.02, 0.45, open));
     seen = mix(seen, scene, open);
   }
   ${slots.map((i) => `if (uMood${i}.z >= 0.5) seen = seen * (1.0 - 0.5 * s${i}.a) + s${i}.rgb;`).join('\n  ')}
@@ -228,7 +230,7 @@ export const shown = (distance) => 1 - (SHRINKS * Math.max(0, distance - CLOSES)
 const loose = (distance) => smooth(CLOSES, 0.6, distance);
 
 /** The slow swings, their periods in seconds: none a multiple of another. */
-export const PERIODS = { yaw: 29, pitch: 41, roll: 47, across: 37, up: 23, floatAcross: 71, floatUp: 97 };
+export const PERIODS = { yaw: 29, pitch: 41, roll: 47, across: 37, up: 23, floatAcross: 71, floatUp: 97, bank: 83 };
 const swing = (what, seconds, seed) => Math.sin(TURN * (seconds / PERIODS[what] + chance(seed, Object.keys(PERIODS).indexOf(what), 1)));
 
 /** Where the scene hangs at `seconds`: `at` in frame heights from the middle (up is above 0), and its turns in radians. */
@@ -268,8 +270,9 @@ export function shapeOf(n, seed) {
   return {
     kind: order[n - 4 * four],
     begins: EVERY * n + LATE * u(0),
-    lasts: mix(24, 30, u(1)),
+    lasts: mix(30, 33, u(1)),
     fades: mix(5, 8, u(3)),
+    late: n % 4 === 2 || n % 4 === -2,   // one in four is there only toward the top of `distance`
     near,
     before: near > 1.15,
     // The view veers slowly, so the shapes come by from much the same way for a while, and one after another on either side.
@@ -282,7 +285,7 @@ export function shapeOf(n, seed) {
   };
 }
 
-/** The great shapes at `seconds`, the furthest first: at most four, each with its place, its turn, its size and how far it is there. */
+/** The great shapes at `seconds`, the furthest first: three or four, one at most of them `late`, each with its place, its turn, its size and how far it is there. */
 export function shapesAt(seconds, drift, seed) {
   const list = [];
   const last = Math.floor(seconds / EVERY);
@@ -293,19 +296,20 @@ export function shapesAt(seconds, drift, seed) {
     const [c, s] = [Math.cos(one.heading), Math.sin(one.heading)];
     const long = one.long * one.near;
     // Half the width, and how far each kind leans.
-    const wide = [mix(0.07, 0.11, one.wide), mix(0.2, 0.32, one.wide), mix(0.05, 0.08, one.wide), mix(0.13, 0.18, one.wide)][one.kind] * one.near;
+    const wide = [mix(0.1, 0.15, one.wide), mix(0.2, 0.32, one.wide), mix(0.1, 0.14, one.wide), mix(0.13, 0.18, one.wide)][one.kind] * one.near;
     const lean = [mix(-0.35, 0.35, one.turn), mix(0.3, 0.8, one.turn) * (one.off < 0 ? -1 : 1), mix(-0.9, 0.9, one.turn), mix(-0.3, 0.3, one.turn)][one.kind];
     list.push({
       n,
       kind: one.kind,
       there: smooth(0, one.fades, age) * smooth(0, one.fades, one.lasts - age),
+      late: one.late,
       near: one.near,
       before: one.before,
       at: [c * along - s * one.off, s * along + c * one.off],
       turn: lean + drift * one.spins * (age - 0.5 * one.lasts),
-      long: one.kind === 2 ? 0.75 * long : long,
+      long: one.kind === 2 ? 0.95 * long : long,
       wide,
-      blur: 0.024 + 0.045 * Math.abs(one.near - 0.95),
+      blur: 0.034 + 0.05 * Math.abs(one.near - 0.95),
     });
   }
   return list.sort((a, b) => a.near - b.near);
@@ -357,22 +361,24 @@ export default {
         const scene = hangs(distance, values.drift, seconds, seed, width / height);
         const floats = [0.5, 0.35].map((far, i) => values.drift * far * swing(i ? 'floatUp' : 'floatAcross', seconds, seed) + 0.4 * scene.at[i]);
         const [hueA, hueB, hueC] = huesOf(seed);
+        const round = TURN * chance(seed, 0, 5) + 0.9 * values.drift * swing('bank', seconds, seed);
+        const bank = [(0.36 * width * Math.cos(round)) / height, 0.33 * Math.sin(round)];
         gpu.pass({
           program: clouds,
-          uniforms: { uSize: [width, height], uStep: step, uRoll: 0.7 * scene.roll, uClock: 0.018 * seconds, uFloat: floats, uSeed: seed, uHueA: hueA, uHueB: hueB, uHueC: hueC },
+          uniforms: { uSize: [width, height], uStep: step, uRoll: 0.7 * scene.roll, uClock: 0.018 * seconds, uFloat: floats, uSeed: seed, uHueA: hueA, uHueB: hueB, uHueC: hueC, uBankA: bank, uBankB: [-bank[0], -bank[1]] },
           target: sky,
         });
         const [across, up] = axes(scene);
         const uniforms = {
           uSize: [width, height], uStep: step, uAt: scene.at, uShown: scene.size, uAcross: across, uDown: up,
-          uGone: Math.min(1, distance / CLOSES) ** 0.6, uWide: mix(1.35, 1.14, smooth(CLOSES, 0.7, distance)), uSoft: values.soft, uCloudy: values.clouds, uClock: TURN * ((seconds / 53) % 1),
+          uGone: Math.min(1, distance / CLOSES) ** 0.6, uWide: mix(1.35, 1.55, smooth(CLOSES, 0.9, distance)), uSoft: values.soft, uCloudy: values.clouds, uClock: TURN * ((seconds / 53) % 1),
         };
         const list = shapesAt(seconds, values.drift, seed), strong = values.shapes * smooth(CLOSES - 0.05, 0.6, distance);
         for (let i = 0; i < 4; i++) {
           const one = list[i];
           uniforms[`uPlace${i}`] = one ? [one.at[0] + 0.5 * one.near * scene.at[0], one.at[1] + 0.5 * one.near * scene.at[1], one.turn + 0.7 * scene.roll] : [0, 0, 0];
           uniforms[`uForm${i}`] = one ? [one.wide, one.long, one.blur] : [1, 1, 1];
-          uniforms[`uMood${i}`] = one ? [one.kind, strong * one.there, one.before ? 1 : 0] : [0, 0, 0];
+          uniforms[`uMood${i}`] = one ? [one.kind, strong * one.there * (one.late ? smooth(0.74, 0.95, distance) : 1), one.before ? 1 : 0] : [0, 0, 0];
         }
         gpu.pass({ program: draw, inputs: { uImage: input, uGlow: first, uClouds: sky }, uniforms, target: output });
         gpu.release(first);
