@@ -464,14 +464,14 @@ vec4 crispStars(vec2 q, float rows, float e, float detail) {
   return vec4(col, 1.0);
 }
 
-// Two strands a column that cross over and under one another, each a band of thin bright lines.
+// Two straight straps a column that cross over and under one another and turn at sharp corners, each a band of thin bright lines.
 vec4 crispPlait(vec2 q, float rows, float e, float detail, float thick) {
   float ph = uHue + q.y / rows;
   float x = fract(q.x) - 0.5;
-  float s = 0.36 * sin(PI * q.y);
+  float s = 0.36 * (1.0 - 4.0 * abs(fract(0.5 * q.y + 0.25) - 0.5));
   float over = cos(PI * q.y);
   vec4 col = vec4(0.0);
-  float slope = 1.0 / sqrt(1.0 + squared(0.36 * PI * cos(PI * q.y)));
+  const float slope = 1.0 / sqrt(1.0 + 0.72 * 0.72);
   for (int k = 0; k < 2; k++) {
     float way = (k == 0) == (over > 0.0) ? 1.0 : -1.0; // the lower strand first
     float d = (x - way * s) * slope;
