@@ -106,6 +106,7 @@ async function giveCrowd(page) {
         const after0 = (x, y) => after[4 * (y * width + x) + 1];
         const before0 = (x, y) => before[4 * (y * width + x) + 1];
         // How much of what is behind shows through at each pixel, 0 to 255; and the pixels that let some of it by with no bare one within 4.
+        const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
         const through = new Uint8Array(width * height);
         for (let i = 0; i < through.length; i++) through[i] = Math.max(on[1][4 * i + 1] - on[0][4 * i + 1], 0);
         let leaks = 0;
@@ -141,7 +142,7 @@ async function giveCrowd(page) {
           round[0] += (before[k] + before[k + 1] + before[k + 2]) / 3;
           round[1] += 1;
         }
-        found.push({ covers: through.reduce((n, v) => n + (v < 128), 0), leaks, level: sums.after / sums.pixels, head: head.length ? [Math.min(...head), Math.max(...head)] : null, back: behind[1] / behind[0], pixels: sums.pixels, ratio: sums.after / sums.before, round: (sums.after / sums.pixels) / (round[0] / round[1]), sides: [sums.left[0] / sums.left[1], sums.right[0] / sums.right[1]] });
+        found.push({ covers: through.reduce((n, _, i) => n + 1 - lin(on[1][4 * i + 1]) + lin(on[0][4 * i + 1]), 0), leaks, level: sums.after / sums.pixels, head: head.length ? [Math.min(...head), Math.max(...head)] : null, back: behind[1] / behind[0], pixels: sums.pixels, ratio: sums.after / sums.before, round: (sums.after / sums.pixels) / (round[0] / round[1]), sides: [sums.left[0] / sums.left[1], sums.right[0] / sums.right[1]] });
       };
       const kept = times.map((time, i) => {
         found = [];
@@ -337,7 +338,7 @@ test('the others are the same people in deep shade: the same outline, nearly bla
   dark.forEach((p, i) => {
     assert.ok(p.sheet && p.sheet === bright[i].sheet);
     if (p.pixels < 3000) return;
-    assert.ok(Math.abs(p.covers - bright[i].covers) < 0.012 * p.covers, `${p.sheet}: covers ${p.covers} pixels, and ${bright[i].covers} in the light`);
+    assert.ok(Math.abs(p.covers - bright[i].covers) < 0.005 * p.covers, `${p.sheet}: covers ${p.covers} pixels, and ${bright[i].covers} in the light`);
     assert.ok(p.level > 8 && p.level < 60 && p.level < 0.45 * bright[i].level, `${p.sheet}: a mean level of ${p.level} for ${bright[i].level} in the light`);
     if (p.head) assert.ok(p.head[1] - p.head[0] < 45, `${p.sheet}: the head runs from ${p.head[0]} to ${p.head[1]}`);
   });
