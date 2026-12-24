@@ -194,6 +194,8 @@ function dmtBefore() {
 // every one of the old digests still held (docs/reports/AU-24.md).
 // AU-26 (2026-12-24) wrote those of the four drafts again, whose sound lists it set anew, and the deliriant draft's heart and
 // knocks besides; the DMT draft's still hold (docs/reports/AU-26.md).
+// DR-18 (2026-12-24) wrote the deliriant draft's two again: its static and its crackle are 0 and its first room is at most 0.2
+// (was 0.6), so that it sounds as a house and not a vault. The other drafts' still hold.
 const BEFORE = {
   'psilocybin-draft 0.5': '52d48e8346986b6101ef97a85c354f9615608cd4f0e614bb079f4392164c1da0',
   'psilocybin-draft 1': '27b464cc5af123243fdfa9b9bfbf519b615522b46bd65eb60512376487758a04',
@@ -201,8 +203,8 @@ const BEFORE = {
   'lsd-draft 1': 'efddc5fa3a3a2c163fb0319dcdd8f0ef1fe0e770eb9ce4f92d81acc1daf92572',
   'dmt-draft 0.5': '12c616370033ff8f25057d1da363a6e3b886aa299a565ada8c7d81e18a1d717d',
   'dmt-draft 1': '1ac058895345f4def1b1e90fafd60efeba26d888a60db8bef78d6aad045874a3',
-  'deliriants-draft 0.5': '5a507c089efcad6bad737483ca94aac4774a37f4cade71f30e938e3e0a67bc36',
-  'deliriants-draft 1': '7226a6a7b2b644f2faf08ec18d7bf15bf7aa36a4ffe1b095ad06a283e177dbfa',
+  'deliriants-draft 0.5': '267a29af5832221ec8b9dddad211abb4e97ce069faa9819e40e1def418a74f86',
+  'deliriants-draft 1': '8ee63b208b4f81c5862034b35cde7182f16e17a614191ce171adb5ab30bc9625',
   'ketamine-draft 0.5': '7edf0d10050ce75ef4ce9b6528e7b2b570c7391f8a0b5fe7a95b459c3a15d06c',
   'ketamine-draft 1': 'd828d52fec78cd5114e6dc3b0dd9e257e100cb775f6f46f728ad03e40eafe28d',
 };
