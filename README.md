@@ -25,7 +25,7 @@ One frame of the flight through each draft, unaltered and then at intensity 0.25
 | Psilocybin | Surfaces breathe, break into rounded ridges that coil and creep, and glow in their own colours. |
 | LSD | Everything sharpens. Fine ridges run with the grain of each surface, edges fringe with colour, and moving things leave trails. |
 | DMT | Surfaces break up in many colours, a way in opens, and the view flies through a vast jewelled space that differs with each version. It comes down by way of black. |
-| Ketamine | The world draws away down a dark hall until it is the only light left, and slides apart in slices. |
+| Ketamine | The world draws away until it is the only light left, down a dark hall or, in about half of the versions, adrift in an endless dark, and slides apart in slices. |
 | Deliriants | The room keeps its light and colours, and sight goes soft. Writing comes on the walls, figures stand near or walk by, and a thing is found moved after a blink. |
 
 They are called drafts because that is what they are. Every figure in them is a guess, made from written reports and from
@@ -70,8 +70,8 @@ saying which is which. It saves a file on your device and sends nothing. No rati
 - **Effects share a vocabulary.** They are named after the entries of the Effect Index. [`docs/EFFECTS.md`](docs/EFFECTS.md)
   and [`docs/SOUND.md`](docs/SOUND.md) say what each does and what it is built to.
 - **The same input gives the same pixels.** A Python library and command line are the reference for the effects they have,
-  and the page is tested against them. Twenty effects are drawn by the page only: `apparitions`, `climbing-figures`,
-  `closed-forms`, `corridor`, `geometry`, `insects`, `internal-hallucination`, `long-shadows`, `melting`,
+  and the page is tested against them. Twenty-one effects are drawn by the page only: `adrift`, `apparitions`,
+  `climbing-figures`, `closed-forms`, `corridor`, `geometry`, `insects`, `internal-hallucination`, `long-shadows`, `melting`,
   `object-alteration`, `peripheral-information-misinterpretation`, `projections`, `receding`, `shards`,
   `surface-geometry`, `surface-relief`, `swarm`, `transformations`, `tunnel` and `twitches`.
 - **It warns and it guards.** Flashing is warned of before anything plays. Changed sound is never louder than the loudest

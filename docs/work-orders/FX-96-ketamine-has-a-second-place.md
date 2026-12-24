@@ -17,7 +17,7 @@ What the sources say of it, in our words:
 
 ## Files
 
-May touch: `web/effects/adrift.js` (new), `web/effects/index.js`, `web/prototypes.json`, `web/profiles/ketamine-draft.json`, `web/tests/adrift.test.mjs` (new), `web/tests/seeing.test.mjs` (its list), `docs/EFFECTS.md`, `docs/page/prototypes.md`, `docs/page/versions.md` and `docs/PROFILES.md` where they list the drafts' choices and spreads, `README.md` (the prototypes' names and count, and ketamine's row), `docs/reports/FX-96.md` and its folder.
+May touch: `web/effects/adrift.js` (new), `web/effects/index.js`, `web/prototypes.json`, `web/profiles/ketamine-draft.json`, `web/tests/adrift.test.mjs` (new), `web/tests/seeing.test.mjs` (its list), `web/tests/sound.test.mjs` (one line: `choices` left out), `docs/EFFECTS.md`, `docs/page/prototypes.md`, `docs/page/versions.md` and `docs/PROFILES.md` where they list the drafts' choices and spreads, `README.md` (the prototypes' names and count, and ketamine's row), `docs/reports/FX-96.md` and its folder.
 
 May not touch: `receding`, `corridor`, any other effect or profile, the ketamine draft's sound, anything under `sensorium/`.
 
