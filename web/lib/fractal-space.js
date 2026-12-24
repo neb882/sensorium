@@ -84,45 +84,48 @@ export const SPACE_COLOURS = {
 /**
  * FX-86: the palettes a change of look deals from, by world: each is a colour wave as in SPACE_COLOURS and the light of its
  * edges. They stand apart in their mean colour, so that every change is seen; the gold world's are golds, reds and black.
+ * FX-98: `second` and `third` are the accents: whole forms and the depths take them. The second stands a quarter of the wheel or
+ * more from the palette's mean colour, and both are clean where they are dark, as an orange or a yellow is not.
  */
 export const LOOK_PALETTES = {
   rainbow: [
-    { mid: [0.95, 0.3, 0.45], swing: [0.35, 0.35, 0.45], apart: [0, 0.4, 0.75], edge: [1, 0.95, 0.3] },
-    { mid: [0.1, 0.72, 0.72], swing: [0.25, 0.4, 0.4], apart: [0.1, 0.45, 0.8], edge: [1, 0.4, 0.75] },
-    { mid: [0.95, 0.68, 0.1], swing: [0.3, 0.42, 0.25], apart: [0.1, 0.3, 0.7], edge: [0.3, 0.9, 1] },
-    { mid: [0.42, 0.2, 0.95], swing: [0.45, 0.3, 0.3], apart: [0, 0.35, 0.6], edge: [0.5, 1, 0.4] },
-    { mid: [0.35, 0.85, 0.2], swing: [0.4, 0.35, 0.3], apart: [0.3, 0, 0.6], edge: [1, 0.45, 0.2] },
+    { mid: [0.95, 0.3, 0.45], swing: [0.35, 0.35, 0.45], apart: [0, 0.4, 0.75], edge: [1, 0.95, 0.3], second: [0, 0.26, 1], third: [0, 0.95, 0.5] },
+    { mid: [0.1, 0.72, 0.72], swing: [0.25, 0.4, 0.4], apart: [0.1, 0.45, 0.8], edge: [1, 0.4, 0.75], second: [0.6, 0.02, 1], third: [0.03, 1, 0.24] },
+    { mid: [0.95, 0.68, 0.1], swing: [0.3, 0.42, 0.25], apart: [0.1, 0.3, 0.7], edge: [0.3, 0.9, 1], second: [0.34, 0.04, 1], third: [1, 0.04, 0.42] },
+    { mid: [0.42, 0.2, 0.95], swing: [0.45, 0.3, 0.3], apart: [0, 0.35, 0.6], edge: [0.5, 1, 0.4], second: [0, 0.75, 0.46], third: [1, 0.03, 0.26] },
+    { mid: [0.18, 0.85, 0.2], swing: [0.4, 0.35, 0.3], apart: [0.3, 0, 0.6], edge: [1, 0.45, 0.2], second: [0.3, 0.04, 1], third: [1, 0.05, 0.32] },
   ],
   neon: [
-    { mid: [1.0, 0.14, 0.7], swing: [0.3, 0.46, 0.45], apart: [0, 0.5, 0.3], edge: [0.3, 1, 1] },
-    { mid: [0.08, 0.95, 0.5], swing: [0.3, 0.3, 0.5], apart: [0.5, 0, 0.3], edge: [1, 0.3, 0.9] },
-    { mid: [0.15, 0.3, 1.0], swing: [0.4, 0.45, 0.25], apart: [0, 0.5, 0.2], edge: [1, 1, 0.25] },
-    { mid: [0.8, 0.66, 0.08], swing: [0.5, 0.64, 0.3], apart: [0.08, 0, 0.6], edge: [1, 0.6, 0.85] },
-    { mid: [0.55, 0.16, 0.9], swing: [0.5, 0.42, 0.4], apart: [0, 0.4, 0.2], edge: [0.5, 1, 0.2] },
+    { mid: [1.0, 0.14, 0.7], swing: [0.3, 0.46, 0.45], apart: [0, 0.5, 0.3], edge: [0.3, 1, 1], second: [0, 0.35, 1], third: [0.05, 1, 0.2] },
+    { mid: [0.08, 0.95, 0.5], swing: [0.3, 0.3, 0.5], apart: [0.5, 0, 0.3], edge: [1, 0.3, 0.9], second: [0.4, 0.03, 1], third: [0, 0.8, 1] },
+    { mid: [0.15, 0.3, 1.0], swing: [0.4, 0.45, 0.25], apart: [0, 0.5, 0.2], edge: [1, 1, 0.25], second: [0.9, 0.02, 0.5], third: [0, 1, 0.45] },
+    { mid: [0.8, 0.66, 0.08], swing: [0.5, 0.64, 0.3], apart: [0.08, 0, 0.6], edge: [1, 0.6, 0.85], second: [0, 0.62, 0.95], third: [0.42, 0.03, 1] },
+    { mid: [0.55, 0.16, 0.9], swing: [0.5, 0.42, 0.4], apart: [0, 0.4, 0.2], edge: [0.5, 1, 0.2], second: [0, 0.8, 0.36], third: [1, 0.04, 0.42] },
   ],
   ember: [
-    { mid: [0.8, 0.18, 0.05], swing: [0.6, 0.36, 0.1], apart: [0, 0.08, 0.5], edge: [1, 0.75, 0.2] },
-    { mid: [1.0, 0.7, 0.12], swing: [0.25, 0.35, 0.18], apart: [0, 0.08, 0.4], edge: [1, 0.25, 0.06] },
-    { mid: [0.5, 0.14, 0.12], swing: [0.5, 0.3, 0.14], apart: [0, 0.1, 0.5], edge: [1, 0.5, 0.1] },
-    { mid: [1.0, 0.42, 0.06], swing: [0.25, 0.3, 0.12], apart: [0, 0.1, 0.5], edge: [1, 0.92, 0.6] },
+    { mid: [0.8, 0.18, 0.05], swing: [0.6, 0.36, 0.1], apart: [0, 0.08, 0.5], edge: [1, 0.75, 0.2], second: [0, 0.32, 1], third: [0.3, 0.03, 1] },
+    { mid: [1.0, 0.7, 0.12], swing: [0.25, 0.35, 0.18], apart: [0, 0.08, 0.4], edge: [1, 0.25, 0.06], second: [0.4, 0.03, 1], third: [0, 0.7, 0.75] },
+    { mid: [0.5, 0.14, 0.12], swing: [0.5, 0.3, 0.14], apart: [0, 0.1, 0.5], edge: [1, 0.5, 0.1], second: [0, 0.46, 0.95], third: [0, 0.7, 0.55] },
+    { mid: [1.0, 0.42, 0.06], swing: [0.25, 0.3, 0.12], apart: [0, 0.1, 0.5], edge: [1, 0.92, 0.6], second: [0.32, 0.03, 1], third: [0, 0.55, 0.9] },
   ],
   cold: [
-    { mid: [0.06, 0.6, 0.95], swing: [0.18, 0.4, 0.25], apart: [0.3, 0.5, 0], edge: [0.9, 0.95, 1] },
-    { mid: [0.42, 0.26, 0.85], swing: [0.4, 0.5, 0.45], apart: [0.2, 0.6, 0], edge: [0.4, 0.9, 1] },
-    { mid: [0.72, 0.85, 1.0], swing: [0.3, 0.25, 0.2], apart: [0.2, 0.5, 0], edge: [0.35, 0.3, 1] },
-    { mid: [0.06, 0.24, 0.75], swing: [0.16, 0.42, 0.45], apart: [0.4, 0.6, 0], edge: [0.6, 0.55, 1] },
+    { mid: [0.06, 0.6, 0.95], swing: [0.18, 0.4, 0.25], apart: [0.3, 0.5, 0], edge: [0.9, 0.95, 1], second: [0.8, 0.02, 0.75], third: [0, 0.95, 0.35] },
+    { mid: [0.42, 0.26, 0.85], swing: [0.4, 0.5, 0.45], apart: [0.2, 0.6, 0], edge: [0.4, 0.9, 1], second: [0, 0.7, 0.4], third: [1, 0.06, 0.4] },
+    { mid: [0.72, 0.85, 1.0], swing: [0.3, 0.25, 0.2], apart: [0.2, 0.5, 0], edge: [0.35, 0.3, 1], second: [0.85, 0.02, 0.6], third: [0, 0.8, 0.45] },
+    { mid: [0.06, 0.24, 0.75], swing: [0.16, 0.42, 0.45], apart: [0.4, 0.6, 0], edge: [0.6, 0.55, 1], second: [0.9, 0.02, 0.5], third: [0, 0.9, 0.4] },
   ],
   gold: [
-    { mid: [0.8, 0.52, 0.1], swing: [0.55, 0.5, 0.1], apart: [0, 0.05, 0.08], edge: [1, 0.88, 0.42] },
-    { mid: [0.72, 0.16, 0.04], swing: [0.6, 0.32, 0.04], apart: [0, 0.06, 0.1], edge: [1, 0.72, 0.2] },
-    { mid: [0.42, 0.27, 0.06], swing: [0.42, 0.27, 0.06], apart: [0, 0.02, 0.04], edge: [1, 0.8, 0.35] },
-    { mid: [1.0, 0.4, 0.06], swing: [0.25, 0.25, 0.06], apart: [0, 0.06, 0.1], edge: [1, 0.85, 0.45] },
+    { mid: [0.8, 0.52, 0.1], swing: [0.55, 0.5, 0.1], apart: [0, 0.05, 0.08], edge: [1, 0.88, 0.42], second: [0.26, 0.03, 0.9], third: [0, 0.62, 0.5] },
+    { mid: [0.72, 0.16, 0.04], swing: [0.6, 0.32, 0.04], apart: [0, 0.06, 0.1], edge: [1, 0.72, 0.2], second: [0, 0.36, 0.9], third: [0, 0.62, 0.5] },
+    { mid: [0.42, 0.27, 0.06], swing: [0.42, 0.27, 0.06], apart: [0, 0.02, 0.04], edge: [1, 0.8, 0.35], second: [0.3, 0.03, 0.9], third: [0.75, 0.01, 0.07] },
+    { mid: [1.0, 0.4, 0.06], swing: [0.25, 0.25, 0.06], apart: [0, 0.06, 0.1], edge: [1, 0.85, 0.45], second: [0, 0.22, 0.9], third: [0, 0.6, 0.5] },
   ],
 };
 
 /** FX-86: the ways a space's surface is drawn, dealt with the palettes: filled as it was made, outlined in light over a deep
- *  ground, in one colour from dark to white, and as flat panes with dark lines between them. */
-export const DRAWINGS = ['filled', 'outlined', 'one colour', 'panes'];
+ *  ground, in two colours (FX-98: the light on the forms in one and their depths in another), and as flat panes with dark lines
+ *  between them. */
+export const DRAWINGS = ['filled', 'outlined', 'two colours', 'panes'];
 
 /** FX-86: the looks come in between these two values of `restyle`: the draft's at 0.85 and at 1. */
 export const LOOKS_FROM = 1.7;
@@ -260,6 +263,25 @@ export function spaceLookOf(seed, count, world) {
   return { palette: dealt(seed, SPACE_STREAM + 2, count, palettes.length), drawing: dealt(seed, SPACE_STREAM + 3, count, DRAWINGS.length) };
 }
 
+const hueOf = (colour) => {
+  const [low, high] = [Math.min(...colour), Math.max(...colour)];
+  const [r, g, b] = colour;
+  return 60 * (high === r ? ((g - b) / (high - low) + 6) % 6 : high === g ? (b - r) / (high - low) + 2 : (r - g) / (high - low) + 4);
+};
+
+/**
+ * FX-98: the two colours of the drawing of that name, for a palette: `light`, the clean hue of its mean colour, and its depths, which
+ * are the palette's second and in the deepest of them that turned 40 degrees further from the light.
+ */
+export function twoOf({ mid, second }) {
+  const grey = 0.9 * Math.min(...mid);
+  const light = mid.map((v) => (v - grey) / (Math.max(...mid) - grey));
+  const away = (hueOf(second) - hueOf(light) + 540) % 360 > 180 ? 40 : 320;
+  const [low, high] = [Math.min(...second), Math.max(...second)];
+  const to = ((hueOf(second) + away) % 360) / 60;
+  return { light, deepest: [5, 3, 1].map((n) => { const k = (n + to) % 6; return high - (high - low) * Math.max(0, Math.min(1, k, 4 - k)); }) };
+}
+
 const ease = (x) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
 const between = (a, b, x) => a.map((v, i) => v + (b[i] - v) * x);
 
@@ -282,11 +304,16 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
   const own = SPACE_COLOURS[world] ?? SPACE_COLOURS.rainbow;
   let colours = own;
   let drawn = DRAWINGS.map((_, i) => (i === 0 ? 1 : 0));
+  let accents = [[0, 0, 0], [0, 0, 0]];
+  let two = [[0, 0, 0], [0, 0, 0]];
   const far = ease((restyle - LOOKS_FROM) / (LOOKS_WHOLE - LOOKS_FROM));
   if (far > 0) {
     const palettes = LOOK_PALETTES[world] ?? LOOK_PALETTES.rainbow;
     const [before, after] = [look.count - 1, look.count].map((count) => spaceLookOf(seed, count, world));
     const mixed = (k) => between(own[k], between(palettes[before.palette][k], palettes[after.palette][k], look.mix), far);
+    accents = ['second', 'third'].map((k) => between(palettes[before.palette][k], palettes[after.palette][k], look.mix));
+    const [was, is] = [before, after].map(({ palette }) => twoOf(palettes[palette]));
+    two = ['light', 'deepest'].map((k) => between(was[k], is[k], look.mix));
     colours = { reach: own.reach, mid: mixed('mid'), swing: mixed('swing'), apart: mixed('apart'), edge: mixed('edge') };
     const one = (i) => DRAWINGS.map((_, j) => (i === j ? 1 : 0));
     drawn = between(drawn, between(one(before.drawing), one(after.drawing), look.mix), far);
@@ -325,6 +352,11 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
     uApart: colours.apart,
     uReachOf: colours.reach,
     uEdgeLight: colours.edge,
+    uAccent: [world === 'gold' ? 0 : far, far],
+    uSecond: accents[0],
+    uThird: accents[1],
+    uLead: two[0],
+    uDeepest: two[1],
     uDrawn: drawn.slice(1),
     uBall: ball ? 1 : 0,
     uSkin: SKINS.indexOf(skin),
@@ -388,7 +420,7 @@ uniform int uSteps;
 uniform float uBend, uTwistAt, uBank, uStride, uRoam;
 uniform vec2 uLean, uAcross, uUp, uEnd, uFar, uWeaveX, uWeaveY;
 uniform vec3 uShape;
-uniform vec3 uDrawn; // the shares of the outlined, the one colour and the panes: the rest is filled
+uniform vec3 uDrawn; // the shares of the outlined, the two colours and the panes: the rest is filled
 uniform vec3 uMid, uSwing, uApart, uEdgeLight;
 const float PI = 3.14159265358979;
 const int FOLDS = ${FOLDS};
@@ -458,9 +490,47 @@ vec3 rayAt(vec2 uv) {
   return mat3(side, cross(ahead, side), ahead) * along;
 }`;
 
+/** FX-98: how an accent is laid on a colour of the palette. Its own string so that a test can hold its rules. */
+export const SPACE_ACCENTS = `
+// FX-98: how far the look's second and third colours are in, over the larger pods and the smaller, and the colours; uLead
+// and uDeepest are the light and the deepest depths of the drawing in two colours.
+uniform vec2 uAccent;
+uniform vec3 uSecond, uThird, uLead, uDeepest;
+vec2 pods;
+// What turns gold to garnet, for the walls and the plain panes of a world whose accents are small (uAccent.x 0).
+const vec3 GARNET = vec3(1.0, 0.1, 0.12);
+
+vec3 richer(vec3 c, float k) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return max(vec3(0.0), l + (c - l) * k); }
+
+// FX-98: a colour of the palette with its light kept, as the form it is on has it: 'depth' 1 is that form's shade.
+float most(vec3 c) { return max(max(c.r, c.g), c.b); }
+float seenAs(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+// An accent as light to the eye as the colour it stands for, as far as it can be: a blue is dark beside a gold of the same strength.
+vec3 asLight(vec3 a, vec3 c) {
+  float m = max(most(c), 0.35);
+  return a * clamp(seenAs(c) / seenAs(a), 1.2 * m, 2.4 * m);
+}
+// A bright colour with its relief kept: past a little under full strength it grows pale and no stronger, so that no wide part of a
+// form is one flat colour.
+vec3 relieved(vec3 c) {
+  float m = most(c), full = 0.95 * (1.0 - exp(-m / 0.8));
+  vec3 hue = c / max(m, 1e-4);
+  return full * mix(max(hue, 0.07), vec3(1.0), 0.5 * smoothstep(0.6, 2.4, m));
+}
+vec3 accented(vec3 c, float depth) {
+  float share = max(uAccent.x, uAccent.y), third = pods.y * (1.0 - pods.x) * uAccent.y, second = pods.x * uAccent.x;
+  vec3 own = mix(c, richer(c, 1.5), share);
+  // A yellow in the shade is olive or mustard: it goes to a red where it is the redder and to a green where it is the greener.
+  float yellow = max(min(own.r, own.g) - own.b, 0.0) / max(most(own), 1e-4), greener = smoothstep(-0.15, 0.15, (own.g - own.r) / max(most(own), 1e-4));
+  own.rg *= 1.0 - 0.75 * share * yellow * smoothstep(0.0, 0.5, depth) * vec2(greener, 1.0 - greener);
+  vec3 top = mix(mix(own, asLight(uThird, c), third), asLight(uSecond, c), second);
+  return mix(top, asLight(mix(uSecond, uThird, second), c), depth * share);
+}`;
+
 const FRAGMENT = `
 uniform sampler2D uScene;
 ${SPACE_DISTANCE}
+${SPACE_ACCENTS}
 out vec4 outColour;
 
 // What the surface at a point is painted by. FX-86: a fold whose cells are finer than a pixel, whose width there is given, is left
@@ -471,11 +541,14 @@ void paintedBy(vec3 at, float pixel) {
   float scale = 1.0;
   trap = vec4(9.0);
   local = p;
+  pods = vec2(0.0);
   for (int i = 0; i < FOLDS; i++) {
     p = 2.0 * fract(0.5 * p + 0.5) - 1.0;
     float rr = max(dot(p, p), 1e-6);
     trap = mix(min(trap, vec4(abs(p), rr)), trap, i == 0 ? 0.0 : smoothstep(0.12, 0.5, scale * pixel));
     if (i == 3) local = p;
+    // FX-98: the pods of the third and the fourth fold. One finer than about 6 pixels of 360 rows is none, and keeps the colour round it.
+    if (i == 2 || i == 3) pods[i - 2] = smoothstep(0.2, 0.32, rr) * (1.0 - smoothstep(0.35, 0.9, scale * pixel * uSize.y / 60.0));
     float k = swell / rr;
     p *= k;
     scale *= k;
@@ -485,8 +558,6 @@ void paintedBy(vec3 at, float pixel) {
 
 // Squared for the most part, so that the hues are deep: a plain cosine wave is pastel.
 vec3 paint(float t) { vec3 c = max(uMid + uSwing * cos(2.0 * PI * (t * uReachOf + uApart)), 0.0); return mix(c * c, c, 0.2); }
-
-vec3 richer(vec3 c, float k) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return max(vec3(0.0), l + (c - l) * k); }
 
 // The scene in a mirror-repeated square, read smoothly between its pixels.
 vec3 sceneAt(vec2 q) {
@@ -532,6 +603,8 @@ void main() {
   float aside = length(uv - uFar);
   // The haze the way ends in, in the place's colour and deeper toward the edges, so that no gap is a black hole.
   vec3 haze = (paint(uHueAt + 0.12) + 0.12 * uEdgeLight + 0.04) * mix(0.34, 0.16, smoothstep(0.0, 1.2, aside)) * (1.0 - 0.6 * uBall);
+  // FX-98: in the look's second colour, by as much as the walls are the look's and not the scene's.
+  if (uAccent.y > 0.0) haze = mix(haze, uSecond * most(haze), uAccent.y * (1.0 - uPainted));
   // They and the haze lie about the way's far point, wherever it is seen.
   // Slow rings of light come up it, so that it reads as depth and not as a flat disc.
   haze *= 1.0 + 0.16 * smoothstep(0.02, 0.2, aside) * sin(7.0 * log(aside + 0.02) - uPulse);
@@ -554,14 +627,15 @@ void main() {
     float close = exp(-0.45 * t), wide = 0.1 + 0.5 * (1.0 - close);
     float first = 1.0 - smoothstep(0.12 - 0.1 * wide, 0.12 + wide, abs(sin(34.0 * tr.w - uPulse)));
     float second = 1.0 - smoothstep(0.16, 0.16 + wide, abs(sin(21.0 * tr.x + 13.0 * tr.z + uPulse)));
+    vec3 above = normalize(vec3(0.3 * sin(uPulse), 0.65, -0.65)), ahead = normalize(vec3(uSway + uEnd, uAhead + ${float(LIGHT_AT)}) - p);
+    float down = max(dot(n, above), 0.0), back = max(dot(n, ahead), 0.0) * (uSkin < 0.5 ? 1.0 : 0.45);
+    if (uAccent.y > 0.0) base = accented(base, 1.0 - smoothstep(0.1, 0.8, (0.05 + 1.15 * down + 2.0 * back) * hollow * (1.0 - 0.85 * second * close)));
     base = mix(base, paint(hue + 0.38), 0.85 * first * close);
     base *= 1.0 - 0.85 * second * close;
     // The scene is laid on by its own light and colour, so that a bright window or a red cloth is still seen as one.
     vec3 laid = sceneAt(0.5 * q.xz + 0.5);
     base = mix(base, richer(laid, 1.5) * 2.2, uPainted * (1.0 - 0.6 * first * close));
     float edge = 1.0 - smoothstep(0.02, 0.075, min(tr.x, tr.z));
-    vec3 above = normalize(vec3(0.3 * sin(uPulse), 0.65, -0.65)), ahead = normalize(vec3(uSway + uEnd, uAhead + ${float(LIGHT_AT)}) - p);
-    float down = max(dot(n, above), 0.0), back = max(dot(n, ahead), 0.0) * (uSkin < 0.5 ? 1.0 : 0.45);
     c = base * (0.05 + 1.15 * down) + base * endLight * back * 2.3 + paint(hue + 0.3) * first * close * (1.0 - second) * 0.32;
     c += uEdgeLight * edge * (0.15 + 0.9 * down + 1.2 * back);
     vec3 off = reflect(along, n);
@@ -569,15 +643,25 @@ void main() {
     c += mix(paint(1.3 * graze + uHueAt + 0.5 + 0.3 * n.y), base, 0.5 * uPainted) * graze * 1.6;
     c *= hollow;
     // FX-86: the other drawings of the same surface, each by its share.
+    // FX-98: where they take the accents: on the smaller pods and, in a world whose accents are not small, on the larger too.
+    float small = pods.y * (1.0 - pods.x * (1.0 - uAccent.x / max(uAccent.y, 1e-6)));
     vec3 other = vec3(0.0);
     float lines = clamp(edge + first * close * (1.0 - 0.5 * second) + 0.8 * graze, 0.0, 1.0);
     float shape = 0.35 + 0.9 * down + 0.9 * back;
-    // The scene stays on the surface in each: as colour in the grounds and panes, as light and dark in the one colour.
+    // The scene stays on the surface in each: as colour in the grounds and panes, as light and dark in the two colours.
     vec3 seen = min(richer(laid, 1.5) * 2.2, vec3(1.2));
     if (uDrawn.x > 0.0) {
-      vec3 ground = mix(paint(hue) * 0.09, seen * 0.3, uPainted) * shape + 0.012 * uEdgeLight;
-      vec3 light = mix(uEdgeLight, paint(hue + 0.3), 0.35) * (0.5 + shape);
-      other += uDrawn.x * (ground + light * lines);
+      vec3 deep = paint(hue);
+      if (uAccent.y > 0.0) deep = mix(accented(deep, 1.0 - small), 1.6 * deep * GARNET, pods.x * (uAccent.y - uAccent.x)) * (1.0 + 0.3 * uAccent.y);
+      vec3 ground = mix(deep * 0.09, seen * 0.3, uPainted) * shape + 0.012 * uEdgeLight;
+      vec3 light = mix(uEdgeLight, paint(hue + 0.3), 0.35);
+      if (uAccent.y > 0.0) light = mix(light, mix(richer(light, 1.5), asLight(uThird, light), small), uAccent.y);
+      // Gold light falls off through garnet: dim yellow between close lines is mustard.
+      light *= mix(vec3(1.0), GARNET, (uAccent.y - uAccent.x) * (1.0 - smoothstep(0.25, 0.8, lines)));
+      light *= 0.5 + shape;
+      light *= lines;
+      if (uAccent.y > 0.0) light = mix(light, relieved(light), uAccent.y);
+      other += uDrawn.x * (ground + light);
     }
     if (uDrawn.y > 0.0) {
       vec3 one = paint(uHueAt + 0.12) + 0.03;
@@ -585,6 +669,12 @@ void main() {
       one /= max(max(one.r, one.g), one.b);
       float tone = (0.1 + 0.75 * down + 0.6 * back) * (1.0 - 0.8 * second * close) * (0.08 + 0.92 * hollow) + 0.3 * edge + 0.25 * graze;
       tone *= mix(1.0, 0.35 + 1.3 * dot(seen, vec3(0.2126, 0.7152, 0.0722)), uPainted);
+      if (uAccent.y > 0.0) {
+        // The depths are under half as light to the eye as the light, so that the forms stand out by light as well as by hue.
+        vec3 depths = mix(uSecond, uDeepest, 1.0 - smoothstep(0.1, 0.24, tone)), light = 1.3 * uLead + 0.05;
+        depths *= clamp(0.4 * seenAs(light) / seenAs(depths), 0.5, 1.5);
+        one = mix(one, mix(light, depths, 1.0 - smoothstep(0.32, 0.46, tone)), uAccent.y);
+      }
       other += uDrawn.y * (one * (0.02 + 0.55 * tone) + vec3(1.3) * pow(clamp(tone, 0.0, 1.3), 3.0));
     }
     if (uDrawn.z > 0.0) {
@@ -595,8 +685,20 @@ void main() {
       pane /= max(1.0, max(max(pane.r, pane.g), pane.b));
       // By turns deep, plain and the light of the edges, so that they part by light in a world of one hue too.
       float turn = mod(rung, 3.0);
+      vec3 rim = uEdgeLight;
+      vec2 led = vec2(1.0);
+      // FX-98: the light panes are by turns the edges' light and the look's own colour, so that neither whitens the other;
+      // where its own is too dark to be the light one, the edges' again, and where the edges' is dark, both.
+      if (uAccent.y > 0.0) {
+        rim = mix(rim, richer(rim, 1.8), uAccent.y);
+        float own = uAccent.x == 0.0 || mod(rung, 6.0) < 2.5 ? 0.0 : smoothstep(0.08, 0.2, seenAs(pane));
+        led = mix(led, mix(vec2(mix(1.0, 0.3, smoothstep(0.25, 0.45, seenAs(rim))), 1.0), vec2(1.2, 0.2), own), uAccent.y);
+        // The deep panes take the second colour, the plain ones the third, or garnet, and the light ones keep the look's own.
+        vec3 taken = turn < 0.5 ? asLight(uSecond, pane) : turn > 1.5 ? richer(pane, 1.5) : uAccent.x > 0.0 ? asLight(uThird, pane) : pane * GARNET;
+        pane = mix(pane, taken * (turn < 1.5 ? 1.3 : 1.0), uAccent.y);
+      }
       pane = mix(pane, seen, uPainted);
-      pane = (turn < 0.5 ? 0.09 * pane : turn < 1.5 ? 0.3 * pane : mix(max(pane, uEdgeLight), seen, 0.6 * uPainted)) * (0.55 + 0.45 * shape) + 0.03 * uEdgeLight;
+      pane = (turn < 0.5 ? 0.09 * pane : turn < 1.5 ? 0.3 * pane : mix(max(pane * led.x, rim * led.y), seen, 0.6 * uPainted)) * (0.55 + 0.45 * shape) + 0.03 * mix(uEdgeLight, uSecond, uAccent.y);
       other += uDrawn.z * mix(pane * 0.12, pane, mix(1.0, seam, close));
     }
     c = c * (1.0 - uDrawn.x - uDrawn.y - uDrawn.z) + other;
