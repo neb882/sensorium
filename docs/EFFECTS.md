@@ -273,7 +273,9 @@ These are prototypes (`web/prototypes.json`). Each is guessed, and none has a Py
 17). Symmetrical geometry fills the frame, drawn about a centre as a tunnel (honeycomb, rings and ribs, spiral or
 cobweb) lit by the scene's coarse light, its travel and turn slowed so that no point swings more than 1.5 times a
 second. At the top it adds a white field, a wheel of nested pods, a being, a hall, a chamber with depth and, with
-`space`, a three-dimensional fractal space the view flies through. With `visits` and `places` the seed chooses a
+`space`, a three-dimensional fractal space the view flies through. The space is one of ten kinds of place (hall, eyes,
+cavern, star, flower, rose, portal, passage, cage, plain), dealt from the seed, and above a `restyle` of 1.7 it changes
+its colours and its drawing whole (filled, outlined, one colour, panes) with each change of look. With `visits` and `places` the seed chooses a
 series of places in worlds of colour, and the being, the wheel, the space, the changes of place and `burst` flash,
 not held to that limit. Main parameters: `amount`, `takeover`, `form`, `folds`,
 `scale`, `inward`, `turn`, `glow`, `hue`, `edge`, `bloom`, `neon`, `wheel`, `face`, `nest`, `morph`, `restyle`,
@@ -313,9 +315,15 @@ A plain name; it draws things of [external hallucination](https://effectindex.co
 Page only, built, sizes and times described by a second model, the rest guessed (FX-40). Dark standing figures,
 small figures walking away, pale spiders and darting insects come and go in the dark parts of the frame and keep
 their places in the room when the camera moves. With `stir`, `cross` and `scuttle` figures move, walk across the
-room and spiders run, and `against` stands figures before walls, windows and skylines. Parameters: `figures`,
-`walkers`, `spiders`, `insects`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`, `against`. Missing: faces,
-following a camera that walks forward, and things lit by the room.
+room and spiders run, and `against` stands figures before walls, windows and skylines. With `people` (FX-90) the
+standing figures give way to people in clothes, near and cut off by the lower edge of the frame, who come out of haze
+over 2 to 4 seconds, take nearly all the light behind them and now and then have two dull red points for eyes; with
+`cross` some walk from one edge of the frame to the other instead, and may stop and turn to the viewer. Their
+height on show, solidity and haze, and that some have red points for eyes, are described by a second model; the eyes'
+share, size and light and the people's clothes, times and places are guessed.
+Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
+`against`. Missing: faces, following a camera that walks forward, things lit by the room, and people who stand behind the
+furniture.
 
 ### `corridor`
 
@@ -526,7 +534,7 @@ Flash figures quoted in the orders' reports are old measurements and are no long
 | Entry | Why it can flash | What holds it |
 |---|---|---|
 | `visual-strobing` | The entry is a fast, bright flashing light. | Not built yet. If built it sets `flicker`. |
-| `geometry` | The entry's level 2 has sudden flashes (not built yet). A moving pattern swings each point as its lines pass, and the wheel, the being, the space, changes of place and `burst` change the whole frame. | The page slows travel and turn so a point swings at most 1.5 times a second. A `hall` stay can swing up to about 3 (worked out, not measured). The wheel, the being, the space and the changes are not held. Measured on 2026-12-23 with `sensorium flash`, ten versions of the DMT draft at 1 with the eyes open, 5 seconds each: 1.5 to 4.0 flashes a second in silence and 2.0 to 4.5 under a sound that beats twice a second. The limit is 3. |
+| `geometry` | The entry's level 2 has sudden flashes (not built yet). A moving pattern swings each point as its lines pass, and the wheel, the being, the space, changes of place and `burst` change the whole frame. | The page slows travel and turn so a point swings at most 1.5 times a second. A `hall` stay can swing up to about 3 (worked out, not measured). The wheel, the being, the space and the changes are not held. Measured on 2026-12-23 with `sensorium flash`, ten versions of the DMT draft at 1 with the eyes open, 5 seconds each: 1.5 to 4.0 flashes a second in silence and 2.0 to 4.5 under a sound that beats twice a second. After FX-86, on 2026-12-24, ten versions in silence, 8 seconds each: 2.0 to 5.0 (`docs/reports/FX-86.md`). The limit is 3. |
 | `frame-rate-suppression` | The entry compares it to a strobe light. | It holds frames and changes no brightness. A fast clip under long holds jumps further at each change. |
 | `transformations` | Veins crawl and follow edges that slide. | Not held. Each eye rises once and falls once. |
 | `apparitions` | A dark thing that came in one frame would be a flash. | Figures, walkers and spiders fade in and out. Only small insects come and go in a twentieth of a second. |

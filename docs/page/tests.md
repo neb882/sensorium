@@ -106,3 +106,7 @@ words): a single effect and a slider moved by hand are softened, it stays down a
 `d` climb, loading each kind of thing starts it afresh, a paused video holds `d` through twenty redraws, the page's video comes back
 to `d` 1 after a clip that flashes only in its first 2 seconds, and on a phone the words are in the screen with the picture. A
 wait that times out prints the trace's last ten draws and each played video's `currentTime`, `paused` and `readyState` first.
+
+People who are not there (FX-90) have `people.test.mjs`: with `people` at 0 the module is the one before (`tests/apparitions-before.mjs`) byte
+for byte, and the other kinds come and go at the same times at any `people`, though they may stand elsewhere, clear of a person; then the schedule, the outlines, the place, the coming and
+going, the lower end, the eyes and those who walk across, on pictures the test draws with the module's own instance.

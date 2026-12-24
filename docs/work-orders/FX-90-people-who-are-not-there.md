@@ -1,6 +1,6 @@
 # FX-90: people who are not there
 
-> **Status 2026-12-24:** written, read against the code and rewritten from what the reader found, not started.
+> **Status 2026-12-24:** built and merged into the session branch. So is its second round; a third, on a camera that goes close, is with the builder. What it measured is in `docs/reports/`.
 
 **Branch:** `fx-90`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** eight
 hours over two parts. Stop after part 1, push, and go on to part 2 only if its checks pass.

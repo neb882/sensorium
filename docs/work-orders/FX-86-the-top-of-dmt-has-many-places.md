@@ -1,6 +1,6 @@
 # FX-86: the top of DMT shows many places, and the last stretch of the slider changes them whole
 
-> **Status 2026-12-23:** written, not started.
+> **Status 2026-12-23:** built, reviewed and merged into the session branch. More tests are with the builder. What it measured is in `docs/reports/`.
 
 **Branch:** `fx-86`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four
 hours. Stop and report when the look is reached or the time is out.
