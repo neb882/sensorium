@@ -6,13 +6,14 @@
 // The cut. A loose triangular lattice of middles, each scattered by nearly a whole step (`site`), each with a reach of its own:
 // one in six reaches far, a third halfway, the rest hardly at all. A place belongs to the middle whose distance less its reach
 // is the least, so that a far-reaching one swallows its neighbours and has curved sides, and small ones fill the gaps between.
-// A lattice step is STEP of the height, which gives cells of about 0.010 to 0.030 of it.
+// A lattice step is STEP of the height. The median cell is 0.010 of it across, and nine in ten are from 0.0035 to 0.022.
 //
 // The colour. A cell is one colour: its light is the scene's, from a small blurred copy of `input` under its middle, and its
 // hue the seed's. Hues go by families (`familyOf`), patches of some twenty cells, each family with a hue of its own from the
 // whole circle; one cell in five is far from its family's. A hue at random for each cell averages to grey from a distance.
 // The families' hues turn once in 6 seconds, later the farther along, which reads as a wave going through the scene. The luma
-// of a cell does not turn with its hue (`coloured`). There is a thin bright rim of the opposite hue, and no dark line.
+// of a cell does not turn with its hue (`coloured`). There is a faint thin rim of the opposite hue on one side,
+// the same in the cell at every size of frame, and no dark line.
 //
 // How they come. `ORDER` says when a place is taken: the busy places of `source` (its light changes much from one small pixel to
 // the next) before the plain ones, in patches by a smooth noise fixed to the scene. A cell has its own moment near that, small
@@ -21,7 +22,8 @@
 //
 // They keep to the scene: the lattice, the families and the noise are places of the scene, found through the inverse of
 // `info.moved`'s map (lib/follow.js). Zoomed, they grow with it, and at each factor of LEVELS a finer or coarser cut grows out of
-// its own middles over the one before, by the zoom alone. Nothing is kept from one frame to the next.
+// its own middles over the one before, patch by patch, by the zoom alone. Both are drawn meanwhile.
+// Nothing is kept from one frame to the next.
 //
 // Not built: cells that lie flatter toward the horizon. Nothing cheap here tells the lie of the ground, and a guess by the row of
 // the screen would make the cells swim when the camera tilts.
@@ -41,8 +43,9 @@ export const STEP = 0.0108;
 export const LEVELS = 1.6;
 /** Rows of the small copy that light and busyness are read from. */
 const ROWS = 240;
-/** The blur of the light and of the busyness, parts of the height. */
-const SOFT = 0.01, WIDE = 0.022;
+/** The blur of the light and of the busyness, parts of the height. The second is wide so that a camera's grain, which it averages
+ *  away, does not make cells come and go. */
+const SOFT = 0.01, WIDE = 0.034;
 /** The part of `cover` a cell grows over, and that at which every cell is whole. */
 const GROWS = 0.1, FULL = 0.85;
 
@@ -74,12 +77,22 @@ void main() {
   ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uImage, 0) - 1;
   vec2 own = texelFetch(uImage, here, 0).rg;
   float a = texelFetch(uImage, min(here + ivec2(1, 0), last), 0).g, b = texelFetch(uImage, min(here + ivec2(0, 1), last), 0).g;
-  // A step under 0.03 is the grain of a camera.
-  outColour = vec4(own.r, max(0.0, length(vec2(a, b) - own.g) - 0.03), 0.0, 1.0);
+  // A step under 0.03 is the grain of a camera, and so is one of under 3 levels of light, which in the dark is a longer step of the log.
+  outColour = vec4(own.r, max(0.0, length(vec2(a, b) - own.g) - max(0.03, 0.02 * exp(-own.g))), 0.0, 1.0);
 }`;
+
+// The same picture at another size, read between texels.
+const RESIZED = `
+uniform sampler2D uImage;
+uniform vec2 uSize;
+out vec4 outColour;
+void main() { outColour = texture(uImage, gl_FragCoord.xy / uSize); }`;
 
 // The place of the scene a pixel shows, in heights from the frame's middle at the run's first frame. The same in both shaders.
 const SCENE = `
+// Added to a place's two whole numbers before they are hashed, so that none is below 0: the hash gives (-i, -j) the number of
+// (i, j) where both are odd, and a quarter of the cells had a twin across the middle of the scene.
+const int FAR = 1048576;
 uniform vec2 uMoved, uInverse, uMiddle;
 uniform float uHigh;
 vec2 sceneOf(vec2 p) {
@@ -91,7 +104,7 @@ vec2 screenOf(vec2 s) {
   return uMiddle + uMoved + vec2(uInverse.x * q.x - uInverse.y * q.y, uInverse.x * q.y + uInverse.y * q.x);
 }`;
 
-// When a place is taken (g, 0 first to 1 last), and its coarse light (r).
+// When a place is taken (g, 0 first to 1 last), its coarse light (r), and the noise of the patches alone (b).
 const ORDER = `
 uniform sampler2D uLight, uBusy;
 uniform int uSeed, uCut;
@@ -103,7 +116,7 @@ float smoothNoise(vec2 p, int n, int k) {
   vec2 whole = floor(p), f = p - whole;
   ivec2 i = ivec2(whole);
   f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  #define AT(ox, oy) (float(grainHash(i.x + ox, i.y + oy, n, uSeed, k)) / 4294967296.0)
+  #define AT(ox, oy) (float(grainHash(FAR + i.x + ox, FAR + i.y + oy, n, uSeed, k)) / 4294967296.0)
   return mix(mix(AT(0, 0), AT(1, 0), f.x), mix(AT(0, 1), AT(1, 1), f.x), f.y);
 }
 // Patches some eight cells across with smaller ones on them, spread out to fill 0 to 1.
@@ -117,8 +130,8 @@ void main() {
   vec2 scene = sceneOf(gl_FragCoord.xy);
   float noise = patches(scene, uCut, uStep);
   if (uNext > 0.0) noise = mix(noise, patches(scene, uCut + 1, uStep / ${LEVELS.toFixed(3)}), uNext);
-  float change = texelFetch(uBusy, here, 0).g, busy = change / (change + 0.04);
-  outColour = vec4(texelFetch(uLight, here, 0).r, clamp(1.0 - 1.15 * busy, 0.0, 1.0) * 0.68 + 0.32 * noise, 0.0, 1.0);
+  float change = texture(uBusy, gl_FragCoord.xy / vec2(textureSize(uLight, 0))).g, busy = change / (change + 0.04);
+  outColour = vec4(texelFetch(uLight, here, 0).r, clamp(1.0 - 1.15 * busy, 0.0, 1.0) * 0.68 + 0.32 * noise, noise, 1.0);
 }`;
 
 const DRAW = `
@@ -132,12 +145,14 @@ const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const float ROW = 0.8660254;
 const float TAU = 6.2831853;
 const float ROUND = 7.0;      // how sharp the corners of a cell are
+const float CLEAR = 0.55;    // how strong a rim is
 const float SCATTER = 0.95;  // how far a middle strays from the lattice, in steps
 
 vec4 orderAt(vec2 screen) { return texture(uOrder, screen / (2.0 * uMiddle)); }
 
 // A saturated colour of this hue (in turns), made darker or paler until its luma is the one asked for.
 vec3 coloured(float hue, float luma) {
+  luma = min(luma, 0.95);   // so that the palest keep some hue
   vec3 pure = clamp(abs(fract(hue + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
   float own = dot(pure, LUMA);
   return luma < own ? pure * luma / own : mix(pure, vec3(1.0), (luma - own) / (1.0 - own));
@@ -149,7 +164,7 @@ struct Site { vec2 at; float reach; vec2 half_; uint hash; };
 // kind, 6 for its clock.
 Site site(ivec2 name, int cut) {
   Site s;
-  s.hash = grainHash(name.x, name.y, cut, uSeed, ${K});
+  s.hash = grainHash(FAR + name.x, FAR + name.y, cut, uSeed, ${K});
   vec2 scatter = vec2(float(s.hash & 1023u), float((s.hash >> 10u) & 1023u)) / 1023.0 - 0.5;
   s.at = vec2(float(name.x) + 0.5 * float(name.y & 1), float(name.y) * ROW) + SCATTER * scatter;
   uint kind = (s.hash >> 20u) & 63u;
@@ -157,10 +172,10 @@ Site site(ivec2 name, int cut) {
   s.half_ = vec2(0.0);
   if (uLive > 0.0) {
     float clock = float(s.hash >> 26u) / 64.0;
-    s.reach += uLive * 0.2 * (s.reach + 0.3) * sin(TAU * (uSeconds / (2.0 + 3.0 * fract(clock * 7.3)) + clock));
+    s.reach += uLive * 0.1 * (s.reach + 0.3) * sin(TAU * (uSeconds / (2.0 + 3.0 * fract(clock * 7.3)) + clock));
     // One in nine of the larger cells parts into two and closes again.
     if (kind < 32u && (kind * 7u + (s.hash >> 26u)) % 9u == 0u) {
-      float open = smoothstep(0.0, 0.9, sin(TAU * (uSeconds / (6.0 + 3.0 * clock) + clock)));
+      float open = smoothstep(-0.2, 1.0, sin(TAU * (uSeconds / (9.0 + 4.0 * clock) + clock)));
       float way = TAU * fract(clock * 11.7);
       s.half_ = uLive * open * 0.55 * (s.reach + 0.3) * vec2(cos(way), sin(way));
     }
@@ -175,7 +190,7 @@ float familyOf(vec2 at, int cut) {
   float best = 1e9, hue = 0.0;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     ivec2 name = base + ivec2(i, j);
-    uint h = grainHash(name.x, name.y, cut, uSeed, ${K} + 1);
+    uint h = grainHash(FAR + name.x, FAR + name.y, cut, uSeed, ${K} + 1);
     vec2 middle = vec2(name) + vec2(float(h & 1023u), float((h >> 10u) & 1023u)) / 1023.0;
     float d = dot(p - middle, p - middle);
     if (d < best) { best = d; hue = float(h >> 20u) / 4096.0 - dot(middle, vec2(0.11, 0.05)); }
@@ -189,8 +204,8 @@ vec3 laid(vec3 under, vec2 scene, int cut, float cell, float there, float pixel)
   float unit = pixel / cell;               // a pixel, in lattice steps
   int row = int(floor(p.y / ROW + 0.5));
   Site own;
-  float least = 1e9, second = 1e9, d1 = 0.0, all = 0.0;
-  vec2 toOwn = vec2(0.0), toNext = vec2(0.0);
+  float least = 1e9, d1 = 0.0, others = 0.0, ownPart = 0.0;
+  vec2 toOwn = vec2(0.0);
   for (int j = row - 2; j <= row + 2; j++) {
     int column = int(floor(p.x - 0.5 * float(j & 1) + 0.5));
     for (int i = column - 2; i <= column + 2; i++) {
@@ -198,21 +213,20 @@ vec3 laid(vec3 under, vec2 scene, int cut, float cell, float there, float pixel)
       vec2 way = p - s.at;
       if (dot(way, s.half_) < 0.0) s.half_ = -s.half_;
       way -= s.half_;
-      float d = length(way), w = d - s.reach;
-      all += exp(-ROUND * w);
-      if (w < least) { second = least; toNext = toOwn; least = w; own = s; toOwn = way / max(d, 1e-4); d1 = d; }
-      else if (w < second) { second = w; toNext = way / max(d, 1e-4); }
+      float d = length(way), w = d - s.reach, part_ = exp(-ROUND * w);
+      if (w < least) { others += ownPart; least = w; own = s; toOwn = way / max(d, 1e-4); d1 = d; ownPart = part_; }
+      else others += part_;
     }
   }
-  // How far in from the side: the step to the next, over how fast it changes. The next is a soft least of all the others, which
-  // rounds the corners: where three cells meet there is a gap, under 0.
-  float others = max(all - exp(-ROUND * least), 1e-12);
-  float side = (-log(others) / ROUND - least) / max(length(toNext - toOwn), 0.7);
+  // How far in from the side: the step to the next, over how fast it changes, which is 1.4 on the whole. (Worked out from the way to
+  // the second nearest it jumped where that changed, and drew a straight crease through the cell.) The next is a soft least of all
+  // the others, which rounds the corners: where three cells meet there is a gap, under 0.
+  float side = (-log(max(others, 1e-12)) / ROUND - least) / 1.4;
   float a = float((own.hash * 2654435769u) >> 16u) / 65536.0, b = float((own.hash * 2246822519u) >> 16u) / 65536.0;
   vec4 at = orderAt(screenOf(own.at * cell));
   float small = 1.0 - min(own.reach, 1.0);
   float begins = 0.005 + ${(FULL - GROWS - 0.005).toFixed(4)} * clamp(at.g + 0.16 * (a - 0.5) - 0.07 * (small - 0.5), 0.0, 1.0);
-  float grown = clamp((uCover - begins) / ${GROWS.toFixed(2)}, 0.0, 1.0) * clamp(1.7 * there - 0.7 * b, 0.0, 1.0);
+  float grown = clamp((uCover - begins) / ${GROWS.toFixed(2)}, 0.0, 1.0) * clamp(3.0 * there - 1.5 * at.b - 0.5 * b, 0.0, 1.0);
   if (grown <= 0.0) return under;
   float inside = grown * (d1 + side) - d1;  // how far in from the side of the cell as grown so far
 
@@ -224,22 +238,23 @@ vec3 laid(vec3 under, vec2 scene, int cut, float cell, float there, float pixel)
   float out_ = clamp(1.0 - inside / max(d1 + inside, 1e-4), 0.0, 1.0);   // 0 at the middle, 1 at the side
   vec3 colour = coloured(hue + 0.05 * out_, light * mix(1.3, 0.86, smoothstep(0.0, 1.0, out_)));
   // The rim, of the opposite hue: bright and wide toward one side and gone on the other, so that the rims do not close into a
-  // net. Each cell has a side of its own: with one for all the scene looked embossed.
+  // net. Each cell has a side of its own: with one for all the scene looked embossed. It is as faint and as wide, in the cell, at
+  // every size of frame.
   float lamp = TAU * fract(a * 29.0);
   float facing = 0.5 + 0.5 * dot(toOwn, vec2(cos(lamp), sin(lamp)));
-  float wide = max(0.12 * facing, 0.6 * unit), clear = min(1.0, 0.16 / unit);
-  float lit = clear * smoothstep(0.35, 0.95, facing);
-  float rim = lit * (1.0 - smoothstep(wide - 0.5 * unit, wide + 0.5 * unit, inside));
+  float soft = max(0.28, unit);
+  float lit = CLEAR * smoothstep(0.35, 0.95, facing);
+  float rim = lit * (1.0 - smoothstep(0.03, soft, inside));
   // The seam of a cell that parts: as clear as the halves are far.
   float apart = length(own.half_);
-  if (apart > 0.0) rim = max(rim, 0.8 * clear * smoothstep(0.1, 0.35, apart) * (1.0 - smoothstep(0.05, 0.05 + unit, dot(p - own.at, own.half_ / apart))));
+  if (apart > 0.0) rim = max(rim, 0.8 * CLEAR * smoothstep(0.1, 0.35, apart) * (1.0 - smoothstep(0.05, soft, dot(p - own.at, own.half_ / apart))));
   vec3 opposite = coloured(hue + 0.5, min(light * 1.2 + 0.1, 0.93));
   colour = mix(colour, opposite, 0.8 * rim);
-  // Past its side a cell that is nearly whole fills the gap with that light, so that no dark line stands round it: the rim's light on the lit side, its own on
-  // the other.
+  // Past its side a cell that is nearly whole fills the gap with light, so that no dark line stands round it: the rim's on the
+  // lit side, its own on the other.
   float shown = clamp(inside / unit + 0.5, 0.0, 1.0);
   float glow = max(grown * grown * exp(min(inside, 0.0) / 0.12) * 0.8, smoothstep(0.8, 1.0, grown));
-  under = mix(under, mix(coloured(hue + 0.08, light), opposite, lit), glow);
+  under = mix(under, mix(coloured(hue + 0.08, light), opposite, 0.8 * lit), glow);
   return mix(under, colour, shown);
 }
 
@@ -281,7 +296,7 @@ export default {
   summary: 'Small cells of every colour grow over the scene, the busy places first, until only its coarse light is left.',
   params: [
     { name: 'cover', low: 0, high: 1, default: 0, does: 'How much of the scene the cells take. They begin on what is busy and reach plain walls and the sky last. From 0.85 the whole frame is taken, and above it their light swells.', strength: true },
-    { name: 'size', low: 0.5, high: 2, default: 1, does: 'How large the cells are. At 1 they are about 0.010 to 0.030 of the height across.', strength: false },
+    { name: 'size', low: 0.5, high: 2, default: 1, does: 'How large the cells are. At 1 most are 0.0035 to 0.022 of the height across, and half are under 0.010.', strength: false },
     { name: 'live', low: 0, high: 1, default: 0, does: 'How far the cells swell and shrink, each in its own time, and how far a few of them part in two and close again.', strength: true },
     { name: 'speed', low: 0, high: 3, default: 1, does: 'How fast the cells live and the colours travel. At 1 the colours go round once in 6 seconds.', strength: false, steady: true },
   ],
@@ -291,6 +306,7 @@ export default {
       measure: gpu.program('colour-cells/measure', MEASURE),
       busy: gpu.program('colour-cells/busy', BUSY),
       blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
+      resized: gpu.program('colour-cells/resized', RESIZED),
       order: gpu.program('colour-cells/order', ORDER),
       draw: gpu.program('colour-cells', DRAW),
     };
@@ -310,15 +326,18 @@ export default {
           uHigh: height / by,
         });
         const cells = { uSeed: seed | 0, uCut: cut, uNext: next, uStep: (STEP * values.size) / LEVELS ** cut };
-        const [small, spare, light, busy, order] = [0, 1, 2, 3, 4].map(() => gpu.acquire(w, h, 'rgba16f'));
-        const blur = (from, to, sigma) => {
+        const [small, spare, light, order] = [0, 1, 2, 3].map(() => gpu.acquire(w, h, 'rgba16f'));
+        const half = [Math.ceil(w / 2), Math.ceil(h / 2)];
+        const [halved, spared, busy] = [0, 1, 2].map(() => gpu.acquire(...half, 'rgba16f'));
+        const blur = (from, spare, to, sigma) => {
           gpu.pass({ program: programs.blur, inputs: { uImage: from }, uniforms: { uStep: [1, 0], uSigma: sigma }, target: spare });
           gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, 1], uSigma: sigma }, target: to });
         };
         gpu.pass({ program: programs.measure, inputs: { uImage: input, uSource: source }, uniforms: { uScale: scale }, target: small });
         gpu.pass({ program: programs.busy, inputs: { uImage: small }, target: order });
-        blur(order, light, Math.max(0.3, SOFT * high));
-        blur(light, busy, Math.max(0.3, WIDE * high));
+        blur(order, spare, light, Math.max(0.3, SOFT * high));
+        gpu.pass({ program: programs.resized, inputs: { uImage: light }, uniforms: { uSize: half }, target: halved });
+        blur(halved, spared, busy, Math.max(0.3, (WIDE * high) / 2));
         gpu.pass({ program: programs.order, inputs: { uLight: light, uBusy: busy }, uniforms: { ...cells, ...scene(scale) }, target: order });
         gpu.pass({
           program: programs.draw,
@@ -326,7 +345,7 @@ export default {
           uniforms: { ...cells, ...scene(1), uCover: values.cover, uLive: values.live, uSeconds: seconds, uTurn: part(seconds / 6) },
           target: output,
         });
-        for (const t of [small, spare, light, busy, order]) gpu.release(t);
+        for (const t of [small, spare, light, order, halved, spared, busy]) gpu.release(t);
       },
       dispose() {},
     };
