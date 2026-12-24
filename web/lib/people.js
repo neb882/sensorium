@@ -97,7 +97,7 @@ const LIGHT_H = 36;
 
 const kept = new Map(); // a sheet's name -> { colour, ways, done, coming, asked, failed }, the bytes null until it has come, `failed` when and `tries` how often it was asked for
 const queue = [];
-const shown = new Map(); // a gpu -> the names asked for by the frame on show and by the one being drawn: [{ frame, names }], by the card's own numbers
+const shown = new Map(); // a gpu -> the names asked for by the frame on show and by the one being drawn: [{ frame, names, lacks }], by the card's own numbers, `lacks` those not wholly there for want of their sheet
 let running = null;
 let holds = 0; // the renders that are not live and wait for no sheet
 
@@ -158,6 +158,10 @@ async function unpack(name, blob) {
   return { colour, ways };
 }
 
+const listeners = new Set();
+/** Calls `listener` with a sheet's name each time one has come. */
+export const onCome = (listener) => { listeners.add(listener); };
+
 let heard = 0; // how often bytes of any sheet have come
 
 /** Fetches a sheet, once however many ask. It gives up once nothing has come for WAIT, of it or of any other: some browsers make one wait for another.
@@ -190,6 +194,7 @@ function load(name) {
       clearTimeout(timer);
       sheet.done = true;
       if (!sheet.colour) sheet.failed = performance.now();
+      else for (const listener of listeners) listener(name);
     }
   })();
   return sheet.coming;
@@ -234,7 +239,7 @@ function listed(name, now) {
 export function want(names, now = performance.now(), gpu = null) {
   if (gpu) {
     const frames = (shown.get(gpu) ?? []).filter(({ frame }) => frame === gpu.shown || frame === gpu.frame);
-    if (frames.at(-1)?.frame !== gpu.frame) frames.push({ frame: gpu.frame, names: new Set() });
+    if (frames.at(-1)?.frame !== gpu.frame) frames.push({ frame: gpu.frame, names: new Set(), lacks: new Set() });
     for (const name of names) frames.at(-1).names.add(name);
     shown.set(gpu, frames);
   }
@@ -245,7 +250,8 @@ export function want(names, now = performance.now(), gpu = null) {
     // since two lists take turns to ask, the open eyes' and the closed eyes'.
     for (const [name, sheet] of idle) if (now - sheet.asked > KEPT_FOR || (count > MANY && now - sheet.asked > 2000)) { kept.delete(name); count -= 1; }
   }
-  for (const name of names) if (listed(name, now)) queue.push(name);
+  // A render that has waited does not ask again for one that failed: who is drawn would change in the middle of it.
+  for (const name of names) if (!(holds > 0 && kept.get(name)?.failed) && listed(name, now)) queue.push(name);
   if (names.length) tidyLater();
   if (!running && queue.length) {
     running = (async () => { while (queue.length) { const name = queue.shift(); if (kept.has(name)) await load(name); } })().then(() => { running = null; });
@@ -267,6 +273,31 @@ export function reachOf(name) {
 
 /** Whether a sheet can be drawn. */
 export const has = (name) => Boolean(kept.get(name)?.colour);
+
+/** Whether a sheet will not come: it has failed twice, or once for a render, which has waited for it and does not wait again. Only then is the drawn kind on in its place. */
+export const gone = (name) => { const sheet = kept.get(name); return Boolean(sheet?.failed) && (sheet.tries > 1 || holds > 0); };
+
+/** The seconds in which somebody fades in whose sheet came while they were on (guessed). */
+export const COMES = 1;
+
+/** How much of somebody is there, 0 to 1, by the sheet `name` and by `late`, what is kept of them for as long as they are on: nobody while the sheet is on its
+ *  way, and once it has come they fade in over COMES seconds of `at`, or are there at once on a picture that stands `still`. `gpu`'s frame is
+ *  noted as one that lacks them until they are wholly there (`owed`). One who comes on with their sheet there is there as they come. */
+export function lateShare(gpu, name, late, at, still) {
+  let share = 1;
+  if (has(name)) {
+    if (late.missed && (still || at < late.came)) late.missed = false;
+    if (late.missed) share = Math.min((at - (late.came ??= at)) / COMES, 1);
+  } else if (late.missed || !gone(name)) {
+    Object.assign(late, { missed: true, came: undefined });
+    share = 0;
+  }
+  if (share < 1) shown.get(gpu)?.find(({ frame }) => frame === gpu.frame)?.lacks.add(name);
+  return share;
+}
+
+/** Whether the frame on show lacks somebody whose sheet is there now, so that a picture that stands still is to be drawn once more. */
+export const owed = (gpu) => (shown.get(gpu) ?? []).some(({ frame, lacks }) => frame === gpu.shown && [...lacks].some(has));
 
 /** Every sheet of the kinds, fetched and made ready; resolves when each has come or failed. They are held until `letGo`. */
 export function ready(kinds = ['walk', 'stand', 'sit']) {
