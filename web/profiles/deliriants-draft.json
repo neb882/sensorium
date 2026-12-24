@@ -3,7 +3,7 @@
   "name": "deliriants-draft",
   "opens": 0.7,
   "class": "deliriant",
-  "about": "An ordinary place, in its own light and colours, in which things are not as they were: a waking dream. Low on the slider sight is a little soft, more so at the edges, and the walls sway slightly. From the middle, things come that are not there: a small dark insect, a pale spider, pages of writing on a wall, somebody standing in the room. A dark thing at the edge may be taken for a person until the view turns to it, and after a blink something in the room may hang crooked or have moved. At the top there is nearly always somebody there, and now and then one of them walks across. With sound on, the room goes muffled, as a house with people in it: voices that say no words (cut from public-domain LibriVox readings), a step, a rare knock and a heartbeat, never louder than the video's own loudest moment. Until 2026-12-24 it was a dark, smoky room, built on Stas Constantine's replications; what comes and goes in it still follows them. Every figure is a guess that nobody has rated: an approximation.",
+  "about": "An ordinary place, in its own light and colours, in which things are not as they were: a waking dream. Low on the slider sight is a little soft, more so at the edges, and the walls sway slightly. From the middle, things come that are not there: a small dark mark on a wall that turns out to be a spider, a beetle or a cockroach that sits still and then runs, pages of writing on a wall, somebody standing in the room. A dark thing at the edge may be taken for a person until the view turns to it, and after a blink something in the room may hang crooked or have moved. At the top there is nearly always somebody there, and now and then one of them walks across. With sound on, the room goes muffled, as a house with people in it: voices that say no words (cut from public-domain LibriVox readings), a step, a rare knock and a heartbeat, never louder than the video's own loudest moment. Until 2026-12-24 it was a dark, smoky room, built on Stas Constantine's replications; what comes and goes in it still follows them. Every figure is a guess that nobody has rated: an approximation.",
   "effects": [
     {
       "effect": "drifting",
@@ -300,26 +300,32 @@
       }
     },
     {
-      "effect": "swarm",
+      "effect": "insects",
       "standing": "guessed",
-      "source": "FX-79 (2026-12-22): small dark insects by the hundred that pour out of a dark place, run over the room in a file and in strays, and are gone, again and again from somewhere else. Insects are the theme the sources name first for the class (docs/SUBSTANCES.md), and insects, spiders or swarming dark specks are in three of the five sources of the reference table, crawling out of a wall in under a second (docs/REFERENCES.md). `apparitions` drew them one at a time, and outdoors the draft showed almost nothing. From 0.35 of the slider, all of them at 1. Laid on before the greying, the dimming and the mist, so that they are in the same light as the room. A page prototype. Drawn over five scenes and looked at by the main session. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `amount` 0 at every intensity (was 1 at 1). Insects by the hundred are a horror film's, and the effect cannot draw a few: below 0.2 it draws dozens, half of them see-through. The insects of `apparitions` stay, one or two at a time. The entry stays, so that the entries after it keep their seeds. Guessed; nobody has rated it.",
+      "source": "FX-95 (2026-12-24), in the place of `swarm`, whose strength here was 0, so that the entries after it keep their seeds. Spiders and insects that pass for real ones, few and of natural size, on calm surfaces, still for seconds and then quick: they are among the things most often told and drawn of the class (docs/research/things-that-are-not-there.md, which counts them and says how they come and go), and the owner's word is that these hallucinations look and feel like reality. `amount` from 0.25 of the slider, 0.5 at 0.5, where at most one is there and about half the time, and 1 at 1, where there are up to three. `size` 0.09 of the shorter side for the middle one, between the sizes of the trial of the same day (docs/research/deliriant/insects-try/). Before the greying, the dimming and the mist, so that they are in the same light as the room. A page prototype. Every figure is guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
             0,
             0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.5,
+            0.5
+          ],
+          [
+            1,
+            1
           ]
         ],
         "size": [
           [
             0,
-            0.02
-          ]
-        ],
-        "shine": [
-          [
-            0,
-            0.5
+            0.09
           ]
         ]
       }
@@ -466,42 +472,18 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it. 2026-12-24, FX-90: `people`, from 0.5 of the slider and whole at 1: people in clothes, near and cut off by the lower edge, take the place of the standing and crossing figures, which had read as shop mannequins one can see through. Their height on show, solidity, haze and that some have red points for eyes are described by the second model (docs/REFERENCES.md, video 5); the eyes' share, size and light and the rest are guessed. `cross` rises from 0.2 at 0.5 to 0.4 at 1, so that two people in five walk across, and the first of the second stream always does. Nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `blur` 0.003 (was 0.005), about 1 pixel at 360 lines, so that what is not there is no softer than the room. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it. 2026-12-24, FX-90: `people`, from 0.5 of the slider and whole at 1: people in clothes, near and cut off by the lower edge, take the place of the standing and crossing figures, which had read as shop mannequins one can see through. Their height on show, solidity, haze and that some have red points for eyes are described by the second model (docs/REFERENCES.md, video 5); the eyes' share, size and light and the rest are guessed. `cross` rises from 0.2 at 0.5 to 0.4 at 1, so that two people in five walk across, and the first of the second stream always does. Nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `blur` 0.003 (was 0.005), about 1 pixel at 360 lines, so that what is not there is no softer than the room. Guessed; nobody has rated it. FX-95 (2026-12-24): `insects` and `spiders` 0 at every intensity (were 1 at 1): a flat grey spider with stroke legs and a dark oval, whose place the effect `insects` takes with bodies that pass for real ones (docs/research/things-that-are-not-there.md). They still hold their places under `busy`, so that the figures and people come when they did. Guessed; nobody has rated it.",
       "params": {
         "insects": [
           [
             0,
             0
-          ],
-          [
-            0.3,
-            0
-          ],
-          [
-            0.5,
-            0.6
-          ],
-          [
-            1,
-            1
           ]
         ],
         "spiders": [
           [
             0,
             0
-          ],
-          [
-            0.4,
-            0
-          ],
-          [
-            0.6,
-            0.6
-          ],
-          [
-            1,
-            1
           ]
         ],
         "walkers": [
