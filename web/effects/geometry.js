@@ -1559,7 +1559,7 @@ vec3 chamberAt(vec2 u, float px) {
   // Depth: lit near the frame's edge, falling into the dark far in, by the one law (FX-68).
   colour *= chamberLight(depth);
   // A faint glow at the far end, round the eye and not in it: FX-66 draws it in to a halo at the eye's rim (guessed).
-  colour += lookColour(0) * 0.025 * exp(-pow((r - 0.19) / 0.03, 2.0)) * step(0.19, r);
+  colour += lookColour(0) * 0.025 * exp(-((r - 0.19) / 0.03) * ((r - 0.19) / 0.03)) * step(0.19, r);
   // The far end: an eye, a ring of ribs in the look's third colour that turns at the stay's turn, a white rim, a black pupil.
   if (r < 0.19 + 2.0 * px) {
     float ribs = 24.0;

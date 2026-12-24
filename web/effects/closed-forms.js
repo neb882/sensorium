@@ -168,6 +168,9 @@ ${HASH_GLSL}
 const float PI = 3.14159265358979;
 const float TAU = 6.28318530717959;
 
+// GLSL's pow is undefined for a number below 0, and some cards give not-a-number there.
+float squared(float x) { return x * x; }
+
 float corner(ivec2 c, int k) { return float(grainHash(c.x, c.y, 0, uSeed, k) >> 8u) / 16777216.0; }
 float noise(vec2 p, int k) {
   vec2 f = floor(p);
@@ -340,9 +343,9 @@ vec4 softPetals(vec2 q, float rows, float e, float detail) {
   col = mix(col, pal(ph + 0.6) * 0.12, detail * smoothstep(0.17 + aa, 0.17 - aa, eye));
   float ring = eye * 9.0;
   col *= 1.0 + 0.25 * detail * fine * cos(TAU * ring) * smoothstep(0.66, 0.6, eye);
-  col += pal(ph + 0.8) * 0.6 * exp(-9.0 * pow(eye - 0.38, 2.0)) * (0.4 + 0.6 * dome);
+  col += pal(ph + 0.8) * 0.6 * exp(-9.0 * squared(eye - 0.38)) * (0.4 + 0.6 * dome);
   col *= 0.12 + 1.0 * dome * dome;
-  col += pal(ph + 0.6) * 0.6 * exp(-pow((o.edge - 0.08) / 0.045, 2.0)) * (1.0 - smoothstep(0.1, 0.3, e));
+  col += pal(ph + 0.6) * 0.6 * exp(-squared((o.edge - 0.08) / 0.045)) * (1.0 - smoothstep(0.1, 0.3, e));
   return vec4(col * mix(1.0, o.under, 0.75), 1.0);
 }
 
@@ -364,7 +367,7 @@ vec4 softComb(vec2 q, float rows, float e, float detail) {
   // The walls' colour runs smoothly over the rows, so that two cells share the wall between them.
   float walls = uHue + 0.1 + q.y / rows;
   float ridge = clamp((r - 0.36) / 0.13, 0.0, 1.0);
-  vec3 stuff = pal(walls) * (0.15 + 0.95 * ridge * (2.0 - ridge)) + pal(walls + 0.2) * 0.45 * exp(-pow((r - 0.4) / 0.018, 2.0));
+  vec3 stuff = pal(walls) * (0.15 + 0.95 * ridge * (2.0 - ridge)) + pal(walls + 0.2) * 0.45 * exp(-squared((r - 0.4) / 0.018));
   stuff += pal(walls + 0.4) * detail * fine * 0.6 * smoothstep(0.6, 0.9, cos(18.0 * turn)) * smoothstep(0.42, 0.47, r);
   return vec4(mix(mix(inside, stuff, wall), 0.5 * pal(ph + 0.4), smoothstep(0.2, 0.6, e)), 1.0);
 }
@@ -389,7 +392,7 @@ vec4 softVines(vec2 q, float rows, float e, float detail, float thick) {
   leafCol = mix(leafCol, pal(ph + 0.8) * 0.25, detail * smoothstep(0.66, 0.78, shape));
   leafCol *= 1.0 + 0.4 * detail * (1.0 - smoothstep(0.02, 0.07, e)) * cos(TAU * 7.0 * shape);
   float stem = smoothstep(thick + aa, thick - aa, abs(d));
-  float round_ = sqrt(clamp(1.0 - pow(d / (1.05 * thick), 2.0), 0.0, 1.0));
+  float round_ = sqrt(clamp(1.0 - squared(d / (1.05 * thick)), 0.0, 1.0));
   vec3 stemCol = pal(ph) * (0.25 + round_) + pal(ph + 0.8) * 0.4 * pow(round_, 6.0);
   float a = max(leafy, stem);
   // The shadow is gone at the sides of the column and, for a leaf's, of the row, where the next one's begins.
@@ -467,7 +470,7 @@ vec4 crispPlait(vec2 q, float rows, float e, float detail, float thick) {
   float s = 0.36 * sin(PI * q.y);
   float over = cos(PI * q.y);
   vec4 col = vec4(0.0);
-  float slope = 1.0 / sqrt(1.0 + pow(0.36 * PI * cos(PI * q.y), 2.0));
+  float slope = 1.0 / sqrt(1.0 + squared(0.36 * PI * cos(PI * q.y)));
   for (int k = 0; k < 2; k++) {
     float way = (k == 0) == (over > 0.0) ? 1.0 : -1.0; // the lower strand first
     float d = (x - way * s) * slope;
@@ -560,7 +563,7 @@ vec3 scene(vec2 p) {
         // A far larger flower of light passing over, and thin tendrils before it.
         Petal o = petalOf(near, 2.0, 2.3, 1.03);
         float ph = uHue + o.row / (0.5 * uRows);
-        if (o.there) made = made * (0.72 + 0.28 * smoothstep(0.0, 0.5, o.edge)) + front * (pal(ph + 0.8) * 0.45 * exp(-pow((o.edge - 0.05) / 0.035, 2.0)) + pal(ph + 0.4) * 0.22 * exp(-o.edge * 5.0));
+        if (o.there) made = made * (0.72 + 0.28 * smoothstep(0.0, 0.5, o.edge)) + front * (pal(ph + 0.8) * 0.45 * exp(-squared((o.edge - 0.05) / 0.035)) + pal(ph + 0.4) * 0.22 * exp(-o.edge * 5.0));
         made = lay(made, softVines(1.5 * near + vec2(0.25, 0.0), 0.75 * uRows, 0.75 * e, detail, 0.03), front * 0.85);
       }
     } else {

@@ -8,7 +8,9 @@
 // Broken to prove it (FX-85): the early copy at `amount` 0 taken out and the cover given a floor of 0.02 fails the first test.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { serve, launch, openPage } from './support.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { ARRANGEMENTS, STAY, GROW, arrangementOf, sceneOf, turnAt } from '../effects/closed-forms.js';
 
@@ -170,6 +172,41 @@ test('a portrait frame and a frame of one pixel are drawn, in every arrangement'
     assert.deepEqual(got.map((g) => g.length), [90 * 160 * 4, 4]);
     for (const { top, solid } of got) { assert.ok(top > GREY); assert.equal(solid, 255); }
   }
+});
+
+/** The two arguments of every `pow(` in a source, with the line each is on. */
+function powsOf(source) {
+  const found = [];
+  for (const match of source.matchAll(/\bpow\s*\(/g)) {
+    let depth = 1, comma = -1, at = match.index + match[0].length;
+    const from = at;
+    for (; at < source.length && depth > 0; at++) {
+      if ('(['.includes(source[at])) depth += 1;
+      else if (')]'.includes(source[at])) depth -= 1;
+      else if (source[at] === ',' && depth === 1 && comma < 0) comma = at;
+    }
+    if (comma >= 0) found.push({ line: source.slice(0, from).split('\n').length, base: source.slice(from, comma).trim(), exponent: source.slice(comma + 1, at - 1).trim() });
+  }
+  return found;
+}
+
+// Two bases that are not below 0: a square, and two cosines of at most a quarter turn. FX-85 was allowed one line of geometry.js.
+const NOT_BELOW_ZERO = ['c * c', 'cos(PI * toWhole(uv.x)) * cos(PI * toWhole(uv.y))'];
+
+test('nothing the page draws with squares by pow, which GLSL leaves undefined below 0', () => {
+  assert.deepEqual(powsOf('a = pow(\n f(b, c) - 1.0, 2.0) + pow(d, vec3(1.5));'), [{ line: 1, base: 'f(b, c) - 1.0', exponent: '2.0' }, { line: 2, base: 'd', exponent: 'vec3(1.5)' }]);
+  const wrong = [];
+  let read = 0;
+  for (const folder of ['effects', 'lib']) for (const name of fs.readdirSync(path.join(WEB, folder), { recursive: true })) {
+    if (!name.endsWith('.js')) continue;
+    read += 1;
+    for (const { line, base, exponent } of powsOf(fs.readFileSync(path.join(WEB, folder, name), 'utf8'))) {
+      const allowed = folder === 'effects' && name === 'geometry.js' && NOT_BELOW_ZERO.includes(base);
+      if (/^(vec[234]\()?\s*2\.?0*\s*\)?$/.test(exponent) && !allowed) wrong.push(`${folder}/${name}:${line} pow(${base}, ${exponent})`);
+    }
+  }
+  assert.ok(read > 60, `${read} files read`);
+  assert.deepEqual(wrong, []);
 });
 
 test('no console errors or failed requests while the closed forms were drawn', () => {
