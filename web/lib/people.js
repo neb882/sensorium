@@ -379,6 +379,17 @@ void main() {
     cloth += (within - cover) * vec4(srgbToLinear(mix(before.rgb, after.rgb, between)), 1.0);
     cover = within;
   }
+  if (uSlow && cover < 0.996 && hair < 1.0) {
+    // A slit between an arm and the body that is open in one frame and shut in the next would be half open for half a second: one too thin to
+    // see through is kept shut.
+    float gap = max(wide, 0.012 * body);
+    vec4 near = mix(area(a, uFrames.x, gap), area(b, uFrames.y, gap), between);
+    float shut = smoothstep(0.62, 0.8, near.a) * (1.0 - hair);
+    if (shut > cover) {
+      cloth += (shut - cover) * vec4(near.rgb / near.a, 1.0);
+      cover = shut;
+    }
+  }
   if (cover <= 0.0) return;
   vec2 n = mix(texture(uWays, sheetAt(a, uFrames.x, 1.5)).rg, texture(uWays, sheetAt(b, uFrames.y, 1.5)).rg, between) * 2.0 - 1.004;
   n.x *= uFacing;
