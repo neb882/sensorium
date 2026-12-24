@@ -15,7 +15,10 @@
 //      strength, averaged over GRAIN of the height. Where the slopes agree the surface has a grain, and the ridges run with
 //      it; `agree` (0 to 1) is how well they do.
 //      Where ridges may stand: on places with fine detail among neighbours of their own lightness, less on plain ones by
-//      `texture`, and on none that is plain and much lighter than the lower half of the frame, which is taken for a sky.
+//      `texture`, and on none that is taken for a sky. A plain place much lighter than the lower half of the frame is one,
+//      unless the frame looks like a room (GROUND says how). So is a plain place no lighter than that, over snow or mist, if
+//      it is as light as the plain part of the top edge and joined to it. A wall that cannot be told from a sky is left
+//      clean: a sky full of coils is seen at once, and a clean wall is not.
 //   3. Whorls. Centres stand on a jittered lattice of `WHORL * size` in the scene. Round each the ridges want to run in
 //      rings, wound a little into a spiral by chance. Where the surface has little grain, `whorls` lets them.
 //   4. The ridges. Noise that sticks to the scene, with the scene's own fine detail added so that ridges form on real
@@ -25,6 +28,15 @@
 //   5. The relief. The picture is pulled along the direction into short strokes and in toward the crests, and the result is
 //      lit from above. Light is only multiplied, the same in each channel, so a surface keeps its hue.
 //      `tint` draws a thin line of colour along each side of a ridge.
+//
+// The swell. With `swell` the height is scaled by a level that rises and falls every `breath` seconds, in patches of PATCH of
+// the height that each have their own time. The times are spread evenly, so the frame as a whole never sinks. Low, the wave
+// is the broken pieces of the first round; as the level rises they join and move outward by half a ridge (SWELL, HEIGHT).
+//
+// The eyes. With `gaze` some whorls close into eyes: EYES works out, for each cell of the whorls' lattice, whether it is one
+// now, how far it is open, where it looks and whether it blinks, all from the hash and the time. EYE draws them as height and
+// light: rings that are level lines of the distance to an almond, a dark middle, a paler ring, a small light. The way the
+// ridges run (3) follows those rings, so the coils round an eye lead into its lids. Both keep to the scene.
 //
 // Travel. The wave drawn is `even * cos(p) + s * odd * sin(p)`, p the turns gone by at `speed`, and s how far the way across
 // the ridges points out from the nearest whorl, -1 to 1. The way across has no sign of its own, and s gives it one without a
@@ -47,6 +59,8 @@ const GRAIN = 0.02;      // how far slopes are averaged for the grain, of the he
 const WHORL = 4.5;       // a whorl's cell, in ridges
 const ROUNDS = 4;
 const PATCH = 0.32;       // a patch of the swell, of the height
+const REACH = 2;         // how many cells away an eye can still be seen
+export const MOST_CELLS = 96;   // the most cells each way that are looked over for eyes: beyond them there are none
 const CHANGE = 9.0;      // seconds for one set of noise to give way to the next
 
 const FIELD = `
@@ -138,46 +152,69 @@ void main() {
 }`;
 
 // What the frame says of its sky: r the mean lightness of the lower half, where the ground is; g how surely the top of the
-// frame is a sky, 0 to 1; b the lightness of that sky. A sky is plain and even along most of the top edge, no warmer than
-// grey, not darker than the ground, and has something under it that is unlike it. A wall is warm, or is broken by things
-// along the top, or is all there is.
-const COOL_GLSL = `
-/** Blue's share of the light less red's: above 0 for a sky, about 0 for cloud, below it for most painted walls. */
-float coolness(vec3 light) { return (light.b - light.r) / (light.r + light.g + light.b + 1e-6); }
-`;
+// frame is a pale sky over pale ground, 0 to 1; b the lightness of that top; a how surely the light plain places are the
+// walls of a room. The figures were measured on the trial pictures (docs/reports/FX-84.md).
 const GROUND = `
 uniform sampler2D uNear;
 uniform sampler2D uTextured;
 out vec4 outColour;
-${COOL_GLSL}
+/** Blue's share of the light less red's: above 0 for a blue sky, 0 for grey, below it for a warm wall or a sunset. */
+float coolness(vec3 light) { return (light.b - light.r) / (light.r + light.g + light.b + 1e-6); }
 void main() {
   vec2 size = vec2(textureSize(uNear, 0));
-  float sum = 0.0;
+  float sum = 0.0, rough = 0.0;
   for (int y = 0; y < 24; y++) for (int x = 0; x < 48; x++) {
-    sum += texelFetch(uNear, ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.5 + (float(y) + 0.5) / 48.0)), 0).a;
+    ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.5 + (float(y) + 0.5) / 48.0));
+    sum += texelFetch(uNear, p, 0).a;
+    rough += texelFetch(uTextured, p, 0).r;
   }
-  float ground = sum / 1152.0;
-  float plain = 0.0, light = 0.0, square = 0.0, cool = 0.0;
+  float ground = max(sum / 1152.0, 1e-3);
+  rough /= 1152.0;
+
+  // The top edge: how much of it is plain and not darker than the ground, how light and how cool that part is.
+  float plain = 0.0, light = 0.0, cool = 0.0;
   for (int y = 0; y < 3; y++) for (int x = 0; x < 48; x++) {
     ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.02 + 0.03 * float(y)));
     vec4 near = texelFetch(uNear, p, 0);
-    float w = (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.75, 0.9, near.a / max(ground, 1e-3));
+    float w = (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.75, 0.9, near.a / ground);
     plain += w;
     light += w * near.a;
-    square += w * near.a * near.a;
     cool += w * coolness(near.rgb);
   }
   float top = light / max(plain, 1e-3);
-  float uneven = sqrt(max(0.0, square / max(plain, 1e-3) - top * top)) / max(top, 1e-3);
+  cool /= max(plain, 1e-3);
+  // How much of the lower half is unlike it: a frame that is all one wall, or all one cloud, has no sky to spare.
   float unlike = 0.0;
   for (int y = 0; y < 12; y++) for (int x = 0; x < 24; x++) {
     ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 24.0, 0.5 + (float(y) + 0.5) / 24.0));
-    float off = abs(texelFetch(uNear, p, 0).a - top) / max(top, 1e-3);
-    unlike += max(texelFetch(uTextured, p, 0).r, smoothstep(0.08, 0.2, off));
+    unlike += max(texelFetch(uTextured, p, 0).r, smoothstep(0.08, 0.2, abs(texelFetch(uNear, p, 0).a - top) / max(top, 1e-3)));
   }
-  float sure = smoothstep(0.4, 0.6, plain / 144.0) * smoothstep(-0.045, -0.01, cool / max(plain, 1e-3))
-    * (1.0 - smoothstep(0.1, 0.18, uneven)) * smoothstep(0.15, 0.35, unlike / 288.0);
-  outColour = vec4(ground, sure, top, 1.0);
+  // Warmth counts against a sky only over a smooth floor: over rough ground a warm pale top is left clean too.
+  float pale = smoothstep(0.15, 0.35, plain / 144.0) * smoothstep(0.15, 0.35, unlike / 288.0)
+    * max(smoothstep(-0.045, -0.01, cool), smoothstep(0.6, 0.8, rough));
+
+  // The light plain places: how much of the frame's third quarter they fill, and how much their colour differs along a row.
+  // A room's walls run down past the middle, over a smooth floor, are broken along the top by what hangs there, and take
+  // lamplight here and daylight there. All four are asked for, since each is true of some sky.
+  float low = 0.0, all = 0.0, spread = 0.0;
+  for (int y = 0; y < 24; y++) {
+    float w1 = 0.0, c1 = 0.0, c2 = 0.0;
+    for (int x = 0; x < 48; x++) {
+      ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, (float(y) + 0.5) / 32.0));
+      vec4 near = texelFetch(uNear, p, 0);
+      float w = (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(1.3, 1.6, near.a / ground), c = coolness(near.rgb);
+      w1 += w;
+      c1 += w * c;
+      c2 += w * c * c;
+    }
+    if (y >= 16) low += w1 / 384.0;
+    all += w1;
+    spread += c2 - c1 * c1 / max(w1, 1e-3);
+  }
+  spread = sqrt(max(0.0, spread) / max(all, 1e-3));
+  float wall = (1.0 - smoothstep(0.6, 0.8, rough)) * smoothstep(0.12, 0.28, low)
+    * (1.0 - smoothstep(0.6, 0.8, plain / 144.0)) * smoothstep(0.04, 0.07, spread);
+  outColour = vec4(ground, pale, top, wall);
 }`;
 
 // Where ridges may stand, 0 to 1 (x), and how surely the place is sky (y).
@@ -187,24 +224,22 @@ uniform sampler2D uTextured;
 uniform sampler2D uGround;
 uniform float uTexture;
 uniform float uCeiling;
-${COOL_GLSL}
 vec2 standing(ivec2 here) {
   vec4 near = texelFetch(uNear, here, 0);
-  vec3 frame = texelFetch(uGround, ivec2(0), 0).rgb;
+  vec4 frame = texelFetch(uGround, ivec2(0), 0);
   float textured = texelFetch(uTextured, here, 0).r;
-  // A plain and clearly blue place much lighter than the ground is sky wherever it stands in the frame.
-  float sky = smoothstep(1.3, 1.6, near.a / max(frame.r, 1e-3)) * smoothstep(0.055, 0.085, coolness(near.rgb));
-  // Else it is sky where the top of the frame is, and this place is like it all the way up: a trunk or two may cross.
+  // Much lighter than the ground, it is sky wherever it stands in the frame.
+  float sky = smoothstep(1.3, 1.6, near.a / frame.r);
+  // Else it is sky where the top of the frame is, and it is as light as that all the way up: a trunk or two may cross.
   if (frame.g > 0.0) {
     float like = 0.0;
     for (int i = 0; i < 12; i++) {
       ivec2 p = ivec2(here.x, int(float(here.y) * (1.0 - float(i) / 12.0)));
-      vec4 up = texelFetch(uNear, p, 0);
-      like += (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.7, 0.82, up.a / max(frame.b, 1e-3)) * smoothstep(-0.06, -0.02, coolness(up.rgb));
+      like += (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.7, 0.82, texelFetch(uNear, p, 0).a / max(frame.b, 1e-3));
     }
-    float own = smoothstep(0.7, 0.82, near.a / max(frame.b, 1e-3)) * smoothstep(-0.06, -0.02, coolness(near.rgb));
-    sky = max(sky, frame.g * own * smoothstep(0.45, 0.7, like / 12.0));
+    sky = max(sky, frame.g * smoothstep(0.7, 0.82, near.a / max(frame.b, 1e-3)) * smoothstep(0.45, 0.7, like / 12.0));
   }
+  sky *= 1.0 - frame.a;
   float mask = mix(1.0, textured, max(uTexture, sky));
   return vec2(mask * (1.0 - smoothstep(uCeiling, uCeiling + 0.12, near.a)), sky);
 }
@@ -295,6 +330,8 @@ void main() {
 
 // Each place's share in an eye: its height (r), its own light as a power of e (g), how far it is one (b), and the angle its
 // ridges run at, doubled (a). The eye is an almond of two arcs, and the rings round it are level lines of the distance to it.
+// An eye reaches 0.87 of a cell and its rings 1.9 ridges more, 1.3 cells in all, so it is looked for REACH cells each way.
+// Zoomed out, a ridge keeps its width while the cells draw together, so the rings are drawn in with them.
 const EYE = `
 uniform sampler2D uEyes;
 uniform ivec2 uBase;
@@ -307,7 +344,8 @@ void main() {
   vec2 here = floor(gl_FragCoord.xy);
   ivec2 base = ivec2(floor(scenePoint(here) / uCell)) - uBase, count = textureSize(uEyes, 0) / ivec2(3, 1);
   outColour = vec4(0.0);
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+  float reach = min(1.0, inversesqrt(dot(uInverse, uInverse)));
+  for (int j = -${REACH}; j <= ${REACH}; j++) for (int i = -${REACH}; i <= ${REACH}; i++) {
     ivec2 cell = base + ivec2(i, j);
     if (cell.x < 0 || cell.y < 0 || cell.x >= count.x || cell.y >= count.y) continue;
     vec4 one = texelFetch(uEyes, ivec2(3 * cell.x, cell.y), 0);
@@ -325,7 +363,7 @@ void main() {
     vec2 p = abs(v);
     vec2 away = (p.x - 1.0) * back > p.y ? p - vec2(1.0, 0.0) : p + vec2(0.0, back);
     float far = ((p.x - 1.0) * back > p.y ? length(away) : length(away) - radius) * one.w / uWave;   // in ridges
-    float there = one.z * (1.0 - smoothstep(0.8, 1.9, far));
+    float there = one.z * (1.0 - smoothstep(0.8 * reach, 1.9 * reach, far));
     if (there <= outColour.b) continue;
     away *= vec2(v.x < 0.0 ? -1.0 : 1.0, v.y < 0.0 ? -1.0 : 1.0);
     // Rings: a groove at the lids' edge, a ridge for each lid, and the next ridges beyond.
@@ -639,7 +677,10 @@ void main() {
   outColour = vec4(clamp(linearToSrgb(clamp(relief, 0.0, 1.0)), 0.0, 1.0), 1.0);
 }`;
 
-/** The cells of the whorls' lattice that the frame shows, and one beyond them each way: the first, and how many. */
+/**
+ * The cells of the whorls' lattice whose eyes the frame may show, REACH beyond its edges: the first, and how many. No more
+ * than MOST_CELLS each way, those about the middle: a frame zoomed far out shows more whorls than can be drawn.
+ */
 export function cellsSeen({ uMoved, uInverse, uCentre }, width, height, cell) {
   const xs = [], ys = [];
   for (const x of [0, width]) for (const y of [0, height]) {
@@ -647,8 +688,11 @@ export function cellsSeen({ uMoved, uInverse, uCentre }, width, height, cell) {
     xs.push((uCentre[0] + uInverse[0] * dx + uInverse[1] * dy) / cell);
     ys.push((uCentre[1] - uInverse[1] * dx + uInverse[0] * dy) / cell);
   }
-  const base = [xs, ys].map((v) => Math.floor(Math.min(...v)) - 1);
-  return { base, count: [xs, ys].map((v, i) => Math.floor(Math.max(...v)) + 2 - base[i]) };
+  const spans = [xs, ys].map((v) => {
+    const first = Math.floor(Math.min(...v)) - REACH, count = Math.floor(Math.max(...v)) + REACH + 1 - first;
+    return count <= MOST_CELLS ? [first, count] : [first + Math.floor((count - MOST_CELLS) / 2), MOST_CELLS];
+  });
+  return { base: spans.map(([first]) => first), count: spans.map(([, count]) => count) };
 }
 
 /** What the even kernel of ACROSS gives on a flat picture: its mean cosine. */
