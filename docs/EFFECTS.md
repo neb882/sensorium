@@ -324,7 +324,7 @@ that walks forward, a moving drawing, and content that matches the scene.
 ### `adrift`
 
 Built to [visual disconnection](https://effectindex.com/effects/visual-disconnection), with a plain name, as `receding` is.
-Page only, built, guessed (FX-96); the endless dark, its clouds and its great shapes are described there and on
+Page only, built, guessed (FX-96); what it holds, a dark without an end, dim clouds and great shapes, is described there and on
 PsychonautWiki's page of the same name. The dark closes in from the frame's edges, and then the scene grows smaller and hangs
 in it, turning slowly, seen through an uneven round opening that dissolves at its edge. Very large dim clouds drift behind, and
 enormous blurred pillars, slabs, rings and stairs pass by, lit on the side that faces the scene and black on the other, with one
