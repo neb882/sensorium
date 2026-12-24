@@ -6,6 +6,8 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 03:34 The evidence on the people who are not there is in: 65 replications by 34 makers, 53 accounts, about 50 papers (`docs/research/people-who-are-not-there.md`). Makers mostly draw the dark faceless person the draft
+  has. Reports mostly tell of an ordinary one, which it has not. FX-93 is ordered to add them. Two rows of `docs/REFERENCES.md` that claimed too much are corrected.
 - 03:31 WB-66: a photo a visitor picks plays as the page's own scenes do, breathing and changing, where it stood still. Right and Pause work on it, "Save picture" saves the moment on show, and the photo stays on
   the device. A reviewer tried odd shapes, transparent pictures, saves and the camera and found nothing broken. Two losses are left for WB-70: a paused photo stays at the smaller size it played at, and a large save says
   nothing while it draws. Not tried on a real phone.

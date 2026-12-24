@@ -655,7 +655,7 @@ What recurs across makers, which is the nearest thing these references have to a
 
 | What | In how many of the five sources | Its figures |
 |---|---|---|
-| Dark human shapes, some wearing a hat | all five, twenty appearances | 0.55 to 0.85 tall and 75 to 95 percent solid where they stand in a doorway or in fog; they come out of haze over 2 to 4 seconds |
+| Dark human shapes, some wearing a hat | all five, twenty appearances; but two of the five are the film and the television programme, one passage is a work on a mixture, and the hat is one maker's | 0.55 to 0.85 tall and 75 to 95 percent solid where they stand in a doorway or in fog; they come out of haze over 2 to 4 seconds. A wider count, 65 works by 34 makers, is in `docs/research/people-who-are-not-there.md` |
 | Red points of light for eyes on such a shape | three | |
 | Insects, spiders or swarming dark specks | three | 0.02 to 0.20, 50 to 85 percent solid, crawling out of a wall in under a second |
 | Dark or brown smoke along walls and edges | three | |
@@ -965,7 +965,7 @@ from one clip. None of the clips is kept here.
 | ["High dose LSD CEV"](https://effectindex.com/replications/high-dose-lsd-cev-vnukez) by Damndaddydacus | LSD, a high level | dark magenta | a sharp mirrored web in green and magenta, the brightest twentieth at 72 | churns at 0.2 to 0.35 heights a second |
 | "Into the void" by Oracle Emissary, in the Effect Index | DMT | near black with faint grain | sharp shards streaming outward from a dark oval, with coloured fringes; the brightest twentieth at 84 | 0.25 to 0.45 heights a second, a swell about every 7 seconds |
 | "Geometric Spaces" by Stas Constantine, in the Effect Index | a dissociative | black | grey and slate slabs and pillars with grooves, one colour; the brightest twentieth at 44 | a steady glide forward, no pulsing |
-| A closed-eye replication by Stas Constantine, in the Effect Index | a deliriant | grainy brown-grey | a dim room with smoke surging in from the borders, faint figures and faces, scrolling page text, pale spiders | the smoke surges about every 3 seconds; no flashing |
+| A closed-eye replication by Stas Constantine, in the Effect Index | a deliriant | grainy brown-grey | this row describes another work of the same maker, with the eyes open (found on 2026-12-24): a dim room with smoke surging in from the borders, faint figures and faces, scrolling page text, pale spiders. The closed-eye one has brown smoky texture, comic lettering, a moving skeleton and a web page | the smoke surges about every 3 seconds; no flashing |
 | A closed-eye replication by a second maker | a deliriant | the lids close from top and bottom over half a second or more | a collage of screens, text and game scenes | flashes at up to 8.5 times a second |
 
 The two deliriant clips are credited in words and not linked (the rule in `CLAUDE.md`, "No deliriant is named").
