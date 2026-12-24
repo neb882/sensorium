@@ -741,6 +741,7 @@ test('the drone, its harmonics stepped one from the next, is the old loop\'s wit
       most = Math.max(most, Math.abs(want[n]));
     }
     assert.ok(most > 1, `the drone sounds (${most})`);
+    console.log(`# the drone with ${moving.join(', ') || 'nothing'} changing is ${worst.toExponential(1)} from the old loop's`);
     assert.ok(worst <= 1e-9, `${moving.join(', ') || 'nothing'} changing: ${worst} from the old loop`);
   }
 });

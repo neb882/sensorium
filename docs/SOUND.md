@@ -112,7 +112,9 @@ nothing.
 
 `keep` scales the comb's, echo's and room's copies so they hold the sound's level on broad noise, leaving the guard to
 hold the peaks. On white noise at their tops, without it the comb takes about 16 dB, the echo 10 and the room up to
-28; with it, within 0.3 dB (measured). On sound of a few notes the level moves more.
+28; with it, within 0.3 dB (measured). On sound of a few notes the level moves more. Both rooms of the page's deliriant
+draft have `keep` 1 since AU-24: without it the first took the muffled scene down by 7.2 dB at 1 on the test video's room
+(measured). Nobody has listened to it.
 
 ### `auditory-hallucination`, one part: voices with no words
 
