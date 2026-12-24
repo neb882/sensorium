@@ -531,7 +531,7 @@ test('zoomed out, an eye is whole, and zoomed out of all sense it still draws', 
         return gpu.readback(output);
       };
     });
-    return [1, 0.6, 0.45, 0.3].flatMap((zoom) => [7, 11].map((seconds) => {
+    return [1, 0.6, 0.45, 0.15].flatMap((zoom) => [7, 11].map((seconds) => {
       const [near, far] = draws.map((one) => one(zoom, seconds));
       return near.reduce((count, v, i) => count + (v !== far[i]), 0);
     }));
