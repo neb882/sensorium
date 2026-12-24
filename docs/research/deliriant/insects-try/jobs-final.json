@@ -1,0 +1,568 @@
+[
+ {
+  "out": "f-room.png",
+  "photo": "room",
+  "t": 1,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 345,
+    "y": 150,
+    "size": 115,
+    "slant": 8,
+    "toward": 0,
+    "heading": -35,
+    "seed": 21
+   },
+   {
+    "kind": "roach",
+    "x": 920,
+    "y": 300,
+    "size": 64,
+    "slant": 8,
+    "toward": 180,
+    "heading": -20,
+    "seed": 25
+   },
+   {
+    "kind": "beetle",
+    "x": 240,
+    "y": 676,
+    "size": 58,
+    "slant": 52,
+    "heading": -75,
+    "seed": 30
+   },
+   {
+    "kind": "spider",
+    "x": 240,
+    "y": 478,
+    "size": 80,
+    "slant": 42,
+    "heading": -60,
+    "seed": 35
+   }
+  ]
+ },
+ {
+  "out": "f-hill.png",
+  "photo": "hillside",
+  "t": 1,
+  "list": [
+   {
+    "kind": "beetle",
+    "x": 1024,
+    "y": 494,
+    "size": 40,
+    "slant": 15,
+    "heading": -68,
+    "seed": 7,
+    "spread": 0.6,
+    "soft": 0.6,
+    "smear": 1.6,
+    "room": 0.5,
+    "keyShare": 0.4,
+    "grain": 0.006
+   },
+   {
+    "kind": "beetle",
+    "x": 936,
+    "y": 638,
+    "size": 30,
+    "slant": 30,
+    "heading": 20,
+    "seed": 8,
+    "spread": 0.6,
+    "soft": 0.6,
+    "smear": 1.6,
+    "room": 0.5,
+    "keyShare": 0.4,
+    "grain": 0.006
+   },
+   {
+    "kind": "spider",
+    "x": 820,
+    "y": 404,
+    "size": 60,
+    "slant": 35,
+    "heading": 70,
+    "seed": 8,
+    "spread": 0.6,
+    "soft": 0.6,
+    "smear": 1.6,
+    "room": 0.5,
+    "keyShare": 0.4,
+    "grain": 0.006
+   },
+   {
+    "kind": "spider",
+    "x": 700,
+    "y": 640,
+    "size": 115,
+    "slant": 40,
+    "heading": -40,
+    "seed": 12,
+    "spread": 0.6,
+    "soft": 0.6,
+    "smear": 1.6,
+    "room": 0.5,
+    "keyShare": 0.4,
+    "grain": 0.006
+   }
+  ]
+ },
+ {
+  "out": "run-01.png",
+  "photo": "room",
+  "t": 0.96,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-02.png",
+  "photo": "room",
+  "t": 1.01,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-03.png",
+  "photo": "room",
+  "t": 1.06,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-04.png",
+  "photo": "room",
+  "t": 1.11,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-05.png",
+  "photo": "room",
+  "t": 1.16,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-06.png",
+  "photo": "room",
+  "t": 1.21,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-07.png",
+  "photo": "room",
+  "t": 1.26,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-08.png",
+  "photo": "room",
+  "t": 1.31,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-09.png",
+  "photo": "room",
+  "t": 1.36,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-10.png",
+  "photo": "room",
+  "t": 1.41,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-11.png",
+  "photo": "room",
+  "t": 1.46,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "run-12.png",
+  "photo": "room",
+  "t": 1.51,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "f-sizes.png",
+  "photo": "room",
+  "t": 1,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 110,
+    "size": 80,
+    "slant": 14,
+    "toward": 0,
+    "heading": 160,
+    "seed": 22
+   },
+   {
+    "kind": "spider",
+    "x": 230,
+    "y": 190,
+    "size": 40,
+    "slant": 14,
+    "toward": 0,
+    "heading": 80,
+    "seed": 23
+   },
+   {
+    "kind": "spider",
+    "x": 60,
+    "y": 330,
+    "size": 22,
+    "slant": 14,
+    "toward": 0,
+    "heading": 10,
+    "seed": 24
+   },
+   {
+    "kind": "roach",
+    "x": 915,
+    "y": 440,
+    "size": 34,
+    "slant": 8,
+    "toward": 180,
+    "heading": 100,
+    "seed": 26
+   },
+   {
+    "kind": "beetle",
+    "x": 610,
+    "y": 400,
+    "size": 44,
+    "slant": 6,
+    "heading": 60,
+    "seed": 27
+   },
+   {
+    "kind": "beetle",
+    "x": 690,
+    "y": 300,
+    "size": 24,
+    "slant": 6,
+    "heading": -140,
+    "seed": 28
+   },
+   {
+    "kind": "roach",
+    "x": 250,
+    "y": 478,
+    "size": 48,
+    "slant": 42,
+    "heading": -110,
+    "seed": 31
+   },
+   {
+    "kind": "spider",
+    "x": 60,
+    "y": 645,
+    "size": 86,
+    "slant": 50,
+    "heading": -30,
+    "seed": 34
+   }
+  ]
+ },
+ {
+  "out": "time spider 115 still",
+  "photo": "room",
+  "t": 1,
+  "time": 8,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 345,
+    "y": 150,
+    "size": 115,
+    "slant": 8,
+    "toward": 0,
+    "heading": -35,
+    "seed": 21
+   }
+  ]
+ },
+ {
+  "out": "time spider 92 running",
+  "photo": "room",
+  "t": 1.25,
+  "time": 8,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 120,
+    "y": 170,
+    "size": 92,
+    "slant": 10,
+    "toward": 0,
+    "heading": -15,
+    "seed": 41,
+    "options": {
+     "first": 1.0,
+     "lasts": 0.5,
+     "speed": 4.0,
+     "turn": -1.35
+    }
+   }
+  ]
+ },
+ {
+  "out": "time spider 40 still",
+  "photo": "room",
+  "t": 1,
+  "time": 8,
+  "list": [
+   {
+    "kind": "spider",
+    "x": 230,
+    "y": 190,
+    "size": 40,
+    "slant": 14,
+    "toward": 0,
+    "heading": 80,
+    "seed": 23
+   }
+  ]
+ },
+ {
+  "out": "time beetle 58 still",
+  "photo": "room",
+  "t": 1,
+  "time": 8,
+  "list": [
+   {
+    "kind": "beetle",
+    "x": 240,
+    "y": 676,
+    "size": 58,
+    "slant": 52,
+    "heading": -75,
+    "seed": 30
+   }
+  ]
+ },
+ {
+  "out": "time roach 64 still",
+  "photo": "room",
+  "t": 1,
+  "time": 8,
+  "list": [
+   {
+    "kind": "roach",
+    "x": 920,
+    "y": 300,
+    "size": 64,
+    "slant": 8,
+    "toward": 180,
+    "heading": -20,
+    "seed": 25
+   }
+  ]
+ }
+]
