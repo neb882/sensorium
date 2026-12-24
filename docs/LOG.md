@@ -6,6 +6,9 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 02:14 PF-03: at the top of the slider a frame of LSD takes 634 texture reads a pixel where it took 1420, psilocybin 774 for 1994, DMT 601 for
+  1930. Old and new were looked at side by side at full size, on three scenes at 0.5 and 1, and look the same. Measured in software
+  only: no real card has drawn it, and DMT's veins took longer there, not less. A test holds the three figures.
 - 01:53 FX-90: past the middle of the deliriant slider, near people in clothes come out of haze, stand and turn, or walk across. They are cut off by the lower
   edge of the frame, in five builds, two of them now and then at once. They replace the see-through ones. Guessed. A second round is out for tall
   phones, where most visits see nobody walk, and for a short stall when a new build first shows.

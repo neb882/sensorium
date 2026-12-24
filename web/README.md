@@ -53,7 +53,8 @@ the one in [docs/page/prototypes.md](../docs/page/prototypes.md) too.
    `observe({ input, values, info, width, height })` ([docs/page/rendering.md](../docs/page/rendering.md), "Keeping pictures from one frame to the next"). `gpu.program(key,
    fragmentBody)` makes a cached program, `gpu.pass({ program, inputs, uniforms, target })` draws once,
    `gpu.acquire(width, height, format)` and `gpu.release(texture)` lend textures of `rgba8`, `rgba16f` or
-   `rgba32f`. The effect reads with `texelFetch` and writes sRGB-encoded colour to `output`.
+   `rgba32f`. The effect reads with `texelFetch`, or with `texture` where the card's own filter may mix the
+   neighbours (`rgba16f` only: phones lack it for `rgba32f`), and writes sRGB-encoded colour to `output`.
 3. Add a comparison with the Python render to `web/tests/` that holds it to the same bound as the others.
 
 ## The rest of the manual
