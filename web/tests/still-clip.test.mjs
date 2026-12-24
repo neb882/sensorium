@@ -99,6 +99,15 @@ const playWords = (page) => page.locator('#play .words').evaluate((e) => e.textC
 const playsPast = (page, at) => page.waitForFunction((s) => window.sensorium.shownSeconds() > s, at, { timeout: 60000 });
 const pictureOf = async (page) => { const got = await canvasPixels(page); return { width: got.width, height: got.height, rgb: rgbaToRgb(got.rgba) }; };
 
+/**
+ * Presses Pause from inside the page. [While a heavy draft plays, drawn in software, a press from outside can wait past its limit on a
+ * loaded runner.]
+ */
+const pauseNow = async (page) => {
+  await page.evaluate(() => document.getElementById('play').click());
+  assert.equal(await playWords(page), 'Play');
+};
+
 /** Moves the photo to `at` seconds and waits until that second is drawn. */
 async function moveTo(page, at) {
   const count = await draws(page);
@@ -137,7 +146,9 @@ pageTest('with a first visit\'s settings a chosen photo moves with no press, at 
   assert.equal(await page.locator('#draw-size').getAttribute('aria-label'), 'The size the photo is drawn at');
   assert.doesNotMatch(await page.locator('#output').innerText(), /video/i, 'no line at the picture calls it a video');
   assert.equal((await page.evaluate(() => window.sensorium.soundState())).state, 'none', 'and it has no sound');
-  // A scene's button opens the scene as it does after a picture: paused.
+  // A scene's button opens the scene as it does after a picture: paused. At intensity 0, where a frame costs little: with the draft at 1
+  // drawn in software the press waited past its 15 seconds on CI's runner (run 51485184782, 2026-12-24).
+  await setSlider(page, '#intensity', 0);
   await useOwn(page, '#test-video');
   await page.locator('#test-video-note').waitFor({ state: 'visible' });
   assert.equal(await playWords(page), 'Play');
@@ -166,8 +177,7 @@ pageTest('paused, it stands at the second it was paused on; Left and Right move 
   await setSlider(page, '#intensity', 1);
   await choose(page, small);
   await playsPast(page, 0.5);
-  await page.locator('#play').click();
-  assert.equal(await playWords(page), 'Play');
+  await pauseNow(page);
   await draws(page);
   const at = await seconds(page);
   const first = await canvasPixels(page);
@@ -384,7 +394,7 @@ pageTest('"Save picture" gives the picture on show: at the second on show, in th
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 0.7);
   await choose(page, small);
-  await page.locator('#play').click();
+  await pauseNow(page);
   const pictures = [];
   const check = async (what) => {
     const before = await pictureOf(page);
