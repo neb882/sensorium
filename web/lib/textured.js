@@ -81,17 +81,20 @@ vec2 toScreen(vec2 v) { return vec2(uInverse.x * v.x - uInverse.y * v.y, uInvers
 `;
 
 // How textured each place is (r), 0 to 1: the fine detail round it, counted only among neighbours of its own lightness and
-// clipped, so that the sky beside a trunk is judged by the sky and one hard edge is not taken for texture.
+// clipped, so that the sky beside a trunk is judged by the sky and one hard edge is not taken for texture. It changes slowly, so
+// it is worked out at half the field's size, each pixel for the middle of two by two of the field's, whose fine detail it
+// reads one by one. TEXTURED_AT reads it at a place of the field.
 export const TEXTURED = `
 uniform sampler2D uField;
 uniform sampler2D uNear;
 uniform float uStep;
 out vec4 outColour;
 void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uNear, 0) - 1;
-  float own = texelFetch(uNear, here, 0).a, sum = 0.0, total = 0.0;
+  ivec2 last = textureSize(uNear, 0) - 1;
+  vec2 here = 2.0 * floor(gl_FragCoord.xy) + 0.5;
+  float own = texture(uNear, (here + 0.5) / vec2(last + 1)).a, sum = 0.0, total = 0.0;
   for (int y = -4; y <= 4; y++) for (int x = -4; x <= 4; x++) {
-    ivec2 p = clamp(here + ivec2(round(uStep * vec2(x, y))), ivec2(0), last);
+    ivec2 p = clamp(ivec2(floor(here + uStep * vec2(x, y) + 0.5)), ivec2(0), last);
     float near = texelFetch(uNear, p, 0).a, off = (near - own) / 0.09;
     float w = exp(-0.12 * float(x * x + y * y) - off * off);
     sum += w * min(abs(texelFetch(uField, p, 0).a - near), 0.03);
@@ -99,3 +102,8 @@ void main() {
   }
   outColour = vec4(smoothstep(0.004, 0.014, sum / total), 0.0, 0.0, 1.0);
 }`;
+
+// The map of TEXTURED at `p`, a pixel of the field. Twice its size is the field's, or one more where that is odd.
+export const TEXTURED_AT = `
+float texturedAt(sampler2D image, vec2 p) { return texture(image, (p + 0.5) / vec2(2 * textureSize(image, 0))).r; }
+`;

@@ -50,7 +50,7 @@ import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { meanLightness } from '../lib/adapt.js';
-import { AT_GLSL, BLUR, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED } from '../lib/textured.js';
+import { AT_GLSL, BLUR, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -71,6 +71,7 @@ const GROUND = `
 uniform sampler2D uNear;
 uniform sampler2D uTextured;
 out vec4 outColour;
+${TEXTURED_AT}
 /** Blue's share of the light less red's: above 0 for a blue sky, 0 for grey, below it for a warm wall or a sunset. */
 float coolness(vec3 light) { return (light.b - light.r) / (light.r + light.g + light.b + 1e-6); }
 void main() {
@@ -79,7 +80,7 @@ void main() {
   for (int y = 0; y < 24; y++) for (int x = 0; x < 48; x++) {
     ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.5 + (float(y) + 0.5) / 48.0));
     sum += texelFetch(uNear, p, 0).a;
-    rough += texelFetch(uTextured, p, 0).r;
+    rough += texturedAt(uTextured, vec2(p));
   }
   float ground = max(sum / 1152.0, 1e-3);
   rough /= 1152.0;
@@ -89,7 +90,7 @@ void main() {
   for (int y = 0; y < 3; y++) for (int x = 0; x < 48; x++) {
     ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.02 + 0.03 * float(y)));
     vec4 near = texelFetch(uNear, p, 0);
-    float w = (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.75, 0.9, near.a / ground);
+    float w = (1.0 - texturedAt(uTextured, vec2(p))) * smoothstep(0.75, 0.9, near.a / ground);
     plain += w;
     light += w * near.a;
     cool += w * coolness(near.rgb);
@@ -100,7 +101,7 @@ void main() {
   float unlike = 0.0;
   for (int y = 0; y < 12; y++) for (int x = 0; x < 24; x++) {
     ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 24.0, 0.5 + (float(y) + 0.5) / 24.0));
-    unlike += max(texelFetch(uTextured, p, 0).r, smoothstep(0.08, 0.2, abs(texelFetch(uNear, p, 0).a - top) / max(top, 1e-3)));
+    unlike += max(texturedAt(uTextured, vec2(p)), smoothstep(0.08, 0.2, abs(texelFetch(uNear, p, 0).a - top) / max(top, 1e-3)));
   }
   // Warmth counts against a sky only over a smooth floor: over rough ground a warm pale top is left clean too.
   float pale = smoothstep(0.15, 0.35, plain / 144.0) * smoothstep(0.15, 0.35, unlike / 288.0)
@@ -115,7 +116,7 @@ void main() {
     for (int x = 0; x < 48; x++) {
       ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, (float(y) + 0.5) / 32.0));
       vec4 near = texelFetch(uNear, p, 0);
-      float w = (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(1.3, 1.6, near.a / ground), c = coolness(near.rgb);
+      float w = (1.0 - texturedAt(uTextured, vec2(p))) * smoothstep(1.3, 1.6, near.a / ground), c = coolness(near.rgb);
       w1 += w;
       c1 += w * c;
       c2 += w * c * c;
@@ -137,10 +138,11 @@ uniform sampler2D uTextured;
 uniform sampler2D uGround;
 uniform float uTexture;
 uniform float uCeiling;
+${TEXTURED_AT}
 vec2 standing(ivec2 here) {
   vec4 near = texelFetch(uNear, here, 0);
   vec4 frame = texelFetch(uGround, ivec2(0), 0);
-  float textured = texelFetch(uTextured, here, 0).r;
+  float textured = texturedAt(uTextured, vec2(here));
   // Much lighter than the ground, it is sky wherever it stands in the frame.
   float sky = smoothstep(1.3, 1.6, near.a / frame.r);
   // Else it is sky where the top of the frame is, and it is as light as that all the way up: a trunk or two may cross.
@@ -148,7 +150,7 @@ vec2 standing(ivec2 here) {
     float like = 0.0;
     for (int i = 0; i < 12; i++) {
       ivec2 p = ivec2(here.x, int(float(here.y) * (1.0 - float(i) / 12.0)));
-      like += (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.7, 0.82, texelFetch(uNear, p, 0).a / max(frame.b, 1e-3));
+      like += (1.0 - texturedAt(uTextured, vec2(p))) * smoothstep(0.7, 0.82, texelFetch(uNear, p, 0).a / max(frame.b, 1e-3));
     }
     sky = max(sky, frame.g * smoothstep(0.7, 0.82, near.a / max(frame.b, 1e-3)) * smoothstep(0.45, 0.7, like / 12.0));
   }
@@ -226,7 +228,7 @@ void main() {
       stand += here.x / 9.0;
       clear += here.y / 9.0;
       dark += (1.0 - smoothstep(0.3, 0.6, texelFetch(uNear, p, 0).a)) / 9.0;
-      textured += texelFetch(uTextured, p, 0).r / 9.0;
+      textured += texturedAt(uTextured, vec2(p)) / 9.0;
     }
     float likely = uGaze * mix(0.85, 1.0, max(dark, textured));
     float chosen = smoothstep(0.0, 0.2, 1.2 * likely - TURN(20)) * (1.0 - grain * smoothstep(0.6, 0.95, abs(lie)));
@@ -667,21 +669,22 @@ export default {
         const fw = Math.ceil(width / scale), fh = Math.ceil(height / scale);
         const high = height / scale;
         const held = [];
-        const take = () => { const t = gpu.acquire(fw, fh, 'rgba16f'); held.push(t); return t; };   // half floats, which the card can filter
+        const take = (w = fw, h = fh) => { const t = gpu.acquire(w, h, 'rgba16f'); held.push(t); return t; };   // half floats, which the card can filter
         const blur = (source, spare, target, sigma) => {
           gpu.pass({ program: programs.blur, inputs: { uImage: source }, uniforms: { uStep: [1, 0], uSigma: sigma }, target: spare });
           gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, 1], uSigma: sigma }, target });
         };
         const [field, near, slope, way, a, b] = [take(), take(), take(), take(), take(), take()];
+        const textured = take(Math.ceil(fw / 2), Math.ceil(fh / 2));
         const mean = meanLightness(gpu, input, width, height);
         gpu.pass({ program: programs.field, inputs: { uImage: input, uMean: mean }, uniforms: { uAdapt: values.adapt, uScale: scale }, target: field });
         blur(field, a, near, NEAR * high);
         gpu.pass({ program: programs.slope, inputs: { uNear: near }, target: b });
         blur(b, a, slope, GRAIN * high);
-        gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: b });
+        gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: textured });
 
         const ground = gpu.acquire(1, 1, 'rgba32f');
-        gpu.pass({ program: programs.ground, inputs: { uNear: near, uTextured: b }, target: ground });
+        gpu.pass({ program: programs.ground, inputs: { uNear: near, uTextured: textured }, target: ground });
 
         const moved = movedOf(info);
         const scene = {
@@ -699,13 +702,13 @@ export default {
         if (eye) {
           const { base, count } = cellsSeen(scene, fw, fh, cell);
           const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
-          gpu.pass({ program: programs.eyes, inputs: { uSlope: slope, uNear: near, uTextured: b, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uSeconds: info.seconds }, target: eyes });
+          gpu.pass({ program: programs.eyes, inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uSeconds: info.seconds }, target: eyes });
           gpu.pass({ program: programs.eye, inputs: { uEyes: eyes }, uniforms: { ...scene, uBase: base, uCell: cell, uWave: wave }, target: eye });
           gpu.release(eyes);
         }
         gpu.pass({
           program: programs.direction,
-          inputs: { uSlope: slope, uNear: near, uTextured: b, uGround: ground, uEye: eye ?? near },
+          inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near },
           uniforms: { ...scene, uSeed: seed, ...stand, uGazing: eye !== null, uCell: cell, uWhorls: values.whorls, uTurns: 2 * (turns / 2 - Math.floor(turns / 2)) },
           target: way,
         });

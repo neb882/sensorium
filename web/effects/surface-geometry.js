@@ -42,7 +42,7 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { meanLightness } from '../lib/adapt.js';
-import { AT_GLSL, BLUR, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED } from '../lib/textured.js';
+import { AT_GLSL, BLUR, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -73,11 +73,12 @@ uniform sampler2D uGround;
 uniform float uTexture;
 uniform float uCeiling;
 out vec4 outColour;
+${TEXTURED_AT}
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   vec4 near = texelFetch(uNear, here, 0);
   vec4 soft = texelFetch(uSoft, here, 0);
-  float textured = texelFetch(uTextured, here, 0).r;
+  float textured = texturedAt(uTextured, vec2(here));
   // surface-relief takes for a sky what is 1.3 to 1.6 times as light as the ground, and so spares the pale walls of
   // web/scenes/room.jpg, at 1.7 to 1.8. Walls come first here, and the sky of web/scenes/hillside.jpg stands at 2.3 to 2.6.
   float sky = smoothstep(1.75, 1.9, near.a / max(texelFetch(uGround, ivec2(0), 0).r, 1e-3));
@@ -452,6 +453,7 @@ export default {
           gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, stride], uSigma: sigma / stride }, target });
         };
         const [field, near, slope, soft, stand, a, b] = [take(), take(), take(), take(), take(), take(), take()];
+        const textured = take(Math.ceil(fw / 2), Math.ceil(fh / 2));
         const mean = meanLightness(gpu, input, width, height);
         gpu.pass({ program: programs.field, inputs: { uImage: input, uMean: mean }, uniforms: { uAdapt: values.adapt, uScale: scale }, target: field });
         gpu.release(mean);
@@ -459,10 +461,10 @@ export default {
         blur(near, a, soft, BEND * high);
         gpu.pass({ program: programs.slope, inputs: { uNear: near }, target: b });
         blur(b, a, slope, GRAIN * high, 3);
-        gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: b });
+        gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: textured });
         const ground = take(1, 1);
         gpu.pass({ program: programs.ground, inputs: { uNear: near }, target: ground });
-        gpu.pass({ program: programs.stand, inputs: { uNear: near, uSoft: soft, uTextured: b, uGround: ground }, uniforms: { uTexture: values.texture, uCeiling: values.ceiling }, target: stand });
+        gpu.pass({ program: programs.stand, inputs: { uNear: near, uSoft: soft, uTextured: textured, uGround: ground }, uniforms: { uTexture: values.texture, uCeiling: values.ceiling }, target: stand });
         const moved = movedOf(info);
         gpu.pass({
           program: programs.draw,
