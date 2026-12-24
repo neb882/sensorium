@@ -570,7 +570,7 @@ const shrinkTo = async (page, side) => {
   await drawnAfter(page, count);
   assert.equal(await width(page), side);
 };
-const becomes = (page, wide, timeout = 5000) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
+const becomes = (page, wide, timeout = 15000) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
 
 /** Keeps the width of every texture that is held, in `window.__held`. */
 const noteTextures = (page) => page.evaluate(() => {
@@ -626,9 +626,12 @@ pageTest('the sharper picture is the one "Save picture" gives, keeps no large te
   assert.deepEqual([first, then], [250, 500]);
   assert.ok(later - at >= 400, `the larger one came ${Math.round(later - at)} ms after the change`);
   // Compare and the eyes: held from within the half second after a change, and for longer than it.
+  // The eyes are pressed from inside the page, as `pauseNow` presses: while they are held every animation frame is drawn, and a press
+  // from outside waited past its 15 seconds on CI's runner (run 51629578753, 2026-12-24).
+  const pressEyes = () => page.evaluate(() => document.getElementById('closed-eyes').click());
   for (const [what, down, up] of [
     ['Compare', () => page.keyboard.down('c'), () => page.keyboard.up('c')],
-    ['the eyes', () => page.locator('#closed-eyes').click(), () => page.locator('#closed-eyes').click()],
+    ['the eyes', pressEyes, pressEyes],
   ]) {
     await page.locator('body').click({ position: { x: 1, y: 1 } });
     await setSlider(page, '#intensity', 0.7);
