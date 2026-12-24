@@ -332,7 +332,8 @@ over 2 to 4 seconds; with `cross` some walk from one edge of the frame to the ot
 turns to the viewer. They are pictures of three-dimensional figures set in the light of the room (FX-93): the share
 `ordinary` of them everyday men and women, the others the same people in deep shade, nearly black and with no face. Where the
 profile's `blinks` shut the view fully, one who stands comes and goes while the lids are shut, if they are near that moment, and
-otherwise within a third of a second. That both kinds are seen, and that people are gone on a second look, is described
+otherwise within a third of a second. The eyes of all who stand or walk in one version are on about one line, and they stand where
+the head is told from what is behind it. That both kinds are seen, and that people are gone on a second look, is described
 (`docs/research/people-who-are-not-there.md`); their height on show is described by a second model; how many of each, how they are
 lit, their clothes, times and places are guessed.
 Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `ordinary`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,

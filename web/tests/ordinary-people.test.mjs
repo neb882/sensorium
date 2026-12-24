@@ -7,7 +7,11 @@
 //   - Nobody who is wholly there is see-through: no pixel within them lets anything by, at any moment between two frames of a walk.
 //   - With blinks that shut the view, one who stands comes and goes while the lids are shut or within a third of a second, the same
 //     whatever was drawn before; without them the haze's times stay. `shutsOf` of the blinks says when the lids are shut.
-//   - One who sits throws a shadow on what is behind them.
+//   - One who sits throws a shadow on what is behind them, once.
+//   - One eye line: the eyes of all who stand or walk are within 0.03 of the version's line as drawn, a step's dip a little over; and the
+//     places of a photograph have one line, but for the stairs.
+//   - A head is told from what is behind it, eyes open and closed, and a place that shows it is taken before a lighter one that does not.
+//   - The edge of the hair is softer than the body's by about a pixel and a half of a frame 720 high.
 //   - A sheet nobody has asked for in a minute is let go of, but not while a render that is not live holds it.
 //   - The light of the place: the mean level of a person over the mean level of the same pixels with nobody there is 0.4 to 1.1, in
 //     the room, in the room at half its light, on the hillside, and on the stairs and in the car park behind closed eyes; and a
