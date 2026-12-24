@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 11:01 A test of effects made ready no longer waits for the "Close your eyes" button to hold still: on a slow test machine that wait ran past its minute (FX-93's run). The button is pressed from inside the page, and the test checks that the eyes closed.
 - 08:31 DR-18 merged: the deliriant room keeps its own light and colours at every step of the slider, and the smoke, the insects by the hundred, the static and the crackle are gone. At half a still shows almost nothing but writing; solid ordinary things that are not there come next. A saved dim wall is less patchy (the dither from 0.9 to 1.15 of a level).
 - 08:31 WB-69 merged after a review: a substance opens where its look is (DMT at 0.85, ketamine and the deliriants at 0.70, the others at 0.5) until a visitor moves the slider, and from then on the slider stays where it was put. A test of two tabs was added at the merge: a hand the memory gave back must not be written over a newer one.
 - 08:31 Sent back after a review: FX-92 (the lattice swings when the scene slides, ridges flip near the frame's edges, an opening eye throws beams) and WB-68 (silent when the graphics go while the page starts, two contrary instructions, the play button). FX-93 has its second round: a person's light follows what is right behind them, the dark people are cut from the same bodies as the ordinary ones, and people come and go while a blink holds the eyes shut.
