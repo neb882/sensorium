@@ -221,6 +221,36 @@ pageTest('a paused photo keeps its people however long it is left, for the next 
   assert.deepEqual(await page.evaluate(async () => { const people = await import('./lib/people.js'); return [people.heldBy(), Object.keys(people.SHEETS).filter(people.has)]; }), [0, []], 'a profile with nobody in it');
 }, { flashing: 'made' });
 
+// WB-70 draws the paused photo off the screen and shows the picture it got, which was taken for a frame with nobody in it.
+pageTest('the same under Auto, which draws a paused photo once more, larger: whoever is on is in a picture saved minutes later (FX-93, WB-70)', async (page) => {
+  await page.clock.install();
+  await page.evaluate(async () => {
+    const { StillClip } = await import('./lib/still-clip.js');
+    const { watch } = StillClip.prototype;
+    StillClip.prototype.watch = function (callback) { window.__still = this; return watch.call(this, callback); };
+  });
+  await somebodyPaused(page);
+  const wide = () => page.locator('#picture').evaluate((canvas) => canvas.width);
+  // Auto, as it is once it has made the picture smaller; then a draw at that size, and half a second later the larger one.
+  await page.locator('#draw-size').evaluate((select) => { select.value = 'auto'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.evaluate(() => window.__still.limit(320));
+  const count = await draws(page);
+  await setSlider(page, '#intensity', 1);
+  await drawnAfter(page, count);
+  await page.waitForFunction(() => document.getElementById('picture').width > 320, null, { timeout: 30000 });
+  assert.equal(await draws(page), count + 1, 'shown larger with no draw of the play\'s own');
+  const saved = async () => {
+    const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('save').click())]);
+    return createHash('sha256').update(fs.readFileSync(await file.path())).digest('hex');
+  };
+  const [before, size] = [await saved(), await wide()];
+  await wait80(page);
+  await wait80(page);
+  assert.equal(await wide(), size);
+  assert.equal(await saved(), before);
+  assert.ok(await page.evaluate(async () => (await import('./effects/apparitions.js')).seen.people.every((p) => p.sheet)), 'nobody is the drawn stand-in');
+}, { flashing: 'made' });
+
 for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eyes ${shut ? 'held shut' : 'open'}: the first frame after the loss has them as before (FX-93)`, async (page) => {
   await page.clock.install();
   await somebodyPaused(page);

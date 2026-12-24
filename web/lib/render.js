@@ -589,7 +589,8 @@ export function createRenderer(gpu, moduleFor) {
     moduleFor,
     /**
      * The input picture as it is, on the visible canvas (WB-31, compare with the original): the pixels uploaded and presented
-     * as an unchanged frame is, with no session, no effect and no count touched. It is what intensity 0 draws.
+     * as an unchanged frame is, with no session, no effect and no count touched. It is what intensity 0 draws. A photo that is drawn
+     * larger as it stands paused is shown by it too (WB-70), so it begins no frame (`gpu.begin`): the frame on show is the one drawn last, with its people (FX-93).
      */
     showInput(image) {
       const { width, height } = image;
@@ -600,7 +601,6 @@ export function createRenderer(gpu, moduleFor) {
       const source = gpu.acquire(width, height, 'rgba8');
       try {
         gpu.upload(source, width, height, image.data);
-        gpu.begin();
         gpu.pass({ program: passes.present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
       } finally {
         gpu.release(source);
