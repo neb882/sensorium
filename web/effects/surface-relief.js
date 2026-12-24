@@ -49,7 +49,8 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { movedOf } from '../lib/follow.js';
-import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
+import { meanLightness } from '../lib/adapt.js';
+import { AT_GLSL, BLUR, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -62,94 +63,6 @@ const PATCH = 0.32;       // a patch of the swell, of the height
 const REACH = 2;         // how many cells away an eye can still be seen
 export const MOST_CELLS = 96;   // the most cells each way that are looked over for eyes: beyond them there are none
 const CHANGE = 9.0;      // seconds for one set of noise to give way to the next
-
-const FIELD = `
-uniform sampler2D uImage;
-uniform sampler2D uMean;
-uniform float uAdapt;
-uniform float uScale;
-out vec4 outColour;
-${COLOUR_GLSL}
-${ADAPT_GLSL}
-void main() {
-  ivec2 size = textureSize(uImage, 0);
-  ivec2 first = ivec2(floor(floor(gl_FragCoord.xy) * uScale));
-  ivec2 last = max(first + 1, ivec2(floor((floor(gl_FragCoord.xy) + 1.0) * uScale)));
-  vec3 sum = vec3(0.0);
-  float count = 0.0;
-  for (int y = first.y; y < last.y; y++) for (int x = first.x; x < last.x; x++) {
-    sum += srgbToLinear(texelFetch(uImage, min(ivec2(x, y), size - 1), 0).rgb);
-    count += 1.0;
-  }
-  sum /= count;
-  float luminance = dot(sum, LUMINANCE);
-  float lightness = luminance > 0.0 ? pow(luminance, 1.0 / 3.0) : 0.0;
-  if (uAdapt > 0.0) lightness *= adaptGain(texelFetch(uMean, ivec2(0), 0).r, uAdapt);
-  outColour = vec4(sum, lightness);
-}`;
-
-// A Gaussian blur of all four channels along one axis, the edge repeated.
-const BLUR = `
-uniform sampler2D uImage;
-uniform ivec2 uStep;
-uniform float uSigma;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uImage, 0) - 1;
-  int reach = int(ceil(2.5 * uSigma));
-  vec4 sum = vec4(0.0);
-  float total = 0.0;
-  for (int i = -reach; i <= reach; i++) {
-    float w = exp(-0.5 * float(i * i) / (uSigma * uSigma));
-    sum += w * texelFetch(uImage, clamp(here + i * uStep, ivec2(0), last), 0);
-    total += w;
-  }
-  outColour = sum / total;
-}`;
-
-// The slope as a doubled angle (r, g), its square (b), and the square of the fine detail (a).
-const SLOPE = `
-uniform sampler2D uField;
-uniform sampler2D uNear;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uNear, 0) - 1;
-  #define L(x, y) texelFetch(uNear, clamp(here + ivec2(x, y), ivec2(0), last), 0).a
-  vec2 g = 0.5 * vec2(L(1, 0) - L(-1, 0), L(0, 1) - L(0, -1));
-  float fine = texelFetch(uField, here, 0).a - L(0, 0);
-  outColour = vec4(g.x * g.x - g.y * g.y, 2.0 * g.x * g.y, dot(g, g), fine * fine);
-}`;
-
-const SCENE_GLSL = `
-uniform vec2 uMoved;      // the scene's move, in field pixels
-uniform vec2 uInverse;    // the cosine and sine of its turn, over its zoom
-uniform vec2 uCentre;
-vec2 scenePoint(vec2 point) {
-  vec2 d = point - uCentre - uMoved;
-  return uCentre + vec2(uInverse.x * d.x + uInverse.y * d.y, -uInverse.y * d.x + uInverse.x * d.y);
-}
-vec2 toScreen(vec2 v) { return vec2(uInverse.x * v.x - uInverse.y * v.y, uInverse.y * v.x + uInverse.x * v.y); }
-`;
-
-// How textured each place is (r), 0 to 1: the fine detail round it, counted only among neighbours of its own lightness and
-// clipped, so that the sky beside a trunk is judged by the sky and one hard edge is not taken for texture.
-const TEXTURED = `
-uniform sampler2D uField;
-uniform sampler2D uNear;
-uniform float uStep;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uNear, 0) - 1;
-  float own = texelFetch(uNear, here, 0).a, sum = 0.0, total = 0.0;
-  for (int y = -4; y <= 4; y++) for (int x = -4; x <= 4; x++) {
-    ivec2 p = clamp(here + ivec2(round(uStep * vec2(x, y))), ivec2(0), last);
-    float near = texelFetch(uNear, p, 0).a, off = (near - own) / 0.09;
-    float w = exp(-0.12 * float(x * x + y * y) - off * off);
-    sum += w * min(abs(texelFetch(uField, p, 0).a - near), 0.03);
-    total += w;
-  }
-  outColour = vec4(smoothstep(0.004, 0.014, sum / total), 0.0, 0.0, 1.0);
-}`;
 
 // What the frame says of its sky: r the mean lightness of the lower half, where the ground is; g how surely the top of the
 // frame is a pale sky over pale ground, 0 to 1; b the lightness of that top; a how surely the light plain places are the
@@ -302,7 +215,7 @@ void main() {
   vec2 q = centre * uCell - uCentre;
   vec2 screen = uCentre + uMoved + toScreen(q) / dot(uInverse, uInverse);
   vec4 slope = texelFetch(uSlope, clamp(ivec2(floor(screen + 0.5)), ivec2(0), textureSize(uSlope, 0) - 1), 0);
-  float grain = smoothstep(0.3, 0.75, length(slope.rg) / (slope.b + 1e-6));
+  float grain = smoothstep(0.3, 0.75, length(slope.rg) / (slope.b + ${1e-6 * SLOPE_SCALE}));
   float lie = length(slope.rg) > 0.0 ? 0.5 * atan(-slope.g, -slope.r) : 0.0;
   if (part == 0) {
     ivec2 last = textureSize(uNear, 0) - 1;
@@ -438,7 +351,7 @@ void main() {
   vec4 slope = texelFetch(uSlope, here, 0);
   // The ridges run along the edge, a quarter turn from the slope: with the angle doubled, the opposite way.
   float strength = length(slope.rg);
-  float agree = strength / (slope.b + 1e-6);
+  float agree = strength / (slope.b + ${1e-6 * SLOPE_SCALE});
   vec2 along = strength > 0.0 ? -slope.rg / strength : vec2(1.0, 0.0);
   vec2 at = scenePoint(vec2(here)) / uCell;
   ivec2 base = ivec2(floor(at));
@@ -505,9 +418,8 @@ void main() {
   outColour = vec4(n + clamp(14.0 * fine, -1.5, 1.5), 0.0, 0.0, 1.0);
 }`;
 
-// `at` reads between texels with the card's own filter, so the texture has to be an 'rgba16f' (lib/gpu.js).
 const BILINEAR = `
-vec4 at(sampler2D image, vec2 p) { return texture(image, (p + 0.5) / vec2(textureSize(image, 0))); }
+${AT_GLSL}
 vec2 runAt(sampler2D way, vec2 p, vec2 before) {
   ivec2 last = textureSize(way, 0) - 1;
   vec2 run = texelFetch(way, clamp(ivec2(floor(p + 0.5)), ivec2(0), last), 0).rg;
@@ -733,15 +645,15 @@ export default {
   ],
   create(gpu, { seed }) {
     const programs = {
-      field: gpu.program('surface-relief/field', FIELD),
-      blur: gpu.program('surface-relief/blur', BLUR),
-      slope: gpu.program('surface-relief/slope', SLOPE),
+      field: gpu.program('textured/field', FIELD),
+      blur: gpu.program('textured/blur', BLUR),
+      slope: gpu.program('textured/slope', SLOPE),
       direction: gpu.program('surface-relief/direction', DIRECTION),
       noise: gpu.program('surface-relief/noise', NOISE),
       along: gpu.program('surface-relief/along', ALONG),
       across: gpu.program('surface-relief/across', ACROSS),
       height: gpu.program('surface-relief/height', HEIGHT),
-      textured: gpu.program('surface-relief/textured', TEXTURED),
+      textured: gpu.program('textured', TEXTURED),
       ground: gpu.program('surface-relief/ground', GROUND),
       eyes: gpu.program('surface-relief/eyes', EYES),
       eye: gpu.program('surface-relief/eye', EYE),
@@ -755,19 +667,17 @@ export default {
         const fw = Math.ceil(width / scale), fh = Math.ceil(height / scale);
         const high = height / scale;
         const held = [];
-        // Half floats, which the card can filter, but for the slopes: they are squares near a millionth.
-        const take = (format = 'rgba16f') => { const t = gpu.acquire(fw, fh, format); held.push(t); return t; };
+        const take = () => { const t = gpu.acquire(fw, fh, 'rgba16f'); held.push(t); return t; };   // half floats, which the card can filter
         const blur = (source, spare, target, sigma) => {
           gpu.pass({ program: programs.blur, inputs: { uImage: source }, uniforms: { uStep: [1, 0], uSigma: sigma }, target: spare });
           gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, 1], uSigma: sigma }, target });
         };
-        const [field, near, way, a, b] = [take(), take(), take(), take(), take()];
-        const [slope, raw, spare] = [take('rgba32f'), take('rgba32f'), take('rgba32f')];
+        const [field, near, slope, way, a, b] = [take(), take(), take(), take(), take(), take()];
         const mean = meanLightness(gpu, input, width, height);
         gpu.pass({ program: programs.field, inputs: { uImage: input, uMean: mean }, uniforms: { uAdapt: values.adapt, uScale: scale }, target: field });
         blur(field, a, near, NEAR * high);
-        gpu.pass({ program: programs.slope, inputs: { uField: field, uNear: near }, target: raw });
-        blur(raw, spare, slope, GRAIN * high);
+        gpu.pass({ program: programs.slope, inputs: { uNear: near }, target: b });
+        blur(b, a, slope, GRAIN * high);
         gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: b });
 
         const ground = gpu.acquire(1, 1, 'rgba32f');
