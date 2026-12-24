@@ -1,6 +1,6 @@
 # FX-85: behind closed eyes on psilocybin and LSD, filled and many-coloured
 
-> **Status 2026-12-23:** built, under review.
+> **Status 2026-12-23:** built and reviewed. A second round is with the builder.
 
 **Branch:** `fx-85`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four
 hours. Stop and report when the look is reached or the time is out.

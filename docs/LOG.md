@@ -6,6 +6,13 @@ from before then means that file.
 
 ## 2026-12-24 (the main session)
 
+- 02:30 FX-86: the top of DMT is one of ten kinds of place where it was one hall: among them caverns, stars, roses, cages and a plain, dealt by version and stay
+  so that none comes twice in a row. In its last stretch the colours and the way it is drawn change whole. Guessed. Six of versions 0 to 9 are
+  over the flash limit, 5.0 a second at worst, and "Reduce flashing" takes the effects away at the top within about 20 seconds. A reviewer drew 1,408
+  frames and found none broken; six breaks that no test saw are with the builder.
+- 02:30 FX-90, round 2: in an upright frame somebody walks across on every visit, and a new person no longer holds the picture up (70 ms at most, where it
+  was 201 to 361, in software). Seen in a 22-second upright clip, which showed a new fault: when the camera goes close, a person grows until only a dark
+  skirt fills half the frame. That is with the builder.
 - 02:23 The owner on FX-90, from a twelve-second clip of the bedroom at 1: "the people in the deliriant clip look good". Their look stays as it is.
 - 02:14 PF-03: at the top of the slider a frame of LSD takes 634 texture reads a pixel where it took 1420, psilocybin 774 for 1994, DMT 601 for
   1930. Old and new were looked at side by side at full size, on three scenes at 0.5 and 1, and look the same. Measured in software
