@@ -12,6 +12,12 @@
 //     places of a photograph have one line, but for the stairs.
 //   - A head is told from what is behind it, eyes open and closed, and a place that shows it is taken before a lighter one that does not.
 //   - The edge of the hair is softer than the body's by about a pixel and a half of a frame 720 high.
+//   - Nobody seems unclothed: top and legs are told from the skin, and from each other, as drawn, for all six wherever they come.
+//   - A person has a part of the light's colour, the picture's grain and softness, and no more light than the place.
+//   - In the viewer's own scene they are as near as with the eyes open, on the same eye line; on an upright phone their legs are not drawn long;
+//     women are shorter than men; one who sits is turned about with a mirrored room; a walker's feet keep to the floor.
+//   - Graphics lost and given back give the same frames. Sheets that hang are waited for 20 seconds in all; one that failed is asked for
+//     once more; a render and a disposed clip let go of what they held, and a timer of what nobody asks for.
 //   - A sheet nobody has asked for in a minute is let go of, but not while a render that is not live holds it.
 //   - The light of the place: the mean level of a person over the mean level of the same pixels with nobody there is 0.4 to 1.1, in
 //     the room, in the room at half its light, on the hillside, and on the stairs and in the car park behind closed eyes; and a
@@ -26,7 +32,7 @@
 //   - Nobody is seated in the waiting room. Every sheet of the table is there, under 400,000 bytes, and all under 2,500,000.
 //
 // Broken to prove it: the table in docs/reports/FX-93.md.
-import { test, before, after } from 'node:test';
+import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -271,6 +277,7 @@ async function giveCrowd(page) {
       });
       effect.dispose();
       gpu.pass = pass;
+      if (wait) people.letGo();
       for (const t of [input, output, flat, bytes]) gpu.release(t);
       if (!wait) gpu.gl.getExtension('WEBGL_lose_context')?.loseContext();
       return kept;
@@ -877,7 +884,7 @@ test('the feet of a walker keep to the floor: a stride\'s length for each stride
     seen++;
     const { stride, feet, head } = SHEETS[p.sheet];
     const heights = Math.abs(q.x - p.x) / p.size;
-    assert.ok(Math.abs(heights / (q.loop - p.loop) / (stride / (feet - head)) - 1) < 0.02 || q.loop - p.loop <= 0.2 / 1.7 + 1e-6, `${heights} heights in ${q.loop - p.loop} strides`);
+    assert.ok(Math.abs(heights / (q.loop - p.loop) / (stride / (feet - head)) - 1) < 0.004 || q.loop - p.loop <= 0.2 / 1.7 + 1e-6, `${heights} heights in ${q.loop - p.loop} strides`);
   }
   assert.ok(seen >= 6, `${seen}`);
 });
@@ -913,52 +920,6 @@ test('graphics lost and given back: the same frames as before, eyes open, in the
   assert.equal(got.error, 0);
 });
 
-test('with sheets that hang a render that is not live waits 20 seconds for all of them together, and goes on', { timeout: 90000 }, async () => {
-  const { page } = await openPage(browser, site);
-  await page.route('**/scenes/people/**', () => {});
-  await ready(page);
-  const got = await page.evaluate(async () => {
-    const people = await import('./lib/people.js');
-    const from = performance.now();
-    await people.ready();
-    return { waited: (performance.now() - from) / 1000, asked: people.asked.length, has: Object.keys(people.SHEETS).filter(people.has).length };
-  });
-  assert.ok(got.waited > 18 && got.waited < 26, `it waited ${got.waited} seconds`);
-  assert.deepEqual([got.asked, got.has], [14, 0]);
-  await page.close();
-});
-
-test('a sheet that failed is asked for once more, a minute later; the sheets go by themselves once nothing draws people; and no more than MANY are kept beside those asked for', async () => {
-  const { page } = await openPage(browser, site);
-  let fails = true;
-  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
-  await page.clock.install();
-  await ready(page);
-  const ask = (names) => page.evaluate(async (list) => { const people = await import('./lib/people.js'); await people.want(list); return people.asked.length; }, names);
-  assert.equal(await ask(['man-shirt-walk']), 1);
-  await page.clock.fastForward(30000);
-  assert.equal(await ask(['man-shirt-walk']), 1, 'not within the minute');
-  await page.clock.fastForward(31000);
-  assert.equal(await ask(['man-shirt-walk']), 2);
-  await page.clock.fastForward(200000);
-  assert.equal(await ask(['man-shirt-walk']), 2, 'and once only');
-  fails = false;
-  const names = Object.keys(SHEETS).filter((name) => name !== 'man-shirt-walk');
-  const kept = [];
-  for (const name of names.slice(0, 8)) {
-    // Unpacking takes turns with the page, by timers.
-    const done = ask([name]);
-    for (let i = 0, over = false; !over; i++) { over = await Promise.race([done.then(() => true), page.clock.runFor(300).then(() => false)]); if (i > 200) throw new Error('a sheet did not come'); }
-    await page.clock.fastForward(2500);
-    kept.push(await page.evaluate(async (all) => { const people = await import('./lib/people.js'); return all.filter(people.has).length; }, names));
-  }
-  assert.ok(Math.max(...kept) === 6, `${kept} sheets were kept`);
-  await page.clock.fastForward(80000);
-  await page.clock.fastForward(20000);
-  assert.equal(await page.evaluate(async () => (await import('./lib/people.js')).bytesKept()), 0, 'they are gone, though nobody asked again');
-  await page.close();
-});
-
 test('one who sits throws a shadow on what is behind them', async () => {
   const wanted = [];
   for (let version = 0; wanted.length < 4; version++) for (let n = 0; n < 6; n++) if (personOf(closedSeed(version), PRESSED, n)?.act === 'sits' && planOf(closedSeed(version), PRESSED, changeAt(closedSeed(version), PRESSED, n) + 3, 480, 270).who?.person.act === 'sits') wanted.push([closedSeed(version), n]);
@@ -968,6 +929,7 @@ test('one who sits throws a shadow on what is behind them', async () => {
     for (const [seed, n] of wanted) all.push(...(await window.crowd({ eyes: 'closed', seed, times: [[spell, changeAt(seed, spell, n) + 3]], measure: true })).map((f) => ({ act: f.seen.person?.act, back: f.found[0]?.back, ordinary: f.seen.person?.ordinary, wrong: f.seen.wrong, sheet: f.seen.person?.sheet, legs: f.found[0]?.legs, leaks: f.found[0]?.leaks, pixels: f.found[0]?.pixels })));
     return all;
   }, { wanted: wanted.slice(0, 4), spell: PRESSED });
+  console.log(`# back ${got.map((p) => p.back.toFixed(2))}`);
   // Cast once: of a shadow cast twice only the thin rim lets enough by to be counted here, and has over half of its light.
   for (const p of got) assert.ok(p.act === 'sits' && p.back < 0.56, `what is behind them has ${p.back} of its light`);
 });
@@ -1044,21 +1006,119 @@ test('one who stops stays side-on, with the legs still and nobody turned to the 
   }
 });
 
-test('behind closed eyes a walker goes the length of a stride for each stride', async () => {
-  const wanted = [];
-  for (let version = 0; wanted.length < 5; version++) {
-    const p = personOf(closedSeed(version), PRESSED, 0);
-    if (p.ordinary && p.act === 'walks') wanted.push(closedSeed(version));
+// Each on a page of its own, two at a time: one of them only waits.
+describe('on fresh pages', { concurrency: 2 }, () => {
+test('with sheets that hang a render that is not live waits 20 seconds for all of them together, and goes on', { timeout: 90000 }, async () => {
+  const { page } = await openPage(browser, site);
+  await page.route('**/scenes/people/**', () => {});
+  await ready(page);
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const from = performance.now();
+    await people.ready();
+    return { waited: (performance.now() - from) / 1000, asked: people.asked.length, has: Object.keys(people.SHEETS).filter(people.has).length };
+  });
+  assert.ok(got.waited > 18 && got.waited < 26, `it waited ${got.waited} seconds`);
+  assert.deepEqual([got.asked, got.has], [14, 0]);
+  await page.close();
+});
+
+test('a first visit on any of the other four drafts fetches no person, the making ready of every draft behind the notice included; on the deliriant draft it does', async () => {
+  const names = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', 'index.json'), 'utf8'));
+  const sizeOf = (name) => { const p = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}.json`), 'utf8')); return p.effects.length + (p.closed?.effects?.length ?? 0); };
+  const total = names.reduce((sum, name) => sum + sizeOf(name), 0);
+  const persons = (requests) => requests.filter((url) => url.includes('/scenes/people/'));
+  assert.equal(names.length, 5);
+  const { page, requests } = await openPage(browser, site, { flashing: null, tune: false, course: 'none', start: null });
+  page.setDefaultTimeout(100000);
+  await ready(page);
+  await page.locator('#flash-notice').waitFor({ state: 'visible' });
+  const drawsOf = () => page.evaluate(() => Number(document.getElementById('picture').dataset.draws || 0));
+  // Pressed from inside the page: the notice lies over the choices.
+  const choose = (name) => page.evaluate((k) => {
+    document.querySelectorAll('#substances .chip')[k].click();
+    const slider = document.getElementById('intensity');
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  }, names.indexOf(name));
+  const others = names.filter((name) => !name.startsWith('deliriants'));
+  await choose(others[0]);
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.prepared || 0) >= n, total);
+  assert.deepEqual(persons(requests), [], 'behind the notice, with every draft made ready');
+  await page.evaluate(() => document.getElementById('flash-made').click());
+  for (const name of [...others, names.find((n) => n.startsWith('deliriants'))]) {
+    await choose(name);
+    const before = await drawsOf();
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 5, before);
+    if (others.includes(name)) { assert.deepEqual(persons(requests), [], `${name}: once it plays`); continue; }
+    const deadline = Date.now() + 20000;
+    while (!persons(requests).length && Date.now() < deadline) await page.waitForTimeout(100);
+    assert.ok(persons(requests).length >= 1, 'the deliriant draft fetches them once it is drawn for the visitor');
   }
-  for (const seed of wanted) {
-    const frames = await session.page.evaluate(({ seed, spell }) => window.crowd({ eyes: 'closed', seed, times: [[spell, 0.5], [spell, 1.0]] }), { seed, spell: PRESSED });
-    const [a, b] = frames.map((f) => f.seen.person);
-    const { stride, feet, head } = SHEETS[a.sheet];
-    const heights = Math.abs(b.x - a.x) / ((a.size + b.size) / 2);
-    const strides = b.loop - a.loop;
-    // The view itself wanders a little meanwhile.
-    assert.ok(strides > 0.2 && Math.abs(heights / strides / (stride / (feet - head)) - 1) < 0.12, `${heights} heights in ${strides} strides of ${stride / (feet - head)}`);
+  await page.close();
+});
+
+test('render, and a clip once it is ready, draw ordinary people from the first frame of a fresh page', async () => {
+  for (const way of ['render', 'clip', 'closed']) {
+    const { page, problems } = await openPage(browser, site);
+    await ready(page);
+    const sheets = await page.evaluate(async ({ draft, way }) => {
+      const open = await import('./effects/apparitions.js');
+      const closed = await import('./effects/internal-hallucination.js');
+      const profile = structuredClone(draft);
+      profile.sound = [];
+      for (const e of profile.effects) if (e.effect === 'apparitions') e.params.ordinary = [[0, 1]];
+      const picture = new ImageData(new Uint8ClampedArray(4 * 160 * 90).fill(180), 160, 90);
+      if (way === 'render') await window.sensorium.render(picture, profile, 1, {}, { allowFlicker: true, seconds: 5 });
+      else if (way === 'clip') {
+        const clip = window.sensorium.clip(profile, { allowFlicker: true });
+        await clip.ready();
+        clip.frame(picture, 1, {}, { seconds: 5 });
+      } else {
+        const found = [];
+        for (let version = 0; version < 5; version++) {
+          await window.sensorium.render(picture, profile, 1, {}, { allowFlicker: true, seconds: 5, version, eyes: { p: 1, since: 1, seconds: 6 } });
+          if (closed.seen.person) found.push(closed.seen.person.sheet);
+        }
+        return found.filter(Boolean);
+      }
+      return open.seen.people.map((p) => p.sheet);
+    }, { draft: DRAFT, way });
+    assert.ok(sheets.length >= 1 && sheets.every(Boolean), `${way}: ${sheets}`);
+    assert.deepEqual(problems, []);
+    await page.close();
   }
+});
+
+test('a sheet that failed is asked for once more, a minute later; the sheets go by themselves once nothing draws people; and no more than MANY are kept beside those asked for', async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await page.clock.install();
+  await ready(page);
+  const ask = (names) => page.evaluate(async (list) => { const people = await import('./lib/people.js'); await people.want(list); return people.asked.length; }, names);
+  assert.equal(await ask(['man-shirt-walk']), 1);
+  await page.clock.fastForward(30000);
+  assert.equal(await ask(['man-shirt-walk']), 1, 'not within the minute');
+  await page.clock.fastForward(31000);
+  assert.equal(await ask(['man-shirt-walk']), 2);
+  await page.clock.fastForward(200000);
+  assert.equal(await ask(['man-shirt-walk']), 2, 'and once only');
+  fails = false;
+  const names = Object.keys(SHEETS).filter((name) => name !== 'man-shirt-walk');
+  const kept = [];
+  for (const name of names.slice(0, 8)) {
+    // Unpacking takes turns with the page, by timers.
+    const done = ask([name]);
+    for (let i = 0, over = false; !over; i++) { over = await Promise.race([done.then(() => true), page.clock.runFor(300).then(() => false)]); if (i > 200) throw new Error('a sheet did not come'); }
+    await page.clock.fastForward(2500);
+    kept.push(await page.evaluate(async (all) => { const people = await import('./lib/people.js'); return all.filter(people.has).length; }, names));
+  }
+  assert.ok(Math.max(...kept) === 6, `${kept} sheets were kept`);
+  await page.clock.fastForward(80000);
+  await page.clock.fastForward(20000);
+  assert.equal(await page.evaluate(async () => (await import('./lib/people.js')).bytesKept()), 0, 'they are gone, though nobody asked again');
+  await page.close();
 });
 
 test('with no sheet to be had the dark kind is drawn, eyes open and closed, and one whose sheet comes late stays dark', async () => {
@@ -1106,38 +1166,6 @@ test('with no sheet to be had the dark kind is drawn, eyes open and closed, and 
   await late.page.close();
 });
 
-test('render, and a clip once it is ready, draw ordinary people from the first frame of a fresh page', async () => {
-  for (const way of ['render', 'clip', 'closed']) {
-    const { page, problems } = await openPage(browser, site);
-    await ready(page);
-    const sheets = await page.evaluate(async ({ draft, way }) => {
-      const open = await import('./effects/apparitions.js');
-      const closed = await import('./effects/internal-hallucination.js');
-      const profile = structuredClone(draft);
-      profile.sound = [];
-      for (const e of profile.effects) if (e.effect === 'apparitions') e.params.ordinary = [[0, 1]];
-      const picture = new ImageData(new Uint8ClampedArray(4 * 160 * 90).fill(180), 160, 90);
-      if (way === 'render') await window.sensorium.render(picture, profile, 1, {}, { allowFlicker: true, seconds: 5 });
-      else if (way === 'clip') {
-        const clip = window.sensorium.clip(profile, { allowFlicker: true });
-        await clip.ready();
-        clip.frame(picture, 1, {}, { seconds: 5 });
-      } else {
-        const found = [];
-        for (let version = 0; version < 5; version++) {
-          await window.sensorium.render(picture, profile, 1, {}, { allowFlicker: true, seconds: 5, version, eyes: { p: 1, since: 1, seconds: 6 } });
-          if (closed.seen.person) found.push(closed.seen.person.sheet);
-        }
-        return found.filter(Boolean);
-      }
-      return open.seen.people.map((p) => p.sheet);
-    }, { draft: DRAFT, way });
-    assert.ok(sheets.length >= 1 && sheets.every(Boolean), `${way}: ${sheets}`);
-    assert.deepEqual(problems, []);
-    await page.close();
-  }
-});
-
 test('a saved video waits for the sheets, however late they come', async () => {
   const { page, problems } = await openPage(browser, site);
   await page.route('**/scenes/people/**', async (route) => { await new Promise((done) => { setTimeout(done, 200); }); await route.continue(); });
@@ -1168,40 +1196,6 @@ test('a saved video waits for the sheets, however late they come', async () => {
   assert.deepEqual(problems, []);
   await page.close();
 });
-
-test('a first visit on any of the other four drafts fetches no person, the making ready of every draft behind the notice included; on the deliriant draft it does', async () => {
-  const names = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', 'index.json'), 'utf8'));
-  const sizeOf = (name) => { const p = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}.json`), 'utf8')); return p.effects.length + (p.closed?.effects?.length ?? 0); };
-  const total = names.reduce((sum, name) => sum + sizeOf(name), 0);
-  const persons = (requests) => requests.filter((url) => url.includes('/scenes/people/'));
-  assert.equal(names.length, 5);
-  const { page, requests } = await openPage(browser, site, { flashing: null, tune: false, course: 'none', start: null });
-  page.setDefaultTimeout(100000);
-  await ready(page);
-  await page.locator('#flash-notice').waitFor({ state: 'visible' });
-  const drawsOf = () => page.evaluate(() => Number(document.getElementById('picture').dataset.draws || 0));
-  // Pressed from inside the page: the notice lies over the choices.
-  const choose = (name) => page.evaluate((k) => {
-    document.querySelectorAll('#substances .chip')[k].click();
-    const slider = document.getElementById('intensity');
-    slider.value = slider.max;
-    slider.dispatchEvent(new Event('input', { bubbles: true }));
-  }, names.indexOf(name));
-  const others = names.filter((name) => !name.startsWith('deliriants'));
-  await choose(others[0]);
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.prepared || 0) >= n, total);
-  assert.deepEqual(persons(requests), [], 'behind the notice, with every draft made ready');
-  await page.evaluate(() => document.getElementById('flash-made').click());
-  for (const name of [...others, names.find((n) => n.startsWith('deliriants'))]) {
-    await choose(name);
-    const before = await drawsOf();
-    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 5, before);
-    if (others.includes(name)) { assert.deepEqual(persons(requests), [], `${name}: once it plays`); continue; }
-    const deadline = Date.now() + 20000;
-    while (!persons(requests).length && Date.now() < deadline) await page.waitForTimeout(100);
-    assert.ok(persons(requests).length >= 1, 'the deliriant draft fetches them once it is drawn for the visitor');
-  }
-  await page.close();
 });
 
 test('every sheet of the table is there and small enough, and nothing else is', () => {

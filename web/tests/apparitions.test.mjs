@@ -1063,6 +1063,11 @@ test('FX-54: a scuttling spider\'s heading turns by at most 40 degrees from one 
 /** The deliriant draft's apparitions curves, and their values at `x` of its slider: the draft as written, version 0, whose
  * spreads (PF-02) scale nothing, so a parameter written as `{ curve, spread }` is read by its curve. */
 const DRAFT = JSON.parse(fs.readFileSync(new URL('../profiles/deliriants-draft.json', import.meta.url), 'utf8')).effects.find((x) => x.effect === 'apparitions').params;
+// The four kinds as the draft had them until FX-95 and FX-93 took them out of it: this is about the module's own schedule, which any profile may use.
+const KINDS_ONCE = {
+  insects: [[0, 0], [0.3, 0], [0.5, 0.6], [1, 1]], spiders: [[0, 0], [0.4, 0], [0.6, 0.6], [1, 1]],
+  walkers: [[0, 0], [0.45, 0], [0.7, 0.7], [1, 1]], figures: [[0, 0], [0.5, 0], [0.75, 0.8], [1, 1]],
+};
 function draftAt(x, extra = {}) {
   const curve = (points) => {
     if (x <= points[0][0]) return points[0][1];
@@ -1073,7 +1078,7 @@ function draftAt(x, extra = {}) {
     }
     return points.at(-1)[1];
   };
-  return { ...Object.fromEntries(Object.entries(DRAFT).map(([k, p]) => [k, curve(Array.isArray(p) ? p : p.curve)])), ...extra };
+  return { ...Object.fromEntries(Object.entries({ ...DRAFT, ...KINDS_ONCE }).map(([k, p]) => [k, curve(Array.isArray(p) ? p : p.curve)])), ...extra };
 }
 
 // The rise from 0 s and the rise from 20 s: the old reset (the schedule laid again when a kind turned on) let things
