@@ -342,7 +342,7 @@ test('on a plain wall no patch turns with the noise, and on stripes every patch 
   const grown = await turnsOn(Array.from({ length: 41 }, (_, k) => stripes(1.5 * k)), { texture: 0 });
   const off = Math.max(...Object.values(grown.at(-1)).map((turn) => between(turn, 30)));
   console.log(`off strong stripes by ${off.toFixed(1)} degrees at most; the most between two steps ${mostTurned(grown).toFixed(1)}`);
-  // A patch's own turn still pulls it by up to asin(0.45 / (2.2 * 0.45)) / 2, 13.5 degrees, where the grain is just sure.
+  // A patch's own turn still pulls it by up to asin(0.4 / (2.2 * 0.45)) / 2, 12 degrees, where the grain is just sure.
   assert.ok(off < 14, `a patch lies ${off.toFixed(1)} degrees off strong stripes`);
   assert.ok(mostTurned(grown) < 45, `a patch jumped by ${mostTurned(grown).toFixed(1)} degrees as the stripes grew by a little`);
 });

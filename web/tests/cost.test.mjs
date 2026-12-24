@@ -11,7 +11,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { ROOT } from './support.mjs';
 
-const MOST = { lsd: 634, psilocybin: 774, dmt: 601 };
+const MOST = { lsd: 545, psilocybin: 774, dmt: 601 };
 
 for (const [name, reached] of Object.entries(MOST)) {
   test(`the ${name} draft at 1 reads its textures no more than a tenth above ${reached} times a pixel`, async () => {
