@@ -324,7 +324,7 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
 }
 
 /** FX-87: the share of the distance to the nearest surface that a step of the march goes, and the most steps a ray takes. The
- *  estimate is a quarter of the way or so, which is why a step may be longer than it: steps of 1.2 cut a wall at 0.02 more pixels
+ *  estimate is a quarter of the way or so, which is why a step may be longer than it: steps of 1.2 cut a wall at 0.01 more pixels
  *  in a hundred than steps of 0.5 do, and from 1.5 the cuts grow (docs/reports/FX-87.md). */
 export const STRIDE = 1.2;
 export const STEPS = 110;
