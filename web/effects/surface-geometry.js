@@ -8,8 +8,8 @@
 // How it is drawn.
 //
 //   1. On a small copy of the picture, at most FIELD_HEIGHT pixels high: its light and lightness, the grain of each surface
-//      averaged over GRAIN of the height, how textured each place is and whether it is a sky. These are surface-relief's own
-//      passes, copied (FX-82 may not touch that file). STAND joins them into one map of how strongly lines may stand: less on
+//      averaged over GRAIN of the height, how textured each place is and whether it is a sky. These are the passes
+//      of lib/textured.js, which surface-relief shares. STAND joins them into one map of how strongly lines may stand: less on
 //      plain places by `texture`, none on a sky, and less than half on textured green, which is taken for leaves, moss and grass.
 //   2. At full size, the lines, worked out at each pixel and not kept, so that they are crisp at any size. The scene is divided
 //      into patches round points scattered over it. Each has a tiling of its own (hexagons; octagons and squares; or
@@ -41,7 +41,8 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { movedOf } from '../lib/follow.js';
-import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
+import { meanLightness } from '../lib/adapt.js';
+import { AT_GLSL, BLUR, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -50,91 +51,6 @@ const NEAR = 0.0045;     // the first blur of the lightness, of the height
 const BEND = 0.01;       // the blur of the lightness that shifts the lines
 const GRAIN = 0.05;      // how far slopes are averaged for the grain, of the height
 export const PATCH = 0.62;      // the spacing of the patches' middles, of the height
-
-// FIELD, BLUR, SLOPE, TEXTURED, GROUND and SCENE_GLSL are copies of surface-relief's; BLUR has a stride besides.
-const FIELD = `
-uniform sampler2D uImage;
-uniform sampler2D uMean;
-uniform float uAdapt;
-uniform float uScale;
-out vec4 outColour;
-${COLOUR_GLSL}
-${ADAPT_GLSL}
-void main() {
-  ivec2 size = textureSize(uImage, 0);
-  ivec2 first = ivec2(floor(floor(gl_FragCoord.xy) * uScale));
-  ivec2 last = max(first + 1, ivec2(floor((floor(gl_FragCoord.xy) + 1.0) * uScale)));
-  vec3 sum = vec3(0.0);
-  float count = 0.0;
-  for (int y = first.y; y < last.y; y++) for (int x = first.x; x < last.x; x++) {
-    sum += srgbToLinear(texelFetch(uImage, min(ivec2(x, y), size - 1), 0).rgb);
-    count += 1.0;
-  }
-  sum /= count;
-  float luminance = dot(sum, LUMINANCE);
-  float lightness = luminance > 0.0 ? pow(luminance, 1.0 / 3.0) : 0.0;
-  if (uAdapt > 0.0) lightness *= adaptGain(texelFetch(uMean, ivec2(0), 0).r, uAdapt);
-  outColour = vec4(sum, lightness);
-}`;
-
-const BLUR = `
-uniform sampler2D uImage;
-uniform ivec2 uStep;
-uniform float uSigma;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uImage, 0) - 1;
-  int reach = int(ceil(2.5 * uSigma));
-  vec4 sum = vec4(0.0);
-  float total = 0.0;
-  for (int i = -reach; i <= reach; i++) {
-    float w = exp(-0.5 * float(i * i) / (uSigma * uSigma));
-    sum += w * texelFetch(uImage, clamp(here + i * uStep, ivec2(0), last), 0);
-    total += w;
-  }
-  outColour = sum / total;
-}`;
-
-const SLOPE = `
-uniform sampler2D uField;
-uniform sampler2D uNear;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uNear, 0) - 1;
-  #define L(x, y) texelFetch(uNear, clamp(here + ivec2(x, y), ivec2(0), last), 0).a
-  vec2 g = 0.5 * vec2(L(1, 0) - L(-1, 0), L(0, 1) - L(0, -1));
-  float fine = texelFetch(uField, here, 0).a - L(0, 0);
-  outColour = vec4(g.x * g.x - g.y * g.y, 2.0 * g.x * g.y, dot(g, g), fine * fine);
-}`;
-
-const SCENE_GLSL = `
-uniform vec2 uMoved;      // the scene's move, in field pixels
-uniform vec2 uInverse;    // the cosine and sine of its turn, over its zoom
-uniform vec2 uCentre;
-vec2 scenePoint(vec2 point) {
-  vec2 d = point - uCentre - uMoved;
-  return uCentre + vec2(uInverse.x * d.x + uInverse.y * d.y, -uInverse.y * d.x + uInverse.x * d.y);
-}
-vec2 toScreen(vec2 v) { return vec2(uInverse.x * v.x - uInverse.y * v.y, uInverse.y * v.x + uInverse.x * v.y); }
-`;
-
-const TEXTURED = `
-uniform sampler2D uField;
-uniform sampler2D uNear;
-uniform float uStep;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uNear, 0) - 1;
-  float own = texelFetch(uNear, here, 0).a, sum = 0.0, total = 0.0;
-  for (int y = -4; y <= 4; y++) for (int x = -4; x <= 4; x++) {
-    ivec2 p = clamp(here + ivec2(round(uStep * vec2(x, y))), ivec2(0), last);
-    float near = texelFetch(uNear, p, 0).a, off = (near - own) / 0.09;
-    float w = exp(-0.12 * float(x * x + y * y) - off * off);
-    sum += w * min(abs(texelFetch(uField, p, 0).a - near), 0.03);
-    total += w;
-  }
-  outColour = vec4(smoothstep(0.004, 0.014, sum / total), 0.0, 0.0, 1.0);
-}`;
 
 const GROUND = `
 uniform sampler2D uNear;
@@ -157,11 +73,12 @@ uniform sampler2D uGround;
 uniform float uTexture;
 uniform float uCeiling;
 out vec4 outColour;
+${TEXTURED_AT}
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   vec4 near = texelFetch(uNear, here, 0);
   vec4 soft = texelFetch(uSoft, here, 0);
-  float textured = texelFetch(uTextured, here, 0).r;
+  float textured = texturedAt(uTextured, vec2(here));
   // surface-relief takes for a sky what is 1.3 to 1.6 times as light as the ground, and so spares the pale walls of
   // web/scenes/room.jpg, at 1.7 to 1.8. Walls come first here, and the sky of web/scenes/hillside.jpg stands at 2.3 to 2.6.
   float sky = smoothstep(1.75, 1.9, near.a / max(texelFetch(uGround, ivec2(0), 0).r, 1e-3));
@@ -227,14 +144,7 @@ ${HASH_GLSL}
 ${SCENE_GLSL}
 const float PI = 3.14159265, PATCH = ${PATCH.toFixed(3)};
 float chance(ivec2 cell, int life, int k) { return float(grainHash(cell.x, cell.y, life, uSeed, k)) / 4294967296.0; }
-vec4 at(sampler2D image, vec2 p) {
-  ivec2 last = textureSize(image, 0) - 1;
-  vec2 whole = floor(p), f = p - whole;
-  ivec2 i = ivec2(whole);
-  #define T(x, y) texelFetch(image, clamp(i + ivec2(x, y), ivec2(0), last), 0)
-  return mix(mix(T(0, 0), T(1, 0), f.x), mix(T(0, 1), T(1, 1), f.x), f.y);
-}
-
+${AT_GLSL}
 ${TILES_GLSL}
 // When a line or a figure starts, 0 to 1. The same for the point opposite.
 float turnOf(vec2 m) { return 0.5 + 0.25 * cos(dot(m, vec2(9.1, 5.3))) + 0.25 * cos(dot(m, vec2(-6.7, 12.9))); }
@@ -431,7 +341,7 @@ void main() {
       vec2 on = uCentre + uMoved + toScreen(centre - uCentre) / dot(uInverse, uInverse);
       vec4 slope = at(uSlope, on);
       vec2 back = uInverse / length(uInverse);
-      vec2 grain = -slope.rg / (slope.b + 1e-7);
+      vec2 grain = -slope.rg / (slope.b + ${1e-7 * SLOPE_SCALE});
       vec2 double_ = vec2(back.x * back.x - back.y * back.y, 2.0 * back.x * back.y);
       grain = vec2(grain.x * double_.x + grain.y * double_.y, grain.y * double_.x - grain.x * double_.y);
       float own_ = 2.0 * PI * chance(cell, life, 7);
@@ -523,10 +433,11 @@ export default {
   ],
   create(gpu, { seed }) {
     const programs = {
-      field: gpu.program('surface-geometry/field', FIELD),
-      blur: gpu.program('surface-geometry/blur', BLUR),
-      slope: gpu.program('surface-geometry/slope', SLOPE),
-      textured: gpu.program('surface-geometry/textured', TEXTURED),
+      field: gpu.program('textured/field', FIELD),
+      blur: gpu.program('textured/blur', BLUR),
+      pairs: gpu.program('textured/blur-pairs', BLUR_PAIRS),
+      slope: gpu.program('textured/slope', SLOPE),
+      textured: gpu.program('textured', TEXTURED),
       ground: gpu.program('surface-geometry/ground', GROUND),
       stand: gpu.program('surface-geometry/stand', STAND),
       draw: gpu.program('surface-geometry', FRAGMENT),
@@ -537,23 +448,25 @@ export default {
         const fw = Math.ceil(width / scale), fh = Math.ceil(height / scale);
         const high = height / scale;
         const held = [];
-        const take = (w = fw, h = fh) => { const t = gpu.acquire(w, h, 'rgba32f'); held.push(t); return t; };
+        const take = (w = fw, h = fh) => { const t = gpu.acquire(w, h, 'rgba16f'); held.push(t); return t; };   // half floats, which the card can filter
         const blur = (source, spare, target, sigma, stride = 1) => {
-          gpu.pass({ program: programs.blur, inputs: { uImage: source }, uniforms: { uStep: [stride, 0], uSigma: sigma / stride }, target: spare });
-          gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, stride], uSigma: sigma / stride }, target });
+          const program = stride === 1 ? programs.pairs : programs.blur;
+          gpu.pass({ program, inputs: { uImage: source }, uniforms: { uStep: [stride, 0], uSigma: sigma / stride }, target: spare });
+          gpu.pass({ program, inputs: { uImage: spare }, uniforms: { uStep: [0, stride], uSigma: sigma / stride }, target });
         };
         const [field, near, slope, soft, stand, a, b] = [take(), take(), take(), take(), take(), take(), take()];
+        const textured = take(Math.ceil(fw / 2), Math.ceil(fh / 2));
         const mean = meanLightness(gpu, input, width, height);
         gpu.pass({ program: programs.field, inputs: { uImage: input, uMean: mean }, uniforms: { uAdapt: values.adapt, uScale: scale }, target: field });
         gpu.release(mean);
         blur(field, a, near, NEAR * high);
         blur(near, a, soft, BEND * high);
-        gpu.pass({ program: programs.slope, inputs: { uField: field, uNear: near }, target: b });
+        gpu.pass({ program: programs.slope, inputs: { uNear: near }, target: b });
         blur(b, a, slope, GRAIN * high, 3);
-        gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: b });
+        gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: textured });
         const ground = take(1, 1);
         gpu.pass({ program: programs.ground, inputs: { uNear: near }, target: ground });
-        gpu.pass({ program: programs.stand, inputs: { uNear: near, uSoft: soft, uTextured: b, uGround: ground }, uniforms: { uTexture: values.texture, uCeiling: values.ceiling }, target: stand });
+        gpu.pass({ program: programs.stand, inputs: { uNear: near, uSoft: soft, uTextured: textured, uGround: ground }, uniforms: { uTexture: values.texture, uCeiling: values.ceiling }, target: stand });
         const moved = movedOf(info);
         gpu.pass({
           program: programs.draw,

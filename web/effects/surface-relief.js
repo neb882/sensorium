@@ -6,8 +6,9 @@
 // patterns in the scene's own mossy greens, gold and bronze come out of the grass and leaves and keep to them", the sky left
 // clean. Every figure here is guessed.
 //
-// How it is drawn. Everything but the last pass is worked out on a small copy of the picture, at most FIELD_HEIGHT pixels
-// high, so that a ridge is the same part of the frame's height at every size and the cost hardly grows with the picture.
+// How it is drawn. Everything but the last pass is worked out on a small copy of the picture, at most 360 pixels high,
+// so that a ridge is the same part of the frame's height at every size and the cost hardly grows with the picture. Wide
+// ridges are drawn on a lower copy (FIELD_HEIGHTS): what they cost goes by the cube of its height.
 //
 //   1. The picture averaged down in linear light, with its lightness (the cube root of luminance), and that lightness
 //      blurred a little.
@@ -49,11 +50,15 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { movedOf } from '../lib/follow.js';
-import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
+import { meanLightness } from '../lib/adapt.js';
+import { AT_GLSL, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
-export const FIELD_HEIGHT = 360;
+// The rows the copy may have: the first of these on which a ridge is RIDGE pixels wide, or the last. Few and fixed, since each
+// is a set of textures of its own, which the pool in lib/gpu.js keeps. At 192 rows DMT's ridges were softer (docs/reports/PF-03.md).
+export const FIELD_HEIGHTS = [240, 288, 360];
+const RIDGE = 6.9;
 const NEAR = 0.0045;     // the first blur of the lightness, of the height
 const GRAIN = 0.02;      // how far slopes are averaged for the grain, of the height
 const WHORL = 4.5;       // a whorl's cell, in ridges
@@ -63,94 +68,6 @@ const REACH = 2;         // how many cells away an eye can still be seen
 export const MOST_CELLS = 96;   // the most cells each way that are looked over for eyes: beyond them there are none
 const CHANGE = 9.0;      // seconds for one set of noise to give way to the next
 
-const FIELD = `
-uniform sampler2D uImage;
-uniform sampler2D uMean;
-uniform float uAdapt;
-uniform float uScale;
-out vec4 outColour;
-${COLOUR_GLSL}
-${ADAPT_GLSL}
-void main() {
-  ivec2 size = textureSize(uImage, 0);
-  ivec2 first = ivec2(floor(floor(gl_FragCoord.xy) * uScale));
-  ivec2 last = max(first + 1, ivec2(floor((floor(gl_FragCoord.xy) + 1.0) * uScale)));
-  vec3 sum = vec3(0.0);
-  float count = 0.0;
-  for (int y = first.y; y < last.y; y++) for (int x = first.x; x < last.x; x++) {
-    sum += srgbToLinear(texelFetch(uImage, min(ivec2(x, y), size - 1), 0).rgb);
-    count += 1.0;
-  }
-  sum /= count;
-  float luminance = dot(sum, LUMINANCE);
-  float lightness = luminance > 0.0 ? pow(luminance, 1.0 / 3.0) : 0.0;
-  if (uAdapt > 0.0) lightness *= adaptGain(texelFetch(uMean, ivec2(0), 0).r, uAdapt);
-  outColour = vec4(sum, lightness);
-}`;
-
-// A Gaussian blur of all four channels along one axis, the edge repeated.
-const BLUR = `
-uniform sampler2D uImage;
-uniform ivec2 uStep;
-uniform float uSigma;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uImage, 0) - 1;
-  int reach = int(ceil(2.5 * uSigma));
-  vec4 sum = vec4(0.0);
-  float total = 0.0;
-  for (int i = -reach; i <= reach; i++) {
-    float w = exp(-0.5 * float(i * i) / (uSigma * uSigma));
-    sum += w * texelFetch(uImage, clamp(here + i * uStep, ivec2(0), last), 0);
-    total += w;
-  }
-  outColour = sum / total;
-}`;
-
-// The slope as a doubled angle (r, g), its square (b), and the square of the fine detail (a).
-const SLOPE = `
-uniform sampler2D uField;
-uniform sampler2D uNear;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uNear, 0) - 1;
-  #define L(x, y) texelFetch(uNear, clamp(here + ivec2(x, y), ivec2(0), last), 0).a
-  vec2 g = 0.5 * vec2(L(1, 0) - L(-1, 0), L(0, 1) - L(0, -1));
-  float fine = texelFetch(uField, here, 0).a - L(0, 0);
-  outColour = vec4(g.x * g.x - g.y * g.y, 2.0 * g.x * g.y, dot(g, g), fine * fine);
-}`;
-
-const SCENE_GLSL = `
-uniform vec2 uMoved;      // the scene's move, in field pixels
-uniform vec2 uInverse;    // the cosine and sine of its turn, over its zoom
-uniform vec2 uCentre;
-vec2 scenePoint(vec2 point) {
-  vec2 d = point - uCentre - uMoved;
-  return uCentre + vec2(uInverse.x * d.x + uInverse.y * d.y, -uInverse.y * d.x + uInverse.x * d.y);
-}
-vec2 toScreen(vec2 v) { return vec2(uInverse.x * v.x - uInverse.y * v.y, uInverse.y * v.x + uInverse.x * v.y); }
-`;
-
-// How textured each place is (r), 0 to 1: the fine detail round it, counted only among neighbours of its own lightness and
-// clipped, so that the sky beside a trunk is judged by the sky and one hard edge is not taken for texture.
-const TEXTURED = `
-uniform sampler2D uField;
-uniform sampler2D uNear;
-uniform float uStep;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(uNear, 0) - 1;
-  float own = texelFetch(uNear, here, 0).a, sum = 0.0, total = 0.0;
-  for (int y = -4; y <= 4; y++) for (int x = -4; x <= 4; x++) {
-    ivec2 p = clamp(here + ivec2(round(uStep * vec2(x, y))), ivec2(0), last);
-    float near = texelFetch(uNear, p, 0).a, off = (near - own) / 0.09;
-    float w = exp(-0.12 * float(x * x + y * y) - off * off);
-    sum += w * min(abs(texelFetch(uField, p, 0).a - near), 0.03);
-    total += w;
-  }
-  outColour = vec4(smoothstep(0.004, 0.014, sum / total), 0.0, 0.0, 1.0);
-}`;
-
 // What the frame says of its sky: r the mean lightness of the lower half, where the ground is; g how surely the top of the
 // frame is a pale sky over pale ground, 0 to 1; b the lightness of that top; a how surely the light plain places are the
 // walls of a room. The figures were measured on the trial pictures (docs/reports/FX-84.md).
@@ -158,6 +75,7 @@ const GROUND = `
 uniform sampler2D uNear;
 uniform sampler2D uTextured;
 out vec4 outColour;
+${TEXTURED_AT}
 /** Blue's share of the light less red's: above 0 for a blue sky, 0 for grey, below it for a warm wall or a sunset. */
 float coolness(vec3 light) { return (light.b - light.r) / (light.r + light.g + light.b + 1e-6); }
 void main() {
@@ -166,7 +84,7 @@ void main() {
   for (int y = 0; y < 24; y++) for (int x = 0; x < 48; x++) {
     ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.5 + (float(y) + 0.5) / 48.0));
     sum += texelFetch(uNear, p, 0).a;
-    rough += texelFetch(uTextured, p, 0).r;
+    rough += texturedAt(uTextured, vec2(p));
   }
   float ground = max(sum / 1152.0, 1e-3);
   rough /= 1152.0;
@@ -176,7 +94,7 @@ void main() {
   for (int y = 0; y < 3; y++) for (int x = 0; x < 48; x++) {
     ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.02 + 0.03 * float(y)));
     vec4 near = texelFetch(uNear, p, 0);
-    float w = (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.75, 0.9, near.a / ground);
+    float w = (1.0 - texturedAt(uTextured, vec2(p))) * smoothstep(0.75, 0.9, near.a / ground);
     plain += w;
     light += w * near.a;
     cool += w * coolness(near.rgb);
@@ -187,7 +105,7 @@ void main() {
   float unlike = 0.0;
   for (int y = 0; y < 12; y++) for (int x = 0; x < 24; x++) {
     ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 24.0, 0.5 + (float(y) + 0.5) / 24.0));
-    unlike += max(texelFetch(uTextured, p, 0).r, smoothstep(0.08, 0.2, abs(texelFetch(uNear, p, 0).a - top) / max(top, 1e-3)));
+    unlike += max(texturedAt(uTextured, vec2(p)), smoothstep(0.08, 0.2, abs(texelFetch(uNear, p, 0).a - top) / max(top, 1e-3)));
   }
   // Warmth counts against a sky only over a smooth floor: over rough ground a warm pale top is left clean too.
   float pale = smoothstep(0.15, 0.35, plain / 144.0) * smoothstep(0.15, 0.35, unlike / 288.0)
@@ -202,7 +120,7 @@ void main() {
     for (int x = 0; x < 48; x++) {
       ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, (float(y) + 0.5) / 32.0));
       vec4 near = texelFetch(uNear, p, 0);
-      float w = (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(1.3, 1.6, near.a / ground), c = coolness(near.rgb);
+      float w = (1.0 - texturedAt(uTextured, vec2(p))) * smoothstep(1.3, 1.6, near.a / ground), c = coolness(near.rgb);
       w1 += w;
       c1 += w * c;
       c2 += w * c * c;
@@ -224,10 +142,11 @@ uniform sampler2D uTextured;
 uniform sampler2D uGround;
 uniform float uTexture;
 uniform float uCeiling;
+${TEXTURED_AT}
 vec2 standing(ivec2 here) {
   vec4 near = texelFetch(uNear, here, 0);
   vec4 frame = texelFetch(uGround, ivec2(0), 0);
-  float textured = texelFetch(uTextured, here, 0).r;
+  float textured = texturedAt(uTextured, vec2(here));
   // Much lighter than the ground, it is sky wherever it stands in the frame.
   float sky = smoothstep(1.3, 1.6, near.a / frame.r);
   // Else it is sky where the top of the frame is, and it is as light as that all the way up: a trunk or two may cross.
@@ -235,7 +154,7 @@ vec2 standing(ivec2 here) {
     float like = 0.0;
     for (int i = 0; i < 12; i++) {
       ivec2 p = ivec2(here.x, int(float(here.y) * (1.0 - float(i) / 12.0)));
-      like += (1.0 - texelFetch(uTextured, p, 0).r) * smoothstep(0.7, 0.82, texelFetch(uNear, p, 0).a / max(frame.b, 1e-3));
+      like += (1.0 - texturedAt(uTextured, vec2(p))) * smoothstep(0.7, 0.82, texelFetch(uNear, p, 0).a / max(frame.b, 1e-3));
     }
     sky = max(sky, frame.g * smoothstep(0.7, 0.82, near.a / max(frame.b, 1e-3)) * smoothstep(0.45, 0.7, like / 12.0));
   }
@@ -302,7 +221,7 @@ void main() {
   vec2 q = centre * uCell - uCentre;
   vec2 screen = uCentre + uMoved + toScreen(q) / dot(uInverse, uInverse);
   vec4 slope = texelFetch(uSlope, clamp(ivec2(floor(screen + 0.5)), ivec2(0), textureSize(uSlope, 0) - 1), 0);
-  float grain = smoothstep(0.3, 0.75, length(slope.rg) / (slope.b + 1e-6));
+  float grain = smoothstep(0.3, 0.75, length(slope.rg) / (slope.b + ${1e-6 * SLOPE_SCALE}));
   float lie = length(slope.rg) > 0.0 ? 0.5 * atan(-slope.g, -slope.r) : 0.0;
   if (part == 0) {
     ivec2 last = textureSize(uNear, 0) - 1;
@@ -313,7 +232,7 @@ void main() {
       stand += here.x / 9.0;
       clear += here.y / 9.0;
       dark += (1.0 - smoothstep(0.3, 0.6, texelFetch(uNear, p, 0).a)) / 9.0;
-      textured += texelFetch(uTextured, p, 0).r / 9.0;
+      textured += texturedAt(uTextured, vec2(p)) / 9.0;
     }
     float likely = uGaze * mix(0.85, 1.0, max(dark, textured));
     float chosen = smoothstep(0.0, 0.2, 1.2 * likely - TURN(20)) * (1.0 - grain * smoothstep(0.6, 0.95, abs(lie)));
@@ -438,7 +357,7 @@ void main() {
   vec4 slope = texelFetch(uSlope, here, 0);
   // The ridges run along the edge, a quarter turn from the slope: with the angle doubled, the opposite way.
   float strength = length(slope.rg);
-  float agree = strength / (slope.b + 1e-6);
+  float agree = strength / (slope.b + ${1e-6 * SLOPE_SCALE});
   vec2 along = strength > 0.0 ? -slope.rg / strength : vec2(1.0, 0.0);
   vec2 at = scenePoint(vec2(here)) / uCell;
   ivec2 base = ivec2(floor(at));
@@ -506,13 +425,7 @@ void main() {
 }`;
 
 const BILINEAR = `
-vec4 at(sampler2D image, vec2 p) {
-  ivec2 last = textureSize(image, 0) - 1;
-  vec2 whole = floor(p), f = p - whole;
-  ivec2 i = ivec2(whole);
-  #define T(x, y) texelFetch(image, clamp(i + ivec2(x, y), ivec2(0), last), 0)
-  return mix(mix(T(0, 0), T(1, 0), f.x), mix(T(0, 1), T(1, 1), f.x), f.y);
-}
+${AT_GLSL}
 vec2 runAt(sampler2D way, vec2 p, vec2 before) {
   ivec2 last = textureSize(way, 0) - 1;
   vec2 run = texelFetch(way, clamp(ivec2(floor(p + 0.5)), ivec2(0), last), 0).rg;
@@ -611,6 +524,7 @@ uniform sampler2D uHeight;
 uniform sampler2D uWay;
 uniform float uScale;
 uniform float uWave;       // a ridge's length in field pixels
+uniform float uApart;      // how far off the relief's slope is taken, in field pixels: the same part of the height on every copy
 uniform float uAmount;
 uniform float uPaint;      // half a stroke, in full pixels
 uniform float uTint;
@@ -629,8 +543,8 @@ void main() {
   if (strength <= 0.002) { outColour = vec4(own, 1.0); return; }
   float h = m.r;
   // The slope of the relief for one ridge's length: about 6 at its steepest.
-  vec2 g = 0.5 * uWave * vec2(at(uHeight, p + vec2(1.0, 0.0)).r - at(uHeight, p - vec2(1.0, 0.0)).r,
-                              at(uHeight, p + vec2(0.0, 1.0)).r - at(uHeight, p - vec2(0.0, 1.0)).r);
+  vec2 g = 0.5 * uWave / uApart * vec2(at(uHeight, p + vec2(uApart, 0.0)).r - at(uHeight, p - vec2(uApart, 0.0)).r,
+                                       at(uHeight, p + vec2(0.0, uApart)).r - at(uHeight, p - vec2(0.0, uApart)).r);
   // The stroke, from a point drawn in toward the crest.
   vec2 from = here + strength * 0.035 * uWave * uScale * g;
   vec2 start = texelFetch(uWay, clamp(ivec2(floor(p + 0.5)), ivec2(0), textureSize(uWay, 0) - 1), 0).rg;
@@ -707,6 +621,9 @@ export function levelOf(wave) {
   return sum / total;
 }
 
+/** The rows of the copy for ridges `size` of the height wide. */
+export const fieldRows = (size) => FIELD_HEIGHTS.find((rows) => size * rows >= RIDGE) ?? FIELD_HEIGHTS.at(-1);
+
 export default {
   name: 'surface-relief',
   prototype: true,
@@ -738,15 +655,15 @@ export default {
   ],
   create(gpu, { seed }) {
     const programs = {
-      field: gpu.program('surface-relief/field', FIELD),
-      blur: gpu.program('surface-relief/blur', BLUR),
-      slope: gpu.program('surface-relief/slope', SLOPE),
+      field: gpu.program('textured/field', FIELD),
+      blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
+      slope: gpu.program('textured/slope', SLOPE),
       direction: gpu.program('surface-relief/direction', DIRECTION),
       noise: gpu.program('surface-relief/noise', NOISE),
       along: gpu.program('surface-relief/along', ALONG),
       across: gpu.program('surface-relief/across', ACROSS),
       height: gpu.program('surface-relief/height', HEIGHT),
-      textured: gpu.program('surface-relief/textured', TEXTURED),
+      textured: gpu.program('textured', TEXTURED),
       ground: gpu.program('surface-relief/ground', GROUND),
       eyes: gpu.program('surface-relief/eyes', EYES),
       eye: gpu.program('surface-relief/eye', EYE),
@@ -756,25 +673,26 @@ export default {
     };
     return {
       apply({ input, output, values, info, width, height }) {
-        const scale = Math.max(1, height / FIELD_HEIGHT);
+        const scale = Math.max(1, height / fieldRows(values.size));
         const fw = Math.ceil(width / scale), fh = Math.ceil(height / scale);
         const high = height / scale;
         const held = [];
-        const take = () => { const t = gpu.acquire(fw, fh, 'rgba32f'); held.push(t); return t; };
+        const take = (w = fw, h = fh) => { const t = gpu.acquire(w, h, 'rgba16f'); held.push(t); return t; };   // half floats, which the card can filter
         const blur = (source, spare, target, sigma) => {
           gpu.pass({ program: programs.blur, inputs: { uImage: source }, uniforms: { uStep: [1, 0], uSigma: sigma }, target: spare });
           gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, 1], uSigma: sigma }, target });
         };
         const [field, near, slope, way, a, b] = [take(), take(), take(), take(), take(), take()];
+        const textured = take(Math.ceil(fw / 2), Math.ceil(fh / 2));
         const mean = meanLightness(gpu, input, width, height);
         gpu.pass({ program: programs.field, inputs: { uImage: input, uMean: mean }, uniforms: { uAdapt: values.adapt, uScale: scale }, target: field });
         blur(field, a, near, NEAR * high);
-        gpu.pass({ program: programs.slope, inputs: { uField: field, uNear: near }, target: b });
+        gpu.pass({ program: programs.slope, inputs: { uNear: near }, target: b });
         blur(b, a, slope, GRAIN * high);
-        gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: b });
+        gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: textured });
 
         const ground = gpu.acquire(1, 1, 'rgba32f');
-        gpu.pass({ program: programs.ground, inputs: { uNear: near, uTextured: b }, target: ground });
+        gpu.pass({ program: programs.ground, inputs: { uNear: near, uTextured: textured }, target: ground });
 
         const moved = movedOf(info);
         const scene = {
@@ -791,14 +709,14 @@ export default {
         const eye = gaze > 0 ? take() : null;
         if (eye) {
           const { base, count } = cellsSeen(scene, fw, fh, cell);
-          const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');
-          gpu.pass({ program: programs.eyes, inputs: { uSlope: slope, uNear: near, uTextured: b, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uSeconds: info.seconds }, target: eyes });
+          const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
+          gpu.pass({ program: programs.eyes, inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uSeconds: info.seconds }, target: eyes });
           gpu.pass({ program: programs.eye, inputs: { uEyes: eyes }, uniforms: { ...scene, uBase: base, uCell: cell, uWave: wave }, target: eye });
           gpu.release(eyes);
         }
         gpu.pass({
           program: programs.direction,
-          inputs: { uSlope: slope, uNear: near, uTextured: b, uGround: ground, uEye: eye ?? near },
+          inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near },
           uniforms: { ...scene, uSeed: seed, ...stand, uGazing: eye !== null, uCell: cell, uWhorls: values.whorls, uTurns: 2 * (turns / 2 - Math.floor(turns / 2)) },
           target: way,
         });
@@ -825,7 +743,7 @@ export default {
         gpu.pass({
           program: programs.draw,
           inputs: { uImage: input, uLinear: linear, uHeight: b, uWay: way },
-          uniforms: { uScale: scale, uWave: wave, uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uDye: values.dye ?? 0, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) },
+          uniforms: { uScale: scale, uWave: wave, uApart: high / Math.min(height, FIELD_HEIGHTS.at(-1)), uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uDye: values.dye ?? 0, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) },
           target: output,
         });
         gpu.release(linear);

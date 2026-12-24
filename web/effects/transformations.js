@@ -40,7 +40,8 @@
 // (`repeat` true) draws the eyes as they stand and takes nothing in.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
-import { blurPass, kernelOf } from './visual-acuity-suppression.js';
+import { AT_GLSL } from '../lib/textured.js';
+import { kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
 
@@ -81,6 +82,33 @@ export function speeds(values) {
 }
 
 const fract = (x) => x - Math.floor(x);
+
+// The input as half floats, which the card can filter: the blurs below read it.
+const COPY = `
+uniform sampler2D uImage;
+out vec4 outColour;
+void main() { outColour = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0); }`;
+
+// One pass of a Gaussian blur along one axis, with the weights of `blurPass` in visual-acuity-suppression.js. The taps are read
+// two at a time from an 'rgba16f' picture: the filter mixes a pair by where between the two the read falls, which is set so
+// that each counts by its own weight.
+const BLUR_PAIRS = `
+uniform sampler2D uImage;
+uniform ivec2 uStep;
+uniform float uSigma;
+uniform int uRadius;
+uniform float uNorm;
+out vec4 outColour;
+float weight(int offset) { float x = float(offset) / uSigma; return abs(offset) > uRadius ? 0.0 : exp(-0.5 * x * x); }
+void main() {
+  vec2 size = vec2(textureSize(uImage, 0));
+  vec3 sum = vec3(0.0);
+  for (int offset = -uRadius; offset <= uRadius; offset += 2) {
+    float next = weight(offset + 1), both = weight(offset) + next;
+    sum += both * texture(uImage, (gl_FragCoord.xy + (float(offset) + next / both) * vec2(uStep)) / size).rgb;
+  }
+  outColour = vec4(sum / uNorm, 1.0);
+}`;
 
 // The input's linear luminance, averaged over boxes of uStep by uStep pixels, in all three channels (the blur passes
 // blur rgb).
@@ -143,6 +171,7 @@ uniform int uStill;
 uniform int uSeed;
 out vec4 outColour;
 ${HASH_GLSL}
+${AT_GLSL}
 const float BIRTH = 0.22;
 const float HOLD = 0.12;
 const float MARGIN = 0.15;
@@ -150,17 +179,7 @@ const int SEARCH = 16;
 const float FADE = ${FADE.toFixed(1)};
 const vec4 NONE = vec4(0.0, 0.0, 0.0, -1.0);
 float hash01(int i, int k) { return float(grainHash(i, 0, 37, uSeed, k)) / 4294967296.0; }
-float smallAt(sampler2D t, vec2 pixel) {
-  vec2 p = pixel / uSmallStep - 0.5;
-  ivec2 size = textureSize(t, 0);
-  ivec2 a = ivec2(floor(p));
-  vec2 f = p - floor(p);
-  float c00 = texelFetch(t, clamp(a, ivec2(0), size - 1), 0).r;
-  float c10 = texelFetch(t, clamp(a + ivec2(1, 0), ivec2(0), size - 1), 0).r;
-  float c01 = texelFetch(t, clamp(a + ivec2(0, 1), ivec2(0), size - 1), 0).r;
-  float c11 = texelFetch(t, clamp(a + ivec2(1, 1), ivec2(0), size - 1), 0).r;
-  return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
-}
+float smallAt(sampler2D t, vec2 pixel) { return at(t, pixel / uSmallStep - 0.5).r; }
 // How much darker a blob of scale k is than what is round it: (surround - blob) / (surround + 0.02), in linear light.
 float darkAt(vec2 pixel, int k) {
   float n = k == 0 ? smallAt(uNear0, pixel) : k == 1 ? smallAt(uNear1, pixel) : smallAt(uNear2, pixel);
@@ -264,17 +283,8 @@ uniform sampler2D uBroad;
 uniform float uSmallStep;
 out vec4 outColour;
 ${COLOUR_GLSL}
-float broadAt(vec2 pixel) {
-  vec2 p = pixel / uSmallStep - 0.5;
-  ivec2 size = textureSize(uBroad, 0);
-  ivec2 a = ivec2(floor(p));
-  vec2 f = p - floor(p);
-  float c00 = texelFetch(uBroad, clamp(a, ivec2(0), size - 1), 0).r;
-  float c10 = texelFetch(uBroad, clamp(a + ivec2(1, 0), ivec2(0), size - 1), 0).r;
-  float c01 = texelFetch(uBroad, clamp(a + ivec2(0, 1), ivec2(0), size - 1), 0).r;
-  float c11 = texelFetch(uBroad, clamp(a + ivec2(1, 1), ivec2(0), size - 1), 0).r;
-  return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
-}
+${AT_GLSL}
+float broadAt(vec2 pixel) { return at(uBroad, pixel / uSmallStep - 0.5).r; }
 float lightOf(sampler2D t, ivec2 here) { return dot(srgbToLinear(clamp(texelFetch(t, here, 0).rgb, 0.0, 1.0)), LUMINANCE); }
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
@@ -325,6 +335,7 @@ uniform int uSeed;
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${HASH_GLSL}
+${AT_GLSL}
 const float PI = 3.14159265358979;
 const int LIC_STEPS = 8;
 const int MAX_EYES = ${MAX_EYES};
@@ -418,15 +429,7 @@ vec4 meshAt(ivec2 here) {
 
 // The edge contrast at a point, read between texels.
 float contrastAt(vec2 pixel) {
-  ivec2 size = textureSize(uTensor, 0);
-  vec2 p = pixel - 0.5;
-  ivec2 a = ivec2(floor(p));
-  vec2 f = p - floor(p);
-  vec3 t00 = texelFetch(uTensor, clamp(a, ivec2(0), size - 1), 0).rgb;
-  vec3 t10 = texelFetch(uTensor, clamp(a + ivec2(1, 0), ivec2(0), size - 1), 0).rgb;
-  vec3 t01 = texelFetch(uTensor, clamp(a + ivec2(0, 1), ivec2(0), size - 1), 0).rgb;
-  vec3 t11 = texelFetch(uTensor, clamp(a + ivec2(1, 1), ivec2(0), size - 1), 0).rgb;
-  vec3 t = mix(mix(t00, t10, f.x), mix(t01, t11, f.x), f.y);
+  vec3 t = at(uTensor, pixel - 0.5).rgb;
   return sqrt(max(t.r + t.g, 0.0)) * uLineScale;
 }
 
@@ -586,7 +589,8 @@ export default {
     { name: 'hue', low: -1, high: 1, default: 0.1, does: 'How many turns a second the palette makes round the hue circle.', steady: true },
   ],
   create(gpu, { seed = 0 } = {}) {
-    const across = gpu.program('transformations/across', blurPass(false));
+    const across = gpu.program('transformations/across', BLUR_PAIRS);
+    const copy = gpu.program('transformations/copy', COPY);
     const toSmall = gpu.program('transformations/to-small', TO_SMALL);
     const tensor = gpu.program('transformations/tensor', TENSOR);
     const update = gpu.program('transformations/update', UPDATE);
@@ -623,7 +627,13 @@ export default {
         const veinsOn = values.veins > 0 || values.sharpen > 0 || values.mesh > 0;
         const eyesOn = values.eyes > 0;
         const held = [];
-        const take = (w, h) => { const t = gpu.acquire(w, h, 'rgba32f'); held.push(t); return t; };
+        const take = (w, h, format = 'rgba16f') => { const t = gpu.acquire(w, h, format); held.push(t); return t; };
+        // The input to blur, copied once for the five blurs of it.
+        let whole = null;
+        const copied = () => {
+          if (!whole) gpu.pass({ program: copy, inputs: { uImage: input }, target: whole = take(width, height) });
+          return whole;
+        };
         let fine = input;
         let tensorWide = input;
         // Sharpening takes off the blur at EDGE_SIGMA of the height, as small as it is. The veins are found on a blur of
@@ -635,11 +645,11 @@ export default {
         if (veinsOn) {
           const temp = take(width, height);
           fine = take(width, height);
-          blur2(input, sigmaE, temp, fine);
+          blur2(copied(), sigmaE, temp, fine);
           let edges = fine;
           if (sigmaG > sigmaE) {
             edges = take(width, height);
-            blur2(input, sigmaG, temp, edges);
+            blur2(copied(), sigmaG, temp, edges);
           }
           const raw = take(width, height);
           gpu.pass({ program: tensor, inputs: { uImage: edges }, uniforms: { uScale: sigmaG * Math.sqrt(2 * Math.PI) }, target: raw });
@@ -707,9 +717,9 @@ export default {
         if (values.mesh > 0) {
           const temp = take(width, height);
           const [a, b, c] = [take(width, height), take(width, height), take(width, height)];
-          blur2(input, cellPx / 8, temp, a);
-          blur2(input, cellPx / 4, temp, b);
-          blur2(input, cellPx / 2, temp, c);
+          blur2(copied(), cellPx / 8, temp, a);
+          blur2(copied(), cellPx / 4, temp, b);
+          blur2(copied(), cellPx / 2, temp, c);
           const smallStep = Math.max(1, Math.round(height / SMALL_ROWS));
           const sw = Math.ceil(width / smallStep);
           const sh = Math.ceil(height / smallStep);
@@ -718,7 +728,7 @@ export default {
           const broad = take(sw, sh);
           gpu.pass({ program: toSmall, inputs: { uImage: input }, uniforms: { uStep: smallStep }, target: small });
           blur2(small, (BROAD * height) / smallStep, smallTemp, broad);
-          banded = take(width, height);
+          banded = take(width, height, 'rgba32f');
           gpu.pass({ program: bands, inputs: { uA: a, uB: b, uC: c, uBroad: broad }, uniforms: { uSmallStep: smallStep }, target: banded });
           gpu.pass({ program: squares, inputs: { uImage: banded }, target: a });
           energy = take(width, height);
@@ -749,7 +759,7 @@ export default {
           const still = info?.repeat === undefined;
           const repeat = info?.repeat === true;
           if (!repeat || !layers) {
-            const now = take(width, height);
+            const now = take(width, height, 'rgba32f');
             gpu.pass({ program: draw, inputs: { uTensor: tensorWide }, uniforms: { ...uniforms, uMode: 1 }, target: now });
             const fresh = still || !layers || lastLayer === null || !(seconds > lastLayer) || seconds - lastLayer > 1;
             if (!layers) layers = [gpu.acquire(width, height, 'rgba32f'), gpu.acquire(width, height, 'rgba32f')];
