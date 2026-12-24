@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>Insects, a trial</title><canvas id="c"></canvas>
+<script type="module">
+import { createGpu } from '/web/lib/gpu.js';
+import * as insects from './insects.js';
+const canvas = document.getElementById('c');
+canvas.width = 1280; canvas.height = 720;
+const gpu = createGpu(canvas);
+const photos = new Map();
+async function photo(name) {
+  if (photos.has(name)) return photos.get(name);
+  const image = await createImageBitmap(await (await fetch(`/photo/${name}.png`)).blob());
+  const flat = new OffscreenCanvas(1280, 720).getContext('2d'); flat.drawImage(image, 0, 0);
+  const bytes = flat.getImageData(0, 0, 1280, 720).data;
+  const texture = gpu.create(1280, 720, 'rgba8'); gpu.upload(texture, 1280, 720, new Uint8Array(bytes.buffer));
+  const found = { texture, light: insects.lightOf(bytes, 1280, 720) };
+  photos.set(name, found); return found;
+}
+/** Draws a list of insects on a photograph and gives the picture back as a PNG. */
+window.shot = async (name, list, t) => {
+  const { texture, light } = await photo(name);
+  let from = texture; const said = [];
+  for (const o of list) { const to = gpu.acquire(1280, 720, 'rgba8'); said.push(insects.draw(gpu, light, from, to, o, o.at ?? t)); if (from !== texture) gpu.release(from); from = to; }
+  const out = new Uint8ClampedArray(gpu.readback(from)); if (from !== texture) gpu.release(from);
+  const flat = new OffscreenCanvas(1280, 720); flat.getContext('2d').putImageData(new ImageData(out, 1280, 720), 0, 0);
+  const url = await new Promise(async (done) => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(await flat.convertToBlob({ type: 'image/png' })); });
+  return { url, said, light: { bright: light.bright, black: light.black } };
+};
+/** The mean milliseconds of drawing one insect, `n` times over, each waited for. */
+window.time = async (name, o, t, n) => {
+  const { texture, light } = await photo(name);
+  const to = gpu.acquire(1280, 720, 'rgba8');
+  insects.draw(gpu, light, texture, to, o, t); gpu.readPixel(to);
+  const from = performance.now();
+  for (let i = 0; i < n; i++) { insects.draw(gpu, light, texture, to, o, t); gpu.readPixel(to); }
+  const each = (performance.now() - from) / n; gpu.release(to);
+  const start = performance.now();
+  for (let i = 0; i < 200; i++) { const runs = insects.runsOf(o.kind, o.seed, { x: 0, y: 0, a: 0 }, t + 1); for (let m = 0; m < 8; m++) insects.poseAt(o.kind, runs, t, o.seed); }
+  return { each, script: (performance.now() - start) / 200 };
+};
+window.insects = insects; window.gpu = gpu; window.photo = photo; window.ready = true;
+</script>
