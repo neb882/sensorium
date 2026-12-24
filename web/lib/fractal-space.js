@@ -16,9 +16,9 @@ export const SCENE_ROWS = 180;
  *  three are the family, the palette and the drawing. */
 export const SPACE_STREAM = 4420;
 
-/** FX-86: how a family's folded surface lies: as floors and ceilings, as upright walls at the sides, as faces turned to the
- *  view, or thinned to threads with the haze behind them. */
-export const SKINS = ['floors', 'sides', 'faces', 'threads'];
+/** FX-86: how a family's folded surface lies: as floors and ceilings, as upright walls at the sides, or as faces turned
+ *  to the view. */
+export const SKINS = ['floors', 'sides', 'faces'];
 
 /**
  * FX-86: the families of places, each a kind of place a person can name apart, looked at one by one over their slow change
@@ -63,10 +63,6 @@ export const FAMILIES = [
   { name: 'passage', skin: 'sides', shapes: [
     { mirror: 1, shift: [0.53, -0.56], size: 1.1 },
     { mirror: 2, shift: [0.68, 0.51], size: 1.32 },
-  ] },
-  { name: 'cage', skin: 'threads', shapes: [
-    { mirror: 2, shift: [0.925, 0.3], size: 1.1 },
-    { mirror: 1, shift: [0.525, 0.55], size: 1.18 },
   ] },
   { name: 'plain', skin: 'floors', shapes: [
     { mirror: 2, shift: [0.575, -0.425], size: 1.09 },
@@ -240,9 +236,22 @@ export function dealt(seed, stream, n, count) {
   return cards[n - run * count];
 }
 
+/** FX-87: the card of a family that was taken out, a net of thin wires. In its place each run of stays shows one family twice, never beside
+ *  itself, so that every other stay is the family it was. */
+const SPARE = 8;
+
 /** FX-86: the family of the space of stay `number` (geometry's `spaceStayOf`), an index of FAMILIES. */
 export function familyOf(seed, number) {
-  return dealt(seed, SPACE_STREAM + 1, number, FAMILIES.length);
+  const cards = FAMILIES.length + 1;
+  const at = (n) => dealt(seed, SPACE_STREAM + 1, n, cards);
+  const card = at(number);
+  if (card < SPARE) return card;
+  if (card > SPARE) return card - 1;
+  // No two spares are neighbours, so both of these are families.
+  const beside = [number - 1, number + 1].map((n) => at(n) - (at(n) > SPARE ? 1 : 0));
+  let family = dealt(seed, SPACE_STREAM + 5, Math.floor(number / cards), FAMILIES.length);
+  while (beside.includes(family)) family = (family + 1) % FAMILIES.length;
+  return family;
 }
 
 /** FX-86: the look after the `count`th change: a palette (an index of the world's LOOK_PALETTES) and a drawing (of DRAWINGS). */
@@ -368,10 +377,10 @@ export function clearanceOf(space, [x, y, z] = [...space.uSway, space.uAhead]) {
     scale *= k;
     if (i === 0 && skin === 'faces') p[2] = Math.abs(p[2]) - OPEN;
   }
-  return (0.25 * (skin === 'threads' ? Math.hypot(p[0], p[2]) - 0.04 * scale : Math.abs(p[{ floors: 1, sides: 0, faces: 2 }[skin]]))) / scale;
+  return (0.25 * Math.abs(p[{ floors: 1, sides: 0, faces: 2 }[skin]])) / scale;
 }
 
-/** The shader's distance to the surface. Its own string so that a test can hold `clearanceOf` to it. */
+/** The shader's distance to the surface, its way and its rays. Its own string so that a test can hold the script's figures to it. */
 export const SPACE_DISTANCE = `
 uniform vec2 uSize, uCentre, uShift, uSway;
 uniform float uMirror, uAround, uSwell, uTwist, uAhead, uRoll, uPulse, uHueAt, uReachOf, uPainted, uLit, uBall, uSkin;
@@ -426,7 +435,7 @@ vec3 folded(vec3 p) {
 
 float distanceAt(vec3 at) {
   vec3 p = folded(at);
-  bool facing = uSkin > 1.5 && uSkin < 2.5;
+  bool facing = uSkin > 1.5;
   float scale = 1.0;
   for (int i = 0; i < FOLDS; i++) {
     p = 2.0 * fract(0.5 * p + 0.5) - 1.0;
@@ -435,9 +444,18 @@ float distanceAt(vec3 at) {
     scale *= k;
     if (i == 0 && facing) p.z = abs(p.z) - OPEN;
   }
-  // Which way the folded surface lies: flat as floors, upright at the sides, facing the view, or thinned to threads.
-  float skin = uSkin < 0.5 ? abs(p.y) : uSkin < 1.5 ? abs(p.x) : uSkin < 2.5 ? abs(p.z) : length(p.xz) - 0.04 * scale;
+  // Which way the folded surface lies: flat as floors, upright at the sides, or facing the view.
+  float skin = uSkin < 0.5 ? abs(p.y) : uSkin < 1.5 ? abs(p.x) : abs(p.z);
   return 0.25 * skin / scale;
+}
+
+// The way a pixel looks, uv in half heights from the middle.
+vec3 rayAt(vec2 uv) {
+  vec3 along = normalize(vec3(uv * (1.0 + 0.12 * min(dot(uv, uv), 4.0)), 1.25));
+  along.xy = turned(uRoll + uBank) * along.xy;
+  // FX-87: the view looks down the way as it lies here: turned to the side, then tipped up.
+  vec3 ahead = normalize(vec3(uLean, 1.0)), side = normalize(vec3(ahead.z, 0.0, -ahead.x));
+  return mat3(side, cross(ahead, side), ahead) * along;
 }`;
 
 const FRAGMENT = `
@@ -449,7 +467,7 @@ out vec4 outColour;
 // out, softly, so that small parts melt into their neighbours instead of glittering.
 void paintedBy(vec3 at, float pixel) {
   vec3 p = folded(at);
-  bool facing = uSkin > 1.5 && uSkin < 2.5;
+  bool facing = uSkin > 1.5;
   float scale = 1.0;
   trap = vec4(9.0);
   local = p;
@@ -486,11 +504,7 @@ void main() {
   vec2 uv = 2.0 * (gl_FragCoord.xy - uCentre) / uSize.y;
   float r = length(uv);
   vec3 from = vec3(uSway, uAhead);
-  vec3 along = normalize(vec3(uv * (1.0 + 0.12 * min(r * r, 4.0)), 1.25));
-  along.xy = turned(uRoll + uBank) * along.xy;
-  // The view looks down the way as it lies here: turned to the side, then tipped up.
-  vec3 ahead0 = normalize(vec3(uLean, 1.0)), side = normalize(vec3(ahead0.z, 0.0, -ahead0.x));
-  along = mat3(side, cross(ahead0, side), ahead0) * along;
+  vec3 along = rayAt(uv);
   // FX-87: what the ray passes close by is summed over the way it goes, not by its steps, so that their length does not show:
   // near for the glow about edges, crowd for how hollow the place it ends in is.
   float t = 0.02, near = 0.0, crowd = 0.0, last = 0.0;
@@ -517,7 +531,7 @@ void main() {
   vec3 endLight = paint(uHueAt + 0.12) * 0.6 + 0.4;
   float aside = length(uv - uFar);
   // The haze the way ends in, in the place's colour and deeper toward the edges, so that no gap is a black hole.
-  vec3 haze = (paint(uHueAt + 0.12) + 0.12 * uEdgeLight + 0.04) * mix(0.34, 0.16, smoothstep(0.0, 1.2, aside)) * (1.0 - 0.6 * uBall) * (uSkin > 2.5 ? 0.5 : 1.0);
+  vec3 haze = (paint(uHueAt + 0.12) + 0.12 * uEdgeLight + 0.04) * mix(0.34, 0.16, smoothstep(0.0, 1.2, aside)) * (1.0 - 0.6 * uBall);
   // They and the haze lie about the way's far point, wherever it is seen.
   // Slow rings of light come up it, so that it reads as depth and not as a flat disc.
   haze *= 1.0 + 0.16 * smoothstep(0.02, 0.2, aside) * sin(7.0 * log(aside + 0.02) - uPulse);
@@ -526,7 +540,7 @@ void main() {
     vec3 p = from + along * t;
     paintedBy(p, 1.6 * t / uSize.y);
     // The coordinate that is nothing on the surface itself is y for every skin, so that edges and bands lie across it.
-    vec4 tr = uSkin < 0.5 ? trap : uSkin < 1.5 ? trap.yxzw : uSkin < 2.5 ? trap.xzyw : trap;
+    vec4 tr = uSkin < 0.5 ? trap : uSkin < 1.5 ? trap.yxzw : trap.xzyw;
     vec3 q = local;
     vec2 h = vec2(0.0008 * t + 0.0002, 0.0);
     vec3 n = normalize(vec3(distanceAt(p + h.xyy) - distanceAt(p - h.xyy), distanceAt(p + h.yxy) - distanceAt(p - h.yxy), distanceAt(p + h.yyx) - distanceAt(p - h.yyx)) + 1e-9);
@@ -545,15 +559,15 @@ void main() {
     // The scene is laid on by its own light and colour, so that a bright window or a red cloth is still seen as one.
     vec3 laid = sceneAt(0.5 * q.xz + 0.5);
     base = mix(base, richer(laid, 1.5) * 2.2, uPainted * (1.0 - 0.6 * first * close));
-    float edge = 1.0 - smoothstep(0.02, 0.075, uSkin > 2.5 ? tr.y : min(tr.x, tr.z));
+    float edge = 1.0 - smoothstep(0.02, 0.075, min(tr.x, tr.z));
     vec3 above = normalize(vec3(0.3 * sin(uPulse), 0.65, -0.65)), ahead = normalize(vec3(uSway + uEnd, uAhead + ${float(LIGHT_AT)}) - p);
-    float down = max(dot(n, above), 0.0), back = max(dot(n, ahead), 0.0) * (uSkin < 0.5 || uSkin > 2.5 ? 1.0 : 0.45);
+    float down = max(dot(n, above), 0.0), back = max(dot(n, ahead), 0.0) * (uSkin < 0.5 ? 1.0 : 0.45);
     c = base * (0.05 + 1.15 * down) + base * endLight * back * 2.3 + paint(hue + 0.3) * first * close * (1.0 - second) * 0.32;
     c += uEdgeLight * edge * (0.15 + 0.9 * down + 1.2 * back);
     vec3 off = reflect(along, n);
     c += endLight * pow(max(dot(off, ahead), 0.0), 20.0) * 1.2 + pow(max(dot(off, above), 0.0), 50.0) * 1.3;
     c += mix(paint(1.3 * graze + uHueAt + 0.5 + 0.3 * n.y), base, 0.5 * uPainted) * graze * 1.6;
-    c *= hollow * (uSkin > 2.5 ? 1.5 : 1.0);
+    c *= hollow;
     // FX-86: the other drawings of the same surface, each by its share.
     vec3 other = vec3(0.0);
     float lines = clamp(edge + first * close * (1.0 - 0.5 * second) + 0.8 * graze, 0.0, 1.0);
