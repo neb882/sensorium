@@ -29,10 +29,10 @@ import path from 'node:path';
 import { serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { versionSeed } from '../lib/seed.js';
-import { People, buildOf, eyeLineOf, crossingOf, walksAcross, stayOf, thereAt, SHOULDERS, NEAR, QUICK } from '../effects/apparitions.js';
+import { People, standOf, personOf as apparitionOf, buildOf, eyeLineOf, crossingOf, walksAcross, stayOf, thereAt, SHOULDERS, NEAR, QUICK } from '../effects/apparitions.js';
 import { Schedule, floorGap, firstStart } from '../effects/blinks.js';
 import { personOf, placeOf, planOf, changeAt, PLACES, OWN } from '../effects/internal-hallucination.js';
-import { SHEETS, WHO, SEATED, EYES } from '../lib/people.js';
+import { SHEETS, WHO, SEATED, EYES, told, lightRound } from '../lib/people.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
 const AT = DRAFT.effects.findIndex((e) => e.effect === 'apparitions');
@@ -353,11 +353,44 @@ test('a head is told from what is behind it, eyes open over the room and the hil
     }
     return all;
   }, { wanted, spell: PRESSED });
-  // The plan goes by coarse cells and the photograph is drawn close: one in ten may be nearer than half a power of two.
+  // The plan goes by coarse cells and the photograph is drawn close: one in eight may be nearer than that.
   for (const [name, all] of Object.entries({ open, closed })) {
-    const lost = all.filter((p) => !(p.tell >= 0.5));
-    assert.ok(all.length >= 15 && lost.length <= 0.1 * all.length, `${name}, of ${all.length}: ${lost.map((p) => `${p.scene} ${p.sheet} ${p.tell.toFixed(2)}`).join(', ')}`);
+    const lost = all.filter((p) => !(p.tell >= 0.9));
+    assert.ok(all.length >= 15 && lost.length <= all.length / 8, `${name}, of ${all.length}: ${lost.map((p) => `${p.scene} ${p.sheet} ${p.tell.toFixed(2)}`).join(', ')}`);
   }
+});
+
+/** Lays `light` behind the head at the first window of the grid below, three cells high; and how well a head is told there with it. */
+const lay = (grid, light, at) => { for (let y = at - 1; y <= at + 1; y++) for (let x = 10; x <= 22; x++) grid.lum[64 * y + x] = light; };
+const tellAt = (e, grid, light, at) => {
+  const with_ = { ...grid, lum: grid.lum.slice() };
+  lay(with_, light, at);
+  return told(e.who, true, lightRound((i, j) => with_.lum[64 * Math.min(Math.max(Math.round(at + j * 36), 0), 35) + Math.min(Math.max(Math.round(16 + i * 36), 0), 63)]), light);
+};
+
+test('of two light places somebody stands in the one that shows their head, though the other is lighter', () => {
+  const [width, height, step] = [960, 540, 15];
+  let held = 0;
+  for (const seed of [1, 2, 3]) for (let n = 0; n < 40; n++) {
+    const e = { ...apparitionOf(seed, n % 2, n), ordinary: true, who: n % 6 };
+    const { top, size } = buildOf(e, width, height);
+    const head = (top + 0.06 * size) / step;
+    // Two windows, 0.25 and 0.74 of the way across. Behind a head at the first, over its whole breadth, it is as light as the hair is in that light.
+    const grid = { w: 64, h: 36, step, lum: new Float64Array(64 * 36).fill(0.1) };
+    for (let y = 0; y < 36; y++) for (let x = 0; x < 64; x++) {
+      if (Math.abs(x - 16) < 6) grid.lum[64 * y + x] = 0.9;
+      if (Math.abs(x - 47) < 6) grid.lum[64 * y + x] = 0.6;
+    }
+    const alone = standOf(e, grid, width, height);
+    if (Math.abs(alone.x / width - 0.25) > 0.1) continue;
+    const at = Math.round(head - 0.5);
+    const hair = Array.from({ length: 60 }, (_, k) => 0.01 + k / 100).sort((a, b) => Math.abs(tellAt(e, grid, a, at)) - Math.abs(tellAt(e, grid, b, at)))[0];
+    lay(grid, hair, at);
+    const moved = standOf(e, grid, width, height);
+    assert.ok(moved.lit && Math.abs(moved.x / width - 0.74) < 0.1, `version ${seed}, ${n}: person ${e.who} stands at ${(moved.x / width).toFixed(2)}`);
+    held++;
+  }
+  assert.ok(held > 40, `${held} people`);
 });
 
 test('the edge of the hair is softer than the body\'s, by about a pixel and a half of a frame 720 high', async () => {
@@ -368,7 +401,7 @@ test('the edge of the hair is softer than the body\'s, by about a pixel and a ha
   }, VERSIONS.slice(0, 8).map(openSeed));
   assert.ok(got.length >= 4, `${got.length} people`);
   const mean = (k) => got.reduce((sum, e) => sum + e[k], 0) / got.length;
-  assert.ok(mean(0) - mean(1) > 1.2 && mean(0) - mean(1) < 2.3 && mean(1) < 1.5, `the hair\'s edge is ${mean(0).toFixed(1)} pixels, the body\'s ${mean(1).toFixed(1)}`);
+  assert.ok(mean(0) - mean(1) > 1.4 && mean(0) - mean(1) < 2.3 && mean(1) < 1.5, `the hair\'s edge is ${mean(0).toFixed(1)} pixels, the body\'s ${mean(1).toFixed(1)}`);
 });
 
 test('a person is lit from the brighter side, whichever way they face', async () => {
