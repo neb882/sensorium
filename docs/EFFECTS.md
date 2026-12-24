@@ -273,7 +273,9 @@ These are prototypes (`web/prototypes.json`). Each is guessed, and none has a Py
 17). Symmetrical geometry fills the frame, drawn about a centre as a tunnel (honeycomb, rings and ribs, spiral or
 cobweb) lit by the scene's coarse light, its travel and turn slowed so that no point swings more than 1.5 times a
 second. At the top it adds a white field, a wheel of nested pods, a being, a hall, a chamber with depth and, with
-`space`, a three-dimensional fractal space the view flies through. With `visits` and `places` the seed chooses a
+`space`, a three-dimensional fractal space the view flies through. The space is one of ten kinds of place (hall, eyes,
+cavern, star, flower, rose, portal, passage, cage, plain), dealt from the seed, and above a `restyle` of 1.7 it changes
+its colours and its drawing whole (filled, outlined, one colour, panes) with each change of look. With `visits` and `places` the seed chooses a
 series of places in worlds of colour, and the being, the wheel, the space, the changes of place and `burst` flash,
 not held to that limit. Main parameters: `amount`, `takeover`, `form`, `folds`,
 `scale`, `inward`, `turn`, `glow`, `hue`, `edge`, `bloom`, `neon`, `wheel`, `face`, `nest`, `morph`, `restyle`,

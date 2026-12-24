@@ -2,18 +2,20 @@
 // What this file holds:
 //   1. `space` 0 and `space` left out draw the same pixels, at the opening and at the top, and compile no space;
 //   2. the same seed, time and place draw the same pixels twice, and half a second later the picture has moved;
-//   3. a run holds no black or flat frame: each kind of place in each world has light, colour and detail;
-//   4. a being, a hall and a chamber are the same left and right, a chamber also top and bottom, where nothing sways;
+//   3. a run holds no black or flat frame: every shape of every family (FX-86) in every world has light, colour and detail,
+//      and in every drawing of a look less than a tenth of it is black;
+//   4. a shape is the same left and right, and top and bottom, where its `mirror` says so and nothing sways;
 //   5. below `iris` 1 the space is seen inside the disc alone, and the picture beyond the rim is as with `iris` 0;
-//   6. `painted` brings the scene onto the surfaces: two scenes differ in a space at 1 and not at 0;
-//   7. the stay a space is drawn from is the first of a row of equal places, so that nothing jumps with no cover over it;
+//   6. `painted` brings the scene onto the surfaces, in every drawing: two scenes differ in a space at 1 and not at 0;
+//   7. the stay a space is drawn from is the first of a row of equal places, so that nothing jumps with no cover over it; the
+//      families are dealt evenly and never the same twice in a row at `places` 1;
 //   8. the draft at intensity 0 is the input in the middle of the top;
 //   9. where a clock of the space starts again (its hue, its flight, its turn, its bands) the picture does not jump, in any
-//      world, in the first three minutes;
+//      world, in the first three minutes, nor where a look begins;
 //  10. the draft's space is brighter at a full sound than at none, and a `shine` at or under the draft's own with no sound
-//      draws it as it was made;
-//  11. `geometry` draws a stay as the space of its own place, cells and number in the run's world, for each kind of place in
-//      each world;
+//      draws it as it was made; it is brighter in every drawing of a look;
+//  11. `geometry` draws a stay as the space of its own number and cells in the run's world and look, for each family in each
+//      world;
 //  12. a dissolve mixes the space of the stay before with that of the stay after, in that order;
 //  13. where the next stay shows the same place, the picture is the same to the byte with the clock held;
 //  14. what the draft's note says of `painted`, and what the page calls each way in, are what the draft draws;
@@ -27,8 +29,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
-import { SPACES, SPACE_COLOURS, SPACE_SHINE, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
-import { MORPH_RATES, STRIPES_WHOLE, WHEEL_FORMS, WHEEL_RATES, WHOS, WORLDS, changeKind, placesOf, ringsFrom, spaceStayOf, speeds, stayValues, worldOf } from '../effects/geometry.js';
+import { DRAWINGS, FAMILIES, LOOK_PALETTES, SKINS, SPACE_COLOURS, SPACE_SHINE, familyOf, spaceLookOf, spaceOf, spaceSize, SPACE_ROWS } from '../lib/fractal-space.js';
+import { MORPH_RATES, STRIPES_WHOLE, WHEEL_FORMS, WHEEL_RATES, WHOS, WORLDS, changeKind, looksAt, placesOf, ringsFrom, spaceStayOf, speeds, stayValues, worldOf } from '../effects/geometry.js';
 
 const WIDTH = 160;
 const HEIGHT = 90;
@@ -48,6 +50,13 @@ function scene([r, g, b], width = WIDTH, height = HEIGHT) {
 }
 const RED = scene([255, 40, 20]);
 const BLUE = scene([20, 90, 255]);
+
+/** Every shape of every family, by its two indices. */
+const SHAPES = FAMILIES.flatMap(({ shapes }, family) => shapes.map((_, shape) => ({ family, shape })));
+const named = ({ family, shape }) => `${FAMILIES[family].name} ${shape}`;
+
+/** `spaceOf` with the look `geometry` hands it at `restyle` changes a second. */
+const spaceAt = (one, seconds, restyle = 0) => spaceOf({ ...one, seconds, restyle, look: looksAt(restyle, seconds, one.seed) });
 
 let site, browser, session;
 before(async () => {
@@ -110,65 +119,141 @@ test('2. the same seed, time and place draw the same pixels twice, and half a se
   assert.ok(moved > 4, `half a second changed the picture by ${moved} levels`);
 });
 
-/** Spaces drawn straight from `spaceOf`: for each, its mean light, its spread, the share near black and its colour. */
+/** Spaces drawn from their uniforms: for each, its light, its spread, the shares near black, its colour, its mean colour and
+ *  its detail (the mean step between neighbours). `black` counts what is dark to the eye, `none` a linear light under 0.004. */
 function spaces(list, extra = {}) {
   return session.page.evaluate(async ({ list, extra }) => {
     const { createGpu } = await import('./lib/gpu.js');
-    const { spaceOf, spaceProgram } = await import('./lib/fractal-space.js');
+    const { spaceProgram } = await import('./lib/fractal-space.js');
     const gpu = createGpu(document.createElement('canvas'));
     const [w, h] = [112, 63];
     const sceneTexture = gpu.create(8, 8, 'rgba32f');
     gpu.pass({ program: gpu.program('made-for-a-test/grey', 'out vec4 c; void main() { c = vec4(0.2, 0.2, 0.2, 1.0); }'), target: sceneTexture });
     const target = gpu.create(w, h, 'rgba32f');
-    return list.map((one) => {
-      gpu.pass({ program: spaceProgram(gpu), inputs: { uScene: sceneTexture }, uniforms: { ...spaceOf(one), uSize: [w, h], uCentre: [w / 2, h / 2], uPainted: 0, ...extra }, target });
+    return list.map((uniforms) => {
+      gpu.pass({ program: spaceProgram(gpu), inputs: { uScene: sceneTexture }, uniforms: { ...uniforms, uSize: [w, h], uCentre: [w / 2, h / 2], uPainted: 0, ...extra }, target });
       const f = gpu.readFloats(target);
       const light = [];
+      const mean3 = [0, 0, 0];
       let colour = 0;
       let sides = 0;
       let ends = 0;
+      let none = 0;
+      let detail = 0;
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const at = 4 * (y * w + x);
+          if (0.2126 * f[at] + 0.7152 * f[at + 1] + 0.0722 * f[at + 2] < 0.004) none += 1;
           const c = [f[at], f[at + 1], f[at + 2]].map((v) => Math.max(v, 0) ** (1 / 2.2));
+          c.forEach((v, i) => { mean3[i] += v / (w * h); });
           light.push(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+          if (x > 0) detail += Math.abs(light.at(-1) - light.at(-2));
           colour += Math.max(...c) - Math.min(...c);
           sides += Math.abs(f[at + 1] - f[4 * (y * w + (w - 1 - x)) + 1]);
           ends += Math.abs(f[at + 1] - f[4 * ((h - 1 - y) * w + x) + 1]);
         }
       }
-      const mean = light.reduce((a, b) => a + b, 0) / light.length;
-      return { mean, spread: Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / light.length), black: light.filter((v) => v < 0.06).length / light.length, colour: colour / light.length, sides: sides / light.length, ends: ends / light.length, finite: light.every(Number.isFinite) };
+      const n = light.length;
+      const mean = light.reduce((a, b) => a + b, 0) / n;
+      return { mean, mean3, detail: detail / n, none: none / n, spread: Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / n), black: light.filter((v) => v < 0.06).length / n, colour: colour / n, sides: sides / n, ends: ends / n, finite: light.every(Number.isFinite) };
     });
   }, { list, extra });
 }
 
-test('3. every kind of space in every world has light, detail and colour over a long run', async () => {
+const TIMES = [0, 10, 20, 30];
+
+test('3. every shape in every world has light, detail and colour and no black, as it was made and in every drawing', async () => {
   const list = [];
-  WHOS.forEach((_, who) => {
-    for (let number = 0; number < 12; number++) {
-      list.push({ who, number, folds: [8, 12, 16][number % 3], world: WORLDS[number % WORLDS.length].name, seed: 100 + number, seconds: 7.3 * number });
+  for (const { name: world } of WORLDS) {
+    for (const one of SHAPES) {
+      for (const seconds of TIMES) {
+        list.push({ what: `${named(one)}, ${world}, ${seconds} s, as made`, uniforms: spaceOf({ ...one, world, seconds }) });
+        DRAWINGS.forEach((drawing, d) => {
+          // The first change of look that brings this drawing after `seconds`, so that the palettes come round too.
+          let count = Math.round(2.5 * seconds);
+          while (spaceLookOf(0, count, world).drawing !== d) count += 1;
+          list.push({ what: `${named(one)}, ${world}, ${seconds} s, ${drawing}`, uniforms: spaceOf({ ...one, world, seconds, restyle: 2.5, look: { count, mix: 1 } }) });
+        });
+      }
     }
-  });
-  const got = await spaces(list);
-  got.forEach((g, i) => {
-    const which = JSON.stringify({ ...list[i], ...g });
-    assert.ok(g.finite, which);
-    assert.ok(g.mean > 0.12 && g.mean < 0.8, `light: ${which}`);
-    assert.ok(g.spread > 0.09, `flat: ${which}`);
-    assert.ok(g.black < 0.45, `black: ${which}`);
-    assert.ok(g.colour > 0.1, `grey: ${which}`);
-  });
+  }
+  const got = await spaces(list.map((one) => one.uniforms));
   const range = (k) => [Math.min(...got.map((g) => g[k])), Math.max(...got.map((g) => g[k]))].map((v) => v.toFixed(2)).join(' to ');
-  console.log(`light ${range('mean')}, spread ${range('spread')}, black ${range('black')}, colour ${range('colour')}`);
+  console.log(`${got.length} frames: light ${range('mean')}, spread ${range('spread')}, black ${range('black')}, colour ${range('colour')}, none ${range('none')}`);
+  const bad = [];
+  got.forEach((g, i) => {
+    const faults = Object.entries({ finite: g.finite, light: g.mean > 0.12 && g.mean < 0.8, flat: g.spread > 0.09, black: g.black < 0.45, grey: g.colour > 0.1, none: g.none < 0.1 }).filter(([, held]) => !held);
+    if (faults.length) bad.push(`${list[i].what}: ${faults.map(([k]) => k)} (light ${g.mean.toFixed(2)}, spread ${g.spread.toFixed(3)}, colour ${g.colour.toFixed(2)}, none ${g.none.toFixed(2)})`);
+  });
+  assert.deepEqual(bad, []);
 });
 
-test('4. a being, a hall and a chamber are the same left and right, and a chamber top and bottom, with the view held level', async () => {
-  const list = [1, 2, 3, 4].map((who) => ({ who, number: 2, seed: 9, seconds: 4, world: 'rainbow' }));
-  // Lit from above, a chamber's two halves differ by their light alone: its forms are compared by the light of the far end.
-  const got = await spaces(list, { uRoll: 0, uSway: [0, 0], uPulse: 0 });
-  got.forEach((g, i) => assert.ok(g.sides < 0.01, `${WHOS[list[i].who]}: ${g.sides}`));
-  assert.ok(got[3].ends < 0.5 * Math.min(got[0].ends, got[1].ends, got[2].ends), JSON.stringify(got.map((g) => g.ends)));
+test('4. a shape is the same left and right where it is mirrored, and top and bottom where it is mirrored twice', async () => {
+  const mirrored = SHAPES.filter(({ family, shape }) => FAMILIES[family].shapes[shape].mirror > 0);
+  // In flat panes, where the light from above weighs least.
+  const level = { uRoll: 0, uSway: [0, 0], uPulse: 0, uDrawn: [0, 0, 1] };
+  const drawn = mirrored.map((one) => spaceOf({ ...one, number: 2, seed: 9, seconds: 4 }));
+  const got = await spaces(drawn, level);
+  // Lit from above, a shape's two halves differ by their light alone: they are held to the same shape mirrored once.
+  const once = await spaces(drawn, { ...level, uMirror: 1 });
+  let twice = 0;
+  got.forEach((g, i) => {
+    assert.ok(g.sides < 0.01, `${named(mirrored[i])}: ${g.sides}`);
+    const { family, shape } = mirrored[i];
+    if (FAMILIES[family].shapes[shape].mirror !== 2) return;
+    twice += 1;
+    assert.ok(g.ends < 0.75 * once[i].ends, `${named(mirrored[i])}: ${g.ends}, and ${once[i].ends} mirrored once`);
+  });
+  assert.ok(twice >= 2);
+});
+
+test('a change of look: none up to restyle 1.7, and whole at 2.5, in colour and in detail, in every world', async () => {
+  for (const { name: world } of WORLDS) {
+    for (const seconds of [0, 3.3, 40]) {
+      const one = { number: 1, seed: 6, world };
+      const still = spaceOf({ ...one, seconds });
+      for (const restyle of [0.4, 1, 1.7]) assert.deepEqual(spaceAt(one, seconds, restyle), still, `${world}, restyle ${restyle}`);
+      assert.notDeepEqual(spaceAt(one, seconds, 2), still);
+    }
+    for (let seed = 0; seed < 50; seed++) {
+      for (let count = 0; count < 40; count++) {
+        const [a, b] = [spaceLookOf(seed, count, world), spaceLookOf(seed, count + 1, world)];
+        assert.ok(a.palette !== b.palette && a.drawing !== b.drawing, `${world}, seed ${seed}: look ${count + 1} keeps something of the last`);
+      }
+    }
+  }
+  const list = [];
+  for (const { name: world } of WORLDS) {
+    FAMILIES.forEach((_, family) => {
+      for (const count of [3, 8, 13, 18]) {
+        const one = { family, number: family, seed: 40 + family, world };
+        const change = count / 2.5;
+        // A change lasts a tenth of a second and the next comes 0.4 after it.
+        for (const [from, to] of [[change - 0.095, change + 0.2], [change + 0.102, change + 0.397]]) list.push(spaceAt(one, from, 2.5), spaceAt(one, to, 2.5));
+      }
+    });
+  }
+  const got = await spaces(list);
+  const each = got.length / WORLDS.length;
+  WORLDS.forEach(({ name }, w) => {
+    const sums = { changed: [0, 0], held: [0, 0] };
+    for (let i = w * each; i < (w + 1) * each; i += 2) {
+      const [a, b] = [got[i], got[i + 1]];
+      const to = sums[(i / 2) % 2 === 0 ? 'changed' : 'held'];
+      to[0] += (4 / each) * Math.hypot(...a.mean3.map((v, k) => v - b.mean3[k]));
+      to[1] += (4 / each) * Math.abs(a.detail - b.detail);
+    }
+    console.log(`${name}: colour ${sums.changed[0].toFixed(3)} across a change, ${sums.held[0].toFixed(3)} with none; detail ${sums.changed[1].toFixed(4)} and ${sums.held[1].toFixed(4)}`);
+    assert.ok(sums.changed[0] > 2 * sums.held[0], `${name}: the colours hardly change`);
+    assert.ok(sums.changed[1] > 2 * sums.held[1], `${name}: the drawing hardly changes`);
+  });
+});
+
+test('a frame of a changing look is the same reached at once or after others', async () => {
+  const values = { ...TOP, restyle: 2.5 };
+  const last = { seconds: 9.63, sinceTop: 12.6 };
+  const after = (await draw(RED, values, [{ seconds: 1, sinceTop: 4 }, { seconds: 9.2, sinceTop: 12.2 }, last])).drawn[2];
+  samePixels((await draw(RED, values, [last])).drawn[0], after);
 });
 
 test('5. below iris 1 the space is seen inside the disc alone', async () => {
@@ -195,6 +280,17 @@ test('6. painted brings the scene onto the surfaces: two scenes differ at 1 and 
   assert.equal(await between(0), 0);
   const at1 = await between(1);
   assert.ok(at1 > 15, `two scenes differ by ${at1} levels`);
+  // In every drawing of a look the scene is still there, at the draft's share at 1: by its light, which is all that one
+  // colour can carry.
+  const [BRIGHT, DIM] = [scene([255, 235, 215]), scene([70, 50, 40])];
+  for (let d = 0; d < DRAWINGS.length; d++) {
+    let count = 1;
+    while (spaceLookOf(5, count, worldOf(5).name).drawing !== d) count += 1;
+    const look = [{ seconds: (count + 0.6) / 2.5, sinceTop: 6 }];
+    const [bright, dim] = [(await draw(BRIGHT, { ...TOP, restyle: 2.5, painted: 0.35 }, look)).drawn[0], (await draw(DIM, { ...TOP, restyle: 2.5, painted: 0.35 }, look)).drawn[0]];
+    const { mean } = compare(bright, dim);
+    assert.ok(mean > 3, `${DRAWINGS[d]}: two scenes differ by ${mean} levels`);
+  }
 });
 
 test('7. a space keeps the draws of the first of a row of equal places, and changes with the place', () => {
@@ -211,13 +307,36 @@ test('7. a space keeps the draws of the first of a row of equal places, and chan
   }
   assert.equal(spaceStayOf(3, 0, 0.35, 4), 0, 'with no places there is one space');
   assert.ok(rows > 0, 'no two neighbouring stays showed the same place: this check met nothing');
-  assert.deepEqual(spaceOf({ who: 1, number: 3, seed: 4, seconds: 9 }), spaceOf({ who: 1, number: 3, seed: 4, seconds: 9 }));
-  assert.notDeepEqual(spaceOf({ who: 1, number: 3, seed: 4, seconds: 9 }), spaceOf({ who: 1, number: 4, seed: 4, seconds: 9 }));
+  assert.deepEqual(spaceOf({ number: 3, seed: 4, seconds: 9 }), spaceOf({ number: 3, seed: 4, seconds: 9 }));
+  assert.notDeepEqual(spaceOf({ number: 3, seed: 4, seconds: 9 }), spaceOf({ number: 4, seed: 4, seconds: 9 }));
 });
 
-test('7. every place and every world has its spaces and its colours, and a space is drawn at no more than its rows', () => {
-  assert.equal(SPACES.length, WHOS.length);
-  assert.ok(SPACES.every((kinds) => kinds.length >= 2));
+test('7. the families are dealt evenly from the seed and the stay, and never the same twice in a row', () => {
+  const count = FAMILIES.map(() => 0);
+  const firsts = new Set();
+  const SEEDS = 2000;
+  for (let seed = 0; seed < SEEDS; seed++) {
+    const stays = [0, 1, 2, 3].map((number) => familyOf(seed, spaceStayOf(seed, 1, 0.35, number)));
+    stays.forEach((family, n) => {
+      count[family] += 1;
+      if (n > 0) assert.notEqual(family, stays[n - 1], `seed ${seed}, stay ${n}`);
+    });
+    if (seed < 40) firsts.add(stays[0]);
+  }
+  // Longer runs too: the deal starts again after each family has come once.
+  for (let seed = 0; seed < 300; seed++) for (let n = 1; n < 40; n++) assert.notEqual(familyOf(seed, n), familyOf(seed, n - 1), `seed ${seed}, stay ${n}`);
+  const shares = count.map((n) => n / (4 * SEEDS));
+  console.log(FAMILIES.map(({ name }, i) => `${name} ${(100 * shares[i]).toFixed(1)}`).join(', '));
+  assert.ok(shares.every((share) => share >= 0.08 && share <= 0.25), JSON.stringify(shares));
+  assert.ok(firsts.size >= 6, `the first stay of 40 versions shows ${firsts.size} families`);
+});
+
+test('7. the table has its families and every world its colours, and a space is drawn at no more than its rows', () => {
+  // By name, so that one taken out is missed: a kind of place is what a version is told apart by.
+  assert.deepEqual(FAMILIES.map(({ name }) => name), ['hall', 'eyes', 'cavern', 'star', 'flower', 'rose', 'portal', 'passage', 'cage', 'plain']);
+  assert.ok(FAMILIES.every(({ shapes, skin }) => shapes.length >= 2 && SKINS.includes(skin)));
+  assert.equal(FAMILIES.filter(({ ball }) => ball).length, 1, 'the light in the middle is one family\'s');
+  assert.deepEqual(Object.keys(LOOK_PALETTES).sort(), WORLDS.map((w) => w.name).sort());
   assert.deepEqual(Object.keys(SPACE_COLOURS).sort(), WORLDS.map((w) => w.name).sort());
   assert.deepEqual(spaceSize(1920, 1080), { width: 800, height: SPACE_ROWS });
   assert.deepEqual(spaceSize(320, 180), { width: 320, height: 180 });
@@ -233,16 +352,26 @@ test('8. the draft at intensity 0 is the input in the middle of the top, and at 
   assert.ok(change > 10, `the space changed the top by ${change} levels`);
 });
 
-test('9. the picture does not jump where a clock starts again, in any world, in the first three minutes', async () => {
+for (const restyle of [0, 2.5]) test(`9. the picture does not jump where a clock starts again, in any world, in the first three minutes, at restyle ${restyle}`, async () => {
   // Every moment at which a number handed to the shader falls back, found from the numbers themselves, so that a clock added
   // later is found too. In one step the quickest of them moves by 0.22, and the smallest fall is over 0.8.
   const STEP = 1 / 8;
   const RUN = 180;
-  const numbers = (one, seconds) => Object.values(spaceOf({ ...one, seconds })).flat().filter((v) => typeof v === 'number');
+  // Here the look is held, since a change of look moves fast without a jump; the pictures are drawn with it changing.
+  const numbers = (one, seconds) => Object.values(spaceOf({ ...one, seconds, restyle })).flat().filter((v) => typeof v === 'number');
   const pairs = [];
+  let looks = 0;
   WORLDS.forEach(({ name: world }, w) => {
-    for (const who of [0, 1 + (w % 4)]) {
-      const one = { who, number: w, seed: 20 + w, world };
+    // Five families folded round the way or not, each in a world: between them all ten, and every way a clock is used.
+    for (const family of [w, w + 5]) {
+      const one = { family, number: w, seed: 20 + w, world };
+      // Where one look gives way to the next: every ninth, over the whole run.
+      for (let count = 1; restyle > 0 && count < restyle * RUN; count += 9) {
+        const [low, high] = [count / restyle - 1e-7, count / restyle + 1e-7];
+        assert.notEqual(looksAt(restyle, low, one.seed).count, looksAt(restyle, high, one.seed).count);
+        pairs.push({ one, low, high });
+        looks += 1;
+      }
       let before = numbers(one, 0);
       for (let k = 1; k * STEP <= RUN; k++) {
         const after = numbers(one, k * STEP);
@@ -263,22 +392,22 @@ test('9. the picture does not jump where a clock starts again, in any world, in 
   });
   const jumps = await session.page.evaluate(async (pairs) => {
     const { createGpu } = await import('./lib/gpu.js');
-    const { spaceOf, spaceProgram } = await import('./lib/fractal-space.js');
+    const { spaceProgram } = await import('./lib/fractal-space.js');
     const gpu = createGpu(document.createElement('canvas'));
     const [w, h] = [64, 36];
     const sceneTexture = gpu.create(8, 8, 'rgba32f');
     gpu.pass({ program: gpu.program('made-for-a-test/grey', 'out vec4 c; void main() { c = vec4(0.2, 0.2, 0.2, 1.0); }'), target: sceneTexture });
     const target = gpu.create(w, h, 'rgba32f');
-    const drawn = (one, seconds) => {
-      gpu.pass({ program: spaceProgram(gpu), inputs: { uScene: sceneTexture }, uniforms: { ...spaceOf({ ...one, seconds }), uSize: [w, h], uCentre: [w / 2, h / 2], uPainted: 0 }, target });
+    const drawn = (uniforms) => {
+      gpu.pass({ program: spaceProgram(gpu), inputs: { uScene: sceneTexture }, uniforms: { ...uniforms, uSize: [w, h], uCentre: [w / 2, h / 2], uPainted: 0 }, target });
       return Array.from(gpu.readFloats(target), (v) => 255 * Math.max(v, 0) ** (1 / 2.2));
     };
-    return pairs.map(({ one, low, high }) => {
-      const [a, b] = [drawn(one, low), drawn(one, high)];
+    return pairs.map((pair) => {
+      const [a, b] = pair.map(drawn);
       return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / (3 * w * h);
     });
-  }, pairs);
-  assert.ok(pairs.length > 5 * 2 * 80, `only ${pairs.length} moments were found`);
+  }, pairs.map(({ one, low, high }) => [low, high].map((seconds) => spaceAt(one, seconds, restyle))));
+  assert.ok(pairs.length - looks > 5 * 2 * 80, `only ${pairs.length} moments were found`);
   const worst = jumps.indexOf(Math.max(...jumps));
   console.log(`${pairs.length} moments, at most ${jumps[worst].toFixed(2)} levels between the two sides of one`);
   assert.ok(jumps[worst] < 1, `${jumps[worst].toFixed(1)} levels in one step, ${JSON.stringify(pairs[worst])}`);
@@ -307,7 +436,16 @@ test('10. the draft\'s space grows brighter with the sound, and with none it is 
   const info = [{ seconds: 3, sinceTop: 6 }];
   const [made] = (await draw(RED, { ...TOP, shine: SPACE_SHINE }, info)).drawn;
   samePixels((await draw(RED, { ...TOP, shine: 0.8 }, info)).drawn[0], made, 'a shine under it dimmed the space');
-  assert.equal(spaceOf({ who: 0, shine: SPACE_SHINE }).uLit, 1);
+  assert.equal(spaceOf({ shine: SPACE_SHINE }).uLit, 1);
+  // In every drawing of a look: the first second at which each stands alone.
+  const loud = SPACE_SHINE + 0.3;
+  for (let d = 0; d < DRAWINGS.length; d++) {
+    let count = 1;
+    while (spaceLookOf(5, count, worldOf(5).name).drawing !== d) count += 1;
+    const info = [{ seconds: (count + 0.6) / 2.5, sinceTop: 6 }];
+    const [quiet, full] = [(await draw(RED, { ...TOP, restyle: 2.5, shine: SPACE_SHINE }, info)).drawn[0], (await draw(RED, { ...TOP, restyle: 2.5, shine: loud }, info)).drawn[0]];
+    assert.ok(light(full) > light(quiet) + 6, `${DRAWINGS[d]}: light ${light(quiet)} and ${light(full)}`);
+  }
 });
 
 /** The space geometry should draw for the stay shown at each of `infos`, worked out here from the seed: its place, world,
@@ -317,7 +455,7 @@ function straight(infos, seed, values) {
     mix,
     spaces: stays.map((number) => {
       const place = placesOf(seed, values.places, number + 1, values.rooms)[number];
-      return spaceOf({ who: place.who, number: spaceStayOf(seed, values.places, values.rooms, number), folds: Math.round(stayValues(values, place).folds), world: worldOf(seed).name, seed, seconds });
+      return spaceOf({ restyle: values.restyle ?? 0, look: looksAt(values.restyle ?? 0, seconds, seed), number: spaceStayOf(seed, values.places, values.rooms, number), folds: Math.round(stayValues(values, place).folds), world: worldOf(seed).name, seed, seconds });
     }),
   }));
   return session.page.evaluate(async ({ list, w, h }) => {
@@ -340,18 +478,20 @@ function straight(infos, seed, values) {
 
 const VISITS = TOP.visits;
 
-test('11. each stay is drawn as the space of its own place, in the colours of the run\'s world', async () => {
+test('11. each stay is drawn as its own space, in the colours of the run\'s world and its look, for each family', async () => {
   for (const { name } of WORLDS) {
-    // The first seed in this world whose first eight stays show every kind of place.
     let seed = 0;
-    const firsts = () => WHOS.map((_, who) => placesOf(seed, 1, 8, TOP.rooms).findIndex((place) => place.who === who));
-    while (worldOf(seed).name !== name || firsts().includes(-1)) seed += 1;
-    const infos = firsts().map((number) => ({ seconds: 3.1 + number, sinceTop: (number + 0.5) * VISITS, stays: [number] }));
-    const got = (await draw(RED, TOP, infos, seed)).drawn;
-    const wanted = await straight(infos, seed, TOP);
-    got.forEach((frame, who) => {
-      const { max } = compare(frame, wanted[who]);
-      assert.ok(max <= 1, `${WHOS[who]}, ${name} (seed ${seed}, stay ${infos[who].stays}): up to ${max} levels from its own space`);
+    while (worldOf(seed).name !== name) seed += 1;
+    // The first ten stays are dealt each family once.
+    const numbers = FAMILIES.map((_, n) => n);
+    assert.equal(new Set(numbers.map((n) => familyOf(seed, spaceStayOf(seed, 1, TOP.rooms, n)))).size, FAMILIES.length);
+    const infos = numbers.map((number) => ({ seconds: 3.1 + number, sinceTop: (number + 0.5) * VISITS, stays: [number] }));
+    const values = { ...TOP, restyle: 2.5 };
+    const got = (await draw(RED, values, infos, seed)).drawn;
+    const wanted = await straight(infos, seed, values);
+    got.forEach((frame, n) => {
+      const { max } = compare(frame, wanted[n]);
+      assert.ok(max <= 1, `${FAMILIES[familyOf(seed, n)].name}, ${name} (seed ${seed}, stay ${n}): up to ${max} levels from its own space`);
     });
   }
 });
