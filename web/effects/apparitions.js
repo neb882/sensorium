@@ -20,7 +20,8 @@
 //   clamp((strength - 0.6 p) / 0.4, 0, 1) of its solidity. At 1 every event is drawn whole.
 // - A still picture (a render whose info has no `repeat`) is drawn at STILL_AT seconds of the schedule.
 //
-// Where: on the first frame a thing is drawn, the module reads the scene's coarse light (the input in linear light,
+// Where: on the first frame a thing is drawn, the module reads the scene's coarse light (since FX-95
+// of the frame as it came in before the effects, `source`, where the renderer gives it; in linear light,
 // box-averaged and blurred by a Gaussian of a twentieth of the height, so that it reaches about a tenth), takes 16
 // candidate places from the hash in the kind's part of the frame (figures and walkers with their feet in the lower 0.4,
 // spiders near the sides, insects anywhere), keeps those whose light is under the frame's quantile 0.5 - 0.4 * `dark`,
@@ -1720,6 +1721,9 @@ export function standOf(e, grid, width, height, other = null, shift = 0) {
   return { x: best.x, y, half, light: lightAt(grid, best.x, y), lit: best.light > 0 };
 }
 
+/** A place found on one picture's coarse light with the light another has there: that of the picture the thing is drawn on. */
+const litBy = (place, light, places) => (place && light() !== places() ? { ...place, light: lightAt(light(), place.x, place.y) } : place);
+
 /** The height on a person, in parts of its own, that is carried with the scene: its shoulders. */
 const PIVOT = 0.8;
 
@@ -1838,7 +1842,7 @@ export const GOES_IN = 1;
  * edge: from then they go, whatever the camera does next. Like the place, it depends on the frames drawn before, as the follow
  * does: a saved video and a played one agree to within a frame, and a frame reached directly after a zoom does not know of it.
  */
-function peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, shuts = null }) {
+function peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places, shuts = null }) {
   const strength = values.people ?? 0;
   if (!(strength > 0)) return [];
   const narrow = width < height;
@@ -1864,7 +1868,7 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
       const before = narrow ? null : people.events.find((o) => o !== e && spanOf(o)[0] <= start && spanOf(o)[1] > start && (spanOf(o)[0] < start || o.s < e.s));
       const there = before ? placeFor(before) : null;
       const other = there && !there.walks ? { x: carry(there.at, moved, there.place, width, height).x, half: there.place.half } : null;
-      stands.set(key, { start, end, place: standOf(e, light(), width, height, other, moved.y), at: moved, stir: values.stir ?? 0, walks: false });
+      stands.set(key, { start, end, place: litBy(standOf(e, places(), width, height, other, moved.y), light, places), at: moved, stir: values.stir ?? 0, walks: false });
     }
     return stands.get(key);
   };
@@ -2263,21 +2267,25 @@ export default {
         // Forget the places of things gone.
         for (const [key, kept] of places) if (kept.end < seconds - 1 || kept.end - LONGEST - 1 > seconds) places.delete(key);
         let grid = null;
+        const light = () => (grid ??= coarseLight(input, width, height));
+        // FX-95: places are found on `source`, the frame as it came in before the effects, as `projections` finds its own, so
+        // that where a figure or a person stands does not depend on an insect drawn before it; the light there is `input`'s.
+        let came = null;
+        const cameIn = () => (came ??= source && source !== input ? coarseLight(source, width, height) : light());
         const drawn = [];
         const laid = []; // the things drawn, and the figures whose place a person takes: these keep their places too, so that for people nothing else comes or goes at another time; other things do keep clear of a person
         seen.placed = [];
-        const near = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light: () => (grid ??= coarseLight(input, width, height)), shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null });
+        const near = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null });
         seen.people = near;
         const boxes = near.map((d) => ({ x: d.x, half: d.size / 8, top: d.top }));
         for (const t of things) {
           const key = `${t.e.s} ${t.e.n}`;
           if (!places.has(key)) {
-            grid ??= coarseLight(input, width, height);
             const others = [...laid.map((d) => ({ x: d.place.x, y: d.place.y, size: sizeOf(d.e) * height })), ...boxes];
             // A figure that stands still may stand where it shows (FX-79).
             const looksOut = t.e.kind === 'figures' && hashOf(seed, t.e.s, t.e.n, 199) < (values.against ?? 0) && !walks(t.e, { cross: values.cross ?? 0 });
             t.e.far = 1;
-            const found = (looksOut ? standAgainst(t.e, grid, width, height, others, seed) : null) ?? placeOf(t.e, grid, width, height, values.dark, others, seed);
+            const found = litBy((looksOut ? standAgainst(t.e, cameIn(), width, height, others, seed) : null) ?? placeOf(t.e, cameIn(), width, height, values.dark, others, seed), light, cameIn);
             // What it keeps for its life (FX-53): how it moves, by the values of this frame, and its place as found.
             const keeps = { stir: values.stir ?? 0, cross: values.cross ?? 0, scuttle: values.scuttle ?? 0, found: found && { x: found.x, y: found.y }, foundAt: seconds };
             places.set(key, { end: t.e.end, place: found, at: moved, kept: keeps });

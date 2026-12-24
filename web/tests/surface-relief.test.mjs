@@ -17,20 +17,30 @@
 //  11. the swell and the eyes keep to a scene that moved, and an eye is whole when the scene is zoomed out;
 //  12. `breath` and `gaze` are used at the values given, the eyes follow the seed, blink and look elsewhere;
 //  13. every texture taken is given back, and no zoom asks for more eyes than MOST_CELLS each way;
-//  14. the copy it works on has one of three heights over the whole range of `size`, and never fewer rows for finer ridges.
+//  14. the copy it works on has one of three heights over the whole range of `size`, and never fewer rows for finer ridges;
+//  15. with `corners` 0 it draws the very bytes the module drew before `corners` was added (surface-relief-before.mjs, held by
+//      its hash), with the values of the psilocybin and DMT drafts among others;
+//  16. with `corners` 1 the ridges' sides gather on six directions, where at 0 they lie every way, and nothing jumps as `corners`
+//      goes from 0 to 1 or from one frame to the next;
+//  17. the checks of 5, 8 and a portrait frame, a frame of one pixel and the textures given back hold at `corners` 1 too;
+//  18. at `corners` 1 nothing changes at once on a photograph that slides; ridges lie along a strong grain; they are lit from one side,
+//      travel, swell, have the four colours and close into eyes; no figure or eye is cut short by the
+//      search for them; and a thin trunk before the sky takes no ridges.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { serve, launch, openPage } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
 import { heldThroughAFall } from './effecttools.mjs';
+import { slide, installMoves } from './slidetools.mjs';
 import { MOST } from '../lib/follow.js';
 import relief, { cellsSeen, fieldRows, FIELD_HEIGHTS, MOST_CELLS } from '../effects/surface-relief.js';
 
 const WIDTH = 480, HEIGHT = 270;
-const DEFAULTS = { amount: 1, size: 0.03, whorls: 0.8, paint: 0.012, tint: 0, speed: 0.15, texture: 0.9, ceiling: 0.8, swell: 0, breath: 4.3, gaze: 0, adapt: 1 };
+const DEFAULTS = { amount: 1, size: 0.03, whorls: 0.8, corners: 0, paint: 0.012, tint: 0, speed: 0.15, texture: 0.9, ceiling: 0.8, swell: 0, breath: 4.3, gaze: 0, adapt: 1 };
 
 /** A picture from a function of the place and a noise of -1 to 1 there (a whole-number hash, the same every run). */
 function picture(colourAt) {
@@ -60,6 +70,7 @@ before(async () => {
   browser = await launch();
   session = await openPage(browser, site);
   await ready(session.page);
+  await installMoves(session.page);
 });
 after(async () => {
   await browser?.close();
@@ -163,16 +174,16 @@ test('it is repeatable, holds nothing from frame to frame, and moves', async () 
   assert.ok(later.mean > 2, `the ground hardly moves in 2 seconds: ${later.mean.toFixed(2)} levels`);
 });
 
-for (const [name, light] of [['noon', 1], ['dusk', 0.4]]) {
-  test(`it stands on the ground and leaves the plain sky, at ${name}`, async () => {
+for (const corners of [0, 1]) for (const [name, light] of [['noon', 1], ['dusk', 0.4]]) {
+  test(`it stands on the ground and leaves the plain sky, at ${name}, corners ${corners}`, async () => {
     const input = outdoors(light);
     // `ceiling` 1: what spares the sky here is that it is plain and lighter than the frame, not that it is near white.
-    const got = await draw(input, { ceiling: 1, texture: 0.6 }, { seconds: 2 });
+    const got = await draw(input, { corners, ceiling: 1, texture: 0.6 }, { seconds: 2 });
     const sky = change(got, input, 0, HORIZON - 12), ground = change(got, input, HORIZON + 12);
     console.log(`${name}: sky mean ${sky.mean.toFixed(3)}, most ${sky.most}; ground mean ${ground.mean.toFixed(2)}`);
     assert.ok(ground.mean > 6 * light, `the ground changed by ${ground.mean.toFixed(2)} levels`);
     assert.ok(sky.most <= 1, `the sky changed by up to ${sky.most} levels`);
-    const plain = change(await draw(input, { ceiling: 1, texture: 0 }, { seconds: 2 }), input, 0, HORIZON - 12);
+    const plain = change(await draw(input, { corners, ceiling: 1, texture: 0 }, { seconds: 2 }), input, 0, HORIZON - 12);
     assert.ok(plain.most <= 1, `with texture 0 the sky changed by up to ${plain.most} levels`);
   });
 }
@@ -239,22 +250,22 @@ function match(other, first, { x = 0, y = 0, turn = 0, zoom = 1 }) {
   return ab / Math.sqrt(aa * bb);
 }
 
-test('it sticks to the scene: a wall that moved carries its ridges along', async () => {
+for (const corners of [0, 1]) test(`it sticks to the scene at corners ${corners}: a wall that moved carries its ridges along`, async () => {
   const still = { seconds: 2 };
   const [dx, dy] = [24, 14];
-  const first = await draw(wall(), { texture: 0 }, still);
-  const moved = await draw(wall(), { texture: 0 }, { ...still, moved: { x: dx, y: dy, turn: 0, zoom: 1, speed: 0 } });
+  const first = await draw(wall(), { texture: 0, corners }, still);
+  const moved = await draw(wall(), { texture: 0, corners }, { ...still, moved: { x: dx, y: dy, turn: 0, zoom: 1, speed: 0 } });
   const carried = match(moved, first, { x: dx, y: dy }), stayed = match(moved, first, {});
   console.log(`correlation: ${carried.toFixed(3)} carried with the wall, ${stayed.toFixed(3)} at the same place on the screen`);
   assert.ok(carried > 0.95, `the ridges did not move with the wall: ${carried.toFixed(3)}`);
   assert.ok(Math.abs(stayed) < 0.5, `the ridges stayed on the screen: ${stayed.toFixed(3)}`);
 });
 
-test('it turns and zooms with the scene: a wall that rolled carries its ridges round with it', async () => {
+for (const corners of [0, 1]) test(`it turns and zooms with the scene at corners ${corners}: a wall that rolled carries its ridges round with it`, async () => {
   const still = { seconds: 2 };
-  const first = await draw(wall(), { texture: 0 }, still);
+  const first = await draw(wall(), { texture: 0, corners }, still);
   for (const move of [{ x: 24, y: 14, turn: 0.2, zoom: 1 }, { x: 0, y: 0, turn: -0.35, zoom: 1 }, { x: -12, y: 8, turn: 0, zoom: 1.1 }, { x: 10, y: -6, turn: 0.2, zoom: 1.08 }]) {
-    const moved = await draw(wall(), { texture: 0 }, { ...still, moved: { ...move, speed: 0 } });
+    const moved = await draw(wall(), { texture: 0, corners }, { ...still, moved: { ...move, speed: 0 } });
     const carried = match(moved, first, move);
     const others = [{ ...move, turn: -move.turn, zoom: 1 / move.zoom }, { ...move, turn: 0, zoom: 1 }].map((other) => match(moved, first, other));
     const said = `${JSON.stringify(move)}: ${carried.toFixed(3)} carried with the wall, ${others[0].toFixed(3)} the wrong way round, ${others[1].toFixed(3)} shifted alone`;
@@ -287,7 +298,7 @@ const snow = (n) => [200 + 26 * n, 203 + 26 * n, 208 + 26 * n];
 test('a real sky is left as it is, also in a warm light, and the pale walls of a real room are not', async () => {
   const sky = [0, 0, 200, 40];
   const [hill, warm, dusk, room] = [await photograph('hillside.jpg'), await photograph('hillside.jpg', [1, 0.8, 0.62]), await photograph('hillside.jpg', [0.6, 0.48, 0.45]), await photograph('room.jpg')];
-  for (const values of [DRAFT, HARD]) {
+  for (const values of [DRAFT, HARD, { ...HARD, corners: 1 }]) {
     await holdSkies([
       ['hillside', hill, sky, true], ['hillside in warm light', warm, sky, true], ['hillside at dusk', dusk, sky, true],
       ['room, left wall', room, [10, 10, 110, 80], false], ['room, right wall', room, [335, 20, 355, 150], false],
@@ -312,7 +323,7 @@ test('a drawn sky is left as it is: between trees, over snow, at sunset, in mist
     ['a sunset over a calm sea', picture((x, y) => (y < HORIZON ? [230, 130 + y / 3, 70 + y / 4] : [95, 60, 50])), wide, true],
     ['a sky seen under branches', picture((x, y, n) => (y > 60 && y < 110 ? [190, 190, 190] : trees(n))), [0, 70, WIDTH, 100], true],
   );
-  await holdSkies(cases, HARD);
+  for (const corners of [0, 1]) await holdSkies(cases, { ...HARD, corners });
 });
 
 test('what is no sky takes ridges, though it is plain and pale', async () => {
@@ -343,11 +354,11 @@ test('a room is known by four things together, and a frame that lacks one keeps 
   ], HARD);
 });
 
-test('with swell each patch sinks nearly flat and rises again, and the frame never does', async () => {
+for (const corners of [0, 1]) test(`with swell each patch sinks nearly flat and rises again, and the frame never does, at corners ${corners}`, async () => {
   const SIDE = 30, STEPS = 12, BREATH = 4;
   const patches = [], whole = [];
   const times = Array.from({ length: STEPS }, (_, k) => ({ seconds: 3 + (k * BREATH) / STEPS }));
-  for (const got of await frames(wall(), { texture: 0, swell: 1, breath: BREATH }, times)) {
+  for (const got of await frames(wall(), { corners, texture: 0, swell: 1, breath: BREATH }, times)) {
     const here = [];
     for (let y = 0; y + SIDE <= HEIGHT; y += SIDE) for (let x = 0; x + SIDE <= WIDTH; x += SIDE) {
       let sum = 0;
@@ -519,33 +530,249 @@ test('no zoom or turn leaves out an eye that the frame may show, or asks for mor
   out.base.forEach((v, i) => assert.ok(Math.abs(v + MOST_CELLS / 2 - [80, 45][i]) <= 2, 'the cells kept are not those about the middle'));
 });
 
-test('zoomed out, an eye is whole, and zoomed out of all sense it still draws', async () => {
-  // The same module made to look twice as many cells away must draw the same pixels: if not, an eye was cut short.
+test('no eye and no figure is cut short by how far it is looked for, zoomed out or not', async () => {
+  // The same module made to look twice as many cells away must draw the same pixels: if not, one was cut short. Made to look one
+  // cell away it must not, or the module does not look as far as it says.
   const text = fs.readFileSync(new URL('../effects/surface-relief.js', import.meta.url), 'utf8');
-  const wider = text.replace(/const REACH = (\d+);/, (_, reach) => `const REACH = ${2 * reach};`);
-  assert.notEqual(wider, text, 'the module names no REACH to widen');
-  await session.page.route('**/effects/surface-relief-wider.js', (route) => route.fulfill({ contentType: 'text/javascript', body: wider }));
+  for (const [name, reach] of [['wider', 4], ['narrower', 1]]) {
+    const body = text.replace(/const REACH = 2;/, `const REACH = ${reach};`);
+    assert.notEqual(body, text, 'the module names no REACH of 2 to change');
+    await session.page.route(`**/effects/surface-relief-${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', body }));
+  }
   const differ = await session.page.evaluate(async (values) => {
     const { createGpu } = await import('./lib/gpu.js');
-    const modules = [(await import('./effects/surface-relief.js')).default, (await import('./effects/surface-relief-wider.js')).default];
     const [width, height] = [480, 270];
-    const draws = modules.map((module) => {
+    const draws = {};
+    for (const name of ['surface-relief', 'surface-relief-wider', 'surface-relief-narrower']) {
+      const module = (await import(`./effects/${name}.js`)).default;
       const gpu = createGpu(document.createElement('canvas'));
       const [source, output] = [gpu.acquire(width, height, 'rgba8'), gpu.acquire(width, height, 'rgba8')];
       gpu.upload(source, width, height, new Uint8Array(width * height * 4).fill(120));
       const instance = module.create(gpu, { width, height, seed: 7 });
-      return (zoom, seconds) => {
-        instance.apply({ input: source, output, values, info: { seconds, moved: { x: 0, y: 0, turn: 0, zoom, speed: 0 } }, width, height });
+      draws[name] = (own, zoom, seconds) => {
+        instance.apply({ input: source, output, values: { ...values, ...own }, info: { seconds, moved: { x: 0, y: 0, turn: 0, zoom, speed: 0 } }, width, height });
         return gpu.readback(output);
       };
-    });
-    return [1, 0.6, 0.45, 0.15].flatMap((zoom) => [7, 11].map((seconds) => {
-      const [near, far] = draws.map((one) => one(zoom, seconds));
-      return near.reduce((count, v, i) => count + (v !== far[i]), 0);
-    }));
-  }, { ...DEFAULTS, texture: 0, gaze: 1 });
-  assert.deepEqual(differ, Array(8).fill(0), 'values that change when eyes are looked for further away');
+    }
+    const unlike = (other, ...at) => {
+      const [a, b] = [draws['surface-relief'](...at), draws[other](...at)];
+      return a.reduce((count, v, i) => count + (Math.abs(v - b[i]) > 1), 0);
+    };
+    const eyes = { gaze: 1 }, straight = { gaze: 1, corners: 1, size: 0.016 };
+    return {
+      wider: [...[1, 0.6, 0.45, 0.15].flatMap((zoom) => [7, 11].map((seconds) => unlike('surface-relief-wider', eyes, zoom, seconds))),
+        ...[5, 9, 14, 20, 40].map((seconds) => unlike('surface-relief-wider', straight, 1, seconds))],
+      narrower: [5, 7, 9, 14, 20].reduce((sum, seconds) => sum + unlike('surface-relief-narrower', { corners: 1, size: 0.016 }, 1, seconds), 0),
+    };
+  }, { ...DEFAULTS, texture: 0 });
+  console.log(`values that change with a wider search: ${differ.wider.join(', ')}; with a narrower one: ${differ.narrower}`);
+  assert.deepEqual(differ.wider, Array(13).fill(0), 'values that change when eyes and figures are looked for further away');
+  assert.ok(differ.narrower > 100, `only ${differ.narrower} values change when figures are looked for one cell away`);
   await draw(wall(), { texture: 0, gaze: 1, swell: 1, size: 0.012 }, { seconds: 7, moved: { x: 0, y: 0, turn: 0, zoom: 0.01, speed: 0 } });
+});
+
+test('with corners nothing changes at once on a photograph that slides', async () => {
+  const values = { ...DEFAULTS, amount: 0.8, size: 0.016, corners: 1, paint: 0.002, tint: 0.45, speed: 0.2, texture: 0.5, ceiling: 0.7, swell: 0.45, breath: 6.5 };
+  // Each bar lies between what it does (0.08, 0.02 and 0.24 percent) and what it does with no shrink before a change (0.59, 0.49, 2.53).
+  for (const [picture, bar] of [['scenes/room.jpg', 0.003], ['scenes/hillside.jpg', 0.002], ['photo.png', 0.008]]) {
+    const { share, most } = await slide(session.page, { effect: 'surface-relief', values, picture, frames: 16 });
+    console.log(`${picture}: ${(100 * share).toFixed(2)} percent of the blocks change by over 10 levels in a frame; the most ${most.toFixed(1)}`);
+    assert.ok(share < bar, `${picture}: ${(100 * share).toFixed(2)} percent of the blocks`);
+  }
+});
+
+test('with corners the ridges lie along a strong grain', async () => {
+  // Fine stripes that run at 30 degrees and at 120. What is judged is the light the relief adds, not the stripes' own.
+  // Also where the camera has turned: the stripes lie at their angle on the screen, and so must the ridges.
+  for (const [angle, turn, bar] of [[30, 0, 0.6], [120, 0, 0.6], [30, 0.5, 0.72], [120, -0.5, 0.71]]) {
+    const along = (angle * Math.PI) / 180;
+    const input = picture((x, y) => [1, 1, 1].map(() => 120 + 40 * Math.sin((y * Math.cos(along) - x * Math.sin(along)) / 2.5)));
+    const got = await draw(input, { corners: 1, texture: 0, size: 0.045, paint: 0.002 }, { seconds: 2, moved: { x: 0, y: 0, turn, zoom: 1, speed: 0 } });
+    const added = (x, y) => {
+      let sum = 0;
+      for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const k = ((y + v) * WIDTH + x + u) * 3; sum += Math.log((got.rgb[k] + 8) / (input.rgb[k] + 8)); }
+      return sum;
+    };
+    let near = 0, all = 0;
+    for (let y = 50; y < HEIGHT - 50; y++) for (let x = 50; x < WIDTH - 50; x++) {
+      const [gx, gy] = [added(x + 1, y) - added(x - 1, y), added(x, y + 1) - added(x, y - 1)];
+      const strong = Math.hypot(gx, gy), off = Math.abs(((((Math.atan2(gy, gx) - along) * 180) / Math.PI + 90 + 720) % 180) - 90);
+      all += strong;
+      if (90 - off <= 25) near += strong;
+    }
+    console.log(`stripes at ${angle} degrees, the camera turned by ${turn}: ${(near / all).toFixed(3)} of the ridges' slope lies within 25 degrees of across them`);
+    assert.ok(near / all > bar, `only ${(near / all).toFixed(3)} of the slope lies across stripes at ${angle} degrees`);
+  }
+});
+
+test('with corners the ridges are lit from one side, travel, and have four colours of their own', async () => {
+  const values = { texture: 0, size: 0.05, paint: 0.002, corners: 1 };
+  const [straight, later] = await frames(wall(), { ...values, speed: 1 }, [{ seconds: 2 }, { seconds: 2.4 }]);
+  const [still, stillLater] = await frames(wall(), { ...values, speed: 0 }, [{ seconds: 2 }, { seconds: 2.4 }]);
+  // The line of colour marks the crests. The lamp is the round ridges' own: the side under a crest is the lighter.
+  const { rgb } = await draw(wall(), { ...values, speed: 1, tint: 1 }, { seconds: 2 });
+  let [above, below, crests] = [0, 0, 0];
+  for (let y = 4; y < HEIGHT - 4; y++) for (let x = 0; x < WIDTH; x++) {
+    const k = (y * WIDTH + x) * 3;
+    if ([0, 1, 2].every((c) => Math.abs(rgb[k + c] - straight.rgb[k + c]) < 60)) continue;
+    above += straight.rgb[k - 9 * WIDTH]; below += straight.rgb[k + 9 * WIDTH]; crests++;
+  }
+  console.log(`3 pixels above a crest ${(above / crests).toFixed(1)} levels, 3 below it ${(below / crests).toFixed(1)}, at ${crests} places`);
+  assert.ok(crests > 1000 && below - above > 10 * crests, 'the sides under the crests are not the lighter');
+  const [goes, stands] = [change(later, straight).mean, change(stillLater, still).mean];
+  console.log(`in 0.4 seconds they change by ${goes.toFixed(1)} levels at speed 1 and ${stands.toFixed(1)} at speed 0`);
+  assert.ok(goes > 3 * stands && goes > 10, `they do not travel: ${goes.toFixed(1)} against ${stands.toFixed(1)}`);
+  const found = { cyan: 0, magenta: 0, violet: 0, gold: 0 };
+  for (let k = 0; k < rgb.length; k += 3) {
+    const [r, g, b] = rgb.subarray(k, k + 3);
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 40) continue;
+    const hue = ((Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180) / Math.PI + 360) % 360;
+    for (const [name, at] of [['cyan', 177], ['magenta', 320], ['violet', 250], ['gold', 48]]) if (Math.abs(((hue - at + 540) % 360) - 180) < 20) found[name]++;
+  }
+  console.log(`pixels by colour: ${JSON.stringify(found)}`);
+  for (const [name, count] of Object.entries(found)) assert.ok(count > 200, `only ${count} pixels of ${name}`);
+});
+
+test('with corners a thin trunk before the sky takes no ridges, and a wide one does', async () => {
+  const wood = (wide) => picture((x, y, n) => (y > 180 ? trees(n) : Math.abs(x - 240) < wide / 2 ? [70 + 6 * n, 60 + 6 * n, 50 + 6 * n] : [190, 205, 215]));
+  const values = { corners: 1, texture: 0.5, size: 0.03, paint: 0.002, ceiling: 0.7 };
+  const [thin, wide] = await drawEach([wood(6), wood(90)], values);
+  const [on, off] = [moved(thin, wood(6), [238, 20, 243, 150]), moved(wide, wood(90), [215, 20, 266, 150])];
+  console.log(`a trunk of 6 pixels changes by ${on.toFixed(2)} levels, one of 90 by ${off.toFixed(2)}`);
+  assert.ok(on < 1, `the thin trunk changed by ${on.toFixed(2)} levels`);
+  assert.ok(off > 3, `the wide trunk changed by only ${off.toFixed(2)} levels`);
+  // The edge of a hill has the sky on one side alone, and keeps its ridges.
+  const hill = outdoors(0.6), got = await draw(hill, values, { seconds: 2 });
+  const [edge, deep] = [change(got, hill, HORIZON + 3, HORIZON + 12).mean, change(got, hill, HORIZON + 40, HORIZON + 90).mean];
+  console.log(`a hill changes by ${edge.toFixed(2)} levels along its edge and ${deep.toFixed(2)} further down`);
+  assert.ok(edge > 0.6 * deep, `the edge of a hill takes ${edge.toFixed(2)} levels, and the ground below it ${deep.toFixed(2)}`);
+});
+
+test('with corners and gaze some figures close into eyes', async () => {
+  const [eyes, none] = [await draw(wall(), { corners: 1, texture: 0, gaze: 1 }, { seconds: 7 }), await draw(wall(), { corners: 1, texture: 0 }, { seconds: 7 })];
+  // A dark middle of 5 by 5 pixels, which no ridge has: the darkest such places, one a cell of 24 pixels.
+  const dark = (got) => {
+    let found = 0;
+    for (let y = 6; y + 24 < HEIGHT; y += 24) for (let x = 6; x + 24 < WIDTH; x += 24) {
+      let least = 255;
+      for (let v = y; v < y + 24; v++) for (let u = x; u < x + 24; u++) {
+        let sum = 0;
+        for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) sum += got.rgb[((v + b) * WIDTH + u + a) * 3];
+        least = Math.min(least, sum / 25);
+      }
+      if (least < 55) found++;
+    }
+    return found;
+  };
+  console.log(`cells with a dark middle: ${dark(eyes)} with gaze 1, ${dark(none)} with gaze 0`);
+  assert.ok(dark(eyes) >= 4 && dark(none) === 0, `${dark(eyes)} cells with a dark middle at gaze 1 and ${dark(none)} at 0`);
+});
+
+// The module as it was at 6787cdd, before `corners`.
+const BEFORE_FILE = new URL('./surface-relief-before.mjs', import.meta.url);
+const BEFORE_SHA256 = '5d30c6e7f6a00ebc5f53bc001cbc4a1e13edf55bc97e980a1b892895484a9946';
+
+/** What a draft gives the relief at a level: each curve read there, waves and versions aside. */
+function draftValues(name, level) {
+  const draft = JSON.parse(fs.readFileSync(new URL(`../profiles/${name}-draft.json`, import.meta.url), 'utf8'));
+  const { params } = draft.effects.find(({ effect }) => effect === 'surface-relief');
+  return Object.fromEntries(Object.entries(params).map(([key, given]) => {
+    const points = given.curve ?? given;
+    const i = points.findIndex(([at]) => at >= level);
+    if (i <= 0) return [key, points[i === 0 ? 0 : points.length - 1][1]];
+    const [[x0, y0], [x1, y1]] = [points[i - 1], points[i]];
+    return [key, y0 + ((y1 - y0) * (level - x0)) / (x1 - x0)];
+  }));
+}
+
+test('with corners 0 it draws the bytes it drew before there were corners, as psilocybin and DMT ask', async () => {
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(BEFORE_FILE)).digest('hex'), BEFORE_SHA256, 'the kept module is not the one it was');
+  const sets = [{}, ...['psilocybin', 'dmt'].flatMap((name) => [0.5, 1].map((level) => draftValues(name, level)))].map((values) => ({ ...DEFAULTS, ...values }));
+  for (const values of sets) assert.equal(values.corners, 0, 'a draft asks for corners');
+  const inputs = [outdoors(1), await photograph('hillside.jpg'), await photograph('room.jpg')].map(pictureArgs);
+  // Each module on a context of its own: programs are kept by name, so on one the second would draw with the first's.
+  const differ = await session.page.evaluate(async ({ inputs, sets }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const hold = [];
+    for (const path of ['./tests/surface-relief-before.mjs', './effects/surface-relief.js']) {
+      const module = (await import(path)).default;
+      const gpu = createGpu(document.createElement('canvas'));
+      const { width, height } = inputs[0];
+      const [source, output] = [gpu.acquire(width, height, 'rgba8'), gpu.acquire(width, height, 'rgba8')];
+      const drawn = [];
+      for (const seed of [7, 8]) {
+        const instance = module.create(gpu, { width, height, seed });
+        for (const { base64 } of inputs) {
+          gpu.upload(source, width, height, Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
+          for (const values of sets) for (const seconds of [2, 11.3]) {
+            instance.apply({ input: source, output, values, info: { seconds }, width, height });
+            drawn.push(gpu.readback(output).slice());
+          }
+        }
+      }
+      hold.push(drawn);
+    }
+    const [before, now] = hold;
+    return { frames: now.length, unlike: now.map((one, i) => one.reduce((n, v, k) => n + (v !== before[i][k]), 0)), moved: now.filter((one, i) => i % 2 && one.some((v, k) => v !== now[i - 1][k])).length };
+  }, { inputs, sets });
+  assert.equal(differ.frames, 60);
+  assert.equal(differ.moved, 30, 'two times give the same frame, so nothing was drawn to judge by');
+  assert.deepEqual(differ.unlike, Array(60).fill(0), 'bytes that differ from the module as it was, frame by frame');
+});
+
+/**
+ * How far the sides of the ridges in `got` gather on six directions 30 degrees apart: of the slope of its light, weighed by its
+ * strength, the share within 5 degrees of one of them. Directions spread evenly give a third.
+ */
+function gathered(got) {
+  const { width, height } = got;
+  // Averaged over 3 by 3, so that the picture's own grain does not count for the ridges.
+  const at = (x, y) => {
+    let sum = 0;
+    for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) sum += got.rgb[((y + v) * width + x + u) * 3 + 1];
+    return sum / 9;
+  };
+  let near = 0, all = 0;
+  for (let y = 3; y < height - 3; y++) for (let x = 3; x < width - 3; x++) {
+    const [gx, gy] = [at(x + 1, y) - at(x - 1, y), at(x, y + 1) - at(x, y - 1)];
+    const strong = Math.hypot(gx, gy);
+    if (strong < 12) continue;
+    const turn = ((Math.atan2(gy, gx) * 180) / Math.PI + 375) % 30;
+    all += strong;
+    if (Math.abs(turn - 15) <= 5) near += strong;
+  }
+  return near / all;
+}
+
+test('with corners the ridges run in six directions, and without them every way', async () => {
+  const ground = picture((x, y, n) => [120 + 8 * n, 120 + 8 * n, 120 + 8 * n]);   // flat and textured
+  const shares = [];
+  for (const corners of [0, 1]) shares.push(gathered(await draw(ground, { corners, texture: 0, size: 0.045, paint: 0.002 }, { seconds: 2 })));
+  console.log(`within 5 degrees of the six directions: ${shares.map((v) => v.toFixed(3)).join(' at corners 0, ')} at corners 1`);
+  assert.ok(shares[0] < 0.42, `the round ridges gather on them too: ${shares[0].toFixed(3)}`);
+  assert.ok(shares[1] > 0.62, `the straight ridges do not gather on them: ${shares[1].toFixed(3)}`);
+});
+
+test('nothing jumps as corners rises from 0 to 1, or from one frame to the next at 1', async () => {
+  const input = outdoors(1), values = { texture: 0, tint: 1, swell: 0.45, gaze: 0.4 };
+  const steps = [];
+  for (const corners of [0, 0.001, 0.25, 0.5, 0.75, 0.999, 1]) steps.push(await draw(input, { ...values, corners }, { seconds: 7 }));
+  const jumps = steps.slice(1).map((now, i) => change(now, steps[i], HORIZON).mean), whole = change(steps[0], steps.at(-1), HORIZON).mean;
+  console.log(`from step to step ${jumps.map((v) => v.toFixed(2)).join(', ')} levels, ${whole.toFixed(2)} from end to end`);
+  assert.ok(jumps[0] < 0.02 * whole && jumps.at(-1) < 0.05 * whole, `at an end it jumps: ${jumps[0].toFixed(2)}, ${jumps.at(-1).toFixed(2)} of ${whole.toFixed(2)}`);
+  const run = await frames(input, { ...values, corners: 1 }, Array.from({ length: 12 }, (_, k) => ({ seconds: 5 + k / 24 })));
+  const most = Math.max(...run.slice(1).map((now, i) => change(now, run[i], HORIZON).mean));
+  console.log(`at most ${most.toFixed(2)} levels between two frames`);
+  assert.ok(most > 0.05 && most < 0.15 * whole, `${most.toFixed(2)} levels between two frames`);
+});
+
+test('with corners a portrait frame and a frame of one pixel draw', async () => {
+  const tall = { width: 180, height: 320, rgb: new Uint8Array(180 * 320 * 3).fill(120) };
+  const drawn = await draw(tall, { corners: 1, texture: 0, gaze: 1, swell: 1 }, { seconds: 7 });
+  const moved = drawn.rgb.filter((v) => Math.abs(v - 120) > 4).length / drawn.rgb.length;
+  assert.ok(moved > 0.3, `only ${moved.toFixed(2)} of the portrait frame has ridges`);
+  const one = await draw({ width: 1, height: 1, rgb: new Uint8Array([120, 90, 60]) }, { corners: 1, texture: 0, gaze: 1, swell: 1 }, { seconds: 7 });
+  assert.equal(one.rgb.length, 3);
 });
 
 test('every texture it takes is given back', async () => {
@@ -557,14 +784,14 @@ test('every texture it takes is given back', async () => {
     const gpu = { ...real, acquire: (...size) => { const t = real.acquire(...size); held.add(t); return t; }, release: (t) => { held.delete(t); real.release(t); } };
     const [source, output] = [real.acquire(160, 90, 'rgba8'), real.acquire(160, 90, 'rgba8')];
     const instance = module.create(gpu, { width: 160, height: 90, seed: 7 });
-    return [{}, { swell: 1 }, { gaze: 1 }, { swell: 1, gaze: 1 }].map((more) => {
+    return [{}, { swell: 1 }, { gaze: 1 }, { swell: 1, gaze: 1 }, { corners: 1 }, { corners: 0.5, swell: 1, gaze: 1 }].map((more) => {
       instance.apply({ input: source, output, values: { ...values, ...more }, info: { seconds: 2 }, width: 160, height: 90 });
       const count = held.size;
       held.clear();
       return count;
     });
   }, DEFAULTS);
-  assert.deepEqual(left, [0, 0, 0, 0], 'textures still held after a frame with neither, the swell, the eyes and both');
+  assert.deepEqual(left, [0, 0, 0, 0, 0, 0], 'textures still held after a frame with neither, the swell, the eyes, both, and with corners');
 });
 
 test('the breath is steady: it takes no wave, and a fall leaves it as it was', () => {

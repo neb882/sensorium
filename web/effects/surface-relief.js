@@ -30,6 +30,9 @@
 //      lit from above. Light is only multiplied, the same in each channel, so a surface keeps its hue.
 //      `tint` draws a thin line of colour along each side of a ridge.
 //
+// Straight ridges. `corners` (FX-92) draws the ridges another way, for LSD: straight runs that turn at sharp corners. FIGURES and
+// what follows it says how. Steps 3 and 4 are then left out, and between 0 and 1 both are drawn and mixed. At 0 nothing of it runs.
+//
 // The swell. With `swell` the height is scaled by a level that rises and falls every `breath` seconds, in patches of PATCH of
 // the height that each have their own time. The times are spread evenly, so the frame as a whole never sinks. Low, the wave
 // is the broken pieces of the first round; as the level rises they join and move outward by half a ridge (SWELL, HEIGHT).
@@ -251,11 +254,12 @@ void main() {
 // ridges run at, doubled (a). The eye is an almond of two arcs, and the rings round it are level lines of the distance to it.
 // An eye reaches 0.87 of a cell and its rings 1.9 ridges more, 1.3 cells in all, so it is looked for REACH cells each way.
 // Zoomed out, a ridge keeps its width while the cells draw together, so the rings are drawn in with them.
-const EYE = `
+// With `corners` its lids are two straight sides each and its middle has six.
+const eyeShader = (corners) => `
 uniform sampler2D uEyes;
 uniform ivec2 uBase;
 uniform float uCell;
-uniform float uWave;
+uniform float uWave;${corners ? '\nuniform float uCorners;' : ''}
 out vec4 outColour;
 ${SCENE_GLSL}
 float bump(float x, float at, float wide) { float d = (x - at) / wide; return exp(-d * d); }
@@ -275,13 +279,17 @@ void main() {
     vec2 d = here - one.xy;
     vec2 v = vec2(c * d.x + s * d.y, -s * d.x + c * d.y) / one.w;
     // No two are quite alike, and none is drawn with a compass.
-    v += 0.05 * sin(3.1 * v.yx + vec2(5.0, 9.0) * one.w + vec2(0.0, 1.7));
+    v += ${corners ? '(1.0 - uCorners) * ' : ''}0.05 * sin(3.1 * v.yx + vec2(5.0, 9.0) * one.w + vec2(0.0, 1.7));
     // The upper lid is arched more than the lower.
     float tall = two.y * (v.y < 0.0 ? 1.15 : 0.85);
     float radius = (1.0 + tall * tall) / (2.0 * tall), back = radius - tall;
     vec2 p = abs(v);
     vec2 away = (p.x - 1.0) * back > p.y ? p - vec2(1.0, 0.0) : p + vec2(0.0, back);
-    float far = ((p.x - 1.0) * back > p.y ? length(away) : length(away) - radius) * one.w / uWave;   // in ridges
+    float far = ((p.x - 1.0) * back > p.y ? length(away) : length(away) - radius) * one.w / uWave;   // in ridges${corners ? `
+    vec2 side = normalize(vec2(tall, 1.0));
+    // Past a corner the rings are cut across, or those of an eye nearly shut would run on past the cells looked over.
+    far = mix(far, max(dot(p, side) - side.x, p.x - 1.0) * one.w / uWave, uCorners);
+    away = mix(away, side, uCorners);` : ''}
     float there = one.z * (1.0 - smoothstep(0.8 * reach, 1.9 * reach, far));
     if (there <= outColour.b) continue;
     away *= vec2(v.x < 0.0 ? -1.0 : 1.0, v.y < 0.0 ? -1.0 : 1.0);
@@ -291,7 +299,8 @@ void main() {
     float inside = smoothstep(0.02, -0.12, far);
     if (inside > 0.0) {
       vec2 e = v - vec2(0.22, 0.07) * look;
-      float r = length(e) / 0.44;
+      float r = length(e) / 0.44;${corners ? `
+      r = mix(r, max(abs(e.x), max(abs(0.5 * e.x + 0.8660254 * e.y), abs(0.5 * e.x - 0.8660254 * e.y))) / 0.42, uCorners);` : ''}
       float bright = 0.6 * bump(r, 0.72, 0.17) - 0.55 * bump(r, 1.06, 0.13) + 0.12 * smoothstep(1.1, 1.3, r);
       bright = mix(bright, -2.6, 1.0 - smoothstep(0.36, 0.54, r));
       bright += 2.9 * exp(-dot(e + vec2(0.1, 0.13), e + vec2(0.1, 0.13)) / 0.0075);
@@ -517,6 +526,178 @@ void main() {
   outColour = vec4(height, way.a * stand, light, 1.0);
 }`;
 
+// With `corners`: the relief in straight runs. No noise is smoothed for it. The scene is strewn with figures, each a nest of
+// straight-sided rings: hexagons, diamonds, and, where the surface has a grain, long lozenges that lie along it. A place belongs
+// to the figure it is nearest to, by the figure's own many-sided distance, and the ridges are the level lines of that distance.
+// The least of several unbroken distances is unbroken, so a ridge runs on from one figure into the next and only turns.
+// Every side lies on one of six directions, 30 degrees apart, fixed in the scene.
+const FIGURE = 6.0;      // a figure's cell, in ridges
+const EDGE = 0.15;       // how far from the frame's edge a figure's middle is before it goes by the grain, of the height
+const SOFT = 0.012;      // the blur of the lightness by which a figure keeps to its own surface, of the height
+
+const NORMALS = `
+const vec2 NORMAL[6] = vec2[6](vec2(1.0, 0.0), vec2(0.8660254, 0.5), vec2(0.5, 0.8660254), vec2(0.0, 1.0), vec2(-0.5, 0.8660254), vec2(-0.8660254, 0.5));
+`;
+
+// How sure a surface's grain is, 0 to 1: its slopes agree, and are not the faint ones of a plain wall, which noise would turn.
+const SURENESS_GLSL = `
+float sureness(vec4 slope) {
+  return smoothstep(0.1, 0.5, length(slope.rg) / (slope.b + ${1e-6 * SLOPE_SCALE})) * smoothstep(1.5, 3.0, uHigh * sqrt(slope.b / ${SLOPE_SCALE.toFixed(1)}));
+}
+`;
+
+// One texel a figure: its middle (x, y) in the scene; its kind (0 a hexagon, 1 a diamond, 2 a lozenge along the grain) times 6
+// and its direction, with the lightness of its surface as the fraction; and where its first
+// ring lies, in ridges, plus 1, with how far it shrinks before its neighbours, in 63rds, times 4.
+const FIGURES = `
+uniform sampler2D uSlope;
+uniform sampler2D uSoft;
+uniform ivec2 uBase;
+uniform float uCell;
+uniform float uHigh;
+uniform float uWhorls;
+uniform float uSeconds;
+uniform int uSeed;
+out vec4 outColour;
+${HASH_GLSL}
+${SCENE_GLSL}
+${AT_GLSL}
+${WHORL_GLSL}
+${SURENESS_GLSL}
+void main() {
+  ivec2 cell = uBase + ivec2(gl_FragCoord.xy);
+  vec2 middle = whorlOf(cell) * uCell;
+  vec2 screen = uCentre + uMoved + toScreen(middle - uCentre) / dot(uInverse, uInverse);
+  // Read at five places, or a small thing that passes under the one would turn the figure.
+  vec4 slope = 0.2 * at(uSlope, screen);
+  for (int k = 0; k < 4; k++) slope += 0.2 * at(uSlope, screen + 0.25 * uCell * (k < 2 ? vec2(2 * k - 1, 0) : vec2(0, 2 * k - 5)));
+  float sure = sureness(slope);
+  // Near the frame's edge the grain is read from the edge itself, repeated, and would change at once as the camera moves. A figure
+  // there goes by its hash, and one that comes to that line shrinks away before it changes.
+  vec2 inside = min(screen, vec2(textureSize(uSlope, 0)) - 1.0 - screen) / uHigh;
+  float edge = min(inside.x, inside.y) - ${EDGE.toFixed(2)};
+  // Few figures keep to a faint grain and all to a sure one. One that is about to change its mind shrinks out of sight first.
+  float asked = mix(1.0, 0.45, uWhorls) * chance(cell, 40) + 0.35 * uWhorls * chance(cell, 41) + 0.08;
+  float back = edge > 0.0 ? 1.0 - smoothstep(0.0, 0.05, abs(sure - asked)) : 0.0;
+  if (sure > asked - 0.05) back = max(back, 1.0 - smoothstep(0.0, 0.06, abs(edge)));
+  float code;
+  if (sure > asked && edge > 0.0) {
+    // Across the grain, brought from the screen into the scene, in steps of 30 degrees.
+    float across = 0.5 * atan(slope.g, slope.r) - atan(uInverse.y, uInverse.x);
+    float steps = mod(across / 0.5235988, 6.0), part = fract(steps);
+    back = max(back, 1.0 - smoothstep(0.0, 0.1, min(part, 1.0 - part)));
+    code = 12.0 + min(floor(steps), 5.0);
+  } else {
+    code = (chance(cell, 42) < 0.45 ? 0.0 : 6.0) + min(floor(6.0 * chance(cell, 43)), 5.0);
+  }
+  float breath = sin(6.2831853 * (uSeconds / mix(7.0, 12.0, chance(cell, 44)) + chance(cell, 45)));
+  outColour = vec4(middle, code + clamp(at(uSoft, screen).a, 0.0, 0.99), 1.0 + 0.9 * chance(cell, 46) + 0.35 * breath + 4.0 * floor(63.0 * back + 0.5));
+}`;
+
+// One figure as a place has it: how far off it counts as (x), its own distance in ridges (y), and which way that grows, in the
+// scene (zw). `px` is one pixel, in ridges: a crease is a pixel wide. `across` is the way across the surface's grain here, in the
+// scene, and how sure it is.
+const FIGURE_GLSL = `
+uniform sampler2D uFigures;
+uniform sampler2D uSoft;
+uniform ivec2 uBase;
+uniform float uCell;
+uniform float uWave;
+${NORMALS}
+vec4 figureAt(ivec2 cell, vec2 point, float lightness, vec3 across, float px) {
+  vec4 one = texelFetch(uFigures, cell, 0);
+  vec2 d = (point - one.xy) / uWave;
+  int code = int(floor(one.z)), kind = code / 6, k = code % 6;
+  vec2 a, b, c;
+  if (kind == 0) { a = NORMAL[k]; b = NORMAL[(k + 2) % 6]; c = NORMAL[(k + 4) % 6]; }
+  else if (kind == 1) { a = NORMAL[(k + 1) % 6]; b = NORMAL[(k + 5) % 6]; c = a; }
+  else { a = NORMAL[k]; b = NORMAL[(k + 1) % 6] * (k == 5 ? -1.0 : 1.0); c = a; }
+  vec3 far = vec3(dot(d, a), dot(d, b), dot(d, c)), away = abs(far);
+  if (kind > 0) away.z = -1.0;
+  if (kind == 2) {
+    // The ends of a lozenge are cut off, or it would run on past the figures that are looked for.
+    c = normalize(vec2(-a.y - b.y, a.x + b.x));
+    far.z = dot(d, c);
+    away.z = abs(far.z) - ${(1.1 * FIGURE).toFixed(2)};
+  }
+  float ring = max(away.x, max(away.y, away.z)) + mod(one.w, 4.0) - 1.0;
+  // Another surface, told by its light, is further off: so figures end where a thing ends. So is a side that lies across the
+  // surface's own grain.
+  vec2 facet = away.x >= away.y && away.x >= away.z ? a : away.y >= away.z ? b : c;
+  float lean = dot(facet, across.xy);
+  float off = ring + ${(FIGURE / 63).toFixed(5)} * floor(one.w / 4.0) + ${(0.8 * FIGURE).toFixed(2)} * smoothstep(0.08, 0.24, abs(lightness - fract(one.z)))
+    + ${(0.7 * FIGURE).toFixed(2)} * across.z * (1.0 - lean * lean);
+  vec3 share = clamp(0.5 + (away - vec3(max(away.y, away.z), max(away.x, away.z), max(away.x, away.y))) / px, 0.0, 1.0);
+  return vec4(off, ring, share.x * sign(far.x) * a + share.y * sign(far.y) * b + share.z * sign(far.z) * c);
+}
+// The way across the grain at a place of the field, and how sure it is: not at all near the frame's edge, as in FIGURES.
+vec3 acrossAt(sampler2D slopes, vec2 p) {
+  vec4 slope = at(slopes, p);
+  float angle = 0.5 * atan(slope.g, slope.r) - atan(uInverse.y, uInverse.x);
+  vec2 inside = min(p, vec2(textureSize(slopes, 0)) - 1.0 - p) / uHigh;
+  return vec3(cos(angle), sin(angle), sureness(slope) * smoothstep(0.04, 0.14, min(inside.x, inside.y)));
+}`;
+
+// The two figures nearest to each place of the small copy (r, g), as numbers in the table of figures. Looking for them there and
+// not at each pixel of the screen is most of what the straight ridges cost.
+const NEAREST = `
+uniform sampler2D uSlope;
+uniform float uHigh;
+out vec4 outColour;
+${AT_GLSL}
+${SCENE_GLSL}
+${SURENESS_GLSL}
+${FIGURE_GLSL}
+void main() {
+  vec2 p = floor(gl_FragCoord.xy), point = scenePoint(p);
+  float lightness = texelFetch(uSoft, ivec2(p), 0).a;
+  vec3 across = acrossAt(uSlope, p);
+  ivec2 base = ivec2(floor(point / uCell)) - uBase, count = textureSize(uFigures, 0);
+  float first = 1e6, second = 1e6;
+  outColour = vec4(-1.0);
+  for (int j = -${REACH}; j <= ${REACH}; j++) for (int i = -${REACH}; i <= ${REACH}; i++) {
+    ivec2 cell = base + ivec2(i, j);
+    if (cell.x < 0 || cell.y < 0 || cell.x >= count.x || cell.y >= count.y) continue;
+    float off = figureAt(cell, point, lightness, across, 1.0).x, which = float(cell.x + count.x * cell.y);
+    if (off < first) { second = first; outColour.g = outColour.r; first = off; outColour.r = which; }
+    else if (off < second) { second = off; outColour.g = which; }
+  }
+}`;
+
+// Where ridges may stand with `corners`: as DIRECTION says it, but less on clouds and on thin things before
+// a sky, and without what that takes off where two ways cancel.
+const STANDING = `
+uniform sampler2D uEye;
+uniform float uWave;
+uniform bool uGazing;
+out vec4 outColour;
+${STAND_GLSL}
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  vec2 stand = standing(here);
+  // Straight lines are seen sooner on a cloud than round ones: a pale place that is all but plain takes none.
+  float mask = stand.x * mix(1.0, smoothstep(0.35, 0.85, texturedAt(uTextured, vec2(here))), stand.y);
+  // Nor does a thing before the sky that is narrower than about two ridges, such as a bare trunk: the ridges that cross it would cut
+  // it into beads. It has the sky, light and plain, on two opposite sides, as a hill's edge never has.
+  vec4 frame = texelFetch(uGround, ivec2(0), 0);
+  ivec2 last = textureSize(uNear, 0) - 1;
+  float thin = 0.0;
+  for (int k = 0; k < 6; k++) {
+    float a = 0.5235988 * float(k);
+    vec2 way = 1.6 * uWave * vec2(cos(a), sin(a));
+    float both = 1.0;
+    for (int side = -1; side <= 1; side += 2) {
+      ivec2 p = clamp(ivec2(floor(vec2(here) + float(side) * way + 0.5)), ivec2(0), last);
+      both = min(both, smoothstep(1.2, 1.5, texelFetch(uNear, p, 0).a / frame.r) * (1.0 - smoothstep(0.5, 1.0, texturedAt(uTextured, vec2(p)))));
+    }
+    thin = max(thin, both);
+  }
+  mask *= 1.0 - (1.0 - frame.a) * smoothstep(0.15, 0.6, thin);
+  float eye = uGazing ? texelFetch(uEye, here, 0).b : 0.0;
+  if (eye > 0.0) mask += 0.5 * eye * (1.0 - mask) * (1.0 - stand.y) * smoothstep(0.0, 0.3, mask);
+  outColour = vec4(mask, 0.0, 0.0, 1.0);
+}`;
+
 const FRAGMENT = `
 uniform sampler2D uImage;
 uniform sampler2D uLinear;
@@ -591,6 +772,154 @@ void main() {
   outColour = vec4(clamp(linearToSrgb(clamp(relief, 0.0, 1.0)), 0.0, 1.0), 1.0);
 }`;
 
+// What the last two passes draw with `corners`. HEIGHT_CORNERS gives the round ridges and the eyes by their share (r), where the
+// relief may stand (g), an eye's own light (b), and the share of the straight ridges (a), which FRAGMENT_CORNERS works out at
+// each pixel of the screen, so that they are crisp at any size.
+const HEIGHT_CORNERS = `
+uniform sampler2D uRound;      // what HEIGHT drew, where there are round ridges left
+uniform sampler2D uStanding;
+uniform sampler2D uSwelling;
+uniform sampler2D uEye;
+uniform float uCorners;
+uniform float uSwell;
+uniform bool uGazing;
+out vec4 outColour;
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  float stand = uSwell > 0.0 ? mix(1.0, texelFetch(uSwelling, here, 0).r, uSwell) : 1.0, height = 0.0, light = 0.0, seen = 0.0;
+  if (uGazing) {
+    vec4 eye = texelFetch(uEye, here, 0);
+    seen = smoothstep(0.2, 0.8, eye.b);
+    height = eye.r;
+    light = eye.g * eye.b;
+    stand = mix(stand, max(stand, 0.3), eye.b);
+  }
+  float mask = texelFetch(uStanding, here, 0).r * stand, straight = uCorners * (1.0 - seen);
+  height *= seen;
+  if (uCorners < 1.0) {
+    vec4 round_ = texelFetch(uRound, here, 0);
+    height = mix(round_.r, height, uCorners);
+    mask = mix(round_.g, mask, uCorners);
+    light = round_.b;
+  }
+  outColour = vec4(height, mask, light, straight);
+}`;
+
+const FRAGMENT_CORNERS = `
+uniform sampler2D uImage;
+uniform sampler2D uLinear;
+uniform sampler2D uHeight;
+uniform sampler2D uWay;
+uniform sampler2D uSlope;
+uniform sampler2D uNearest;
+uniform float uScale;
+uniform float uHigh;
+uniform float uApart;
+uniform float uAmount;
+uniform float uPaint;
+uniform float uTint;
+uniform float uDye;
+uniform float uHue;
+uniform float uCorners;
+uniform float uTravel;     // the ridges gone by
+out vec4 outColour;
+${COLOUR_GLSL}
+${BILINEAR}
+${SCENE_GLSL}
+${SURENESS_GLSL}
+${FIGURE_GLSL}
+vec3 light(vec2 p) { return at(uLinear, p).rgb; }
+// Cyan, magenta, violet and gold in turn, in linear light, each of luminance near 0.6. Together they come to a
+// grey, so that a surface full of lines keeps its hue seen from afar.
+vec3 four(float t) {
+  vec3 c[4] = vec3[4](vec3(0.10, 0.86, 0.80), vec3(0.85, 0.42, 0.72), vec3(0.55, 0.50, 0.92), vec3(0.90, 0.66, 0.10));
+  t = 4.0 * fract(t);
+  int i = int(t);
+  return mix(c[i % 4], c[(i + 1) % 4], smoothstep(0.3, 0.7, fract(t)));
+}
+void main() {
+  vec2 here = floor(gl_FragCoord.xy);
+  vec3 own = texelFetch(uImage, ivec2(here), 0).rgb;
+  vec2 p = (here + 0.5) / uScale - 0.5;
+  vec4 m = at(uHeight, p);
+  float strength = uAmount * m.g;
+  if (strength <= 0.002) { outColour = vec4(own, 1.0); return; }
+  float h = m.r;
+  vec2 g = vec2(0.0);
+  if (m.a < 1.0) g = 0.5 * uWave / uApart * vec2(at(uHeight, p + vec2(uApart, 0.0)).r - at(uHeight, p - vec2(uApart, 0.0)).r,
+                                                 at(uHeight, p + vec2(0.0, uApart)).r - at(uHeight, p - vec2(0.0, uApart)).r);
+  vec2 run = vec2(1.0, 0.0);
+  float ring = 0.0, line = exp(-9.0 * h * h) * smoothstep(1.0, 3.5, length(g)) * (1.0 - m.a);
+  if (m.a > 0.0) {
+    float px = length(uInverse) / (uScale * uWave);
+    vec2 two = texelFetch(uNearest, clamp(ivec2(floor(p + 0.5)), ivec2(0), textureSize(uNearest, 0) - 1), 0).rg;
+    vec2 point = scenePoint(p);
+    float lightness = at(uSoft, p).a;
+    vec3 across = acrossAt(uSlope, p);
+    int wide = textureSize(uFigures, 0).x, which = int(max(two.x, 0.0)), other = int(max(two.y, two.x));
+    vec4 near = figureAt(ivec2(which % wide, which / wide), point, lightness, across, px);
+    vec4 next = other >= 0 && two.y >= 0.0 ? figureAt(ivec2(other % wide, other / wide), point, lightness, across, px) : near;
+    if (next.x < near.x) { vec4 held = near; near = next; next = held; }
+    vec2 n = toScreen(mix(next.zw, near.zw, clamp(0.5 + 0.5 * (next.x - near.x) / px, 0.0, 1.0))) / length(uInverse);
+    // A ridge has two flat sides, its crest and its groove rounded by a pixel.
+    float turns = near.y - uTravel, c = cos(6.2831853 * turns), s = sin(6.2831853 * turns);
+    float keen = clamp(1.0 - 5.0 * px * px, 0.5, 0.99);
+    // Flat sides stand higher over their whole width than round ones do, so they are taken lower.
+    h += 0.85 * m.a * asin(keen * c) / asin(keen);
+    g -= 0.85 * m.a * 6.2831853 * keen * s / (sqrt(1.0 - keen * keen * c * c) * asin(keen)) * n;
+    run = vec2(-n.y, n.x) / max(length(n), 1e-3);
+    // One thin line, along the crest.
+    ring = floor(turns + 0.5);
+    line += m.a * (1.0 - smoothstep(0.0, 1.0, (abs(turns - ring) - 0.06) / px + 0.25));
+  }
+  if (uCorners < 1.0) {
+    vec2 way = texelFetch(uWay, clamp(ivec2(floor(p + 0.5)), ivec2(0), textureSize(uWay, 0) - 1), 0).rg;
+    run = mix(way, dot(way, run) < 0.0 ? -run : run, m.a);
+  }
+  vec2 from = here + strength * 0.035 * uWave * uScale * g;
+  vec3 stroke = 0.2 * light(from);
+  for (int i = 1; i <= 2; i++) stroke += 0.2 * (light(from + run * strength * uPaint * 0.5 * float(i)) + light(from - run * strength * uPaint * 0.5 * float(i)));
+  if (uCorners < 1.0) {
+    // The bent stroke of the round ridges, by their share.
+    vec3 sum = light(from);
+    for (int side = 0; side < 2; side++) {
+      vec2 bent = side == 0 ? run : -run, q = from;
+      for (int i = 1; i <= 5; i++) {
+        q += bent * strength * uPaint / 5.0;
+        bent = runAt(uWay, (q + 0.5) / uScale - 0.5, bent);
+        sum += light(q);
+      }
+    }
+    stroke = mix(sum / 11.0, stroke, uCorners);
+  }
+  float lit = 0.55 * h + 0.16 * dot(g, vec2(-0.5, -0.85));
+  vec3 relief = stroke * exp(1.1 * strength * lit);
+  if (m.b != 0.0) {
+    float gain = exp(strength * m.b), most = max(relief.r, max(relief.g, relief.b));
+    relief *= gain > 1.0 ? min(gain, max(1.0, 0.9 / max(most, 1e-4))) : gain;
+  }
+  float luminance = dot(relief, LUMINANCE);
+  relief = max(vec3(0.0), luminance + (relief - luminance) * (1.0 + 0.35 * strength));
+  if (uTint > 0.0) {
+    // A ring has one colour all the way round, and keeps it as it travels. The round ridges' line gives way within the first
+    // quarter of \`corners\`.
+    float hue = uHue + 5.0 * p.x / uWave / 9.0 + 3.1 * p.y / uWave / 9.0 + 1.6 * sign(dot(g, vec2(-0.5, -0.85)));
+    vec3 rainbow = (0.62 + 0.38 * cos(hue + vec3(0.0, 2.0944, 4.18879))) * (0.12 + 0.9 * luminance);
+    vec3 colour = four(0.25 * ring + uHue / 6.2831853 + dot(scenePoint(p), vec2(0.02, 0.013)) / uWave) * (0.12 + 1.3 * luminance);
+    relief = mix(relief, mix(rainbow, colour, smoothstep(0.0, 0.25, uCorners)), uTint * strength * line);
+  }
+  if (uDye > 0.0) {
+    float hue = 2.0 * uHue + 1.9 * h + 2.2 * p.x / uWave / 9.0 - 1.7 * p.y / uWave / 9.0;
+    vec3 deep = 0.5 + 0.5 * cos(hue + vec3(0.0, 2.0944, 4.18879));
+    deep = deep * deep + 0.02;
+    vec3 dyed = deep * (dot(relief, LUMINANCE) / dot(deep, LUMINANCE));
+    float most = max(dyed.r, max(dyed.g, dyed.b));
+    if (most > 1.0) dyed = mix(dyed / most, vec3(1.0), 0.35 * (1.0 - 1.0 / most));
+    relief = mix(relief, dyed, uDye * strength);
+  }
+  outColour = vec4(clamp(linearToSrgb(clamp(relief, 0.0, 1.0)), 0.0, 1.0), 1.0);
+}`;
+
 /**
  * The cells of the whorls' lattice whose eyes the frame may show, REACH beyond its edges: the first, and how many. No more
  * than MOST_CELLS each way, those about the middle: a frame zoomed far out shows more whorls than can be drawn.
@@ -642,6 +971,7 @@ export default {
     { name: 'amount', low: 0, high: 1, default: 0, does: 'How strong the relief is. At 0 there is none.', strength: true },
     { name: 'size', low: 0.012, high: 0.08, default: 0.03, does: 'The width of one ridge with its groove, as a part of the height.', strength: false },
     { name: 'whorls', low: 0, high: 1, default: 0.8, does: 'How far the ridges wind into whorls where a surface has no grain of its own.', strength: false },
+    { name: 'corners', low: 0, high: 1, default: 0, does: 'How far the ridges are straight runs that turn at sharp corners, with nests of diamonds and hexagons where the whorls would be, and a thin line of cyan, magenta, violet or gold along a crest. At 0 they are round.', strength: false },
     { name: 'paint', low: 0, high: 0.04, default: 0.012, does: 'Half the length of the strokes the picture is pulled into, as a part of the height.', strength: false },
     { name: 'tint', low: 0, high: 1, default: 0, does: 'How much colour of its own the relief takes, as a thin line along each side of a ridge. At 0 it keeps to the surface\'s colours.', strength: false },
     { name: 'dye', low: 0, high: 1, default: 0, does: 'How far whole ridges turn to deep colours of their own, the hue running from valley to crest and cycling, with the light of the scene kept. At 0 they keep to the surface\'s colours.', strength: false },
@@ -666,11 +996,21 @@ export default {
       textured: gpu.program('textured', TEXTURED),
       ground: gpu.program('surface-relief/ground', GROUND),
       eyes: gpu.program('surface-relief/eyes', EYES),
-      eye: gpu.program('surface-relief/eye', EYE),
+      eye: gpu.program('surface-relief/eye', eyeShader(false)),
       swell: gpu.program('surface-relief/swell', SWELL),
       linear: gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT),
       draw: gpu.program('surface-relief', FRAGMENT),
     };
+    // Made when `corners` first asks for them: two of the three drafts that use this effect never do.
+    let straight = null;
+    const straightPrograms = () => (straight ??= {
+      eye: gpu.program('surface-relief/eye-corners', eyeShader(true)),
+      figures: gpu.program('surface-relief/figures', FIGURES),
+      nearest: gpu.program('surface-relief/nearest', NEAREST),
+      standing: gpu.program('surface-relief/standing', STANDING),
+      height: gpu.program('surface-relief/height-corners', HEIGHT_CORNERS),
+      draw: gpu.program('surface-relief/corners', FRAGMENT_CORNERS),
+    });
     return {
       apply({ input, output, values, info, width, height }) {
         const scale = Math.max(1, height / fieldRows(values.size));
@@ -704,48 +1044,71 @@ export default {
         const turns = values.speed * info.seconds;
         const place = turns - Math.floor(turns);
         const cell = WHORL * wave;
-        const swell = values.swell ?? 0, gaze = values.gaze ?? 0;
+        const swell = values.swell ?? 0, gaze = values.gaze ?? 0, corners = values.corners ?? 0;
+        const eyeProgram = corners > 0 ? straightPrograms().eye : programs.eye;
         const stand = { uTexture: values.texture, uCeiling: values.ceiling };
         const eye = gaze > 0 ? take() : null;
         if (eye) {
           const { base, count } = cellsSeen(scene, fw, fh, cell);
           const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
           gpu.pass({ program: programs.eyes, inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uSeconds: info.seconds }, target: eyes });
-          gpu.pass({ program: programs.eye, inputs: { uEyes: eyes }, uniforms: { ...scene, uBase: base, uCell: cell, uWave: wave }, target: eye });
+          gpu.pass({ program: eyeProgram, inputs: { uEyes: eyes }, uniforms: { ...scene, uBase: base, uCell: cell, uWave: wave, ...(corners > 0 ? { uCorners: corners } : {}) }, target: eye });
           gpu.release(eyes);
         }
-        gpu.pass({
-          program: programs.direction,
-          inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near },
-          uniforms: { ...scene, uSeed: seed, ...stand, uGazing: eye !== null, uCell: cell, uWhorls: values.whorls, uTurns: 2 * (turns / 2 - Math.floor(turns / 2)) },
-          target: way,
-        });
-        gpu.release(mean);
-        gpu.release(ground);
-        const sets = info.seconds / CHANGE;
-        const set = Math.floor(sets);
-        const m = sets - set;
-        gpu.pass({ program: programs.noise, inputs: { uField: field, uNear: near }, uniforms: { ...scene, uSeed: seed, uGrain: 0.45 * wave, uSet: set, uMix: m * m * (3 - 2 * m) }, target: a });
-        const level = levelOf(wave);
-        const [first, swelling] = swell > 0 ? [take(), take()] : [null, null];
-        for (let i = 0; i < ROUNDS; i++) {
-          gpu.pass({ program: programs.along, inputs: { uImage: a, uWay: way }, uniforms: { uReach: Math.max(2, Math.round(1.1 * wave)) }, target: b });
-          gpu.pass({ program: programs.across, inputs: { uImage: b, uWay: way }, uniforms: { uWave: wave, uLevel: level, uGain: i === 0 ? 14 : 5 }, target: a });
-          if (first && i === 0) gpu.pass({ program: programs.across, inputs: { uImage: b, uWay: way }, uniforms: { uWave: wave, uLevel: level, uGain: 14 }, target: first });
-        }
+        const swelling = swell > 0 ? take() : null;
         if (swelling) {
           const breaths = info.seconds / (values.breath ?? 4.3);
           gpu.pass({ program: programs.swell, uniforms: { ...scene, uSeed: seed, uCell: cell, uPatch: PATCH * high, uTurn: breaths - Math.floor(breaths) }, target: swelling });
         }
-        gpu.pass({ program: programs.height, inputs: { uImage: a, uWay: way, uEye: eye ?? near, uFirst: first ?? near, uSwelling: swelling ?? near }, uniforms: { uSwell: swell, uGazing: eye !== null, uPhase: [Math.cos(2 * Math.PI * place), Math.sin(2 * Math.PI * place)] }, target: b });
+        if (corners < 1) {   // the round ridges
+          gpu.pass({
+            program: programs.direction,
+            inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near },
+            uniforms: { ...scene, uSeed: seed, ...stand, uGazing: eye !== null, uCell: cell, uWhorls: values.whorls, uTurns: 2 * (turns / 2 - Math.floor(turns / 2)) },
+            target: way,
+          });
+          const sets = info.seconds / CHANGE;
+          const set = Math.floor(sets);
+          const m = sets - set;
+          gpu.pass({ program: programs.noise, inputs: { uField: field, uNear: near }, uniforms: { ...scene, uSeed: seed, uGrain: 0.45 * wave, uSet: set, uMix: m * m * (3 - 2 * m) }, target: a });
+          const level = levelOf(wave);
+          const first = swell > 0 ? take() : null;
+          for (let i = 0; i < ROUNDS; i++) {
+            gpu.pass({ program: programs.along, inputs: { uImage: a, uWay: way }, uniforms: { uReach: Math.max(2, Math.round(1.1 * wave)) }, target: b });
+            gpu.pass({ program: programs.across, inputs: { uImage: b, uWay: way }, uniforms: { uWave: wave, uLevel: level, uGain: i === 0 ? 14 : 5 }, target: a });
+            if (first && i === 0) gpu.pass({ program: programs.across, inputs: { uImage: b, uWay: way }, uniforms: { uWave: wave, uLevel: level, uGain: 14 }, target: first });
+          }
+          gpu.pass({ program: programs.height, inputs: { uImage: a, uWay: way, uEye: eye ?? near, uFirst: first ?? near, uSwelling: swelling ?? near }, uniforms: { uSwell: swell, uGazing: eye !== null, uPhase: [Math.cos(2 * Math.PI * place), Math.sin(2 * Math.PI * place)] }, target: b });
+        }
+        // The straight ones: the nests of sides are worked out as the picture is drawn, so nothing is smoothed for them.
+        let figures = null, soft = null, nearest = null, relief = b;
+        const nests = {};
+        if (corners > 0) {
+          const nest = FIGURE * wave, { base, count } = cellsSeen(scene, fw, fh, nest);
+          Object.assign(nests, { uBase: base, uCell: nest });
+          const [spare, standing] = [take(), take()];
+          soft = take();
+          blur(near, spare, soft, SOFT * high);
+          figures = gpu.acquire(count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
+          gpu.pass({ program: straight.figures, inputs: { uSlope: slope, uSoft: soft }, uniforms: { ...scene, ...nests, uSeed: seed, uHigh: high, uWhorls: values.whorls, uSeconds: info.seconds }, target: figures });
+          nearest = gpu.acquire(fw, fh, 'rgba32f');   // whole numbers up to MOST_CELLS squared
+          gpu.pass({ program: straight.nearest, inputs: { uFigures: figures, uSoft: soft, uSlope: slope }, uniforms: { ...scene, ...nests, uWave: wave, uHigh: high }, target: nearest });
+          gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near }, uniforms: { ...stand, uWave: wave, uGazing: eye !== null }, target: standing });
+          gpu.pass({ program: straight.height, inputs: { uRound: b, uStanding: standing, uSwelling: swelling ?? near, uEye: eye ?? near }, uniforms: { uCorners: corners, uSwell: swell, uGazing: eye !== null }, target: spare });
+          relief = spare;
+        }
+        gpu.release(mean);
+        gpu.release(ground);
         const linear = gpu.acquire(width, height, 'rgba16f');
         gpu.pass({ program: programs.linear, inputs: { uImage: input }, target: linear });
-        gpu.pass({
-          program: programs.draw,
-          inputs: { uImage: input, uLinear: linear, uHeight: b, uWay: way },
-          uniforms: { uScale: scale, uWave: wave, uApart: high / Math.min(height, FIELD_HEIGHTS.at(-1)), uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uDye: values.dye ?? 0, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) },
-          target: output,
-        });
+        const drawn = { uScale: scale, uWave: wave, uApart: high / Math.min(height, FIELD_HEIGHTS.at(-1)), uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uDye: values.dye ?? 0, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) };
+        const inputs = { uImage: input, uLinear: linear, uHeight: relief, uWay: way };
+        if (corners > 0) {
+          // The rings are counted by fours, since that is how their colours go round.
+          gpu.pass({ program: straight.draw, inputs: { ...inputs, uFigures: figures, uSoft: soft, uSlope: slope, uNearest: nearest }, uniforms: { ...drawn, ...scene, ...nests, uHigh: high, uCorners: corners, uTravel: 4 * (turns / 4 - Math.floor(turns / 4)) }, target: output });
+          gpu.release(figures);
+          gpu.release(nearest);
+        } else gpu.pass({ program: programs.draw, inputs, uniforms: drawn, target: output });
         gpu.release(linear);
         for (const t of held) gpu.release(t);
       },

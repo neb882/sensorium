@@ -451,6 +451,79 @@
       }
     },
     {
+      "effect": "climbing-figures",
+      "standing": "guessed",
+      "source": "FX-94 (2026-12-24): between the ridges and the tunnel, stepped figures in saturated colours climb what stands upright in the scene. Built to a second model's description of \"That moment when forest start to turn into DMT hyperspace\" by Symmetric Vision (docs/exchange/047, part E.1): columns of stepped figures begin on the bark of the nearest trunks, brighten, spill off them and crawl along them in waves. The drawings are this project's own. Nothing before 0.27, one or two things at 0.32, all of them from 0.45; some figures come loose from 0.42. It stands before `magnification`, so that the enlargement carries the figures with the scene. Every figure is guessed; nobody has rated it.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.27,
+              0
+            ],
+            [
+              0.32,
+              0.28
+            ],
+            [
+              0.38,
+              0.55
+            ],
+            [
+              0.45,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "spread": 0.15
+        },
+        "size": {
+          "curve": [
+            [
+              0,
+              1.1
+            ]
+          ],
+          "spread": 0.25
+        },
+        "spill": [
+          [
+            0,
+            0
+          ],
+          [
+            0.42,
+            0
+          ],
+          [
+            0.46,
+            0.25
+          ],
+          [
+            0.54,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
       "effect": "magnification",
       "standing": "guessed",
       "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). From 0.3 the scene swells toward the viewer as it streaks outward. Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. The swell also eases in over the tenth of the old slider before its old start (0.004 by then): begun at once, its resampling softened the whole sharpened picture within 0.01 of the slider.",

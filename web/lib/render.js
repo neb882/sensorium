@@ -3,6 +3,7 @@
 // step of an eighth of a level near white, magnified by colour-shifting, put dmt-draft 6 levels off the Python). The last step draws
 // into an RGBA8 framebuffer that is not the visible canvas, clamped to 0 to 1 with alpha 1, and reads it back.
 // The visible canvas is drawn from the same texture.
+import { GraphicsLost } from './gpu.js';
 import { isOff, ProfileError, CLOSED_LIGHT, CLOSED_ARRIVE } from './profile.js';
 import { versionSeed } from './seed.js';
 import { blockLuminance } from './blocks-glsl.js';
@@ -170,6 +171,7 @@ export class Session {
     this.width = width;
     this.height = height;
     this.effects = effects; // entries of web/effects.json
+    this.generation = renderer.gpu.generation; // WB-68: the graphics context its textures are in
     // FX-50: a seed for each effect's places at the top (`info.placeSeed`), or nothing: given only to the closed list's session.
     this.placeSeeds = placeSeeds;
     // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
@@ -185,6 +187,7 @@ export class Session {
     });
     this.follow = null;
     this.motion = null;
+    this.cuts = 0; // the cuts the follow has seen in this run, `info.moved.cuts`
     this.closed = closed ?? null;
     this.closedSession = null;
     this.closedFrames = 0; // the new frames the closed picture has taken in, which is the index the next one gets
@@ -413,15 +416,17 @@ export class Session {
    * FX-55: a session one of whose effects says `follows` or `dims`, or asked with `follow` true, keeps one follow of the run
    * (lib/follow.js; since WB-52 the run's only one, since the effects that stick to the scene take `info.moved`), made at the first frame that needs it, and feeds it every new frame's input before the early return of a
    * frame whose effects are all off, so that its total is right when an effect comes on. Each effect of the list gets
-   * `info.moved = { x, y, turn, zoom, speed }` (the scene's move since the run's first frame, in pixels, its turn, in radians
+   * `info.moved = { x, y, turn, zoom, speed, cuts }` (the scene's move since the run's first frame, in pixels, its turn, in radians
    * clockwise on the screen, and its zoom about the frame's middle since then (FX-72), and its speed over about half a
-   * second, in frame heights a second, a turn and a zoom counted as a pan is); the result has `moved = { x, y, speed, cut }`,
+   * second, in frame heights a second, a turn and a zoom counted as a pan is, and how many cuts to another picture the run has
+   * had, so that an effect that keeps a place knows it is of the picture before, off or on when the cut came); the result has `moved = { x, y, speed, cut }`,
    * the early return included, with `cut` the follow's step's. Without a follow both are 0, the turn 0, the zoom 1 and
    * `cut` false. A redraw gives the frame before's `moved` and keeps
    * nothing new. The closed list gets the frame's `info` as it was.
    * FX-62: each effect's info also has `shut` and `spell` (`shutInfo`), the early return's `observe` included.
    */
   frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false, intensity = null, follow = false } = {}) {
+    if (this.renderer.gpu.lost || this.renderer.gpu.generation !== this.generation) throw new GraphicsLost(); // its textures are gone (WB-68)
     info = checkedInfo(info);
     const began = timing ? performance.now() : 0;
     let counted = 0;
@@ -459,9 +464,10 @@ export class Session {
       if (timing) followed = performance.now() - start;
       moved = this.motion.see({ ...total, cut: info.repeat === true ? false : this.follow.step.cut }, info, height, width);
       turned = { turn: total.turn, zoom: total.zoom };
+      if (moved.cut && info.repeat !== true) this.cuts += 1;
     }
     // FX-62: how shut the lids are (`shut`, 0 to 1) and the number of the blink (`spell`, or null), for every effect.
-    const effectInfo = { ...info, moved: { x: moved.x, y: moved.y, turn: turned.turn, zoom: turned.zoom, speed: moved.speed }, ...this.shutInfo(values, info, active) };
+    const effectInfo = { ...info, moved: { x: moved.x, y: moved.y, turn: turned.turn, zoom: turned.zoom, speed: moved.speed, cuts: this.cuts }, ...this.shutInfo(values, info, active) };
 
     const p = !open && eyes && eyes.p > 0 ? Math.min(eyes.p, 1) : 0;
     const w = open ? 0 : Math.max(this.blinkWeight(values, info, active), this.buttonWeight(eyes));
@@ -554,17 +560,29 @@ export function picturesDone(profile, moduleFor, closed = true) {
 }
 
 export function createRenderer(gpu, moduleFor) {
-  const present = gpu.program('present', PRESENT);
-  const blend = gpu.program('blend', BLEND);
-  const mix = gpu.program('closed-eyes', MIX);
-  const dim = gpu.program('dim', DIM);
+  // Made at once, and again when a lost context is back (WB-68): `gpu.program` keeps each for as long as its context lasts.
+  const passes = {
+    get present() { return gpu.program('present', PRESENT); },
+    get blend() { return gpu.program('blend', BLEND); },
+    get mix() { return gpu.program('closed-eyes', MIX); },
+    get dim() { return gpu.program('dim', DIM); },
+  };
+  const makeAll = () => {
+    try {
+      Object.values(passes); // reads, and so makes, each
+    } catch (error) {
+      if (!(error instanceof GraphicsLost)) throw error; // they are made when the context is back
+    }
+  };
+  makeAll();
+  gpu.onBack?.(makeAll);
   let lastSize = '';
   return {
     gpu,
-    present,
-    blend,
-    mix,
-    dim,
+    get present() { return passes.present; },
+    get blend() { return passes.blend; },
+    get mix() { return passes.mix; },
+    get dim() { return passes.dim; },
     moduleFor,
     /**
      * The input picture as it is, on the visible canvas (WB-31, compare with the original): the pixels uploaded and presented
@@ -579,7 +597,7 @@ export function createRenderer(gpu, moduleFor) {
       const source = gpu.acquire(width, height, 'rgba8');
       try {
         gpu.upload(source, width, height, image.data);
-        gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
+        gpu.pass({ program: passes.present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
       } finally {
         gpu.release(source);
       }
