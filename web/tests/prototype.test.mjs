@@ -35,7 +35,10 @@ test('a prototype\'s module brings its own entry, and is refused when the entry 
 // object-alteration changes nothing unless the profile's blinks shut the view (FX-62): with no blinks it is the input.
 const NEEDS_BLINKS = new Set(['object-alteration']);
 
-prototypeTests([...listed.map((name) => ({ name, modulePath: null, needsBlinks: NEEDS_BLINKS.has(name) })), { name: 'test-prototype', modulePath: './tests/prototype-fixture.js' }]);
+// insects stand on calm surfaces alone (FX-95), and the moss has none.
+const SCENES = { insects: 'room' };
+
+prototypeTests([...listed.map((name) => ({ name, modulePath: null, needsBlinks: NEEDS_BLINKS.has(name), scene: SCENES[name] })), { name: 'test-prototype', modulePath: './tests/prototype-fixture.js' }]);
 
 // The tests above prove the checks pass for a good prototype; these prove the page holds one to its own entry and the
 // counter can fail it.
