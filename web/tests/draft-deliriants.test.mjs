@@ -53,11 +53,11 @@ const entry = (name) => data.effects.find((e) => e.effect === name);
 // 2026-12-08: the row of wire frames (projections' `frames`) was taken out of the draft; it read as shopping carts.
 // 2026-12-08: things misread at the edge of sight (FX-61) and things moved while the eyes are shut (FX-62) joined it.
 const STRENGTHS = {
-  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects', 'people'], projections: ['panels', 'drawing'],
+  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['spiders', 'insects', 'people'], projections: ['panels', 'drawing'],
   'object-alteration': ['amount'], 'peripheral-information-misinterpretation': ['amount'],
 };
 
-test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 every kind, the pages and the drawing, the twitches and the long shadows are on, and no row of frames', () => {
+test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 the people, spiders and insects, the pages and the drawing, the twitches and the long shadows are on, and no row of frames, no drawn figure and no far walker', () => {
   assert.equal(curveAt(entry('projections').params.frames, 1), 0, 'no row of wire frames at 1');
   for (const [name, keys] of Object.entries(STRENGTHS)) {
     const use = entry(name);
@@ -67,6 +67,8 @@ test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 every k
       assert.ok(curveAt(use.params[key], 1) > 0, `${name} ${key} at 1`);
     }
   }
+  // FX-93: everybody on show is one of the people, on the version's eye line. The drawn figures and the small far ones were on none.
+  for (const key of ['figures', 'walkers']) for (const at of [0.2, 0.5, 1]) assert.equal(curveAt(entry('apparitions').params[key], at), 0, `${key} at ${at}`);
   assert.equal(data.effects.some((e) => e.effect === 'visual-noise'), false, 'no grain: his rooms have none');
 });
 

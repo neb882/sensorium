@@ -70,7 +70,7 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { movedOf, carry, carried } from '../lib/follow.js';
-import { WHO, SHEETS, createPeople, sheetName, has, want, ready as readySheets, letGo as letGoSheets } from '../lib/people.js';
+import { WHO, TALL, EYES, TOLD, told, lightRound, underLine, SHEETS, createPeople, sheetName, has, want, ready as readySheets, letGo as letGoSheets } from '../lib/people.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
@@ -1558,7 +1558,6 @@ export function personOf(seed, s, n) {
     who: u(433),
     turned: u(407) < 0.45,
     side: u(408) < 0.5 ? -1 : 1,
-    top: 0.12 + 0.28 * u(409),
     tall: u(410),
     solid: 0.89 + 0.06 * u(411),
     middle: u(412),
@@ -1655,46 +1654,66 @@ export const hazeSoft = (come) => 0.1 * (1 - smooth((come - 0.15) / 0.75)) ** 1.
 /** Its light behind counts as light from this many times the frame's mean. */
 export const LIT = 1.3;
 
-/** A person's size and where its top is, in pixels, and `slim`, how much narrower it is drawn: its shoulders are at most
+/**
+ * The picture's eye line (FX-93), in parts of its height from the top: a camera held at eye height has everybody's eyes on about one line, near or
+ * far, and only their feet go lower the nearer they are. Each version has its own, 0.3 to 0.42 (guessed).
+ */
+export const eyeLineOf = (seed) => 0.3 + 0.12 * hashOf(seed, STREAMS.length, 0, 440);
+
+/** How much lower the crown of one who walks is than of one who stands, over a stride: the mean of the six in their sheets. */
+const DIP = 0.014;
+
+/** A person's size and where its top is, in pixels, by the eye line, carried `shift` pixels down with the scene, and `slim`, how much narrower it is drawn: its shoulders are at most
  *  0.4 of the frame's width, made narrower by up to 0.15 first and then smaller. */
-export function buildOf(e, width, height) {
-  const top = e.top * height;
-  const least = Math.max(0.9, 1.12 - e.top);
-  const size = (least + (1.5 - least) * e.tall) * height;
+export function buildOf(e, width, height, shift = 0) {
+  const line = eyeLineOf(e.seed);
+  // The furthest has the feet just out of the frame.
+  const least = Math.max(0.82, (1.09 - line) / EYES / 0.95);
+  const size = (least + (1.5 - least) * e.tall) * (TALL[e.who] ?? 1) * height;
+  // Held within the frame however far the scene has been carried up or down.
+  const at = Math.min(Math.max(line * height + shift, 0.22 * height), 0.5 * height);
+  const topOf = (tall) => at + Math.min(Math.max(underLine(e.who, tall), -0.01 * height), 0.01 * height) - (1 - EYES) * tall;
   const most = (0.4 * width) / SHOULDERS[e.build];
-  if (size <= most) return { top, size, slim: 1 };
+  if (size <= most) return { top: topOf(size), size, slim: 1 };
   const held = Math.max(most, Math.min(size, 0.9 * height, most / 0.85));
-  return { top, size: held, slim: most / held };
+  return { top: topOf(held), size: held, slim: most / held };
 }
 
 /**
  * Where a person stands (FX-90), from its own hash, the coarse light and `other`, the person already there
  * ({ x, half }, its middle and half its breadth in pixels, or null): the middle of the upright window of 0.2 by 0.4 of the frame's height, from the top of its head
  * down, with the highest mean light, where that is LIT times the frame's mean or more, and in another third of the frame
- * than the other person and clear of its shoulders, so that two do not run into one. Else at a side, 0.2 to 0.3 of the width in, away from the other. Middles nearer a side than 0.2
+ * than the other person and clear of its shoulders, so that two do not run into one, and where the head is told from what is behind it (`told`, FX-93). Else at a side, 0.2 to 0.3 of the width in, away from the other. Middles nearer a side than 0.2
  * of the width are left out, since the deliriant draft's dark edge is black there, and the middle tenth of the width
  * is left out unless its number is under a third.
  */
-export function standOf(e, grid, width, height, other = null) {
-  const { top, size, slim } = buildOf(e, width, height);
+export function standOf(e, grid, width, height, other = null, shift = 0) {
+  const { top, size, slim } = buildOf(e, width, height, shift);
   const half = 0.5 * SHOULDERS[e.build] * size * slim;
   let mean = 0;
   for (const v of grid.lum) mean += v / grid.lum.length;
   const third = (x) => Math.min(Math.floor((3 * x) / width), 2);
+  const tellAt = (x) => {
+    const head = top + 0.06 * size;
+    return Math.abs(told(Number.isInteger(e.who) ? e.who : 0, e.ordinary, lightRound((i, j) => lightAt(grid, x + i * height, head + j * height)), lightAt(grid, x, head)));
+  };
   let best = null;
+  let clearest = null; // of the places that are free, the one where the head is told best
   for (let c = 0; c <= 60; c++) {
     const across = 0.2 + (0.6 * c) / 60;
     const x = across * width;
     if (e.middle >= 1 / 3 && Math.abs(across - 0.5) < 0.05) continue;
     if (other !== null && (third(x) === third(other.x) || Math.abs(x - other.x) < half + other.half)) continue;
+    const tell = tellAt(x);
+    if (!(clearest && clearest.tell >= tell)) clearest = { x, light: 0, tell };
     let light = 0;
     for (let j = 0; j < 9; j++) for (let i = 0; i < 5; i++) light += lightAt(grid, x + ((i - 2) / 5) * 0.2 * height, top + ((j + 0.5) / 9) * 0.4 * height) / 45;
-    if (light >= LIT * mean && !(best && best.light >= light)) best = { x, light };
+    if (tell >= TOLD && light >= LIT * mean && !(best && best.light >= light)) best = { x, light };
   }
   if (!best) {
     const left = other === null ? e.left : other.x > width / 2;
     const x = (left ? e.in : 1 - e.in) * width;
-    best = { x, light: 0 };
+    best = tellAt(x) >= TOLD || clearest === null ? { x, light: 0 } : clearest;
   }
   // Its place is the middle of its shoulders, and the light there is what its rim goes by.
   const y = top + (1 - PIVOT) * size;
@@ -1835,7 +1854,7 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const [start, end] = spanOf(e);
     if (!stands.has(key) && across(e)) {
       // A walker has no place across, and keeps the level it walks at and the light along it.
-      const { size, top } = buildOf(e, width, height);
+      const { size, top } = buildOf(e, width, height, moved.y);
       const y = top + (1 - PIVOT) * size;
       let along = 0;
       for (let i = 0; i < 9; i++) along += lightAt(light(), ((i + 0.5) / 9) * width, y) / 9;
@@ -1845,7 +1864,7 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
       const before = narrow ? null : people.events.find((o) => o !== e && spanOf(o)[0] <= start && spanOf(o)[1] > start && (spanOf(o)[0] < start || o.s < e.s));
       const there = before ? placeFor(before) : null;
       const other = there && !there.walks ? { x: carry(there.at, moved, there.place, width, height).x, half: there.place.half } : null;
-      stands.set(key, { start, end, place: standOf(e, light(), width, height, other), at: moved, stir: values.stir ?? 0, walks: false });
+      stands.set(key, { start, end, place: standOf(e, light(), width, height, other, moved.y), at: moved, stir: values.stir ?? 0, walks: false });
     }
     return stands.get(key);
   };
@@ -1863,8 +1882,8 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const size = built.size * zoom;
     if (kept.walks) {
       at.x = crossing.x;
-      // Its head stays 0.12 to 0.4 of the way down however far the scene is carried while it walks.
-      at.y = Math.min(Math.max(at.y, 0.12 * height + (1 - PIVOT) * size), 0.4 * height + (1 - PIVOT) * size);
+      // Its crown is as much lower than one who stands as a step takes it. Its eyes stay 0.21 to 0.51 of the way down however far the scene is carried while it walks.
+      at.y = Math.min(Math.max(at.y - DIP * size, 0.21 * height + (EYES - PIVOT) * size), 0.51 * height + (EYES - PIVOT) * size);
     }
     const top = at.y - (1 - PIVOT) * size;
     if (!kept.walks && kept.leaves === undefined && (zoom > GROWN || top < 0)) kept.leaves = seconds;

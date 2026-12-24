@@ -29,6 +29,34 @@ export const WHO = ['man-jumper', 'man-shirt', 'man-denim', 'woman-shirt', 'woma
 export const SEATED = [0, 4];
 /** Their heights beside one another, 1 for a man. */
 export const TALL = [1, 1, 1, 0.95, 0.95, 0.95];
+/** How far up a person their eyes are, and a camera held at the eyes of one of middling height, in parts of a man's height. */
+export const EYES = 0.932;
+const CAMERA = 0.975 * EYES;
+/** How far under the picture's eye line the eyes of somebody `size` tall are, in the units of `size`: a man's a little over it, a woman's a little under, the more the nearer. */
+export const underLine = (who, size) => -size * EYES + (size / (TALL[who] ?? 1)) * CAMERA;
+
+/** How much of the light their hair gives back, read off the sheets, and how much a head in deep shade does. */
+const HAIR = [0.04, 0.05, 0.035, 0.22, 0.11, 0.21];
+const SHADED = 0.018;
+/**
+ * How well a head is told from what is behind it: how many times lighter it is, in powers of two, below 0 where it is darker. `there` is the light of the
+ * place and `behind` the light behind the head, both linear. Nearer 0 than TOLD it is lost: dark hair before dark trees has no outline.
+ */
+export function told(who, ordinary, there, behind) {
+  const head = (ordinary ? 1.1 * EXPOSURE * HAIR[who] : SHADED) * there;
+  return Math.log2((head + 0.004) / (behind + 0.004));
+}
+export const TOLD = 0.8;
+/** The light a head is in, as the shader spreads it (ACROSS, DOWN, the mean of squares): `at(x, y)` is the linear light x and y frame heights from the head. */
+export function lightRound(at) {
+  let [sum, all] = [0, 0];
+  for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
+    const w = Math.exp(-0.125 * (i * i + j * j)); // steps of half a bell curve's width
+    sum += w * at(0.5 * i * ACROSS, 0.5 * j * DOWN) ** 2;
+    all += w;
+  }
+  return Math.sqrt(sum / all);
+}
 
 /**
  * Where each frame lies in a sheet, written by tools/people_sheets.mjs: a cell's size in pixels, the columns, the frames, the seconds of
@@ -324,6 +352,15 @@ void main() {
   between = mix(between, step(0.5, between), smoothstep(0.006, 0.016, apart / uCell.y));
   vec4 cloth = mix(one, two, between);
   float cover = cloth.a;
+  // Hair is cut from sheets with holes, and so hard: its edge is a pixel and a half of a frame 720 high softer than the body's.
+  float hair = smoothstep(0.835, 0.87, q.y);
+  if (hair > 0.0) {
+    float loose = wide + 3.0 * body / size * float(textureSize(uImage, 0).y) / 720.0;
+    vec4 round = between < 0.5 ? area(a, uFrames.x, loose) : area(b, uFrames.y, loose);
+    float soft = mix(cover, round.a, hair);
+    if (cloth.a < 0.02) cloth = round;
+    cover = cloth.a > 0.0 ? soft : 0.0;
+  }
   if (uSeat.x > 0.0) {
     // One who sits throws a soft shadow on what is behind and under them: their own shape, spread and moved back and down.
     vec4 thrown = area(p + vec2(0.05, -0.035) * uCell.y, uFrames.x, 0.16 * uCell.y);

@@ -29,7 +29,7 @@
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { PERSON, personUniforms, strideOf, shapeTexels, SHAPE_W, SHAPE_H, LEG, TURNED } from './apparitions.js';
-import { WHO, SEATED, TALL, SHEETS, createPeople, sheetName, has, want, ready as readyPeople, letGo } from '../lib/people.js';
+import { WHO, SEATED, TALL, TOLD, told, lightRound, SHEETS, createPeople, sheetName, has, want, ready as readyPeople, letGo } from '../lib/people.js';
 
 export const prototype = true;
 
@@ -60,24 +60,59 @@ const HEIGHT = 504;
  * the floor to the crown, the way they face]. `walk` is a way across, [v, size, from u, to u]. `part` is what may be far too large, [u, v, how far
  * round it the place gives way, in heights]. `twice` is a thing that may be there twice: its middle, its half width and height,
  * the middle of the second one and how softly its rim is mixed in; a place with nothing that can be copied cleanly has none.
+ * The sizes keep the eyes of all who stand or walk in a place on about one line (FX-93), but on the stairs, where they are on two floors; and one who sits is as large as somebody standing there would be.
  * No place is ever folded back on itself: the owner has ruled a mirrored scene out. `page` is where a page hangs: a corner and its two sides.
  */
 export const PLACES = [
-  { name: 'living-room', floor: [[0.2, 0.3, 0.76, 0.84, 0.56, 0.7]], seat: [0.765, 0.975, 0.56, -1], part: [0.47, 0.34, 0.42], page: [[0.6, 0.2], [0.13, -0.012], [0, 0.24]] },
-  { name: 'corridor', floor: [[0.38, 0.4, 0.7, 0.76, 0.36, 0.44], [0.38, 0.46, 0.9, 0.97, 0.66, 0.78]], part: [0.4, 0.62, 0.34], page: [[0.68, 0.28], [0.12, -0.03], [0, 0.3]] },
+  { name: 'living-room', floor: [[0.2, 0.3, 0.76, 0.84, 0.585, 0.67]], seat: [0.765, 0.975, 0.6, -1], part: [0.47, 0.34, 0.42], page: [[0.6, 0.2], [0.13, -0.012], [0, 0.24]] },
+  { name: 'corridor', floor: [[0.38, 0.4, 0.7, 0.76, 0.365, 0.43], [0.38, 0.46, 0.9, 0.97, 0.58, 0.655]], part: [0.4, 0.62, 0.34], page: [[0.68, 0.28], [0.12, -0.03], [0, 0.3]] },
   { name: 'stairs', floor: [[0.2, 0.3, 0.72, 0.8, 0.5, 0.58], [0.64, 0.7, 0.93, 0.97, 0.6, 0.64]], part: [0.61, 0.57, 0.36], page: [[0.68, 0.2], [0.1, 0.01], [0, 0.22]] },
   { name: 'kitchen', floor: [[0.72, 0.82, 0.93, 0.98, 0.76, 0.82]], part: [0.6, 0.7, 0.5], page: [[0.27, 0.14], [0.1, 0.004], [0, 0.24]] },
   { name: 'waiting-room', floor: [[0.12, 0.2, 0.95, 0.99, 0.74, 0.8], [0.83, 0.89, 0.95, 0.99, 0.74, 0.8]], walk: [1.0, 0.82, -0.15, 1.15], part: [0.61, 0.72, 0.42], twice: [[0.533, 0.08], [0.1005, 0.221], [0.305, 0.08], 0.003], page: [[0.16, 0.12], [0.13, 0], [0, 0.3]] },
   { name: 'street', floor: [[0.1, 0.2, 0.76, 0.8, 0.19, 0.24], [0.35, 0.6, 0.84, 0.92, 0.28, 0.37]], walk: [0.88, 0.33, -0.1, 1.1], part: [0.225, 0.4, 0.36] },
   { name: 'shop', floor: [[0.1, 0.36, 0.94, 0.98, 0.76, 0.8]], walk: [0.97, 0.8, -0.15, 1.15], part: [0.62, 0.62, 0.5], twice: [[0.491, 0.6], [0.0585, 0.118], [0.24, 0.8], 0.004], page: [[0.41, 0.1], [0.11, 0], [0, 0.22]] },
-  { name: 'car-park', floor: [[0.3, 0.7, 0.62, 0.68, 0.2, 0.27], [0.24, 0.72, 0.8, 0.9, 0.42, 0.54]], walk: [0.78, 0.4, -0.12, 1.12], part: [0.88, 0.45, 0.4], twice: [[0.87, 0.3], [0.036, 0.4], [0.655, 0.3], 0.003], page: [[0.055, 0.3], [0.075, 0], [0, 0.18]] },
+  { name: 'car-park', floor: [[0.3, 0.7, 0.62, 0.68, 0.22, 0.284], [0.24, 0.72, 0.8, 0.9, 0.413, 0.52]], walk: [0.78, 0.4, -0.12, 1.12], part: [0.88, 0.45, 0.4], twice: [[0.87, 0.3], [0.036, 0.4], [0.655, 0.3], 0.003], page: [[0.055, 0.3], [0.075, 0], [0, 0.18]] },
 ];
 
 /** The viewer's own scene as a place, whose floor nobody has marked: somebody stands to one side, seen whole. */
 export const OWN = {
-  name: 'own', floor: [[0.2, 0.36, 0.84, 0.94, 0.5, 0.68], [0.64, 0.8, 0.84, 0.94, 0.5, 0.68]], walk: [0.92, 0.62, -0.15, 1.15],
+  name: 'own', floor: [[0.2, 0.36, 0.84, 0.94, 0.536, 0.644], [0.64, 0.8, 0.84, 0.94, 0.536, 0.644]], walk: [0.92, 0.622, -0.15, 1.15],
   part: null,
 };
+
+/** How light each photograph is, 32 by 18 cells from the top left, each a digit of 36 for its level, by its name in PLACES: read off the photographs, for `headTold`. */
+const LIGHTS = {
+  'living-room': '5689behloqrrssttssrqomkhedcba87668acebceinqtuvvvutrpmljhfedba98768cfjgggilopqmrsssrpnlkigedcb98769dgqvutpqssudostuspnlkigfecba8779dhqxyyuvzyxgrxvvrpnlkigfedca9879ehqwxxuuyyxktwusqpomljigfecb9879ehqwxxuuyxxowvsolmonmljihfeca979ehqwxsrrxxviqusqmmnmmlkjihfdba79ehqtokjnouvfprsuqonmmlkjihgecb79ehqtlhknntvemojfhhiiiijjihgfdc79dhqtjjmnlrtlkeb7aeb957779abedd79dhnsjooqvutf9c976e96367db7578989chd9mqolnqqkhghgeba748gfc63477a9bg96florxyxsssohcedcbbfd6843668b9d55mtstwywsrrpnk88aaaa97423558cdc45msstvvtqppnmlb5567775323559bfb35nsrsuvlnlmmkh95433432222448beh65mrssttknhffbfeb84332222222',
+  'corridor': 'b4ltvwxsyylb899aa9876678ejjdca8jb5mtuvwqyyua99gpm8878aciospohfcmb4mtuuvpxyyg9acca978dhhhpsrrmjfnc4mtuutnwwyo9bkja89foqppqutsokfoc4ntuutmvvwe6bi978mnrsnmruurmicoc4ntuuslvtvgbia8dlrossmlsuurmgbpd4ntvuskutunkghlmotputnmtuurnhbpc4nuvvskvturnrrsrsvsvupotutroicpc5ouvvskvtusqttsrsvsvuoostsrnicpc4ouvvsjvtuqnrsrqrusuuopssrpnjdqc5ouuusjustojnonnpsrttoorrqnljeqb5ntuusiussmfaddhmpqrronqqomkieqb4nsttsitrqlid9adjnoppmloomkifdpb4mrssqirqolheb8afkmmonklmkifbcpa4lqrrphpolhheca7cgkjkmikkigdbboa4joppngnmjeiccb98cgggjhihgeaaan94imnnlfljfdhcba989dedgfgedca9am84gkkkjdigbaic99987abbccdcca999k',
+  'stairs': 'iiijjjedeefdcaaa66abefffffcfhjkliiiiicddegecbbba48aa77789adghjklhhihbddegfddccc84cconcaabcfgijklhhhacddffcebcdc48eeyzxoedeghikklhgacddfgcecccc84dekzzyxsigghjkkkg9bddefdddcccb47fenxwwvurihhjkklcbdddfebdbbcc749efnsssttrmhijkkkbdddeebcaaabb55cfhmnoprrroiijkkldddeecddbbbdb8bggoxxzropqojkllllddeeca999aa428hihsyxzrmnppmmnmmlddedbdcbaaaacfjjfqxwzpkmopooolllded99889aabbdfhhdltvylhjmoonkfijddb9b9889889efffd9gloefhjljgcaikdbabaabbbbbcefedca9caaadigaadijjc8966567899aefedb99779a9abcfhiij9bcaa9998767efeca896569cegffghhiaaaaaaaaaaaaffec889a9989egeefghi745457899aabfedb69eijebabdddefhi',
+  'kitchen': 'oqtsrlpjggfeeeddnpqprrtrrpsttsrmprusrlqifbegilgenonnqrtqrszzzzzoqrurqmqifbdgilhflmnopqsqrtzzzzyqqrsqpmpjfadghlgfeghijkmoquzzzzwrrrqpnmojfacghkgffijkjlnnquzzzyusqrpnmmnje9bgfkgfehijkmnoptxyyyurmllkkllke8bfdjfe9ad9cgknoppqqrrqmjkjikkle7aecked6589acinmoppqqqmnhghijilc69cbid8211222glmoppppnigggffihma5799h7a423346illooonmjf3bkigfhm97788edgdaaa9cikmnnmkigeelspnihl95656edh5568efgknmljigfdiqpmpnhl85546fcg3343aegjmljigfebkhouwrgk85546fbf8664befgjjigfed9nsvwws9ia5656d9dabcbdgehggfedcb8mrvvwt8db7546c8cbaacggbbcccccba6fpuvwvcbbbbbaabbbccdnmeca9988864bilrwuhbbbccdeeffeeeqyxrhba98654',
+  'waiting-room': 'cnopokmopppolg88899anrrqpmiioqjcclnonkmooponlha99acbnqqqonkkoqidckmnnklnnonnli9cdeeampppomllopidbjkmlkklmmmmliadeeedlooonmkloohdbijkkjjkkllkkhddabcajnnmlkjknnhdbhijjiiijjjjihbccddejllkkjijmmgdbghiihhhhhiihhhhiiiijjjjiihiklfdbgghhggggggghhhhhhhiiihhhgghjkedbfggggfggggggghhhggghhhhggghiiedbfgggggffffgggggghhhhgfffegghhedbfgggge777bgd777ehhhhgb887gghhedcefggdc6669fb788bcfged9778eeggedcfffecebacaefcbeaaccde8ccbeefgedcfgggb88998cb9a9989a9c7898bdggeecfgfecc9bb9ddbcba8abad7888bcfgfecfgfa9b7533564344343463333568efdcfggb643455675576677799889999a98dghf99abbcccccccddddddddddddcccc',
+  'street': '9lmkkkjjjkkjjjiihhhgffeeqomkjihbadlmlklmlggejmmllkkjjiiiutmjjkl8ah9hkdnonkehkpooonnnnnlklsllgbo87q8egfoompjgjnrrrrssrqonlned68faej6ohdghomljjiqtuwxwusrpinhdcc8jdfehhkcjiihmkhkvyzypquuqjhicklajelbjiihjhieomeiuzzqlopqjgckfkk6ccjbiknklheclgghnzypkogghkjnhid477edehoknmjfie88anlgkhchlihhfea5d57acfjhooffhcda9997ahglooklf987e78baccacmgdiibcabb86aca88877657e66aa9a9998cfkhdehe8ckia67555457aacfefikhjb24addgigebbclnkgb76557jlnqssngc88bdefhjhhfdacnomigdc86oppniddbbbccdefhhggfdcchhghgedcabccbbbbbbbccdddeffffeddeddcddcba78999aaaabbbbbccddddddddfeccba975788899aabbbbbbcccccbbbbaaa99876',
+  'shop': '789g4555677jhjjjjjjjnpkqplilkkib889g5567899kijjjkjjkmjkrqoqsrplg9aah6667899kiklmlkllmlprrkhlnoj29aci7667899lloonomnonmnrrkkljda49aah7666789llpnmnmmmomostjbffcbb9bch86768a9knponlknmqlnusiglgieeaabi7676c89jookmmnoorlooohaeehfebcek6566bc9kpqluqokmonnjqgbbffdccdei6556ab9jrqonoomjpkjnrhgb9dbcedeg5556787krpjfgnrnpkkmklneb645ffeg5456666jkpiiikfhlnmlniiec758eecf679acccjlplppossrqpssged8748bb9f4445556jmmkmmloolkjjlhhdec67cc9d589addfikh9999999a977adheb86656c7567abdhee96344643343cbfdaaa69adghiijkkied66666554443bdfbbcdbcdefggghhhhhgghggfgggfddedcbccbabccddccddfdeifhhiihihhhhgggffee',
+  'car-park': '7befffbabdddeffffffgffcbdeedbca97beddda8bfffehhhhgedccbabbcba988cfifffdbcheccdddbcbccc879ba97977dehgghedfoqpnpqoqrprsrhglnlfehdddgjiiidbcuwvuvwuwwuwwvc9ghga8e9a3chhhkl55ccdeikjllkklk95mombadab5chhhik68jlnooqrrqqomkd4surb9ngeceiiijd26dafgiopoigecgi5inidampldfiiijf3dkbhiiiqmjiecjj6fvldaqtnemqqppd5iqgigeihieijjmifhhmkihih5lqqqqc4hld9agheef98begfadimkb9c1kqqqp92234556778875434456gmj9997gllmnb79abdiieffehhba8768gjh887ccbffa9aaachgha9abbih75555488678eggdbbbbbcejkdccbbbfgh9766666898iedddcbaaalekbbbaa88idh766565556aabbbccbcmgnedeedcbbcmek98787777989abbcdjmgoefeceddbbhmgmb987688',
+};
+/** The same for the darkest quarter of each cell: bare trees with bright sky between them are light on the whole and dark behind a head. */
+const DARKS = {
+  'living-room': '5578aaclnpqqrrssrqponligdcba9876579bdabdgknquuvvurpomkjhfdcba97667behdefhknoqapsssqpmljhfedca98768cekplklnpqt8lpsuspmljhgfdcb98768cfmwyymozxw9pwvvqonljigfedba8768dfnvwxmnyyxbpvrqppomljhgfdca9879dfnvwwnnyxwevvrnllnmmljigfdba879dgnvwpmlxxs9nqpnllnmmlkjigfdb979dgosdbajhpu8mkotponmllkjihfecb79bgmtbaahdou8jhe8caaaajjjihgedc79bgmta9dhbmobdc959a953766654ddc39bgjrbihnusr735433984366883267778af66bmkhjmkbccefd76325fea42266989f566ffpwxwrssm96ccca9993422664b78457srsvyvrrrpmb66899952322554ba8459rrsuuspponml54455662312558be434jqqrtubmlmmlb54432332212238bdg44lprrssbm6dd9eda43322221222',
+  corridor: '648suwxfyy87788999866577ahhba97j649suvv9xyp8899a988778afnqnmedbl64asuuu7xyy999a888769fefosrqkidn64bsuut6wwya9ab9777bkpnnpttsmido74bsuus6vvw6679666gjpqmlquuqkgco74dsuts5uuv669866hqnqrlkquuqkfbp84dsuus5utuca89ghkrossmlsutqmfbp64euvur5ustmcqpqoqvsutontttrngbp64euvvr5ustokrsrppvrutnnstsqmgbp74duvvr5ustifrrqoqtrutnnssrpmhcp74dtuur5ussdaklmlorqssnnrrpmlhcp74dtuur5tsrfb8bcflppqrmmppnkjhcp64dsttr5srpjfb79bhmnoplknnljhecp64crssq4rqnigda78dillnmjkljheabo64bqrqp4pokefdb96aejjjlhjjhfaaao64aopon4mlh9fbaa86cfffighffd999n548mnml4kia9gba9876cdcfefddb998l547jkji4hf88fa888769bacbcbaa988k',
+  stairs: 'iiijji55ddfbaa9932a9efffeebfhjkliiiih35defbbbaa733a8677899cfhjklhhig24ddfcbcbbb33cbba99aabeghjklhhg25ddffadbbbb42ddzzxdccdfgijkkhg28dddgabbbbb339eezzywpffghikkkg26dddfaababba32eeewvvvtphhhjkkk26dddeb9b99aa333beerrrtsrihhjjkk6ddded9987899335cghmnoqrqmhijkkkddddda8c9788547e9mxuznnoqojjkklldddda987778112df9pyuzllnpolmmmlldde98cba7777ccij8mwqzkjlnooonllldeb87666688bdegg98rozhhjlonm43hidd9796565665eefec56aabehjlj478ikd986aaaaaaaaefedb9589889h6479ijj986565566656eeeca9977888779fghii87baa9765544eeec9884357ccfeeghhi6589aa9999aaeedb77899977dfeefghi5444444449aaeed8568ccaa98accefgh',
+  kitchen: 'npsrqjoheeeddccblopnqrsqqmoppomkoqtrqjnacbcggigblolkqrsqrqzzzzzmpqtrqjn9cabggigeimnmpqrpqqzzzzxpqqspojl8baaggigecghiijlnqqzzzztrqqqonjk7b9aggggedijkjlmmpqzzzysrqqnmlji6a89fffgedgijklmmppxyyxsrmkkkjii6988dddfd49435eimoppqqqrpliiiiih7768ccced1111119knoppqqpjmgfgghg9658aadb51111112iioopppnh8fffffff55678c23111111ehiooonlie258eeefg5577662ba98111ehlnnljhgc29snkfef556559292112abchmmkjhgfc7plhidde555459233333badglkjhgfe9ieguwdce5554582c3444bacfiihgedd7frvvwn3d555558298bccc8bgggfedcb6fovvws4a8333581ba888c79999bcbb85cmuvwu8aaaaa756abcccebbba98766348d6avt8aaabbcdeeebbdfyxfca987654',
+  'waiting-room': '8mopnjlopppnkc566665prrqolhgnqdc7lnonkmnooonlh777788kqqpomjiopdc7jlnmklmnnnmli678998hpponmkjopdd7ikmljklmmmlki688788eoonmlkjnodd7hjkkijjkkkkjh666655bmmmlkjjnndd7hijihhiiijjih677776jkkkjjiilmcd7ghihggghhhhhhhhhiiijjjiihhhklcd7gghgggggggggghhhhhhhhhhhgggjjcd8gggggfgggggggggggggggggggggiicd8gggggffgggggghhggggggf997gghhcdbgggggf5655g7666efgggf6565ggghcdbfggf634544c455557ggc63444e6ggcdcdgfd2ea9b23f98c2388ac2a99c8fgddc9gff233332a2343224322134243ggde8cgfeac9ba178bb9129b34133244efee8dgf95823312232311322312224458eb8dgf92323322532422433433544577659eg966777788889899999999aaaaaaaa',
+  street: '5llkjjjjjjjijihhgggffeddmlghhhh635mmlklll9a7fllkkkjjihghqpggijj53767f5momc49eooonnmmmmlkjodj95a43m4777onem54ahqqqqrqqpomlj7743a467485586ha6987lttvxvtrqo8e65573957666668876b75avxzydiutq77a7bd497a77899a776c957qzzh8bga887cbcb364888acef9869767azze7a77acbdbc93558a8beghba696569ba8796aeb9b8743634789bafc95956677756b7eihab7434645878986b55865555544344566555454347676543487a538g9249854433333424599bef9d1112adfggd411gjca732133efhmrsj58558cdegiggdb67lmkgfba64monhb8aaaabbcdefgffedbaffffeddca99aaaaaabbbbcccddeeedcbdcccbba9867889999aaaaabbbbccccccbcdbba987567888999aaaaaabbbbaaaaaa9988765',
+  shop: '788934555666hiiijjjiloappc9abda6778945667898hjjjjijjj9cqqlprrpjf999a45667898hjjkjjjjkanrr97fjm6199ad45666998ionlmklnmeirr5gig642899a45656888iomlkjjinejss66b966589ab45657888lomkigkkpdjts8bg7fce899a45558787nnihklmnqdked2213gedabci35558987opgskk87fac5g3213fccbcde35557877qq957d86g9cch6511d7bdcdd34446667qn666eldfbda9bi54111dddb34545666jl8869aaea7444544127ccab33445557ih8aeddjhihon4433227a77a33444556kd8887bb9998a7958646a87934454457f72234444232156766835449522233adda3334434233245965454458bdeeeeebca4334444233257864569bbcceeeeefffgeffcbccccba8222478aabbcc88ddcabffgghhhhghggggffeed',
+  'car-park': '79eeeea9acccddeededdddbacddcab9869dddc879dccdeeeedcaaa9899aa998869dddc867da99abaaa9888877888677689eeee867gjgfhhfkpjpqn86fid7697735efee656pvuqutqvurvvs868aa7587723hhgg5229889chfghgffe43acf8688835ggfg622hiklmpqqqpmjh33kql75b9778hiii422a2367fhd7644655bebb9bfe49iiii522h249a9nddc66a437rdb9eql3fqrqp244p8b76aba66hhlee76hea9a813qqqp234f757acaa85445ee679lj66511pqqn222223333455433222334lj33326bddm55678bcccccbba8865556jb556baaa987999aa99878999854434444444cba988888999a9876677775444344444ccbbbba989a9a999887687656545444599aabbaabdbcbdddcbbaaba8776766668659aabccccfeedbdccbbcddb9875467',
+};
+const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const cellOf = (name, u, v, of = LIGHTS) => linear(parseInt(of[name][clamp(Math.floor(18 * v), 0, 17) * 32 + clamp(Math.floor(32 * u), 0, 31)], 36) / 35);
+
+/** Whether the head of person `who`, `size` tall with the feet at (u, v) of a photograph, is told from what is behind it. */
+export function headTold(name, who, ordinary, u, v, size) {
+  const head = v - 0.94 * size;
+  const there = lightRound((i, j) => cellOf(name, u + (i * HEIGHT) / WIDTH, head + j));
+  const by = (of) => told(who, ordinary, there, [-0.03, 0, 0.03].reduce((sum, across) => sum + cellOf(name, u + across, head, of) / 3, 0));
+  // Lighter than all that is behind it, or darker than all of it: by half as much again as TOLD on the whole, since the cells are coarse.
+  return by(LIGHTS) >= 1.5 * TOLD || (by(LIGHTS) <= -1.5 * TOLD && by(DARKS) <= -TOLD);
+}
 
 /** What is not right: nothing, the other way round, a thing there twice, a part too large, the light from the other side. */
 export const WRONGS = ['none', 'mirrored', 'twice', 'large', 'light'];
@@ -171,7 +206,10 @@ export function wrongOf(seed, spell, n) {
 const BODY = 1;
 const PEOPLE = WHO.map((_, i) => i);
 
-/** Who comes with stretch `n`, before anybody is carried over: null for nobody. `from` is the stretch they came with. */
+/** The places on the floor weighed for somebody, one after another, until their head is told from what is behind it. */
+const TRIES = 12;
+
+/** Who comes with stretch `n`, before anybody is carried over: null for nobody, as where no place on the floor would show their head. `from` is the stretch they came with. */
 export function personOf(seed, spell, n) {
   const u = (f) => hashOf(seed, spell, n, f);
   const i = placeOf(seed, spell, n);
@@ -181,14 +219,25 @@ export function personOf(seed, spell, n) {
   // Which of the six: a row of the spell's own without an end, so that nobody comes again within the two stretches after theirs.
   const who = inRow(PEOPLE, n, (b, k) => hashOf(seed, spell, 16 * b + k, 51));
   const sits = Boolean(place.seat) && SEATED.includes(who) && u(52) < 0.85;
-  const act = sits ? 'sits' : place.walk && doing < 0.35 ? 'walks' : doing < 0.7 ? 'looks away' : 'stands';
+  const ordinary = u(50) < 0.71; // two in three of those who are seen, since a dark head in ordinary light is lost more often than one in shade
+  const shows = (across, v, size) => i < 0 || headTold(place.name, who, ordinary, across, v, size * TALL[who]);
+  // One who walks is told from what is behind them over most of the way.
+  const way = place.walk && [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].filter((across) => shows(across, place.walk[0], place.walk[1])).length >= 4;
+  const act = sits ? 'sits' : way && doing < 0.35 ? 'walks' : doing < 0.7 ? 'looks away' : 'stands';
+  let spot = null;
+  for (let k = 0; k < TRIES && !spot; k++) {
+    const [floor, across, deep] = k === 0 ? [15, 16, 17].map(u) : [0, 1, 2].map((f) => u(60 + 3 * k + f));
+    const [a, b, top, low, small, large] = place.floor[Math.floor(floor * place.floor.length)];
+    if (['sits', 'walks'].includes(act) || shows(a + (b - a) * across, top + (low - top) * deep, small + (large - small) * deep)) spot = { floor: Math.floor(floor * place.floor.length), across, deep };
+  }
+  if (!spot) return null;
   return {
     from: n, act,
-    ordinary: u(50) < 2 / 3, who,
+    ordinary, who,
     build: Math.min(Math.floor(3 * u(12)), 2), // of the drawn figure that stands in until their picture has come
     facing: u(13) < 0.5 ? -1 : 1,
     turned: act === 'looks away' || u(14) < 0.6,
-    floor: Math.floor(u(15) * place.floor.length), across: u(16), deep: u(17),
+    ...spot,
     along: 0.25 * u(18), breath: [3.6 + 2 * u(19), 7 + 4 * u(20), 6.2831853 * u(21)], phase: u(22), when: 0.6 + 1.6 * u(23),
     solid: 0.92, carries: act !== 'sits' && u(25) < 0.55,
   };

@@ -29,8 +29,9 @@ import fs from 'node:fs';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import {
-  People, personOf, ROWS_A_FRAME, SHAPE_H, crossingOf, walksAcross, footOf, shapeOf, buildOf, standOf, hazeShare, arrivedOf, weightOf, SHOULDERS, LIT, STILL_AT,
+  People, personOf, ROWS_A_FRAME, SHAPE_H, crossingOf, walksAcross, footOf, shapeOf, buildOf, standOf, hazeShare, arrivedOf, weightOf, SHOULDERS, LIT, STILL_AT, eyeLineOf,
 } from '../effects/apparitions.js';
+import { EYES } from '../lib/people.js';
 
 const SEEDS = Array.from({ length: 10 }, (_, i) => i);
 const mostOf = (values) => values.reduce((a, b) => Math.max(a, b), -Infinity);
@@ -232,12 +233,15 @@ test('on a plain ground a person is on show over 0.55 of the height, takes 0.8 o
   }
 });
 
-test('the head is 0.12 to 0.4 of the way down, the whole 0.9 to 1.5 of the height and out of the frame, the shoulders within 0.4 of the width', () => {
+test('the eyes are on the version\'s own line, the whole 0.77 to 1.5 of the height with the feet out of the frame, the shoulders within 0.4 of the width', () => {
   for (const seed of SEEDS) for (let n = 0; n < 40; n++) {
     const e = personOf(seed, n % 2, n);
     const wide = buildOf(e, 960, 540);
     assert.equal(wide.slim, 1);
-    assert.ok(wide.size >= 0.9 * 540 && wide.size <= 1.5 * 540 && wide.top >= 0.12 * 540 && wide.top <= 0.4 * 540 && wide.top + wide.size > 1.1 * 540);
+    const line = eyeLineOf(e.seed);
+    assert.ok(line >= 0.3 && line <= 0.42);
+    assert.ok(Math.abs((wide.top + (1 - EYES) * wide.size) / 540 - line) <= 0.01 + 1e-9, `the eyes at ${(wide.top + (1 - EYES) * wide.size) / 540}, the line at ${line}`);
+    assert.ok(wide.size >= 0.77 * 540 && wide.size <= 1.5 * 540 && wide.top + wide.size > 540, `from ${wide.top} for ${wide.size}`);
     for (const [w, h] of [[960, 540], [540, 960], [720, 720], [400, 900]]) {
       const b = buildOf(e, w, h);
       assert.ok(SHOULDERS[e.build] * b.size * b.slim <= 0.4 * w + 1e-9 && b.slim >= 0.85 - 1e-9);
@@ -333,31 +337,6 @@ test('nobody\'s eyes glow: over a grey room every pixel stays grey', async () =>
   const [now, then] = [await coloured('now'), await coloured('hooded')];
   assert.ok(then.filter((n) => n > 0).length >= 8, 'the eyes of before are seen by this');
   assert.equal(mostOf(now), 0);
-});
-
-test('the dark people of FX-90 with a collar, a dress or a jacket are the same bytes as before FX-93', async () => {
-  const got = await session.page.evaluate(({ seeds }) => seeds.map((seed) => {
-    const options = { kind: 'mottle', seed, width: 320, height: 180, set: { people: 1, cross: 0.4, figures: 1, spiders: 1, insects: 1 }, times: Array.from({ length: 40 }, (_, i) => i / 2) };
-    const keep = (bytes, seen) => ({ hash: window.hashOfBytes(bytes), people: seen.people.map((p) => ({ key: p.key, build: p.e.build, eyes: p.eyes ?? 0 })) });
-    return { now: window.drawPeople(options, keep), then: window.drawPeople({ ...options, module: 'hooded' }, keep) };
-  }), { seeds: Array.from({ length: 12 }, (_, i) => i) });
-  const builds = new Set();
-  let compared = 0;
-  for (const { now, then } of got) {
-    // Whoever took the place of a hat or a hood is as broad as another, and moves whoever comes while they are on.
-    const touched = new Set();
-    then.forEach((frame, i) => {
-      if (frame.people.some((p) => p.build < 2 || touched.has(p.key))) frame.people.forEach((p) => touched.add(p.key));
-      if (!frame.people.length || frame.people.some((p) => touched.has(p.key) || p.eyes > 0)) return;
-      frame.people.forEach((p, k) => {
-        builds.add(p.build);
-        assert.equal(now[i].people[k].build, p.build - 2); // the hat and the hood were the first of the list
-      });
-      assert.equal(now[i].hash, frame.hash, `the frame at ${i / 2} s`);
-      compared++;
-    });
-  }
-  assert.ok(compared >= 60 && builds.size === 3, `${compared} frames of builds ${[...builds]}`);
 });
 
 test('a still picture shows a person who has wholly come, in a wide frame and in a narrow one, where only one is on', async () => {
@@ -484,12 +463,12 @@ test('as drawn, a walker\'s middle goes from one side of the frame to the other 
   });
 });
 
-test('a walker\'s head stays 0.12 to 0.4 of the way down however far the scene is carried up or down', async () => {
+test('a walker\'s eyes stay 0.21 to 0.51 of the way down however far the scene is carried up or down', async () => {
   const tops = await session.page.evaluate(({ seeds }) => seeds.flatMap((seed) => [-1, 1].flatMap((way) => window.drawPeople(
     { seed, width: 320, height: 180, set: { people: 1, cross: 0.01 }, times: Array.from({ length: 12 }, (_, i) => 1 + i), moved: (i) => ({ x: 0, y: way * 20 * i, turn: 0, zoom: 1 }) },
-    (_, seen) => seen.people.filter((p) => p.walks).map((p) => p.top / 180),
+    (_, seen) => seen.people.filter((p) => p.walks).map((p) => (p.top + 0.068 * p.size) / 180),
   ).flat())), { seeds: SEEDS });
-  assert.ok(tops.length > 60 && tops.every((t) => t >= 0.12 - 1e-9 && t <= 0.4 + 1e-9), `from ${Math.min(...tops)} to ${Math.max(...tops)}`);
+  assert.ok(tops.length > 60 && tops.every((t) => t >= 0.21 - 1e-9 && t <= 0.51 + 1e-9), `from ${Math.min(...tops)} to ${Math.max(...tops)}`);
 });
 
 test('a walker has legs under its coat', async () => {
@@ -548,10 +527,10 @@ test('no frame of a clip but the first works out more than a few rows of a shape
   }
 });
 
-test('where the scene zooms in to 2 times, nobody is seen for longer than a second with their head out of the frame or far larger than they came', async () => {
+test('where the scene zooms in to 2 times and goes up a little, nobody is seen for longer than a second with their head out of the frame or far larger than they came', async () => {
   const got = await session.page.evaluate(({ seeds }) => [[270, 480], [480, 270]].flatMap(([width, height]) => seeds.map((seed) => {
     const times = Array.from({ length: 24 * 8 }, (_, i) => 3 + i / 24);
-    return window.drawPeople({ seed, width, height, set: { people: 1, cross: 0.4 }, times, moved: (i) => ({ x: 0, y: 0, turn: 0, zoom: 1 + Math.min(i / 72, 1) }) },
+    return window.drawPeople({ seed, width, height, set: { people: 1, cross: 0.4 }, times, moved: (i) => ({ x: 0, y: -0.15 * height * Math.min(i / 72, 1), turn: 0, zoom: 1 + Math.min(i / 72, 1) }) },
       (_, seen) => seen.people.filter((p) => !p.walks).map((p) => ({ key: p.key, headless: p.top < -0.01 * height, grown: p.size, share: p.share })));
   })), { seeds: SEEDS });
   let headless = 0;
@@ -678,7 +657,7 @@ test('it turns its head once, leans and breathes with stir, and its folds are ju
 });
 
 test('it is drawn as slim as buildOf says in a narrow frame, and grows with the scene\'s zoom', async () => {
-  const { seed } = firstLike((o) => o.build === 2 && !o.turned && o.top < 0.3);
+  const { seed } = firstLike((o) => o.build === 2 && !o.turned && eyeLineOf(o.seed) < 0.36);
   const [wide] = await measured({ seed, times: [5] });
   const [narrow] = await measured({ seed, times: [5], width: 360, height: 640 });
   assert.ok(wide.slim === 1 && narrow.slim < 0.9);

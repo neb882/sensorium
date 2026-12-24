@@ -174,12 +174,15 @@ test('the schedule: every place is reached, and no stretch has the place of the 
 test('the choosing costs the same however long the button is held', () => {
   // Counted in numbers drawn from the hash, and not in milliseconds. Each seed is new to the module, so that nothing is kept.
   const cost = (seed, t, has) => { work.hashes = 0; const plan = planOf(seed, 1000000, t, 640, 360, has); return { hashes: work.hashes, n: plan.n }; };
+  const most = [0, 0, 0];
   for (let k = 0; k < 40; k++) {
     const at = (t, i) => cost(70001 + 10 * k + i, t);
     const [short, hour, ten] = [at(8, 0), at(3600, 1), at(36000, 2)];
     assert.ok(hour.n > 400 && ten.n > 4000, `an hour is stretch ${hour.n}, ten hours ${ten.n}`);
-    for (const long of [hour, ten]) assert.ok(long.hashes < 2 * short.hashes, `seed ${k}: ${long.hashes} at stretch ${long.n} against ${short.hashes} at 8 seconds`);
+    [short, hour, ten].forEach(({ hashes }, i) => { most[i] = Math.max(most[i], hashes); });
   }
+  // One stretch costs more than another, by the places on the floor weighed for somebody's head: the dearest of 40 are held against each other.
+  for (const long of most.slice(1)) assert.ok(long < 1.6 * most[0], `at the most ${most.join(', ')} at 8 seconds, an hour and ten hours`);
   // With no photograph to be had at all it looks further back, and not to the start.
   assert.ok(cost(5, 36000, () => false).hashes < 1000);
 });
