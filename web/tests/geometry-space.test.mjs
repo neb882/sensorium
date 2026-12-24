@@ -34,7 +34,9 @@
 //  22. FX-98: every look of every world, in each palette and drawing, holds several hues, and the two colours of the drawing of that
 //      name stand a quarter of the wheel apart or more;
 //  23. up to `restyle` 1.7 the space is what it was before FX-98: the same uniforms, the new ones 0, and the same bytes;
-//  24. the accents colour the look and not the scene: a red and a blue scene on the walls keep their hue.
+//  24. the accents colour the look and not the scene: a red and a blue scene on the walls keep their hue, filled, outlined and in panes;
+//  25. the accents come in evenly from `restyle` 1.7 to 2.5, and the gold world takes them on its smaller forms alone;
+//  26. a yellow in the shade goes to red where it is the redder and to green where it is the greener.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createHash } from 'node:crypto';
@@ -998,35 +1000,67 @@ test('23. up to restyle 1.7 the space is what it was before FX-98, to the byte',
     });
   }
   // The other drawings, which no `restyle` under 1.7 shows, are held too where the accents are 0.
-  [[1, 0, 0], [0, 0, 1]].forEach((uDrawn) => { now.push({ ...now[0], uDrawn }); then.push({ ...then[0], uDrawn }); });
+  [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach((uDrawn) => { now.push({ ...now[0], uDrawn }); then.push({ ...then[0], uDrawn }); });
   const [a, b] = [await paintedBy(NOW_MODULE, now, [0.5, 0.2, 0.05], 0.5), await paintedBy(THEN_MODULE, then, [0.5, 0.2, 0.05], 0.5)];
   a.forEach((frame, i) => assert.ok(frame.every((v, k) => v === b[i][k]), `frame ${i} has moved`));
   assert.ok(Math.max(...a[0]) > 0.3, 'the frames are black: this check met nothing');
 });
 
-test('24. the scene on the walls keeps its hue under the accents', async () => {
+// In two colours the scene is laid on as light and dark alone, so it has no hue there to keep.
+for (const [drawing, bar] of [['filled', 0.95], ['outlined', 0.7], ['panes', 0.7]]) test(`24. the scene on the walls keeps its hue under the accents, ${drawing}`, async () => {
   const list = [];
   WORLDS.forEach(({ name: world }) => LOOK_PALETTES[world].forEach((_, palette) => ['hall', 'star', 'flower', 'passage'].forEach((kind) => {
-    const place = { family: FAMILIES.findIndex(({ name }) => name === kind), shape: 0, world, seconds: 3, restyle: 2.5, look: lookWith(world, palette, 0) };
-    list.push({ world, palette, now: spaceOf(place), then: THEN.spaceOf(place) });
+    const place = { family: FAMILIES.findIndex(({ name }) => name === kind), shape: 0, world, seconds: 3, restyle: 2.5, look: lookWith(world, palette, DRAWINGS.indexOf(drawing)) };
+    list.push({ world, now: spaceOf(place), then: THEN.spaceOf(place) });
   })));
   const says = [];
+  const low = [];
   for (const [name, colour, own] of [['red', [0.45, 0.02, 0.02], 0], ['blue', [0.02, 0.02, 0.45], 2]]) {
     const [now, then] = [await paintedBy(NOW_MODULE, list.map((one) => one.now), colour, 1), await paintedBy(THEN_MODULE, list.map((one) => one.then), colour, 1)];
     // By how much the scene's own colour stands over the other two, where it does by a good deal in the space as it was.
     const over = (frame, k) => frame[k + own] - Math.max(...[0, 1, 2].filter((c) => c !== own).map((c) => frame[k + c]));
-    for (const { name: world } of WORLDS) {
+    // Filled, in each world; the other two have fewer such places in one world, and are held over all of them.
+    for (const worlds of drawing === 'filled' ? WORLDS.map(({ name: world }) => [world]) : [WORLDS.map(({ name: world }) => world)]) {
       let [n, was, is] = [0, 0, 0];
       list.forEach((one, i) => {
-        if (one.world !== world) return;
+        if (!worlds.includes(one.world)) return;
         for (let k = 0; k < then[i].length; k += 3) if (over(then[i], k) > 0.3) { n += 1; was += over(then[i], k); is += over(now[i], k); }
       });
-      says.push(`${world}, ${name}: ${(was / n).toFixed(3)} before and ${(is / n).toFixed(3)} now, of ${n}`);
-      assert.ok(n > 2000, says.at(-1));
-      assert.ok(is > 0.95 * was, says.at(-1));
+      says.push(`${worlds.join(' ')}, ${name}: ${(was / n).toFixed(3)} before and ${(is / n).toFixed(3)} now, of ${n}`);
+      if (!(n > 2000 && is > bar * was)) low.push(says.at(-1));
     }
   }
   console.log(says.join('\n'));
+  assert.deepEqual(low, []);
+});
+
+test('25. the accents come in evenly from restyle 1.7 to 2.5, and the gold world takes them on its smaller forms alone', () => {
+  for (const { name: world } of WORLDS) {
+    for (const [restyle, share] of [[1.7, 0], [2.1, 0.5], [2.5, 1]]) {
+      const { uAccent } = spaceAt({ number: 1, seed: 6, world }, 3.3, restyle);
+      const wanted = [world === 'gold' ? 0 : share, share];
+      uAccent.forEach((v, i) => assert.ok(Math.abs(v - wanted[i]) < 1e-9, `${world}, restyle ${restyle}: ${uAccent}`));
+    }
+  }
+});
+
+test('26. a yellow in the shade goes to red where it is the redder and to green where it is the greener', async () => {
+  // Half in the shade, under accents that are blue alone, so that red and green are the yellow's own.
+  const shades = await session.page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { SPACE_ACCENTS } = await import('./lib/fractal-space.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const target = gpu.create(1, 1, 'rgba32f');
+    const program = gpu.program('made-for-a-test/accents', `${SPACE_ACCENTS}\nuniform vec3 uColour; uniform float uDepth; out vec4 c; void main() { pods = vec2(0.0); c = vec4(accented(uColour, uDepth), 1.0); }`);
+    return [[0.9, 0.6, 0.05], [0.6, 0.9, 0.05]].map((uColour) => [0, 0.5].map((uDepth) => {
+      gpu.pass({ program, uniforms: { uColour, uDepth, uAccent: [1, 1], uSecond: [0, 0, 1], uThird: [0, 0, 1], uLead: [0, 0, 0], uDeepest: [0, 0, 0] }, target });
+      return Array.from(gpu.readFloats(target)).slice(0, 2);
+    }));
+  });
+  const [orange, lime] = shades.map(([lit, shaded]) => [lit[0] / lit[1], shaded[0] / shaded[1]]);
+  console.log(`red to green: the redder yellow ${orange.map((v) => v.toFixed(2))} lit and shaded, the greener ${lime.map((v) => v.toFixed(2))}`);
+  assert.ok(orange[1] > 1.5 * orange[0], `the redder yellow: ${orange}`);
+  assert.ok(lime[1] < lime[0] / 1.5, `the greener yellow: ${lime}`);
 });
 
 test('no console errors or failed requests while the spaces were drawn', () => {

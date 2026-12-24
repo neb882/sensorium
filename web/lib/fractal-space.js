@@ -89,7 +89,7 @@ export const SPACE_COLOURS = {
  */
 export const LOOK_PALETTES = {
   rainbow: [
-    { mid: [0.95, 0.3, 0.45], swing: [0.35, 0.35, 0.45], apart: [0, 0.4, 0.75], edge: [1, 0.95, 0.3], second: [0.12, 0.06, 1], third: [0, 0.95, 0.5] },
+    { mid: [0.95, 0.3, 0.45], swing: [0.35, 0.35, 0.45], apart: [0, 0.4, 0.75], edge: [1, 0.95, 0.3], second: [0, 0.26, 1], third: [0, 0.95, 0.5] },
     { mid: [0.1, 0.72, 0.72], swing: [0.25, 0.4, 0.4], apart: [0.1, 0.45, 0.8], edge: [1, 0.4, 0.75], second: [0.6, 0.02, 1], third: [0.03, 1, 0.24] },
     { mid: [0.95, 0.68, 0.1], swing: [0.3, 0.42, 0.25], apart: [0.1, 0.3, 0.7], edge: [0.3, 0.9, 1], second: [0.34, 0.04, 1], third: [1, 0.04, 0.42] },
     { mid: [0.42, 0.2, 0.95], swing: [0.45, 0.3, 0.3], apart: [0, 0.35, 0.6], edge: [0.5, 1, 0.4], second: [0, 0.75, 0.46], third: [1, 0.03, 0.26] },
@@ -99,13 +99,13 @@ export const LOOK_PALETTES = {
     { mid: [1.0, 0.14, 0.7], swing: [0.3, 0.46, 0.45], apart: [0, 0.5, 0.3], edge: [0.3, 1, 1], second: [0, 0.35, 1], third: [0.05, 1, 0.2] },
     { mid: [0.08, 0.95, 0.5], swing: [0.3, 0.3, 0.5], apart: [0.5, 0, 0.3], edge: [1, 0.3, 0.9], second: [0.4, 0.03, 1], third: [0, 0.8, 1] },
     { mid: [0.15, 0.3, 1.0], swing: [0.4, 0.45, 0.25], apart: [0, 0.5, 0.2], edge: [1, 1, 0.25], second: [0.9, 0.02, 0.5], third: [0, 1, 0.45] },
-    { mid: [0.8, 0.66, 0.08], swing: [0.5, 0.64, 0.3], apart: [0.08, 0, 0.6], edge: [1, 0.6, 0.85], second: [0.42, 0.03, 1], third: [0, 0.75, 1] },
+    { mid: [0.8, 0.66, 0.08], swing: [0.5, 0.64, 0.3], apart: [0.08, 0, 0.6], edge: [1, 0.6, 0.85], second: [0, 0.62, 0.95], third: [0.42, 0.03, 1] },
     { mid: [0.55, 0.16, 0.9], swing: [0.5, 0.42, 0.4], apart: [0, 0.4, 0.2], edge: [0.5, 1, 0.2], second: [0, 0.8, 0.36], third: [1, 0.04, 0.42] },
   ],
   ember: [
-    { mid: [0.8, 0.18, 0.05], swing: [0.6, 0.36, 0.1], apart: [0, 0.08, 0.5], edge: [1, 0.75, 0.2], second: [0.3, 0.03, 1], third: [0, 0.6, 0.85] },
+    { mid: [0.8, 0.18, 0.05], swing: [0.6, 0.36, 0.1], apart: [0, 0.08, 0.5], edge: [1, 0.75, 0.2], second: [0, 0.32, 1], third: [0.3, 0.03, 1] },
     { mid: [1.0, 0.7, 0.12], swing: [0.25, 0.35, 0.18], apart: [0, 0.08, 0.4], edge: [1, 0.25, 0.06], second: [0.4, 0.03, 1], third: [0, 0.7, 0.75] },
-    { mid: [0.5, 0.14, 0.12], swing: [0.5, 0.3, 0.14], apart: [0, 0.1, 0.5], edge: [1, 0.5, 0.1], second: [0.12, 0.08, 1], third: [0, 0.7, 0.55] },
+    { mid: [0.5, 0.14, 0.12], swing: [0.5, 0.3, 0.14], apart: [0, 0.1, 0.5], edge: [1, 0.5, 0.1], second: [0, 0.46, 0.95], third: [0, 0.7, 0.55] },
     { mid: [1.0, 0.42, 0.06], swing: [0.25, 0.3, 0.12], apart: [0, 0.1, 0.5], edge: [1, 0.92, 0.6], second: [0.32, 0.03, 1], third: [0, 0.55, 0.9] },
   ],
   cold: [
@@ -116,9 +116,9 @@ export const LOOK_PALETTES = {
   ],
   gold: [
     { mid: [0.8, 0.52, 0.1], swing: [0.55, 0.5, 0.1], apart: [0, 0.05, 0.08], edge: [1, 0.88, 0.42], second: [0.26, 0.03, 0.9], third: [0, 0.62, 0.5] },
-    { mid: [0.72, 0.16, 0.04], swing: [0.6, 0.32, 0.04], apart: [0, 0.06, 0.1], edge: [1, 0.72, 0.2], second: [0.2, 0.04, 0.9], third: [0, 0.62, 0.5] },
+    { mid: [0.72, 0.16, 0.04], swing: [0.6, 0.32, 0.04], apart: [0, 0.06, 0.1], edge: [1, 0.72, 0.2], second: [0, 0.36, 0.9], third: [0, 0.62, 0.5] },
     { mid: [0.42, 0.27, 0.06], swing: [0.42, 0.27, 0.06], apart: [0, 0.02, 0.04], edge: [1, 0.8, 0.35], second: [0.3, 0.03, 0.9], third: [0.75, 0.01, 0.07] },
-    { mid: [1.0, 0.4, 0.06], swing: [0.25, 0.25, 0.06], apart: [0, 0.06, 0.1], edge: [1, 0.85, 0.45], second: [0.26, 0.03, 0.9], third: [0, 0.6, 0.55] },
+    { mid: [1.0, 0.4, 0.06], swing: [0.25, 0.25, 0.06], apart: [0, 0.06, 0.1], edge: [1, 0.85, 0.45], second: [0, 0.22, 0.9], third: [0, 0.6, 0.5] },
   ],
 };
 
@@ -490,11 +490,8 @@ vec3 rayAt(vec2 uv) {
   return mat3(side, cross(ahead, side), ahead) * along;
 }`;
 
-const FRAGMENT = `
-uniform sampler2D uScene;
-${SPACE_DISTANCE}
-out vec4 outColour;
-
+/** FX-98: how an accent is laid on a colour of the palette. Its own string so that a test can hold its rules. */
+export const SPACE_ACCENTS = `
 // FX-98: how far the look's second and third colours are in, over the larger pods and the smaller, and the colours; uLead
 // and uDeepest are the light and the deepest depths of the drawing in two colours.
 uniform vec2 uAccent;
@@ -502,32 +499,6 @@ uniform vec3 uSecond, uThird, uLead, uDeepest;
 vec2 pods;
 // What turns gold to garnet, for the walls and the plain panes of a world whose accents are small (uAccent.x 0).
 const vec3 GARNET = vec3(1.0, 0.1, 0.12);
-
-// What the surface at a point is painted by. FX-86: a fold whose cells are finer than a pixel, whose width there is given, is left
-// out, softly, so that small parts melt into their neighbours instead of glittering.
-void paintedBy(vec3 at, float pixel) {
-  vec3 p = folded(at);
-  bool facing = uSkin > 1.5;
-  float scale = 1.0;
-  trap = vec4(9.0);
-  local = p;
-  pods = vec2(0.0);
-  for (int i = 0; i < FOLDS; i++) {
-    p = 2.0 * fract(0.5 * p + 0.5) - 1.0;
-    float rr = max(dot(p, p), 1e-6);
-    trap = mix(min(trap, vec4(abs(p), rr)), trap, i == 0 ? 0.0 : smoothstep(0.12, 0.5, scale * pixel));
-    if (i == 3) local = p;
-    // FX-98: the pods of the third and the fourth fold. One finer than about 6 pixels of 360 rows is none, and keeps the colour round it.
-    if (i == 2 || i == 3) pods[i - 2] = smoothstep(0.2, 0.32, rr) * (1.0 - smoothstep(0.35, 0.9, scale * pixel * uSize.y / 60.0));
-    float k = swell / rr;
-    p *= k;
-    scale *= k;
-    if (i == 0 && facing) p.z = abs(p.z) - OPEN;
-  }
-}
-
-// Squared for the most part, so that the hues are deep: a plain cosine wave is pastel.
-vec3 paint(float t) { vec3 c = max(uMid + uSwing * cos(2.0 * PI * (t * uReachOf + uApart)), 0.0); return mix(c * c, c, 0.2); }
 
 vec3 richer(vec3 c, float k) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return max(vec3(0.0), l + (c - l) * k); }
 
@@ -554,7 +525,39 @@ vec3 accented(vec3 c, float depth) {
   own.rg *= 1.0 - 0.75 * share * yellow * smoothstep(0.0, 0.5, depth) * vec2(greener, 1.0 - greener);
   vec3 top = mix(mix(own, asLight(uThird, c), third), asLight(uSecond, c), second);
   return mix(top, asLight(mix(uSecond, uThird, second), c), depth * share);
+}`;
+
+const FRAGMENT = `
+uniform sampler2D uScene;
+${SPACE_DISTANCE}
+${SPACE_ACCENTS}
+out vec4 outColour;
+
+// What the surface at a point is painted by. FX-86: a fold whose cells are finer than a pixel, whose width there is given, is left
+// out, softly, so that small parts melt into their neighbours instead of glittering.
+void paintedBy(vec3 at, float pixel) {
+  vec3 p = folded(at);
+  bool facing = uSkin > 1.5;
+  float scale = 1.0;
+  trap = vec4(9.0);
+  local = p;
+  pods = vec2(0.0);
+  for (int i = 0; i < FOLDS; i++) {
+    p = 2.0 * fract(0.5 * p + 0.5) - 1.0;
+    float rr = max(dot(p, p), 1e-6);
+    trap = mix(min(trap, vec4(abs(p), rr)), trap, i == 0 ? 0.0 : smoothstep(0.12, 0.5, scale * pixel));
+    if (i == 3) local = p;
+    // FX-98: the pods of the third and the fourth fold. One finer than about 6 pixels of 360 rows is none, and keeps the colour round it.
+    if (i == 2 || i == 3) pods[i - 2] = smoothstep(0.2, 0.32, rr) * (1.0 - smoothstep(0.35, 0.9, scale * pixel * uSize.y / 60.0));
+    float k = swell / rr;
+    p *= k;
+    scale *= k;
+    if (i == 0 && facing) p.z = abs(p.z) - OPEN;
+  }
 }
+
+// Squared for the most part, so that the hues are deep: a plain cosine wave is pastel.
+vec3 paint(float t) { vec3 c = max(uMid + uSwing * cos(2.0 * PI * (t * uReachOf + uApart)), 0.0); return mix(c * c, c, 0.2); }
 
 // The scene in a mirror-repeated square, read smoothly between its pixels.
 vec3 sceneAt(vec2 q) {
