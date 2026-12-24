@@ -6,14 +6,15 @@
 //      the picture;
 //   3. the grain on a still insect is another on the next frame;
 //   4. on a wall with nothing dark in it, on a seat, on plain walls: nothing outside the insect is lighter than it was by more than 3
-//      levels, and its body is as dark as in the whole room within 15;
+//      levels, and its body is as dark as in the whole room within 15; nor on ground darker than the picture's own black;
 //   5. none on a sky: crops that are all sky, skies over snow, sand and a road; and plain walls, under a lamp or not, take one. The
 //      sky of one even grey is the one known to be missed;
 //   6. in the whole draft on a still picture a place is the same played, sought, and at another setting of the slider;
 //   7. a cut to another picture ends every stay under way, and what comes after is placed in the new one;
 //   8. a place looked for ahead keeps to the scene the look was taken of, while the camera moves;
 //   9. a blink while the effect is off is seen;
-//  10. a swinging leg smears evenly, and does not break into dots.
+//  10. a swinging leg smears evenly, and does not break into dots;
+//  11. people and figures are placed by the frame as it came in, and lit by the picture they are drawn on.
 // Broken to prove it: docs/reports/FX-95.md lists what was broken and which of these failed.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -199,6 +200,29 @@ test('4. on pictures with nothing dark in them nothing outside the insect is lig
   }
 });
 
+test('4. on ground darker than the rest of the picture\'s darkest, nothing outside the insect is lighter either', async () => {
+  const got = await session.page.evaluate(() => {
+    const { painted, crop, flat, drawn } = window.kit;
+    // A dark place too small to be the picture's black: under one in two hundred of its pixels.
+    const small = (under, colour) => painted((g) => { g.putImageData(under, 0, 0); g.fillStyle = colour; g.fillRect(298, 168, 44, 24); });
+    const cases = {
+      'black on a pale wall': small(flat('rgb(200,190,180)'), 'rgb(4,4,5)'), 'dark red on a pale wall': small(flat('rgb(200,190,180)'), 'rgb(34,2,3)'),
+      'dark blue in the room': small(crop('room', [0, 0, 1, 1]), 'rgb(3,4,26)'), 'a dark red wall': flat('rgb(40,5,6)'), 'a dark green wall': flat('rgb(4,26,8)'),
+    };
+    const white = flat('rgb(255,255,255)'), out = [];
+    for (const [name, image] of Object.entries(cases)) for (const kind of ['spider', 'beetle', 'roach']) {
+      const o = { kind, x: 320, y: 180, size: 50, slant: 8, toward: 0, heading: -30, seed: 21 };
+      // Outside is where white stays white: a leg that covers a twenty-fifth of a pixel is 4 levels on white and 10 on black.
+      const cover = drawn(white, { ...o, shadow: 0, smear: 0.01 }), px = drawn(image, o);
+      let up = 0;
+      for (let i = 0; i < px.length; i += 4) if (Math.min(cover[i], cover[i + 1], cover[i + 2]) === 255) for (let c = 0; c < 3; c++) up = Math.max(up, px[i + c] - image.data[i + c]);
+      out.push({ name, kind, up });
+    }
+    return out;
+  });
+  for (const { name, kind, up } of got) assert.ok(up <= 3, `${kind} on ${name}: ${up} levels lighter outside it`);
+});
+
 test('5. none on a sky, and plain walls take one', async () => {
   const got = await session.page.evaluate(() => {
     const { pictures, painted, effect } = window.kit;
@@ -314,6 +338,36 @@ test('10. a swinging leg smears evenly: what is drawn of it is the same a pixel 
     return out;
   });
   for (const { apart, dark } of got) assert.ok(dark > 200 && apart <= 2, `${apart} levels apart at the most`);
+});
+
+test('11. a person and a figure are lit by the picture they are drawn on, and placed by the frame as it came in', async () => {
+  const got = await session.page.evaluate(async ({ W, H }) => {
+    const { gpu, crop } = window.kit;
+    const { default: apparitions, seen } = await import('./effects/apparitions.js');
+    const [room, dim] = [crop('room', [0, 0, 1, 1]), crop('room', [0, 0, 1, 1])];
+    for (let i = 0; i < dim.data.length; i++) if (i % 4 !== 3) dim.data[i] = Math.round(0.5 * dim.data[i]);
+    const texture = (image) => { const t = gpu.create(W, H, 'rgba8'); gpu.upload(t, W, H, image.data); return t; };
+    const [bright, dark, output] = [texture(room), texture(dim), gpu.create(W, H, 'rgba32f')];
+    const values = { ...Object.fromEntries(apparitions.params.map((p) => [p.name, p.default])), figures: 1, walkers: 1 };
+    const rows = [];
+    for (const people of [0, 1]) for (let seed = 1; seed <= 12; seed++) {
+      const at = (input, source) => {
+        apparitions.create(gpu, { seed }).apply({ input, source, output, values: { ...values, people }, info: { seconds: 5, repeat: true }, width: W, height: H });
+        return (people ? seen.people : seen.placed).map((d) => ({ x: d.x, y: d.y, light: people ? d.lum : d.light }));
+      };
+      rows.push({ people, there: at(dark, bright), alone: at(bright, bright) });
+    }
+    return rows;
+  }, { W, H });
+  for (const people of [0, 1]) {
+    const pairs = got.filter((r) => r.people === people).flatMap((r) => r.there.map((d, i) => [d, r.alone[i]]));
+    assert.ok(pairs.length >= 8, `${pairs.length} seen`);
+    for (const [there, alone] of pairs) {
+      assert.deepEqual([there.x, there.y], [alone.x, alone.y], 'the place is that of the frame as it came in');
+      // Half the level on the screen is about a fifth of the light.
+      assert.ok(there.light < 0.4 * alone.light, `a light of ${there.light} where the picture drawn on is dim, ${alone.light} where it is not`);
+    }
+  }
 });
 
 test('no console errors or failed requests while they were drawn', () => {
