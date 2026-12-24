@@ -13,6 +13,7 @@
 //   percent grey, and all of it no more than MOST times the light behind. So a person is dim in a dim room and lit from the brighter side.
 // - A person is as sharp as the picture is: how much its neighbouring pixels differ, beside pixels two apart, says how fine the
 //   picture's detail is, and the person is read over an area as wide. The picture's own finest grain, a few levels at the most, is laid over them.
+// - Where the effects before have greyed the picture, a person is greyed as much.
 //
 // Every figure here is guessed; the light's were read by eye in a trial (docs/work-orders/FX-93-ordinary-people.md). Nobody has rated it.
 import { COLOUR_GLSL } from './colour-glsl.js';
@@ -162,21 +163,26 @@ void main() {
   outColour = vec4(sum.rgb / sum.a, 1.0);
 }`;
 
-// How far across, in pixels, the picture's finest detail is: about 1 for a sharp one, 3 for a soft one.
+// How far across, in pixels, the picture's finest detail is: about 1 for a sharp one, 3 for a soft one. And the share of its colour that the
+// effects before have left it.
 const FINE = `
 uniform sampler2D uImage;
+uniform sampler2D uSource;    // the frame as it came in
+float hue(vec3 c) { return max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b); }
 out vec4 outColour;
 void main() {
   ivec2 size = textureSize(uImage, 0) - 3;
-  float one = 1e-7, two = 1e-7;
+  float one = 1e-7, two = 1e-7, now = 0.02, came = 0.02;
   for (int j = 0; j < 27; j++) for (int i = 0; i < 48; i++) {
     ivec2 at = ivec2((vec2(i, j) + 0.5) / vec2(48.0, 27.0) * vec2(size));
     vec3 a = texelFetch(uImage, at, 0).rgb;
     vec3 b = a - texelFetch(uImage, at + ivec2(1, 0), 0).rgb, c = a - texelFetch(uImage, at + ivec2(2, 0), 0).rgb;
     one += min(dot(b, b), 0.05);
     two += min(dot(c, c), 0.05);
+    now += hue(clamp(a, 0.0, 1.0));
+    came += hue(texelFetch(uSource, at, 0).rgb);
   }
-  outColour = vec4(mix(3.0, 1.0, smoothstep(0.28, 0.6, one / two)), 0.0, 0.0, 1.0);
+  outColour = vec4(mix(3.0, 1.0, smoothstep(0.28, 0.6, one / two)), min(now / came, 1.0), 0.0, 1.0);
 }`;
 
 const ORDINARY = `
@@ -284,6 +290,7 @@ void main() {
   // Never far over the light where they stand, however bright it is beside them.
   lit *= min(1.0, ${MOST.toFixed(2)} * dot(there, LUMINANCE) / max(dot(lit, LUMINANCE), 1e-5));
   vec3 seen = ${EXPOSURE.toFixed(3)} * cloth.rgb / cloth.a * (1.0 + uTone * exp(-dot(cloth.rgb / cloth.a, LUMINANCE) / 0.08)) * lit;
+  seen = mix(vec3(dot(seen, LUMINANCE)), seen, texelFetch(uFine, ivec2(0), 0).g);
   // The picture's grain: what sets a pixel apart from those round it, a few levels at the most.
   ivec2 last = textureSize(uGround, 0) - 1;
   vec3 round = vec3(0.0);
@@ -336,8 +343,8 @@ export function createPeople(gpu) {
     return found;
   };
 
-  /** The light of a picture and how fine it is, for `draw`. The caller gives both back with `release`. */
-  const lightOf = (picture) => {
+  /** The light of a picture, how fine it is and how much of the colour of `source`, the frame as it came in, it has kept, for `draw`. The caller gives them back with `release`. */
+  const lightOf = (picture, source = picture) => {
     const [first, second, light] = [0, 1, 2].map(() => gpu.acquire(LIGHT_W, LIGHT_H, 'rgba16f'));
     gpu.pass({ program: small, inputs: { uImage: picture }, target: first });
     gpu.pass({ program: spread, inputs: { uImage: first }, uniforms: { uStep: [1, 0] }, target: second });
@@ -345,7 +352,7 @@ export function createPeople(gpu) {
     gpu.release(first);
     gpu.release(second);
     const detail = gpu.acquire(1, 1, 'rgba16f');
-    gpu.pass({ program: fine, inputs: { uImage: picture }, target: detail });
+    gpu.pass({ program: fine, inputs: { uImage: picture, uSource: source }, target: detail });
     return { light, detail, release: () => { gpu.release(light); gpu.release(detail); } };
   };
 

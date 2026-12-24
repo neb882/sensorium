@@ -2218,7 +2218,7 @@ export default {
         moved = movedOf(info);
         if (info?.repeat === false) ahead(info.seconds, values ?? {}, width < height);
       },
-      apply({ input, output, values, info, width, height }) {
+      apply({ input, source, output, values, info, width, height }) {
         moved = movedOf(info);
         const seconds = info?.repeat === undefined ? STILL_AT : info.seconds;
         if (info?.repeat === false) ahead(seconds, values, width < height);
@@ -2323,7 +2323,7 @@ export default {
         });
         // People last, so that nothing lies over them (FX-90).
         const ground = from;
-        const lit = near.some((d) => d.sheet) ? crowd.lightOf(ground) : null;
+        const lit = near.some((d) => d.sheet) ? crowd.lightOf(ground, source ?? input) : null;
         near.forEach((d, i) => {
           const last = i === near.length - 1;
           const target = last ? output : gpu.acquire(width, height, 'rgba16f');

@@ -4,9 +4,10 @@
 //   - The light of the place: the mean level of a person over the mean level of the same pixels with nobody there is 0.4 to 1.1, in
 //     the room, in the room at half its light, on the hillside, and on the stairs and in the car park behind closed eyes; and a
 //     person is lit from the brighter side.
+//   - Where the effects before have greyed the frame, a person is greyed as much.
 //   - The same frame, version and second give the same bytes, and out of order too.
 //   - With no sheet to be had the dark kind is drawn, eyes open and closed, and nothing throws.
-//   - `render` and a clip's `ready` wait for the sheets. A person whose sheet comes late stays dark for as long as they are on.
+//   - `render`, a saved video and a clip's `ready` wait for the sheets. A person whose sheet comes late stays dark for as long as they are on.
 //   - A first visit fetches nothing under scenes/people/ on any of the other four drafts, the making ready behind the notice included,
 //     which draws the deliriant draft too; and on the deliriant draft it does.
 //   - A walker who stops stays side-on with the legs still. Behind closed eyes a walker goes one stride's length for each stride.
@@ -210,6 +211,14 @@ test('as drawn, nobody is there twice through a change of place, with the button
   const both = got.filter((f) => f.leaving && f.leaving.who !== null && f.person?.who !== undefined && f.person?.who !== null);
   assert.ok(both.length > 20, `${both.length} frames hold two ordinary people`);
   for (const f of both) assert.notEqual(f.person.who, f.leaving.who);
+  // Versions 22, 590 and 1065 carry somebody over so many changes that whoever comes would have been the same person again: a dark one comes.
+  const rare = await session.page.evaluate(async ({ all, spell }) => {
+    const { changeAt } = await import('./effects/internal-hallucination.js');
+    const seen = [];
+    for (const [seed, n] of all) seen.push((await window.crowd({ eyes: 'closed', seed, width: 96, height: 54, times: [[spell, changeAt(seed, spell, n) + 1]] }))[0].seen);
+    return seen;
+  }, { all: [[22, 7], [590, 5], [1065, 3]].map(([version, n]) => [closedSeed(version), n]), spell: PRESSED });
+  for (const f of rare) assert.ok(f.leaving.who !== null && f.person && f.person.who === null, JSON.stringify([f.person, f.leaving]));
 });
 
 test('a person is in the light of the place: 0.4 to 1.1 of the level with nobody there, in the room, the room at half its light and on the hillside', async () => {
@@ -220,7 +229,6 @@ test('a person is in the light of the place: 0.4 to 1.1 of the level with nobody
       return all;
     }, { scene, dim, seeds: VERSIONS.slice(0, 14).map(openSeed) });
     const big = got.filter((p) => p.pixels > 3000 && p.x > 24 && p.x < 456); // at least half of them in the frame
-    if (process.env.SHOW) console.log(scene, dim, Object.entries(Object.groupBy(big, (p) => p.sheet)).map(([k, v]) => `${k} ${Math.min(...v.map((p) => p.ratio)).toFixed(2)}-${Math.max(...v.map((p) => p.ratio)).toFixed(2)}`).join(", "));
     assert.ok(big.length > 25 && new Set(big.map((p) => p.sheet)).size >= 9, `${big.length} people of ${new Set(big.map((p) => p.sheet)).size} sheets`);
     const wrong = big.filter((p) => !(p.ratio >= 0.4 && p.ratio <= 1.1)).map((p) => `${p.sheet} at ${Math.round(p.x)}: ${p.ratio.toFixed(2)}`);
     assert.deepEqual(wrong, [], `${scene} at ${dim}, of ${big.length}`);
@@ -246,7 +254,6 @@ test('the same on the stairs and in the car park behind closed eyes', async () =
   }, { wanted, spell: PRESSED });
   const big = got.filter((p) => p.pixels > 250);
   for (const name of ['stairs', 'car-park']) assert.ok(big.filter((p) => p.name === name).length >= 6, `${big.filter((p) => p.name === name).length} on the ${name}`);
-  if (process.env.SHOW) console.log('closed', big.map((p) => p.ratio.toFixed(2)).sort().join(' '));
   assert.deepEqual(big.filter((p) => !(p.ratio >= 0.4 && p.ratio <= 1.1)).map((p) => `${p.name} ${p.sheet} ${p.wrong}: ${p.ratio.toFixed(2)}`), []);
 });
 
@@ -263,6 +270,32 @@ test('a person is lit from the brighter side, whichever way they face', async ()
   }, VERSIONS.slice(0, 12));
   assert.equal(new Set(got.map((p) => p.facing)).size, 2);
   for (let i = 0; i < got.length; i += 2) assert.ok(got[i].more > 1.2 * got[i + 1].more, `seed ${got[i].seed}: left over right is ${got[i].more} lit from the left and ${got[i + 1].more} from the right`);
+});
+
+test('a person has as much less colour as the effects before have left the frame', async () => {
+  const [plain, greyed] = await session.page.evaluate(async (draft) => {
+    const picture = new OffscreenCanvas(480, 270).getContext('2d');
+    picture.drawImage(await createImageBitmap(await (await fetch('./scenes/room.jpg')).blob()), 0, 0, 480, 270);
+    const { seen } = await import('./effects/apparitions.js');
+    const apparitions = draft.effects.find((e) => e.effect === 'apparitions');
+    const people = { ...apparitions, params: { people: [[0, 0], [1, 1]], ordinary: [[0, 1]] } };
+    const grey = { effect: 'colour-suppression', standing: 'guessed', source: 'a test', params: { greyness: [[0, 0], [1, 1]] } };
+    const out = [];
+    for (const effects of [[people], [grey, people]]) {
+      let colour = 0;
+      for (let version = 0; version < 8; version++) {
+        const drawn = await window.sensorium.render(picture.getImageData(0, 0, 480, 270), { ...draft, effects, closed: { ...draft.closed, effects: [] }, sound: [] }, 1, {}, { allowFlicker: true, seconds: 5, version, seeds: [version + 1, version + 1].slice(0, effects.length) });
+        const p = seen.people[0];
+        for (let y = Math.round(p.y + 0.05 * p.size); y < p.y + 0.2 * p.size; y++) for (let x = Math.round(p.x - 0.05 * p.size); x < p.x + 0.05 * p.size; x++) {
+          const c = drawn.data.subarray(4 * (y * 480 + x), 4 * (y * 480 + x) + 3);
+          colour += (Math.max(...c) - Math.min(...c)) / p.size ** 2;
+        }
+      }
+      out.push(colour);
+    }
+    return out;
+  }, DRAFT);
+  assert.ok(plain > 0 && greyed < 0.15 * plain, `the colour of their backs is ${plain}, and ${greyed} in a grey room`);
 });
 
 test('the same frame, version and second give the same bytes, and out of order too', async () => {
@@ -398,6 +431,37 @@ test('render, and a clip once it is ready, draw ordinary people from the first f
     assert.deepEqual(problems, []);
     await page.close();
   }
+});
+
+test('a saved video waits for the sheets, however late they come', async () => {
+  const { page, problems } = await openPage(browser, site);
+  await page.route('**/scenes/people/**', async (route) => { await new Promise((done) => { setTimeout(done, 200); }); await route.continue(); });
+  await ready(page);
+  const sheets = await page.evaluate(async (draft) => {
+    const { saveVideo } = await import('./lib/save-video.js');
+    const { SHEETS, has } = await import('./lib/people.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const modules = (await import('./effects/index.js')).default;
+    const list = await (await fetch('./effects.json')).json();
+    const effects = draft.effects.filter((e) => e.effect === 'apparitions').map((e) => ({ ...e, params: { ...e.params, ordinary: [[0, 1]] } }));
+    const profile = parseProfile({ ...draft, effects, closed: { ...draft.closed, effects: [] }, sound: [] }, [...list, ...prototypeEntries(modules, list)]);
+    const renderer = createRenderer(createGpu(document.createElement('canvas')), (name) => modules.find((m) => m.name === name));
+    const stop = new AbortController();
+    const met = [];
+    const { decodePicture } = await import('./lib/image.js');
+    const photo = await decodePicture(await (await fetch('./scenes/room.jpg')).blob());
+    await saveVideo({
+      source: { photo, lights: [] }, renderer, profile, intensity: 1, overrides: {}, signal: stop.signal,
+      onFrame: () => { met.push(Object.keys(SHEETS).filter((name) => !name.endsWith('-sit') && !has(name))); stop.abort(); },
+    }).catch((error) => { if (!met.length) throw error; });
+    return met;
+  }, DRAFT);
+  assert.deepEqual(sheets[0], [], 'the sheets still to come at the first frame');
+  assert.deepEqual(problems, []);
+  await page.close();
 });
 
 test('a first visit on any of the other four drafts fetches no person, the making ready of every draft behind the notice included; on the deliriant draft it does', async () => {

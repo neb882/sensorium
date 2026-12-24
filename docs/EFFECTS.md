@@ -328,13 +328,15 @@ small figures walking away, pale spiders and darting insects come and go in the 
 their places in the room when the camera moves. With `stir`, `cross` and `scuttle` figures move, walk across the
 room and spiders run, and `against` stands figures before walls, windows and skylines. With `people` (FX-90) the
 standing figures give way to people in clothes, near and cut off by the lower edge of the frame, who come out of haze
-over 2 to 4 seconds, take nearly all the light behind them and now and then have two dull red points for eyes; with
-`cross` some walk from one edge of the frame to the other instead, and may stop and turn to the viewer. Their
-height on show, solidity and haze, and that some have red points for eyes, are described by a second model; the eyes'
-share, size and light and the people's clothes, times and places are guessed.
-Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
-`against`. Missing: faces, following a camera that walks forward, things lit by the room, and people who stand behind the
-furniture.
+over 2 to 4 seconds and take nearly all the light behind them; with `cross` some walk from one edge of the frame to the
+other instead, and may stop and turn to the viewer. Their height on show, solidity and haze are described by a second
+model; their clothes, times and places are guessed. The share `ordinary` of them (FX-93) are not dark but everyday men and
+women in the light and the colours of the room, seen from the side or from behind and never turned to the viewer. That both
+kinds are seen is described (`docs/research/people-who-are-not-there.md`); how many of each, how they are lit and that one dark
+person in ten has a hat are guessed.
+Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `ordinary`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
+`against`. Missing: faces, somebody the viewer knows, people who talk or do something, following a camera that walks forward,
+and people who stand behind the furniture.
 
 ### `internal-hallucination`
 
@@ -344,8 +346,9 @@ a profile's `closed` list. The whole frame is one lit place with somebody in it 
 right: the place is the other way round, a thing in it is there twice beside itself, one part is far too large, or the light comes from the
 other side. The first time the eyes close it is the viewer's own scene. After 2 to 3 seconds it becomes another place over 2
 seconds, first at the sides and where the two are alike in brightness. The other places are eight photographs of ordinary
-places. A page may hang in one, with marks that only look like writing. Parameters: `amount`. Missing: faces, people who
-sit or do something, people behind the furniture, a place that is not one of the eight, and a view that walks.
+places. A page may hang in one, with marks that only look like writing. Two times in three the person is an everyday man or woman in the
+light of the place, standing, walking or, in the living room, seated (FX-93, guessed), and otherwise a dark one. Parameters: `amount`. Missing: faces, people who
+do something, people behind the furniture, a place that is not one of the eight, and a view that walks.
 
 ### `corridor`
 
