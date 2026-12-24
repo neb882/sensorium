@@ -163,26 +163,26 @@ let heard = 0; // when a byte of any sheet last came
 function load(name) {
   const sheet = kept.get(name);
   sheet.coming ??= (async () => {
-    const stop = new AbortController();
+    // Not `fetch`: read part by part to its end, which is what counts the bytes, a request was at times reported as aborted all the same.
+    const request = new XMLHttpRequest();
     const from = performance.now();
     let timer = null;
     const watch = () => {
       const left = Math.max(from, heard) + WAIT - performance.now();
-      if (left > 0) timer = setTimeout(watch, left); else stop.abort();
+      if (left > 0) timer = setTimeout(watch, left); else request.abort();
     };
     watch();
     try {
-      const answer = await fetch(new URL(`../scenes/people/${name}.webp`, import.meta.url), { signal: stop.signal });
-      heard = performance.now();
-      const parts = [];
-      if (answer.ok) for (const reader = answer.body.getReader(); ;) {
-        const { done, value } = await reader.read();
-        heard = performance.now();
-        if (done) break;
-        parts.push(value);
-      }
+      const blob = await new Promise((resolve) => {
+        request.open('GET', new URL(`../scenes/people/${name}.webp`, import.meta.url));
+        request.responseType = 'blob';
+        request.onprogress = () => { heard = performance.now(); };
+        request.onload = () => resolve(request.status === 200 ? request.response : null);
+        request.onerror = request.onabort = () => resolve(null);
+        request.send();
+      });
       clearTimeout(timer);
-      if (parts.length) Object.assign(sheet, await unpack(name, new Blob(parts, { type: 'image/webp' })));
+      if (blob) Object.assign(sheet, await unpack(name, blob));
     } catch { /* the dark kind goes on in their place */ } finally {
       clearTimeout(timer);
       sheet.done = true;

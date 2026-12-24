@@ -1175,26 +1175,26 @@ test('sheets that come slowly all come, and one that stops half way is given up 
   await ready(page);
   await page.evaluate(async () => {
     const people = await import('./lib/people.js');
-    const real = window.fetch;
     const bytes = new Map();
-    for (const name of Object.keys(people.SHEETS)) bytes.set(name, new Uint8Array(await (await real(`./scenes/people/${name}.webp`)).arrayBuffer()));
+    for (const name of Object.keys(people.SHEETS)) bytes.set(name, new Uint8Array(await (await fetch(`./scenes/people/${name}.webp`)).arrayBuffer()));
     // Eight parts, one each 15 seconds, so 105 seconds in all. `window.stops` never gives its fifth.
     window.stops = null;
-    window.fetch = (url, options) => {
-      const name = String(url).match(/people\/(.*)\.webp/)?.[1];
-      if (!name) return real(url, options);
-      const all = bytes.get(name);
-      const part = Math.ceil(all.length / 8);
-      let k = 0;
-      return Promise.resolve(new Response(new ReadableStream({
-        start(control) { options.signal.addEventListener('abort', () => control.error(options.signal.reason)); },
-        pull(control) {
-          return new Promise((done) => {
-            if (name === window.stops && k === 4) return;
-            setTimeout(() => { control.enqueue(all.subarray(k * part, (k + 1) * part)); k++; if (k === 8) control.close(); done(); }, k ? 15000 : 0);
-          });
-        },
-      }, { highWaterMark: 0 })));
+    window.XMLHttpRequest = class {
+      open(way, url) { this.name = String(url).match(/people\/(.*)\.webp/)[1]; }
+      abort() { clearTimeout(this.timer); this.onabort?.(); }
+      send() {
+        let k = 0;
+        const part = () => {
+          if (this.name === window.stops && k === 4) return;
+          k += 1;
+          this.onprogress?.();
+          if (k < 8) { this.timer = setTimeout(part, 15000); return; }
+          this.status = 200;
+          this.response = new Blob([bytes.get(this.name)], { type: 'image/webp' });
+          this.onload();
+        };
+        this.timer = setTimeout(part, 0);
+      }
     };
     window.done = false;
     people.ready().then(() => { window.done = true; people.letGo(); });
