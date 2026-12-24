@@ -134,7 +134,10 @@ test('an effect made ready has been drawn: with the opening profile ready, its v
     assert.deepEqual(uses.filter((_, i) => own[i] === 0), [], 'counted as ready with no program of its own drawn');
     const met = await programsAfter(page, 3) - answered;
     assert.ok(met <= RENDERERS_OWN, `with every effect of the list in play, it met ${met} programs for the first time`);
-    await page.locator('#closed-eyes').click();
+    // Pressed from inside the page: a press from outside waits for the button to hold still over two drawn frames, which on a slow
+    // machine at the top of the slider ran past its minute (CI, 2026-12-24).
+    await page.evaluate(() => document.getElementById('closed-eyes').click());
+    assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'true', 'the press closed the eyes');
     const drawn = await page.evaluate(() => Number(document.getElementById('picture').dataset.draws));
     const closed = await programsAfter(page, drawn + 2) - answered;
     assert.ok(closed <= RENDERERS_OWN, `with the eyes closed, ${closed}`);
