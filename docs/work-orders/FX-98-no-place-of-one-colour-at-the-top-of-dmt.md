@@ -1,11 +1,10 @@
 # FX-98: no place of one colour at the top of DMT
 
-> **Status 2026-12-24:** written, being read against the code. It goes to a builder once FX-97 has landed.
+> **Status 2026-12-24:** read against the code and mended from what the reader measured. It goes to a builder once FX-97 has landed.
 
 **Branch:** `fx-98`, from `ccr-3336c323-o8d9o0` once FX-97 is in it. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** three hours.
 
-Read `CLAUDE.md`, this file, what
-`docs/EFFECTS.md` says of FX-86 and FX-87 under `geometry`, and `web/lib/fractal-space.js` whole.
+Read `CLAUDE.md`, this file, what `docs/EFFECTS.md` says of FX-86 and FX-87 under `geometry`, and `web/lib/fractal-space.js` whole.
 
 ## What is wrong
 
@@ -32,11 +31,14 @@ equal sectors, each pixel weighed by its chroma, and the shares `p` of the secto
 In the shader of `fractal-space.js`, just before the line that mixes in the haze, part of the surface had its colour turned round the grey line
 with its light kept: by 2.3 radians where `sin(7 * tr.y + 4 * tr.x + 0.5 * uPulse)` is high, and by -1.5 where `sin(6 * tr.z - 5 * tr.w + 1.7)`
 is. Whole forms change colour, since the folds' own figures choose them. The same 60 frames then held 5.4 hues in the middle, and 3 in a
-hundred were nearly one colour. It is guessed, and it is not finished:
+hundred were nearly one colour. The mean chroma fell from 0.388 to 0.336. It is guessed, and it is not to be copied as it stands:
 
-- places of yellow and gold went to olive and mustard, which reads as mud (versions 9 at 26 seconds, 19 at 16, 23 at 16);
-- the gold world lost its golds;
-- fine parts of a second colour in a busy place read as speckle (version 6 at 16 seconds, 13 at 6).
+- It jumps. `uPulse` starts again at a whole turn, and half of it does not: test 9 of `geometry-space` sees 116 levels there. With a whole
+  `uPulse` the test passes. A clock in an accent takes a whole multiple of `uPulse`, and `uHueAt` starts again at 1 / `reach`.
+- It turns the colour of the scene on the walls too, and no test notices.
+- Places of yellow and gold went to olive and mustard, which reads as mud.
+- The gold world lost its golds.
+- Fine parts of a second colour in a busy place read as speckle.
 
 ## What to build
 
@@ -46,31 +48,42 @@ hundred were nearly one colour. It is guessed, and it is not finished:
    ones (turquoise, garnet and violet, as in enamel).
 2. **They follow the forms.** Whole pods, panes, ribs or hollows take an accent. A part finer than about 6 pixels at 360 high keeps the colour round
    it. Nothing slides over the surface faster than the wave of colour that runs down the way today.
-3. **`one colour` becomes a drawing in two:** the light on the forms in one hue and their depths in another, at least a quarter of the wheel
-   apart. Its light and dark stay as they are. The name in `DRAWINGS` changes with it.
-4. **Only at the top.** Up to `restyle` 1.7 the space is as it is now, to the pixel, and it comes in with the looks to 2.5 (`LOOKS_FROM`,
-   `LOOKS_WHOLE`). The closed list's looks take it too where they use this space.
-5. No random draw of an existing stream may move: a new draw takes a stream of its own, so that each version keeps its places.
+3. **They change the palette's colours before the scene is mixed in,** so that the scene on the walls (`painted`) keeps its own.
+4. **`one colour` becomes `two colours`** in `DRAWINGS`: the light on the forms in one hue and their depths in another, at least a quarter of the
+   wheel apart. Its light and dark stay as they are.
+5. **Only at the top.** Up to `restyle` 1.7 the space is as it is now, to the pixel, and it comes in with the looks to 2.5: `far` in `spaceOf`
+   is 0 up to `LOOKS_FROM` and can be handed to the shader. The draft's closed list stands at 0.5 and under, so it does not change.
+6. No random draw of an existing stream may move: a new draw takes a stream of its own, so that each version keeps its places.
 
-The scene painted on the walls (`painted`) keeps its own colours. The shapes, the way, the light, the pace and the sound's part do not change.
+The shapes, the way, the light, the pace and the sound's part do not change.
 
 ## Limits
 
-The files you may change: `web/lib/fractal-space.js`, `web/effects/geometry.js` where it must pass something on, `web/tests/geometry-space.test.mjs`,
-`docs/EFFECTS.md`, `docs/reports/`. The DMT draft is not to be changed. No more texture reads a pixel than now, and at 1 no more than 5
-percent more milliseconds a frame at 640 by 360 over ten frames each, before and after, one after the other on the same machine.
+The files you may change: `web/lib/fractal-space.js`; `web/effects/geometry.js`, to pass something on and to mend the words on `restyle`;
+`web/tests/geometry-space.test.mjs` and a new `web/tests/fractal-space-before.mjs`; `docs/EFFECTS.md`; `docs/reports/`; and in
+`web/profiles/dmt-draft.json` only the words "in one colour" in the `source` of `geometry`. No figure of the draft is to be changed. No more texture reads a pixel
+than now, and at 1 no more than 5 percent more milliseconds a frame at 640 by 360 over ten frames each, before and after, one after
+the other on the same machine.
 
 ## Done when
 
-- The same 60 frames, before and after: the middle frame at 4.5 hues or more, no more than 5 in a hundred under 2.5, and the mean chroma no lower.
+- The same 60 frames, before and after: the middle frame at 4.5 hues or more, no more than 5 in a hundred under 2.5, and the mean chroma at
+  0.35 or more, or no lower than your "before" if that is under it.
 - No place is olive or brown over most of the frame. Look at all 60 yourself, and at full size at the ten with the most yellow.
-- `sensorium flash` over 192 frames at 24 a second of versions 0, 3, 6 and 13 at 1: no more than half a flash a second above what each counts
-  before.
-- Tests added to `web/tests/geometry-space.test.mjs`: every look of every world, in every drawing, holds at least 2.5 hues on a flat grey (four
-  shapes, two moments each), and the space at `restyle` 1.7 is as it was, by a hash of its uniforms and its frames against the module before.
-  Break each once and say what noticed.
+- Flashing: `uv run sensorium flash FOLDER --fps 24` on 192 frames of `web/scenes/hillside.jpg` at 320 by 180, drawn as the 60 are, of versions 0, 3, 6
+  and 13 at 1. No more than half a flash a second above what each counts before.
+- Three tests added to `web/tests/geometry-space.test.mjs`. Break each once and say what noticed.
+  - Every look has its colours: in each palette of each world and each drawing, the shapes hall, star, flower and passage (the first shape of each)
+    at 3 and 17 seconds, `painted` 0 over a flat grey, 112 by 63. The median of a look's eight frames is at least 2.5 hues, and 2.0 in the
+    gold world. (Today 474 of the 704 frames are under 2.5. They take about 15 seconds to draw.)
+  - Up to `restyle` 1.7 nothing has moved: `web/tests/fractal-space-before.mjs` is the module as it was, held by its hash as
+    `geometry-places-before.mjs` is, with a program key of its own. [`spaceProgram` keeps one program for each key, so a copy with the
+    same key would draw with the new shader.] At `restyle` 0, 1 and 1.7 the uniforms the old module has are equal, a new one is 0, and
+    the frames are the same bytes.
+  - The scene on the walls keeps its hue: with `painted` 1 over a flat red picture and over a flat blue one, at `restyle` 2.5 in the filled
+    drawing, the parts that the scene covers are as red and as blue as before.
 - `node --test` on `geometry-space`, `geometry-worlds`, `geometry`, `draft-dmt` and `cost` in `web/tests/`, the quick Python tests, and CI on the
-  branch's head, read.
+  branch's head, read. No test that is there now has to be changed for this, by the reader's trial.
 
 ## Report
 
