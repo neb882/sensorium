@@ -24,19 +24,23 @@ restarts. Every texture and program is then gone. What is built (WB-68):
 - **The layer renews itself** (`lib/gpu.js`). It is the same object before and after. When the browser gives the context back it
   forgets its programs and its pool, which are made again as they are asked for, and its `generation` goes up by one. `lost` says
   whether the context is lost now. `onLost` and `onBack` take listeners. `restart()` puts a new canvas in the old one's place and
-  is false where the browser refuses one. An effect needs nothing for this, as long as it keeps its textures on its instance.
+  is false where the browser refuses one. A context that comes back without floating-point textures counts as lost. An effect needs nothing for this, as long as it keeps its textures on its instance.
 - **Nothing is said or counted from a lost context.** It gives zeros and nulls with no error. So making a texture or a program,
   reading pixels, and `limit()` (the largest texture) throw `GraphicsLost`. `Session.frame` throws it too where the context was
   given back since the session was made.
 - **The page** hides the canvas and says in a line under it that the device took the graphics back. The last picture is not kept: Chrome drops it
-  with the context and shows a white box. The video and its sound stop as a pause stops them, and play on afterwards. The camera
+  with the context and shows a white box. The video and its sound stop as a pause stops them, and play on afterwards. Meanwhile the
+  button reads "Pause", which keeps them stopped, and after that "Play", which plays them once the graphics are back. A photo chosen meanwhile waits. The camera
   cannot be paused, so it runs on undrawn. After three seconds with no restore the line has the button "Start again", which calls `restart()`.
 - **Afterwards** a new session draws with the same file, place, profile, version, slider, course and choice on flashing. Trails start afresh.
-  The flash guard takes it as a move in the video (`jump()`): its softening, its stay and its count are kept.
-- **A save** stops, says so and offers no file.
-- **The API** (`window.sensorium`): the first call that finds the graphics lost throws. The next works if they are back, and
+  The flash guard takes it as a move in the video (`jump()`): its softening, its stay and its count are kept. A camera's warm-up that
+  was cut short starts again.
+- **A save** of a video stops, says so and offers no file. After a photo's "Save picture" that was lost, a line says so and stays.
+- **The API** (`window.sensorium`): the first call that finds the graphics lost, or loses them, throws. The next works if they are back, and
   otherwise makes a new canvas itself. A clip begun before the loss throws at every frame, and a new one has to be begun.
-- **The rating page** plays or counts a clip again from its first frame (`onWholeGraphics` in `lib/sitting.js`), at most ten times.
+- **The rating page** plays or counts a clip again from its first frame (`onWholeGraphics` in `lib/sitting.js`), at most ten times,
+  and asks for a new canvas at each. If none comes the sitting ends, and the answers so far can be saved. The file then holds the
+  trials that were answered, and `tools/count_ratings.py` passes over a scene that was not shown twice.
 
 `tests/lost-graphics.test.mjs` holds this with `WEBGL_lose_context`. No device with a real graphics card has been tried.
 
