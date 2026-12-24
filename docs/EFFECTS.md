@@ -405,6 +405,18 @@ folds in from the frame's edges, over the air too. It sticks to the scene and di
 `amount`, `size`, `line`, `depth`, `tone`, `edge`, `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns
 that follow a surface's depth, and a way to tell a wall nearly twice as light as the ground from a sky.
 
+### `climbing-figures`
+
+No Index entry. Page only, built, guessed, to a second model's description of "That moment when forest start to turn into
+DMT hyperspace" by Symmetric Vision (`docs/exchange/047`, part E.1). Columns of stepped figures in saturated colours climb
+what stands upright in the scene: trunks, posts, curtains, the sides of a frame. They come first at the foot and climb as
+`amount` rises, and more things carry them. Each lies along its thing, bends round it, is cut into it and takes its shading
+and its texture. A band of light passes along each thing every 5 to 8 seconds. `spill` lets some come loose, float off beside
+their thing and go out. The drawings are this project's own, made by script from the seed; a version uses three or four. It
+sticks to the scene. Where nothing stands upright the longest edges carry them, and on a plain picture a few faint columns
+stand free. Parameters: `amount`, `size`, `spill`, `speed`. Missing: figures as wide as a trunk wider than 0.12 of the
+height, which carries a narrow column down one side; figures over the ground; and the smear of the wood behind them.
+
 ### `long-shadows`
 
 No Index entry. Page only, built, guessed, to what viewers of deliriant replications call true to what they saw

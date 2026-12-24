@@ -129,6 +129,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
     const have = await page.evaluate(() => window.sensorium.effects.filter((e) => e.prototype).map((e) => [e.name, e.index]));
     assert.deepEqual(Object.fromEntries(have), {
       apparitions: null,
+      'climbing-figures': null,
       'closed-forms': 'https://effectindex.com/effects/geometry',
       corridor: null,
       geometry: 'https://effectindex.com/effects/geometry',
