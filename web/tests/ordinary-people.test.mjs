@@ -1304,15 +1304,15 @@ async function lateSheets() {
     const closed = await import('./effects/internal-hallucination.js');
     const people = await import('./lib/people.js');
     const { createGpu } = await import('./lib/gpu.js');
-    window.make = (eyes, seed) => {
+    window.make = (eyes, seed, width = 96, height = 54) => {
       const gpu = createGpu(document.createElement('canvas'));
-      const [input, output] = [gpu.create(96, 54, 'rgba8'), gpu.create(96, 54, 'rgba8')];
-      gpu.upload(input, 96, 54, new Uint8Array(4 * 96 * 54).fill(200));
+      const [input, output] = [gpu.create(width, height, 'rgba8'), gpu.create(width, height, 'rgba8')];
+      gpu.upload(input, width, height, new Uint8Array(4 * width * height).fill(200));
       const one = (eyes === 'open' ? open : closed).default.create(gpu, { seed });
       const values = eyes === 'open' ? { figures: 0, walkers: 0, spiders: 0, insects: 0, people: 1, ordinary: 1, busy: 1, blur: 0.004, dark: 0.2, stir: 0, cross: 0, scuttle: 0, against: 0 } : { amount: 1 };
-      const draw = (seconds, repeat = false, spell = 0) => {
+      const draw = (seconds, repeat = false, spell = 0, waited = false) => {
         gpu.begin();
-        one.apply({ input, output, values, info: eyes === 'open' ? { seconds, repeat } : { seconds, repeat, spell, shutFor: seconds, scene: input }, width: 96, height: 54 });
+        one.apply({ input, output, values, info: eyes === 'open' ? { seconds, repeat } : { seconds, repeat, spell, shutFor: seconds, scene: input, waited }, width, height });
         gpu.pass({ program: gpu.program('test/show', 'uniform sampler2D uImage; out vec4 o; void main() { o = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); }'), inputs: { uImage: output }, target: null });
         if (eyes === 'open') return open.seen.people.map((p) => ({ key: p.key, sheet: p.sheet, share: p.share }));
         const { person } = closed.seen;
@@ -1353,6 +1353,54 @@ test('nobody is there while their sheet is on its way, eyes open and closed; in 
   await page.close();
 });
 
+test('behind closed eyes the fade is in the picture: who comes, and the shade at their feet, are drawn by as much as is there; drawn again at the same moment they are wholly there', async () => {
+  const { page, go, come } = await lateSheets();
+  const [wide, high] = [240, 136];
+  const shares = [0.2, 0.4, 0.6, 0.8];
+  // The button's second press begins in a photograph, where feet are in the frame; in these versions the shade under them is on the lightest floors of the first thirty. The same moments with nobody there, while the sheets are on their way; then an instance for each share, which has met the lack of them.
+  await page.evaluate(async ({ wide, high, shares }) => {
+    const { seen } = await import('./effects/internal-hallucination.js');
+    const versions = [6, 13, 18, 26];
+    // The photographs first: `waited` tells whether each is there.
+    const probes = versions.map((seed) => window.make('closed', seed));
+    for (let i = 0; i < 300 && !probes.every((one) => { one.draw(6, false, 1000001, true); return seen.place !== 'own'; }); i++) await new Promise((next) => { setTimeout(next, 50); });
+    window.runs = versions.map((seed) => {
+      const empty = window.make('closed', seed, wide, high);
+      return { seed, bare: shares.map((share) => { empty.draw(6 + share, false, 1000001); return empty.bytes(); }), ones: shares.map(() => { const one = window.make('closed', seed, wide, high); one.draw(5.9, false, 1000001); return one; }) };
+    });
+  }, { wide, high, shares });
+  go();
+  await come();
+  const got = await page.evaluate(({ shares }) => {
+    const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    return window.runs.map(({ seed, bare, ones }) => ({ seed, parts: ones.map((one, k) => {
+      one.draw(6, false, 1000001);
+      const [on] = one.draw(6 + shares[k], false, 1000001);
+      if (!on) return null;
+      const faded = one.bytes();
+      const [again] = one.draw(6 + shares[k], true, 1000001);
+      const whole = one.bytes();
+      // By how much of the whole change each pixel has changed, where the whole is large enough to tell.
+      const by = [];
+      for (let i = 0; i < whole.length; i += 4) {
+        const [none, all] = [lin(bare[k][i + 1]), lin(whole[i + 1])];
+        if (Math.abs(all - none) > 0.04) by.push((lin(faded[i + 1]) - none) / (all - none));
+      }
+      by.sort((p, q) => p - q);
+      return { here: on.share, again: again.share, pixels: by.length, low: by[Math.floor(0.05 * by.length)], middle: by[by.length >> 1], high: by[Math.floor(0.95 * by.length)], over: by.filter((v) => v > shares[k] + 0.35).length };
+    }) }));
+  }, { shares });
+  const told = got.filter(({ parts }) => parts.every((part) => part?.pixels > 40));
+  assert.ok(told.length === 4, `${told.length} seen`);
+  for (const { seed, parts } of told) parts.forEach((part, k) => {
+    const words = `version ${seed}, ${shares[k]} there: ${JSON.stringify(part)}`;
+    assert.ok(Math.abs(part.here - shares[k]) < 1e-6 && part.again === 1, words);
+    assert.ok(part.low > shares[k] - 0.12 && part.high < shares[k] + 0.2, words); // more where somebody stands before their own shade: both come at once
+    assert.ok(part.over <= 3, words); // the shade is some 10 to 120 pixels of this small picture
+  });
+  await page.close();
+});
+
 test('on a picture that stands still somebody whose sheet comes late is wholly there at the next draw, as in a render of that moment', async () => {
   const { page, go, come } = await lateSheets();
   const first = await page.evaluate(() => { window.one = window.make('open', 1); return [window.one.draw(5), window.one.owed()]; });
@@ -1369,6 +1417,35 @@ test('on a picture that stands still somebody whose sheet comes late is wholly t
   assert.equal(got.owed, true, 'the frame on show lacks somebody who can be drawn now');
   assert.ok(got.again.length >= 1 && got.again.every((p) => p.sheet));
   assert.deepEqual([got.again, got.apart, got.then], [got.fresh, 0, false]);
+  await page.close();
+});
+
+test('a render asks once more for a sheet that has just failed, the seated ones too, and one that starts beside another does not', async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await ready(page);
+  const first = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    await people.ready(); // each has failed, as they would live
+    // A second render beside the first, which has gone on without them.
+    const count = people.asked.length;
+    await people.ready();
+    const beside = people.asked.length - count;
+    people.letGo();
+    people.letGo();
+    return [beside, Object.keys(people.SHEETS).filter(people.has).length];
+  });
+  assert.deepEqual(first, [0, 0]);
+  fails = false;
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const open = await import('./effects/apparitions.js');
+    const closed = await import('./effects/internal-hallucination.js');
+    await Promise.all([open.ready(), closed.ready()]); // as one render asks, for each of its lists
+    return Object.keys(people.SHEETS).filter(people.has).length;
+  });
+  assert.equal(got, 14);
   await page.close();
 });
 
@@ -1490,6 +1567,40 @@ test('a saved video waits for the sheets, however late they come', async () => {
   }, DRAFT);
   assert.deepEqual(sheets[0], [], 'the sheets still to come at the first frame');
   assert.deepEqual(problems, []);
+  await page.close();
+});
+
+for (const [name, comes] of [['a video saved right after a fetch that failed has nobody drawn without their sheet', true], ['where the sheets fail for good a video is saved all the same, with the drawn kind', false]]) test(name, async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await ready(page);
+  await page.evaluate(async () => { const people = await import('./lib/people.js'); await people.want(Object.keys(people.SHEETS)); }); // as the page does while it plays
+  fails = !comes;
+  const sheets = await page.evaluate(async (draft) => {
+    const { saveVideo } = await import('./lib/save-video.js');
+    const { seen } = await import('./effects/apparitions.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const modules = (await import('./effects/index.js')).default;
+    const list = await (await fetch('./effects.json')).json();
+    const effects = draft.effects.filter((e) => e.effect === 'apparitions').map((e) => ({ ...e, params: { ...e.params, ordinary: [[0, 1]] } }));
+    const profile = parseProfile({ ...draft, effects, closed: { ...draft.closed, effects: [] }, sound: [] }, [...list, ...prototypeEntries(modules, list)]);
+    const renderer = createRenderer(createGpu(document.createElement('canvas')), (name) => modules.find((m) => m.name === name));
+    const stop = new AbortController();
+    const met = [];
+    let frames = 0;
+    const { decodePicture } = await import('./lib/image.js');
+    const photo = await decodePicture(await (await fetch('./scenes/room.jpg')).blob());
+    await saveVideo({
+      source: { photo, lights: [] }, renderer, profile, intensity: 1, overrides: {}, signal: stop.signal,
+      onFrame: () => { met.push(...seen.people.map((p) => Boolean(p.sheet))); if (++frames === 40) stop.abort(); },
+    }).catch((error) => { if (!met.length) throw error; });
+    return met;
+  }, DRAFT);
+  assert.ok(sheets.length >= 10 && sheets.every((sheet) => sheet === comes), `${sheets}`);
   await page.close();
 });
 });

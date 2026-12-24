@@ -287,6 +287,22 @@ pageTest('a photo paused in the middle of a blink with somebody in it has them s
   assert.deepEqual(await again(), before);
 }, { flashing: 'made' });
 
+pageTest('on a paused photo a sheet that comes draws the picture again only where the picture lacks somebody for want of it (FX-93)', async (page) => {
+  await page.clock.install();
+  await somebodyPaused(page);
+  for (let i = 0; i < 2; i++) await wait80(page); // all but those on show are let go of
+  const n = await draws(page);
+  const came = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const others = Object.keys(people.SHEETS).filter((name) => !people.has(name)).slice(0, 4);
+    await people.want(others);
+    return others.filter(people.has).length;
+  });
+  assert.equal(came, 4);
+  await page.waitForTimeout(500);
+  assert.equal(await draws(page), n);
+}, { flashing: 'made' });
+
 /** Notes, of every frame drawn, who was on, eyes open and shut: `window.met` is a list of [who, whether by a sheet, how much of them is there]. */
 const noteWho = (page) => page.evaluate(async () => {
   const [{ seen: open }, { seen: closed }] = await Promise.all([import('./effects/apparitions.js'), import('./effects/internal-hallucination.js')]);
@@ -341,6 +357,26 @@ for (const [name, size, shut] of [['at a size chosen by hand', '640', false], ['
   }
   assert.ok((await page.evaluate(() => window.met)).every(([, sheet]) => sheet), 'the dark kind is on no frame');
 }, { flashing: 'made' });
+
+test('on a paused photo whose sheets have failed once they are asked for again by themselves, and then there with nothing touched (FX-93)', { timeout: 240000 }, async () => {
+  const { page } = await openAndWait(browser, site, openPage, { flashing: 'made' }); // the failed requests are the test's own
+  await page.clock.install();
+  await somebodyPaused(page);
+  await page.locator('#profile-list').selectOption('lsd-draft');
+  for (let i = 0; i < 2; i++) await wait80(page);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await noteWho(page);
+  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await setSlider(page, '#intensity', 1);
+  await page.waitForTimeout(1500);
+  fails = false;
+  assert.deepEqual(await page.evaluate(() => window.met), [], 'nobody');
+  await wait80(page);
+  await page.waitForFunction(() => window.met.length > 0, null, { timeout: 30000 });
+  assert.ok((await page.evaluate(() => window.met)).every(([, sheet, share]) => sheet && share > 0));
+  await page.close();
+});
 
 for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eyes ${shut ? 'held shut' : 'open'}: the first frame after the loss has them as before (FX-93)`, async (page) => {
   await page.clock.install();
