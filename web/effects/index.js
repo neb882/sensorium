@@ -39,6 +39,7 @@ import adrift from './adrift.js';
 import apparitions from './apparitions.js';
 import closedForms from './closed-forms.js';
 import corridor from './corridor.js';
+import internalHallucination from './internal-hallucination.js';
 import longShadows from './long-shadows.js';
 import melting from './melting.js';
 import objectAlteration from './object-alteration.js';
@@ -88,6 +89,7 @@ export default [
   closedForms,
   corridor,
   geometry,
+  internalHallucination,
   longShadows,
   melting,
   objectAlteration,

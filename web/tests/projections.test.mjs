@@ -183,6 +183,15 @@ test('a page leans none at the middle of the frame across and in full at the sid
   assert.ok(at(500, 800) > 0 && at(500, 800) < 0.3);
 });
 
+test('no diagram on a page is a circle with lines across it, which read as a pentagram', () => {
+  const code = fs.readFileSync(path.join(ROOT, 'web', 'effects', 'projections.js'), 'utf8');
+  const start = code.indexOf('float diagram(');
+  assert.ok(start > 0, 'the shader has its diagrams in one function');
+  const body = code.slice(start, code.indexOf('\n}\n', start));
+  assert.match(body, /writing\(/, 'the slice holds the table');
+  assert.doesNotMatch(body, /ring\(|cos\(|sin\(/, 'nothing round is drawn in it');
+});
+
 test('a panel\'s content changes no faster than every 6 seconds and fades over FADE_SECONDS', () => {
   for (const item of [0, 1, 2]) {
     let last = contentAt(7, item, 0);
