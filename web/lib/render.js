@@ -108,6 +108,9 @@ export function opaqueCopy(image) {
   return { width: image.width, height: image.height, data };
 }
 
+/** The first number of the spells of the visitor's button (FX-91), so that a press is never taken for one of the blinks'. */
+export const PRESSED = 1000000;
+
 /** The frame's info with what is missing filled in (an index of 0, 0 seconds), and a refusal of a time that is no time. */
 function checkedInfo(info) {
   const { seconds = 0, index = 0 } = info ?? {};
@@ -120,14 +123,16 @@ function checkedInfo(info) {
  * picture's `index`. While the visitor's button is down (`eyes` given) the clock is `eyes.seconds`, the time the eyes have
  * been shut, and every frame is new; where the frame is at the top it keeps `sinceTop` and `topLasts`, so that an effect
  * that works out a place from them (`geometry`'s `places`) is at the open view's stay and not at one a clock of its own gives.
+ * `behind` (FX-91) is laid over it: `scene` (the frame that came in, a texture), `spell` (the number of this closing of the
+ * eyes) and `shutFor` (the seconds since they were shut).
  */
-export function closedInfoOf(info, index, eyes = null) {
-  if (!eyes) return { ...info, index };
+export function closedInfoOf(info, index, eyes = null, behind = {}) {
+  if (!eyes) return { ...info, index, ...behind };
   const seconds = Number.isFinite(eyes.seconds) && eyes.seconds >= 0 ? eyes.seconds : info.seconds;
   const top = {};
   if (info.sinceTop !== undefined) top.sinceTop = info.sinceTop;
   if (info.topLasts !== undefined) top.topLasts = info.topLasts;
-  return { index, seconds, repeat: false, ...top };
+  return { index, seconds, repeat: false, ...top, ...behind };
 }
 
 /**
@@ -184,6 +189,8 @@ export class Session {
     this.closedSession = null;
     this.closedFrames = 0; // the new frames the closed picture has taken in, which is the index the next one gets
     this.closedIndex = 0;
+    this.look = null; // what goes on behind the eyelids while the button is held, and after it under a blink (`behindOf`)
+    this.waited = false; // whether what the closed list loads was waited for (FX-91)
     if (this.closed) {
       const list = this.closed.effects.map((use) => use.effect);
       const places = closedPlaceSeeds(effects.map((effect) => effect.name), list.map((effect) => effect.name), seeds, version);
@@ -273,12 +280,45 @@ export class Session {
   }
 
   /**
+   * What the closed list is told beside the frame's info (FX-91): `waited`, whether what it loads was waited for; `scene`, the frame that came in; `spell`, the number of this
+   * closing of the eyes; and `shutFor`, the seconds since they were shut, which goes on while they open and linger. For a blink
+   * they come from the blinks' own schedule. For the button the spell is PRESSED and `eyes.press`, the number of the press
+   * from 0, which the caller counts (0 where it gives none), and the seconds are `eyes.since` and, once it is let go, the seconds since then.
+   */
+  behindOf(scene, values, info, active, eyes) {
+    const view = this.blinkView(values, info, active);
+    const lids = Boolean(view && (view.c > 0 || view.a >= 0)); // a blink holds the view, or lingers
+    const blink = { spell: this.shutInfo(values, info, active).spell ?? 0, shutFor: !view ? 0 : view.c > 0 ? view.e : view.a >= 0 ? view.e0 + view.a : 0 };
+    const button = Boolean(eyes && (eyes.p > 0 || this.buttonLinger(eyes) > 0));
+    const waited = this.waited === true;
+    // What is on show goes on for as long as either holds the eyes shut (FX-91): a press during a blink carries on that blink's
+    // spell, its seconds and its clock, over a paused video by the wall clock, and letting go while the lids are shut changes
+    // nothing. `look` is what goes on: where it was at `from`, a time of the clock it goes by.
+    let look = this.look;
+    if (look && !button && (!lids || look.lids === null || look.lids !== blink.spell || info.seconds < look.from)) {
+      // Let go: it goes on by the frame's clock while the lids of a blink are shut, and is over where they are not.
+      look = lids && look.lids === null ? { ...look.last, lids: blink.spell, from: info.seconds } : null;
+    }
+    if (button && (!look || look.lids !== null)) {
+      if (look) look = { ...look.last, lids: null, from: eyes.seconds ?? info.seconds };
+      else look = lids ? { ...blink, seconds: info.seconds, lids: null, from: eyes.seconds ?? info.seconds } : { own: true, lids: null };
+    }
+    this.look = look;
+    if (!look) return { scene, waited, ...blink };
+    const now = look.own
+      ? { spell: PRESSED + (eyes.press ?? 0), shutFor: (eyes.since ?? 0) + (eyes.since > 0 ? eyes.gone ?? 0 : 0), seconds: closedInfoOf(info, 0, eyes).seconds }
+      : (({ spell, shutFor, seconds }, gone) => ({ spell, shutFor: shutFor + gone, seconds: seconds + gone }))(look, (look.lids === null ? eyes.seconds ?? info.seconds : info.seconds) - look.from);
+    look.last = now;
+    return { scene, waited, ...now };
+  }
+
+  /**
    * The closed picture, as a texture the caller releases: `closed.effects` drawn over a flat picture of the field's grey at
    * the given 8-bit `level`. Its clock is `eyes.seconds` while the button is down and while the button's linger runs
    * (WB-50; and every frame is new to it), and the frame's own otherwise. With no `closed`, or an empty list, it is the flat
-   * field.
+   * field. FX-91: its effects are also told `scene`, `spell` and `shutFor` (`behindOf`).
    */
-  closedPicture(level, closedValues, info, eyes) {
+  closedPicture(level, closedValues, info, eyes, behind = {}) {
     const { gpu } = this.renderer;
     const { width, height } = this;
     const flat = new Uint8Array(width * height * 4);
@@ -293,7 +333,7 @@ export class Session {
     const button = Boolean(eyes && (eyes.p > 0 || this.buttonLinger(eyes) > 0));
     const repeat = button ? false : info.repeat;
     if (!repeat) this.closedIndex = this.closedFrames++;
-    const closedInfo = closedInfoOf(info, this.closedIndex, button ? eyes : null);
+    const closedInfo = closedInfoOf(info, this.closedIndex, button ? eyes : null, behind);
     const values = closedValues ?? this.closedSession.effects.map((effect) => Object.fromEntries(effect.params.map((p) => [p.name, p.default])));
     const drawn = this.closedSession.chain(field, values, closedInfo);
     if (drawn !== field) gpu.release(field);
@@ -441,12 +481,13 @@ export class Session {
     let current = this.chain(source, values, effectInfo, active);
     let held = current !== source ? current : null; // the float texture last drawn, to give back at the end
 
+    if (!(p > 0 || w > 0 || linger > 0)) this.look = null;
     let base = source; // what the guard's blend softens toward
     let baseHeld = null;
     if (p > 0 || w > 0 || linger > 0) {
       const level = fieldLevel(light ?? CLOSED_LIGHT);
       const field = level / 255;
-      const shut = w > 0 || linger > 0 ? this.closedPicture(level, closedValues, info, eyes) : null;
+      const shut = w > 0 || linger > 0 ? this.closedPicture(level, closedValues, info, eyes, this.behindOf(source, values, info, active, eyes)) : null;
       const mixed = gpu.acquire(width, height, BETWEEN);
       gpu.pass({ program: this.renderer.mix, inputs: { uImage: current, uClosed: shut ?? current }, uniforms: { uField: field, uP: p, uW: w, uL: linger }, target: mixed });
       closedCounts.mixes += 1;
@@ -491,6 +532,19 @@ export class Session {
   }
 }
 
+/**
+ * Waits until what the effects of a parsed profile's `closed` list load has come or failed (FX-91), for those whose module says
+ * `ready`, or until `signal` (an AbortSignal) is aborted, whichever is first. It never rejects: the caller reads the signal.
+ */
+export async function closedReady(profile, moduleFor, signal = null) {
+  const loads = (profile.closed?.effects ?? []).map((use) => moduleFor(use.effect.name)?.ready?.()).filter(Boolean);
+  if (!loads.length || signal?.aborted) return;
+  let stop;
+  const stopped = new Promise((resolve) => { stop = resolve; });
+  signal?.addEventListener('abort', stop);
+  try { await Promise.race([Promise.all(loads), stopped]); } finally { signal?.removeEventListener('abort', stop); }
+}
+
 export function createRenderer(gpu, moduleFor) {
   const present = gpu.program('present', PRESENT);
   const blend = gpu.program('blend', BLEND);
@@ -530,6 +584,7 @@ export function createRenderer(gpu, moduleFor) {
       const size = `${image.width}x${image.height}`;
       if (size !== lastSize) { gpu.trim(); lastSize = size; }
       const session = new Session(this, image.width, image.height, steps.map((s) => s.effect), seeds, closed, version);
+      session.waited = options.waited === true;
       try {
         return session.frame(image, steps.map((s) => s.values), info, options);
       } finally {

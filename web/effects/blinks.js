@@ -2,7 +2,7 @@
 // the slow blinks of reference videos 1 and 5 (docs/REFERENCES.md), so it has no Effect Index entry.
 //
 // Once a frame, in script and in 64-bit numbers, as the Python does: the blinks' starts (`Schedule`: the first at
-// -(close + shut), so that a clip opens from closed, and each next one `gap` after it, `every` made up to `uneven` of
+// -(close + shut), so that a clip opens from closed, or at `first` seconds where that is above 0 (FX-91), and each next one `gap` after it, `every` made up to `uneven` of
 // itself longer or shorter by `grainHash` of lib/hash.js of the gap's number and the effect's seed, never under
 // `floorGap`), the last start at or before the frame's seconds, and how closed the view is (`closedness`). The starts
 // worked out are kept, so that a long clip does not lay them again from the first, but what is drawn depends only on
@@ -26,6 +26,11 @@ export const ALLOWANCE = 1e-6;
 /** `floor_gap` in blinks.py: the shortest gap from one blink's start to the next. */
 export function floorGap(close, shut) {
   return Math.max(MIN_GAP, 2.0 * close + shut + OPEN_AFTER);
+}
+
+/** `first_start` in blinks.py (FX-91): when the first blink begins to close, at `first` seconds where that is above 0. */
+export function firstStart(close, shut, first = 0) {
+  return first > 0 ? first : -(close + shut);
 }
 
 /** `gap` in blinks.py: the seconds from the start of event `number` to the next. */
@@ -129,7 +134,7 @@ export default {
       view(values, info, linger = 0) {
         if (info.repeat === undefined) return { c: 0, e: 0 };
         const { close, shut } = values;
-        const [, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), -(close + shut));
+        const [, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), firstStart(close, shut, values.first));
         const since = info.seconds - start;
         const c = closedness(since, close, shut) * values.closed;
         const a = since - close - shut;
@@ -145,14 +150,14 @@ export default {
       shutOf(values, info) {
         if (info.repeat === undefined) return { shut: 0, spell: null };
         const { close, shut } = values;
-        const [spell, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), -(close + shut));
+        const [spell, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), firstStart(close, shut, values.first));
         return { shut: closedness(info.seconds - start, close, shut) * values.closed, spell };
       },
       apply({ input, output, values, info, height }) {
         let c = 0.0;
         if (info.repeat !== undefined) {
           const { close, shut } = values;
-          const [, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), -(close + shut));
+          const [, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), firstStart(close, shut, values.first));
           c = closedness(info.seconds - start, close, shut);
         }
         if (c === 0.0 || values.closed === 0.0) {

@@ -39,6 +39,7 @@ tests draw it in the page through the file chooser. The other profiles in `tests
 | `comedown` | May be left out. How a course comes down (WB-40, below, "The come-down by way of black"): `{"from": F, "dip": D}`. |
 | `comeup` | May be left out. A stretch of the slider that a come-up takes its time over (WB-47, below, "A come-up that slows over a stretch"): `{"from": A, "to": B, "share": S}`. |
 | `settle` | May be left out. Read by the page only. A view that builds while it rests and falls back at a blink or a move, with one swell for picture and sound (FX-51, below, "A view that builds at rest"): `{"build": B, "floor": F, "swell": S, "period": P}`. |
+| `opens` | May be left out: 0.5. Read by the page only. Where the slider stands when the profile is chosen (WB-69, below, "Where the slider opens"): a number above 0 and at most 1. |
 
 Each entry of `effects`:
 
@@ -332,6 +333,19 @@ Standing: guessed. The DMT draft has the key since 2026-12-06, `{"from": 0.52, "
 the tunnel and the opening light (FX-48), takes half the come-up, 5 seconds of a 10-second one. In five makers' clips the
 passage runs 8 to 30 seconds (described by a second model, `docs/REFERENCES.md`, "Clips that show a way into the top of DMT").
 
+## Where the slider opens
+
+A profile may hold one more key, `opens` (WB-69): `0.85`. The page puts its slider there when the profile is chosen, until the
+visitor has set the slider by hand ([page/settings.md](page/settings.md), "Where the slider stands"). Without the key the slider
+stands at 0.5. It changes no render: the Python loader checks it, and `sensorium render` takes its intensity from `-i`.
+
+- It is a number above 0 and at most 1. Anything else is refused: `opens: must be a number above 0 and at most 1`. The page
+  refuses the same in the same words.
+- Three drafts have it: DMT 0.85, ketamine 0.7 and deliriants 0.7. Psilocybin and LSD stand at 0.5 without it.
+
+Standing: guessed. The main session chose the levels on 2026-12-23 after looking at three levels of each draft on two scenes.
+DMT's place opens at about 0.62, which a slider at 0.5 never reached.
+
 ## A view that builds at rest
 
 A profile may hold one more key, `settle` (FX-51): `{"build": 3.5, "floor": 0.8, "swell": 0.12, "period": 5}`. Only the page
@@ -455,7 +469,9 @@ described. Since 2026-12-06 each of the page's five drafts has a `closed` list a
 shuts the view for a few seconds now and then from part-way up the slider (`closed` 0 below that, so nothing blinks low
 down). The lists are guessed from a second model's descriptions of eyes-closed clips
 (`docs/exchange/041-what-is-behind-closed-eyes.reply.md`, `docs/REFERENCES.md`, "Behind closed eyes"), and nobody has rated
-them. A clip of such a draft at a steady intensity opens on the closed picture, as said above.
+them. Since FX-91 the deliriant draft's list draws a waking dream
+(`internal-hallucination`), and that draft and the ketamine draft open on their scene: `first` of their `blinks` puts the first
+blink at about 6 and 5 seconds. A clip of any other draft at a steady intensity opens on the closed picture, as said above.
 
 ## Versions: spreads and choices
 
@@ -475,8 +491,8 @@ under the top of its parameter's range, so that it scales the figure both ways.
 | psilocybin | tracers `opacity` 0.2; surface-relief `amount` 0.1; drifting `amount` 0.25 and `size` 0.2; stepped-copies `reach` 0.2; symmetrical-texture-repetition `solidity` 0.2; brightness-alteration `stops` 0.2 | auditory-distortion `mix` 0.2; tinnitus `drone` 0.25 |
 | LSD | tracers `opacity` 0.2; surface-relief `amount` 0.2; drifting `amount` 0.25 and `size` 0.2; chromatic-aberration `spread` 0.2; symmetrical-texture-repetition `solidity` 0.2 | auditory-distortion `mix` 0.2; orbit `orbit` 0.25 |
 | DMT | surface-relief `amount` 0.15; drifting `amount` 0.25; magnification `zoom` 0.25; tracers `opacity` 0.2; chromatic-aberration `spread` 0.2; geometry `turn` 0.25 and `glow` 0.15; tunnel `speed` 0.2 | pulse `pulse` 0.2; tinnitus `whine` 0.1; orbit `orbit` 0.3 |
-| ketamine | perspective-distortion `stretch` 0.15; scenery-slicing `shift` 0.2; tracers `opacity` 0.2; stepped-copies `reach` 0.25; visual-haze `density` 0.2; receding `distance` 0.15; frame-rate-suppression `hold` 0.25 | auditory-distortion `mix` 0.2; pulse `pulse` 0.3 |
-| Deliriants | visual-haze `density` 0.2; long-shadows `amount` 0.15; apparitions `cross` 0.4, `stir` 0.3 and `scuttle` 0.3; projections `drawing` 0.1; dark-edge `reach` 0.1 | auditory-hallucination `amount` 0.25; knocks `every` 0.3; heartbeat `amount` 0.2 and `rate` 0.07 |
+| ketamine | perspective-distortion `stretch` 0.15; scenery-slicing `shift` 0.2; tracers `opacity` 0.2; stepped-copies `reach` 0.25; visual-haze `density` 0.2; receding `distance` 0.15; frame-rate-suppression `hold` 0.25; blinks `first` 0.15 | auditory-distortion `mix` 0.2; pulse `pulse` 0.3 |
+| Deliriants | visual-haze `density` 0.2; long-shadows `amount` 0.15; apparitions `cross` 0.4, `stir` 0.3 and `scuttle` 0.3; projections `drawing` 0.1; dark-edge `reach` 0.1; blinks `first` 0.15 | auditory-hallucination `amount` 0.25; knocks `every` 0.3; heartbeat `amount` 0.2 and `rate` 0.07 |
 
 **A spread.** A parameter written as an object may hold `spread`, a number above 0 and at most 0.5:
 
