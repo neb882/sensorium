@@ -22,10 +22,12 @@
 // from `info.seconds` and the values alone.
 //
 // In a moving picture: things are kept as places of the scene and carried by `info.moved` (lib/follow.js). The picture is
-// searched again every AGAIN seconds, a slice of the search a frame, so that no frame stops for it. A thing found again
-// near where it was goes toward where it is now, its figures staying where they are along it; one that is found comes over
-// COMING seconds, and one missed by two searches running goes so. On a first frame, or a moment out of order, everything
-// found is there whole. While the effect is off it forgets what it knew.
+// searched again every AGAIN seconds, at most two slices of the search a frame, so that no frame stops for it. A thing
+// found again near where it was goes toward where it is now, its figures staying where they are along it. While its own
+// edges are still there (`standing`) a thing is kept, on its line, whatever the search made of them. One that is found
+// comes over COMING seconds, and one missed by two searches running goes so. On a first frame, a moment out of order or
+// another picture after a cut (`info.moved.cuts`), everything found is there whole. While the effect is off it forgets what
+// it knew.
 //
 // Flashing: a band passes a place every 5 to 8 seconds at `speed` 1, so nothing flashes; it sets no `flicker`.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
@@ -57,6 +59,8 @@ export const MOST_EDGES = 60;
 /** What makes an edge a step: the least change of the log of the light within 0.01 of the height either side of it, and the
  *  least part of the change within 0.04 either side that this must be. */
 const LEAST_STEP = 0.25, SHARP = 0.45;
+/** How far beside its place an edge of a thing already found is still its own, a part of the height. */
+const SWAY = 0.012;
 
 // ---- the search ----
 //
@@ -343,6 +347,9 @@ function thingFrom(a, b, { w, h, lum }) {
   const across = Math.cos(lean);
   const [w0, w1] = wide.length > 0.3 * long ? fitted(wide.map(([y, v]) => [(foot - y) / long, v]), 1) : [half, 0];
   const held = (v) => clamp((v * across) / h, NARROW / 2, WIDE / 2);
+  // Where its own edges lie beside its middle line, at the foot and at the top, and which way the light changes over each.
+  const beside = (v) => (Math.max(0.5, v) * across) / h, lone = (a.sign * 0.5 * NARROW) * across;
+  const sides = b ? [[-beside(w0), -beside(w0 + w1), a.sign], [beside(w0), beside(w0 + w1), b.sign]] : [[lone, lone, a.sign]];
   const light = (from, to) => {
     let s = 0, n = 0;
     for (let y = top; y <= foot; y++) {
@@ -366,6 +373,7 @@ function thingFrom(a, b, { w, h, lum }) {
     top: [(c0 + c1 + c2 + 0.5) / h, (top + 0.5) / h],
     bow: (-0.25 * c2 * across) / h,
     w0: held(w0), w1: held(w0 + w1),
+    sides,
     own: half > 0 ? clamp((half * across) / h, 0.002, WIDE / 2) : 0,
     dark0: light(0, 0.5), dark1: light(0.5, 1),
     side: b ? clamp(0.8 * (part(0.15, 0.9) - part(-0.9, -0.15)), -1, 1) : 0,
@@ -742,7 +750,7 @@ export const beginsOf = (i, many) => (i === 0 ? 0 : 0.2 + 0.5 * ((i - 1) / Math.
 
 const turnedOver = (thing) => {   // a thing found in the picture laid on its side
   const flip = ([x, y]) => [y, x];
-  return { ...thing, foot: flip(thing.foot), top: flip(thing.top), bow: -thing.bow };
+  return { ...thing, foot: flip(thing.foot), top: flip(thing.top), bow: -thing.bow, sides: thing.sides.map(([foot, top, sign]) => [-foot, -top, -sign]) };
 };
 
 /** Free columns at places from the seed, for a picture with no edge in it; `turn` counts the places taken after the first. */
@@ -751,9 +759,37 @@ export function columnsOf(seed, wide, turn = 0) {
   for (let i = 0; i < many; i++) {
     const at = (k) => hashed(seed, i, k, turn);
     const x = ((i + 0.2 + 0.6 * at(31)) / many) * wide, foot = 0.7 + 0.25 * at(32), long = 0.35 + 0.25 * at(33), w = 0.02 + 0.02 * at(34);
-    out.push({ foot: [x, foot], top: [x + 0.06 * (at(35) - 0.5), foot - long], bow: 0, w0: w, w1: w, own: 0, dark0: -1.6, dark1: -1.6, side: 0, strength: 0, firm: FREE, free: i });
+    out.push({ foot: [x, foot], top: [x + 0.06 * (at(35) - 0.5), foot - long], bow: 0, w0: w, w1: w, own: 0, dark0: -1.6, dark1: -1.6, side: 0, sides: [], strength: 0, firm: FREE, free: i });
   }
   return out;
+}
+
+/**
+ * Whether the edges of a thing are where it has them in a small picture: `at(t, off)` gives the place in the picture of a point
+ * `t` of the way up it and `off` beside its middle line, which is what `sides` counts in. An edge is there where the light
+ * steps the right way over it, within SWAY either side, in half of the eighths of it that are in the picture.
+ */
+export function standing({ w, h, lum }, sides, at) {
+  const light = (x, y) => Math.log(lum[clamp(Math.round(y), 0, h - 1) * w + clamp(Math.round(x), 0, w - 1)] + 0.01);
+  const reach = Math.max(1.5, 0.012 * h), sway = Math.max(1, Math.round(SWAY * h)), rows = Math.max(3, Math.round(h / 24));
+  return sides.some(([foot, top, sign]) => {
+    let there = 0, inside = 0;
+    for (let part = 0; part < 8; part++) {
+      const steps = new Float32Array(2 * sway + 1);
+      let n = 0;
+      for (let j = 0; j < rows; j++) {
+        const t = (part + (j + 0.5) / rows) / 8, off = foot + (top - foot) * t, p = at(t, off), q = at(t, off + 1);
+        if (p[0] < 1 || p[1] < 0 || p[0] > w - 2 || p[1] > h - 1) continue;
+        const long = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (q[0] - p[0]) / long, ny = (q[1] - p[1]) / long;
+        n += 1;
+        for (let k = -sway; k <= sway; k++) steps[k + sway] += sign * (light(p[0] + (k + reach) * nx, p[1] + (k + reach) * ny) - light(p[0] + (k - reach) * nx, p[1] + (k - reach) * ny));
+      }
+      if (n < rows / 2) continue;
+      inside += 1;
+      if (Math.max(...steps) / n >= 0.8 * LEAST_STEP) there += 1;
+    }
+    return inside > 0 && there >= inside / 2;
+  });
 }
 
 /** Everything the figures may stand on in a small picture, strongest first, as a search that runs in slices. */
@@ -763,7 +799,7 @@ export function* searched(picture, work = { done: 0 }) {
   const { w, h, lum } = picture, side = { w: h, h: w, lum: new Float32Array(w * h) };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) side.lum[x * h + y] = lum[y * w + x];
   const scale = w / h;
-  const lying = (yield* findThings(side, true, work)).map(turnedOver).map((t) => ({ ...t, foot: t.foot.map((v) => v * scale), top: t.top.map((v) => v * scale), bow: t.bow * scale, w0: clamp(t.w0 * scale, NARROW / 2, WIDE / 2), w1: clamp(t.w1 * scale, NARROW / 2, WIDE / 2), own: t.own * scale }));
+  const lying = (yield* findThings(side, true, work)).map(turnedOver).map((t) => ({ ...t, foot: t.foot.map((v) => v * scale), top: t.top.map((v) => v * scale), bow: t.bow * scale, w0: clamp(t.w0 * scale, NARROW / 2, WIDE / 2), w1: clamp(t.w1 * scale, NARROW / 2, WIDE / 2), own: t.own * scale, sides: t.sides.map(([foot, top, sign]) => [foot * scale, top * scale, sign]) }));
   const all = [...(yield* findThings(picture, true, work)), ...lying].sort((p, q) => q.strength - p.strength);
   // The weaker an edge that only stands in for an upright thing, the fainter its figures.
   return (yield* spaced(all, work)).map((t) => ({ ...t, firm: smooth(LEAST_STEP, 0.8, t.step) }));
@@ -794,7 +830,8 @@ export default {
     const loose = new Array(FLOATERS).fill(null);   // the thing each loose figure left, for as long as it is out
     let last = null;       // the seconds of the last frame taken in
     let looked = null;     // the seconds at which the last search began
-    let search = null;     // a search under way: { moved, target, steps }
+    let search = null;     // a search under way: { moved, target, picture, steps }
+    let cuts = 0;          // the cuts to another picture that the follow had seen by then
     let turn = 0;          // how often a free column took a new place
 
     function atlasTexture() {
@@ -827,7 +864,7 @@ export default {
     function toScene(thing, moved, width, height) {
       const back = (p) => carry(moved, START, { x: p[0] * height, y: p[1] * height }, width, height);
       const zoom = height / moved.zoom;
-      return { firm: 1, ...thing, foot: back(thing.foot), top: back(thing.top), bow: thing.bow * zoom, w0: thing.w0 * zoom, w1: thing.w1 * zoom, own: thing.own * zoom };
+      return { firm: 1, ...thing, foot: back(thing.foot), top: back(thing.top), bow: thing.bow * zoom, w0: thing.w0 * zoom, w1: thing.w1 * zoom, own: thing.own * zoom, sides: thing.sides.map(([foot, top, sign]) => [foot * zoom, top * zoom, sign]) };
     }
 
     /** How far apart two things of the scene are where they run beside each other, in pixels, or Infinity. */
@@ -857,11 +894,23 @@ export default {
     /** The first place free for a thing that keeps far enough from the others, or -1. */
     const placeFor = (thing, moved, height) => (slots.some((s) => s && between(s.now, thing) < (APART * height) / moved.zoom) ? -1 : slots.indexOf(null));
 
-    /** Takes in what a search found, `moved` the scene's move when its frame was drawn; `present` is how whole a new thing is. */
-    function settle(things, moved, width, height, present) {
+    /** Whether the slot's thing is still where it was, in the small picture of a frame drawn when the scene's move was `moved`. */
+    function stands({ goal }, picture, moved, width, height) {
+      const dx = goal.top.x - goal.foot.x, dy = goal.top.y - goal.foot.y, len = Math.hypot(dx, dy), scale = picture.h / height;
+      return standing(picture, goal.sides, (t, beside) => {
+        const off = beside + 4 * t * (1 - t) * goal.bow;
+        const p = carry(START, moved, { x: goal.foot.x + dx * t - (dy / len) * off, y: goal.foot.y + dy * t + (dx / len) * off }, width, height);
+        return [p.x * scale - 0.5, p.y * scale - 0.5];
+      });
+    }
+
+    /** Takes in what a search of `picture` found, `moved` the scene's move when its frame was drawn; `present` is how whole a new thing is. */
+    function settle(things, picture, moved, width, height, present) {
       const found = things.map((t) => toScene(t, moved, width, height));
       seen.searches += 1;
-      if (!found.length) {
+      // Folds and cracks pair one way in one search and another in the next: while its own edges are there a thing is kept.
+      const kept = slots.map((slot) => Boolean(slot) && slot.now.free === undefined && stands(slot, picture, moved, width, height));
+      if (!found.length && !kept.some(Boolean)) {
         // Nothing to stand on: free columns, which stay where they are in the scene until they leave the frame.
         const inside = (p) => { const q = carry(START, moved, p, width, height); return q.x > 0 && q.x < width && q.y > 0 && q.y < height; };
         for (const slot of slots) if (slot) slot.here = slot.now.free !== undefined && [slot.now.foot, slot.now.top, { x: (slot.now.foot.x + slot.now.top.x) / 2, y: (slot.now.foot.y + slot.now.top.y) / 2 }].some(inside);
@@ -881,11 +930,14 @@ export default {
           const d = taken.has(thing) ? Infinity : between(slot.now, thing);
           if (d < off) { off = d; best = thing; }
         }
-        slot.missed = best ? 0 : slot.missed + 1;
-        if (best) { taken.add(best); slot.goal = steadied(best, slot.goal, moved, height); }
+        if (best) taken.add(best);
+        // A thing that is kept holds its line, and takes only what is that line found again.
+        const holds = kept[slots.indexOf(slot)], near = (SWAY * height) / moved.zoom;
+        slot.missed = best || holds ? 0 : slot.missed + 1;
+        if (best && (!holds || (off < near && Math.abs(best.w0 - slot.goal.w0) + Math.abs(best.w1 - slot.goal.w1) < near))) slot.goal = steadied(best, slot.goal, moved, height);
       }
       // A thing goes when it was missed twice running, since grain can hide one for a moment, or at once when none was found again.
-      for (const slot of slots) if (slot) slot.here = slot.missed < (taken.size && slot.now.free === undefined ? 2 : 1);
+      for (const slot of slots) if (slot) slot.here = slot.missed < (slots.some((s) => s?.missed === 0 && s.now.free === undefined) && slot.now.free === undefined ? 2 : 1);
       for (const thing of pickedOf(seed, found)) {
         if (taken.has(thing)) continue;
         const place = placeFor(thing, moved, height);
@@ -911,14 +963,16 @@ export default {
         return;
       }
       if (search.target) {
-        search.steps = searched(readOf(search.target));
+        search.picture = readOf(search.target);
+        search.steps = searched(search.picture);
         search.target = null;
         return;
       }
-      for (let n = Math.max(1, Math.round(dt * 24)); n > 0; n--) {
+      for (let n = clamp(Math.round(dt * 24), 1, 2); n > 0; n--) {
         const { done, value } = search.steps.next();
+        seen.slices += 1;
         if (!done) continue;
-        settle(value, search.moved, width, height, 0);
+        settle(value, search.picture, search.moved, width, height, 0);
         search = null;
         return;
       }
@@ -948,11 +1002,13 @@ export default {
           gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
           return;
         }
-        const dt = last === null ? Infinity : seconds - last;
-        if (!(dt >= 0 && dt <= 1) || (info?.repeat === true && dt !== 0)) {
-          // A first frame, or a moment out of order: everything is there whole.
+        const dt = last === null ? Infinity : seconds - last, cut = (info?.moved?.cuts ?? 0) !== cuts;
+        cuts = info?.moved?.cuts ?? 0;
+        if (!(dt >= 0 && dt <= 1) || (info?.repeat === true && dt !== 0) || cut) {
+          // A first frame, a moment out of order or another picture: everything is there whole.
           forget();
-          settle(whole(searched(readOf(copyOf(source, width, height)))), moved, width, height, 1);
+          const picture = readOf(copyOf(source, width, height));
+          settle(whole(searched(picture)), picture, moved, width, height, 1);
           looked = seconds;
         } else if (dt > 0) {
           lookOn(source, moved, width, height, seconds, dt);
@@ -973,7 +1029,7 @@ export default {
           uniforms[`uSelf${i}`] = [0, 0, 0];
           if (!slot) continue;
           const { now } = slot;
-const begins = beginsOf(i, many);
+          const begins = beginsOf(i, many);
           const rise = smooth(begins, begins + 0.2, values.amount);
           if (!(rise > 0)) continue;
           const foot = carry(START, moved, now.foot, width, height), top = carry(START, moved, now.top, width, height);

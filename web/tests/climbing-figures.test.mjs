@@ -2,22 +2,28 @@
 // came in, holds the posts; `input`, what the effects before it made of it, holds other bars elsewhere, so that a search or a
 // shading that read the wrong one is seen.
 //   1. at `amount` 0 it hands the input on unchanged; on one unchanging picture a second is the same bytes from a new
-//      instance as from one that drew other seconds first, in order or not; a paused frame drawn after the effect was off is
-//      that frame's and not an earlier one's;
+//      instance as from one that drew other seconds first, in order or not; a paused frame drawn after the effect was off
+//      is that frame's and not an earlier one's, and so is the first frame after a cut;
 //   2. on a picture with two posts, one leaning by 20 degrees, the figures are on the posts, and with the posts taken out
-//      they are not there; the middles of the bands lie on the middles of the posts and not on their edges; where nothing
-//      stands upright the longest edge carries them;
+//      they are not there; the middles of the bands lie on the middles of the posts and not on their edges, of a bowed post
+//      too; a post with a gap in it is one thing; an edge alone carries its band on its darker side; where nothing stands
+//      upright the longest edges carry them, a weak one faintly;
 //   3. a slow change of light (a ramp, a glow, a sky) carries none, with grain and without;
-//   4. it keeps to the scene, over several searches: slid, turned and zoomed;
-//   5. a post that appears or goes does so over about a second, one hidden for a moment keeps its column, and the columns on the posts that stay do not change; a loose
-//      figure stays with its thing and never jumps;
-//   6. on a plain grey picture something faint is drawn, which goes with the scene; two seeds put the light in different
+//   4. it keeps to the scene, over several searches: slid, turned and zoomed, and on a post that lengthens the while;
+//   5. in the page's own clips of the room and the hillside, still and shaken, no column is let go while its thing is
+//      there, nor strays from its line, in seven versions;
+//   6. a post that appears or goes does so over about a second, one hidden for a moment keeps its column, the columns on
+//      the posts that stay do not change, and one put in the place of another has a column of its own; no column comes near
+//      another; a loose figure stays with its thing and never jumps;
+//   7. on a plain grey picture something faint is drawn, which goes with the scene; two seeds put the light in different
 //      places; frames of odd, upright and one-pixel sizes are drawn;
-//   7. how many things and how high goes with `amount`, the width with `size`, the loose figures with `spill`; a band of
-//      light goes along a post, the hues turn, and a figure is dark where its post is;
-//   8. no drawing of 500 seeds, alone or stacked, holds four arms from one middle that all turn the same way, by a check
+//   8. how many things and how high goes with `amount`, the width with `size`, the loose figures with `spill`; a band of
+//      light goes along a post, the hues turn, a figure is dark where its post is, half by half, and the shapes are cut
+//      into it;
+//   9. no drawing of 500 seeds, alone or stacked, holds four arms from one middle that all turn the same way, by a check
 //      that finds one planted in a grid; each seed has a dozen drawings that differ and uses three or four;
-//   9. the search keeps no more than MOST_EDGES edges and is cut into many slices, and `speed` is one value for a whole clip.
+//  10. the search keeps no more than MOST_EDGES edges, is cut into many slices and runs two a frame at most, and `speed` is
+//      one value for a whole clip.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -104,7 +110,7 @@ async function run(sources, frames, values = {}, seed = 7, below = under(sources
       const given = { input, source, output, values: { ...values, ...own }, info: { index, ...info }, width, height };
       if (off) { instance.observe?.(given); return; }
       instance.apply(given);
-      said.push(JSON.parse(JSON.stringify({ drawn: seen.drawn, loose: seen.loose })));
+      said.push(JSON.parse(JSON.stringify({ drawn: seen.drawn, loose: seen.loose, slices: seen.slices })));
       if (keep === false) { pictures.push(null); return; }
       const out = gpu.readback(output);
       let text = '';
@@ -449,6 +455,201 @@ test('a figure is dark where its thing is dark in the frame as it came in', asyn
   console.log(`just below the change of light against just above: ${near(a).toFixed(2)} on an even post, ${near(b).toFixed(2)} on the lit one; edge to middle ${across(a).toFixed(2)}`);
   assert.ok(near(b) > 1.15 * near(a), 'the figures do not take the light of their thing');
   assert.ok(across(a) < 0.85, 'the figures are as light at the edges of the post as in its middle');
+});
+
+/** The page's own clip of a scene through the page's own follow, with or without a hand's shake and grain, by versions 0 to 6 of
+ *  the effect's place in the draft at once: for each version, the columns let go while their thing's middle is in the frame. */
+const letGo = (scene, shaken) => session.page.evaluate(async ({ scene, shaken }) => {
+  const [{ createGpu }, { createFollow, carry }, clip, { default: module, seen }, { versionSeed }] = await Promise.all(
+    ['./lib/gpu.js', './lib/follow.js', './lib/test-clip.js', './effects/climbing-figures.js', './lib/seed.js'].map((path) => import(path)));
+  const { WIDTH: width, HEIGHT: height } = clip, photo = await clip.readPhoto(scene), rate = 12;
+  const gpu = (window.figuresGpu ??= createGpu(document.createElement('canvas'))), follow = createFollow(gpu);
+  const [source, output] = [0, 1].map(() => gpu.acquire(width, height, 'rgba8'));
+  const versions = [0, 1, 2, 3, 4, 5, 6], of = versions.map((v) => module.create(gpu, { width, height, seed: versionSeed(v, 5, 'climbing-figures') }));
+  const [still, moving] = [0, 1].map(() => new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true }));
+  const were = versions.map(() => new Map()), gone = versions.map(() => 0), columns = versions.map(() => 0);
+  let n = 5, strayed = 0;
+  for (let i = 0; i < 15 * rate; i++) {
+    const t = i / rate, frame = clip.makeFrame(photo, (2 * i) % clip.FRAMES, []);
+    let data = frame.data ?? frame;
+    if (shaken) {
+      still.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0);
+      moving.setTransform(1.06, 0, 0, 1.06, -0.03 * width + 6 * Math.sin(2.1 * t) + 3 * Math.sin(7.3 * t), -0.03 * height + 5 * Math.sin(1.7 * t) + 2 * Math.sin(9.1 * t));
+      moving.drawImage(still.canvas, 0, 0);
+      data = moving.getImageData(0, 0, width, height).data;
+      for (let k = 0; k < data.length; k += 4) {
+        n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
+        const grain = 6 * ((n >>> 16) / 32768 - 1);
+        for (let c = 0; c < 3; c++) data[k + c] += grain;
+      }
+    }
+    gpu.upload(source, width, height, new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+    const info = { index: i, seconds: t }, moved = follow.at(source, width, height, info);
+    info.moved = { ...moved, speed: 0, cuts: 0 };
+    versions.forEach((v) => {
+      of[v].apply({ input: source, source, output, values: { amount: 1, size: 1, spill: 0, speed: 1 }, info, width, height });
+      const now = new Map(seen.drawn.map((d) => [d.slot, { here: d.here, x: (d.foot.x + d.top.x) / 2, y: (d.foot.y + d.top.y) / 2, foot: d.foot, top: d.top }]));
+      columns[v] = Math.max(columns[v], now.size);
+      for (const [slot, d] of now) {
+        const was = were[v].get(slot);
+        // Where its line was when it was first seen, carried by the camera: how far beside that it is now, at its middle.
+        d.first = was?.first ?? { foot: d.foot, top: d.top, moved: { ...moved } };
+        const [a, b] = ['foot', 'top'].map((k) => carry(d.first.moved, moved, d.first[k], width, height)), long = Math.hypot(b.x - a.x, b.y - a.y);
+        strayed = Math.max(strayed, Math.abs((d.x - a.x) * (b.y - a.y) - (d.y - a.y) * (b.x - a.x)) / long / height);
+        if (!was) continue;
+        if (was.here && !d.here && d.x > 0 && d.x < width && d.y > 0 && d.y < height) gone[v] += 1;
+      }
+      were[v] = now;
+    });
+  }
+  of.forEach((instance) => instance.dispose());
+  for (const t of [source, output]) gpu.release(t);
+  return { gone, columns, strayed };
+}, { scene, shaken });
+
+for (const scene of ['room', 'hillside']) for (const shaken of [false, true]) {
+  test(`${scene}: a column whose thing stays in the ${shaken ? 'shaken, grainy ' : ''}clip is kept for 15 seconds, in seven versions`, async () => {
+    const { gone, columns, strayed } = await letGo(scene, shaken);
+    console.log(`${scene}${shaken ? ', shaken' : ''}: let go ${gone} of ${columns} columns; the farthest one strays beside its line is ${strayed.toFixed(4)} of the height`);
+    assert.ok(Math.min(...columns) >= 3, `a version has ${Math.min(...columns)} columns`);
+    assert.ok(Math.max(...gone) <= (shaken ? 1 : 0), `columns let go by version: ${gone}`);
+    assert.ok(strayed < 0.03, `a column strayed ${strayed.toFixed(4)} of the height from its line`);
+  });
+}
+
+test('after a cut the columns are those of the new picture, from its first frame', async () => {
+  const pictures = [wall([FIVE[0], FIVE[2]]), wall([FIVE[1], FIVE[4]])];
+  for (const [from, to] of [[0, 1], [1, 0]]) for (const off of [false, true]) {
+    const cutTo = (i) => at(4 + i / rate, i < 6 ? from : to, { cuts: i < 6 ? 0 : 1 }, { off: off && i >= 5 && i < 8 });
+    const got = await draw(pictures, Array.from({ length: 10 }, (_, i) => cutTo(i)), { spill: 1 }), first = off ? 8 : 6;
+    const [own] = await draw(pictures, [at(4 + first / rate, to)], { spill: 1 });
+    samePixels(got[off ? 5 : 6], own, `the frame ${off ? 'the effect is on again' : 'of the cut'} from picture ${from} to ${to} is not the new picture's own`);
+  }
+});
+
+/** The middle of the change across a post between two shares of its length, from its straight middle line, in heights. */
+function middleOf(changed, post, from, to) {
+  let total = 0, middle = 0;
+  changed.forEach((v, i) => { const [s, d] = on(post, i % WIDTH, Math.floor(i / WIDTH)); if (v > 2 && s > from * post.long && s < to * post.long && Math.abs(d) < 60) { total += 1; middle += d; } });
+  return middle / total / HEIGHT;
+}
+
+test('the figures bend with a bowed post, at rest and zoomed', async () => {
+  const post = { foot: [320, 320], way: [0, -1], long: 280, half: 11 }, bow = 24, even = flat(WIDTH, HEIGHT);
+  const bent = (move) => seenBy((x, y) => { const [s, d] = on(post, x, y), t = s / post.long; return t > 0 && t < 1 && Math.abs(d - 4 * t * (1 - t) * bow) < post.half ? [60, 50, 40] : [168, 164, 156]; }, move);
+  const long = 3 * rate, zoomed = Array.from({ length: long + 1 }, (_, i) => ({ zoom: 1 + (0.4 * i) / long, y: -(20 * i) / long }));
+  const [rest] = await draw([bent(STAY)], [at(4)], {}, 7, even);
+  const large = (await draw(zoomed.map(bent), zoomed.map((move, i) => at(4 + i / rate, i, move, { keep: i === long })), {}, 7, even)).at(-1);
+  // The post at the end of the zoom, about the frame's middle.
+  const grown = { ...post, foot: [320, HEIGHT / 2 + 1.4 * (320 - HEIGHT / 2) - 20], long: 1.4 * post.long };
+  for (const [name, got, as, zoom] of [['at rest', rest, post, 1], ['zoomed', large, grown, 1.4]]) {
+    const changed = change(got, even), middle = middleOf(changed, as, 0.45, 0.55), low = middleOf(changed, as, name === 'zoomed' ? 0.24 : 0.12, 0.28);
+    const [a, b] = [0.5, name === 'zoomed' ? 0.26 : 0.2].map((t) => (4 * t * (1 - t) * bow * zoom) / HEIGHT);
+    console.log(`a bowed post ${name}: ${middle.toFixed(4)} and ${low.toFixed(4)} beside its line, where it is at ${a.toFixed(4)} and ${b.toFixed(4)}`);
+    assert.ok(Math.abs(middle - a) < 0.01 && Math.abs(low - b) < 0.01, `${name} the figures do not follow the bow`);
+  }
+});
+
+test('an edge alone carries its band on its darker side', async () => {
+  for (const [name, left, right, side] of [['dark on the left', 50, 170, -1], ['dark on the right', 170, 50, 1]]) {
+    const changed = change((await draw([seenBy((x) => (x < 319.5 ? [left, left, left] : [right, right, right]))], [at(4)]))[0], UNDER);
+    const middle = middleOf(changed, { foot: [320, 350], way: [0, -1], long: 340, half: 11 }, 0.05, 0.95);
+    console.log(`${name}: the band's middle is ${middle.toFixed(4)} of the height from the edge`);
+    assert.ok(Math.abs(middle - side * 0.015) < 0.005, `${name}: the band's middle is ${middle.toFixed(4)} from the edge`);
+  }
+});
+
+test('where edges only stand in for upright things, a weak one carries fainter figures', async () => {
+  const { seen: [said] } = await run([seenBy((x, y) => (y < 110 ? [50, 50, 50] : y < 250 ? [150, 150, 150] : [182, 182, 182]))], [at(4)], {}, 3);
+  const of = (y) => said.drawn.find((d) => Math.abs((d.foot.y + d.top.y) / 2 - y) < 15)?.solid ?? 0;
+  console.log(`a strong level edge is ${of(110).toFixed(2)} solid and a weak one ${of(250).toFixed(2)}`);
+  assert.ok(of(110) > 0.8, 'the strong edge carries hardly any figures');
+  assert.ok(of(250) > 0 && of(250) < 0.4, `the weak edge is ${of(250).toFixed(2)} solid`);
+});
+
+test('a post with a gap in it carries one column', async () => {
+  const [low, high] = [{ ...FIVE[2], long: 120 }, { ...FIVE[2], foot: [300, 330 - 156], long: 130 }];
+  const { seen: [said] } = await run([wall([low, high])], [at(4)]);
+  assert.equal(said.drawn.length, 1, `${said.drawn.length} columns stand on it`);
+  assert.ok(said.drawn[0].len > 0.95 * 286, `the column is ${said.drawn[0].len.toFixed(0)} pixels of the post's 286`);
+});
+
+test('the figures are as light on a dark half of a post as on a lit one', async () => {
+  const half = (p, from, to) => { let total = 0, n = 0; for (let i = 0; i < WIDTH * HEIGHT; i++) { const [s, d] = on(POSTS[0], i % WIDTH, Math.floor(i / WIDTH)); if (s > from * 290 && s < to * 290 && Math.abs(d) < 9) { total += lightAt(p, i); n += 1; } } return total / n; };
+  const [even, dark] = await Promise.all([1, 0.45].map(async (by) => (await draw([wall([{ ...POSTS[0], lit: by }])], [at(4)]))[0]));
+  const [low, high] = [half(dark, 0.05, 0.3) / half(even, 0.05, 0.3), half(dark, 0.7, 0.95) / half(even, 0.7, 0.95)];
+  console.log(`a post dark in its lower half: its figures are ${low.toFixed(2)} times as light there as on an even post, and ${high.toFixed(2)} on the other half`);
+  assert.ok(low > 0.75 && low < 1.3 && high > 0.75 && high < 1.3, 'the figures of one half are lit by the light of the other');
+});
+
+test('a post replaced by another keeps its column where it was until it has faded', async () => {
+  const [first, second] = [FIVE[2], { ...FIVE[2], foot: [300 + 0.24 * HEIGHT, 330] }], frames = Array.from({ length: 4 * rate }, (_, i) => at(4 + i / rate, i < 4 ? 0 : 1, undefined, { keep: false }));
+  const { seen: said } = await run([wall([first]), wall([second])], frames);
+  said.forEach((s, i) => s.drawn.forEach((d) => {
+    const off = Math.min(...[first, second].map((post) => Math.abs(d.foot.x - post.foot[0]))) / HEIGHT;
+    assert.ok(off < 0.015, `in frame ${i} a column stands ${off.toFixed(3)} of the height from either post`);
+  }));
+  const old = said.map((s) => s.drawn.find((d) => Math.abs(d.foot.x - 300) < 10)?.present ?? 0);
+  assert.ok(old.some((v) => v > 0.2 && v < 0.8) && old.at(-1) === 0, 'the first post\'s column did not fade');
+  assert.ok(said.at(-1).drawn.length === 1 && said.at(-1).drawn[0].present === 1, 'the second post carries no column');
+});
+
+test('no column comes nearer than 0.07 of the height to one that stands', async () => {
+  // The second post is the stronger, so that a search finds it before the first, whose column stands.
+  const pale = (x, y) => { const [s, d] = on(FIVE[2], x, y); return s > 0 && s < 200 && Math.abs(d) < 6 ? [120, 116, 110] : null; };
+  const dark = (x, y) => { const [s, d] = on({ ...FIVE[2], foot: [322, 330] }, x, y); return s > 0 && s < 290 && Math.abs(d) < 6 ? [30, 26, 22] : null; };
+  const pictures = [seenBy((x, y) => pale(x, y) ?? [168, 164, 156]), seenBy((x, y) => pale(x, y) ?? dark(x, y) ?? [168, 164, 156])];
+  const { seen: said } = await run(pictures, Array.from({ length: 5 * rate }, (_, i) => at(4 + i / rate, i < 4 ? 0 : 1, undefined, { keep: false })));
+  assert.ok(Math.abs(said[0].drawn[0].foot.x - 300) < 5, 'the first post carries no column');
+  said.forEach(({ drawn }, i) => { for (const a of drawn) for (const b of drawn) assert.ok(a === b || Math.abs(a.foot.x - b.foot.x) >= 0.07 * HEIGHT, `in frame ${i} two columns are ${(Math.abs(a.foot.x - b.foot.x) / HEIGHT).toFixed(3)} of the height apart`); });
+  assert.ok(said.at(-1).drawn.length >= 1, 'no column is left');
+});
+
+test('the figures stay where they are on a post that lengthens while the picture zooms', async () => {
+  const short = { ...FIVE[2], foot: [300, 240], long: 200 }, full = { ...FIVE[2], foot: [300, 300], long: 260 }, long = 3 * rate, even = flat(WIDTH, HEIGHT);
+  const ends = [];
+  for (const most of [1, 1.3]) {
+    const moves = Array.from({ length: long + 1 }, (_, i) => ({ zoom: 1 + ((most - 1) * i) / long }));
+    ends.push((await draw(moves.map((move, i) => wall([i < 6 ? short : full], move)), moves.map((move, i) => at(4 + i / rate, i, move, { keep: i === long })), {}, 7, even)).at(-1));
+  }
+  const [plain, zoomed] = ends.map((p) => change(p, even));
+  /** How alike the drawings of the two are when those of the zoomed picture are read `slip` pixels of the scene farther down. */
+  const alike = (slip) => {
+    const pairs = [];
+    for (let y = 70; y < 275; y++) for (let x = 291; x < 309; x++) {
+      const px = Math.floor(WIDTH / 2 + 1.3 * (x + 0.5 - WIDTH / 2)), py = Math.floor(HEIGHT / 2 + 1.3 * (y + slip + 0.5 - HEIGHT / 2));
+      if (py >= 0 && py < HEIGHT) pairs.push([plain[y * WIDTH + x], zoomed[py * WIDTH + px]]);
+    }
+    const [m, n] = [0, 1].map((k) => sum(pairs.map((p) => p[k])) / pairs.length), dot = (f) => sum(pairs.map(f));
+    return dot(([v, q]) => (v - m) * (q - n)) / Math.sqrt(dot(([v]) => (v - m) ** 2) * dot(([, q]) => (q - n) ** 2));
+  };
+  const slips = Array.from({ length: 81 }, (_, i) => (i - 40) / 2), best = slips.reduce((a, b) => (alike(b) > alike(a) ? b : a));
+  console.log(`a post that lengthens: with a zoom its figures lie ${best} pixels of the scene from where they do without, ${alike(best).toFixed(2)} alike there`);
+  assert.ok(Math.abs(best) <= 2 && alike(best) > 0.4, `with the zoom the figures slip by ${best} pixels`);
+});
+
+test('the shapes are cut into their thing: their edges are lit from one side', async () => {
+  // Every drawing is the same left and right, so on an even post only the relief can tell one side from the other.
+  const post = wall([POSTS[0]], STAY, WIDTH, HEIGHT, 0), [got] = await draw([post], [at(4)]);
+  let apart = 0, total = 0;
+  for (let y = 60; y < 310; y++) for (let k = 1; k < 9; k++) {
+    const [left, right] = [lightAt(got, y * WIDTH + 170 - k), lightAt(got, y * WIDTH + 169 + k)];
+    apart += Math.abs(left - right);
+    total += (left + right) / 2;
+  }
+  console.log(`the two sides of the figures differ by ${(100 * apart / total).toFixed(1)} percent of their light`);
+  assert.ok(apart / total > 0.08, 'the figures are as light on one side as on the other');
+});
+
+test('no frame runs more than two slices of the search, at any rate of frames', async () => {
+  for (const rate of [4, 8, 24]) {
+    const frames = Array.from({ length: 5 * rate }, (_, i) => at(4 + i / rate, i < 2 ? 0 : 1, undefined, { keep: false }));
+    const { seen: said } = await run([wall([POSTS[0]]), wall(POSTS)], frames);
+    const most = Math.max(...said.slice(1).map((s, i) => s.slices - said[i].slices)), came = said.findIndex((s) => s.drawn.length === 2) - 2;
+    console.log(`at ${rate} frames a second: ${most} slices at most in a frame; a post that appears is found ${(came / rate).toFixed(2)} seconds later`);
+    assert.ok(most <= 2, `${most} slices in one frame at ${rate} frames a second`);
+    assert.ok(came >= 0, `at ${rate} frames a second the post was never found`);
+  }
 });
 
 test('frames of odd, upright and one-pixel sizes are drawn', async () => {
