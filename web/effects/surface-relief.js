@@ -505,14 +505,9 @@ void main() {
   outColour = vec4(n + clamp(14.0 * fine, -1.5, 1.5), 0.0, 0.0, 1.0);
 }`;
 
+// `at` reads between texels with the card's own filter, so the texture has to be an 'rgba16f' (lib/gpu.js).
 const BILINEAR = `
-vec4 at(sampler2D image, vec2 p) {
-  ivec2 last = textureSize(image, 0) - 1;
-  vec2 whole = floor(p), f = p - whole;
-  ivec2 i = ivec2(whole);
-  #define T(x, y) texelFetch(image, clamp(i + ivec2(x, y), ivec2(0), last), 0)
-  return mix(mix(T(0, 0), T(1, 0), f.x), mix(T(0, 1), T(1, 1), f.x), f.y);
-}
+vec4 at(sampler2D image, vec2 p) { return texture(image, (p + 0.5) / vec2(textureSize(image, 0))); }
 vec2 runAt(sampler2D way, vec2 p, vec2 before) {
   ivec2 last = textureSize(way, 0) - 1;
   vec2 run = texelFetch(way, clamp(ivec2(floor(p + 0.5)), ivec2(0), last), 0).rg;
@@ -760,17 +755,19 @@ export default {
         const fw = Math.ceil(width / scale), fh = Math.ceil(height / scale);
         const high = height / scale;
         const held = [];
-        const take = () => { const t = gpu.acquire(fw, fh, 'rgba32f'); held.push(t); return t; };
+        // Half floats, which the card can filter, but for the slopes: they are squares near a millionth.
+        const take = (format = 'rgba16f') => { const t = gpu.acquire(fw, fh, format); held.push(t); return t; };
         const blur = (source, spare, target, sigma) => {
           gpu.pass({ program: programs.blur, inputs: { uImage: source }, uniforms: { uStep: [1, 0], uSigma: sigma }, target: spare });
           gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, 1], uSigma: sigma }, target });
         };
-        const [field, near, slope, way, a, b] = [take(), take(), take(), take(), take(), take()];
+        const [field, near, way, a, b] = [take(), take(), take(), take(), take()];
+        const [slope, raw, spare] = [take('rgba32f'), take('rgba32f'), take('rgba32f')];
         const mean = meanLightness(gpu, input, width, height);
         gpu.pass({ program: programs.field, inputs: { uImage: input, uMean: mean }, uniforms: { uAdapt: values.adapt, uScale: scale }, target: field });
         blur(field, a, near, NEAR * high);
-        gpu.pass({ program: programs.slope, inputs: { uField: field, uNear: near }, target: b });
-        blur(b, a, slope, GRAIN * high);
+        gpu.pass({ program: programs.slope, inputs: { uField: field, uNear: near }, target: raw });
+        blur(raw, spare, slope, GRAIN * high);
         gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: b });
 
         const ground = gpu.acquire(1, 1, 'rgba32f');
@@ -791,7 +788,7 @@ export default {
         const eye = gaze > 0 ? take() : null;
         if (eye) {
           const { base, count } = cellsSeen(scene, fw, fh, cell);
-          const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');
+          const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
           gpu.pass({ program: programs.eyes, inputs: { uSlope: slope, uNear: near, uTextured: b, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uSeconds: info.seconds }, target: eyes });
           gpu.pass({ program: programs.eye, inputs: { uEyes: eyes }, uniforms: { ...scene, uBase: base, uCell: cell, uWave: wave }, target: eye });
           gpu.release(eyes);
