@@ -84,6 +84,9 @@ WB-33. A replication of the room the visitor sits in, with no file.
     (unplugged, or its permission taken back) each disconnect the nodes, close the context and end the track. A track that
     ended by itself also unticks the box, and the note says: "The microphone stopped, so the picture no longer hears the
     room." Ticking again starts afresh, with an empty history and a new first second.
+  - **An iPhone's audio session** (AU-24). Where the browser has `navigator.audioSession`, its `type` is `play-and-record` from
+    just before the microphone's `AudioContext` is made until the microphone stops, by any of those ways, and then `playback`
+    (`lib/sound/audio-session.js`). Not tried on a phone.
   - **Refused or missing.** The box unticks, the camera runs on, and the note says why, as for the camera: for example "The
     microphone was not allowed, so the picture does not hear the room."
   - **The flash guard** counts the frames the room's sound moves as it counts every camera frame. Intensity 0 is the

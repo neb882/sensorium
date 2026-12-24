@@ -438,6 +438,140 @@ slowTest('on a quick device nothing changes: with no hold, a change while the 30
   await page.locator('#play').click();
 });
 
+// ---- AU-24: a track that is out of date is dropped ----
+
+// The sound list three times over, so that a track takes a while to make and a change comes in the middle of it.
+const SLOW_PROFILE = { ...SOUND_PROFILE, name: 'slow-test', sound: [...SOUND_PROFILE.sound, ...SOUND_PROFILE.sound, ...SOUND_PROFILE.sound] };
+
+/** An init script: `window.__told` keeps every message the page sends its sound worker, by type, with what tells them apart. */
+function hearWorker() {
+  const Native = window.Worker;
+  window.__told = [];
+  window.Worker = class extends Native {
+    constructor(url, options) {
+      super(url, options);
+      this.sound = /\/sound\/worker\.js$/.test(String(url));
+    }
+
+    postMessage(message, transfer) {
+      if (this.sound) window.__told.push({ type: message.type, id: message.id, render: message.render, whole: Boolean(message.whole), intensity: message.intensity });
+      return super.postMessage(message, transfer);
+    }
+  };
+}
+const droppingTest = (name, body) => pageTest(name, body, { init: hearWorker });
+const told = (page, type) => page.evaluate((t) => window.__told.filter((m) => m.type === t), type);
+/** Waits until the page has asked for a render past the first `count`, then for over 100 ms (`updateSound` waits that long). */
+async function rendering(page, count) {
+  await page.waitForFunction((n) => window.__told.filter((m) => m.type === 'render').length > n, count, { timeout: 30000, polling: 10 });
+  await page.waitForTimeout(120);
+}
+/** The track the page made last is the sound list's over the sound the effects start from, at `intensity`. */
+async function assertMade(page, sound, intensity, what) {
+  const input = await pageTrack(page, 'input');
+  const made = await pageTrack(page, 'made');
+  const mine = renderSound(f64(input.channels), input.rate, parseProfile({ ...SOUND_PROFILE, sound }, EFFECTS, () => true, null, SOUND_EFFECTS), intensity);
+  assert.equal(mine.changed, true);
+  assert.equal(made.channels[0].length, input.channels[0].length, `${what}: the track is of the video on show`);
+  const worst = largestDifference(made.channels, mine.samples);
+  assert.ok(worst <= 1e-5, `${what}: the track is ${worst} from the one these settings give`);
+  assertUnderCaps(made.channels, input.channels, input.rate, what);
+}
+
+droppingTest('a change of the intensity while a track is being made drops it: the track that comes in is the last one\'s, and one track was made (AU-24)', async (page) => {
+  await loadClip(page, long, 'long.webm');
+  let mark = await soundMark(page);
+  await chooseProfile(page, SLOW_PROFILE, 'slow-test.json');
+  const { made: { serial } } = await soundSettled(page, mark);
+  const renders = (await told(page, 'render')).length;
+  await setSlider(page, '#intensity', 0.8);
+  await rendering(page, renders);
+  mark = await soundMark(page);
+  await setSlider(page, '#intensity', 1);
+  const state = await soundSettled(page, mark);
+  const asked = (await told(page, 'render')).slice(renders);
+  assert.deepEqual(asked.map((m) => m.intensity), [0.8, 1], 'both were asked for');
+  assert.equal((await told(page, 'drop')).at(-1)?.render, asked[0].id, 'the first was named to be dropped');
+  assert.equal(state.made.serial, serial + 1, 'the dropped track was not made');
+  assert.equal(state.heard.serial, state.made.serial, 'the last one is heard');
+  await assertMade(page, SLOW_PROFILE.sound, 1, 'the last change');
+});
+
+droppingTest('another video chosen while a track is being made gets its own track (AU-24)', async (page) => {
+  await loadClip(page, long, 'long.webm');
+  let mark = await soundMark(page);
+  await chooseProfile(page, SLOW_PROFILE, 'slow-test.json');
+  await rendering(page, (await told(page, 'render')).length);
+  mark = await soundMark(page);
+  await loadClip(page, clip, 'sound.webm');
+  const state = await soundSettled(page, mark);
+  assert.equal(state.mode, 'web');
+  assert.equal(state.made.used, true);
+  assert.equal(state.heard.serial, state.made.serial);
+  await assertMade(page, SLOW_PROFILE.sound, 0.5, 'the new video');
+});
+
+droppingTest('another video chosen while the readings of the voices are waited for gets its own track (AU-24)', async (page) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  let asked;
+  const reading = new Promise((resolve) => { asked = resolve; });
+  await page.route('**/sounds/voices/*', async (route) => { asked(); await held; await route.continue(); });
+  await loadClip(page, long, 'long.webm');
+  await chooseProfile(page, { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound }, 'voices-test.json');
+  await reading;
+  const mark = await soundMark(page);
+  await loadClip(page, clip, 'sound.webm');
+  await page.waitForFunction(() => window.__told.filter((m) => m.type === 'load').length >= 2, null, { timeout: 30000 });
+  await page.waitForFunction((before) => { const s = window.sensorium.soundState(); return s.asked > before && s.state === 'ready'; }, mark, { timeout: 30000 });
+  await page.waitForTimeout(300); // the new video has asked for its track, and waits for the one that waits for the readings
+  release();
+  const state = await soundSettled(page, mark);
+  assert.equal(state.mode, 'web', 'the new video\'s sound is changed');
+  assert.equal(state.made?.used, true);
+  assert.equal(state.heard.serial, state.made.serial);
+  assert.equal((await pageTrack(page, 'made')).channels[0].length, (await pageTrack(page, 'input')).channels[0].length);
+});
+
+droppingTest('the levelling changed and then the intensity, while a track is being made: the next track comes in whole (AU-24, AU-16)', async (page) => {
+  await useOwn(page, '#test-video'); // its room is quiet, so levelling raises it
+  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  let mark = await soundMark(page);
+  await chooseProfile(page, SLOW_PROFILE, 'slow-test.json');
+  const first = await soundSettled(page, mark);
+  assert.equal(first.levelled, true);
+  const renders = (await told(page, 'render')).length;
+  const switches = (await told(page, 'switch')).length;
+  await page.locator('#sound-level').click();
+  await rendering(page, renders);
+  mark = await soundMark(page);
+  await setSlider(page, '#intensity', 1);
+  const state = await soundSettled(page, mark);
+  assert.equal(state.levelled, false);
+  assert.equal(state.made.serial, first.made.serial + 1, 'the track of the levelling alone was dropped');
+  assert.deepEqual((await told(page, 'switch')).slice(switches).map((m) => m.whole), [true], 'the one that came in came in whole');
+  await assertMade(page, SLOW_PROFILE.sound, 1, 'not levelled');
+  // And only that one: the next change of the intensity is a crossfade again.
+  mark = await soundMark(page);
+  await setSlider(page, '#intensity', 0.9);
+  await soundSettled(page, mark);
+  assert.equal((await told(page, 'switch')).at(-1).whole, false);
+});
+
+droppingTest('a profile with no sound chosen during the first render: the render is dropped, and the video plays its own sound (AU-24)', async (page) => {
+  await loadClip(page, long, 'long.webm'); // loud enough that levelling leaves it as it is, so the element plays it
+  const renders = (await told(page, 'render')).length;
+  await chooseProfile(page, SLOW_PROFILE, 'slow-test.json');
+  await rendering(page, renders);
+  const mark = await soundMark(page);
+  await chooseProfile(page, example, 'example.json');
+  const state = await soundSettled(page, mark);
+  assert.equal((await told(page, 'drop')).length, 1);
+  assert.equal(state.mode, 'element');
+  assert.equal(state.muted, false);
+  assert.equal((await told(page, 'switch')).length, 0, 'nothing came in');
+});
+
 pageTest('a course: the page\'s track runs over 5 loops of the 6-second clip and is the Python\'s render_sound of the clip laid end to end 5 times with the rise and the fall within 1e-5, under the caps, and a change of the come-up is heard while the clip plays (WB-30, WB-38)', async (page) => {
   await loadWithSound(page);
   // The clip is 6 seconds, so the course runs over 5 loops of it (30 seconds): a third up is 10 seconds, a third down 10.

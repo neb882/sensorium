@@ -30,6 +30,7 @@ import { AFTER, BEFORE, FADE } from './compose.js';
 import { MOST_CHANNELS } from './render.js';
 import { readVoices, usesRecorded } from './voices.js';
 import { FEATURES } from './features.js';
+import { sayPlaying } from './audio-session.js';
 
 // How far ahead of the video's time a new track comes in, in seconds: the guard's stretch before the crossfade, and time to
 // make that stretch and hand it over. Guessed.
@@ -118,6 +119,8 @@ export class SoundPlayer {
     this.voicesWhy = ''; // why they could not be read
     this.busy = null; // a promise while the worker makes a track or a change
     this.again = false; // the settings changed while the worker was busy
+    this.rendering = null; // the `id` of the render the worker is asked for and has not answered, or null (AU-24)
+    this.whole = false; // the levelling has changed and no track has come in since: the next comes in whole (AU-16, AU-24)
     this.timer = null;
     this.listeners = null;
     this.onChange = () => {};
@@ -233,6 +236,8 @@ export class SoundPlayer {
 
   /** Lets go of the clip: its listeners, the track playing, and the element's own sound is heard again. */
   detach() {
+    this.dropRender(); // nobody will hear it
+    this.whole = false;
     this.unlisten();
     this.stop();
     this.timeline?.mute(false);
@@ -323,23 +328,37 @@ export class SoundPlayer {
    * New settings: `profile` (parsed, with its `sound` list), `intensity`, `fixed` (one object of hand-set values for each
    * entry of the `sound` list), `rise` (seconds of the come-up, 0 for none; WB-30), `fall` (seconds of the come-down, 0 for
    * none), `loops` (how many loops of the clip the course runs over, 1 for none; WB-38) and `on` (the tick box). The track is made again in the worker, and comes in when it is
-   * ready. Resolves when it has come in, or was passed over for newer settings.
+   * ready. Resolves when it has come in, or was passed over for newer settings. A track being made for older settings is
+   * dropped (AU-24).
    */
   async set(settings) {
     this.settings = settings;
+    if (this.busy) {
+      this.again = true;
+      this.dropRender();
+    }
     if (!this.active) {
       this.toElement();
       this.onChange();
       return;
     }
-    if (this.busy) {
-      this.again = true;
-      return this.busy;
-    }
+    if (this.busy) return this.busy;
     this.busy = this.remake();
     try { await this.busy; } finally { this.busy = null; }
   }
 
+  /** Tells the worker that the track it is making is out of date (AU-24). It names the render, so a late word stops no other. */
+  dropRender() {
+    if (this.rendering === null) return;
+    this.worker.postMessage({ type: 'drop', render: this.rendering });
+    this.rendering = null;
+  }
+
+  /**
+   * Makes the track of the settings now and brings it in, again for as long as they change meanwhile. Whatever it waited for,
+   * it looks afterwards whether the video or the settings are still those it began with, and begins again where they are not:
+   * a new video that came in the middle has asked for its track by `again` (AU-24).
+   */
   async remake() {
     do {
       this.again = false;
@@ -348,17 +367,17 @@ export class SoundPlayer {
       // A change of the levelling box makes the track again from the start: the sound the effects start from, its caps, and
       // the track, which then comes in whole, with no crossfade across the change (AU-16).
       const level = this.levelOn;
-      const whole = level !== this.levelled;
-      if (whole) {
+      if (level !== this.levelled) {
         await this.ask({ type: 'level', on: level });
-        if (this.clip !== clip) return;
+        if (this.clip !== clip) continue;
         this.levelled = level;
+        this.whole = true; // until a track has come in, however many are dropped before one does
         await this.hear(clip); // the features of the levelled sound, or of the clip's own again (FX-35)
-        if (this.clip !== clip) return;
+        if (this.clip !== clip) continue;
         // What compare plays (WB-31): the sound the effects start from, which is the levelled sound while the box is ticked and
         // levelling raises it, and the clip's own otherwise.
         const start = level && this.levelling > 1 ? await this.ask({ type: 'track', which: 'input' }) : null;
-        if (this.clip !== clip) return;
+        if (this.clip !== clip) continue;
         this.start = this.own;
         if (start) {
           this.start = this.context.createBuffer(this.channels, this.length, this.rate);
@@ -366,11 +385,18 @@ export class SoundPlayer {
         }
       }
       await this.readVoices(profile, fixed, on && this.changing);
-      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null, settle: profile?.settle ?? null }, intensity, fixed, rise, fall, loops, pictureFixed, version, on: on && this.changing });
-      if (this.clip !== clip) return;
-      if (this.again && !whole) continue;
+      if (this.clip !== clip || this.again) continue;
+      const answer = this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null, settle: profile?.settle ?? null }, intensity, fixed, rise, fall, loops, pictureFixed, version, on: on && this.changing });
+      const mine = this.rendering = this.seq;
+      let made;
+      try { made = await answer; } finally { if (this.rendering === mine) this.rendering = null; }
+      if (this.clip !== clip || made.dropped) continue;
+      this.made = made;
+      if (this.again) continue;
       // A track of another length (a course turned on or off, WB-38) comes in whole, as after a change of levelling.
-      await this.bringIn(whole || this.made.length !== this.trackLength);
+      await this.bringIn(this.whole || this.made.length !== this.trackLength);
+      if (this.clip !== clip) continue;
+      this.whole = false;
       this.onChange();
     } while (this.again && this.active);
   }
@@ -652,8 +678,9 @@ export class SoundPlayer {
     return this.ask({ type: 'track', which });
   }
 
-  /** Lets the browser start sound: called from the visitor's own press of a button. */
+  /** Lets the browser start sound: called from the visitor's own press of a button. An iPhone on silent is told that it plays (AU-24). */
   resume() {
+    sayPlaying();
     this.context?.resume();
   }
 }
