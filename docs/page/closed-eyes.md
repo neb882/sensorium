@@ -31,8 +31,9 @@ Python does not (a prototype by HK-02's rule).
   that count (`pressOf`), since a still picture makes a new session for every draw; a press is told by the moment the eyes came to
   be shut. So what a press shows depends on how many came before it since the page loaded.
 - **What loads** (FX-91). A module may say `ready`, a promise that is done when what it loads has come or failed. A saved video
-  waits for those of the `closed` list, and `window.sensorium.render` does when it is given `eyes`. A frame that plays, and
-  `window.sensorium.clip`, wait for nothing.
+  waits for those of the `closed` list, and `window.sensorium.render` does when it is given `eyes`. A clip of
+  `window.sensorium.clip` has a `ready()` that waits for them, and the rating page waits for it before the first frame of its two
+  sides and of its counts. `tools/page_clip.mjs` draws through the save. A frame that plays waits for nothing.
 - **How shut the view is.** Two numbers a frame. `w_b = c * s(e / arrive)` from the main list's first active `blinks`, whose
   instance hands out `c` (its closedness times `closed`) and `e` (the seconds since the blink became fully shut) by its `view`
   method, from the frame's own values and seconds: a frame drawn twice, or out of order, is the same. `p` and `w_p = p *

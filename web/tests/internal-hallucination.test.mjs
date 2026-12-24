@@ -5,11 +5,15 @@
 //   - The light of the whole list at 1, on the hillside and the room: a mean of 55 to 90 of 255 in every place drawn.
 //   - It is vivid: before any change, in the middle half of the frame, the spread of the colours and the mean step from a pixel to its
 //     neighbour, each over the mean light, are at least 0.85 of the scene's own.
+//   - No place is folded: at no second drawn, before, in and after a change, for every place with every wrong thing it can have, is the
+//     frame symmetric about a vertical line. The fine detail to the left of each column is held against the detail to its right,
+//     read backwards: 1 is a mirror. Real places come to 0.72 (a corridor's door frames), so the bound is 0.8.
 //   - It moves on without a cut: two frames 1/24 of a second apart differ by a mean of 4 levels at most through a whole spell.
 //   - The same frame, seed, spell and second give the same bytes twice and out of order, and `amount` 0 gives the input back.
 //   - Every photograph failing leaves the viewer's own scene, with no page error and no message.
 //   - Two presses of the page's own button in a row give another place or another person, by the module's record.
 //   - The session hands the closed list `scene`, `spell` and `shutFor`, for a blink and for the button.
+//   - A clip's `ready` waits for the photographs, and the rating page's count (`countClip`) and its play wait for it before a frame.
 //   - The photographs are not fetched by a visit that closes no eyes, `render` with closed eyes waits for them, and each is on
 //     the size the module reads.
 //
@@ -117,6 +121,7 @@ after(async () => {
 test('the schedule: every place is reached, and no stretch has the place of the one before it', () => {
   const reached = new Set();
   const wrongAtHome = new Set();
+  const wrongElsewhere = new Set();
   for (let version = 0; version < 10; version++) {
     const seed = seedOf(version);
     let before = null;
@@ -127,7 +132,8 @@ test('the schedule: every place is reached, and no stretch has the place of the 
         assert.notEqual(place, before, `version ${version}, spell ${spell}, stretch ${n} has the place of the one before`);
         before = place;
         if (place >= 0) reached.add(place);
-        if (place < 0) wrongAtHome.add(wrongOf(seed, spell, n));
+        (place < 0 ? wrongAtHome : wrongElsewhere).add(wrongOf(seed, spell, n));
+        if (wrongOf(seed, spell, n) === 'twice') assert.ok(PLACES[place]?.twice, 'something is there twice only where a thing is known');
       }
       assert.notEqual(placeOf(seed, spell, 0), placeOf(seed, spell + 1, 0), `spells ${spell} and ${spell + 1} of version ${version} start in the same place`);
       for (let n = 1; n < 9; n++) {
@@ -148,7 +154,8 @@ test('the schedule: every place is reached, and no stretch has the place of the 
     assert.notEqual(personOf(seed, 0, 0), null, 'with somebody in it');
   }
   assert.equal(reached.size, PLACES.length, 'every place is reached');
-  assert.deepEqual([...wrongAtHome].sort(), WRONGS.slice(1).sort(), 'and at home each wrong thing but none');
+  assert.deepEqual([...wrongAtHome].sort(), ['large', 'light', 'mirrored'], 'and at home each wrong thing that needs no thing known in the scene');
+  assert.deepEqual([...wrongElsewhere].sort(), [...WRONGS].sort(), 'and elsewhere each of them');
   assert.equal(CHANGE, 2);
 });
 
@@ -195,6 +202,79 @@ test('the light: a mean of 55 to 90 in the viewer\'s scene and in every place, o
   assert.equal(new Set(got.map((g) => g.place)).size, PLACES.length + 1, 'every place and the viewer\'s own scene are drawn');
   for (const g of got) assert.ok(g.mean >= 55 && g.mean <= 90, `${g.scene}, version ${g.version}, spell ${g.spell}, ${g.place} (${g.wrong}): ${g.mean.toFixed(1)}`);
   console.log(`# light: ${Math.min(...got.map((g) => g.mean)).toFixed(1)} to ${Math.max(...got.map((g) => g.mean)).toFixed(1)}`);
+});
+
+/** Puts `window.mirrored(bytes, W, H)` on a page: how near a picture is to its own mirror image about its best column, 0 to 1: the middle
+ *  value over bands of 8 rows, so that somebody who stands on one side of a line does not hide it. */
+async function giveMirror(page) {
+  await page.evaluate(() => {
+    window.mirrored = (b, W, H) => {
+      // The detail: each pixel less the mean of the 9 across it, so that light that falls off evenly to both sides counts for nothing.
+      const l = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) l[i] = 0.2126 * b[4 * i] + 0.7152 * b[4 * i + 1] + 0.0722 * b[4 * i + 2];
+      const d = new Float32Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 4; x < W - 4; x++) {
+        let sum = 0;
+        for (let k = -4; k <= 4; k++) sum += l[y * W + x + k];
+        d[y * W + x] = l[y * W + x] - sum / 9;
+      }
+      const reach = Math.floor(0.15 * W);
+      let best = { share: -1, at: 0 };
+      // A line may fall on a column or between two: 2c is a whole number.
+      for (let c2 = 2 * (reach + 5); c2 <= 2 * (W - reach - 6); c2++) {
+        const bands = [];
+        for (let top = 0; top + 8 <= H; top += 8) {
+          let ab = 0; let aa = 0; let bb = 0;
+          for (let k = 1; k <= reach; k++) {
+            const left = Math.ceil(c2 / 2) - k;
+            const right = c2 - left;
+            for (let y = top; y < top + 8; y += 2) {
+              const p = d[y * W + left]; const q = d[y * W + right];
+              ab += p * q; aa += p * p; bb += q * q;
+            }
+          }
+          bands.push(ab / Math.sqrt(aa * bb + 1e-6));
+        }
+        const share = bands.sort((p, q) => p - q)[bands.length >> 1];
+        if (share > best.share) best = { share, at: c2 / 2 / W };
+      }
+      return best;
+    };
+  });
+}
+
+test('no place is folded: at no second is the frame symmetric about a vertical line', async () => {
+  // Every place with every wrong thing found for it, as the first of a spell, and whole spells through their change of place.
+  const jobs = [];
+  const found = new Set();
+  for (let version = 0; version < 40; version++) for (let spell = 0; spell < 10; spell++) {
+    const seed = seedOf(version);
+    const key = `${placeOf(seed, spell, 0)} ${wrongOf(seed, spell, 0)}`;
+    if (found.has(key)) continue;
+    found.add(key);
+    for (const scene of placeOf(seed, spell, 0) < 0 ? ['hillside', 'room'] : ['room']) jobs.push({ scene, version, spell, t: 1 });
+  }
+  for (const [scene, version, spell] of [['hillside', 0, 0], ['room', 2, 0], ['room', 1, 1]]) for (let t = 0; t <= 7; t += 0.5) jobs.push({ scene, version, spell, t });
+  await giveMirror(session.page);
+  const got = await session.page.evaluate(async (list) => {
+    const [W, H] = [240, 136];
+    const out = [];
+    for (const job of list) {
+      const { bytes, seen } = await window.dream.draw({ ...job, W, H });
+      out.push({ ...job, place: seen.place, wrong: seen.wrong, ...window.mirrored(bytes, W, H) });
+    }
+    // The measure sees a fold: the scene turned back on itself at 0.6 of the width.
+    const { scene } = await window.dream.draw({ scene: 'hillside', W, H });
+    const folded = new Uint8Array(scene);
+    const at = Math.round(0.6 * W);
+    for (let y = 0; y < H; y++) for (let x = at + 1; x < W; x++) for (let c = 0; c < 3; c++) folded[4 * (y * W + x) + c] = scene[4 * (y * W + 2 * at - x) + c];
+    return { out, folded: window.mirrored(folded, W, H) };
+  }, jobs);
+  assert.ok(got.folded.share > 0.95 && Math.abs(got.folded.at - 0.6) < 0.01, `the measure finds a fold: ${JSON.stringify(got.folded)}`);
+  assert.equal(new Set(got.out.map((g) => g.place)).size, PLACES.length + 1, 'every place and the viewer\'s own scene were looked at');
+  const most = got.out.reduce((a, b) => (b.share > a.share ? b : a));
+  console.log(`# mirror: ${most.share.toFixed(2)} at most (${most.place}, ${most.wrong}), over ${got.out.length} frames`);
+  for (const g of got.out) assert.ok(g.share < 0.8, `${g.place} (${g.wrong}), version ${g.version}, spell ${g.spell}, ${g.t} s, is ${g.share.toFixed(2)} its own mirror image about ${g.at.toFixed(2)} of the width`);
 });
 
 test('it is vivid: the spread of the colours and the step from pixel to pixel keep 0.85 of the scene\'s own', async () => {
@@ -376,6 +456,35 @@ test('a render with closed eyes waits for the photographs', async () => {
     assert.equal(got[1], 'own');
   } finally {
     await page.close();
+  }
+});
+
+test('a clip waits: `ready` is done once the photographs have come, and the rating page asks for no frame before it', async () => {
+  const opened = await openPage(browser, site);
+  const { page } = opened;
+  try {
+    await page.route('**/scenes/dream/**', async (route) => { await new Promise((done) => { setTimeout(done, 1500); }); await route.continue(); });
+    await ready(page);
+    const got = await page.evaluate(async (draft) => {
+      const { seen } = await import('./effects/internal-hallucination.js');
+      const image = new ImageData(new Uint8ClampedArray(160 * 90 * 4).fill(140), 160, 90);
+      const clip = window.sensorium.clip(draft, { allowFlicker: true });
+      await clip.ready();
+      // Through the first blink: it begins 5.1 to 6.9 seconds in, and its place has changed 5 seconds after that.
+      const places = [];
+      for (let t = 0; t < 14; t += 0.25) { clip.frame(image, 1, {}, { seconds: t }); places.push(seen.place); }
+      clip.dispose();
+      return { places: [...new Set(places.filter(Boolean))] };
+    }, DRAFT);
+    assert.ok(got.places.includes('own') && got.places.length === 2, `the first blink goes from the viewer's scene to a place: ${got.places}`);
+  } finally {
+    await page.close();
+  }
+  // The two ways the rating page draws a clip, read as text: neither asks for a frame before it has waited.
+  for (const file of ['rate.js', 'lib/sitting.js']) {
+    const code = fs.readFileSync(path.join(WEB, file), 'utf8');
+    const wait = code.search(/await (made\.ready\(\)|Promise\.all\(clips\.map\(\(made\) => made\.ready\(\)\)\))/);
+    assert.ok(wait > 0 && wait < code.search(/made\.frame\(/) && wait > code.search(/api\.clip\(/), `${file} waits between making a clip and its first frame`);
   }
 });
 

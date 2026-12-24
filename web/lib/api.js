@@ -154,6 +154,8 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
     return {
       guard: guarding,
+      /** FX-91: waits for what is behind the clip's closed eyes, so that its frames do not depend on how fast that loads. */
+      ready: () => readyClosed(parsed),
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);

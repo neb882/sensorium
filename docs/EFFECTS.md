@@ -341,7 +341,7 @@ furniture.
 [Index](https://effectindex.com/effects/internal-hallucination). Page only, built, guessed (FX-91), to the owner's word of
 2026-12-24: a waking dream, vivid and like real life, dreamlike and disorienting, and not as a horror film is. It is made for
 a profile's `closed` list. The whole frame is one lit place with somebody in it who is not there and one thing that is not
-right: the place is the other way round, a side of it is there twice, one part is far too large, or the light comes from the
+right: the place is the other way round, a thing in it is there twice beside itself, one part is far too large, or the light comes from the
 other side. The first time the eyes close it is the viewer's own scene. After 2 to 3 seconds it becomes another place over 2
 seconds, first at the sides and where the two are alike in brightness. The other places are eight photographs of ordinary
 places. A page may hang in one, with marks that only look like writing. Parameters: `amount`. Missing: faces, people who

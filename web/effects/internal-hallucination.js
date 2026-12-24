@@ -14,7 +14,7 @@
 // - Somebody (`personOf` here): one of FX-90's five builds with its shader (apparitions.js), seen whole on the floor of the
 //   place, standing, turning the head away or walking through. A person may be carried over a change: they stay where they
 //   stand while the place round them changes.
-// - One thing not right (`wrongOf`): the place the other way round, a part of it there twice, one part far too large, or the
+// - One thing not right (`wrongOf`): the place the other way round, a thing in it there twice, one part far too large, or the
 //   light from the other side. At times a page hangs in the place, with writing that is no writing and is new every spell.
 // - The view (`viewOf`) wanders closer and to one side, slowly.
 // - The light: each source is brought to a mean of about LIGHT by one factor on its own numbers, so that its colours and its
@@ -50,27 +50,28 @@ const HEIGHT = 504;
  * The places. `floor` is where somebody can stand, boxes [from u, to u, from v, to v, size at the first v, at the last]: u and
  * v are parts of the photograph's width and height, the feet are at v, and the size is the person's height in parts of the
  * photograph's. `walk` is a way across, [v, size, from u, to u]. `part` is what may be far too large, [u, v, how far
- * round it the place gives way, in heights], and `fold` the line past which the place turns back on itself, so that what
- * stands beside it is there twice. `page` is where a page hangs: a corner and its two sides.
+ * round it the place gives way, in heights]. `twice` is a thing that may be there twice: its middle, its half width and height,
+ * the middle of the second one and how softly its rim is mixed in; a place with nothing that can be copied cleanly has none.
+ * No place is ever folded back on itself: the owner has ruled a mirrored scene out. `page` is where a page hangs: a corner and its two sides.
  */
 export const PLACES = [
-  { name: 'living-room', floor: [[0.2, 0.3, 0.76, 0.84, 0.56, 0.7]], part: [0.47, 0.34, 0.42], fold: 0.57, page: [[0.6, 0.2], [0.13, -0.012], [0, 0.24]] },
-  { name: 'corridor', floor: [[0.38, 0.4, 0.7, 0.76, 0.36, 0.44], [0.38, 0.46, 0.9, 0.97, 0.66, 0.78]], part: [0.4, 0.62, 0.34], fold: 0.64, page: [[0.68, 0.28], [0.12, -0.03], [0, 0.3]] },
-  { name: 'stairs', floor: [[0.2, 0.3, 0.72, 0.8, 0.5, 0.58], [0.64, 0.7, 0.93, 0.97, 0.6, 0.64]], part: [0.61, 0.57, 0.36], fold: 0.53, page: [[0.68, 0.2], [0.1, 0.01], [0, 0.22]] },
-  { name: 'kitchen', floor: [[0.72, 0.82, 0.93, 0.98, 0.76, 0.82]], part: [0.6, 0.7, 0.5], fold: 0.73, page: [[0.27, 0.14], [0.1, 0.004], [0, 0.24]] },
-  { name: 'waiting-room', floor: [[0.12, 0.2, 0.95, 0.99, 0.74, 0.8], [0.83, 0.89, 0.95, 0.99, 0.74, 0.8]], walk: [1.0, 0.82, -0.15, 1.15], part: [0.61, 0.72, 0.42], fold: 0.69, page: [[0.16, 0.12], [0.13, 0], [0, 0.3]] },
-  { name: 'street', floor: [[0.1, 0.2, 0.76, 0.8, 0.19, 0.24], [0.35, 0.6, 0.84, 0.92, 0.28, 0.37]], walk: [0.88, 0.33, -0.1, 1.1], part: [0.225, 0.4, 0.36], fold: 0.72 },
-  { name: 'shop', floor: [[0.1, 0.36, 0.94, 0.98, 0.76, 0.8]], walk: [0.97, 0.8, -0.15, 1.15], part: [0.62, 0.62, 0.5], fold: 0.56, page: [[0.41, 0.1], [0.11, 0], [0, 0.22]] },
-  { name: 'car-park', floor: [[0.3, 0.7, 0.62, 0.68, 0.2, 0.27], [0.24, 0.72, 0.8, 0.9, 0.42, 0.54]], walk: [0.78, 0.4, -0.12, 1.12], part: [0.88, 0.45, 0.4], fold: 0.52, page: [[0.055, 0.3], [0.075, 0], [0, 0.18]] },
+  { name: 'living-room', floor: [[0.2, 0.3, 0.76, 0.84, 0.56, 0.7]], part: [0.47, 0.34, 0.42], page: [[0.6, 0.2], [0.13, -0.012], [0, 0.24]] },
+  { name: 'corridor', floor: [[0.38, 0.4, 0.7, 0.76, 0.36, 0.44], [0.38, 0.46, 0.9, 0.97, 0.66, 0.78]], part: [0.4, 0.62, 0.34], page: [[0.68, 0.28], [0.12, -0.03], [0, 0.3]] },
+  { name: 'stairs', floor: [[0.2, 0.3, 0.72, 0.8, 0.5, 0.58], [0.64, 0.7, 0.93, 0.97, 0.6, 0.64]], part: [0.61, 0.57, 0.36], page: [[0.68, 0.2], [0.1, 0.01], [0, 0.22]] },
+  { name: 'kitchen', floor: [[0.72, 0.82, 0.93, 0.98, 0.76, 0.82]], part: [0.6, 0.7, 0.5], page: [[0.27, 0.14], [0.1, 0.004], [0, 0.24]] },
+  { name: 'waiting-room', floor: [[0.12, 0.2, 0.95, 0.99, 0.74, 0.8], [0.83, 0.89, 0.95, 0.99, 0.74, 0.8]], walk: [1.0, 0.82, -0.15, 1.15], part: [0.61, 0.72, 0.42], twice: [[0.533, 0.08], [0.1005, 0.221], [0.305, 0.08], 0.003], page: [[0.16, 0.12], [0.13, 0], [0, 0.3]] },
+  { name: 'street', floor: [[0.1, 0.2, 0.76, 0.8, 0.19, 0.24], [0.35, 0.6, 0.84, 0.92, 0.28, 0.37]], walk: [0.88, 0.33, -0.1, 1.1], part: [0.225, 0.4, 0.36] },
+  { name: 'shop', floor: [[0.1, 0.36, 0.94, 0.98, 0.76, 0.8]], walk: [0.97, 0.8, -0.15, 1.15], part: [0.62, 0.62, 0.5], twice: [[0.491, 0.6], [0.0585, 0.118], [0.24, 0.8], 0.004], page: [[0.41, 0.1], [0.11, 0], [0, 0.22]] },
+  { name: 'car-park', floor: [[0.3, 0.7, 0.62, 0.68, 0.2, 0.27], [0.24, 0.72, 0.8, 0.9, 0.42, 0.54]], walk: [0.78, 0.4, -0.12, 1.12], part: [0.88, 0.45, 0.4], twice: [[0.87, 0.3], [0.036, 0.4], [0.655, 0.3], 0.003], page: [[0.055, 0.3], [0.075, 0], [0, 0.18]] },
 ];
 
 /** The viewer's own scene as a place, whose floor nobody has marked: somebody stands to one side, seen whole. */
 export const OWN = {
   name: 'own', floor: [[0.2, 0.36, 0.84, 0.94, 0.5, 0.68], [0.64, 0.8, 0.84, 0.94, 0.5, 0.68]], walk: [0.92, 0.62, -0.15, 1.15],
-  part: null, fold: null,
+  part: null,
 };
 
-/** What is not right: nothing, the other way round, a part there twice, a part too large, the light from the other side. */
+/** What is not right: nothing, the other way round, a thing there twice, a part too large, the light from the other side. */
 export const WRONGS = ['none', 'mirrored', 'twice', 'large', 'light'];
 
 // ---- when and where ----
@@ -139,8 +140,10 @@ const placeAt = (i) => (i < 0 ? OWN : PLACES[i]);
 export function wrongOf(seed, spell, n) {
   const i = placeOf(seed, spell, n);
   const u = hashOf(seed, spell, n, 5);
-  if (i < 0) return WRONGS[1 + Math.floor(4 * u)];
-  return u < 0.25 ? 'none' : WRONGS[1 + Math.floor((4 * (u - 0.25)) / 0.75)];
+  // Something is there twice only where a thing is known that can be.
+  const can = WRONGS.slice(1).filter((wrong) => wrong !== 'twice' || placeAt(i).twice);
+  if (i < 0) return can[Math.floor(can.length * u)];
+  return u < 0.25 ? 'none' : can[Math.floor((can.length * (u - 0.25)) / 0.75)];
 }
 
 /** The colours of their clothes, in linear light under a full light: dark blue, brown, grey, wine, green (guessed). */
@@ -356,7 +359,11 @@ uniform vec2 uMiddle;         // the window's middle and size, parts of the sour
 uniform vec2 uSpan;
 uniform vec3 uView;           // the view's middle, off the window's, and its closeness
 uniform bool uMirrored;
-uniform float uFold;          // a line across the window where the scene turns back on itself, its sign the side that does; 0 for none
+uniform bool uDouble;         // one thing is there twice
+uniform vec2 uThing;          // its middle, its half width and height, and the middle of the second one, parts of the source
+uniform vec2 uReach;
+uniform vec2 uTwice;
+uniform float uFeather;       // how far in from its rim it is mixed into where it is, parts of the source's height
 uniform float uLarge;         // how many times larger the part is, 1 for none
 uniform vec3 uPart;           // the part's middle, and how far it reaches (parts of the source's height)
 uniform float uOther;         // how much of the light comes from the other side
@@ -436,6 +443,13 @@ vec3 place(vec2 uv) {
     }
   }
   vec3 c = crisp(uv);
+  if (uDouble) {
+    // The thing again beside itself, the same way round and the same size, and its shadow where it is.
+    vec2 rim = (uReach - abs(uv - uTwice)) * vec2(tall, 1.0);
+    float in2 = min(rim.x, rim.y);
+    c *= 1.0 - 0.4 * smoothstep(-0.03, 0.0, in2);
+    if (in2 > 0.0) c = mix(c, crisp(uv - uTwice + uThing), smoothstep(0.0, uFeather, in2));
+  }
   if (uPaged) {
     vec2 d = uv - uCorner;
     float det = uAcross.x * uDown.y - uAcross.y * uDown.x;
@@ -460,8 +474,6 @@ vec3 place(vec2 uv) {
 
 void main() {
   vec2 w = (gl_FragCoord.xy / uSize - 0.5) / uView.z + uView.xy + 0.5;
-  if (uFold > 0.0 && w.x > uFold) w.x = 2.0 * uFold - w.x;
-  if (uFold < 0.0 && w.x < -uFold) w.x = -2.0 * uFold - w.x;
   if (uMirrored) w.x = 1.0 - w.x;
   vec2 uv = uMiddle + (w - 0.5) * uSpan;
   vec3 c = place(uv);
@@ -746,10 +758,8 @@ export default {
           const view = viewOf(seed, spell, s.n, s.t);
           const u = (f) => hashOf(seed, spell, s.n, f);
           // Nobody has marked a part of the viewer's own scene: one to the side of the middle.
-          const side = place.fold ? 1 : u(40) < 0.5 ? -1 : 1;
+          const side = u(40) < 0.5 ? -1 : 1;
           const part = place.part ?? [0.5 + side * (0.1 + 0.1 * u(41)), 0.45 + 0.2 * u(42), 0.42];
-          // Where the place turns back on itself, so that what stands beside the line is there twice, in parts of the frame.
-          const fold = place.fold ? (place.fold - s.win.u) / s.win.wide + 0.5 : 0.5 + side * (0.13 + 0.08 * u(41));
           const paged = Boolean(place.page) && u(45) < 0.55 && s.wrong !== 'twice';
           const spot = found?.spot;
           const target = take(width, height, 'rgba16f');
@@ -760,7 +770,7 @@ export default {
               uSize: [width, height], uSource: [source.width, source.height],
               uMiddle: [s.win.u, s.win.v], uSpan: [s.win.wide, s.win.high], uView: [view.x, view.y, view.zoom],
               uMirrored: s.wrong === 'mirrored',
-              uFold: s.wrong === 'twice' && Math.abs(fold - 0.5) < 0.45 ? side * fold : 0,
+              uDouble: s.wrong === 'twice', uThing: place.twice?.[0] ?? [0, 0], uReach: place.twice?.[1] ?? [1, 1], uTwice: place.twice?.[2] ?? [0, 0], uFeather: place.twice?.[3] ?? 0.01,
               uLarge: s.wrong === 'large' ? 1.8 : 1, uPart: part,
               uOther: s.wrong === 'light' ? 1 : 0,
               uPaged: paged, uCorner: place.page?.[0] ?? [0, 0], uAcross: place.page?.[1] ?? [1, 0], uDown: place.page?.[2] ?? [0, 1],
