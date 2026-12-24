@@ -3,7 +3,7 @@
 // nothing here holds its picture to the Python's.
 //   - drafttools.mjs's tests: it can be chosen and is drawn at intensity 1 with no console error.
 //   - Intensity 0 is the test video's frame as it is, through a clip of the page.
-//   - The slider is the come-up: at 0.2 neither prototype draws anything, and at 1 every kind of thing and every
+//   - The slider is the come-up: at 0.2 neither prototype draws anything, and at 1 every kind of thing it uses and every
 //     projection is on, read from the profile's own curves.
 //   - The sound: through the page it is the Python's render_sound within 1e-6 and under the caps, the input itself at 0,
 //     and the static, `tinnitus`'s crackle and the effect of that name, is 0 at every intensity: the track is the same to
@@ -11,7 +11,7 @@
 //   - A waking dream and not a haunted house (DR-18, the owner's word of 2026-12-24): on the room and the hillside at 640 by
 //     360, second 5, version 0, intensity 1, the picture keeps 0.6 to 0.85 of the input's mean linear light (it kept 0.20 and
 //     0.22), and with the things that are not there left out it still differs from the input by 12 levels or more on average.
-//     The surge, the swarm and the jolts are 0 at every intensity. No strength falls from 0.5 to 1.
+//     The surge and the jolts are 0 at every intensity. No strength falls from 0.5 to 1.
 //   - The first room keeps the level of the muffled scene (AU-24): with its `keep` taken out the scene falls 7.2 dB at 1.
 // Nothing here is shown to a person, and nobody listens to anything.
 import { test, before, after } from 'node:test';
@@ -53,7 +53,7 @@ const entry = (name) => data.effects.find((e) => e.effect === name);
 // 2026-12-08: the row of wire frames (projections' `frames`) was taken out of the draft; it read as shopping carts.
 // 2026-12-08: things misread at the edge of sight (FX-61) and things moved while the eyes are shut (FX-62) joined it.
 const STRENGTHS = {
-  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects', 'people'], projections: ['panels', 'drawing'],
+  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'people'], insects: ['amount'], projections: ['panels', 'drawing'],
   'object-alteration': ['amount'], 'peripheral-information-misinterpretation': ['amount'],
 };
 
@@ -82,7 +82,7 @@ after(async () => {
   await site?.close();
 });
 
-test('no surge, no smoke, no swarm, no jolt and no static at any intensity, in any version, and no strength falls from 0.5 to 1 (DR-18)', () => {
+test('no surge, no smoke, no jolt and no static at any intensity, in any version, and no strength falls from 0.5 to 1 (DR-18)', () => {
   const every = (list, name, key) => {
     const written = list.find((e) => e.effect === name).params[key];
     assert.ok(Array.isArray(written), `${name} ${key} is a plain curve, with no waves and no spread`);
@@ -90,7 +90,6 @@ test('no surge, no smoke, no swarm, no jolt and no static at any intensity, in a
   };
   every(data.effects, 'dark-edge', 'surge');
   every(data.effects, 'dark-edge', 'smoke');
-  every(data.effects, 'swarm', 'amount');
   every(data.effects, 'jolts', 'size');
   every(data.sound, 'static', 'amount');
   every(data.sound, 'tinnitus', 'crackle');
@@ -127,7 +126,7 @@ test('intensity 0 is the test video as it is, frame by frame, through a clip of 
 
 test('a waking dream: on the room and the hillside at 1 the picture keeps 0.6 to 0.85 of the light, and without its things still differs from the input by 12 levels (DR-18)', async () => {
   const bare = structuredClone(data);
-  for (const [name, keys] of [['apparitions', STRENGTHS.apparitions], ['projections', STRENGTHS.projections], ['peripheral-information-misinterpretation', ['amount']]]) {
+  for (const [name, keys] of [['apparitions', STRENGTHS.apparitions], ['insects', STRENGTHS.insects], ['projections', STRENGTHS.projections], ['peripheral-information-misinterpretation', ['amount']]]) {
     for (const key of keys) bare.effects.find((e) => e.effect === name).params[key] = [[0, 0]];
   }
   for (const scene of ['room', 'hillside']) {

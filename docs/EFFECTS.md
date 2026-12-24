@@ -357,6 +357,18 @@ light grazes them, and the stones throw shadows on one another. By version it is
 stair going down (FX-89). Parameters: `amount`, `speed`, `scale`, `carve`, `fog`, `roll`, `tint`, `light`. Missing: round
 pillars, broken outlines, a slab that shatters into tiles, and a way that turns or branches.
 
+### `insects`
+
+No Index entry. Page only, built, guessed, to what people tell of spiders and insects that are not there
+(`docs/research/things-that-are-not-there.md`). A house spider, a ground beetle or a cockroach, a solid body in the picture's
+own light with a shadow on the wall, sits on a calm surface for seconds, runs a short way and sits again. It comes as a small
+soft dark mark that turns out to have legs, and goes as a mark again, in a run, or behind a blink. Up to an `amount` of 0.5
+there is at most one, and up to three at 1. None stands on cluttered ground or where it would not show, and where a
+picture has no calm surface nothing is drawn. A sky is left out where it is told from a wall: by being lighter than rough
+ground under it, by paling toward the horizon, or by cool grey clouds. In eleven versions each on thirteen pictures with a
+sky none stood on twelve of them; a sky of one even grey is taken for a wall. They keep their places as the camera moves. Parameters: `amount`, `size`.
+Missing: one that walks round a corner or behind a thing, wings and flight, and the feeling of them on the skin.
+
 ### `swarm`
 
 No Index entry. Page only, built, guessed. Small dark insects, up to about four hundred, pour out of dark places, run

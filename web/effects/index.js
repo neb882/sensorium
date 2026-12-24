@@ -38,6 +38,7 @@ import geometry from './geometry.js';
 import apparitions from './apparitions.js';
 import closedForms from './closed-forms.js';
 import corridor from './corridor.js';
+import insects from './insects.js';
 import internalHallucination from './internal-hallucination.js';
 import longShadows from './long-shadows.js';
 import melting from './melting.js';
@@ -87,6 +88,7 @@ export default [
   closedForms,
   corridor,
   geometry,
+  insects,
   internalHallucination,
   longShadows,
   melting,
