@@ -42,11 +42,11 @@ function own(name, { rate, seconds, x264 }) {
   return file;
 }
 
-/** The compressed frames of a track of ffmpeg's file, as ffprobe places them: { data, time (seconds), key }, in the order they are stored. */
+/** The compressed frames of a track of ffmpeg's file, as ffprobe places them: { data, time (seconds), key, end (the byte after it) }, in the order they are stored. */
 function packetsOf(file, track) {
   const bytes = fs.readFileSync(file);
   const { packets } = JSON.parse(run('ffprobe', ['-v', 'error', '-select_streams', track, '-show_entries', 'packet=pts_time,size,pos,flags', '-of', 'json', file]));
-  return packets.map((p) => ({ data: bytes.subarray(Number(p.pos), Number(p.pos) + Number(p.size)), time: Number(p.pts_time), key: p.flags.includes('K') }));
+  return packets.map((p) => ({ data: bytes.subarray(Number(p.pos), Number(p.pos) + Number(p.size)), time: Number(p.pts_time), key: p.flags.includes('K'), end: Number(p.pos) + Number(p.size) }));
 }
 
 const CODE = Buffer.from([0, 0, 0, 1]);
@@ -128,12 +128,19 @@ for (const { name, words, rate, x264 } of [
     const bytes = fs.readFileSync(mine);
     assert.deepEqual(boxes(bytes).map(([box]) => box), ['ftyp', 'moov', 'mdat'], 'the index stands before the frames');
     const cut = path.join(folder, `${name}-third.mp4`);
-    fs.writeFileSync(cut, bytes.subarray(0, Math.floor(bytes.length / 3)));
+    const third = Math.floor(bytes.length / 3);
+    fs.writeFileSync(cut, bytes.subarray(0, third));
     const first = decoded(cut);
     console.log(`# ${name}: ${b.length} of ${a.length} frames, and ${first.length} of the first third of its bytes`);
     assert.ok(first.length >= a.length / 5, `${first.length} frames of a third of the file`);
-    // The last frame of a file cut off can be a picture in part.
-    first.slice(0, -1).forEach((frame, i) => assert.equal(frame.sum, a[i].sum, `frame ${i} of the file cut off`));
+    // Every picture whose bytes are all there is right. The one the cut goes through is a picture in part, and with B frames so are those
+    // made from it, which are shown before it: they are stored after it, so none of them is whole.
+    const whole = packetsOf(mine, 'v').filter(({ end }) => end <= third);
+    assert.ok(whole.length >= a.length / 5);
+    for (const { time } of whole) {
+      const [there, right] = [first, a].map((list) => list.find((frame) => Math.abs(frame.time - time) < 1e-3));
+      assert.equal(there?.sum, right.sum, `the frame at ${time} of the file cut off`);
+    }
   });
 }
 

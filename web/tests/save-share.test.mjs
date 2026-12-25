@@ -356,6 +356,13 @@ pageTest('on a phone, 390 by 844, the words, "Share the video" and "Download the
     await page.locator('#save-open').click(); // closed, and opened again as a visitor comes to it
     await page.evaluate(() => scrollTo(0, 0));
     await page.locator('#save-open').click();
+    // The page glides the panel into view. A press from outside comes within that glide on a loaded machine and ends it, as no finger would.
+    await page.waitForFunction(() => {
+      const still = window.__at === scrollY;
+      window.__at = scrollY;
+      window.__rest = still && scrollY > 0 ? (window.__rest ?? 0) + 1 : 0;
+      return window.__rest >= 3;
+    }, null, { polling: 100 });
     await saveAndWait(page, 540000, null);
     const got = await onScreen(page, ['save-video-status', 'save-video-share', 'save-video-link']);
     console.log(`# ${kind}: ${got.map(({ id, top, bottom }) => `${id} from ${top} to ${bottom}`).join(', ')}`);
