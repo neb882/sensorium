@@ -625,7 +625,7 @@ Gems gemmed(vec2 w, float fine) {
     float rr = max(dot(w, w), 1e-5), rim = abs(sqrt(rr) - 0.8), seen = 1.0 - smoothstep(0.06, 0.3, size * fine);
     if (seen <= 0.0) break;
     g.trap = mix(g.trap, min(g.trap, vec4(0.6 * rim, 0.7 * rr, 0.12 + 0.6 * min(abs(w.x), abs(w.y)), 0.08 + 1.1 * rr)), seen);
-    g.turn += seen * smoothstep(0.66, 0.62, rr) * (i == 1 ? 0.37 : 0.23); // each ring a hue of its own
+    g.turn += seen * smoothstep(0.66, 0.62, rr) * (i == 1 ? 0.5 : 0.31); // each ring a hue of its own
     g.high += seen * (exp(-80.0 * rim * rim) + 0.5 * exp(-6.0 * rr)) / size;
     // In the middle of the largest the next rings are finer than a pixel: smaller ones with petals stand there, and where those are too fine, their mean.
     if (i < 3 && rr < 0.2) {
@@ -924,6 +924,7 @@ ${being ? `    if (its && eye) c = irisAt(c, eyeOf, dir, n, along, above);
     if (walled > 0.0) {
       // Its smallest rings take another colour of the wheel.
       c = mix(c, richer(uSkin > 0.5 ? c.brg : c.gbr, 1.35), walled * wall.small * (1.0 - uPainted));
+      c = mix(c, richer(uSkin > 0.5 ? c.gbr : c.brg, 1.35), walled * 0.9 * wall.pods.x * (1.0 - wall.pods.y) * (1.0 - uPainted));
       // Bright, it keeps its hue and does not go white.
       c = mix(c, richer(c, GEM_RICH), walled);
       // A dark line lies beside each bright one.
