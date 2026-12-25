@@ -67,9 +67,11 @@ the grey of their own luminance, up to black and white, and the picture can be d
 
 ### `brightness-alteration`
 
-[Index](https://effectindex.com/effects/brightness-alteration). Built, described (the warmer or cooler light is
-guessed). Python and page. The picture brightens or dims, steadily or in slow swells. Above full light the
-brightest parts roll off toward white and keep their colour. Parameters: `stops`, `swell`, `period`, `warmth`.
+[Index](https://effectindex.com/effects/brightness-alteration). Built, described (the warmer or cooler light and
+`spare` are guessed). Python and page. The picture brightens or dims, steadily or in slow swells. Above full light the
+brightest parts roll off toward white and keep their colour. `spare` takes a brightening off the places that are bright
+already, so that a dark room is lifted and a pale sky keeps its clouds. Parameters: `stops`, `swell`, `period`, `warmth`,
+`spare`.
 Missing: a change of contrast, and bursts at uneven times.
 
 ### Contrast (`contrast`)
@@ -104,7 +106,8 @@ is fainter near black and white. Parameters: `amount`, `size` (capped at 0.005 o
 
 [Index](https://effectindex.com/effects/chromatic-aberration). Built, described (`clear`'s sizes are guessed).
 Python and page. The red and the blue of the picture sit apart from the green, evenly or more toward the corners,
-with an optional clear middle. Parameters: `spread`, `outward`, `clear`, `angle`. Missing: fringes that follow edges,
+with an optional clear middle. Its lengths are parts of the picture's shorter side, so a picture taken upright is
+fringed as the same picture taken wide. Parameters: `spread`, `outward`, `clear`, `angle`. Missing: fringes that follow edges,
 and copies in other colours.
 
 ### `double-vision`
@@ -161,9 +164,10 @@ The figures the sources give are in `docs/research/eye-movements/figures-checked
 
 [Index](https://effectindex.com/effects/drifting). Built, guessed. Python and page. Small slow eddies carry the
 picture along, more toward its edges by `reach` (the default covers the whole frame), and smear it into short
-strokes. `breathe` turns the flow from a swirl toward swelling and pinching in place. Parameters: `amount`, `smear`,
-`size`, `speed`, `reach`, `breathe`. Things that swell and melt as wholes are `melting`, in the page only. Missing: the
-Index's morphing kind, strokes that follow the picture's edges, and drifting that grows with staring.
+strokes. `breathe` turns the flow from a swirl toward swelling and pinching in place. The four lengths are parts of
+the picture's shorter side, so an upright picture is carried no further than a wide one. Parameters: `amount`,
+`smear`, `size`, `speed`, `reach`, `breathe`. Things that swell and melt as wholes are `melting`, in the page only.
+Missing: the Index's morphing kind, strokes that follow the picture's edges, and drifting that grows with staring.
 
 ### `symmetrical-texture-repetition`
 

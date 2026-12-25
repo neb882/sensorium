@@ -6,7 +6,10 @@
 // gain. `warmth` (DR-08) gives each channel a gain of its own, red 1 + 0.25 w and blue 1 - 0.35 w with green keeping
 // a grey's luminance, where w is the warmth times `level`; the roll-off then acts when the largest of the three gains
 // is above 1, with the knee from that gain. At a warmth of 0 the three gains are the one gain, as before.
-// The name, range and default of `stops`, `swell`, `period` and `warmth` are in web/effects.json, not here.
+// `spare` (FX-108) takes a brightening off the bright places: the pixel's light is first multiplied by the part of the gain
+// G it keeps, (1 - spare) + spare / (1 + (G - 1) * t), where t is the largest of its channels (`spared` in the Python). The
+// gains, the knee and the roll-off after it are as before. At a spare of 0, or a gain at or below 1, that step is left out.
+// The name, range and default of `stops`, `swell`, `period`, `warmth` and `spare` are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 
 const FRAGMENT = `
@@ -14,10 +17,17 @@ uniform sampler2D uImage;
 uniform vec3 uGains;
 uniform float uKnee;
 uniform float uRoll;
+uniform float uSpare; // 0 where nothing is brightened
+uniform float uGain;  // the gain of the stops alone
 out vec4 outColour;
 ${COLOUR_GLSL}
 void main() {
-  vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb) * uGains;
+  vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb);
+  if (uSpare > 0.0) {
+    float light = clamp(max(linear.r, max(linear.g, linear.b)), 0.0, 1.0);
+    linear *= (1.0 - uSpare) + uSpare / (1.0 + (uGain - 1.0) * light);
+  }
+  linear *= uGains;
   float top = max(linear.r, max(linear.g, linear.b));
   if (uRoll > 0.5 && top > uKnee) {
     // tanh of anything above 20 is 1; the cap keeps the ratio finite when the knee is all but 1.
@@ -62,7 +72,7 @@ export default {
         gpu.pass({
           program,
           inputs: { uImage: input },
-          uniforms: { uGains: gains, uKnee: knee, uRoll: most > 1.0 ? 1 : 0 },
+          uniforms: { uGains: gains, uKnee: knee, uRoll: most > 1.0 ? 1 : 0, uSpare: gain > 1.0 ? values.spare ?? 0 : 0, uGain: gain },
           target: output,
         });
       },

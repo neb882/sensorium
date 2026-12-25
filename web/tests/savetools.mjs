@@ -27,7 +27,7 @@ export function findFfmpeg() {
 }
 
 /**
- * Decodes the picture of a WebM file with ffmpeg, every frame as it is in the file (no frame added or dropped), into PNG
+ * Decodes the picture of a WebM or an MP4 file with ffmpeg, every frame as it is in the file (no frame added or dropped), into PNG
  * files in `folder`, and reads them. Returns { count, width, height, rgb: [frames], fps, audio }: `fps` is the frame rate
  * ffmpeg reports for the stream, and `audio` its line for a sound stream, or null.
  */
@@ -42,7 +42,7 @@ export function decodeWebm(ffmpeg, file, folder) {
   return { ...readFolder(folder), fps, video, audio };
 }
 
-/** The times in seconds of a WebM file's picture frames, in order, as ffmpeg reads them (its `showinfo` of each decoded frame). */
+/** The times in seconds of a video file's picture frames, in order, as ffmpeg reads them (its `showinfo` of each decoded frame). */
 export function frameTimes(ffmpeg, file) {
   const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-i', file, '-map', '0:v:0', '-an', '-vsync', '0', '-vf', 'showinfo', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (done.status !== 0) throw new Error(`ffmpeg could not read the frame times of ${file}: ${done.stderr}`);
@@ -204,8 +204,13 @@ export function videoCodec(ffmpeg, file) {
   return { codec: line.match(/Video: (\w+)/)?.[1] ?? null, line };
 }
 
-/** Presses "Save video" and waits until the save has ended. Returns the save box's state and words. */
-export async function saveAndWait(page, timeout = 120000) {
+/**
+ * Presses "Save video" and waits until the save has ended. Returns the save box's state and words. `format` is what the list "Video" is set
+ * to first: 'webm' unless told, since most clips of the tests have no sound and would turn into MP4s, which the page chooses at first
+ * (WB-72). `null` leaves the list as the page has it.
+ */
+export async function saveAndWait(page, timeout = 120000, format = 'webm') {
+  if (format) await page.locator('#save-format').selectOption(format);
   await page.locator('#save-video').click();
   await page.waitForFunction(() => {
     const box = document.getElementById('save-video-box');
@@ -252,4 +257,105 @@ export function cropHalf(rgb, width, height, side, trim = 2) {
   const out = new Uint8Array((to - from) * height * 3);
   for (let y = 0; y < height; y++) out.set(rgb.subarray((y * width + from) * 3, (y * width + to) * 3), y * (to - from) * 3);
   return out;
+}
+
+// ---- what the test browser lacks (WB-72): an AAC encoder and a share sheet ----
+
+/** The packets ffmpeg's AAC encoder makes of `samples` (32-bit floats, the channels in turns, 48,000 a second), without their ADTS heads. */
+function aacPackets(ffmpeg, samples, channels, bitrate) {
+  const done = spawnSync(ffmpeg, ['-v', 'error', '-f', 'f32le', '-ar', '48000', '-ac', String(channels), '-i', '-', '-c:a', 'aac', '-b:a', String(bitrate), '-f', 'adts', '-'], { input: samples, maxBuffer: 1 << 28 });
+  if (done.status !== 0) throw new Error(`ffmpeg could not encode the sound as AAC: ${done.stderr}`);
+  const out = [];
+  for (let at = 0; at < done.stdout.length;) {
+    const size = ((done.stdout[at + 3] & 3) << 11) | (done.stdout[at + 4] << 3) | (done.stdout[at + 5] >> 5);
+    out.push(done.stdout.subarray(at + (done.stdout[at + 1] & 1 ? 7 : 9), at + size));
+    at += size;
+  }
+  return out;
+}
+
+/**
+ * Gives an open page an `AudioEncoder` that takes AAC (`mp4a.40.2`), which the test browser does not: its packets are ffmpeg's, of the
+ * very samples it was given. They are not a browser's own. Any other sound goes to the browser's encoder. `description` is what it says
+ * the sound is with its first packet: 'two', the two bytes WebCodecs asks for, or 'esds', a whole `esds` as Safari 26 gives. `fails` has it
+ * say that it can and then fail: 'always'; 'late', on more than a tenth of a second of sound; 'two', on two channels; or give 'nothing', or
+ * 'never' answer (`window.__waits` is then true).
+ */
+export async function standInAac(page, { description = 'two', fails = null } = {}) {
+  const ffmpeg = findFfmpeg();
+  await page.exposeFunction('__aacPackets', (text, channels, bitrate) => aacPackets(ffmpeg, Buffer.from(text, 'base64'), channels, bitrate).map((data) => data.toString('base64')));
+  await page.evaluate(({ kind, fails }) => {
+    const Own = window.AudioEncoder;
+    const own = Own.isConfigSupported.bind(Own);
+    const isAac = (config) => config.codec === 'mp4a.40.2';
+    const text = (bytes) => { let out = ''; for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(out); };
+    window.AudioEncoder = class {
+      constructor(calls) { this.calls = calls; this.state = 'unconfigured'; this.parts = []; }
+      static async isConfigSupported(config) { return isAac(config) ? { supported: true, config } : own(config); }
+      configure(config) {
+        if (isAac(config)) { this.config = config; this.state = 'configured'; return; }
+        const real = new Own(this.calls);
+        real.configure(config);
+        for (const name of ['encode', 'flush', 'close']) this[name] = real[name].bind(real);
+        Object.defineProperty(this, 'state', { get: () => real.state });
+      }
+      encode(data) {
+        const { numberOfFrames: n, numberOfChannels: channels } = data;
+        const mixed = new Float32Array(n * channels);
+        const plane = new Float32Array(n);
+        for (let c = 0; c < channels; c++) {
+          data.copyTo(plane, { planeIndex: c, format: 'f32-planar' });
+          for (let i = 0; i < n; i++) mixed[i * channels + c] = plane[i];
+        }
+        this.parts.push(mixed);
+      }
+      async flush() {
+        const { numberOfChannels: channels, bitrate, sampleRate } = this.config;
+        const bytes = new Uint8Array(await new Blob(this.parts.splice(0)).arrayBuffer());
+        if (fails === 'never') { window.__waits = true; return new Promise(() => {}); }
+        if (fails === 'nothing') return undefined;
+        if (fails === 'always' || (fails === 'two' && channels === 2) || (fails === 'late' && bytes.length > 4800 * 4 * channels)) {
+          const error = new DOMException('Encoding error.', 'EncodingError');
+          this.state = 'closed';
+          this.calls.error(error);
+          throw error;
+        }
+        const config = [0x11, channels << 3 | 0x80]; // AAC-LC at 48,000 a second
+        const esds = [0, 0, 0, 0, 3, 25, 0, 0, 0, 4, 17, 0x40, 0x15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 2, ...config, 6, 1, 2];
+        (await window.__aacPackets(text(bytes), channels, bitrate)).forEach((packet, i) => {
+          const data = Uint8Array.from(atob(packet), (c) => c.charCodeAt(0));
+          const chunk = new EncodedAudioChunk({ type: 'key', timestamp: Math.round((i * 1024 * 1e6) / sampleRate), data });
+          this.calls.output(chunk, i ? undefined : { decoderConfig: { codec: 'mp4a.40.2', sampleRate, numberOfChannels: channels, description: Uint8Array.from(kind === 'esds' ? esds : config) } });
+        });
+        return undefined;
+      }
+      close() { this.state = 'closed'; }
+    };
+  }, { kind: description, fails });
+}
+
+/**
+ * Gives an open page a share sheet, which the test browser does not have. `window.__shares` gets what each call handed over: the names of
+ * the fields, the files as { name, type, size, base64 }, and whether a press was live. `answer` is what then happens: 'sent', 'closed'
+ * (the visitor closes the sheet) or 'refused'. `can` is what `navigator.canShare` says of a file.
+ */
+export function standInShare(page, { answer = 'sent', can = true } = {}) {
+  return page.evaluate(({ answer, can }) => {
+    window.__shares ??= [];
+    window.__shareAnswer = answer;
+    const define = (name, value) => Object.defineProperty(navigator, name, { value, configurable: true });
+    define('canShare', () => can);
+    define('share', async (data) => {
+      const live = navigator.userActivation.isActive;
+      const files = await Promise.all((data.files ?? []).map(async (file) => {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let text = '';
+        for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        return { name: file.name, type: file.type, size: bytes.length, base64: btoa(text) };
+      }));
+      window.__shares.push({ fields: Object.keys(data), files, live });
+      if (window.__shareAnswer === 'closed') throw new DOMException('Share canceled', 'AbortError');
+      if (window.__shareAnswer === 'refused') throw new DOMException('Permission denied', 'NotAllowedError');
+    });
+  }, { answer, can });
 }

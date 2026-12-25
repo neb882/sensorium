@@ -219,7 +219,7 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has rated w
     seconds of each is at most 3 dB over the old room's (`tests/sound-scenes.test.mjs`).
   - It plays whenever the clip plays, as it is or as the profile changes it. The picture of a profile that hears the sound follows
     it, so a call brings a small swell. It is made on the page's main thread when a scene is first shown, in up to 1.5 times what the
-    old room took, and kept. It is not put in a saved video, and the words when one is ready say so.
+    old room took, and kept. A saved video of the scene has it too, through the same path (WB-72, [saving.md](saving.md)).
 - **The sliders.** Each entry of the `sound` list has a box of its own after the picture's, named by the effect's title in
   `sound-effects.json` and "(sound)", with a
   slider for each parameter in the page's own style (`.sound-param`, ids `sound-<place>-<parameter>`). They show the value at
