@@ -1483,22 +1483,90 @@ test('behind closed eyes the sheets of whoever is on are kept, of one carried ov
   }
 });
 
-test('on a page whose frames take long a sheet is ready within a few of them, and not after one for each of its cells', async () => {
+test('on a page whose frames take long a sheet is ready within a few of them, and not after one for each of its cells, and its unpacking never holds the page for long', async () => {
   const { page } = await openPage(browser, site);
   await ready(page);
-  const got = await page.evaluate(async () => {
+  const unpacked = (name, frame, slow) => page.evaluate(async ([sheet, wait, more]) => {
     const people = await import('./lib/people.js');
-    const name = 'man-shirt-walk';
-    await fetch(`./scenes/people/${name}.webp`).then((r) => r.blob());
+    await fetch(`./scenes/people/${sheet}.webp`).then((r) => r.blob());
+    const busy = (ms) => { const until = performance.now() + ms; while (performance.now() < until); };
     let turns = 0;
     let on = true;
-    const hold = () => { if (!on) return; turns += 1; const until = performance.now() + 400; while (performance.now() < until); setTimeout(hold, 0); };
+    const hold = () => { if (!on) return; turns += 1; busy(wait); setTimeout(hold, 0); };
+    // What is read of the picture between two holds is one turn of the unpacking; `more` milliseconds are added to each reading, as on a slow device.
+    const { getImageData } = CanvasRenderingContext2D.prototype;
+    let [began, turn, longest] = [0, -1, 0];
+    CanvasRenderingContext2D.prototype.getImageData = function (...at) {
+      if (turns !== turn) [began, turn] = [performance.now(), turns];
+      busy(more);
+      const made = getImageData.apply(this, at);
+      longest = Math.max(longest, performance.now() - began);
+      return made;
+    };
     hold();
-    await people.want([name]);
+    await people.want([sheet]);
     on = false;
-    return { turns, cells: people.SHEETS[name].frames, there: people.has(name) };
+    CanvasRenderingContext2D.prototype.getImageData = getImageData;
+    return { turns, cells: people.SHEETS[sheet].frames, there: people.has(sheet), longest: Math.round(longest) };
+  }, [name, frame, slow]);
+  const quick = await unpacked('man-shirt-walk', 400, 0);
+  assert.ok(quick.there && quick.turns < quick.cells, JSON.stringify(quick));
+  // Frames of a second, and 60 ms at the least for a cell: 0.2 s and the cell begun in them, where the whole sheet takes over 0.7.
+  const slow = await unpacked('woman-shirt-walk', 1000, 20);
+  console.log(`a sheet on a held page: ${JSON.stringify([quick, slow])}`);
+  assert.ok(slow.there && slow.longest < 500, JSON.stringify(slow));
+  await page.close();
+});
+
+test('what a save asked for while the line was down does not count: once it is back the page has the sheet, and nobody of the dark kind meanwhile', async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await ready(page);
+  const got = (at) => page.evaluate(async (later) => {
+    const people = await import('./lib/people.js');
+    const name = 'man-shirt-walk';
+    await people.want([name], performance.now() + later, { frame: 1, shown: 1 });
+    return [people.has(name), people.gone(name)];
+  }, at);
+  assert.deepEqual(await got(0), [false, false], 'failed once, on the page');
+  for (let i = 0; i < 2; i++) await page.evaluate(async () => { const people = await import('./lib/people.js'); await people.ready(); people.letGo(); });
+  assert.deepEqual(await got(0), [false, false], 'two saves have asked as well');
+  fails = false;
+  assert.deepEqual(await got(61000), [true, false]);
+  await page.close();
+});
+
+test('a picture that stands still asks again by itself five times at the most, a minute or more apart, and the next frame of the page once more', async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await page.clock.install();
+  await ready(page);
+  // One frame drawn without somebody, and left on show.
+  const draw = () => page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const gpu = (window.still ??= { frame: 0, shown: 0 });
+    gpu.frame += 1;
+    const asked = people.want(['man-shirt-walk'], performance.now(), gpu);
+    people.lateShare(gpu, 'man-shirt-walk', {}, 0, false);
+    gpu.shown = gpu.frame;
+    await asked;
   });
-  assert.ok(got.there && got.turns < got.cells, JSON.stringify(got));
+  const now = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return [people.asked.length, people.has('man-shirt-walk'), people.gone('man-shirt-walk')]; });
+  await draw();
+  const counts = [];
+  for (let i = 0; i < 10; i++) {
+    for (let k = 0; k < 5; k++) await page.clock.fastForward(16000);
+    await page.evaluate(() => fetch('./effects.json').then((r) => r.text())); // the request that failed has been heard of by then
+    counts.push((await now())[0]);
+  }
+  assert.deepEqual([counts[0], counts.at(-1)], [2, 6], `${counts}`);
+  assert.deepEqual(await now(), [6, false, false], 'and it is not given up for that');
+  fails = false;
+  const drawn = draw();
+  for (let i = 0, over = false; !over; i++) { over = await Promise.race([drawn.then(() => true), page.clock.runFor(300).then(() => false)]); if (i > 200) throw new Error('the sheet did not come'); }
+  assert.deepEqual(await now(), [7, true, false]);
   await page.close();
 });
 
@@ -1656,6 +1724,36 @@ for (const [name, comes] of [['a video saved right after a fetch that failed has
   assert.ok(sheets.length >= 10 && sheets.every((sheet) => sheet === comes), `${sheets}`);
   await page.close();
 });
+});
+
+test('a save that cannot begin lets go of the sheets it waited for', async () => {
+  const { page } = await openPage(browser, site);
+  await page.route('**/scenes/people/**', (route) => route.abort()); // it is over sooner
+  await ready(page);
+  const held = await page.evaluate(async (draft) => {
+    const { saveVideo } = await import('./lib/save-video.js');
+    const { heldBy } = await import('./lib/people.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const { decodePicture } = await import('./lib/image.js');
+    const modules = (await import('./effects/index.js')).default;
+    const list = await (await fetch('./effects.json')).json();
+    const effects = draft.effects.filter((e) => e.effect === 'apparitions');
+    const profile = parseProfile({ ...draft, effects, sound: [] }, [...list, ...prototypeEntries(modules, list)]);
+    let most = 0;
+    const broken = (name) => {
+      const module = modules.find((m) => m.name === name);
+      return name === 'apparitions' ? { ...module, create: () => { most = heldBy(); throw new Error('made to fail'); } } : module;
+    };
+    const photo = await decodePicture(await (await fetch('./scenes/room.jpg')).blob());
+    const end = await saveVideo({ source: { photo, lights: [] }, renderer: createRenderer(createGpu(document.createElement('canvas')), broken), profile, intensity: 1, overrides: {} }).then(() => 'saved', (error) => error.message);
+    return { end, most, left: heldBy() };
+  }, DRAFT);
+  assert.match(held.end, /made to fail/);
+  assert.ok(held.most > 0 && held.left === 0, JSON.stringify(held));
+  await page.close();
 });
 
 test('every sheet of the table is there and small enough, and nothing else is', () => {

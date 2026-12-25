@@ -374,7 +374,7 @@ for (const [name, size, shut] of [['at a size chosen by hand', '640', false], ['
   assert.ok((await page.evaluate(() => window.met)).every(([, sheet]) => sheet), 'the dark kind is on no frame');
 }, { flashing: 'made' });
 
-test('on a paused photo whose sheets have failed once they are asked for again by themselves, and then there with nothing touched (FX-93)', { timeout: 240000 }, async () => {
+test('on a paused photo whose sheets fail for minutes they are asked for again by themselves, and then there with nothing touched (FX-93)', { timeout: 240000 }, async () => {
   const { page } = await openAndWait(browser, site, openPage, { flashing: 'made' }); // the failed requests are the test's own
   await page.clock.install();
   await somebodyPaused(page);
@@ -386,6 +386,7 @@ test('on a paused photo whose sheets have failed once they are asked for again b
   await page.locator('#profile-list').selectOption('deliriants-draft');
   await setSlider(page, '#intensity', 1);
   await page.waitForTimeout(1500);
+  for (let i = 0; i < 2; i++) await wait80(page); // the line is down for longer than a minute, and for the first of those asks too
   fails = false;
   assert.deepEqual(await page.evaluate(() => window.met), [], 'nobody');
   await wait80(page);
@@ -428,6 +429,33 @@ pageTest('eyes shut in the middle of a blink go on with what the blink showed, t
   for (const from = await drawn(); await drawn() === from;) await page.clock.runFor(1);
   const after = await behind();
   assert.ok(after.spell === spell && after.shutFor >= before.shutFor && after.shutFor < before.shutFor + 1, JSON.stringify(after));
+}, { flashing: 'made' });
+
+pageTest('another substance chosen while the graphics are lost does not go on with the first one\'s blink (FX-93)', async (page) => {
+  await page.clock.install();
+  await pausedInBlink(page);
+  await page.locator('#closed-eyes').click();
+  // What the page's own session holds behind the eyelids, at each frame.
+  await page.evaluate(async () => {
+    const { Session } = await import('./lib/render.js');
+    const { frame } = Session.prototype;
+    Session.prototype.frame = function (...args) { const out = frame.apply(this, args); if (args[3]?.damp !== undefined) window.behind = { effects: this.effects.length, look: structuredClone(this.look) }; return out; };
+  });
+  const drawnBy = async (go) => { const n = await draws(page); await go(); await drawnAfter(page, n); return page.evaluate(() => window.behind); };
+  const first = await drawnBy(() => setSlider(page, '#intensity', 0.99));
+  assert.ok(first.look?.last.spell < 1000000, `a blink of the photo's own: ${JSON.stringify(first)}`);
+  await page.evaluate(() => new Promise((resolve) => {
+    const canvas = document.getElementById('picture');
+    window.graphics = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+    const next = (go) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = go; port2.postMessage(0); };
+    canvas.addEventListener('webglcontextlost', () => next(resolve), { once: true });
+    window.graphics.loseContext();
+  }));
+  await page.locator('#profile-list').selectOption('psilocybin-draft');
+  await page.waitForTimeout(500);
+  const second = await drawnBy(() => page.evaluate(() => window.graphics.restoreContext()));
+  assert.notEqual(second.effects, first.effects, 'the other substance is on');
+  assert.ok(second.look?.last.spell !== first.look.last.spell, JSON.stringify({ first: first.look, second: second.look }));
 }, { flashing: 'made' });
 
 for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eyes ${shut ? 'held shut' : 'open'}: the first frame after the loss has them as before (FX-93)`, async (page) => {

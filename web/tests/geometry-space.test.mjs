@@ -1063,6 +1063,33 @@ test('26. a yellow in the shade goes to red where it is the redder and to green 
   assert.ok(lime[1] < lime[0] / 1.5, `the greener yellow: ${lime}`);
 });
 
+test('27. a bright accent grows paler and stays apart from a brighter one, an accent is as light as the colour it stands for, and each size of pod has its own', async () => {
+  const got = await session.page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { SPACE_ACCENTS } = await import('./lib/fractal-space.js');
+    const gpu = createGpu(document.createElement('canvas'));
+    const target = gpu.create(1, 1, 'rgba32f');
+    const run = (name, body, uniforms) => {
+      const program = gpu.program(`made-for-a-test/${name}`, `${SPACE_ACCENTS}\nuniform vec3 uColour, uOther; uniform vec2 uPods; out vec4 c; void main() { pods = uPods; ${body} }`);
+      gpu.pass({ program, uniforms: { uColour: [0, 0, 0], uOther: [0, 0, 0], uPods: [0, 0], uAccent: [1, 1], uSecond: [0, 0, 1], uThird: [1, 0, 0], uLead: [0, 0, 0], uDeepest: [0, 0, 0], ...uniforms }, target });
+      return Array.from(gpu.readFloats(target)).slice(0, 3);
+    };
+    const green = [0.1, 1, 0.1];
+    return {
+      relief: [0.5, 1, 1.5, 2, 3].map((k) => run('relief', 'c = vec4(relieved(uColour), 1.0);', { uColour: green.map((v) => v * k) })),
+      light: [[0.9, 0.9, 0.9], [0.9, 0.05, 0.05]].map((uOther) => run('light', 'c = vec4(asLight(uColour, uOther), 1.0);', { uColour: [0.1, 0.3, 1], uOther })),
+      pods: [[1, 0], [0, 1]].map((uPods) => run('pods', 'c = vec4(accented(uColour, 0.0), 1.0);', { uColour: [0.5, 0.5, 0.5], uPods })),
+    };
+  });
+  const seen = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const pale = got.relief.map((c) => Math.min(...c) / Math.max(...c));
+  console.log(`a green at 0.5 to 3 times its strength: ${pale.map((v) => v.toFixed(2))} of its red to its green, ${got.relief.map((c) => seen(c).toFixed(2))} to the eye`);
+  for (let i = 2; i < pale.length; i++) assert.ok(pale[i] > pale[i - 1] + 0.04, `it does not grow paler: ${pale}`);
+  for (let i = 1; i < pale.length; i++) assert.ok(seen(got.relief[i]) > seen(got.relief[i - 1]) + 0.02, 'and it stays apart');
+  assert.ok(seen(got.light[0]) > 1.5 * seen(got.light[1]), `a blue for a white and for a dark red: ${got.light.map(seen)}`);
+  assert.ok(got.pods[0][2] > 3 * got.pods[0][0] && got.pods[1][0] > 3 * got.pods[1][2], `the larger pods take the second colour and the smaller the third: ${JSON.stringify(got.pods)}`);
+});
+
 test('no console errors or failed requests while the spaces were drawn', () => {
   assert.deepEqual(session.problems, []);
 });
