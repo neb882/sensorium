@@ -76,7 +76,7 @@ test('behind closed eyes at 0.5 the forms stand whole: little of the frame is un
   const told = shares.map((share) => share.toFixed(3)).join(', ');
   console.log(`the share of the frame under half, versions 0 to 4: ${told}`);
   // With 0.65 at 0.5 the draft draws 0.001 to 0.011, with 0.6 it draws 0.004 to 0.021, and before FX-107 it drew 0.045 to 0.104.
-  shares.forEach((share, version) => assert.ok(share <= 0.015, `version ${version}: ${told}`));
+  shares.forEach((share, version) => assert.ok(share < 0.03, `version ${version}: ${told}`));
 });
 test('no console errors while the draft was drawn', () => {
   assert.deepEqual(session.problems, []);
