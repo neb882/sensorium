@@ -1,0 +1,711 @@
+diff --git a/README.md b/README.md
+index eea2b5f..d88c3cc 100644
+--- a/README.md
++++ b/README.md
+@@ -70,8 +70,8 @@ saying which is which. It saves a file on your device and sends nothing. No rati
+ - **Effects share a vocabulary.** They are named after the entries of the Effect Index. [`docs/EFFECTS.md`](docs/EFFECTS.md)
+   and [`docs/SOUND.md`](docs/SOUND.md) say what each does and what it is built to.
+ - **The same input gives the same pixels.** A Python library and command line are the reference for the effects they have,
+-  and the page is tested against them. Twenty-two effects are drawn by the page only: `adrift`, `apparitions`,
+-  `climbing-figures`, `closed-forms`, `colour-cells`, `corridor`, `geometry`, `insects`, `internal-hallucination`,
++  and the page is tested against them. Twenty-three effects are drawn by the page only: `adrift`, `apparitions`,
++  `climbing-figures`, `closed-forms`, `colour-cells`, `corridor`, `geometry`, `hanging-lights`, `insects`, `internal-hallucination`,
+   `long-shadows`, `melting`, `object-alteration`, `peripheral-information-misinterpretation`, `projections`, `receding`,
+   `shards`, `surface-geometry`, `surface-relief`, `swarm`, `transformations`, `tunnel` and `twitches`.
+ - **It warns and it guards.** Flashing is warned of before anything plays. Changed sound is never louder than the loudest
+diff --git a/web/effects/hanging-lights.js b/web/effects/hanging-lights.js
+new file mode 100644
+index 0000000..6ed7ee9
+--- /dev/null
++++ b/web/effects/hanging-lights.js
+@@ -0,0 +1,239 @@
++// FX-104: the scene falls into black where it stands, and its lights are left hanging there. A page prototype.
++import { COLOUR_GLSL } from '../lib/colour-glsl.js';
++import { blurPass, kernelOf } from './visual-acuity-suppression.js';
++
++export const prototype = true;
++
++const ROWS = 180;          // the rows of the small picture the lights are found in
++const EDGE = 0.011;        // the width of the blur that softens the lights' edges, in frame heights
++const NEAR = 0.045;        // the width of the blur the trails follow, in frame heights
++const [ACROSS, DOWN] = [32, 18];
++
++const SMALL = `
++uniform sampler2D uImage;
++uniform int uStep;
++out vec4 outColour;
++${COLOUR_GLSL}
++void main() {
++  ivec2 size = textureSize(uImage, 0), first = ivec2(gl_FragCoord.xy) * uStep;
++  vec3 sum = vec3(0.0);
++  float n = 0.0;
++  for (int j = 0; j < uStep; j++) for (int i = 0; i < uStep; i++) {
++    ivec2 here = first + ivec2(i, j);
++    if (here.x < size.x && here.y < size.y) { sum += srgbToLinear(texelFetch(uImage, here, 0).rgb); n += 1.0; }
++  }
++  outColour = vec4(sum / max(n, 1.0), 1.0);
++}`;
++
++// The mean light and the brightest of each of 32 by 18 cells.
++const CELLS = `
++uniform sampler2D uSmall;
++out vec4 outColour;
++void main() {
++  ivec2 size = textureSize(uSmall, 0);
++  vec2 cell = vec2(size) / vec2(${ACROSS}.0, ${DOWN}.0);
++  ivec2 a = ivec2(floor(cell * floor(gl_FragCoord.xy))), b = max(a + 1, ivec2(floor(cell * (floor(gl_FragCoord.xy) + 1.0))));
++  float sum = 0.0, n = 0.0, most = 0.0;
++  for (int y = a.y; y < min(b.y, size.y); y++) for (int x = a.x; x < min(b.x, size.x); x++) {
++    vec3 c = texelFetch(uSmall, ivec2(x, y), 0).rgb; float l = max(c.r, max(c.g, c.b));
++    sum += l; n += 1.0; most = max(most, l);
++  }
++  outColour = vec4(sum / max(n, 1.0), most, 0.0, 1.0);
++}`;
++
++// The light over which a thing is one of the scene's lights: 'uKeep' of the frame lies above it, and it is never under a part of
++// the brightest there is.
++const LEVEL = `
++uniform sampler2D uCells;
++uniform float uKeep;
++out vec4 outColour;
++void main() {
++  float most = 0.0, low = 0.0, high = 1.0;
++  for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) most = max(most, texelFetch(uCells, ivec2(x, y), 0).g);
++  for (int k = 0; k < 12; k++) {
++    float middle = 0.5 * (low + high), over = 0.0;
++    for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) over += smoothstep(0.9 * middle, 1.1 * middle, texelFetch(uCells, ivec2(x, y), 0).r);
++    if (over / ${ACROSS * DOWN}.0 > uKeep) low = middle; else high = middle;
++  }
++  float at = max(0.5 * (low + high), 0.24 * most), over = 0.0;
++  for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) over += smoothstep(0.74, 1.12, texelFetch(uCells, ivec2(x, y), 0).r / max(at, 1e-4));
++  outColour = vec4(at, most, over / ${ACROSS * DOWN}.0, 1.0);
++}`;
++
++const READS = `
++// A small picture read smoothly at a place in frame heights from the middle, down above 0.
++vec4 smoothAt(sampler2D from, vec2 p, float aspect) {
++  ivec2 size = textureSize(from, 0);
++  vec2 q = clamp(vec2(p.x / aspect, p.y) + 0.5, 0.0, 1.0) * vec2(size) - 0.5;
++  ivec2 i = ivec2(floor(q)), top = size - 1;
++  vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f);
++  return mix(mix(texelFetch(from, clamp(i, ivec2(0), top), 0), texelFetch(from, clamp(i + ivec2(1, 0), ivec2(0), top), 0), f.x),
++             mix(texelFetch(from, clamp(i + ivec2(0, 1), ivec2(0), top), 0), texelFetch(from, clamp(i + 1, ivec2(0), top), 0), f.x), f.y);
++}
++// How much of a light is one of the scene's lights, 0 to 1.
++float lamp(vec3 lit, float level) { return smoothstep(0.74, 1.12, max(lit.r, max(lit.g, lit.b)) / max(level, 1e-4)); }
++// The dark comes in from the frame's sides too, so that no light is cut by one, and further where most of the frame is one light.
++float within(vec2 p, float aspect, float share) {
++  vec2 q = 0.5 * vec2(aspect, 1.0) - abs(p);
++  float e = min(q.x, q.y) + 0.35 * min(max(q.x, q.y), 0.1) - 0.035;
++  return smoothstep(0.02, 0.17, e - 0.3 * smoothstep(0.35, 0.9, share));
++}`;
++
++// The lights alone, with how much of the light is kept in the alpha.
++const LIGHTS = `
++uniform sampler2D uSmall, uLevel;
++out vec4 outColour;
++${READS}
++void main() {
++  ivec2 size = textureSize(uSmall, 0);
++  float aspect = float(size.x) / float(size.y);
++  vec3 lit = texelFetch(uSmall, ivec2(gl_FragCoord.xy), 0).rgb;
++  vec4 level = texelFetch(uLevel, ivec2(0), 0);
++  float k = lamp(lit, level.r) * within((gl_FragCoord.xy / vec2(size) - 0.5) * vec2(aspect, 1.0), aspect, level.b);
++  outColour = vec4(lit * k, k);
++}`;
++
++const BLUR4 = `
++uniform sampler2D uImage;
++uniform float uSigma, uNorm;
++uniform int uRadius;
++uniform ivec2 uStep;
++out vec4 outColour;
++void main() {
++  ivec2 here = ivec2(gl_FragCoord.xy), top = textureSize(uImage, 0) - 1;
++  vec4 sum = texelFetch(uImage, here, 0);
++  for (int k = 1; k <= uRadius; k++) {
++    float w = exp(-0.5 * float(k * k) / (uSigma * uSigma));
++    sum += w * (texelFetch(uImage, clamp(here + k * uStep, ivec2(0), top), 0) + texelFetch(uImage, clamp(here - k * uStep, ivec2(0), top), 0));
++  }
++  outColour = sum / uNorm;
++}`;
++
++const FRAGMENT = `
++uniform sampler2D uImage, uSmall, uKept, uGlow;
++uniform vec2 uSize;
++uniform float uDark, uTrails, uFloat, uTime, uMute, uSeed, uSwell, uSplit, uSolid;
++out vec4 outColour;
++${COLOUR_GLSL}
++${READS}
++const float NEAR = ${NEAR};
++float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
++float noise(vec2 p) {
++  vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
++  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
++}
++vec3 sceneAt(vec2 p) {
++  vec2 q = vec2(p.x, p.y) * uSize.y + 0.5 * uSize - 0.5;
++  ivec2 i = ivec2(floor(q)), top = ivec2(uSize) - 1;
++  vec2 f = fract(q);
++  return mix(mix(srgbToLinear(texelFetch(uImage, clamp(i, ivec2(0), top), 0).rgb), srgbToLinear(texelFetch(uImage, clamp(i + ivec2(1, 0), ivec2(0), top), 0).rgb), f.x),
++             mix(srgbToLinear(texelFetch(uImage, clamp(i + ivec2(0, 1), ivec2(0), top), 0).rgb), srgbToLinear(texelFetch(uImage, clamp(i + 1, ivec2(0), top), 0).rgb), f.x), f.y);
++}
++void main() {
++  vec2 p = (gl_FragCoord.xy - 0.5 * uSize) / uSize.y;
++  float aspect = uSize.x / uSize.y;
++  // Each part of the frame floats by itself, slowly, so that a light leaves its wire.
++  vec2 at = p * (1.0 - uSwell);
++  at += uFloat * 0.028 * vec2(sin(6.2832 * (0.9 * p.y + 0.5 * p.x + uTime / 11.0) + uSeed), sin(6.2832 * (0.7 * p.x - 0.6 * p.y + uTime / 14.0) + 2.3 * uSeed));
++  // The scene is there up to three times over, and the lights are looked for in each. As it sinks, the three are no longer
++  // a mean: each point is shared by the lights that lie there, so that no light is thinned by the dark beside it.
++  float turn = 0.2 + 0.35 * sin(6.2832 * uTime / 17.0 + uSeed);
++  vec2 apart[3] = vec2[3](vec2(0.0), uSplit * vec2(cos(turn), sin(turn)), -0.85 * uSplit * vec2(cos(turn + 0.5), sin(turn + 0.5)));
++  float solid[3] = float[3](1.0, uSplit > 0.0 ? uSolid : 0.0, uSplit > 0.0 ? 0.75 * uSolid * smoothstep(0.25, 0.6, uSolid) : 0.0);
++  float rest = pow(1.0 - uDark, 2.5), total = 0.0, held = 0.0, k = 0.0; // everything that is no light sinks together
++  vec3 sum = vec3(0.0);
++  for (int j = 0; j < 3; j++) {
++    vec2 q = at + apart[j], side = 0.5 * vec2(aspect, 1.0) - abs(q);
++    float w = solid[j] * (j == 0 ? 1.0 : smoothstep(0.0, 0.04, min(side.x, side.y)));
++    if (w <= 0.0) continue;
++    vec3 soft = smoothAt(uSmall, q, aspect).rgb;
++    float kept = smoothstep(0.06, 0.8, smoothAt(uKept, q, aspect).a); // the lights' edges dissolve
++    vec3 one = mix(sceneAt(q), soft, max(0.75 * uDark, j == 0 ? 0.0 : 0.4)) * mix(rest, 1.0, kept);
++    sum += w * one;
++    total += w;
++    held += w * kept;
++    k = max(k, kept * w);
++  }
++  vec3 lit = sum / mix(total, max(1.0, held), smoothstep(0.2, 0.8, uDark));
++  float grey = dot(lit, vec3(0.2126, 0.7152, 0.0722));
++  lit = mix(lit, vec3(grey), 0.35 * uMute * uDark) * (1.0 - 0.2 * uMute * uDark);
++  if (uTrails > 0.0 && uDark > 0.0) {
++    vec2 wave = vec2(noise(at * 9.0 + vec2(uTime * 0.11, uSeed)) - 0.5, noise(at * 9.0 + vec2(7.7, uSeed - uTime * 0.13)) - 0.5);
++    wave += 0.45 * vec2(noise(at * 21.0 + vec2(uSeed, uTime * 0.2)) - 0.5, noise(at * 21.0 + vec2(3.1 - uTime * 0.2, uSeed)) - 0.5);
++    vec4 near = smoothAt(uGlow, at + 0.065 * wave, aspect);
++    float b = max(near.a, 1e-7);
++    float away = NEAR * 1.41421 * sqrt(max(log(1.0 / b), 0.0));
++    const float SPACE = 0.027;
++    float f = abs(fract(away / SPACE - uTime * 0.012 / SPACE + 0.31 * uSeed) - 0.5) * SPACE;
++    // A line is a wisp: here thin and bright, there wide and faint, and there gone.
++    float wisp = noise(at * 7.0 + vec2(uTime * 0.17 + 4.0, 11.0 + uSeed)), wide = mix(0.0065, 0.0022, wisp);
++    float line = exp(-f * f / (wide * wide)) * smoothstep(0.25, 0.8, wisp);
++    float there = smoothstep(0.0002, 0.09, b) * (1.0 - smoothstep(0.1, 0.6, k)) * (1.0 - smoothstep(0.55, 0.9, b));
++    vec3 own = near.rgb / b;
++    own = mix(own, vec3(dot(own, vec3(0.2126, 0.7152, 0.0722))), 0.2 * uMute);
++    float shown = uTrails * smoothstep(0.25, 0.9, uDark);
++    lit += own * (0.42 * line * there + 0.05 * smoothstep(0.0, 0.5, b) * (1.0 - k)) * shown;
++  }
++  float dither = (hash(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;
++  outColour = vec4(clamp(linearToSrgb(clamp(lit, 0.0, 1.0)) + dither * uDark, 0.0, 1.0), 1.0);
++}`;
++
++const turns = (period, seconds, from = 0) => Math.sin(2 * Math.PI * ((seconds / period) % 1 + from));
++
++export default {
++  name: 'hanging-lights',
++  prototype: true,
++  title: 'Only the lights are left',
++  index: 'https://effectindex.com/effects/visual-disconnection',
++  flicker: false,
++  built_to: 'A second model\'s description of a replication of the edge of the hole (docs/exchange/047, part D). Every figure is guessed.',
++  summary: 'The scene falls into black where it stands, and only its lights are left hanging there, each seen two or three times, with thin wavy lines of its own colour drifting off it.',
++  params: [
++    { name: 'split', low: 0, high: 0.25, default: 0, does: 'How far apart the scene is seen two and three times over, in frame heights.', strength: true },
++    { name: 'solid', low: 0, high: 1, default: 0.6, does: 'How solid the second and the third are. The third comes above 0.25.' },
++    { name: 'dark', low: 0, high: 1, default: 0, does: 'How far everything but the scene\'s lights has fallen into black.', strength: true },
++    { name: 'lights', low: 0.02, high: 0.5, default: 0.1, does: 'How much of the frame stays as lights at `dark` 1.' },
++    { name: 'trails', low: 0, high: 2, default: 1, does: 'How strong the lines are that drift off the lights.' },
++    { name: 'float', low: 0, high: 1, default: 1, does: 'How far the lights float from their places.' },
++    { name: 'mute', low: 0, high: 1, default: 1, does: 'How far the lights lose their colour and their strength.' },
++  ],
++  create(gpu, { seed = 0 } = {}) {
++    const small = gpu.program('hanging-lights/small', SMALL);
++    const cells = gpu.program('hanging-lights/cells', CELLS);
++    const level = gpu.program('hanging-lights/level', LEVEL);
++    const lights = gpu.program('hanging-lights/lights', LIGHTS);
++    const blur = gpu.program('hanging-lights/blur', BLUR4);
++    const draw = gpu.program('hanging-lights/draw', FRAGMENT);
++    const own = (seed % 9973) / 9973 * 6.2832;
++    return {
++      apply({ input, output, values, info, width, height }) {
++        const step = Math.max(1, Math.round(height / ROWS)), seconds = info?.seconds ?? 0;
++        const [w, h] = [Math.ceil(width / step), Math.ceil(height / step)];
++        const a = gpu.acquire(w, h, 'rgba32f'), b = gpu.acquire(w, h, 'rgba32f'), c = gpu.acquire(w, h, 'rgba32f');
++        const e = gpu.acquire(w, h, 'rgba32f'), grid = gpu.acquire(ACROSS, DOWN, 'rgba32f'), one = gpu.acquire(1, 1, 'rgba32f');
++        gpu.pass({ program: small, inputs: { uImage: input }, uniforms: { uStep: step }, target: a });
++        gpu.pass({ program: cells, inputs: { uSmall: a }, target: grid });
++        gpu.pass({ program: level, inputs: { uCells: grid }, uniforms: { uKeep: values.lights }, target: one });
++        gpu.pass({ program: lights, inputs: { uSmall: a, uLevel: one }, target: b });
++        for (const [wide, from, to] of [[EDGE, b, e], [NEAR, b, b]]) {
++          const { sigma, radius, norm } = kernelOf((wide * height) / step);
++          const shared = { uSigma: sigma, uRadius: radius, uNorm: norm };
++          gpu.pass({ program: blur, inputs: { uImage: from }, uniforms: { ...shared, uStep: [1, 0] }, target: c });
++          gpu.pass({ program: blur, inputs: { uImage: c }, uniforms: { ...shared, uStep: [0, 1] }, target: to });
++        }
++        gpu.pass({
++          program: draw,
++          inputs: { uImage: input, uSmall: a, uKept: e, uGlow: b },
++          uniforms: {
++            uSize: [width, height], uDark: values.dark, uTrails: values.trails, uFloat: values.float * values.dark, uTime: seconds, uMute: values.mute, uSeed: own,
++            uSplit: values.split, uSolid: values.solid,
++            uSwell: 0.03 * values.float * values.dark * turns(10, seconds, 0.2),
++          },
++          target: output,
++        });
++        for (const t of [a, b, c, e, grid, one]) gpu.release(t);
++      },
++      dispose() {},
++    };
++  },
++};
+diff --git a/web/effects/index.js b/web/effects/index.js
+index fb95925..e7c7832 100644
+--- a/web/effects/index.js
++++ b/web/effects/index.js
+@@ -43,6 +43,7 @@ import colourCells from './colour-cells.js';
+ import corridor from './corridor.js';
+ import insects from './insects.js';
+ import internalHallucination from './internal-hallucination.js';
++import hangingLights from './hanging-lights.js';
+ import longShadows from './long-shadows.js';
+ import melting from './melting.js';
+ import objectAlteration from './object-alteration.js';
+@@ -94,6 +95,7 @@ export default [
+   colourCells,
+   corridor,
+   geometry,
++  hangingLights,
+   insects,
+   internalHallucination,
+   longShadows,
+diff --git a/web/first.js b/web/first.js
+index 22506fd..22c2031 100644
+--- a/web/first.js
++++ b/web/first.js
+@@ -35,6 +35,7 @@
+     'effects/external-hallucination.js',
+     'effects/frame-rate-suppression.js',
+     'effects/geometry.js',
++    'effects/hanging-lights.js',
+     'effects/index.js',
+     'effects/insects.js',
+     'effects/internal-hallucination.js',
+diff --git a/web/profiles/ketamine-draft.json b/web/profiles/ketamine-draft.json
+index 150d4cf..1a99f58 100644
+--- a/web/profiles/ketamine-draft.json
++++ b/web/profiles/ketamine-draft.json
+@@ -935,6 +935,55 @@
+         ]
+       }
+     },
++    {
++      "effect": "hanging-lights",
++      "standing": "guessed",
++      "source": "A second model's description of a replication of the edge of the hole (docs/exchange/047, part D). Every figure is guessed.",
++      "params": {
++        "split": [
++          [
++            0,
++            0
++          ]
++        ],
++        "solid": [
++          [
++            0,
++            0.6
++          ]
++        ],
++        "dark": [
++          [
++            0,
++            0
++          ]
++        ],
++        "lights": [
++          [
++            0,
++            0.1
++          ]
++        ],
++        "trails": [
++          [
++            0,
++            1
++          ]
++        ],
++        "float": [
++          [
++            0,
++            1
++          ]
++        ],
++        "mute": [
++          [
++            0,
++            1
++          ]
++        ]
++      }
++    },
+     {
+       "effect": "blinks",
+       "standing": "guessed",
+@@ -1449,11 +1498,272 @@
+       "options": [
+         {
+           "name": "hall",
+-          "share": 0.5
++          "share": 0.33
++        },
++        {
++          "name": "lights",
++          "share": 0.34,
++          "set": [
++            {
++              "effect": "receding",
++              "param": "distance",
++              "value": [
++                [
++                  0,
++                  0
++                ]
++              ]
++            },
++            {
++              "effect": "scenery-slicing",
++              "param": "shift",
++              "value": [
++                [
++                  0,
++                  0
++                ]
++              ]
++            },
++            {
++              "effect": "stepped-copies",
++              "param": "reach",
++              "value": [
++                [
++                  0,
++                  0
++                ]
++              ]
++            },
++            {
++              "effect": "stepped-copies",
++              "param": "solidity",
++              "value": [
++                [
++                  0,
++                  0
++                ]
++              ]
++            },
++            {
++              "effect": "hanging-lights",
++              "param": "split",
++              "value": {
++                "curve": [
++                  [
++                    0,
++                    0
++                  ],
++                  [
++                    0.12,
++                    0
++                  ],
++                  [
++                    0.3,
++                    0.045
++                  ],
++                  [
++                    0.5,
++                    0.08
++                  ],
++                  [
++                    1,
++                    0.12
++                  ]
++                ],
++                "waves": [
++                  {
++                    "period": 14,
++                    "depth": [
++                      [
++                        0,
++                        0
++                      ],
++                      [
++                        0.12,
++                        0
++                      ],
++                      [
++                        0.3,
++                        0.012
++                      ],
++                      [
++                        0.5,
++                        0.018
++                      ],
++                      [
++                        1,
++                        0.025
++                      ]
++                    ],
++                    "phase": 0.1
++                  }
++                ]
++              }
++            },
++            {
++              "effect": "hanging-lights",
++              "param": "solid",
++              "value": [
++                [
++                  0,
++                  0
++                ],
++                [
++                  0.12,
++                  0
++                ],
++                [
++                  0.3,
++                  0.4
++                ],
++                [
++                  0.5,
++                  0.6
++                ],
++                [
++                  1,
++                  0.7
++                ]
++              ]
++            },
++            {
++              "effect": "hanging-lights",
++              "param": "dark",
++              "value": {
++                "curve": [
++                  [
++                    0,
++                    0
++                  ],
++                  [
++                    0.4,
++                    0
++                  ],
++                  [
++                    0.5,
++                    0.15
++                  ],
++                  [
++                    0.6,
++                    0.5
++                  ],
++                  [
++                    0.7,
++                    0.8
++                  ],
++                  [
++                    0.85,
++                    0.92
++                  ],
++                  [
++                    1,
++                    1
++                  ]
++                ],
++                "waves": [
++                  {
++                    "period": 14,
++                    "depth": [
++                      [
++                        0,
++                        0
++                      ],
++                      [
++                        0.45,
++                        0
++                      ],
++                      [
++                        0.7,
++                        0.1
++                      ],
++                      [
++                        1,
++                        0
++                      ]
++                    ],
++                    "phase": 0.5
++                  }
++                ]
++              }
++            },
++            {
++              "effect": "colour-suppression",
++              "param": "greyness",
++              "value": [
++                [
++                  0,
++                  0
++                ],
++                [
++                  0.05,
++                  0.05
++                ],
++                [
++                  0.15,
++                  0.2
++                ],
++                [
++                  0.3,
++                  0.28
++                ],
++                [
++                  0.5,
++                  0.32
++                ],
++                [
++                  1,
++                  0.35
++                ]
++              ]
++            },
++            {
++              "effect": "colour-suppression",
++              "param": "darkening",
++              "value": [
++                [
++                  0,
++                  0
++                ],
++                [
++                  0.05,
++                  0.05
++                ],
++                [
++                  0.15,
++                  0.22
++                ],
++                [
++                  0.3,
++                  0.3
++                ],
++                [
++                  0.5,
++                  0.3
++                ],
++                [
++                  1,
++                  0.32
++                ]
++              ]
++            },
++            {
++              "effect": "blinks",
++              "param": "first",
++              "value": {
++                "curve": [
++                  [
++                    0,
++                    12
++                  ]
++                ],
++                "spread": 0.15
++              }
++            }
++          ]
+         },
+         {
+           "name": "adrift",
+-          "share": 0.5,
++          "share": 0.33,
+           "set": [
+             {
+               "effect": "receding",
+diff --git a/web/prototypes.json b/web/prototypes.json
+index f547b5b..59e3fdc 100644
+--- a/web/prototypes.json
++++ b/web/prototypes.json
+@@ -1 +1 @@
+-["adrift", "apparitions", "climbing-figures", "closed-forms", "colour-cells", "corridor", "geometry", "insects", "internal-hallucination", "long-shadows", "melting", "object-alteration", "peripheral-information-misinterpretation", "projections", "receding", "shards", "surface-geometry", "surface-relief", "swarm", "transformations", "tunnel", "twitches"]
++["adrift", "apparitions", "climbing-figures", "closed-forms", "colour-cells", "corridor", "geometry", "hanging-lights", "insects", "internal-hallucination", "long-shadows", "melting", "object-alteration", "peripheral-information-misinterpretation", "projections", "receding", "shards", "surface-geometry", "surface-relief", "swarm", "transformations", "tunnel", "twitches"]
+diff --git a/web/tests/adrift.test.mjs b/web/tests/adrift.test.mjs
+index 391c8c4..1712bf8 100644
+--- a/web/tests/adrift.test.mjs
++++ b/web/tests/adrift.test.mjs
+@@ -367,7 +367,7 @@ test('9. the ketamine draft is the hall in version 0 and adrift in about half of
+   const place = (v) => version(v).taken.find((t) => t.choice === 'place').option;
+   assert.equal(place(0), 'hall');
+   const share = range(1000, (i) => place(i + 1)).filter((p) => p === 'adrift').length / 1000;
+-  assert.ok(Math.abs(share - 0.5) < 0.05, `${share} of the versions are adrift`);
++  assert.ok(Math.abs(share - 0.33) < 0.05, `${share} of the versions are adrift`);
+   const names = DRAFT.effects.map((use) => use.effect);
+   assert.equal(names.indexOf('adrift'), names.indexOf('receding') + 1);
+   const curve = (profile, name) => { const { distance } = profile.effects.find((use) => use.effect === name).params; return distance.curve ?? distance; };
+diff --git a/web/tests/one-course.test.mjs b/web/tests/one-course.test.mjs
+index a138949..25a196a 100644
+--- a/web/tests/one-course.test.mjs
++++ b/web/tests/one-course.test.mjs
+@@ -22,7 +22,7 @@ const SHUT = {
+   psilocybin: [3.0, 3.0, 0.0],
+   lsd: [2.2, 5.3, 2.8],
+   dmt: [5.9, 4.7, 5.9],
+-  ketamine: [9.2, 5.7, 4.6],
++  ketamine: [5.3, 6.5, 5.3],
+   deliriants: [5.1, 5.1, 5.1],
+ };
+ 
+diff --git a/web/tests/press-lids.test.mjs b/web/tests/press-lids.test.mjs
+index 7466608..47f20dc 100644
+--- a/web/tests/press-lids.test.mjs
++++ b/web/tests/press-lids.test.mjs
+@@ -206,7 +206,7 @@ test('by the schedule alone: over 200 versions, how many never shut the eyes in
+   assert.deepEqual(counted, NEVER);
+ });
+ 
+-for (const [draft, shutFor] of [['ketamine', 10.46], ['deliriants', 5.13]]) {
++for (const [draft, shutFor] of [['ketamine', 6.5], ['deliriants', 5.13]]) {
+   test(`${draft} pressed on a chosen video of 30 seconds that was never played, and played: the lids are shut for the seconds of its own blinks`, { timeout: 120000 }, async () => {
+     await ownVideo(30, async (page) => {
+       await page.evaluate((name) => document.querySelector(`#substances [data-profile="${name}-draft"]`).click(), draft);
+diff --git a/web/tests/press.test.mjs b/web/tests/press.test.mjs
+index 2411dae..41568de 100644
+--- a/web/tests/press.test.mjs
++++ b/web/tests/press.test.mjs
+@@ -501,7 +501,7 @@ test('the worker passes by a blink that begins before `held`: through it the tra
+     return (await ask({ type: 'track', which: 'made' })).samples;
+   };
+   // The first blink begins at 3 and the next long after it.
+-  const [passed, heard, open] = [await made(4, { first: 3 }), await made(0, { first: 3 }), await made(4, { first: 3, closed: 0 })];
++  const [passed, heard, open] = [await made(4, { first: 3, uneven: 0 }), await made(0, { first: 3, uneven: 0 }), await made(4, { first: 3, uneven: 0, closed: 0 })];
+   const part = (track) => track.map((x) => x.subarray(0, 14 * RATE));
+   assert.ok(alike(part(passed), part(open)), 'passed by, the blink is not in the sound');
+   assert.ok(!alike(part(heard), part(open)), 'and with no `held` it is');
+diff --git a/web/tests/seeing.test.mjs b/web/tests/seeing.test.mjs
+index aa85994..5f28b03 100644
+--- a/web/tests/seeing.test.mjs
++++ b/web/tests/seeing.test.mjs
+@@ -135,6 +135,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
+       'colour-cells': null,
+       corridor: null,
+       geometry: 'https://effectindex.com/effects/geometry',
++      'hanging-lights': 'https://effectindex.com/effects/visual-disconnection',
+       insects: null,
+       'internal-hallucination': 'https://effectindex.com/effects/internal-hallucination',
+       'long-shadows': null,
+diff --git a/web/tests/sound-closed.test.mjs b/web/tests/sound-closed.test.mjs
+index 28e5316..fe198ff 100644
+--- a/web/tests/sound-closed.test.mjs
++++ b/web/tests/sound-closed.test.mjs
+@@ -146,7 +146,7 @@ if (!isMainThread) {
+     const gains = (list) => list.map((g) => g.toFixed(2)).join(' ');
+     for (const one of await all()) {
+       const what = `${one.draft} on ${one.scene}`;
+-      assert.equal(one.found.length, one.draft === 'ketamine' ? 2 : 1, `${what}: the blinks in the course`);
++      assert.equal(one.found.length, 1, `${what}: the blinks in the course`);
+       for (const { from, to, open, closed, apart } of one.found) {
+         console.log(`# | ${one.draft} | ${one.scene} | ${from.toFixed(1)} to ${to.toFixed(1)} | ${open.toFixed(1)} | ${closed.toFixed(1)} | ${apart.toFixed(2)} | ${gains(one.gains.open)} | ${gains(one.gains.blink)} | ${gains(one.gains.button)} | ${one.ms.both.toFixed(0)} | ${one.ms.spare.toFixed(0)} |`);
+         assert.ok(apart >= 3, `${what}: ${apart.toFixed(2)} dB from the open sound`);
