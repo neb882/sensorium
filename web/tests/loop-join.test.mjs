@@ -94,7 +94,7 @@ async function opening(draft, version = 0, { drawing = true } = {}) {
     const { bytes } = FrameMaker.prototype;
     FrameMaker.prototype.bytes = function made(i) { return window.drawing ? bytes.call(this, i) : this.kept.data; };
     const { frame } = Session.prototype;
-    const seen = new WeakSet();
+    const seen = new Map(); // each session and its number
     window.told = [];
     window.drawing = drawing;
     Session.prototype.frame = function told(image, values, info, options) {
@@ -102,8 +102,8 @@ async function opening(draft, version = 0, { drawing = true } = {}) {
       const { shut } = this.instances[place].shutOf(values[place], info);
       const nothing = () => ({ w: 0, moved: { x: 0, y: 0, speed: 0, cut: window.cutAt === window.testClock.at }, blocks: { input: new Float64Array(576), output: new Float64Array(576) } });
       const out = window.drawing ? frame.call(this, image, values, info, options) : nothing();
-      window.told.push({ at: window.testClock.at, index: info.index, seconds: info.seconds, repeat: info.repeat, shut, w: out.w, made: !seen.has(this), values: values.map((value) => ({ ...value })) });
-      seen.add(this);
+      window.told.push({ at: window.testClock.at, index: info.index, seconds: info.seconds, repeat: info.repeat, shut, w: out.w, made: !seen.has(this), session: seen.get(this) ?? seen.size, values: values.map((value) => ({ ...value })) });
+      if (!seen.has(this)) seen.set(this, seen.size);
       return out;
     };
   }, drawing);
@@ -187,8 +187,9 @@ for (const [draft, seconds] of Object.entries(SHUT)) {
         const all = await told(page);
         const what = `${draft} at version ${version}`;
         assert.deepEqual(all.filter((frame) => frame.made && frame.at > 1).map((frame) => frame.at), [COURSE], `${what}: a session is made as the course starts again, and at no loop`);
-        assert.equal(all.filter((frame) => frame.made && frame.at <= 1).length, 1, `${what}: and one at the first frame`);
         const run = all.filter((frame) => frame.at > 0 && frame.at < COURSE);
+        // Not the sessions made by second 0: where the draft's file is slow to come, the draft the page opened on is drawn there first.
+        assert.equal(new Set(run.map((frame) => frame.session)).size, 1, `${what}: one session draws every frame before that`);
         assert.equal(run.length, COURSE - 1, `${what}: every frame is told once`);
         run.forEach((frame, k) => {
           assert.ok(Math.abs(frame.seconds - frame.at / FPS) < 1e-9, `${what}: frame ${frame.at} is told second ${frame.seconds}`);
