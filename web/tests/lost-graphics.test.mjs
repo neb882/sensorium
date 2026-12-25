@@ -23,7 +23,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { ready } from './pagetools.mjs';
 import { serve, launch, openPage, tempFolder, uv, useOwn, ROOT, BROWSER_FLAGS } from './support.mjs';
-import { openAndWait, chooseProfile, choosePicture, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
+import { openAndWait, chooseProfile, choosePicture, setSlider, draws, messageOf } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
 import { saveAndWait } from './savetools.mjs';
 import { createHash } from 'node:crypto';
@@ -90,6 +90,10 @@ const playWords = (page) => page.locator('#play').getAttribute('aria-label');
 const press = (page, id) => page.evaluate((name) => document.getElementById(name).click(), id);
 const noteShown = (page) => page.locator('#graphics-note').isVisible();
 const buttonShown = (page) => page.locator('#graphics-again').isVisible();
+
+/** Waits up to 100 seconds until the picture has been drawn more times than `before`: after a loss every shader of a substance is made anew, which has
+ *  taken a busy machine more than the 20 seconds that uitools.mjs gives a draw. */
+const drawnAfter = (page, before) => page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before, { timeout: 100000 });
 
 /** Waits up to 30 seconds for a draw after `count` draws, prints how long it took, and holds that the picture is not all zero. */
 async function drawsAgain(page, t, count, what) {

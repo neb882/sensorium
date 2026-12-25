@@ -1145,6 +1145,26 @@ test('render, and a clip once it is ready, draw ordinary people from the first f
   }
 });
 
+/** The page's clock stands still from 20 seconds on, and moves only as a test moves it. */
+const standStill = async (page) => page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 20000));
+
+/** Goes on by 5 milliseconds a step until `over`, as unpacking takes turns with the page, by timers, and waits as well for what is no timer's: a sheet's
+ *  bytes. By steps of 0.3 seconds and no wait, a sheet that was a second on its way took more than a minute of the page's clock. */
+async function stepUntil(page, over) {
+  for (let i = 0; !(await over()); i++) {
+    assert.ok(i < 4000, 'it did not come');
+    await page.clock.runFor(5);
+    await new Promise((next) => { setTimeout(next, 10); });
+  }
+}
+/** The same until a promise has been kept. */
+async function stepThrough(page, promise) {
+  let over = false;
+  promise.then(() => { over = true; }, () => { over = true; });
+  await stepUntil(page, () => over);
+  return promise;
+}
+
 /** Five times 16 seconds of a faked clock: its timers run as they would. */
 const wait80 = async (page) => { for (let i = 0; i < 5; i++) await page.clock.fastForward(16000); };
 
@@ -1201,12 +1221,13 @@ test('sheets that come slowly all come, and one that stops half way is given up 
     // Counted as they are all there, since nobody asks for them afterwards and they are let go of.
     people.ready().then(() => { window.had = Object.keys(people.SHEETS).filter(people.has).length; window.done = true; people.letGo(); });
   });
+  await standStill(page); // from here on the parts come by the test's own seconds alone
   const pass = async (seconds) => { for (let i = 0; i < seconds; i += 1) { await page.clock.fastForward(1000); await page.evaluate(() => new Promise((r) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = r; port2.postMessage(0); })); } };
   const has = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return [window.done, Object.keys(people.SHEETS).filter(people.has).length]; });
   await pass(80);
   assert.deepEqual(await has(), [false, 0], 'after 80 seconds they are on their way');
   await pass(60);
-  for (let i = 0; i < 100 && !(await has())[0]; i++) await page.clock.runFor(200); // unpacking takes turns with the page, by timers
+  await stepUntil(page, async () => (await has())[0]);
   assert.deepEqual([(await has())[0], await page.evaluate(() => window.had)], [true, 14]);
   // One alone that stops.
   await wait80(page);
@@ -1239,7 +1260,7 @@ test('a page held by its drawing does not give up a sheet whose bytes it has had
   await wait80(page);
   assert.equal(await page.evaluate(() => window.gaveUp), 0);
   await page.evaluate(() => window.come());
-  for (let i = 0; i < 100 && !(await page.evaluate(() => window.done)); i++) await page.clock.runFor(200);
+  await stepUntil(page, () => page.evaluate(() => window.done));
   assert.ok(await page.evaluate(async () => (await import('./lib/people.js')).has('man-shirt-walk')), 'it is there');
   await page.close();
 });
@@ -1251,6 +1272,7 @@ test('a sheet that failed is asked for once more, a minute later; the sheets go 
   await page.clock.install();
   await ready(page);
   const ask = (names) => page.evaluate(async (list) => { const people = await import('./lib/people.js'); await people.want(list); return people.asked.length; }, names);
+  await standStill(page);
   assert.equal(await ask(['man-shirt-walk']), 1);
   await page.clock.fastForward(30000);
   assert.equal(await ask(['man-shirt-walk']), 1, 'not within the minute');
@@ -1262,9 +1284,7 @@ test('a sheet that failed is asked for once more, a minute later; the sheets go 
   const names = Object.keys(SHEETS).filter((name) => name !== 'man-shirt-walk');
   const kept = [];
   for (const name of names.slice(0, 8)) {
-    // Unpacking takes turns with the page, by timers.
-    const done = ask([name]);
-    for (let i = 0, over = false; !over; i++) { over = await Promise.race([done.then(() => true), page.clock.runFor(300).then(() => false)]); if (i > 200) throw new Error('a sheet did not come'); }
+    await stepThrough(page, ask([name]));
     await page.clock.fastForward(2500);
     kept.push(await page.evaluate(async (all) => { const people = await import('./lib/people.js'); return all.filter(people.has).length; }, names));
   }
@@ -1554,6 +1574,7 @@ test('a picture that stands still asks again by itself five times at the most, a
     await asked;
   });
   const now = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return [people.asked.length, people.has('man-shirt-walk'), people.gone('man-shirt-walk')]; });
+  await standStill(page);
   await draw();
   const counts = [];
   for (let i = 0; i < 10; i++) {
@@ -1564,8 +1585,7 @@ test('a picture that stands still asks again by itself five times at the most, a
   assert.deepEqual([counts[0], counts.at(-1)], [2, 6], `${counts}`);
   assert.deepEqual(await now(), [6, false, false], 'and it is not given up for that');
   fails = false;
-  const drawn = draw();
-  for (let i = 0, over = false; !over; i++) { over = await Promise.race([drawn.then(() => true), page.clock.runFor(300).then(() => false)]); if (i > 200) throw new Error('the sheet did not come'); }
+  await stepThrough(page, draw());
   assert.deepEqual(await now(), [7, true, false]);
   await page.close();
 });
