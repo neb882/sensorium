@@ -4,6 +4,7 @@
 // than SPACE_ROWS rows and read back smoothly by geometry's own shader, which keeps the disc that opens on it, the change
 // of place and the cover. Every figure is guessed: the DMT references show rooms, wheels and beings made of nested,
 // jewelled, never-still pattern, and no source gives a shape.
+import { BEING_EYE, BEING_FIELD, BEING_STREAM, beingOf, levelOf } from './being.js';
 import { grainHash } from './hash.js';
 
 /** The most rows the space is drawn at: the march is the dearest thing on the page. */
@@ -160,8 +161,9 @@ export const PACE = { mean: 1.5, share: [0.45, 0.2], every: [7.3, 4.1] };
  * family and the time alone. `along` is how far it has come and `pace` how fast it goes; `offset(d)` and `slope(d)` are where
  * the way stands `d` units ahead, from where it is now, and how it leans there; `seen(d, tip)` is where that point is in the
  * picture, in half heights from the middle, for a view tipped by `tip`; `bank` is how far the view tips into the bend.
+ * FX-102: `level` (0 to 1) takes the bends out, and `before(d, tip)` is where the point is along the view's own axes.
  */
-export function flightOf({ seed = 0, family = 0, seconds = 0, morph = 1 }) {
+export function flightOf({ seed = 0, family = 0, seconds = 0, morph = 1, level = 0 }) {
   const index = typeof family === 'number' ? family : 0;
   const { straight = false } = typeof family === 'number' ? FAMILIES[family] : family;
   const u = (k) => grainHash(index, k, 0, seed, SPACE_STREAM + 4) / 4294967296;
@@ -177,12 +179,22 @@ export function flightOf({ seed = 0, family = 0, seconds = 0, morph = 1 }) {
   const turnsAt = (every, k) => (along / every + u(k)) % 1;
   const across = WINDS.across.every.map((every, i) => turnsAt(every, 3 + i));
   const up = WINDS.up.every.map((every, i) => turnsAt(every, 5 + i));
-  const bend = straight ? 0 : 1;
+  const bend = straight ? 0 : 1 - level;
   const sum = ({ reach, every }, from, of) => bend * reach.reduce((total, r, i) => total + of(r, TAU / every[i], TAU * from[i]), 0);
   const both = (of) => [sum(WINDS.across, across, of), sum(WINDS.up, up, of)];
   const curve = sum(WINDS.across, across, (r, w, p) => -r * w * w * Math.sin(p));
   const offset = (d) => both((r, w, p) => r * (Math.sin(p + w * d) - Math.sin(p)));
   const slope = (d) => both((r, w, p) => r * w * Math.cos(p + w * d));
+  const before = (d, tip) => {
+    const [[x, y], [a, b]] = [offset(d), slope(0)];
+    // To the view's side, up it and ahead of it, as the shader has them.
+    const flat = Math.hypot(a, 1);
+    const long = Math.hypot(a, b, 1);
+    const side = (x - a * d) / flat;
+    const above = (y * flat * flat - b * (a * x + d)) / (flat * long);
+    const [c, s] = [Math.cos(tip), Math.sin(tip)];
+    return [side * c - above * s, side * s + above * c, (a * x + b * y + d) / long];
+  };
   return {
     along,
     pace,
@@ -193,16 +205,10 @@ export function flightOf({ seed = 0, family = 0, seconds = 0, morph = 1 }) {
     twist: turnsAt(WINDS.twist, 10),
     offset,
     slope,
+    before,
     seen: (d, tip) => {
-      const [[x, y], [a, b]] = [offset(d), slope(0)];
-      // Along the view's own axes: to its side, up it and ahead of it, as the shader has them.
-      const flat = Math.hypot(a, 1);
-      const long = Math.hypot(a, b, 1);
-      const side = (x - a * d) / flat;
-      const ahead = (a * x + b * y + d) / long;
-      const above = (y * flat * flat - b * (a * x + d)) / (flat * long);
-      const [c, s] = [Math.cos(tip), Math.sin(tip)];
-      const at = [side * c - above * s, side * s + above * c].map((v) => (1.25 * v) / Math.max(ahead, 0.05 * d));
+      const [side, above, ahead] = before(d, tip);
+      const at = [side, above].map((v) => (1.25 * v) / Math.max(ahead, 0.05 * d));
       // The picture is bent outward at its edges, which this undoes.
       let r = Math.hypot(...at);
       const wide = r;
@@ -286,21 +292,44 @@ const ease = (x) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 -
 const between = (a, b, x) => a.map((v, i) => v + (b[i] - v) * x);
 
 /**
+ * FX-102: whether stay `number` has a being, `share` (0 to 1) of them. A draw of its own, so that no place moves.
+ */
+export function hasBeing(seed, number, share) {
+  return share > 0 && grainHash(number, 0, 0, seed, BEING_STREAM) / 4294967296 < share;
+}
+
+/**
  * The uniforms of one place's space at `seconds`, worked out in 64-bit numbers. `folds` is the stay's own, `morph` how
  * fast it changes, `shine` how bright it is. FX-86: `restyle` is how many times a second the look changes, and `look` the
  * count of the changes so far and how far the last has gone (geometry's `looksAt`); `family` and `shape` stand over the
- * seed's own. Pure: the same place, stay, seed, time, look and shine give the same space.
+ * seed's own. FX-102: `beings` is the share of the stays with somebody in them, `visit` where in its time on show the stay is
+ * (geometry's `visitOf`) and `aspect` the frame's width over its height. Pure: the same place, stay, seed, time, look and shine give the same space.
  */
-export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, seconds = 0, morph = 1, shine = SPACE_SHINE, restyle = 0, look = { count: 0, mix: 1 }, family = familyOf(seed, number), shape = null }) {
+export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, seconds = 0, morph = 1, shine = SPACE_SHINE, restyle = 0, look = { count: 0, mix: 1 }, family = familyOf(seed, number), shape = null, beings = 0, visit = null, aspect = 16 / 9 }) {
   const u = (k) => grainHash(number, k, 0, seed, SPACE_STREAM) / 4294967296;
-  const { shapes, skin = 'floors', ball = false } = typeof family === 'number' ? FAMILIES[family] : family;
+  const { shapes, straight = false, skin = 'floors', ball = false } = typeof family === 'number' ? FAMILIES[family] : family;
   const kind = shapes[shape ?? Math.min(shapes.length - 1, Math.floor(u(0) * shapes.length))];
   const t = morph * seconds;
-  const flight = flightOf({ seed, family, seconds, morph });
+  // A place with somebody in it is flown through straight and level, so that it is the same left and right: by this share.
+  const level = visit && hasBeing(seed, number, beings) ? levelOf(visit) : 0;
+  const flight = flightOf({ seed, family, seconds, morph, level });
   // How much the shape changes along the way: less where the way has to weave, since it is narrower there, and more where it is
   // straight, since nothing else then keeps the gates from being alike.
-  const roam = kind.weave ? 0.6 : flight.bend ? 1 : 2;
-  const roll = kind.mirror === 0 ? TAU * ((0.02 * t + u(6)) % 1) : 0.07 * wave(0.041, t, u(6));
+  const roam = kind.weave ? 0.6 : straight ? 2 : 1;
+  const around = Math.max(3, Math.round(folds / 2));
+  let roll = kind.mirror === 0 ? TAU * ((0.02 * t + u(6)) % 1) : 0.07 * wave(0.041, t, u(6));
+  let turned = 0;
+  if (level > 0 && kind.mirror === 0) {
+    // The view comes upright by the shorter way. The place is turned against that, to the nearest of the turns at which it is the same
+    // left and right (a quarter, and any whole number of its parts from there), so that what is seen hardly turns. Both are chosen
+    // from where the roll is in the middle of the stay, once for the whole of it: a level that is never whole must not change them.
+    const rolled = (at) => TAU * (0.02 * at + u(6));
+    const middle = rolled(t + morph * (visit.length / 2 - visit.into));
+    const upright = TAU * Math.round(middle / TAU);
+    const part = TAU / around;
+    roll = (rolled(t) + (upright - rolled(t)) * level) % TAU;
+    turned = level * (TAU / 4 - part * Math.round((TAU / 4 + middle - upright) / part));
+  } else roll *= 1 - level;
   const own = SPACE_COLOURS[world] ?? SPACE_COLOURS.rainbow;
   let colours = own;
   let drawn = DRAWINGS.map((_, i) => (i === 0 ? 1 : 0));
@@ -318,9 +347,15 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
     const one = (i) => DRAWINGS.map((_, j) => (i === j ? 1 : 0));
     drawn = between(drawn, between(one(before.drawing), one(after.drawing), look.mix), far);
   }
+  const somebody = level > 0 ? beingOf({ seed, number, ...visit, aspect }) : null;
+  if (somebody) {
+    // It stands on the way, wherever that lies as the flight leaves the level.
+    const [side, above] = flight.before(somebody.uBeingAt[2], roll + flight.bank);
+    somebody.uBeingAt = [somebody.uBeingAt[0] + side, somebody.uBeingAt[1] + above, ...somebody.uBeingAt.slice(2)];
+  }
   return {
     uMirror: kind.mirror,
-    uAround: Math.max(3, Math.round(folds / 2)),
+    uAround: around,
     uShift: [kind.shift[0] + 0.03 * roam * wave(0.031, t, u(1)), kind.shift[1] + 0.03 * roam * wave(0.023, t, u(2))],
     uSwell: kind.size + 0.03 * roam * wave(0.071, t, u(3)),
     uRoam: roam,
@@ -342,7 +377,7 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
     uStride: STRIDE,
     uSteps: STEPS,
     uRoll: roll,
-    uSway: [0.03 * wave(0.067, t, u(7)), 0.03 * wave(0.049, t, u(8))],
+    uSway: [(1 - level) * 0.03 * wave(0.067, t, u(7)), 0.03 * wave(0.049, t, u(8))],
     uPulse: TAU * ((0.27 * t) % 1),
     // The shader runs a hue through `reach` of the colour wave, so the wave is whole again after 1 / reach, not after 1.
     // A look keeps its world's reach for that reason.
@@ -361,6 +396,7 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
     uBall: ball ? 1 : 0,
     uSkin: SKINS.indexOf(skin),
     uLit: 1 + SPACE_LIFT * Math.max(0, shine - SPACE_SHINE),
+    ...(somebody ? { uTurned: turned, ...somebody } : {}),
   };
 }
 
@@ -390,7 +426,7 @@ export function clearanceOf(space, [x, y, z] = [...space.uSway, space.uAhead]) {
   const weave = ([once, twice]) => once * Math.cos(Math.PI * z) + twice * Math.cos(2 * Math.PI * z);
   if (space.uMirror < 0.5) {
     const n = Math.PI / space.uAround;
-    const a = Math.atan2(y, x) + n;
+    const a = Math.atan2(y, x) + (space.uTurned ?? 0) + n;
     const around = Math.abs(a - 2 * n * Math.floor(a / (2 * n)) - n);
     [x, y] = [Math.hypot(x, y) * Math.cos(around), Math.hypot(x, y) * Math.sin(around)];
   } else {
@@ -413,14 +449,18 @@ export function clearanceOf(space, [x, y, z] = [...space.uSway, space.uAhead]) {
 }
 
 /** The shader's distance to the surface, its way and its rays. Its own string so that a test can hold the script's figures to it. */
-export const SPACE_DISTANCE = `
+const distanceOf = (being) => `
 uniform vec2 uSize, uCentre, uShift, uSway;
 uniform float uMirror, uAround, uSwell, uTwist, uAhead, uRoll, uPulse, uHueAt, uReachOf, uPainted, uLit, uBall, uSkin;
 uniform int uSteps;
 uniform float uBend, uTwistAt, uBank, uStride, uRoam;
 uniform vec2 uLean, uAcross, uUp, uEnd, uFar, uWeaveX, uWeaveY;
 uniform vec3 uShape;
-uniform vec3 uDrawn; // the shares of the outlined, the two colours and the panes: the rest is filled
+${being ? `uniform float uTurned;      // how far a place that goes round the middle is turned about it
+uniform vec4 uBeingAt;      // where before the view, along its own axes, and how large
+mat3 view;                  // those axes, as rayAt finds them
+uniform vec2 uRoom;         // how far the place is moved aside for it, and how far behind it that reaches
+` : ''}uniform vec3 uDrawn; // the shares of the outlined, the two colours and the panes: the rest is filled
 uniform vec3 uMid, uSwing, uApart, uEdgeLight;
 const float PI = 3.14159265358979;
 const int FOLDS = ${FOLDS};
@@ -447,14 +487,18 @@ float swell; // the size of each fold here
 vec3 folded(vec3 p) {
   float d = p.z - uAhead;
   p.xy -= wayAt(d);
-  vec4 waves = sin(2.0 * PI * vec4(uShape, uTwistAt) + ${floats([...WINDS.shape.every, WINDS.twist].map((v) => TAU / v))} * d);
+${being ? `  // FX-102: the place stands back from the being: what is there is moved outward, and none of it is cut.
+  float wide = uRoom.x * smoothstep(-0.1, uBeingAt.z, d) * (1.0 - smoothstep(uBeingAt.z + 0.2, uBeingAt.z + uRoom.y, d));
+  float r = length(p.xy);
+  p.xy *= max(r - wide, 0.04 * r) / max(r, 1e-4);
+` : ''}  vec4 waves = sin(2.0 * PI * vec4(uShape, uTwistAt) + ${floats([...WINDS.shape.every, WINDS.twist].map((v) => TAU / v))} * d);
   vec3 moved = uRoam * ${floats(WINDS.shape.reach)} * waves.xyz;
   swell = uSwell + moved.z;
   float once = cos(PI * p.z);
   vec2 weave = vec2(once, 2.0 * once * once - 1.0);
   moved.xy += vec2(dot(uWeaveX, weave), dot(uWeaveY, weave));
   if (uMirror < 0.5) {
-    float a = atan(p.y, p.x), n = PI / uAround;
+    float a = atan(p.y, p.x)${being ? ' + uTurned' : ''}, n = PI / uAround;
     a = abs(mod(a + n, 2.0 * n) - n);
     p.xy = length(p.xy) * vec2(cos(a), sin(a));
   } else {
@@ -465,7 +509,7 @@ vec3 folded(vec3 p) {
   return p;
 }
 
-float distanceAt(vec3 at) {
+${being ? BEING_FIELD : ''}float ${being ? 'spaceAt' : 'distanceAt'}(vec3 at) {
   vec3 p = folded(at);
   bool facing = uSkin > 1.5;
   float scale = 1.0;
@@ -481,14 +525,30 @@ float distanceAt(vec3 at) {
   return 0.25 * skin / scale;
 }
 
-// The way a pixel looks, uv in half heights from the middle.
+${being ? `bool onBeing;
+float distanceAt(vec3 at) {
+  float d = spaceAt(at);
+  onBeing = false;
+  if (uRoom.x <= 0.0) return d; // nobody yet: the place as it is
+  // Its rings and beads are laid on a dome, so what the field says is held to about half.
+  float b = beingAt(((at - vec3(uSway, uAhead)) * view - uBeingAt.xyz) / uBeingAt.w) * uBeingAt.w * 0.55;
+  if (b < d) { onBeing = true; return b; }
+  return d;
+}
+
+` : ''}// The way a pixel looks, uv in half heights from the middle.
 vec3 rayAt(vec2 uv) {
   vec3 along = normalize(vec3(uv * (1.0 + 0.12 * min(dot(uv, uv), 4.0)), 1.25));
   along.xy = turned(uRoll + uBank) * along.xy;
   // FX-87: the view looks down the way as it lies here: turned to the side, then tipped up.
   vec3 ahead = normalize(vec3(uLean, 1.0)), side = normalize(vec3(ahead.z, 0.0, -ahead.x));
-  return mat3(side, cross(ahead, side), ahead) * along;
+${being ? `  view = mat3(side, cross(ahead, side), ahead);
+  view = mat3(view * vec3(turned(uRoll + uBank) * vec2(1.0, 0.0), 0.0), view * vec3(turned(uRoll + uBank) * vec2(0.0, 1.0), 0.0), ahead);
+` : ''}  return mat3(side, cross(ahead, side), ahead) * along;
 }`;
+export const SPACE_DISTANCE = distanceOf(false);
+/** FX-102: the same with somebody in the place. */
+export const BEING_DISTANCE = distanceOf(true);
 
 /** FX-98: how an accent is laid on a colour of the palette. Its own string so that a test can hold its rules. */
 export const SPACE_ACCENTS = `
@@ -527,16 +587,26 @@ vec3 accented(vec3 c, float depth) {
   return mix(top, asLight(mix(uSecond, uThird, second), c), depth * share);
 }`;
 
-const FRAGMENT = `
+// FX-102: with `being` the program that has somebody in it, without it the place alone, to the letter as it was.
+const fragmentOf = (being) => `
 uniform sampler2D uScene;
-${SPACE_DISTANCE}
+${distanceOf(being)}
 ${SPACE_ACCENTS}
 out vec4 outColour;
 
 // What the surface at a point is painted by. FX-86: a fold whose cells are finer than a pixel, whose width there is given, is left
 // out, softly, so that small parts melt into their neighbours instead of glittering.
 void paintedBy(vec3 at, float pixel) {
-  vec3 p = folded(at);
+${being ? `  if (onBeing) {
+    // FX-102: its rings and beads stand for the folds, so that every drawing of a look draws it as it draws the place.
+    float ring = mark.z, small = fineSeen;
+    trap = vec4(0.5 * mark.x, fract(0.37 * ring) + 0.25 * fine.z * small, 0.5 * mark.y, 0.1 + 0.34 * (1.0 - 0.5 * mark.w));
+    trap.xz = min(trap.xz, mix(vec2(1.0), vec2(0.06) + 0.3 * fine.xy, small));
+    local = vec3(0.7 * mark.x, 0.31 * ring, mark.y);
+    pods = vec2(mod(ring, 3.0) == 1.0 ? 1.0 : 0.0, mod(ring, 3.0) == 2.0 || (fine.z == 1.0 && small > 0.5) ? 1.0 : 0.0);
+    return;
+  }
+` : ''}  vec3 p = folded(at);
   bool facing = uSkin > 1.5;
   float scale = 1.0;
   trap = vec4(9.0);
@@ -571,7 +641,7 @@ vec3 sceneAt(vec2 q) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-void main() {
+${being ? BEING_EYE : ''}void main() {
   vec2 uv = 2.0 * (gl_FragCoord.xy - uCentre) / uSize.y;
   float r = length(uv);
   vec3 from = vec3(uSway, uAhead);
@@ -611,24 +681,32 @@ void main() {
   vec3 c = haze;
   if (met || t < FAR) {
     vec3 p = from + along * t;
-    paintedBy(p, 1.6 * t / uSize.y);
+${being ? `    // FX-102: what the last look at the distance found is kept before the light asks for it at other points.
+    distanceAt(p);
+    bool its = onBeing, eye = isEye;
+    vec4 bead = mark, grain = fine;
+    vec3 eyeOf = eyeAt, dir = eyeSees;
+` : ''}    paintedBy(p, 1.6 * t / uSize.y);
     // The coordinate that is nothing on the surface itself is y for every skin, so that edges and bands lie across it.
     vec4 tr = uSkin < 0.5 ? trap : uSkin < 1.5 ? trap.yxzw : trap.xzyw;
     vec3 q = local;
     vec2 h = vec2(0.0008 * t + 0.0002, 0.0);
-    vec3 n = normalize(vec3(distanceAt(p + h.xyy) - distanceAt(p - h.xyy), distanceAt(p + h.yxy) - distanceAt(p - h.yxy), distanceAt(p + h.yyx) - distanceAt(p - h.yyx)) + 1e-9);
+${being ? `    if (its) h.x *= 2.0;
+` : ''}    vec3 n = normalize(vec3(distanceAt(p + h.xyy) - distanceAt(p - h.xyy), distanceAt(p + h.yxy) - distanceAt(p - h.yxy), distanceAt(p + h.yyx) - distanceAt(p - h.yyx)) + 1e-9);
     float hollow = clamp(2.2 * tr.w, 0.0, 1.0);
     hollow *= hollow * (1.0 - 0.55 * min(crowd / CROWDED, 1.0));
     float graze = pow(1.0 - abs(dot(n, along)), 3.0);
     // A slow wave of colour runs down the way toward the view.
     float hue = uHueAt + 0.8 * tr.x + 0.55 * tr.y - 0.35 * tr.z + 0.08 * sin(PI * p.z + uPulse);
-    vec3 base = paint(hue);
+${being ? `    if (its) hue = uHueAt + 0.17 * bead.z + 0.13 * grain.z + 0.08 * bead.w;
+` : ''}    vec3 base = paint(hue);
     // Bands that follow the forms, softer with distance so that none is finer than a pixel.
     float close = exp(-0.45 * t), wide = 0.1 + 0.5 * (1.0 - close);
     float first = 1.0 - smoothstep(0.12 - 0.1 * wide, 0.12 + wide, abs(sin(34.0 * tr.w - uPulse)));
     float second = 1.0 - smoothstep(0.16, 0.16 + wide, abs(sin(21.0 * tr.x + 13.0 * tr.z + uPulse)));
     vec3 above = normalize(vec3(0.3 * sin(uPulse), 0.65, -0.65)), ahead = normalize(vec3(uSway + uEnd, uAhead + ${float(LIGHT_AT)}) - p);
-    float down = max(dot(n, above), 0.0), back = max(dot(n, ahead), 0.0) * (uSkin < 0.5 ? 1.0 : 0.45);
+${being ? `    if (its) { first *= 0.6; second *= 0.25; }
+` : ''}    float down = max(dot(n, above), 0.0), back = max(dot(n, ahead), 0.0) * (uSkin < 0.5 ? 1.0 : 0.45);
     if (uAccent.y > 0.0) base = accented(base, 1.0 - smoothstep(0.1, 0.8, (0.05 + 1.15 * down + 2.0 * back) * hollow * (1.0 - 0.85 * second * close)));
     base = mix(base, paint(hue + 0.38), 0.85 * first * close);
     base *= 1.0 - 0.85 * second * close;
@@ -641,7 +719,7 @@ void main() {
     vec3 off = reflect(along, n);
     c += endLight * pow(max(dot(off, ahead), 0.0), 20.0) * 1.2 + pow(max(dot(off, above), 0.0), 50.0) * 1.3;
     c += mix(paint(1.3 * graze + uHueAt + 0.5 + 0.3 * n.y), base, 0.5 * uPainted) * graze * 1.6;
-    c *= hollow;
+    c *= ${being ? 'its ? max(hollow, 0.35) : hollow' : 'hollow'};
     // FX-86: the other drawings of the same surface, each by its share.
     // FX-98: where they take the accents: on the smaller pods and, in a world whose accents are not small, on the larger too.
     float small = pods.y * (1.0 - pods.x * (1.0 - uAccent.x / max(uAccent.y, 1e-6)));
@@ -702,7 +780,8 @@ void main() {
       other += uDrawn.z * mix(pane * 0.12, pane, mix(1.0, seam, close));
     }
     c = c * (1.0 - uDrawn.x - uDrawn.y - uDrawn.z) + other;
-    c = mix(haze, c * exp(-0.1 * t), exp(-0.03 * t * t));
+${being ? `    if (its && eye) c = irisAt(c, eyeOf, dir, n, along, above);
+` : ''}    c = mix(haze, c * exp(-0.1 * t), exp(-0.03 * t * t));
   }
   // The glow about near edges, thinner over the other drawings, whose darks it would fill in.
   c += paint(uHueAt + 0.12) * min(0.018 * near, 0.5) * (1.0 - 0.75 * (uDrawn.x + uDrawn.y + uDrawn.z));
@@ -718,8 +797,8 @@ void main() {
 }`;
 
 /** The program that draws a space: linear light, bottom row first as every pass here writes. */
-export function spaceProgram(gpu) {
-  return gpu.program('geometry/space', FRAGMENT);
+export function spaceProgram(gpu, being = false) {
+  return gpu.program(being ? 'geometry/space-being' : 'geometry/space', fragmentOf(being));
 }
 
 /** The size a frame's space is drawn at. */
