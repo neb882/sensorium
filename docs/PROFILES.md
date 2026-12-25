@@ -365,8 +365,9 @@ the view moves or the eyes open after a blink, and swell and fade together every
   named `blinks` is read at `now`, so the blinks are as they are without the key. The steady parameters are still read at the
   intensity set. The `closed` list, its grey, the darkness of a come-down by black, the sliders and "What am I seeing" keep
   `now`.
-- `rest` runs from 0 to 1 (`web/lib/settle.js`). It starts at 1, and at 1 again after a move of the video's position, a loop,
-  another profile or another version. A clip that opens from closed, as the drafts' blinks open every clip, counts that
+- `rest` runs from 0 to 1 (`web/lib/settle.js`). It starts at 1, and at 1 again after a move of the video's position, where the
+  course starts again (at each loop of the video where it has no course over several loops; under one it goes on over them, FX-100),
+  at another profile or another version. A clip that opens from closed, as the drafts' blinks open every clip, counts that
   opening as a blink: `rest` falls to 0.4 about 0.2 seconds in and builds back to 1 over about 2 seconds (guessed). The move
   of each new frame is the scene's speed, in frame heights a second, from the session's follow (FX-55, `web/lib/follow.js`):
   the distance the follow's shift of the whole picture has carried the scene over about the last half second, over those

@@ -37,7 +37,7 @@ const state = {
   clip: null, // the video, as a Clip (lib/video.js) the test video, a TestClip (lib/test-clip.js), a chosen picture, a StillClip (lib/still-clip.js, WB-66), or null
   stopWatching: null, // ends the call for each new frame of the video
   listeners: null, // an AbortController for the listeners on the video element
-  last: null, // {index, seconds} of the frame last drawn through the session, to tell a redraw of it from a new frame
+  last: null, // {index, seconds, running} of the frame last drawn through the session (`running` its second in the course), to tell a redraw of it from a new frame
   jump: null, // set from the moment the video is moved to another time until the frame there is drawn: {stale, landed, expired}
   scrubbing: false, // the position slider is being dragged
   session: null, // {key, session}: one Session for as long as the video, its size and the profile stay the same
@@ -415,9 +415,12 @@ function holdBack(text) {
 
 /**
  * The frame on show, drawn through one Session for as long as the video, its size and the profile stay the same.
- * `seconds` is the frame's own presented time. A frame whose time is the one drawn last is a redraw of it (the
- * settings moved, or the video was paused): it is handed the same index and time as before and `repeat: true`, so
- * that an effect with memory can draw from what it remembers and not take the frame in again.
+ * `seconds` is the frame's own presented time. The picture goes by the course's clock (FX-100): every effect, the follow, the
+ * settle and the guard are told `running`, the frame's second in the course (`courseSeconds`), which runs on through the loops
+ * of the video, so that a loop is no break. With no course over several loops it is the frame's own time. Only what is meant for
+ * the video itself reads `seconds`: the features of its sound and the camera's warm-up. A frame whose second in the course is
+ * the one drawn last is a redraw of it (the settings moved, or the video was paused): it is handed the same index and time as
+ * before and `repeat: true`, so that an effect with memory can draw from what it remembers and not take the frame in again.
  */
 function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // A second line of defence behind the gate in `draw`: the video path calls the session directly, and so skips
@@ -426,10 +429,12 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   if (flash.length && !allowFlicker) throw new Error(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
   const limit = api.gpu.limit();
   if (image.width > limit || image.height > limit) throw new Error(`the ${state.clip.still ? 'photo' : 'video'} is larger than this browser's graphics limit of ${limit} pixels on a side`);
-  // Time only goes back when the video was moved back or started again. The move's own event may come after the
-  // first frame of the new place has been presented (playing on from the end does), so a frame whose time is
-  // before the one drawn last is a jump too: the session is given up and this frame is the new one's first.
-  if (state.last !== null && seconds < state.last.seconds) dropSession();
+  const running = courseSeconds(seconds);
+  // The course's time only goes back when the course starts again, the video was moved back, or "Come down" was changed to a
+  // course of fewer loops. The move's own event may come after the first frame of the new place has been presented, so a frame
+  // whose time is before the one drawn last is a jump too: the session is given up and this frame is the new one's first. The
+  // video going round under a course of several loops takes nothing back, and the session goes on (FX-100).
+  if (state.last !== null && running < state.last.running) dropSession();
   const key = `${state.profile ? `p${state.token}` : `e${state.single}`}|${image.width}x${image.height}|v${state.version}`;
   if (state.session?.key !== key) {
     dropSession(true); // it goes on after a loss (`graphicsBack`) and at another size, and in no other substance or version
@@ -439,43 +444,42 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
     state.look = null;
     state.calm = profile.settle ? { rest: createSettle(profile.settle, state.version), eyes: createEyes() } : null;
   }
-  const repeat = state.last !== null && state.last.seconds === seconds;
+  const repeat = state.last !== null && state.last.running === running;
   const index = repeat ? state.last.index : state.frames++;
   // In a course the waves are read at the time in the course and the intensity is the course's at that time, with the steady
   // parameters at the intensity set, as the Python's `--rise` and `--fall` do (WB-38: the time in the course counts the loops
   // before this one).
   // A parameter that hears the sound (FX-35) reads its features at this frame's time.
   // A come-down by way of black (WB-40) gives the frame a darkness too, and the effects' info says where the top of the course is.
-  const { intensity: now, dark } = courseDark(intensity, courseSeconds(seconds), courseSpan(), profile.comedown ?? null, profile.comeup ?? null);
+  const { intensity: now, dark } = courseDark(intensity, running, courseSpan(), profile.comedown ?? null, profile.comeup ?? null);
   showFrameIntensity(now);
   // A view that builds at rest (FX-51, the profile's `settle`): every effect but `blinks` is read at `now` times the settle's
   // factor, which the new frames before this one set, and the swell at the time in the course. The closed list, its grey, the
   // darkness, the sliders and "What am I seeing" keep `now`.
-  const open = state.calm ? now * state.calm.rest.factor(courseSeconds(seconds)) : now;
+  const open = state.calm ? now * state.calm.rest.factor(running) : now;
   // A swell (a wave of the profile) runs on through the loops of a course, as the sound's does, so that the two keep step and
   // the breathing does not start again at each loop.
-  const running = courseSeconds(seconds);
   const values = settledValues(profile, now, open, state.overrides, running, intensity, heardNow(seconds));
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
   const warming = Boolean(state.clip?.live) && seconds < state.warmFrom + WARM;
-  const guardD = state.guard.begin(seconds, repeat);
+  const guardD = state.guard.begin(running, repeat);
   const damp = warming ? 0 : guardD;
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
   const timing = timings ? {} : null;
-  const info = { index, seconds, repeat, ...courseInfo(courseSpan(), courseSeconds(seconds)) };
+  const info = { index, seconds: running, repeat, ...courseInfo(courseSpan(), running) };
   // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button. While the
   // camera warms the eyes are held open (`open`), so that its frames are shown as they are whatever the profile's blinks say.
   const closing = profile.closed ? { closedValues: closedValues(profile, now, running, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
   // With a `settle` the session keeps the follow of the run (FX-55), whose speed and cuts the settle reads.
   const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming, intensity: now, follow: Boolean(state.calm) });
-  const figures = state.guard.finish(out.blocks, seconds, repeat);
+  const figures = state.guard.finish(out.blocks, running, repeat);
   // The frame's eye weight `w` holds the profile's blinks and the visitor's button; the first new frame with the eyes open again
   // after they were shut sets `rest` to 0.
-  if (state.calm && !repeat) state.calm.rest.step({ seconds, speed: out.moved.speed, cut: out.moved.cut, opened: state.calm.eyes.see(out.w) });
+  if (state.calm && !repeat) state.calm.rest.step({ seconds: running, speed: out.moved.speed, cut: out.moved.cut, opened: state.calm.eyes.see(out.w) });
   if (state.clip?.live) noteWarm(warming, figures);
-  state.last = { index, seconds };
+  state.last = { index, seconds, running }; // the video's own second too: `watchClip` asks it whether a paused frame is the one drawn
   canvas.dataset.damp = String(damp);
   showGuard();
   if (timing) noteTiming(timing, repeat);
@@ -1258,7 +1262,7 @@ function endCompare() {
   sound.compare(false);
   // A video that played on while the original was shown has moved on without the guard or the effects seeing its frames:
   // the frame now is drawn as the first after a move, as a jump is, and the guard's `d`, stay and count stay as they were.
-  if (state.clip && state.last !== null && state.last.seconds !== state.clip.frameTime) {
+  if (state.clip && state.last !== null && state.last.running !== courseSeconds(state.clip.frameTime)) {
     state.guard.jump();
     dropSession();
   }
@@ -2919,8 +2923,8 @@ function watchClip(clip) {
   events.addEventListener('pause', settle, { signal });
   events.addEventListener('ended', settle, { signal }); // neither the test video nor a chosen one ends: both loop (WB-53)
   events.addEventListener('seeking', () => keep?.seek(at()), { signal });
-  // A move by the position slider is a jump (`startJump`, from the slider's own event). Playing on from the end is
-  // one too, and is told by its first frame's time going back (`renderClipFrame`).
+  // A move by the position slider is a jump (`startJump`, from the slider's own event). So is the course starting
+  // again, or the video where it has no course over several loops: its first frame's time goes back (`renderClipFrame`).
   events.addEventListener('seeked', () => { showPosition(); landJump(); keep?.seek(at()); }, { signal }); // the frame it lands on is drawn when the browser presents it
   document.addEventListener('visibilitychange', () => { if (document.hidden) keep?.hide(at()); else keep?.show(at()); }, { signal });
   showPosition();

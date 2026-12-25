@@ -42,6 +42,18 @@ of the video it runs over, and that a saved video is one pass. It is the command
   a strength (`march` of `colour-shifting`) is handed its share as well, `march_share` (`valuesOf`): its curve at the
   frame's intensity over its curve at the intensity set. `colour-shifting` weights the march's turn by it, so that a
   come-down ends on the input (`docs/PROFILES.md`, "Steady parameters"). The sliders show the values of the frame on show.
+- **One clock, across the loops** (FX-100). Every effect, the follow, the settle and the flash guard are told a frame's second in
+  the course (`courseSeconds` in `app.js`), and nothing is made new where the video goes round.
+  - What goes on over a loop: the session with its trails, its follow, its people, insects and places, the number of the spell and
+    so what is behind the lids, `rest`, and the guard's count. The blinks lie on the course, as the sound's do.
+  - What gives all of it up: the course's own time going back, which is where the course starts again at intensity 0, or a change of
+    "Come down" that takes its time back; and a move of the position, another version, another profile, another size, and a Compare
+    let go after the video went on.
+  - A video whose end is another picture than its start is, at its loop, what a cut inside a video is.
+  - The video's own second is read for the features of its sound that a parameter hears (`heardNow`), for the camera's warm-up, and
+    to tell whether a paused frame is the one drawn already. Where a video does not loop under a course, the two clocks are one.
+  - Until 2026-12-25 the effects were told the video's own second and all was made new at each loop: on the opening scene a spell was
+    cut off at 10 and at 20 seconds, or the eyes never shut. `docs/reports/FX-100.md` has the figures.
 - **The number beside Intensity.** While a course climbs or falls, it shows the frame's own intensity and the one set, for
   example "0.32 of 1.00" (`#intensity-now`, then the `<output>`). While it holds, and with no course, it shows the one number.
   The slider's thumb stays at the intensity set. The frame's part is `aria-hidden`, so that a screen reader is told the
@@ -88,7 +100,9 @@ of the video it runs over, and that a saved video is one pass. It is the command
 - **What an effect is told of the course** (WB-40). In a course the effects' `info` gains `sinceTop`, the course's own seconds
   less the come-up, and `topLasts`, the course's length less the come-up and the come-down, never under 0 (with no come-down,
   the length less the come-up). The camera's course has no length, so it has `sinceTop` alone; with no course neither is
-  there (`courseInfo` in `lib/profile.js`). Nothing reads them yet.
+  there (`courseInfo` in `lib/profile.js`). `geometry` reads both, for its places and the being at the top (`placeAt` and `turnOf` in
+  `effects/geometry.js`), and so does the sound that follows its places (`placesAt` in `lib/sound/render.js`). `info.seconds` is the
+  second in the course (FX-100).
 - **On by default.** A visitor with nothing kept starts with a third up and a third down (`DEFAULT_RISE`, `DEFAULT_FALL` in
   `app.js`), and that is not written to memory until the visitor changes something. What the visitor chooses is remembered
   ([settings.md](settings.md), "What the page remembers"), with the mark `course: 2` (WB-39). A memory without the mark was kept before the course
