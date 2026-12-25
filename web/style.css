@@ -199,6 +199,7 @@ select { min-height: var(--hit); padding: 0 var(--s3); border: 1px solid var(--l
 #sound-note, #level-note, #rise-note, #flash-mode-note, #keep-words, #reset-note, #save-note, #save-video-note { margin: 0 0 var(--s1); flex: 1 1 100%; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 #save-video-progress { flex: 1 1 8rem; min-width: 0; height: 6px; accent-color: var(--accent); }
 #save-video-status, #save-picture-status { min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
+#save-video-share, #save-video-link { padding: 0 var(--s2); } /* each on one line, side by side, at 390 */
 #save-video-warning { flex: 1 1 100%; margin: 0; padding: var(--s2) var(--s3); border-left: 3px solid var(--warn-line); background: var(--warn-bg); font-size: 13px; overflow-wrap: anywhere; }
 #keep-note { font-size: 13px; color: var(--muted); }
 #keep-text { flex-basis: 100%; width: 100%; min-height: 8rem; font-family: monospace; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
