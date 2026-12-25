@@ -140,7 +140,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   Where a link (`#p=...`, "Keeping your settings") and the remembered settings disagree the link wins, in everything it
   carries; the draw size and the levelling box, which a link does not carry, are put back either way. AU-16 kept the levelling box
   under a key of its own, `sensorium.level-sound`: it is read once for a visitor who has it and whose settings hold no value for it,
-  put into `sensorium.settings`, and removed (AU-16's tests read it back through the page, not the key, so removing it breaks none). A link opened is not written to memory: only
+  put into `sensorium.settings`, alone where nothing else is kept, so that such a visitor still opens on the first profile (WB-71), and removed (AU-16's tests read it back through the page, not the key, so removing it breaks none). A link opened is not written to memory: only
   what is chosen by hand is. Nor is the first profile, which the page chooses on a visit with nothing remembered, the first or a later one (WB-71). `#app` carries `data-memory` (`none` or `applied`) for the tests.
 - **Full screen.** The "Full screen" button on the picture's bottom right corner, on every device, or `F` (WB-71). The page lays its
   own `#app` over the whole window (`data-full`, `style.css`), and asks for the browser's full screen besides where there is one. An
@@ -149,14 +149,18 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   - **What is on it.** The picture as large as the window allows, on black, with the substances along the top and the intensity and
     the bar along the bottom. They go after 2.5 seconds without a touch, playing or paused, and stay while one of them has the
     keyboard's focus or a finger is on a slider. While they are gone they take no press: the first tap only brings them back
-    (`data-active` while they are seen, `data-live` while they take presses). The flash guard's words, the note that the video itself
+    (`data-active` while they are seen, `data-live` while they take presses). A press by mouse or finger leaves no focus on a control, or the
+    next key would show it as the keyboard's and the controls would stay. The flash guard's words, the note that the video itself
     flashes and the one about lost graphics stay, under the substances, and the page's message stands over the intensity.
   - **A quarter turn.** On a touch screen held upright a picture wider than it is high is turned a quarter to the right with everything
     on it (`data-turned`), so that it fills a phone whose rotation is locked: 693 by 390 on a screen of 390 by 844, where it was 390 by
     219. A tall picture is not turned, and the turn goes when the phone is held sideways. A finger does not move a browser's own slider
     once it is turned, so the page moves the intensity and the position from the finger's place (`slideTurned`).
+  - **Pinching.** The view opens at the scale the page was pinched to. Two fingers pinch and pan in it (`touch-action: pinch-zoom`), so that its
+    controls can be reached; on the two sliders alone they do nothing.
   - **Ways out.** The button, `F`, Escape, the browser's own way out and, where the browser has no full screen or refused it, going back:
-    going in adds a step to the history. The page is then scrolled where it was. The step is added before the view changes.
+    going in adds a step to the history. The page is then scrolled where it was. A page loaded again in the view opens
+    without it and takes the step back. The step is added before the view changes.
     [With the view changed first the browser kept the place as 0, and leaving put the visitor at the top.]
   - **The screen stays lit** while a video, a scene, a moving photo or the camera plays in it, where the browser can
     (`navigator.wakeLock`, `keepLit`). The lock is let go on a pause, in a hidden tab and on leaving. A refusal is passed over.

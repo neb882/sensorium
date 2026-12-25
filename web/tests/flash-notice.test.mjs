@@ -201,6 +201,19 @@ test('WB-71: a second visit of a visitor who only answered the notice opens on t
   }, { course: null });
 });
 
+test('WB-71: a visitor with the levelling key AU-16 kept opens on the first profile on the next visits too, with the box as they left it', async () => {
+  await fresh(async (page) => {
+    await page.evaluate(() => { localStorage.setItem('sensorium.flashing', 'reduce'); localStorage.setItem('sensorium.level-sound', 'off'); });
+    for (const visit of ['the second visit', 'the third']) {
+      await page.reload();
+      await ready(page);
+      await page.locator('#test-video-note').waitFor({ state: 'visible' });
+      const got = await page.evaluate(() => ({ title: document.getElementById('profile-title').textContent, level: document.getElementById('sound-level').checked, kept: localStorage.getItem('sensorium.settings'), old: localStorage.getItem('sensorium.level-sound') }));
+      assert.deepEqual(got, { title: 'Psilocybin, a draft.', level: false, kept: '{"level":false}', old: null }, visit);
+    }
+  }, { course: null });
+});
+
 /**
  * Pauses the first visit's test video, which plays once the notice is answered. A test that does not need it playing pauses it,
  * so that the drawing of each frame in software (the psilocybin draft, on CI's shared runner) does not hold up the presses that

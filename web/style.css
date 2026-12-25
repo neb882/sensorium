@@ -235,7 +235,6 @@ select { min-height: var(--hit); padding: 0 var(--s3); border: 1px solid var(--l
 
 /* What is scrolled to stops under the held picture: the page sets --held, the height it covers, 0 where it is not held. On a phone
    Tune's row of names stays in view under it. */
-#own, #saving { scroll-margin: calc(var(--held, 0px) + var(--s2)) 0 var(--s2); }
 #tune, #about-panel { scroll-margin-top: var(--held, 0px); }
 @media (max-width: 899.98px) {
   #tune .tabs { position: sticky; top: var(--held, 0px); z-index: 1; }
@@ -317,10 +316,10 @@ kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--
 
 /* The full view (WB-71): the page's own #app laid over the whole window, the picture on black with the substances along the top and
    the intensity and the bar along the bottom. The page sets data-full; data-turned, for a wide picture on a phone held upright;
-   data-active while the controls are seen, and data-live while they take presses. Keyboard focus in them keeps them. No finger
-   scrolls or zooms here: the page moves the sliders of a turned view itself. */
+   data-active while the controls are seen, and data-live while they take presses. Keyboard focus in them keeps them. One finger
+   scrolls nothing here. Two still pinch and pan, or a visitor who had pinched in on the page could not reach the controls. */
 html:has(#app[data-full="true"]) { overflow: hidden; }
-#app[data-full="true"] { position: fixed; inset: 0; z-index: 20; display: block; max-width: none; margin: 0; padding: 0; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+#app[data-full="true"] { position: fixed; inset: 0; z-index: 20; display: block; max-width: none; margin: 0; padding: 0; background: #000; overflow: hidden; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
 #app[data-full="true"][data-turned="true"] { inset: 0 auto auto 100vw; width: 100vh; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; }
 #app[data-full="true"] > :not(#output, .substance, #controls), #app[data-full="true"] #controls > :not(#intensity-group, #message), #app[data-full="true"] :is(#test-video-note, #timing, #preview-note) { display: none; }
 /* No z-index of its own: the notes in it are to stand over the controls outside it. */
@@ -338,6 +337,7 @@ html:has(#app[data-full="true"]) { overflow: hidden; }
 #app[data-full="true"] #controls > * { pointer-events: auto; }
 #app[data-full="true"] #intensity-group { display: flex; align-items: center; gap: var(--s3); }
 #app[data-full="true"] #intensity-group .head { display: contents; color: #ddd; }
+#app[data-full="true"] :is(#intensity, #position) { touch-action: none; }
 #app[data-full="true"] #intensity { flex: 1; min-width: 0; order: 1; }
 #app[data-full="true"] #intensity::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--accent) var(--fill), rgba(255, 255, 255, 0.28) var(--fill)); }
 #app[data-full="true"] #intensity::-moz-range-track { background: rgba(255, 255, 255, 0.28); }
@@ -348,7 +348,7 @@ html:has(#app[data-full="true"]) { overflow: hidden; }
 /* The words that warn stay when the controls go. They stand under the substances, and what the page says over the intensity. */
 #app[data-full="true"] #notes { position: absolute; z-index: 6; inset: var(--strip, 0px) var(--s3) auto; display: grid; gap: var(--s1); }
 #app[data-full="true"] :is(#guard-note, #graphics-note) { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
-#app[data-full="true"] :is(#guard-note, #graphics-note, #video-flash-note, #message) { margin: 0; padding-block: var(--s1); font-size: 12.5px; } /* all of them fit a phone of 320 by 568 at once */
+#app[data-full="true"] :is(#guard-note, #graphics-note, #video-flash-note, #message) { margin: 0; padding-block: var(--s1); font-size: 12.5px; } /* at 320 by 568 all four at once do not fit in every font, and the message then lies under the notes */
 #app[data-full="true"] :is(#guard-note, #graphics-note) p { margin: 0; }
 #app[data-full="true"] :is(#guard-note, #graphics-note) .btn { flex: none; }
 #app[data-full="true"] :is(#stage-bar, #stage-tools, .substance, #intensity-group) { transition: opacity 0.2s; }

@@ -412,8 +412,10 @@ pageTest('WB-71: on a phone "Use your own" closes once a photo is on show and "S
   await page.locator('#places [data-place="room"]').click();
   await page.waitForFunction(() => document.querySelector('#places [data-place="room"]').getAttribute('aria-pressed') === 'true');
   assert.equal(await page.locator('#own').isVisible(), true, 'a scene leaves it open');
+  await page.locator('#picture-file').focus();
   await choosePicture(page, path.join(WEB, 'sample.png'));
   await page.locator('#own').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'own-open', 'the focus of the chooser goes to its button and is not lost');
   assert.equal(await page.locator('#own-open').getAttribute('aria-expanded'), 'false');
   await page.locator('#save-open').click();
   await settled(page);

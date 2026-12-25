@@ -14,7 +14,7 @@ WB-36, to the mock the owner kept on 2026-12-04 (`docs/work-orders/WB-36/mock.ht
 whatever the device's setting, and the picture is the page.
 
 - **The top.** The name with one line under it that says what the page is (`#tagline`, WB-49: "What hallucinogens are reported to look and sound like, drawn over any picture or video."; one line from 800 wide, two or three on a phone), and "About" (`#about-open`), which opens the About panel (`#about-panel`): what the output is, that it
-  gives no information on taking anything, the sources, the credits of the people, the photographs behind closed eyes and the voices (WB-71), and the keys (`#notice`,
+  gives no information on taking anything, the sources, the credits of the people, the things, the photographs behind closed eyes and the voices (WB-71), and the keys (`#notice`,
   `#sources`, `#credits`, `#keys`). The panel opens with its heading straight under the held picture.
 - **The picture.** On a phone it is as wide as the screen and held at the top while the rest scrolls under it, at most 45
   percent of the screen's height. On a desktop (900 pixels wide or more) it fills the width beside the strip of
@@ -39,7 +39,8 @@ whatever the device's setting, and the picture is the page.
   named ranges yet, so none are marked along it (`#intensity-steps` stays hidden: not built yet).
 - **"Use your own"** (`#own-open`) opens a panel (`#own`): a picture or a video from the device, the camera, and under them the
   page's three scenes as small pictures (WB-60, [test-video.md](test-video.md)). A file dropped on the page is taken as before.
-  The panel comes into view as it opens, as far as it needs, and so does "Save"; the one opened last stands next to the row of
+  The panel comes into view as it opens, as far as it needs, and so does "Save", and
+  neither leaves the intensity cut in half by the held picture: it is seen whole or not at all; the one opened last stands next to the row of
   buttons, and neither closes the other (WB-71). It closes once a picture or a video of the visitor's own is on show. It stays for
   the scenes, which are tried one after another, and for the camera, whose boxes are in it.
 - **The line under them**: the profile's name and the first sentence of what it says of itself, with the rest behind "More"

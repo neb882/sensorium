@@ -2,10 +2,11 @@
 // proves that it fills the window with and without a browser's own full screen, turned a quarter on a touch screen held upright
 // where the picture is wide, and not where it is tall or the phone is held sideways; that a finger moves both sliders of a turned
 // view; that the words that warn, and the page's message, are seen in it; that a substance pressed there is chosen, while a press
-// with the controls gone only brings them back; that the controls go by themselves, and not from under the keyboard's focus; that
-// the button, Escape and going back each leave it with the page where it was; that a browser that refuses full screen has the same
-// view; and that the screen's lock is asked for once while something plays and let go after. The phone is Chromium's emulation of a
-// touch screen, and no real one. The lock is a stand-in, as the tests' browser refuses a real one. Nothing here is shown to a person.
+// with the controls gone only brings them back; that the controls go by themselves, and not from under the keyboard's focus or a
+// finger; that a page pinched in is no trap; that the button, Escape and going back each leave it with the page where it was; that a
+// browser that refuses full screen has the same view; that a panel on the page never leaves the slider cut in half; and that the
+// screen's lock is asked for once while something plays and let go after. The phone is Chromium's emulation of a touch screen, and
+// no real one. The lock is a stand-in, as the tests' browser refuses a real one. Nothing here is shown to a person.
 // Broken to prove it: docs/reports/WB-71.md lists each break and the test that failed.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -96,12 +97,20 @@ const pictureOf = (page) => page.evaluate(() => {
 
 const middle = (page, selector) => page.locator(selector).evaluate((element) => { const r = element.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
 const tap = async (page, selector) => { const { x, y } = await middle(page, selector); await page.touchscreen.tap(x, y); };
+/** The same in the view with its controls shown. The place is worked out first: the controls stay 2.5 seconds, which a slow machine can use up. */
+const wakeAndTap = async (page, selector) => { const { x, y } = await middle(page, selector); await wake(page); await page.touchscreen.tap(x, y); };
+
+/** Real touch events, through a session made before the controls are woken. `put`, `move` and `lift` each take where the fingers are. */
+async function fingers(page) {
+  const session = await page.context().newCDPSession(page);
+  const send = (type) => (...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints: touchPoints.map(({ x, y }, id) => ({ x, y, id })) });
+  return { put: send('touchStart'), move: send('touchMove'), lift: () => send('touchEnd')() };
+}
 const LSD = '#substances .chip[data-profile="lsd-draft"]';
 const chosen = (page) => page.locator('#profile-list').inputValue();
 
 /** A finger put down at a slider's `from`, drawn along it to `to` and lifted: shares of its range, sent as touch events. */
 async function drag(page, selector, thumb, from, to) {
-  await wake(page);
   const points = await page.locator(selector).evaluate((slider, [knob, a, b]) => {
     const box = slider.getBoundingClientRect();
     const turned = document.getElementById('app').dataset.turned === 'true';
@@ -110,11 +119,11 @@ async function drag(page, selector, thumb, from, to) {
       : { x: box.left + knob / 2 + (box.width - knob) * share, y: box.top + box.height / 2 });
     return Array.from({ length: 11 }, (_, i) => at(a + (b - a) * (i / 10)));
   }, [thumb, from, to]);
-  const session = await page.context().newCDPSession(page);
-  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [points[0]] });
-  for (const point of points.slice(1)) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await session.detach();
+  const hand = await fingers(page);
+  await wake(page);
+  await hand.put(points[0]);
+  for (const point of points.slice(1)) await hand.move(point);
+  await hand.lift();
 }
 
 // ---- its size ----
@@ -202,8 +211,8 @@ phoneTest('turned, a finger along the position to its middle moves the paused sc
 for (const [width, height] of [[390, 844], [844, 390]]) {
   phoneTest(`at ${width} by ${height} the notes that warn and the page's message are each seen, at the middle and at the edge nearest the substances, alone and together, and cover no substance`, { width, height }, async (page) => {
     await enter(page);
-    await wake(page);
     const wrong = await page.evaluate(async () => {
+      document.getElementById('app').click(); // the controls, for the whole of this step
       const ids = ['guard-note', 'graphics-note', 'video-flash-note', 'message'];
       const words = 'The picture kept flashing, so the effects stay turned down. They stay so until you press the button.';
       document.getElementById('guard-words').textContent = words;
@@ -254,8 +263,7 @@ phoneTest('a substance pressed in it is chosen; with the controls gone a press w
   await live(page);
   assert.equal(await chosen(page), 'psilocybin-draft', 'the first press chose nothing');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.substance')).opacity === '1');
-  await wake(page);
-  await tap(page, LSD);
+  await wakeAndTap(page, LSD);
   await page.waitForFunction(() => document.getElementById('profile-list').value === 'lsd-draft');
   assert.equal(await isFull(page), true, 'and the view stays');
   // The same over the intensity.
@@ -264,6 +272,99 @@ phoneTest('a substance pressed in it is chosen; with the controls gone a press w
   await page.touchscreen.tap(x, y + 200);
   await live(page);
   assert.equal(await page.locator('#intensity').inputValue(), intensity);
+});
+
+phoneTest('a drag and a long press, which end in no click, bring the controls back too', {}, async (page) => {
+  await enter(page);
+  const hand = await fingers(page);
+  await live(page, 'false');
+  await hand.put({ x: 200, y: 300 });
+  for (let i = 1; i <= 6; i++) await hand.move({ x: 200, y: 300 + 15 * i });
+  await hand.lift();
+  await live(page);
+  await live(page, 'false');
+  await hand.put({ x: 200, y: 400 });
+  await page.waitForTimeout(1000); // long enough to be no tap
+  await hand.lift();
+  await live(page);
+});
+
+phoneTest('the controls stay while a finger rests on a slider for longer than they would, and go once it is lifted', {}, async (page) => {
+  await enter(page);
+  const place = await middle(page, '#intensity');
+  const hand = await fingers(page);
+  await wake(page);
+  await hand.put(place);
+  await page.waitForTimeout(3500);
+  assert.deepEqual(await page.evaluate(() => { const { active, live: takes } = document.getElementById('app').dataset; return [active, takes]; }), ['true', 'true']);
+  await hand.lift();
+  await live(page, 'false');
+});
+
+phoneTest('after a click by mouse on a control and a key, the controls still go', { width: 844, height: 390, touch: false }, async (page) => {
+  await page.locator('#full-screen').click();
+  assert.equal(await isFull(page), true);
+  const { x, y } = await middle(page, LSD);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+  await page.waitForFunction(() => document.getElementById('profile-list').value === 'lsd-draft');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(() => document.getElementById('intensity-value').textContent !== '0.50');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.substance')).opacity === '0');
+});
+
+phoneTest('the page behind the view takes no focus, and what had it has it again after', { touch: false }, async (page) => {
+  await page.locator('#tune-open').focus();
+  await page.keyboard.press('f');
+  assert.equal(await isFull(page), true);
+  assert.notEqual(await page.evaluate(() => { document.getElementById('about-open').focus(); return document.activeElement.id; }), 'about-open', '"About" is under the view');
+  await page.keyboard.press('f');
+  assert.equal(await isFull(page), false);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'tune-open');
+  assert.equal(await page.evaluate(() => { document.getElementById('about-open').focus(); return document.activeElement.id; }), 'about-open', 'and it takes it again');
+});
+
+phoneTest('a tall photo dropped in a turned view takes the turn away', { memory: PLAIN }, async (page) => {
+  await enter(page);
+  assert.equal((await pictureOf(page)).turned, true);
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [90, 160];
+    canvas.getContext('2d').fillRect(0, 0, 90, 160);
+    const files = new DataTransfer();
+    files.items.add(new File([await new Promise((done) => { canvas.toBlob(done); })], 'tall.png', { type: 'image/png' }));
+    document.getElementById('picture').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: files }));
+  });
+  await page.waitForFunction(() => document.getElementById('app').dataset.turned === 'false');
+  const got = await pictureOf(page);
+  assert.ok(got.height > got.width && got.inside, JSON.stringify(got));
+});
+
+/** The zoom of a pinch, and whether the middle of `selector` is on what is left of the screen. */
+const pinched = (page, selector) => page.evaluate((what) => {
+  const { scale, offsetLeft, offsetTop, width, height } = window.visualViewport;
+  const r = document.querySelector(what).getBoundingClientRect();
+  const [x, y] = [r.left + r.width / 2 - offsetLeft, r.top + r.height / 2 - offsetTop];
+  return { scale, seen: x > 0 && y > 0 && x < width && y < height };
+}, selector);
+
+phoneTest('a visitor who had pinched in on the page can pinch out in the view, sees its button and leaves by it', {}, async (page) => {
+  const hand = await fingers(page);
+  const pinch = async (from, to) => {
+    const at = (gap) => [{ x: 195, y: 420 - gap }, { x: 195, y: 420 + gap }];
+    await hand.put(...at(from));
+    for (let i = 1; i <= 10; i++) await hand.move(...at(from + (to - from) * (i / 10)));
+    await hand.lift();
+  };
+  await pinch(60, 180);
+  await page.waitForFunction(() => window.visualViewport.scale > 1.3);
+  await enter(page);
+  assert.equal((await pinched(page, '#full-screen')).seen, false, 'the view opens as the page was, and the button is past the edge');
+  await pinch(180, 40);
+  await page.waitForFunction(() => window.visualViewport.scale < 1.05);
+  assert.equal((await pinched(page, '#full-screen')).seen, true);
+  await wakeAndTap(page, '#full-screen');
+  await page.waitForFunction(() => document.getElementById('app').dataset.full === 'false');
 });
 
 phoneTest('the controls stay while one of them has the keyboard\'s focus, and go once none has', { width: 844, height: 390, touch: false }, async (page) => {
@@ -341,6 +442,57 @@ phoneTest('left and entered again at once, before the history has answered, the 
   await page.waitForFunction(() => document.getElementById('app').dataset.full === 'true' && history.state?.full === true);
   await page.evaluate(() => history.back());
   await page.waitForFunction(() => document.getElementById('app').dataset.full === 'false');
+});
+
+phoneTest('F pressed twice before the browser has answered leaves its full screen too', { full: 'has', init: () => {
+  const ask = Element.prototype.requestFullscreen;
+  Element.prototype.requestFullscreen = async function () { // the browser takes its time
+    await new Promise((resolve) => { window.__answer = resolve; });
+    await ask.call(this);
+    window.__came = true;
+  };
+} }, async (page) => {
+  await page.keyboard.press('f');
+  assert.equal(await isFull(page), true);
+  await page.keyboard.press('f');
+  assert.equal(await isFull(page), false);
+  await page.evaluate(() => window.__answer());
+  await page.waitForFunction(() => window.__came && !document.fullscreenElement);
+  assert.equal(await isFull(page), false);
+});
+
+phoneTest('loaded again in the view the page has no step of it left: one press of back leaves the page', {}, async (page) => {
+  await enter(page);
+  assert.deepEqual(await page.evaluate(() => history.state), { full: true });
+  await page.reload();
+  await ready(page);
+  await page.waitForFunction(() => history.state === null);
+  assert.equal(await isFull(page), false);
+  await enter(page); // and the view opens as ever
+  await pressOut(page);
+  await page.waitForFunction(() => history.state === null);
+  assert.equal(await page.evaluate(() => navigation.currentEntry.index), 0, 'the page is at the first of its steps, as it was opened');
+});
+
+// ---- the page under the held picture ----
+
+phoneTest('on the page a panel brought into view leaves the intensity whole or hides it whole under the held picture', {}, async (page) => {
+  for (const [first, then] of [['save-open', 'own-open'], ['own-open', 'save-open']]) {
+    for (const id of [first, then]) {
+      await page.locator(`#${id}`).click();
+      await settled(page);
+      const { edge, top, bottom, panel } = await page.evaluate((button) => {
+        const box = (e) => e.getBoundingClientRect();
+        const slider = box(document.getElementById('intensity-group'));
+        return { edge: box(document.getElementById('output')).bottom, top: slider.top, bottom: slider.bottom, panel: box(document.getElementById(document.getElementById(button).getAttribute('aria-controls'))).top };
+      }, id);
+      assert.ok(bottom > top && (top >= edge - 1 || bottom <= edge + 1), `after ${id} the intensity is from ${top} to ${bottom}, and the picture ends at ${edge}`);
+      assert.ok(panel >= edge && panel < 844 - 100, `and the panel starts at ${panel}`);
+    }
+    await page.evaluate(() => { document.getElementById('own-open').click(); document.getElementById('save-open').click(); });
+    await settled(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
 });
 
 // ---- the screen's lock ----

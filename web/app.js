@@ -1689,16 +1689,17 @@ const OLD_LEVEL_KEY = 'sensorium.level-sound';
 function applyRememberedBoxes(memory) {
   if (memory && typeof memory.drawSize === 'string' && [...$('draw-size').options].some((o) => o.value === memory.drawSize)) $('draw-size').value = memory.drawSize;
   let level = typeof memory?.level === 'boolean' ? memory.level : null;
-  let moved = false;
   try {
     const old = localStorage.getItem(OLD_LEVEL_KEY);
     if (old !== null) {
-      if (level === null) { level = old !== 'off'; moved = true; }
+      if (level === null) {
+        level = old !== 'off';
+        localStorage.setItem(MEMORY, JSON.stringify({ ...memory, level })); // the level alone: no profile is chosen yet, and "None" would be remembered
+      }
       localStorage.removeItem(OLD_LEVEL_KEY);
     }
   } catch { /* nothing to read, nothing to drop */ }
   if (level !== null) $('sound-level').checked = level;
-  if (moved) remember();
 }
 
 /**
@@ -1819,7 +1820,7 @@ async function toggleFullScreen() {
 
 /**
  * A browser's own slider goes by the screen's directions, so a finger does not move one that is turned (Chromium). While the view
- * is turned the page moves the slider from the finger's place, and takes the browser's own hand off it. `thumb` is the knob's width.
+ * is turned the page moves the slider from the finger's place. `thumb` is the knob's width.
  */
 function slideTurned(slider, thumb) {
   const turned = () => $('app').dataset.turned === 'true';
@@ -1838,7 +1839,6 @@ function slideTurned(slider, thumb) {
   });
   slider.addEventListener('pointermove', (event) => { if (event.pointerId === finger) slide(event); });
   for (const end of ['pointerup', 'pointercancel']) slider.addEventListener(end, (event) => { if (event.pointerId === finger) finger = null; });
-  for (const own of ['touchstart', 'mousedown']) slider.addEventListener(own, (event) => { if (turned()) event.preventDefault(); }, { passive: false });
 }
 
 function setUpFull() {
@@ -1862,8 +1862,14 @@ function setUpFull() {
     wakeFull(!view.waking);
   }, true);
   app.addEventListener('pointermove', (event) => { if (isFull() && (event.pointerType !== 'touch' || app.dataset.live === 'true')) wakeFull(); });
-  app.addEventListener('click', () => { if (isFull()) wakeFull(); });
+  app.addEventListener('click', (event) => {
+    if (!isFull()) return;
+    wakeFull();
+    // A press by mouse or finger leaves no focus behind: the next key would show it as the keyboard's, and the controls would stay.
+    if (event.detail > 0 && app.contains(document.activeElement)) document.activeElement.blur();
+  });
   for (const end of ['pointerup', 'pointercancel']) app.addEventListener(end, () => { if (view.waking) setTimeout(() => { if (view.waking && isFull()) wakeFull(); }, 400); });
+  if (history.state?.full) { view.back = true; history.back(); } // the page was loaded again in the view: its step is taken back, or the first press of back would do nothing
 }
 
 // The screen stays lit while anything plays in the full view, where the browser can keep it so. A refusal changes nothing.
@@ -2174,7 +2180,20 @@ function measureHeld() {
 }
 
 function setUpPanels() {
-  const bring = (id) => { if (!$(id).hidden) $(id).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  // A panel is brought into view as far as it needs, clear of the held picture, and a little further where that would leave the
+  // intensity cut in half by the picture's edge: it is then hidden whole.
+  const bring = (id) => {
+    if ($(id).hidden) return;
+    const edge = getComputedStyle($('output')).position === 'sticky' ? $('output').getBoundingClientRect().height : 0;
+    const gap = 8;
+    const panel = $(id).getBoundingClientRect();
+    const slider = $('intensity-group').getBoundingClientRect();
+    let by = 0;
+    if (panel.top < edge + gap) by = panel.top - edge - gap;
+    else if (panel.bottom > window.innerHeight - gap) by = Math.min(panel.bottom - window.innerHeight + gap, panel.top - edge - gap);
+    if (slider.top - by < edge && slider.bottom - by > edge) by = slider.bottom - edge;
+    window.scrollBy({ top: by, behavior: 'smooth' });
+  };
   $('own-open').addEventListener('click', () => { showOwn($('own').hidden); bring('own'); });
   $('save-open').addEventListener('click', () => { showSaving($('saving').hidden); bring('saving'); });
   const sizes = new ResizeObserver(measureHeld);
@@ -3370,7 +3389,9 @@ async function start() {
   $('app').dataset.memory = linked !== 'applied' && memory ? await applyRemembered(memory) : 'none';
   // A visit with nothing remembered starts with the first profile, where it opens, the first (WB-36, step 4) and any later one
   // (WB-71). A link or what was remembered wins over it: a visitor who chose "None" has a memory, whose profile is empty.
-  if (linked !== 'applied' && (memory ? firstVisit && !memory.profile : true)) await chooseFirstProfile();
+  // One that holds the levelling box alone was made by the page, from the key AU-16 kept (`applyRememberedBoxes`).
+  const nothing = !memory || Object.keys(memory).every((key) => key === 'level');
+  if (linked !== 'applied' && (nothing || (firstVisit && !memory.profile))) await chooseFirstProfile();
   // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`).
   await loadOpening();
   if (startsStill()) return;
