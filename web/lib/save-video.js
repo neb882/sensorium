@@ -1452,7 +1452,7 @@ const ANSWERS = 5000; // milliseconds an encoder has for a tenth of a second of 
 
 /** Whether the browser makes AAC of a tenth of a second of silence in each of these numbers of channels: some say that they can and then fail (WB-72). */
 export async function makesAac(counts, signal = null) {
-  if (!(await encodesSound('aac', counts))) return false;
+  if (!(await orStopped(encodesSound('aac', counts), signal))) return false;
   for (const channels of counts) {
     let encoder = null;
     let timer = null;
@@ -1496,8 +1496,8 @@ async function encodeSound(buffer, codec, seconds, signal, change = null) {
   const { planes, changed } = soundToWrite(buffer, length, change, recordings);
   // The planes to write, not the decoded buffer, say how many channels: `orbit` (AU-17) makes a mono sound two.
   const channels = planes.length;
-  const without = async () => ({ reason: codec === 'aac' && await encodesSound('opus', [channels]) ? 'lost' : 'cannot' });
-  if (!(await encodesSound(codec, [channels]))) return without();
+  const without = async () => ({ reason: codec === 'aac' && await orStopped(encodesSound('opus', [channels]), signal) ? 'lost' : 'cannot' });
+  if (!(await orStopped(encodesSound(codec, [channels]), signal))) return without();
   const chunks = [];
   let description = null;
   let failure = null;
@@ -1689,12 +1689,12 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   // Everywhere else the file is a WebM. Opus is not put in an MP4: the players that refuse a WebM are likely to refuse that too.
   // The sound is read before the frames only where that has to be known; a WebM reads it at the end.
   const even = (v) => Math.max(2, v - (v % 2));
-  let video = format === 'mp4' ? await chooseVideoCodec(even(own.width) * (beside ? 2 : 1), even(own.height), null, smaller, H264) : null;
+  let video = format === 'mp4' ? await orStopped(chooseVideoCodec(even(own.width) * (beside ? 2 : 1), even(own.height), null, smaller, H264), signal) : null;
   let buffer; // undefined until it is read, null for none
   if (video) {
     buffer = await orStopped(readSound(source), signal);
     const counts = buffer && [...new Set([Math.min(MOST_CHANNELS, buffer.numberOfChannels), 2])]; // the profile can make two of one
-    if (buffer && !(await makesAac(counts, signal)) && await encodesSound('opus')) video = null;
+    if (buffer && !(await makesAac(counts, signal)) && await orStopped(encodesSound('opus'), signal)) video = null;
   }
   let mp4 = Boolean(video);
   let width;
@@ -1702,7 +1702,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   let fileWidth;
   const takeWebm = async () => {
     mp4 = false;
-    video = await chooseVideoCodec(own.width * (beside ? 2 : 1), own.height, codecs, smaller);
+    video = await orStopped(chooseVideoCodec(own.width * (beside ? 2 : 1), own.height, codecs, smaller), signal);
     if (!video) throw new Error(`This browser cannot encode a video of ${own.width * (beside ? 2 : 1)} by ${own.height} as ${format === 'mp4' ? 'H.264, ' : ''}AV1, VP9 or VP8, so it cannot be saved here.`);
   };
   const takeSize = () => {

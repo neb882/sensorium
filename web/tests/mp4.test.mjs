@@ -226,7 +226,7 @@ test('the page\'s own reader reads the file back: its frames and times, H.264, i
   assert.equal(track.colour.fullRange, false);
 });
 
-test('parameter sets and delimiters are taken out of the frames, a set that differs stays, start codes of three and four bytes are read, and the same calls give the same bytes', async () => {
+test('parameter sets and delimiters are taken out of the frames, a set that differs stays with all beside it and after it, start codes of three and four bytes are read, and the same calls give the same bytes', async () => {
   const sps = [0x67, 0x64, 0x00, 0x2a, 0xac];
   const pps = [0x68, 0xee, 0x3c];
   const other = [0x68, 0xee, 0x3d];
@@ -242,7 +242,7 @@ test('parameter sets and delimiters are taken out of the frames, a set that diff
   const bytes = Buffer.from(await make().arrayBuffer());
   const body = bytes.subarray(bytes.indexOf('mdat') + 4);
   const sized = (unit) => [0, 0, 0, unit.length, ...unit];
-  assert.deepEqual([...body], [...sized(picture), ...sized(other), ...sized(picture)]);
+  assert.deepEqual([...body], [...sized(picture), ...sized(sps), ...sized(other), ...sized(picture)]);
   assert.equal(bytes.indexOf(Buffer.from([...sps, 1, 0, pps.length, ...pps])) > 0, true, 'the sets stand in `avcC`');
   assert.deepEqual(Buffer.from(await make().arrayBuffer()), bytes);
   assert.deepEqual([...aacConfig(48000, 2)], [0x11, 0x90]);
@@ -286,6 +286,17 @@ test('`avcC` holds every parameter set of the first key frame, each once, and th
   assert.deepEqual(await record(sps, second, pps, other, sps, pps), [1, 0x64, 0, 0x2a, 0xff, 0xe2, 0, 5, ...sps, 0, 5, ...second, 2, 0, 3, ...pps, 0, 3, ...other, 0xfd, 0xf8, 0xf8, 0]);
   const base = [0x67, 0x42, 0xe0, 0x2a, 0xac];
   assert.deepEqual(await record(base, pps), [1, 0x42, 0xe0, 0x2a, 0xff, 0xe1, 0, 5, ...base, 1, 0, 3, ...pps]);
+});
+
+test('a stream whose parameter sets go from A to B and back to A keeps B and the second A in its frames, so every frame decodes as it should', async () => {
+  const make = (name, size) => pictures(own(`${name}-aba`, { rate: 24, seconds: 1, x264: ['-bf', '0', '-crf', '20', ...size] }));
+  const [a, b] = [make('a', ['-coder', '1']), make('b', ['-coder', '0'])]; // another way of packing the numbers, told by the sets alone
+  const frames = [...a, ...b, ...a].map((frame, i) => ({ ...frame, time: i / 24 }));
+  const kinds = (frame) => nalUnits(frame.data).map((unit) => Buffer.from(unit).toString('hex')).filter((unit) => ['7', '8'].includes(unit[1]));
+  assert.notDeepEqual(kinds(a[0]), kinds(b[0]), 'the sets differ');
+  const got = decoded(await write('aba', frames, null, 3));
+  const alone = [a, b, a].map((list, i) => write(`aba-${i}`, list, null, 1).then(decoded));
+  assert.deepEqual(got.map(({ sum }) => sum), (await Promise.all(alone)).flat().map(({ sum }) => sum));
 });
 
 test('what cannot be written is refused in words: a first picture with no parameter sets, no picture at all, and a file over 4 GB', () => {

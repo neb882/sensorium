@@ -302,14 +302,15 @@ pageTest('"Share the video" and "Share the picture" each hand over one file of t
   assert.equal(await words(page), made.words, 'a closed sheet says nothing');
   await page.evaluate(() => { window.__shareAnswer = 'refused'; });
   await page.locator('#save-video-share').click();
-  await page.waitForFunction(() => /did not take the file/.test(document.getElementById('save-video-status').textContent));
+  await page.waitForFunction(() => document.getElementById('save-video-share-status').textContent === 'This device did not take the file to share. It can still be downloaded.');
+  assert.equal(await words(page), made.words, 'the words of the save stay');
   await page.evaluate(() => { window.__shareAnswer = 'sent'; });
   await page.locator('#save-video-share').click();
-  await page.waitForFunction((said) => document.getElementById('save-video-status').textContent === said, made.words);
+  await page.waitForFunction(() => document.getElementById('save-video-share-status').textContent === '');
   // A file over 50 MB, as Chrome refuses it: its size is made up, since a real one takes long to draw.
   await page.evaluate(() => { window.__shareAnswer = 'refused'; Object.defineProperty(File.prototype, 'size', { get: () => 60.2 * 2 ** 20, configurable: true }); });
   await page.locator('#save-video-share').click();
-  await page.waitForFunction(() => document.getElementById('save-video-status').textContent === 'This file is 61 MB, and this browser shares at most 50. Save it smaller, or download it.');
+  await page.waitForFunction(() => document.getElementById('save-video-share-status').textContent === 'This file is 61 MB, and this browser shares at most 50. Save it smaller, or download it.');
   await page.evaluate(() => { delete File.prototype.size; window.__shareAnswer = 'sent'; window.__shares = []; });
 
   const [picture] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
@@ -321,13 +322,15 @@ pageTest('"Share the video" and "Share the picture" each hand over one file of t
   assert.ok(Buffer.from(still.files[0].base64, 'base64').equals(fs.readFileSync(await picture.path())));
   await page.evaluate(() => { window.__shareAnswer = 'refused'; });
   await page.locator('#save-share').click();
-  await page.waitForFunction(() => /did not take the file/.test(document.getElementById('message').textContent));
-  assert.equal(await messageOf(page), 'This device did not take the file to share. It was saved, and is with your downloads.');
+  await page.waitForFunction(() => /did not take the file/.test(document.getElementById('save-share-status').textContent));
+  assert.equal(await page.locator('#save-share-status').textContent(), 'This device did not take the file to share. It was saved, and is with your downloads.');
 
   await chooseProfile(page, moving, 'moving.json');
   await page.locator('#save-share').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#save-video-share').isVisible(), false, 'they go with the download');
   assert.equal(await page.locator('#save-video-link').isVisible(), false);
+  assert.deepEqual(await page.locator('.share-status').allTextContents(), ['', ''], 'and what was said of them');
+  assert.deepEqual(await page.locator('.share-status').evaluateAll((lines) => lines.map((line) => line.getAttribute('role'))), ['status', 'status']);
 });
 
 pageTest('where the browser has no share sheet, and where it says it does not take such a file, neither button shows and nothing is said of it', async (page) => {
@@ -555,26 +558,70 @@ pageTest('a second press while the share sheet is open says nothing', async (pag
   await sheetEnds(page, 'InvalidStateError');
   await page.locator('#save-share').click();
   await page.waitForFunction(() => window.__answered);
+  assert.equal(await page.locator('#save-share-status').textContent(), '');
   assert.equal(await messageOf(page), '');
 });
 
-for (const [width, height] of [[390, 844], [844, 390]]) {
-  pageTest(`at ${width} by ${height} a refusal of "Share the picture" is on the screen, and goes at the next press`, async (page) => {
+/** Presses a share button that is refused, and holds that it and its line are both on the screen, and that the page did not move for it. */
+async function refusedInSight(page, button, line) {
+  await sheetEnds(page, 'NotAllowedError');
+  await page.locator(button).scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  await page.locator(button).click();
+  await page.waitForFunction(() => window.__answered);
+  const got = await onScreen(page, [button.slice(1), line.slice(1)]);
+  for (const { id, seen, top, bottom } of got) assert.equal(seen, true, `${id} stands from ${top} to ${bottom}`);
+  assert.ok(got[1].top >= got[0].bottom && got[1].top - got[0].bottom < 20, 'the line is right under its button');
+  assert.ok(Math.abs(await page.evaluate(() => scrollY) - before) <= got[1].bottom - got[1].top + 20, 'and the page moved by no more than the line');
+}
+
+for (const [width, height] of [[390, 844], [844, 390], [320, 640]]) {
+  pageTest(`at ${width} by ${height}, on a scene, a refusal of either share button stands right under it, both on the screen, and goes at the next press`, async (page) => {
     await standInShare(page);
     await profiled(page, example, 0.4);
-    await chooseSmall(page);
+    await loadClip(page, odd, 'odd.webm');
     await pictureSaved(page);
-    await sheetEnds(page, 'NotAllowedError');
-    await page.locator('#save-share').click();
-    await page.waitForFunction(() => window.__answered);
-    const [message] = await onScreen(page, ['message']);
-    assert.equal(message.seen, true, `the line stands from ${message.top} to ${message.bottom}`);
+    await refusedInSight(page, '#save-share', '#save-share-status');
     await standInShare(page);
     await page.locator('#save-share').click();
     await page.waitForFunction(() => window.__shares.length === 1);
-    assert.equal(await messageOf(page), '');
+    assert.equal(await page.locator('#save-share-status').textContent(), '');
+    await saveAndWait(page, 540000, null);
+    await refusedInSight(page, '#save-video-share', '#save-video-share-status');
   }, { width, height });
 }
+
+pageTest('a refusal of a picture that comes late is not written under a photo chosen since, and one that is there goes with the button', async (page) => {
+  await standInShare(page);
+  await profiled(page, example, 0.4);
+  await chooseSmall(page);
+  await pictureSaved(page);
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: () => new Promise((resolve, reject) => { window.__refuse = () => reject(new DOMException('no', 'NotAllowedError')); }) }));
+  await page.locator('#save-share').click();
+  const count = await draws(page);
+  await choosePicture(page, photo);
+  await drawnAfter(page, count);
+  await page.locator('#save-share').waitFor({ state: 'hidden' });
+  await page.evaluate(() => new Promise((resolve) => { window.__refuse(); setTimeout(resolve); }));
+  assert.equal(await page.locator('#save-share-status').textContent(), '');
+  await pictureSaved(page);
+  await sheetEnds(page, 'NotAllowedError');
+  await page.locator('#save-share').click();
+  await page.waitForFunction(() => document.getElementById('save-share-status').textContent);
+  await setSlider(page, '#intensity', 0.8);
+  assert.equal(await page.locator('#save-share-status').textContent(), '');
+});
+
+pageTest('the note speaks of sharing where the page can share a picture alone, or a video alone', async (page) => {
+  for (const kind of ['image/png', 'video/mp4', null]) {
+    await page.evaluate((taken) => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} });
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: ({ files }) => files[0].type === taken });
+      for (let i = 0; i < 2; i++) document.getElementById('save-open').click();
+    }, kind);
+    assert.equal(await page.locator('#share-sentence').isVisible(), kind !== null, String(kind));
+  }
+});
 
 pageTest('"Share the picture" goes when the picture it would hand over is no longer the one on show: at a change of the intensity, a slider, the size, the kind of file, the original beside it, Reset and the flashing choice', async (page) => {
   await standInShare(page);
@@ -598,6 +645,55 @@ pageTest('"Share the picture" goes when the picture it would hand over is no lon
     await change();
     assert.equal(await page.locator('#save-share').isVisible(), false, name);
   }
+});
+
+const press = (id) => (page) => page.evaluate((name) => document.getElementById(name).click(), id);
+const list = (id, value) => (page) => page.evaluate(([name, to]) => { const box = document.getElementById(name); if (box.value === to) throw new Error(`${name} is ${to} already`); box.value = to; box.dispatchEvent(new Event('change', { bubbles: true })); }, [id, value]);
+const key = (name) => async (page) => { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press(name); };
+
+for (const [what, changes] of [
+  ['"Close your eyes" by its button and by E', {
+    'the eyes closed': press('closed-eyes'),
+    'the eyes opened': press('closed-eyes'),
+    E: key('e'),
+    'E again': key('e'),
+  }],
+  ['"Come up", "Come down", a move by the slider and by the arrows, and "Drawn at", and stays at Play', {
+    'Come up': list('rise', 'half'),
+    'Come down': list('fall', 'half'),
+    'the position': (page) => setSlider(page, '#position', 1),
+    'the right arrow': key('ArrowRight'),
+    'the left arrow': key('ArrowLeft'),
+    'Drawn at': list('draw-size', '640'),
+  }],
+]) {
+  pageTest(`"Share the picture" goes on a paused video at ${what}`, async (page) => { // two pages: after ten saves the test browser hands over no more
+    await standInShare(page);
+    await profiled(page, example, 0.4);
+    await loadClip(page, stepped, 'stepped.webm');
+    for (const [name, change] of Object.entries(changes)) {
+      await page.waitForFunction(() => !document.getElementById('save').disabled);
+      await pictureSaved(page);
+      await change(page);
+      assert.equal(await page.locator('#save-share').isVisible(), false, name);
+    }
+    await pictureSaved(page);
+    await press('play')(page);
+    assert.equal(await page.locator('#save-share').isVisible(), true, 'Play keeps it');
+  });
+}
+
+pageTest('"Share the picture" goes when the box that lets a flashing effect be drawn is unticked', async (page) => {
+  await standInShare(page);
+  await registerSquare(page);
+  await page.locator('#tune-open').click();
+  await page.locator('#effect-list').selectOption('test-square');
+  await page.locator('#flash-ok').check();
+  await chooseSmall(page);
+  await page.waitForFunction(() => !document.getElementById('save').disabled);
+  await pictureSaved(page);
+  await page.locator('#flash-ok').uncheck();
+  assert.equal(await page.locator('#save-share').isVisible(), false);
 });
 
 for (const [name, change] of [
@@ -653,6 +749,7 @@ pageTest('a refusal that comes late is not written over the words of another sav
   const before = await words(page);
   await page.evaluate(() => new Promise((resolve) => { window.__refuse(); setTimeout(resolve); })); // the page has had its answer by then
   assert.equal(await words(page), before);
+  assert.equal(await page.locator('#save-video-share-status').textContent(), '');
 });
 
 /** Blinks that can begin at second 0, as the drafts' do: nothing says when the first comes. */
@@ -679,4 +776,20 @@ pageTest('a photo never played, where reduced motion is asked for, with the box 
     const real = window.matchMedia.bind(window);
     window.matchMedia = (query) => (/prefers-reduced-motion/.test(query) ? { matches: true, addEventListener() {}, removeEventListener() {} } : real(query));
   },
+});
+
+pageTest('a photo that was played and is paused inside a blink, with the box unticked: its video opens on the closed eyes that are on show', async (page) => {
+  // A profile whose first blink has no second of its own opens from closed eyes at second 0. A photo never played is shown open there; one that
+  // was played, paused and moved back to it is not.
+  await profiled(page, blinking, 1);
+  await pausedPhoto(page, smallPhoto());
+  const count = await draws(page);
+  await key('ArrowLeft')(page);
+  await drawnAfter(page, count);
+  assert.equal(await seconds(page), 0);
+  const shown = await shownPicture(page);
+  assert.ok(shown.rgb.reduce((sum, v) => sum + v, 0) / shown.rgb.length < 10, 'the eyes are closed on show');
+  await page.locator('#save-climb').uncheck();
+  const made = await saveFile(page, 'paused-in-a-blink');
+  assert.ok(meanLevels(made.saved.rgb[0], shown.rgb) < 6, `${meanLevels(made.saved.rgb[0], shown.rgb)} levels from the picture on show`);
 });

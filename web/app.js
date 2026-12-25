@@ -869,6 +869,7 @@ function resetGuard() {
  */
 function startJump(target) {
   if (!state.clip) return;
+  stalePicture();
   moveCourse(target);
   state.lapLast = null; // a move stays in the loop of the course the video is in (WB-38)
   state.lapTarget = target; // and a frame from before it is not counted (HK-26)
@@ -1402,6 +1403,7 @@ function versionBefore() {
 
 /** The button is pressed (`shut` true) or pressed again: the eyes close, or open. */
 function setEyes(shut) {
+  stalePicture();
   const now = performance.now() / 1000;
   const was = eyesState(now);
   const press = shut && (eyes.press < 0 || eyes.since > 0) ? eyes.press + 1 : eyes.press;
@@ -2968,6 +2970,12 @@ async function shareFile(file, say, instead = null) {
   }
 }
 
+/** Puts a refusal in the line right under its button. The page moves only where the button stood so low that the line would be off the screen. */
+function shareRefused(id, words) {
+  $(id).textContent = words;
+  $(id).scrollIntoView({ block: 'nearest' });
+}
+
 /** What the words of a save that is ready say of its sound, by the save's `sound`: `own` is "the video's" or "the scene's". */
 const SOUND_WORDS = {
   kept: (own) => `With ${own} own sound, unchanged.`,
@@ -3001,6 +3009,7 @@ function saveBox(stateName, words) {
 function forgetPicture() {
   state.savedPicture = null;
   $('save-share').hidden = true;
+  $('save-share-status').textContent = '';
 }
 
 /** Something the picture on show is drawn or saved by has changed: a picture saved before, or still being made, is no longer the one to share. */
@@ -3022,6 +3031,7 @@ function forgetSave() {
   $('save-video-link').removeAttribute('href');
   $('save-video-link').download = 'sensorium.mp4';
   $('save-video-share').hidden = true;
+  $('save-video-share-status').textContent = '';
   $('save-video-warning').hidden = true;
   $('save-video').disabled = false;
 }
@@ -3040,6 +3050,7 @@ function offerSaved() {
   link.download = saved.file.name;
   link.hidden = !allowed;
   $('save-video-share').hidden = !(allowed && canShare(saved.file));
+  $('save-video-share-status').textContent = '';
   $('save-video-warning').hidden = !(allowed && over);
   const sound = SOUND_WORDS[saved.photo ? 'photo' : saved.sound](saved.scene ? 'the scene\'s' : 'the video\'s');
   const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${sound}${saved.asked === 'mp4' && saved.format === 'webm' ? WEBM_INSTEAD : ''}`;
@@ -3146,7 +3157,7 @@ async function startSave() {
     if (state.saving !== controller) return;
     if (error instanceof GraphicsLost || lost()) saveBox('stopped', SAVE_LOST);
     else if (error instanceof Stopped) saveBox('stopped', error.message);
-    else saveBox('failed', /^This browser|^The browser|^No frame/.test(error.message) ? error.message : `The video could not be saved: ${error.message}.`);
+    else saveBox('failed', /^This browser|^The browser|^No frame/.test(error.message) ? error.message : `The video could not be saved: ${error.message.replace(/\.$/, '')}.`);
   } finally {
     if (state.saving === controller) {
       state.saving = null;
@@ -3537,6 +3548,7 @@ async function start() {
   setCourse(DEFAULT_RISE, DEFAULT_FALL); // a browser may give a list back its choice on a reload; what was remembered is put back later
   for (const id of ['rise', 'fall']) {
     $(id).addEventListener('change', () => {
+      stalePicture();
       setCourse($('rise').value, $('fall').value);
       plainCourse(); // the visitor asked for this one (PF-05)
       scheduleDraw();
@@ -3544,7 +3556,7 @@ async function start() {
       remember();
     });
   }
-  $('flash-ok').addEventListener('change', scheduleDraw);
+  $('flash-ok').addEventListener('change', () => { stalePicture(); scheduleDraw(); });
   $('sound-on').checked = true;
   $('sound-on').addEventListener('change', () => { updateSound(); remember(); showSoundToggle(); });
   $('sound-level').checked = true; // the page's memory (WB-31) puts back a visitor's choice once the page is built
@@ -3632,13 +3644,14 @@ async function start() {
   document.addEventListener('visibilitychange', keepLit); // the browser lets the lock go with the tab: it is asked for again when the tab is back
   $('save-video').addEventListener('click', () => startSave());
   $('save-video-share').addEventListener('click', () => {
-    offerSaved(); // its words again, where a press before this one was refused
     const { saved } = state;
-    shareFile(saved?.file, (words) => { if (state.saved === saved) $('save-video-status').textContent = words; });
+    $('save-video-share-status').textContent = ''; // the refusal of a press before this one
+    shareFile(saved?.file, (words) => { if (state.saved === saved) shareRefused('save-video-share-status', words); });
   });
   $('save-share').addEventListener('click', () => {
-    if (messageFrom === 'save') showMessage(''); // the refusal of a press before this one
-    shareFile(state.savedPicture, (words) => { showMessage(words, 'save'); $('message').scrollIntoView({ block: 'nearest' }); }, 'It was saved, and is with your downloads.');
+    const { savedPicture } = state;
+    $('save-share-status').textContent = '';
+    shareFile(savedPicture, (words) => { if (state.savedPicture === savedPicture) shareRefused('save-share-status', words); }, 'It was saved, and is with your downloads.');
   });
   $('save-video-stop').addEventListener('click', () => state.saving?.abort());
   $('reset').addEventListener('click', () => {
@@ -3672,6 +3685,7 @@ async function start() {
   // The size a chosen video is drawn at while it plays (WB-29): a cap on its longer side. A new size starts a new session.
   // Auto (WB-51) picked again starts at its first rung.
   $('draw-size').addEventListener('change', () => {
+    stalePicture();
     if ($('draw-size').value === 'auto') state.autoCap = RUNGS[0];
     applyDrawSize();
     scheduleDraw();

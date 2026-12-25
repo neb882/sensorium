@@ -99,6 +99,7 @@ export class Mp4Writer {
     this.packets = []; // the same, of the sound
     this.sps = []; // the parameter sets of the first key frame, each once
     this.pps = [];
+    this.differs = false; // whether a set that is not among them has been written
   }
 
   /** A picture chunk with start codes: its bytes, its time in microseconds and whether it is a key frame. In the encoder's order. */
@@ -112,8 +113,10 @@ export class Mp4Writer {
       }
       if (!this.sps.length || !this.pps.length) throw new Error('the first H.264 picture has no parameter sets');
     }
-    // The parameter sets stand in `avcC`. A copy of them in a picture is left out, and a set that differs stays.
-    const kept = units.filter((u) => kind(u) !== DELIMITER && !known(u));
+    // The parameter sets stand in `avcC`. A copy of them in a picture is left out, until a set that differs has come: from that picture on
+    // every set stays, since a stream that goes back to its first sets has to say so.
+    this.differs ||= units.some((u) => [SPS, PPS].includes(kind(u)) && !known(u));
+    const kept = units.filter((u) => kind(u) !== DELIMITER && (this.differs || !known(u)));
     const parts = kept.map((u) => [u32(u.length), u]);
     this.pictures.push({ data: parts, size: lengthOf(parts), time: Math.round((microseconds * SCALE) / 1e6), key: Boolean(key) });
   }

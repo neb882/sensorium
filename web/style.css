@@ -199,6 +199,8 @@ select { min-height: var(--hit); padding: 0 var(--s3); border: 1px solid var(--l
 #sound-note, #level-note, #rise-note, #flash-mode-note, #keep-words, #reset-note, #save-note, #save-video-note { margin: 0 0 var(--s1); flex: 1 1 100%; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 #save-video-progress { flex: 1 1 8rem; min-width: 0; height: 6px; accent-color: var(--accent); }
 #save-video-status, #save-picture-status { min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
+.share-status { flex: 1 1 100%; min-width: 0; scroll-margin-bottom: var(--s2); font-size: 13.5px; overflow-wrap: anywhere; }
+.share-status:empty { position: absolute; } /* it takes no room, and a screen reader knows it before its words come */
 #save-video-share, #save-video-link { padding: 0 var(--s2); } /* each on one line, side by side, at 390 */
 #save-video-warning { flex: 1 1 100%; margin: 0; padding: var(--s2) var(--s3); border-left: 3px solid var(--warn-line); background: var(--warn-bg); font-size: 13px; overflow-wrap: anywhere; }
 #keep-note { font-size: 13px; color: var(--muted); }

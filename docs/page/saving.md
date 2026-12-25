@@ -151,7 +151,9 @@ and `camera.test.mjs` check where it shows.
 - **"Close your eyes" is not in a saved video.** Only the profile's own blinks shut its eyes. It is in a saved picture.
 - **Its progress and "Stop".** A progress bar and the frame and second reached show while it runs, straight under "Save picture" and
   "Save video" and above the choices and notes, so that they are on a phone's screen (WB-71). The download stands there too. "Stop" ends it at once, also while the sound is
-  read or an encoder does not answer: nothing is offered and the page goes on as before. A new video, picture, profile or effect stops a save under way and lets go of a file
+  read or an encoder does not answer: nothing is offered and the page goes on as before. One stretch does not hear it. After the last frame the
+  profile's own sound is made in one piece on the page's thread, and "Stop" is heard once that is done: 16 to 28 seconds on a clip of two
+  minutes with the deliriants' sound, on a slow machine. A new video, picture, profile or effect stops a save under way and lets go of a file
   made before.
 - **What it needs.** WebCodecs' `VideoEncoder` able to encode H.264, AV1, VP9 or VP8 at the video's size, and `AudioEncoder` with AAC or Opus for the
   sound. Where the first is missing, pressing the button says the browser cannot save a video. Only the tests' Chromium has
@@ -210,11 +212,12 @@ makes. `save-fails.test.mjs` holds what happens where an encoder fails or does n
 - It shows only where `navigator.canShare` takes the file. Elsewhere nothing is said.
 - It is a press of its own: a browser opens the list only within a few seconds of a press, and a save takes longer.
 - It hands over the file alone, with no title and no text, since some systems refuse a file that comes with one. The page sends nothing itself.
-- A closed list says nothing. A refusal is told in a line that is brought onto the screen and goes at the next press, which for a file over 50 MB says that this browser shares at most 50. [Chrome's
+- A closed list says nothing. A refusal is told in a line of its own right under the button, which goes at the next press and with the button, and which for a file over 50 MB says that this browser shares at most 50. [Chrome's
   `canShare` says yes to a larger file, and its `share` then refuses it.]
 - "Share the video" goes when the download goes: with a new choice, and for a file that "Reduce flashing" does not offer. The warning on
   flashing stands beside both. "Share the picture" goes as soon as anything the picture is drawn or saved by changes: the intensity, a slider,
-  the size, the kind of file, the original beside it, Reset, the flashing choice (`stalePicture` of `app.js`).
+  the size, the kind of file, the original beside it, Reset, the flashing choice and its box, "Close your eyes", "Come up" and "Come down", a move
+  to another second, "Drawn at" (`stalePicture` of `app.js`). Play and Pause keep it.
 - The note in the panel speaks of sharing only where the page can share.
 
 `save-share.test.mjs` holds it with a stand-in, since the test browser has no such list. No phone was tried.
@@ -225,7 +228,8 @@ For a chosen photo the button reads "Save a 10-second video" (WB-72): 240 frames
 
 - **It comes up from the plain photo and goes back to it,** a third of the time each (guessed), so it goes round without a jump. A tick box
   (`#save-climb`), ticked at first, says so. Unticked, the intensity is steady and the first frame is the one on show, but for its trails. A
-  photo that was never played opens with its eyes open, as it is on show, though a blink of the profile's can begin at second 0. The box
+  photo that was never played opens with its eyes open, as it is on show, though a blink of the profile's can begin at second 0. With
+  the deliriants the page can show a person or an insect over such a photo that is not in the video's first frame. The box
   is not there with no profile, since an effect alone has no course.
 - **The effects go on from the second on show.** The course counts from the video's own start. All the frames go through one `Session`, so
   trails build up as they do on the page.

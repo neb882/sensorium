@@ -836,7 +836,7 @@ pageTest('a save that flashes over the limit: in "Reduce flashing" no file is of
   await pickSquare(page);
   const ended = await saveAndWait(page);
   assert.equal(ended.state, 'flashing', ended.words);
-  assert.match(ended.words, /flashes more than three times in a second/);
+  assert.match(ended.words, /flashes more than three times in a second, more than the video itself does, so the page/);
   assert.equal(await page.locator('#save-video-link').isVisible(), false, 'no file is offered');
   assert.equal(await page.locator('#save-video-link').getAttribute('href'), null, 'and the link has no address');
   assert.match(ended.words, /choose "Show as made"/);

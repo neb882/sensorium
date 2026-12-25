@@ -278,7 +278,8 @@ function aacPackets(ffmpeg, samples, channels, bitrate) {
  * Gives an open page an `AudioEncoder` that takes AAC (`mp4a.40.2`), which the test browser does not: its packets are ffmpeg's, of the
  * very samples it was given. They are not a browser's own. Any other sound goes to the browser's encoder. `description` is what it says
  * the sound is with its first packet: 'two', the two bytes WebCodecs asks for, or 'esds', a whole `esds` as Safari 26 gives. `fails` has it
- * say that it can and then fail: 'always', or 'late', on more than a tenth of a second of sound.
+ * say that it can and then fail: 'always'; 'late', on more than a tenth of a second of sound; 'two', on two channels; or give 'nothing', or
+ * 'never' answer (`window.__waits` is then true).
  */
 export async function standInAac(page, { description = 'two', fails = null } = {}) {
   const ffmpeg = findFfmpeg();
@@ -311,7 +312,9 @@ export async function standInAac(page, { description = 'two', fails = null } = {
       async flush() {
         const { numberOfChannels: channels, bitrate, sampleRate } = this.config;
         const bytes = new Uint8Array(await new Blob(this.parts.splice(0)).arrayBuffer());
-        if (fails === 'always' || (fails === 'late' && bytes.length > 4800 * 4 * channels)) {
+        if (fails === 'never') { window.__waits = true; return new Promise(() => {}); }
+        if (fails === 'nothing') return undefined;
+        if (fails === 'always' || (fails === 'two' && channels === 2) || (fails === 'late' && bytes.length > 4800 * 4 * channels)) {
           const error = new DOMException('Encoding error.', 'EncodingError');
           this.state = 'closed';
           this.calls.error(error);
@@ -324,6 +327,7 @@ export async function standInAac(page, { description = 'two', fails = null } = {
           const chunk = new EncodedAudioChunk({ type: 'key', timestamp: Math.round((i * 1024 * 1e6) / sampleRate), data });
           this.calls.output(chunk, i ? undefined : { decoderConfig: { codec: 'mp4a.40.2', sampleRate, numberOfChannels: channels, description: Uint8Array.from(kind === 'esds' ? esds : config) } });
         });
+        return undefined;
       }
       close() { this.state = 'closed'; }
     };

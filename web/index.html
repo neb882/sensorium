@@ -128,12 +128,14 @@
     <div id="saving" class="own" hidden>
       <button type="button" id="save" class="btn" disabled>Save picture</button>
       <button type="button" id="save-share" class="btn" hidden>Share the picture</button>
+      <span id="save-share-status" class="share-status" role="status"></span>
       <button type="button" id="save-video" class="btn" hidden>Save video</button>
       <div id="save-video-box" class="group" hidden>
         <progress id="save-video-progress" max="1" value="0"></progress>
         <span id="save-video-status" role="status"></span>
         <button type="button" id="save-video-stop" class="btn">Stop</button>
         <button type="button" id="save-video-share" class="btn" hidden>Share the video</button>
+        <span id="save-video-share-status" class="share-status" role="status"></span>
         <a id="save-video-link" class="btn" download="sensorium.mp4" hidden>Download the video</a>
         <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
       </div>
