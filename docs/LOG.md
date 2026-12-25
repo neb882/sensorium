@@ -4,6 +4,10 @@ What happened, newest first, one line for each landing (`docs/PIPELINE.md`, "Lan
 it was written. The log up to 2026-12-12 is `docs/history/LOG-to-2026-12-12.md`; a document that gives a date and a time
 from before then means that file.
 
+## 2026-12-25 (the main session)
+
+- 00:01 The pictures on the page's buttons, the picture a shared link shows and the README's three pictures are drawn again from the drafts as they are now. DMT's button shows one of its new places in plum, orange and turquoise. In the shared picture the deliriants' slice has a man in ordinary light who was not there; it had nobody and looked like the plain photograph. The README's words for LSD, DMT and the deliriants follow what the drafts draw now.
+
 ## 2026-12-24 (the main session)
 
 - 23:45 FX-98 merged after two rounds: at the top of DMT every place has several colours, where most had one hue from wall to wall. The middle frame goes from 2.7 hues to 5.3 by the builder's count, small parts keep their shading, and what shows of the visitor's own picture keeps its hue. Violet led the depths of 14 of 22 colour sets in the first round and leads 8 now. Its run failed only on the two late-picture tests mended above.
