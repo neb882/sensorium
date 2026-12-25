@@ -809,7 +809,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it. DR-08 (2026-12-04): the draft lost some of its warm cast when FX-38b kept colours within what the screen can show (on the moss photograph at 0.5 the mean b* fell from 34.9 to 32.8, and the path turned from orange-brown toward salmon). The main session added `warmth`, the colour of the light, at 0.15 at 0.5 and 0.3 at 1: at 1 the moss's b* is 35.8 (34.9 without it) and the path is orange-brown again. Guessed; nobody has rated it. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): warmth 0.08 at 1 (was 0.16), half the warm cast. Guessed. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops 0.48 at 1 (was 0.3), 0.22 at 0.5 (was 0.18), so that a dark scene lifts. Its warmer light was not taken, to keep each colour's own hue. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-22 (FX-76), on the same word of the owner: warmth 0.05 at 1 (was 0.08), so that a white wall does not turn pink. Guessed. 2026-12-23 (DR-15): no warmth (was 0.05 at 1), which with the turning of hues made a grey sky cyan and moss yellow. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it. DR-08 (2026-12-04): the draft lost some of its warm cast when FX-38b kept colours within what the screen can show (on the moss photograph at 0.5 the mean b* fell from 34.9 to 32.8, and the path turned from orange-brown toward salmon). The main session added `warmth`, the colour of the light, at 0.15 at 0.5 and 0.3 at 1: at 1 the moss's b* is 35.8 (34.9 without it) and the path is orange-brown again. Guessed; nobody has rated it. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): warmth 0.08 at 1 (was 0.16), half the warm cast. Guessed. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops 0.48 at 1 (was 0.3), 0.22 at 0.5 (was 0.18), so that a dark scene lifts. Its warmer light was not taken, to keep each colour's own hue. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-22 (FX-76), on the same word of the owner: warmth 0.05 at 1 (was 0.08), so that a white wall does not turn pink. Guessed. 2026-12-23 (DR-15): no warmth (was 0.05 at 1), which with the turning of hues made a grey sky cyan and moss yellow. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. FX-108 (2026-12-25): spare 0.6, so that a sky that is bright already keeps its clouds at 1 while a dark scene lifts as before; stops are as they were. Looked at by its builder over the hillside, the room and a dim room (docs/reports/FX-108.md). Guessed; nobody has rated it.",
       "params": {
         "stops": {
           "curve": [
@@ -831,7 +831,13 @@
             ]
           ],
           "spread": 0.2
-        }
+        },
+        "spare": [
+          [
+            0,
+            0.6
+          ]
+        ]
       }
     },
     {
