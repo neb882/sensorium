@@ -42,7 +42,7 @@ restarts. Every texture and program is then gone. What is built (WB-68):
   and asks for a new canvas at each. If none comes the sitting ends, and the answers so far can be saved. The file then holds the
   trials that were answered, and `tools/count_ratings.py` passes over a scene that was not shown twice.
 
-`tests/lost-graphics.test.mjs` holds this with `WEBGL_lose_context`. No device with a real graphics card has been tried.
+`tests/lost-graphics.test.mjs`, and `tests/paused-people.test.mjs` for the people on a paused photo, hold this with `WEBGL_lose_context`. No device with a real graphics card has been tried.
 
 ## Keeping pictures from one frame to the next
 
