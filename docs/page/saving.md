@@ -212,7 +212,8 @@ makes. `save-fails.test.mjs` holds what happens where an encoder fails or does n
 - It shows only where `navigator.canShare` takes the file. Elsewhere nothing is said.
 - It is a press of its own: a browser opens the list only within a few seconds of a press, and a save takes longer.
 - It hands over the file alone, with no title and no text, since some systems refuse a file that comes with one. The page sends nothing itself.
-- A closed list says nothing. A refusal is told in a line of its own right under the button, which goes at the next press and with the button, and which for a file over 50 MB says that this browser shares at most 50. [Chrome's
+- A closed list says nothing. A refusal is told in a line of its own right under the button, which goes at the next press and with the button.
+  For a file over 50 MB it says that this browser shares at most 50. [Chrome's
   `canShare` says yes to a larger file, and its `share` then refuses it.]
 - "Share the video" goes when the download goes: with a new choice, and for a file that "Reduce flashing" does not offer. The warning on
   flashing stands beside both. "Share the picture" goes as soon as anything the picture is drawn or saved by changes: the intensity, a slider,

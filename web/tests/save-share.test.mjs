@@ -576,7 +576,7 @@ async function refusedInSight(page, button, line) {
 }
 
 for (const [width, height] of [[390, 844], [844, 390], [320, 640]]) {
-  pageTest(`at ${width} by ${height}, on a scene, a refusal of either share button stands right under it, both on the screen, and goes at the next press`, async (page) => {
+  pageTest(`at ${width} by ${height}, over a video, a refusal of either share button stands right under it, both on the screen, and goes at the next press`, async (page) => {
     await standInShare(page);
     await profiled(page, example, 0.4);
     await loadClip(page, odd, 'odd.webm');
