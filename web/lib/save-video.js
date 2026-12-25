@@ -1405,13 +1405,17 @@ async function encodeSound(file, seconds, signal, change = null) {
  * One pass through every frame at `rate`: draws, counts and encodes each. Returns what the file needs and the counts.
  * `onFrame(out, seconds, index)`, when given, is handed each drawn frame (`{ width, height, data }`) before it is encoded.
  */
-async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0 }) {
+async function drawAll(job) {
+  const { renderer, profile, signal } = job;
   // People (FX-93) and what is behind closed eyes (FX-91) are pictures to load: a saved file waits for them, until the visitor stops it.
   await picturesReady(profile, renderer.moduleFor, signal);
-  if (signal?.aborted) {
-    picturesDone(profile, renderer.moduleFor);
-    throw new Stopped();
-  }
+  try {
+    if (signal?.aborted) throw new Stopped();
+    return await drawEach(job);
+  } finally { picturesDone(profile, renderer.moduleFor); } // also where the video does not open: what is held is never let go of by itself
+}
+
+async function drawEach({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0 }) {
   await frames.open();
   const codedWidth = beside ? width * 2 : width;
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
@@ -1486,7 +1490,6 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
   } finally {
     if (encoder.state !== 'closed') encoder.close();
     session.dispose();
-    picturesDone(profile, renderer.moduleFor);
     frames.close();
   }
   return { chunks, times, worst: counter.worst.output, input };

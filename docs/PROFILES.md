@@ -335,13 +335,13 @@ passage runs 8 to 30 seconds (described by a second model, `docs/REFERENCES.md`,
 
 ## Where the slider opens
 
-A profile may hold one more key, `opens` (WB-69): `0.85`. The page puts its slider there when the profile is chosen, until the
+A profile may hold one more key, `opens` (WB-69): `0.95`. The page puts its slider there when the profile is chosen, until the
 visitor has set the slider by hand ([page/settings.md](page/settings.md), "Where the slider stands"). Without the key the slider
 stands at 0.5. It changes no render: the Python loader checks it, and `sensorium render` takes its intensity from `-i`.
 
 - It is a number above 0 and at most 1. Anything else is refused: `opens: must be a number above 0 and at most 1`. The page
   refuses the same in the same words.
-- Three drafts have it: DMT 0.85, ketamine 0.7 and deliriants 0.7. Psilocybin and LSD stand at 0.5 without it.
+- Three drafts have it: DMT 0.95 (0.85 until 2026-12-25: its places have several colours from about there up, FX-98), ketamine 0.7 and deliriants 0.7. Psilocybin and LSD stand at 0.5 without it.
 
 Standing: guessed. The main session chose the levels on 2026-12-23 after looking at three levels of each draft on two scenes.
 DMT's place opens at about 0.62, which a slider at 0.5 never reached.

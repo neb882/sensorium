@@ -99,7 +99,7 @@ const LIGHT_H = 36;
 /** Where the frames of a sheet lie: a person's, or a thing's (lib/things.js, FX-99), which this store keeps as well. */
 const layOf = (name) => (isThing(name) ? THINGS[name] : SHEETS[name]);
 
-const kept = new Map(); // a sheet's name -> { colour, ways, done, coming, asked, failed }, the bytes null until it has come, `failed` when and `tries` how often it was asked for
+const kept = new Map(); // a sheet's name -> { colour, ways, done, coming, asked, failed }, the bytes null until it has come, `failed` when, `tries` how often a frame on the page has asked for it and `alone` how often the timer has
 const queue = [];
 const shown = new Map(); // a gpu -> the names asked for by the frame on show and by the one being drawn: [{ frame, names, lacks }], by the card's own numbers, `lacks` those not wholly there for want of their sheet
 let running = null;
@@ -111,6 +111,8 @@ export const KEPT_FOR = 60000;
 /** How many sheets are kept beside those asked for now: one is about 10 MB unpacked. */
 export const MANY = 5;
 const WAIT = 20000;
+/** How often a picture that stands still asks again by itself for a sheet that failed. */
+const ALONE = 5;
 const LOOK = 1000;
 
 /** For the tests and the report: the bytes of the sheets kept unpacked now. */
@@ -232,29 +234,30 @@ function tidyLater() {
       else if (holds === 0 && sheet.colour && now - sheet.asked >= KEPT_FOR) kept.delete(name);
     }
     for (const tidy of cards) tidy();
-    // A picture that stands still asks for nothing: whoever it lacks for a sheet that has failed once is asked for here, a minute later as well.
-    const missed = [...kept].filter(([name, sheet]) => sheet.failed && sheet.tries < 2 && lacking(name)).map(([name]) => name);
-    if (missed.length) want(missed);
+    // A picture that stands still asks for nothing: whoever it lacks for a sheet that has failed is asked for here, a minute later as well and ALONE times at the most.
+    const missed = [...kept].filter(([name, sheet]) => sheet.failed && sheet.tries < 2 && sheet.alone < ALONE && lacking(name)).map(([name]) => name);
+    if (missed.length) want(missed, now, null, 'timer');
     if (missed.length || [...kept.values()].some((sheet) => sheet.colour || !sheet.done)) tidyLater();
   }, KEPT_FOR / 4);
 }
 
-/** A sheet put on the list, or null where it is there, on its way, or has failed twice or less than KEPT_FOR ago; with `again` however often and whenever it failed. */
-function listed(name, now, again = false) {
+/** A sheet put on the list, or null where it is there, on its way, or has failed twice or less than KEPT_FOR ago; `by` a 'render' however often and whenever it failed.
+ *  Only what a 'frame' of the page asks for counts toward the two: the line may be down for no longer than a save or a paused picture takes to ask (FX-93). */
+function listed(name, now, by) {
   const sheet = kept.get(name);
   if (sheet) {
     sheet.asked = now;
-    if (!sheet.failed || (!again && (sheet.tries > 1 || now - sheet.failed < KEPT_FOR))) return null;
+    if (!sheet.failed || (by !== 'render' && (sheet.tries > 1 || now - sheet.failed < KEPT_FOR))) return null;
   }
-  const made = { colour: null, ways: null, done: false, coming: null, asked: now, failed: null, tries: (sheet?.tries ?? 0) + 1 };
+  const made = { colour: null, ways: null, done: false, coming: null, asked: now, failed: null, tries: (sheet?.tries ?? 0) + (by === 'frame' ? 1 : 0), alone: (sheet?.alone ?? 0) + (by === 'timer' ? 1 : 0) };
   kept.set(name, made);
   asked.push(name);
   return made;
 }
 
 /** Asks for sheets by name, one after another, but for those of things, which come at once. Those that are there are passed over. Lets go of what nobody has asked for in KEPT_FOR. `gpu` is
- *  the card that draws a frame with them, where one does. */
-export function want(names, now = performance.now(), gpu = null) {
+ *  the card that draws a frame with them, where one does, and `by` says who asks (`listed`). */
+export function want(names, now = performance.now(), gpu = null, by = 'frame') {
   if (gpu) {
     const frames = (shown.get(gpu) ?? []).filter(({ frame }) => frame === gpu.shown || frame === gpu.frame);
     if (frames.at(-1)?.frame !== gpu.frame) frames.push({ frame: gpu.frame, names: new Set(), lacks: new Set() });
@@ -272,7 +275,7 @@ export function want(names, now = performance.now(), gpu = null) {
   // A render that has waited does not ask again for one that failed: who is drawn would change in the middle of it.
   // Nobody waits behind a thing: its picture is small and is fetched beside the queue.
   const beside = [];
-  for (const name of names) if (!(holds > 0 && kept.get(name)?.failed) && listed(name, now)) { if (isThing(name)) beside.push(load(name)); else queue.push(name); }
+  for (const name of names) if (!(holds > 0 && kept.get(name)?.failed) && listed(name, now, by)) { if (isThing(name)) beside.push(load(name)); else queue.push(name); }
   if (names.length) tidyLater();
   if (!running && queue.length) {
     running = (async () => { while (queue.length) { const name = queue.shift(); if (kept.has(name)) await load(name); } })().then(() => { running = null; });
@@ -295,7 +298,7 @@ export function reachOf(name) {
 /** Whether a sheet can be drawn. */
 export const has = (name) => Boolean(kept.get(name)?.colour);
 
-/** Whether a sheet will not come: it has failed twice, or once for a render, which has waited for it and does not wait again. Only then is the drawn kind on in its place. */
+/** Whether a sheet will not come: it has failed twice for the frames of the page, or once for a render, which has waited for it and does not wait again. Only then is the drawn kind on in its place. */
 export const gone = (name) => { const sheet = kept.get(name); return Boolean(sheet?.failed) && (sheet.tries > 1 || holds > 0); };
 
 /** The seconds in which somebody fades in whose sheet came while they were on (guessed). */
@@ -326,7 +329,7 @@ export function ready(kinds = ['walk', 'stand', 'sit'], things = []) {
   const names = Object.keys(SHEETS).filter((name) => kinds.includes(name.split('-').at(-1))).concat(things);
   // One that has failed is asked for once more, unless a render that is running has gone on without it: who is drawn there would change in the middle.
   for (const name of names) {
-    listed(name, performance.now(), !relied.has(name));
+    if (!relied.has(name)) listed(name, performance.now(), 'render');
     relied.add(name);
   }
   tidyLater();

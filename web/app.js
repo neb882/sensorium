@@ -432,11 +432,10 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   if (state.last !== null && seconds < state.last.seconds) dropSession();
   const key = `${state.profile ? `p${state.token}` : `e${state.single}`}|${image.width}x${image.height}|v${state.version}`;
   if (state.session?.key !== key) {
-    const [was, is] = [state.session?.key, key].map((k) => k?.replace(/\|\d+x\d+\|/, '|'));
-    dropSession(!state.session || was === is); // after a loss (`graphicsBack`), or another size alone
+    dropSession(true); // it goes on after a loss (`graphicsBack`) and at another size, and in no other substance or version
     api.gpu.trim();
     state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, state.version) };
-    if (state.look) state.session.session.look = state.look;
+    if (state.look?.of === sizeless(key)) state.session.session.look = state.look.look;
     state.look = null;
     state.calm = profile.settle ? { rest: createSettle(profile.settle, state.version), eyes: createEyes() } : null;
   }
@@ -743,13 +742,16 @@ function landJump() {
   }
 }
 
+/** A session's key without the size it draws at. */
+const sizeless = (key) => key.replace(/\|\d+x\d+\|/, '|');
+
 /**
  * Gives up the session, and with it the numbering: a new session starts again at frame 0. With `goesOn`, after a loss of the graphics or for
  * another size, what is behind the eyelids goes on in the next one: a press during a blink carries on that blink's scene, which no clock tells (FX-93).
  */
 function dropSession(goesOn = false) {
   if (!goesOn) state.look = null;
-  else if (state.session) state.look = state.session.session.look;
+  else if (state.session) state.look = { of: sizeless(state.session.key), look: state.session.session.look };
   state.session?.session.dispose();
   state.session = null;
   state.calm?.rest.reset();

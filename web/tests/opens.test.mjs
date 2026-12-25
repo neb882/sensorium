@@ -15,7 +15,7 @@ import { openAndWait, chooseProfile, setSlider, registerGrid, messageOf } from '
 import { makeClip, loadClip } from './videotools.mjs';
 
 const LIST = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/index.json'), 'utf8'));
-const LEVELS = { 'psilocybin-draft': 0.5, 'lsd-draft': 0.5, 'dmt-draft': 0.85, 'ketamine-draft': 0.7, 'deliriants-draft': 0.7 };
+const LEVELS = { 'psilocybin-draft': 0.5, 'lsd-draft': 0.5, 'dmt-draft': 0.95, 'ketamine-draft': 0.7, 'deliriants-draft': 0.7 };
 const KEPT = 'sensorium.settings';
 
 let site, browser;
@@ -85,7 +85,7 @@ for (const [name, level] of Object.entries(LEVELS)) {
 
 pageTest('with no hand on the slider each substance opens at its own level, one after another; after a hand the next ones keep it', async (page) => {
   await press(page, 'dmt-draft');
-  await standsAt(page, 0.85);
+  await standsAt(page, 0.95);
   await press(page, 'ketamine-draft');
   await standsAt(page, 0.7);
   await press(page, 'psilocybin-draft');
@@ -101,9 +101,9 @@ pageTest('with no hand on the slider each substance opens at its own level, one 
 pageTest('an arrow key is a hand on the slider', async (page) => {
   await press(page, 'dmt-draft');
   await page.keyboard.press('ArrowDown');
-  await standsAt(page, 0.8);
+  await standsAt(page, 0.9);
   await press(page, 'ketamine-draft');
-  await standsAt(page, 0.8);
+  await standsAt(page, 0.9);
 });
 
 pageTest('a link\'s intensity wins over the profile\'s own, and stays for the next substance', async (page) => {
@@ -120,11 +120,11 @@ pageTest('the next visit: a remembered hand wins, at 0.5 too, and with none the 
   await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).profile === 'dmt-draft', KEPT);
   await visit(page);
   assert.equal(await page.locator('#profile-list').inputValue(), 'dmt-draft');
-  await standsAt(page, 0.85, 'no hand: its own level');
+  await standsAt(page, 0.95, 'no hand: its own level');
   await press(page, 'ketamine-draft');
   await standsAt(page, 0.7, 'and still no hand');
   await visit(page, { ...(await memoryOf(page)), profile: 'dmt-draft', intensity: 0.7, byHand: false });
-  await standsAt(page, 0.85, 'the level kept with no hand is not used');
+  await standsAt(page, 0.95, 'the level kept with no hand is not used');
   await setSlider(page, '#intensity', 0.5);
   await visit(page);
   await standsAt(page, 0.5, 'a hand that left it at 0.5');
@@ -133,7 +133,7 @@ pageTest('the next visit: a remembered hand wins, at 0.5 too, and with none the 
 });
 
 pageTest('a memory from before the mark: 0.5, no intensity or one outside 0 to 1 is no hand, and any other is one', async (page) => {
-  for (const [kept, level] of [[{ intensity: 0.5 }, 0.85], [{}, 0.85], [{ intensity: 7 }, 0.85], [{ intensity: 0.3 }, 0.3], [{ intensity: 0 }, 0]]) {
+  for (const [kept, level] of [[{ intensity: 0.5 }, 0.95], [{}, 0.95], [{ intensity: 7 }, 0.95], [{ intensity: 0.3 }, 0.3], [{ intensity: 0 }, 0]]) {
     await visit(page, { profile: 'dmt-draft', course: 2, ...kept });
     await standsAt(page, level, JSON.stringify(kept));
   }
@@ -156,7 +156,7 @@ test('two tabs: one with no hand leaves the other\'s hand in the memory, and bet
     await standsAt(two, 0.3, 'the hand is back after a reload');
     await one.bringToFront();
     await press(one, 'dmt-draft');
-    await standsAt(one, 0.85, 'the tab itself has no hand');
+    await standsAt(one, 0.95, 'the tab itself has no hand');
     await one.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).profile === 'dmt-draft', KEPT);
     assert.deepEqual(await kept(), { profile: 'dmt-draft', intensity: 0.3, byHand: true }, 'the other tab\'s hand is still there');
     await setSlider(one, '#intensity', 0.9);
