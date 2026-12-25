@@ -392,6 +392,7 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
     uEdgeLight: colours.edge,
     uAccent: [world === 'gold' ? 0 : far, tint],
     uGems: [1.1 + 0.24 * u(10), 3 + Math.floor(6 * u(11)), Math.floor(4 * u(12)), 1 + Math.floor(3 * u(13))],
+    uWheel: world === 'gold' ? 0 : 1,
     uSecond: accents[0],
     uThird: accents[1],
     uLead: two[0],
@@ -562,6 +563,7 @@ uniform vec2 uAccent;
 // FX-103: how far the rings on a wide wall swell in each other, how many stand round the way's far point, which petals the smaller rings in
 // their middles have (none, 4, 6 or 8), and how many of those rings there are to each halving of their size there.
 uniform vec4 uGems;
+uniform float uWheel;       // FX-103: 0 in the gold world, whose largest rings keep to its own colours
 uniform vec3 uSecond, uThird, uLead, uDeepest;
 vec2 pods;
 // What turns gold to garnet, for the walls and the plain panes of a world whose accents are small (uAccent.x 0).
@@ -922,10 +924,10 @@ ${being ? `    if (its) { first *= 0.6; second *= 0.25; }
 ${being ? `    if (its && eye) c = irisAt(c, eyeOf, dir, n, along, above);
 ` : ''}    // FX-103: a wide wall keeps its hue where it is bright.
     if (walled > 0.0) {
-      // Its smallest rings take another colour of the wheel.
-      c = mix(c, richer(uSkin > 0.5 ? c.brg : c.gbr, 1.35), walled * wall.small * (1.0 - uPainted));
-      // Its largest rings take the third part of the wheel, but in the gold world, where that is an olive.
-      c = mix(c, richer(uSkin > 0.5 ? c.gbr : c.brg, 1.35), walled * 0.9 * wall.pods.x * (1.0 - wall.pods.y) * (1.0 - uPainted) * (1.0 - uAccent.y + uAccent.x));
+      // Its smallest rings take another colour of the wheel, and the next by half, but where the walls are to be the scene's own.
+      c = mix(c, richer(uSkin > 0.5 ? c.brg : c.gbr, 1.35), walled * max(wall.small, 0.5 * uWheel * wall.pods.y) * (1.0 - uPainted * uPainted * uPainted));
+      // Its largest take the third part of the wheel, but in the gold world, where that is an olive.
+      c = mix(c, richer(uSkin > 0.5 ? c.gbr : c.brg, 1.35), walled * wall.pods.x * (1.0 - wall.pods.y) * (1.0 - uPainted * uPainted * uPainted) * uWheel);
       // Bright, it keeps its hue and does not go white.
       c = mix(c, richer(c, GEM_RICH), walled);
       // A dark line lies beside each bright one.

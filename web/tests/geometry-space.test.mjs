@@ -995,10 +995,11 @@ test('23. up to restyle 1.7, and 1 in the gold world, the numbers of a space are
       SHAPES.forEach((one, i) => {
         const seconds = 2.3 + 1.7 * i;
         const place = { ...one, number: i, seed: 11 + i, world, seconds, restyle, look: looksAt(restyle, seconds, 11 + i) };
-        const { uAccent, uSecond, uThird, uLead, uDeepest, uGems, ...rest } = spaceOf(place);
+        const { uAccent, uSecond, uThird, uLead, uDeepest, uGems, uWheel, ...rest } = spaceOf(place);
         assert.deepEqual(rest, THEN.spaceOf(place), `${named(one)}, ${world}, restyle ${restyle}`);
         assert.deepEqual([uAccent, uSecond, uThird, uLead, uDeepest].flat(), new Array(14).fill(0), `${named(one)}, ${world}, restyle ${restyle}`);
         assert.ok(uGems.every(Number.isFinite), `${named(one)}, ${world}: ${uGems}`);
+        assert.equal(uWheel, world === 'gold' ? 0 : 1);
       });
     }
   }
