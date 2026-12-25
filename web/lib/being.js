@@ -352,7 +352,9 @@ vec3 irisAt(vec3 c, vec3 e, vec3 dir, vec3 n, vec3 along, vec3 above) {
   c *= 0.5 + 1.0 * exp(-0.55 * max(far, 0.0));
   // The pupil goes in, ring within ring, and is dark at the bottom.
   float well = log(max(a, 1e-3) / pupil) / 0.34;
-  vec3 inside = light * 0.5 * pow(0.5 + 0.5 * cos(2.0 * PI * (well - uWell)), 4.0) * (0.35 + 0.65 * pow(0.5 + 0.5 * cos(2.0 * PI * (30.0 * e.y + 0.5 * floor(well - uWell + 0.5))), 2.0)) * smoothstep(0.25, 1.0, a / pupil) * smoothstep(1.0, 0.9, a / pupil);
+  float ring = 0.5 + 0.5 * cos(2.0 * PI * (well - uWell)), spot = 0.5 + 0.5 * cos(2.0 * PI * (30.0 * e.y + 0.5 * floor(well - uWell + 0.5)));
+  ring *= ring;
+  vec3 inside = light * 0.5 * ring * ring * (0.35 + 0.65 * spot * spot) * smoothstep(0.25, 1.0, a / pupil) * smoothstep(1.0, 0.9, a / pupil);
   c = mix(inside, c, smoothstep(pupil * 0.97, pupil * 1.03, a));
   c *= 1.0 - 0.6 * smoothstep(0.05, 0.6, dir.y);
   vec3 off = reflect(along, normalize(mix(dir, n, 0.25)));
