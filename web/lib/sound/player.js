@@ -32,6 +32,10 @@
 // again at the video's time whenever it has drifted more than `DRIFT` seconds from it. A start and a stop each fade over
 // `EDGE` seconds, one after the other and never overlapping, so that a jump adds nothing to what is heard.
 //
+// The closed eyes (AU-28). While the visitor's button holds the eyes shut (`shut`), the track heard is the closed sound of the
+// settings (`closed.sound` of the profile, from end to end), and letting go brings the open track back, both by the same
+// change with a longer crossfade. The worker makes the closed track in its spare time once the open one has come in.
+//
 // What the track follows is a timeline: any <video> element (`videoTimeline`), the page's own or another that plays in its
 // place (`follow`), or the test video (`clipTimeline`), whose sound is its place's, made in code, and which loops. A chosen
 // video's element loops too (WB-53), and its timeline loops with it: the track goes round as the test video's does.
@@ -58,6 +62,11 @@ export const EDGE = 0.005;
 const SOON = 0.02;
 // How far from where it stopped a track may start again and still be going on, and not at another place (AU-28), in seconds. Guessed.
 const STAYS = 0.25;
+// AU-28: the crossfade as the button shuts the eyes, and as it opens them for a profile with no `closed.linger`, in seconds. Guessed.
+export const SHUT_FADE = 0.6;
+export const OPEN_FADE = 0.3;
+// What a round must have left beside a longer crossfade, in seconds, so that a wait for the round that ends late does not miss it. Guessed.
+const ROOM = 0.5;
 // How often the drift is looked at while the video plays, in milliseconds.
 const LOOK = 100;
 
@@ -138,6 +147,11 @@ export class SoundPlayer {
     this.fallbacks = 0; // how many tracks came in by the fallback (`fallBack`, WB-56), since the page opened. For the tests
     this.voices = 'unread'; // the readings the voices are cut from (voices.js): 'unread', 'reading', 'ready' or 'failed', once a page
     this.voicesWhy = ''; // why they could not be read
+    this.eyes = false; // the visitor's button holds the eyes shut (AU-28)
+    this.asked = 0; // how many times settings were given, and `madeFor`, which of those the track made last is of
+    this.madeFor = null;
+    this.on = null; // the track that came in last: {serial, eyes}, `eyes` true for its closed sound (AU-28)
+    this.closing = null; // the closed sound asked for: {serial, answer}, `answer` a promise, or null (AU-28)
     this.busy = null; // a promise while the worker makes a track or a change
     this.again = false; // the settings changed while the worker was busy
     this.rendering = null; // the `id` of the render the worker is asked for and has not answered, or null (AU-24)
@@ -275,6 +289,9 @@ export class SoundPlayer {
     this.kept = null;
     this.mode = 'element';
     this.made = null;
+    this.madeFor = null;
+    this.on = null;
+    this.closing = null;
     this.heard = null;
     this.took = null;
     this.features = null;
@@ -313,9 +330,15 @@ export class SoundPlayer {
     return this.settings?.level ?? true;
   }
 
-  /** True when the profile has a `sound` list. */
+  /** True when the profile has a `sound` list, or a sound for the closed eyes (AU-28). */
   get changing() {
-    return Boolean(this.settings?.profile?.sound?.length);
+    const profile = this.settings?.profile;
+    return Boolean(profile?.sound?.length || profile?.closed?.sound?.length);
+  }
+
+  /** True when the closed sound is what is to be heard (AU-28): the button is held, the box is ticked and the profile has one. */
+  get closedWanted() {
+    return Boolean(this.eyes && this.settings?.on && this.settings.profile?.closed?.sound?.length);
   }
 
   /**
@@ -356,18 +379,56 @@ export class SoundPlayer {
    */
   async set(settings) {
     this.settings = settings;
-    if (this.busy) {
-      this.again = true;
-      this.dropRender();
-    }
+    this.asked += 1;
+    if (this.busy) this.again = true;
+    this.dropRender(); // a track under way, or a closed one made in the worker's spare time
     if (!this.active) {
       this.toElement();
+      this.on = null;
       this.onChange();
       return;
     }
+    return this.work();
+  }
+
+  /** Runs `remake`, or gives the one that runs, which looks again. */
+  async work() {
     if (this.busy) return this.busy;
     this.busy = this.remake();
     try { await this.busy; } finally { this.busy = null; }
+  }
+
+  /**
+   * The visitor's button shuts the eyes (`on`) or opens them (AU-28): the closed sound of the settings comes in, or the open one
+   * again. The last press wins. Nothing changes with "Change the sound" unticked or for a profile with no `closed.sound`, and
+   * while compare is held the original is heard: the track then waits for the release. Resolves as `set` does.
+   */
+  async shut(on) {
+    if (on === this.eyes) return;
+    this.eyes = on;
+    if (this.busy) {
+      this.again = true;
+      return this.busy;
+    }
+    if (!this.active || !this.on || this.closedWanted === this.on.eyes) return;
+    return this.work();
+  }
+
+  /** Asks for the closed sound of the track made last (AU-28), once for each: the answer, a promise. */
+  makeClosed() {
+    const { serial } = this.made;
+    if (this.closing?.serial === serial) return this.closing.answer;
+    const asked = this.ask({ type: 'closed' });
+    const id = this.rendering = this.seq;
+    const mine = this.closing = { serial, answer: null };
+    mine.answer = asked.finally(() => { if (this.rendering === id) this.rendering = null; }).then((got) => {
+      if ((got.dropped || !got.kept) && this.closing === mine) this.closing = null; // to be asked for again
+      return got;
+    }, (error) => {
+      if (this.closing === mine) this.closing = null;
+      throw error;
+    });
+    return mine.answer;
   }
 
   /** Tells the worker that the track it is making is out of date (AU-24). It names the render, so a late word stops no other. */
@@ -380,48 +441,77 @@ export class SoundPlayer {
   /**
    * Makes the track of the settings now and brings it in, again for as long as they change meanwhile. Whatever it waited for,
    * it looks afterwards whether the video or the settings are still those it began with, and begins again where they are not:
-   * a new video that came in the middle has asked for its track by `again` (AU-24).
+   * a new video that came in the middle has asked for its track by `again` (AU-24). The track is made only where the settings
+   * are not those of the one made last: a press of the eyes' button (AU-28) brings in the closed sound or the open one of it.
    */
   async remake() {
+    const clip = this.clip;
     do {
       this.again = false;
-      const { profile, intensity, fixed, on, rise = 0, fall = 0, loops = 1, pictureFixed = [], version = 0 } = this.settings;
-      const clip = this.clip;
-      // A change of the levelling box makes the track again from the start: the sound the effects start from, its caps, and
-      // the track, which then comes in whole, with no crossfade across the change (AU-16).
-      const level = this.levelOn;
-      if (level !== this.levelled) {
-        await this.ask({ type: 'level', on: level });
-        if (this.clip !== clip) continue;
-        this.levelled = level;
-        this.whole = true; // until a track has come in, however many are dropped before one does
-        await this.hear(clip); // the features of the levelled sound, or of the clip's own again (FX-35)
-        if (this.clip !== clip) continue;
-        // What compare plays (WB-31): the sound the effects start from, which is the levelled sound while the box is ticked and
-        // levelling raises it, and the clip's own otherwise.
-        const start = level && this.levelling > 1 ? await this.ask({ type: 'track', which: 'input' }) : null;
-        if (this.clip !== clip) continue;
-        this.start = this.own;
-        if (start) {
-          this.start = this.context.createBuffer(this.channels, this.length, this.rate);
-          start.samples.forEach((x, c) => this.start.copyToChannel(x, c));
-        }
-      }
-      await this.readVoices(profile, fixed, on && this.changing);
-      if (this.clip !== clip || this.again) continue;
-      const answer = this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null, settle: profile?.settle ?? null }, intensity, fixed, rise, fall, loops, pictureFixed, version, on: on && this.changing });
-      const mine = this.rendering = this.seq;
-      let made;
-      try { made = await answer; } finally { if (this.rendering === mine) this.rendering = null; }
-      if (this.clip !== clip || made.dropped) continue;
-      this.made = made;
-      if (this.again) continue;
-      // A track of another length (a course turned on or off, WB-38) comes in whole, as after a change of levelling.
-      await this.bringIn(this.whole || this.made.length !== this.trackLength);
-      if (this.clip !== clip) continue;
-      this.whole = false;
+      if (this.madeFor !== this.asked && !(await this.remakeTrack())) continue;
+      if (!(await this.bringWanted())) continue;
       this.onChange();
     } while (this.again && this.active);
+    // In the worker's spare time: whatever is asked for next drops it.
+    if (this.clip === clip && this.active && this.madeFor === this.asked && this.made?.spare) this.makeClosed().catch(() => {});
+  }
+
+  /** What `remake` does about the track of the settings now: true once it is made, false where it is to look again. */
+  async remakeTrack() {
+    const { asked } = this;
+    const { profile, intensity, fixed, on, rise = 0, fall = 0, loops = 1, pictureFixed = [], version = 0 } = this.settings;
+    const clip = this.clip;
+    // A change of the levelling box makes the track again from the start: the sound the effects start from, its caps, and
+    // the track, which then comes in whole, with no crossfade across the change (AU-16).
+    const level = this.levelOn;
+    if (level !== this.levelled) {
+      await this.ask({ type: 'level', on: level });
+      if (this.clip !== clip) return false;
+      this.levelled = level;
+      this.whole = true; // until a track has come in, however many are dropped before one does
+      await this.hear(clip); // the features of the levelled sound, or of the clip's own again (FX-35)
+      if (this.clip !== clip) return false;
+      // What compare plays (WB-31): the sound the effects start from, which is the levelled sound while the box is ticked and
+      // levelling raises it, and the clip's own otherwise.
+      const start = level && this.levelling > 1 ? await this.ask({ type: 'track', which: 'input' }) : null;
+      if (this.clip !== clip) return false;
+      this.start = this.own;
+      if (start) {
+        this.start = this.context.createBuffer(this.channels, this.length, this.rate);
+        start.samples.forEach((x, c) => this.start.copyToChannel(x, c));
+      }
+    }
+    await this.readVoices(profile, fixed, on && this.changing);
+    if (this.clip !== clip || this.asked !== asked) return false;
+    const closed = profile?.closed?.sound?.length ? { sound: profile.closed.sound, arrive: profile.closed.arrive, linger: profile.closed.linger } : null;
+    const answer = this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], closed, comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null, settle: profile?.settle ?? null }, intensity, fixed, rise, fall, loops, pictureFixed, version, on: on && this.changing });
+    const mine = this.rendering = this.seq;
+    let made;
+    try { made = await answer; } finally { if (this.rendering === mine) this.rendering = null; }
+    if (this.clip !== clip || made.dropped) return false;
+    this.made = made;
+    if (this.asked !== asked) return false;
+    this.madeFor = asked;
+    return true;
+  }
+
+  /** What `remake` does about what is heard: the track made last comes in, or its closed sound (AU-28). False where it is to look again. */
+  async bringWanted() {
+    const { clip, asked } = this;
+    const eyes = this.closedWanted;
+    if (eyes) {
+      const got = await this.makeClosed();
+      if (this.clip !== clip || this.asked !== asked || got.dropped || eyes !== this.closedWanted) return false;
+    }
+    const { serial } = this.made;
+    if (!this.whole && this.on?.serial === serial && this.on.eyes === eyes) return true;
+    const fade = this.on?.serial !== serial ? FADE : eyes ? SHUT_FADE : this.settings.profile?.closed?.linger || OPEN_FADE;
+    // A track of another length (a course turned on or off, WB-38) comes in whole, as after a change of levelling.
+    await this.bringIn(this.whole || this.made.length !== this.trackLength, { eyes, fade });
+    if (this.clip !== clip) return false;
+    this.whole = false;
+    this.on = { serial, eyes };
+    return true;
   }
 
   /**
@@ -463,17 +553,20 @@ export class SoundPlayer {
    * the new one fades in from the video's time, as after a move of the position. [The old track and the new were made from
    * sound at two levels and held to two sets of caps, so no stretch of the two mixed is put under one guard.] While compare
    * is held nothing of the old track is heard, so the new one is kept whole for the release (AU-28).
+   *
+   * With `eyes` what comes in is the closed sound of the track made last (AU-28). `fade` is the crossfade's length in seconds. A
+   * short round has no room for a long one: it is shortened to what the round has room for, and never below `FADE`.
    */
-  async bringIn(whole = false) {
+  async bringIn(whole = false, { eyes = false, fade = FADE } = {}) {
     const clip = this.clip;
     if (whole || this.comparing) {
-      const answer = await this.ask({ type: 'switch', at: 0, whole: true });
+      const answer = await this.ask({ type: 'switch', at: 0, whole: true, eyes });
       if (this.clip !== clip) return;
       const buffer = this.bufferOf(answer.samples);
       await this.ask({ type: 'commit' });
       if (this.clip !== clip) return;
       this.trackLength = buffer.length;
-      this.heard = { serial: this.made.serial, at: this.timeline.time };
+      this.heard = { serial: this.made.serial, at: this.timeline.time, eyes };
       this.playWhole(buffer);
       return;
     }
@@ -484,9 +577,10 @@ export class SoundPlayer {
       const end = this.trackLength / this.rate;
       const { lead, capped } = this.lead(timeline, end);
       const seconds = this.timeOn() + (paused ? 0 : lead);
+      const mixed = timeline.loop ? Math.max(FADE, Math.min(fade, end - lead - AFTER - ROOM)) : fade;
       // A clip that loops: a change too near the end, where the stretch the guard needs would pass it, waits for the loop
       // (for a course over several loops, WB-38, the end of the course).
-      if (timeline.loop && !paused && seconds + FADE + AFTER > end) {
+      if (timeline.loop && !paused && seconds + mixed + AFTER > end) {
         await wait((end - this.timeOn()) / timeline.rate + 0.05);
         if (this.clip !== clip) return;
         continue;
@@ -497,7 +591,7 @@ export class SoundPlayer {
       this.leaveIfMoved();
       const { joint, moves } = this;
       const asked = performance.now();
-      const answer = await this.ask({ type: 'switch', at });
+      const answer = await this.ask({ type: 'switch', at, eyes, fade: Math.round(mixed * this.rate) });
       if (this.clip !== clip) return;
       const buffer = this.bufferOf(answer.samples);
       // How long the switch took, from the ask to the buffer (WB-56): learned only from a try that asked ahead while playing.
@@ -523,7 +617,7 @@ export class SoundPlayer {
       await committed;
       if (this.clip !== clip) return;
       this.catchUp();
-      this.heard = { serial: this.made.serial, at: at / this.rate };
+      this.heard = { serial: this.made.serial, at: at / this.rate, eyes };
       let mine = null;
       if (!this.comparing && !stale()) {
         mine = this.joint = { whole: null, over: answer.over, began: null };
@@ -546,7 +640,7 @@ export class SoundPlayer {
       }
       return;
     }
-    await this.fallBack(clip, last);
+    await this.fallBack(clip, last, eyes);
   }
 
   /**
@@ -587,10 +681,10 @@ export class SoundPlayer {
    * the start of the other, as at a seek or a `whole` switch.] Nothing of the change asked for is played (AU-28): the last
    * answer is committed only to name its track, which spares a slow device one more switch.
    */
-  async fallBack(clip, last) {
+  async fallBack(clip, last, eyes = false) {
     if (last) await this.ask({ type: 'commit' });
     else {
-      await this.ask({ type: 'switch', at: 0, whole: true });
+      await this.ask({ type: 'switch', at: 0, whole: true, eyes });
       await this.ask({ type: 'commit' });
     }
     const { samples } = await this.ask({ type: 'whole' });
@@ -599,7 +693,7 @@ export class SoundPlayer {
     const buffer = this.bufferOf(samples);
     this.fallbacks += 1;
     this.trackLength = buffer.length;
-    this.heard = { serial: this.made.serial, at: last ? last.at / this.rate : this.timeline.time };
+    this.heard = { serial: this.made.serial, at: last ? last.at / this.rate : this.timeline.time, eyes };
     this.playWhole(buffer);
   }
 
@@ -833,7 +927,7 @@ export class SoundPlayer {
     this.timer = null;
   }
 
-  /** A 32-bit copy of a track the worker holds: 'made' (the last made) or 'input' (the video's own sound). For the tests. */
+  /** A 32-bit copy of a track the worker holds: 'made' (the last made) 'closed' (its closed sound, AU-28) or 'input' (the video's own sound). For the tests. */
   async track(which) {
     if (this.state !== 'ready') return null;
     return this.ask({ type: 'track', which });

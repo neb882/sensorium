@@ -119,8 +119,8 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   player makes its buffer with the track's channels, not the video's; a crossfade between a one-channel track and a
   two-channel one copies the one channel to both ears first (`compose.js`, `widened`), as a browser plays one channel to two
   speakers; and a saved video encodes as many channels as the sound it writes has (`save-video.js`). The caps stay those of
-  the one channel, so each ear is held to the level the clip had (`tests/sound-orbit-page.test.mjs`). No page profile uses
-  any of the three yet (DR-06 is to). Nobody has listened to them, and every figure is guessed.
+  the one channel, so each ear is held to the level the clip had (`tests/sound-orbit-page.test.mjs`). The DMT and LSD drafts
+  use all three, psilocybin two (no `orbit`) and ketamine one (`pulse`). Nobody has listened to them, and every figure is guessed.
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
@@ -172,6 +172,13 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   `taken`). [Until AU-28 the change went round, so the old substance was heard again up to the place of the press on every
   round, and intensity 0 was not the input there.] `tests/sound-worker.test.mjs` plays the player's nodes sample by sample in
   node, and `tests/sound-page.test.mjs` reads the nodes that the browser was given.
+- **Closed eyes** (AU-28). A profile's `closed.sound` (`docs/PROFILES.md`, "Closed eyes") is mixed into the track over the picture's own
+  blinks (`blinkSpans` in `lib/sound/render.js`), so it is in the track that goes round and in a saved video. The visitor's button
+  plays the closed sound from end to end ([closed-eyes.md](closed-eyes.md), "Closed eyes"). For that the worker keeps two more tracks in 32-bit
+  numbers for a track of 60 seconds or less: what the open list gave before the guard, and the closed sound (`closedSteps`), which it makes from the first in its spare time once the
+  open track has come in, one entry at a time, and drops as soon as other settings are asked for. The closed sound goes through the
+  guard with the caps of the input, as every track does, and is turned down by 2 parts in ten million, so that rounding to 32
+  bits puts no window over a cap.
 - **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or a scene's) has been read. It is
   ticked by default and remembered with the page's other settings (WB-31, [settings.md](settings.md), "Compare, keys and what the page remembers"; a browser that
   keeps nothing gets it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in

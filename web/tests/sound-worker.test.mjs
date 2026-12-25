@@ -10,6 +10,10 @@
 //   - After a change every later round is the whole new track, sample for sample, through a second change before the first has
 //     taken over, a pause and a play, a move back, compare, another playback rate, a change near the end and the fallback.
 //   - The whole track takes over with no step, by the sound's clock, and only after the hold of the 8-second windows.
+//   - The button that shuts the eyes brings in the closed sound with a crossfade of 0.6 seconds and the open track again over the
+//     linger, under the caps; the last press wins; a change while it is held brings in that change's closed sound; compare, the
+//     unticked box and a profile with no `closed.sound` change nothing; the open list is not run again for a press, except for a
+//     track of over 60 seconds; and what is made in the spare time is dropped for a change.
 // Nobody listens to anything here.
 //
 // Broken to prove it (docs/reports/AU-24.md has each line): the look at the messages between two entries taken out, a drop that
@@ -33,7 +37,8 @@ const LIST = [
   entry('pulse', { pulse: [[0, 0], [1, 0.5]] }),
   entry('tinnitus', { drone: [[0, 0], [1, 0.5]] }),
 ];
-const profile = parseProfile({ format: 1, name: 'worker-test', class: 'test', about: 'Four sound entries for the worker\'s test.', effects: [], sound: LIST }, EFFECTS, () => true, null, SOUND_EFFECTS);
+const DATA = { format: 1, name: 'worker-test', class: 'test', about: 'Four sound entries for the worker\'s test.', effects: [], sound: LIST };
+const profile = parseProfile(DATA, EFFECTS, () => true, null, SOUND_EFFECTS);
 const RATE = 16000;
 
 // The worker's side of the wire: what it posts, by the `id` it answers.
@@ -482,4 +487,153 @@ test('AU-28: at another playback rate the whole track takes over at its own time
     slow = false;
     await nextRoundIs(run, wanted(0.7), 'after the fallback');
   } finally { run.close(); }
+});
+
+// ---- AU-28: the button that shuts the eyes ----
+
+const BEHIND = { arrive: 0.5, linger: 1.5, effects: [], sound: [entry('auditory-suppression', { muffling: [[0, 0], [0.3, 0.8]], cutoff: [[0, 700]] }), entry('auditory-distortion', { room: [[0, 0], [0.3, 0.8]] })] };
+const eyed = parseProfile({ ...DATA, closed: BEHIND }, EFFECTS, () => true, null, SOUND_EFFECTS);
+const { closedSteps, renderSteps } = await import('../lib/sound/render.js');
+const through = (steps) => { for (;;) { const step = steps.next(); if (step.done) return step.value; } };
+/** The closed sound at an intensity, from end to end, as the modules make it. */
+const closedOf = (intensity, sound = bed) => through(closedSteps(through(renderSteps(f64(sound), RATE, eyed, intensity)).open, f64(sound), RATE, eyed, intensity)).samples;
+const renders = (run) => run.told.filter((m) => m.type === 'render').length;
+/** The next round is `track` within what 32-bit numbers and their margin leave (`KEEP`'s tracks in worker.js). */
+async function nextRoundNear(run, track, what) {
+  const left = LONG - run.player.position();
+  const from = run.context.currentTime + left;
+  await run.go(left + LONG + 0.2);
+  const apart = mostApart(run.heard(from, from + LONG), track);
+  assert.ok(apart < 1e-6, `${what}: ${apart} apart`);
+}
+function underCaps(heard, what) {
+  const limits = caps(f64(bed), RATE);
+  const slack = 1 + 1e-6;
+  assert.ok(Math.max(...windowLevels(heard, RATE)) <= limits.cap * slack, `${what}: the loudest 0.4 seconds`);
+  for (const one of channelLevels(heard, RATE)) assert.ok(Math.max(...one) <= limits.channelCap * slack, `${what}: one ear`);
+  assert.ok(heard.every((x) => x.every((v) => Math.abs(v) <= limits.ceiling * slack)), `${what}: the largest sample`);
+}
+
+test('AU-28: pressed, the closed sound comes in over 0.6 seconds and no open list is run; let go, the open track is back over the linger, sample for sample', async () => {
+  const run = await playing(0.5, 1);
+  try {
+    await run.change(settings(1, { profile: eyed }), 3);
+    const before = renders(run);
+    const from = run.now;
+    const pressed = run.player.shut(true);
+    await run.go(3);
+    await pressed;
+    assert.equal(run.player.heard.eyes, true);
+    assert.equal(run.told.filter((m) => m.type === 'switch').at(-1).fade, 0.6 * RATE);
+    await nextRoundNear(run, closedOf(1), 'the closed sound');
+    const released = run.player.shut(false);
+    await run.go(4);
+    await released;
+    assert.equal(run.player.heard.eyes, false);
+    assert.equal(run.told.filter((m) => m.type === 'switch').at(-1).fade, 1.5 * RATE);
+    underCaps(run.heard(from, run.now - 0.1), 'the press and the release');
+    await nextRoundIs(run, wanted(1), 'the open track');
+    assert.equal(renders(run), before, 'the open list was not run again');
+  } finally { run.close(); }
+});
+
+test('AU-28: the last press wins, a change while the button is held brings in its closed sound alone, and compare holds it back', async () => {
+  const run = await playing(0.5, 1);
+  try {
+    await run.change(settings(1, { profile: eyed }), 3);
+    run.player.shut(true);
+    run.player.shut(false);
+    run.player.shut(true);
+    await run.go(2);
+    assert.equal(run.player.heard.eyes, true, 'pressed, let go and pressed at once');
+    run.player.shut(false);
+    run.player.shut(true);
+    run.player.shut(false);
+    await run.go(4);
+    assert.equal(run.player.heard.eyes, false);
+    run.player.shut(true);
+    await run.go(3);
+    const switches = run.told.filter((m) => m.type === 'switch').length;
+    await run.change(settings(0.6, { profile: eyed }), 3);
+    assert.ok(run.told.filter((m) => m.type === 'switch').slice(switches).every((m) => m.eyes), 'the open track of the change never comes in');
+    await nextRoundNear(run, closedOf(0.6), 'the closed sound of the change');
+    // Let go while compare is held: the original goes on, and the open track is heard at its release.
+    run.player.compare(true);
+    const nodes = run.nodes.length;
+    run.player.shut(false);
+    await run.go(2);
+    assert.equal(run.nodes.length, nodes, 'nothing started');
+    assert.equal(run.player.buffer, run.player.start);
+    run.player.compare(false);
+    await run.go(1);
+    await nextRoundIs(run, wanted(0.6), 'after compare');
+  } finally { run.close(); }
+});
+
+test('AU-28: the button changes nothing with the box unticked, for a profile with no closed sound, and at intensity 0, where the closed sound is the input', async () => {
+  const run = await playing(0.5, 1);
+  try {
+    for (const [what, given] of [['no closed sound', settings(1)], ['unticked', settings(1, { profile: eyed, on: false })]]) {
+      await run.change(given, 3);
+      const told = run.told.length;
+      const nodes = run.nodes.length;
+      await run.player.shut(true);
+      await run.go(1);
+      await run.player.shut(false);
+      await run.go(1);
+      assert.equal(run.told.slice(told).filter((m) => m.type !== 'taken').length, 0, `${what}: the worker is asked for nothing`);
+      assert.equal(run.nodes.length, nodes, what);
+    }
+    await run.change(settings(0, { profile: eyed }), 3);
+    run.player.shut(true);
+    await run.go(3);
+    assert.equal(run.player.heard.eyes, true);
+    await nextRoundIs(run, f32(bed), 'the input, sample for sample');
+  } finally { run.close(); }
+});
+
+test('AU-28: the closed sound made in the spare time is dropped for a change, and a short round takes a shorter crossfade', async () => {
+  await ask({ type: 'load', channels: bed.map((x) => x.slice()), rate: RATE }).answer;
+  const made = await ask({ type: 'render', profile: eyed, intensity: 1, fixed: [], on: true }).answer;
+  assert.equal(made.spare, true);
+  let next;
+  afterEntry(1, () => { next = ask({ type: 'render', profile: eyed, intensity: 0.5, fixed: [], on: true }); });
+  const closed = await ask({ type: 'closed' }).answer;
+  assert.deepEqual([closed.type, closed.dropped, closed.finished], ['closed', true, 1]);
+  assert.equal((await next.answer).serial, made.serial + 1);
+  const short = room(RATE, 2.5, 2); // less than LEAD, 0.6 seconds, `AFTER` and half a second
+  const run = await playerOn(short);
+  try {
+    await run.change(settings(1, { profile: eyed }));
+    run.play();
+    await run.go(4);
+    run.player.shut(true);
+    await run.go(6);
+    assert.equal(run.player.heard.eyes, true);
+    assert.equal(run.player.fallbacks, 0);
+    const { fade } = run.told.filter((m) => m.type === 'switch').at(-1);
+    assert.ok(fade >= 0.05 * RATE && fade < 0.6 * RATE, `a crossfade of ${fade / RATE} seconds`);
+    run.player.shut(false);
+    await run.go(6);
+    assert.equal(run.player.heard.eyes, false);
+    assert.equal(run.player.fallbacks, 0);
+  } finally { run.close(); }
+});
+
+test('AU-28: the closed sound of a track of over 60 seconds is made at each press, from the open list again, and is the same sound', async () => {
+  const rate = 4000;
+  const long = room(rate, 61, 1);
+  await ask({ type: 'load', channels: long.map((x) => x.slice()), rate }).answer;
+  const made = await ask({ type: 'render', profile: eyed, intensity: 1, fixed: [], on: true }).answer;
+  assert.equal(made.spare, false, 'nothing is made ahead');
+  worked = [];
+  const closed = await ask({ type: 'closed' }).answer;
+  assert.equal(closed.kept, false);
+  assert.equal(worked.length, eyed.sound.length + eyed.closed.sound.length, 'both lists are run');
+  const got = await track('closed');
+  const mine = through(closedSteps(through(renderSteps(f64(long), rate, eyed, 1)).open, f64(long), rate, eyed, 1)).samples;
+  assert.ok(mostApart(got, mine) < 1e-6);
+  await ask({ type: 'switch', at: 0, whole: true, eyes: true }).answer;
+  await ask({ type: 'commit' }).answer;
+  await assert.rejects(ask({ type: 'switch', at: 0, whole: true, eyes: true }).answer, /has not been made/, 'it is not kept past its press');
 });
