@@ -4,7 +4,7 @@
 // values are asked about, the frames are written down and not drawn (`drawing` false). Used by loop-join.test.mjs and press-lids.test.mjs.
 import assert from 'node:assert/strict';
 import { openPage } from './support.mjs';
-import { ready } from './pagetools.mjs';
+import { ready, openingVideo } from './pagetools.mjs';
 
 export const FPS = 24;
 export const LOOP = 10 * FPS; // the opening scene's frames
@@ -62,16 +62,8 @@ function ownClock() {
   };
 }
 
-/** The page as a visitor opens it, on `draft` at the intensity the list opens it on, playing, its clock held at the scene's first frame. */
-async function opening(browser, site, draft, version = 0, { drawing = true } = {}) {
-  const opened = await openPage(browser, site, { course: null, start: null, flashing: 'made', tune: false, version, init: ownClock });
-  const { page } = opened;
-  page.setDefaultTimeout(120000);
-  await ready(page);
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
-  await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
-  // Every sound asked of the worker (`window.askedSound`), and every frame handed to a session, as the page hands it: `window.told`.
-  await page.evaluate(async (drawing) => {
+/** From here on every sound asked of the worker is in `window.askedSound`, and every frame handed to a session, as the page hands it, in `window.told`; drawn too, or only written down. */
+export const tellFrames = (page, drawing) => page.evaluate(async (drawing) => {
     const { Session } = await import(new URL('./lib/render.js', location.href));
     // Nor is the scene's own picture made for a frame that is not drawn: the last one made stands for it.
     const { FrameMaker } = await import(new URL('./lib/test-clip.js', location.href));
@@ -90,14 +82,24 @@ async function opening(browser, site, draft, version = 0, { drawing = true } = {
     Session.prototype.frame = function told(image, values, info, options) {
       const place = this.effects.findIndex((effect) => effect.name === 'blinks');
       const { shut } = this.instances[place].shutOf(values[place], info);
-      const nothing = () => ({ w: 0, moved: { x: 0, y: 0, speed: 0, cut: window.cutAt === window.testClock.at }, blocks: { input: new Float64Array(576), output: new Float64Array(576) } });
+      const nothing = () => ({ w: 0, moved: { x: 0, y: 0, speed: 0, cut: window.cutAt !== undefined && window.cutAt === window.testClock.at }, blocks: { input: new Float64Array(576), output: new Float64Array(576) } });
       const out = window.drawing ? frame.call(this, image, values, info, options) : nothing();
       const c = window.sensorium.courseState();
-      window.told.push({ track: c.lap * 10 + c.seconds, asked: window.askedSound.length, at: window.testClock.at, index: info.index, seconds: info.seconds, repeat: info.repeat, shut, w: out.w, made: !seen.has(this), session: seen.get(this) ?? seen.size, values: values.map((value) => ({ ...value })) });
+      window.told.push({ track: c.lap * (c.span.length / c.loops || 10) + c.seconds, asked: window.askedSound.length, at: window.testClock?.at, index: info.index, seconds: info.seconds, repeat: info.repeat, shut, w: out.w, made: !seen.has(this), session: seen.get(this) ?? seen.size, values: values.map((value) => ({ ...value })) });
       if (!seen.has(this)) seen.set(this, seen.size);
       return out;
     };
   }, drawing);
+
+/** The page as a visitor opens it, on `draft` at the intensity the list opens it on, playing, its clock held at the scene's first frame. */
+async function opening(browser, site, draft, version = 0, { drawing = true } = {}) {
+  const opened = await openPage(browser, site, { course: null, start: null, flashing: 'made', tune: false, version, init: ownClock });
+  const { page } = opened;
+  page.setDefaultTimeout(120000);
+  await ready(page);
+  await openingVideo(page);
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
+  await tellFrames(page, drawing);
   const chip = page.locator(`#substances [data-profile="${draft}-draft"]`);
   await chip.click();
   await page.waitForFunction((name) => document.querySelector(`#substances [data-profile="${name}-draft"]`).getAttribute('aria-pressed') === 'true' && document.getElementById('profile-list').value === `${name}-draft`, draft);

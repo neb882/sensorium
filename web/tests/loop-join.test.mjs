@@ -1,6 +1,5 @@
 // FX-100: the picture goes by the course's clock. The page opens on a scene of 10 seconds that plays three times under a course of
-// 30, and a loop is no break: one session draws the 30 seconds and a new one is made as the course starts again; the lids are shut
-// for as long as the drafts' own blinks say, inside the stretches the closed sound is heard in; and at second 10 the picture changes
+// 30, and a loop is no break (one-course.test.mjs holds that one session draws it all): at second 10 the picture changes
 // no more than it does from any frame to the next, for ketamine, the deliriants and DMT behind the lids and for LSD with "Close
 // your eyes" pressed. What a visitor does still begins a new session, at the right second of the course: a move of the position, another
 // version, a Compare let go over the loop; and a pause does not. The flash guard and the settle go by the same clock.
@@ -12,9 +11,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch } from './support.mjs';
-import { COURSE, FPS, INTENSITY, LOOP, go, press, told, withPage } from './looptools.mjs';
-import { parsed, rawDraft } from './scenetools.mjs';
-import { blinkSpans } from '../lib/sound/render.js';
+import { FPS, LOOP, go, press, told, withPage } from './looptools.mjs';
 
 let site, browser;
 before(async () => { site = await serve(); browser = await launch(); });
@@ -26,43 +23,6 @@ const withDraft = (...given) => withPage(browser, site, ...given);
 async function near(page) {
   await go(page, 9 * FPS, { stride: 5, wait: false });
   await page.evaluate(() => { window.drawing = true; });
-}
-
-// The seconds the lids are wholly shut in the 30, at versions 0, 1 and 2, by the drafts' own blinks (docs/work-orders/FX-100).
-const SHUT = {
-  psilocybin: [3.0, 3.0, 0.0],
-  lsd: [2.2, 5.3, 2.8],
-  dmt: [5.9, 4.7, 5.9],
-  ketamine: [9.2, 5.7, 4.6],
-  deliriants: [5.1, 5.1, 5.1],
-};
-
-for (const [draft, seconds] of Object.entries(SHUT)) {
-  test(`${draft}: one session draws the 30 seconds and the next begins as the course does; the lids are shut for the seconds of its own blinks, where its closed sound is heard`, { timeout: 300000 }, async () => {
-    const profile = parsed(rawDraft(draft));
-    for (const [version, shutFor] of seconds.entries()) {
-      await withDraft(draft, version, { drawing: false }, async (page) => {
-        await go(page, COURSE + 1, { wait: false });
-        const all = await told(page);
-        const what = `${draft} at version ${version}`;
-        assert.deepEqual(all.filter((frame) => frame.made && frame.at > 1).map((frame) => frame.at), [COURSE], `${what}: a session is made as the course starts again, and at no loop`);
-        const run = all.filter((frame) => frame.at > 0 && frame.at < COURSE);
-        // Not the sessions made by second 0: where the draft's file is slow to come, the draft the page opened on is drawn there first.
-        assert.equal(new Set(run.map((frame) => frame.session)).size, 1, `${what}: one session draws every frame before that`);
-        assert.equal(run.length, COURSE - 1, `${what}: every frame is told once`);
-        run.forEach((frame, k) => {
-          assert.ok(Math.abs(frame.seconds - frame.at / FPS) < 1e-9, `${what}: frame ${frame.at} is told second ${frame.seconds}`);
-          if (k) assert.equal(frame.index, run[k - 1].index + 1, `${what}: the numbers of the frames run on at frame ${frame.at}`);
-        });
-        const shut = run.filter((frame) => frame.shut > 0.999);
-        console.log(`# ${what}: shut for ${(shut.length / FPS).toFixed(2)} s`);
-        assert.ok(Math.abs(shut.length / FPS - shutFor) <= 0.1, `${what}: the lids are wholly shut for ${shut.length / FPS} seconds, not ${shutFor}`);
-        const rate = 1000;
-        const spans = blinkSpans(profile, INTENSITY[draft], (COURSE / FPS) * rate, rate, { rise: 10, fall: 10, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, version });
-        for (const { seconds: at } of shut) assert.ok(spans.some(({ first, last }) => at >= first / rate && at <= last / rate), `${what}: at second ${at} the lids are shut and the closed sound is not heard`);
-      });
-    }
-  });
 }
 
 /** The picture's change at the loop's first frame, against the two frames before it and the two after. */

@@ -3167,7 +3167,7 @@ function refuse(text) {
  * Loads a profile. `read` gives its text. `fileName` is the file's name without its ending, which the profile's
  * name must match. `entry` is the profile list's entry for it, or '#file' for a file from the device.
  */
-async function loadProfile(read, fileName, label, entry) {
+async function loadProfile(read, fileName, label, entry, chosen = true) {
   const mine = ++state.profileSeq;
   let text;
   try {
@@ -3197,7 +3197,7 @@ async function loadProfile(read, fileName, label, entry) {
   $('profile-list').value = entry;
   if (!state.hand) placeIntensity(parsed.opens); // before adopt(), so that nothing is drawn or heard at the old level (WB-69)
   adopt(parsed, label, data, fileName, taken);
-  showMessage('');
+  if (chosen) showMessage(''); // a profile the visitor did not choose takes no line away, whenever its file comes
 }
 
 /** The list shows a profile loaded from a file as an entry of its own, so that it does not say "No profile". */
@@ -3633,13 +3633,11 @@ async function chooseFirstProfile() {
   const option = [...$('profile-list').options].find((o) => o.value && o.value !== '#file' && !o.disabled);
   if (!option) return;
   const name = option.value;
-  const said = $('message').textContent; // why a link was not used, which a profile the visitor did not choose must not take away
   await loadProfile(async () => {
     const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
     if (!response.ok) throw new Error(`the page has no profile named ${name}`);
     return response.text();
-  }, name, name, name);
-  if (said && !$('message').textContent) showMessage(said);
+  }, name, name, name, false);
 }
 
 start().catch((error) => stop('failed', `This page stopped: ${error.message}`));

@@ -385,6 +385,7 @@ test('the page asks for the sound of the short come-up at the press, and for tha
       await speed(page, 0.05); // however slow the machine, the press comes in the loop's first second
       await moveTo(page, 0.2);
       await page.waitForFunction(() => window.sensorium.courseState().seconds < 1);
+      await settled(); // the move may have begun the course again, with a sound of its own
       await page.evaluate(() => { window.__asked.length = 0; });
       await press(page, name);
       await settled();

@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT, WEB } from './support.mjs';
-import { ready } from './pagetools.mjs';
+import { openingVideo, ready } from './pagetools.mjs';
 import { listedModules, moduleGraph } from '../../tools/first_visit.mjs';
 
 const LIGHT = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
@@ -66,8 +66,6 @@ const places = (page) => page.evaluate((parts) => {
   return window.__places();
 }, PARTS);
 const names = (page) => page.evaluate(() => [...document.querySelectorAll('#substances .chip')].map((chip) => [chip.dataset.profile, chip.textContent, chip.getAttribute('aria-pressed')]));
-/** The opening video is on the canvas and the profile is chosen. */
-const opened = (page) => page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || document.getElementById('picture').dataset.draws) >= 1 && !document.getElementById('app').dataset.starting, null, { timeout: 45000 });
 
 for (const [width, height] of [[390, 844], [1280, 800]]) {
   test(`at ${width} by ${height} the notice and the first picture are there while app.js is on its way, and nothing moves as it comes`, { timeout: 90000 }, async () => {
@@ -96,7 +94,7 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
       await page.waitForTimeout(500);
       arrive();
       await ready(page);
-      await opened(page);
+      await openingVideo(page);
       await page.waitForTimeout(100);
       const moved = await page.evaluate(() => window.__moved);
       assert.deepEqual(Object.keys(moved), PARTS);
@@ -158,7 +156,7 @@ test('a later visit has no notice from the first paint, and one that chose "None
     assert.equal(await page.locator('#intensity').isVisible(), false);
     arrive();
     await ready(page);
-    await opened(page);
+    await openingVideo(page);
     const now = await places(page);
     for (const selector of ['#frame', '#substances', '#own-open']) assert.ok(was[selector].every((v, k) => Math.abs(v - now[selector][k]) <= 1), `${selector}: ${was[selector]} and ${now[selector]}`);
     assert.equal(await page.locator('#substances .chip[aria-pressed="true"]').textContent(), 'None');
@@ -206,7 +204,7 @@ test('a file asked for ahead that does not come, and a picture that does not, ar
     await page.route('**/profiles/dmt-draft.json', (route) => route.fulfill({ status: 404, body: 'not found' }));
     await page.goto(site.url);
     await ready(page);
-    await opened(page);
+    await openingVideo(page);
     assert.deepEqual([await page.locator('#app').isVisible(), await page.locator('#flash-notice').isVisible()], [true, true]);
   } finally {
     await page.close();
@@ -252,7 +250,7 @@ test('the pictures on the buttons are asked for once the page can act; the lists
     assert.deepEqual(await shade(), [0.45, 0.45, 1, 1, 1]);
     arrive();
     await ready(page);
-    await opened(page);
+    await openingVideo(page);
     assert.deepEqual(await shade(), [1, 1, 1, 1, 1]);
     await page.waitForFunction(() => [...document.querySelectorAll('#substances img')].every((look) => look.complete && look.naturalWidth > 0));
     assert.deepEqual(times(lists), [1, 1, 1], 'the page takes what was asked for ahead');

@@ -339,7 +339,9 @@ pageTest('loading: the test video after a picture, a picture after the test vide
   assert.equal(await liveClips(page), 1, 'one clip after two presses');
   assert.equal(await page.evaluate(() => window.__disposed), disposed + 2, 'the clip before and the first press\'s clip were let go of');
 
-  // A picture after the test video.
+  // A picture after the test video. It plays by itself once it is chosen (WB-66), so it is given an effect that does not flash: with the
+  // square the guard softened it a second later, and on a slow machine that was before the look at its note.
+  await page.locator('#effect-list').selectOption('colour-enhancement');
   await choosePicture(page, SAMPLE);
   await page.locator('#position').waitFor({ state: 'hidden' });
   assert.equal(await liveClips(page), 0, 'no clip of a scene');

@@ -32,7 +32,10 @@ drawn, and in software on CI one drawing of a heavy draft has taken 15 seconds.
   click asks the page several times, and each answer waits for a drawing. So does choosing a file: where the test does not need the play,
   pause it first, as `holdStill` in `tests/flash-notice.test.mjs` does.
 - Show the fault before mending it. Two delays do: an init script that calls every `requestAnimationFrame` callback half a second
-  late while nothing plays, and a share of one core for the whole test, from 60 down to 16 percent.
+  late while nothing plays, and a share of one core for the whole test, from 60 down to 16 percent. A third, `LATE_DRAFTS=2500` before the
+  command, brings each draft's file 2.5 seconds late, as a slow line does.
+- After a load wait for the opening video with `openingVideo`, and after a press on a scene's button with `sceneShown` (`tests/pagetools.mjs`). The scene's
+  note is in the page from the first paint, so that a wait for it alone waits for nothing.
 
 The tests serve this folder on a free port and open it in Chromium with software WebGL 2. They make their
 reference pictures at test time by running the Python code (`uv run sensorium synth` and `render`), and commit

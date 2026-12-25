@@ -10,6 +10,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT, useOwn } from './support.mjs';
+import { sceneShown } from './pagetools.mjs';
 import { chooseProfile, openAndWait, setSlider } from './uitools.mjs';
 import { soundMark, soundSettled, soundState } from './soundtools.mjs';
 
@@ -71,7 +72,7 @@ async function goesRound(page, which) {
 /** The page on the test video with that profile, no come-up and no come-down, playing. */
 async function playing(page) {
   await useOwn(page, '#test-video');
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  await sceneShown(page);
   let mark = await soundMark(page);
   await chooseProfile(page, PROFILE, 'closed-sound-test.json');
   await soundSettled(page, mark);

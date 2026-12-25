@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import { serve, launch, openPage, pressControl, ROOT, tempFolder, uv, readPng } from './support.mjs';
-import { ready, compare } from './pagetools.mjs';
+import { ready, compare, openingVideo } from './pagetools.mjs';
 import { chooseProfile, draws } from './uitools.mjs';
 import { shownPicture } from './videotools.mjs';
 
@@ -45,7 +45,7 @@ async function fresh(body, { reduced = false, course = 'none' } = {}) {
     await page.locator('#flash-notice').waitFor({ state: 'visible' });
     // The first visit has made its test video behind the notice before anything is pressed: on CI's slower runner a press
     // while the page was still starting waited on it past the click's time.
-    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await openingVideo(page);
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1);
     await body(page);
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
@@ -98,7 +98,7 @@ test('a fresh visit shows the notice, with two buttons, over the test video\'s f
     assert.ok(Math.abs(made.width - reduce.width) < 1 && Math.abs(made.height - reduce.height) < 1, 'the two buttons are of one size');
     assert.equal(await page.locator('#flash-mode-group').isVisible(), false, 'the list shows once the notice is answered');
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1);
-    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await openingVideo(page);
     await page.waitForTimeout(300);
     assert.equal(await page.locator('#picture').getAttribute('data-draws'), null, 'nothing is drawn through the effects');
     const behind = await canvasRgb(page);
@@ -110,7 +110,7 @@ test('a fresh visit shows the notice, with two buttons, over the test video\'s f
 
 test('the first visit: the first profile at the middle of the slider, paused behind the notice, and playing once it is answered; nothing chosen for the visitor is remembered', async () => {
   await fresh(async (page) => {
-    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await openingVideo(page);
     await page.waitForFunction(() => document.getElementById('profile-list').value !== '');
     assert.equal(await page.locator('#profile-list').inputValue(), 'psilocybin-draft');
     assert.equal(await page.locator('#intensity').inputValue(), '0.5');
@@ -161,7 +161,7 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     assert.equal(await page.locator('#flash-notice').isVisible(), false, 'a second visit asks nothing');
     assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
     // WB-39: a second visit opens on the test video too, with what was remembered, and plays it at once.
-    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await openingVideo(page);
     await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
   });
 });
@@ -175,7 +175,7 @@ test('a second visit puts back the listed profile that was chosen on the first',
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('sensorium.settings') || '{}').profile === 'ketamine-draft'); // written once the draft is adopted
     await page.reload();
     await ready(page);
-    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await openingVideo(page);
     await page.waitForFunction(() => document.getElementById('profile-list').value === 'ketamine-draft'); // a draft is read and adopted before the list shows it
     assert.equal(await page.locator('#profile-list').inputValue(), 'ketamine-draft', 'what was remembered is put back');
   });
@@ -186,7 +186,7 @@ test('WB-71: a second visit of a visitor who only answered the notice opens on t
     const again = async () => {
       await page.reload();
       await ready(page);
-      await page.locator('#test-video-note').waitFor({ state: 'visible' });
+      await openingVideo(page);
       await holdStill(page); // it plays, as on any later visit
       return page.evaluate(() => ({ title: document.getElementById('profile-title').textContent, slider: document.getElementById('intensity').offsetWidth > 0, intensity: document.getElementById('intensity-value').textContent, kept: localStorage.getItem('sensorium.settings') }));
     };
@@ -206,7 +206,7 @@ test('WB-71: a visitor with the levelling key AU-16 kept opens on the first prof
     for (const visit of ['the second visit', 'the third']) {
       await page.reload();
       await ready(page);
-      await page.locator('#test-video-note').waitFor({ state: 'visible' });
+      await openingVideo(page);
       const got = await page.evaluate(() => ({ title: document.getElementById('profile-title').textContent, level: document.getElementById('sound-level').checked, kept: localStorage.getItem('sensorium.settings'), old: localStorage.getItem('sensorium.level-sound') }));
       assert.deepEqual(got, { title: 'Psilocybin, a draft.', level: false, kept: '{"level":false}', old: null }, visit);
     }

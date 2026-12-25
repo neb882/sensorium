@@ -22,8 +22,9 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   `lib/sound/tinnitus.js`), `knocks` and `heartbeat` (AU-10, below), `auditory-misinterpretation` (AU-14, below), `auditory-enhancement`, `orbit` and `pulse` (AU-17, below), and `static` (AU-22, `lib/sound/static.js`: a band of noise, held or in bursts, which the DMT draft uses (the deliriant draft has it at 0); held within 1e-6 of the Python in `tests/sound.test.mjs`, measured at most 1.32e-14 on the lane's clips, 4.9e-16 over two clips of 30 seconds that hold bursts, and 9.9e-15 with a rise, the band moving within the clip). Each is the Python module's arithmetic, line for line, and each has its box. `static`'s band runs here one sample at a time; the Python works the same recurrence a block at a time.
   `auditory-suppression`'s `blinks` and `dip` (AU-13) dull and dip the sound while the picture's blinks close the view: the worker
   is handed the profile's picture effects and the picture's hand-set values, finds the `blinks` effect and lays its blinks from the
-  seed the page gives the picture's blinks (`defaultSeed` of its place), so the sound closes with the picture (`viewClosed` in
-  `lib/sound/render.js`). Moving a slider of the picture's blinks makes the track again. Every draft in
+  seed the page gives the picture's blinks (`versionSeed` of its place), at the seconds of the course, which starts at the press (`start`,
+  below), as the picture's do. It passes by the blinks the picture passes by (`held`). So the sound closes with the picture (`viewClosed` in
+  `lib/sound/render.js`), over a video of any length (`tests/press-lids.test.mjs`). Moving a slider of the picture's blinks makes the track again. Every draft in
   `docs/drafts/` plays, its voices too, and none names `recorded`, which AU-18 removed. Measured largest difference from the Python's
   `render_sound` in `tests/sound.test.mjs`: 8e-15 for `tests/profiles/distortion.json`, 1e-16 for
   `tests/profiles/tinnitus.json`, 2e-14 for the psilocybin-20 draft and 6e-15 for dmt-21.
