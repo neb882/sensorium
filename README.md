@@ -70,9 +70,9 @@ saying which is which. It saves a file on your device and sends nothing. No rati
 - **Effects share a vocabulary.** They are named after the entries of the Effect Index. [`docs/EFFECTS.md`](docs/EFFECTS.md)
   and [`docs/SOUND.md`](docs/SOUND.md) say what each does and what it is built to.
 - **The same input gives the same pixels.** A Python library and command line are the reference for the effects they have,
-  and the page is tested against them. Twenty-two effects are drawn by the page only: `adrift`, `apparitions`,
-  `climbing-figures`, `closed-forms`, `colour-cells`, `corridor`, `geometry`, `insects`, `internal-hallucination`,
-  `long-shadows`, `melting`, `object-alteration`, `peripheral-information-misinterpretation`, `projections`, `receding`,
+  and the page is tested against them. Twenty-three effects are drawn by the page only: `adrift`, `after-images`,
+  `apparitions`, `climbing-figures`, `closed-forms`, `colour-cells`, `corridor`, `geometry`, `insects`,
+  `internal-hallucination`, `long-shadows`, `melting`, `object-alteration`, `peripheral-information-misinterpretation`, `projections`, `receding`,
   `shards`, `surface-geometry`, `surface-relief`, `swarm`, `transformations`, `tunnel` and `twitches`.
 - **It warns and it guards.** Flashing is warned of before anything plays. Changed sound is never louder than the loudest
   moment of the sound before the effects.

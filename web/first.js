@@ -16,6 +16,7 @@
 (() => {
   const MODULES = [
     'effects/adrift.js',
+    'effects/after-images.js',
     'effects/apparitions.js',
     'effects/blinks.js',
     'effects/brightness-alteration.js',

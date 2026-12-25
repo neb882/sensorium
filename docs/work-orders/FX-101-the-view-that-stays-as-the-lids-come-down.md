@@ -1,6 +1,6 @@
 # FX-101: the view that stays as the lids come down
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-25:** built and merged after two rounds (docs/reports/FX-101.md).
 
 **Branch:** `fx-101`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Commit after each step.
 

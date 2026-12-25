@@ -1333,6 +1333,57 @@
             ]
           ]
         }
+      },
+      {
+        "effect": "after-images",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.5
+            ]
+          ],
+          "glow": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.2
+            ]
+          ],
+          "red": [
+            [
+              0,
+              0
+            ]
+          ],
+          "stays": [
+            [
+              0,
+              2.5
+            ]
+          ],
+          "melt": [
+            [
+              0,
+              0
+            ]
+          ],
+          "parts": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "standing": "guessed",
+        "source": "https://effectindex.com/effects/after-images names among its cases the surroundings staying in view for some seconds once the eyes are shut, and then fading. It says nothing of their light or colours: that the bright parts are dark and the hues are turned is ours, from what anyone sees who shuts their eyes on a bright window. The entry's text names psychedelics and not ketamine, and ketamine's own page does not list it (docs/SUBSTANCES.md): it is here at half strength, and nearly without colour as the void is, only because shutting the eyes on a lit room leaves one. Every value is a guess (FX-101)."
       }
     ],
     "sound": [

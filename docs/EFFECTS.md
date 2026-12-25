@@ -298,8 +298,24 @@ for the `closed` lists of the psilocybin and LSD drafts: flat patterns that fill
 `amount` brings in dim mottled clouds, then forms that gather and part, then a whole field of them, then depth, fine
 detail and a faster layer in front. `round` is the look: soft petals with eyes, honeycombs and vines at 1, crisp feathers,
 stars and thin straight straps that interlock at 0. The seed picks among six arrangements (a mandala, tiles, arches, a vortex, a fan, a
-weave), and one grows out of another every 15 seconds. Missing: forms that follow the scene, depth beyond flat layers, and
-the afterimage of the scene that the psilocybin clip opens with.
+weave), and one grows out of another every 15 seconds. Missing: forms that follow the scene, and depth beyond flat
+layers. The afterimage of the scene that the psilocybin clip opens with is `after-images`, below.
+
+### `after-images`
+
+[Index](https://effectindex.com/effects/after-images). Page only, built, guessed. The entry, read on 2026-12-25, is about things staying in
+view once they are gone, and one case it names is the surroundings, which stay for some seconds after the eyes are shut and then
+fade. That case is built, and no other. As the lids come down, the view that was on show stays behind them for a moment, in large soft
+shapes that blur as they go: the window, the chair, the line of the hill. It is dark where the view was bright and less dark
+where it was dark, and its hues are turned. Under it is the dim light that comes through the lids. What the
+profile shows behind closed eyes then grows out of it, in the dark parts first and in the window or the sky last. The entry says
+nothing of the light or the colours. The turned light is ours, from what anyone sees who shuts their eyes on a bright window. The
+plum, dark crimson and indigo, and the way it melts into the forms, are taken from one maker's psilocybin clip as a second model
+describes it (`docs/exchange/041`, Part F). `red` is how much of the crimson there is: at 0 the picture is a dim plum grey.
+It is for a profile's `closed.effects`, last in the list, and three drafts have it: psilocybin, LSD, and ketamine at half
+strength with `red` at 0. The DMT draft and the deliriant draft do not (`docs/reports/FX-101.md`). Parameters: `amount`, `glow`,
+`red`, `stays`, `melt`, `parts`. Missing: after-images with the eyes open, where a lamp leaves a dark ghost as the view moves;
+lids that glow with the light of a video all through a long spell; and a dazzle as the eyes open.
 
 ### `transformations`
 
@@ -580,7 +596,7 @@ still, and a dash where it does not say. "Built" says where sensorium draws an e
 | `drifting` | Distortions | Textures and shapes warp, melt and flow, more so the longer one stares. | yes | Python and page |
 | `symmetrical-texture-repetition` | Distortions | Rough textures mirror into symmetrical patterns, mostly at the edge of vision. | yes | Python and page |
 | `tracers` | Distortions | Moving objects leave trails, as in a long exposure. | yes | Python and page |
-| `after-images` | Distortions | Moving things leave fading copies, and a bright image stays after its source has gone. | yes | not built yet |
+| `after-images` | Distortions | Moving things leave fading copies, and a bright image stays after its source has gone. | yes | page only, behind closed eyes |
 | `brightness-alteration` | Distortions | The scene looks dimmer, or occasionally lighter. | - | Python and page |
 | `chromatic-aberration` | Distortions | A coloured object splits into offset copies, usually red, green and blue. | - | Python and page |
 | `colour-replacement` | Distortions | The view, or single objects, take on another colour. | no | not built yet |
