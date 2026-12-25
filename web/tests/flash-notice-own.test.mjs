@@ -12,7 +12,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
-import { ready } from './pagetools.mjs';
+import { ready, openingVideo } from './pagetools.mjs';
 import { makeClip, chooseClip } from './videotools.mjs';
 
 let site, browser, clip;
@@ -36,7 +36,7 @@ test('a video of the visitor\'s own, chosen behind the notice, is shown as it is
   try {
     await ready(page);
     await page.locator('#flash-notice').waitFor({ state: 'visible' });
-    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
+    await openingVideo(page);
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1, null, { timeout: 30000 });
     // The note that the preview skips frames and "Save video" draws every one: on the test video, with no word of the size.
     assert.deepEqual(await page.evaluate(() => [document.getElementById('preview-note').hidden, document.getElementById('preview-size').hidden]), [false, true], 'the test video has the preview note, not its size sentence');

@@ -80,9 +80,9 @@ Python does not (a prototype by HK-02's rule).
   with no room for 0.3 seconds takes a shorter one, never under 0.05. The last press wins, and a change of the profile, the slider or the version while the
   button is held brings in the closed sound of that change. With "Change the sound" unticked, with "Hold to compare" held, or for a profile with no
   `closed.sound`, the button changes no sound. It never moves a saved video's sound.
-  - The closed sound of the blinks follows the clock of the course, as the rest of the track does. On a clip that loops under a course,
-    such as the 10-second scenes, the picture lays its blinks on the clip's own seconds, which start again at each loop, so there
-    the two do not meet (the picture on the course's clock: not built yet).
+  - The blinks go by the clock of the course, in the picture as in the sound. On a clip that loops under a course, such as the 10-second
+    scenes, a spell runs on over the loop, and its closed sound is heard while the lids are shut (FX-100, `tests/loop-join.test.mjs`). After a press the
+    course starts there, and both start with it (`tests/press-lids.test.mjs`).
   - The worker makes the closed sound ahead, once the open track has come in and nothing has been asked for in 2 seconds. A press before it is ready is heard when it is.
   - For a track of over 60 seconds (guessed) nothing is made ahead or kept. Each press runs the open list again and then the
     closed one, so it is heard later: by about the time a change of the slider takes, and the closed list's time more.

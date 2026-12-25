@@ -1,6 +1,6 @@
 # FX-100: the eyes stay shut across the loop
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-25:** built with PF-05 and merged after three rounds (docs/reports/FX-100.md).
 
 **Branch:** `fx-100`, from `ccr-3336c323-o8d9o0`. AU-28, FX-99 and WB-71 are on it, and AU-28 is on `main` already, so until this order lands the sound goes behind the lids over an open picture. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. The change to the code is about ten lines. The time goes to the test, the strips and the documents.
 

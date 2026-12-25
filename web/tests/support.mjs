@@ -39,14 +39,16 @@ export function serve(directory = WEB) {
       return;
     }
     if (url.pathname.endsWith('/')) file = path.join(file, 'index.html');
-    fs.readFile(file, (error, body) => {
+    // LATE_DRAFTS=2500 brings every draft's file that many milliseconds late, as a slow line does, to try a test with (docs/page/tests.md).
+    const late = /\/profiles\/[\w-]+-draft\.json$/.test(url.pathname) ? Number(process.env.LATE_DRAFTS ?? 0) : 0;
+    setTimeout(() => fs.readFile(file, (error, body) => {
       if (error) {
         res.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
         return;
       }
       res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
       res.end(body);
-    });
+    }), late);
   });
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {

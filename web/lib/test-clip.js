@@ -145,7 +145,7 @@ export function frameAt(photo, width, height, scene, t) {
       for (let k = 0; k < 3; k++) {
         const top = src[a + k] * gx + src[a + 4 + k] * fx;
         const bottom = src[b + k] * gx + src[b + 4 + k] * fx;
-        out[o + k] = Math.min(255, Math.max(0, roundHalfEven(top * gy + bottom * fy)));
+        out[o + k] = top * gy + bottom * fy; // a Uint8ClampedArray rounds half to even and holds to 0 to 255 by itself (PF-05)
       }
       out[o + 3] = 255;
     }

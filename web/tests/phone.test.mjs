@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT, WEB } from './support.mjs';
+import { openingVideo } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, registerFlasher, messageOf } from './uitools.mjs';
 import { makeClip, loadClip } from './videotools.mjs';
 import { opener, NOT_IN_THE_PAGE, needsNotInThePage } from './extratools.mjs';
@@ -376,7 +377,7 @@ const reload = async (page) => { // the page as a visitor finds it: scrolled to 
 
 for (const [width, height] of [[390, 844], [844, 390], [768, 1024], [1440, 900]]) {
   pageTest(`WB-71: at ${width} by ${height} Tune, About, "Use your own" and "Save" each open where their first words and buttons are seen`, async (page) => {
-    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await openingVideo(page);
     await reload(page);
     await page.locator('#tune-open').click();
     await settled(page);

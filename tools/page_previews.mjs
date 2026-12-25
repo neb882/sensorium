@@ -3,7 +3,8 @@
 // Each is the scene the page opens on (`web/scenes/hillside.jpg`) through one draft, in the version named below, drawn by the page's own API and
 // written as `web/profiles/previews/NAME.jpg`, 384 by 216; `none.jpg` is the scene itself, and `moss.jpg` the moss path
 // (`web/photo.png`), for the buttons under "Use your own". Run it after a change to a draft that a
-// person would see at that size, and look at the pictures. The browser draws in software, so the bytes are not held.
+// person would see at that size, and look at the pictures. `first` writes `web/first.jpg` (PF-05): the opening video's first frame, 640 by
+// 360, which the page shows until its own is drawn. It is of the clip's frame and not of the whole photograph, so that nothing jumps. The browser draws in software, so the bytes are not held.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,7 @@ const FRAMES = {
 /** The pictures that are a scene as it is, and its file. */
 const SCENES = { none: 'scenes/hillside.jpg', moss: 'photo.png' };
 const asked = process.argv.slice(2);
-const names = asked.length ? asked : [...Object.keys(FRAMES), ...Object.keys(SCENES)];
+const names = asked.length ? asked : [...Object.keys(FRAMES), ...Object.keys(SCENES), 'first'];
 const out = path.join(WEB, 'profiles', 'previews');
 fs.mkdirSync(out, { recursive: true });
 
@@ -35,6 +36,18 @@ try {
   const { page } = await openPage(browser, site);
   await ready(page);
   for (const name of names) {
+    if (name === 'first') {
+      const url = await page.evaluate(async () => {
+        const frame = await window.sensorium.testFrame(0, 'hillside');
+        const canvas = Object.assign(document.createElement('canvas'), { width: frame.width, height: frame.height });
+        canvas.getContext('2d').putImageData(frame, 0, 0);
+        return canvas.toDataURL('image/jpeg', 0.55);
+      });
+      const bytes = Buffer.from(url.split(',')[1], 'base64');
+      fs.writeFileSync(path.join(WEB, 'first.jpg'), bytes);
+      console.log('first.jpg', bytes.length);
+      continue;
+    }
     const [level, seconds, part = [0, 0, 1], version = 0] = FRAMES[name] ?? [0, 0];
     const profile = SCENES[name] ? null : JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}.json`), 'utf8'));
     const url = await page.evaluate(async ({ profile, level, seconds, file, part, version }) => {

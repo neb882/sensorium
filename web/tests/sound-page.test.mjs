@@ -18,7 +18,7 @@ import { loadClip, makeClip } from './videotools.mjs';
 import { saveAndWait, download } from './savetools.mjs';
 import { soundClip, soundState, soundMark, soundSettled, pageTrack, pythonTrack, largestDifference, browserDecode, soundFile } from './soundtools.mjs';
 import { caps, windowLevels, channelLevels, level } from '../lib/sound/guard.js';
-import { ready } from './pagetools.mjs';
+import { ready, sceneShown } from './pagetools.mjs';
 import { renderSound } from '../lib/sound/render.js';
 import { BEFORE } from '../lib/sound/compose.js';
 import { parseProfile } from '../lib/profile.js';
@@ -250,7 +250,7 @@ pageTest('a change of the profile or of the intensity while a clip plays is hear
 
 pageTest('the same on the test video, which loops: a change at 6 seconds of its 10 is heard within 2 seconds of the track being made (WB-30)', async (page) => {
   await useOwn(page, '#test-video');
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  await sceneShown(page);
   let mark = await soundMark(page);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
   await soundSettled(page, mark);
@@ -315,7 +315,7 @@ async function roundAfter(page) {
 
 pageTest('after two substances are pressed one after the other, the round that follows is the second one\'s from end to end, and with the slider at 0 it is the input (AU-28)', async (page) => {
   await useOwn(page, '#test-video');
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  await sceneShown(page);
   let mark = await soundMark(page);
   // The drafts' own sounds with nothing drawn: a machine that draws in software would spend the test on their pictures.
   const press = (name) => {
@@ -446,7 +446,7 @@ for (const delay of [0.4, 0.8]) {
 
 slowTest('on a slow device, with each switch answered 0.4 seconds late, a change while the test video plays is heard within 3.2 seconds of its track being made, in step and with no fallback (WB-56)', async (page) => {
   await useOwn(page, '#test-video');
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  await sceneShown(page);
   const mark = await soundMark(page);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
   await soundSettled(page, mark);
@@ -625,7 +625,7 @@ droppingTest('another video chosen while the readings of the voices are waited f
 
 droppingTest('the levelling changed and then the intensity, while a track is being made: the next track comes in whole (AU-24, AU-16)', async (page) => {
   await useOwn(page, '#test-video'); // its room is quiet, so levelling raises it
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  await sceneShown(page);
   let mark = await soundMark(page);
   await chooseProfile(page, SLOW_PROFILE, 'slow-test.json');
   const first = await soundSettled(page, mark);
@@ -825,7 +825,7 @@ pageTest('the hillside every visit opens on plays its own sound, levelled (AU-25
 
 pageTest('the test video plays its place\'s sound, and a profile\'s sound list changes it, in step across the loop', async (page) => {
   await useOwn(page, '#test-video');
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  await sceneShown(page);
   let mark = await soundMark(page);
   await chooseProfile(page, example, 'example.json');
   let state = await soundSettled(page, mark);

@@ -23,7 +23,7 @@ import { chromium } from 'playwright';
 import { serve, openPage, readPng, tempFolder, useOwn, uv, BROWSER_FLAGS } from './support.mjs';
 import { choosePicture, chooseProfile, draws, drawnAfter, messageOf, openAndWait, registerFlasher, setSlider } from './uitools.mjs';
 import { canvasPixels } from './videotools.mjs';
-import { compare, rgbaToRgb, samePixels } from './pagetools.mjs';
+import { compare, rgbaToRgb, samePixels, sceneShown } from './pagetools.mjs';
 
 let site;
 let browser;
@@ -163,7 +163,7 @@ pageTest('with a first visit\'s settings a chosen photo moves with no press, at 
   // drawn in software the press waited past its 15 seconds on CI's runner (run 51485184782, 2026-12-24).
   await setSlider(page, '#intensity', 0);
   await useOwn(page, '#test-video');
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  await sceneShown(page);
   assert.equal(await playWords(page), 'Play');
   assert.equal(await clips(page), 0, 'the photo was let go of');
   assert.equal(await page.locator('#position').isVisible(), true);
@@ -1124,7 +1124,7 @@ pageTest('the place for the words of a save takes room for a chosen photo, and n
   await choose(page, small);
   assert.ok(await room() > 10, 'a chosen photo');
   await useOwn(page, '#test-video');
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  await sceneShown(page);
   assert.equal(await room(), 0, 'the test video');
   await choose(page, small);
   assert.ok(await room() > 10, 'a chosen photo again');

@@ -114,6 +114,13 @@ void main() {
   outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb, 1.0);
 }`;
 
+/**
+ * Whether the blink that begins at `start` is passed by (FX-100): the page may hand `held` beside the parameters, a second of the course before
+ * which no blink that begins shuts the view, in the first seconds after a press. Such a blink is none to every reader here: it
+ * draws nothing, does not linger, and is in no list of the shuts, so that nothing changes behind lids that never came down.
+ */
+const passed = (values, start) => values.held > 0 && start < values.held;
+
 export default {
   name: 'blinks',
   create(gpu, { seed } = {}) {
@@ -135,6 +142,7 @@ export default {
         if (info.repeat === undefined) return { c: 0, e: 0 };
         const { close, shut } = values;
         const [, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), firstStart(close, shut, values.first));
+        if (passed(values, start)) return { c: 0, e: 0 };
         const since = info.seconds - start;
         const c = closedness(since, close, shut) * values.closed;
         const a = since - close - shut;
@@ -151,7 +159,7 @@ export default {
         if (info.repeat === undefined) return { shut: 0, spell: null };
         const { close, shut } = values;
         const [spell, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), firstStart(close, shut, values.first));
-        return { shut: closedness(info.seconds - start, close, shut) * values.closed, spell };
+        return { shut: passed(values, start) ? 0 : closedness(info.seconds - start, close, shut) * values.closed, spell };
       },
       /**
        * The stretches between `from` and `to` seconds in which the lids are fully shut (FX-93), [[from, to], ...], by this frame's
@@ -167,7 +175,7 @@ export default {
         const [last] = at(Math.max(to, first));
         for (let n = last; n >= 0; n--) {
           const begins = schedule.starts[n] + close;
-          if (begins + shut < from) break;
+          if (begins + shut < from || passed(values, schedule.starts[n])) break; // those before it are passed by too
           if (begins <= to) found.unshift([begins, begins + shut]);
         }
         return found;
@@ -177,7 +185,7 @@ export default {
         if (info.repeat !== undefined) {
           const { close, shut } = values;
           const [, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), firstStart(close, shut, values.first));
-          c = closedness(info.seconds - start, close, shut);
+          c = passed(values, start) ? 0.0 : closedness(info.seconds - start, close, shut);
         }
         if (c === 0.0 || values.closed === 0.0) {
           gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
