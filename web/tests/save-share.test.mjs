@@ -28,7 +28,7 @@ const STEP = 1; // the second at which the clip's picture turns bright and its t
 const moving = {
   format: 1, name: 'moving', class: 'test', about: 'A made-up profile for a test.',
   effects: [
-    { effect: 'drifting', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [1, 0.05]], speed: [[0, 0.6]] } },
+    { effect: 'drifting', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [1, 0.08]], speed: [[0, 0.6]] } },
     { effect: 'colour-enhancement', standing: 'guessed', source: 'For a test.', params: { vividness: [[0, 0], [1, 1.6]] } },
     { effect: 'tracers', standing: 'guessed', source: 'For a test.', params: { opacity: [[0, 0], [1, 0.4]] } },
   ],
@@ -405,7 +405,13 @@ pageTest('a chosen photo saves as 240 frames at 24 a second in an MP4: it starts
 
 pageTest('with the box unticked a paused photo\'s video starts as the picture on show, at the second on show; and at intensity 0 every frame is the photo', async (page) => {
   await profiled(page, moving, 0.6);
-  const shown = await pausedPhoto(page, photo);
+  await pausedPhoto(page, photo);
+  const count = await draws(page);
+  await page.keyboard.press('ArrowRight'); // five seconds on
+  await drawnAfter(page, count);
+  await page.waitForTimeout(800);
+  const shown = await shownPicture(page);
+  assert.ok(await seconds(page) > 5);
   await page.locator('#save-climb').uncheck();
   const made = await saveFile(page, 'photo-steady');
   const plain = readPng(photo).rgb;
@@ -414,6 +420,16 @@ pageTest('with the box unticked a paused photo\'s video starts as the picture on
   console.log(`# the first frame is ${near.toFixed(1)} levels from the picture on show and ${far.toFixed(1)} from the photo`);
   assert.ok(near <= far / 3, `${near} levels from the picture on show, ${far} from the photo`);
   assert.ok(meanLevels(made.saved.rgb[120], made.saved.rgb[0]) > 1, 'it moves');
+  // What the same settings give at second 0 is another picture, so a video that began there would be seen here.
+  const start = await page.evaluate(({ profile, rgb, width, height }) => {
+    const data = new Uint8ClampedArray(width * height * 4).fill(255);
+    for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) { data[j] = rgb[i]; data[j + 1] = rgb[i + 1]; data[j + 2] = rgb[i + 2]; }
+    const clip = window.sensorium.clip(profile);
+    try { return Array.from(clip.frame(new ImageData(data, width, height), 0.6, {}, { seconds: 0 }).data).filter((v, i) => i % 4 < 3); } finally { clip.dispose(); }
+  }, { profile: moving, rgb: Array.from(plain), width: 320, height: 240 });
+  const from = meanLevels(made.saved.rgb[0], start);
+  console.log(`# and ${from.toFixed(1)} levels from the picture of second 0`);
+  assert.ok(from > near * 1.5, `${from} levels from second 0, ${near} from the picture on show`);
 
   await page.locator('#save-climb').check();
   await setSlider(page, '#intensity', 0);
