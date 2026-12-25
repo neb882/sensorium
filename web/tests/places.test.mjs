@@ -176,7 +176,7 @@ test('WB-71: About credits the people, the photographs behind closed eyes and th
 test('each scene\'s source is written down: SOURCES.md has its file, address and licence, and About has its address', () => {
   const sources = fs.readFileSync(path.join(ROOT, 'web/scenes/SOURCES.md'), 'utf8');
   const about = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-  const files = fs.readdirSync(path.join(ROOT, 'web/scenes')).filter((name) => !['SOURCES.md', 'dream', 'people'].includes(name)).sort();
+  const files = fs.readdirSync(path.join(ROOT, 'web/scenes')).filter((name) => !['SOURCES.md', 'dream', 'people', 'things'].includes(name)).sort();
   assert.deepEqual(files, ['hillside.jpg', 'room.jpg']);
   // The places behind closed eyes (FX-91): a row each, with the page it came from and its licence.
   for (const name of fs.readdirSync(path.join(ROOT, 'web/scenes/dream'))) {

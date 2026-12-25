@@ -45,3 +45,20 @@ standing, and two of them seated. They are rendered figures. No picture of a rea
 | Files | Source | Licence | What was done |
 |---|---|---|---|
 | `people/*.webp` | The Microsoft Rocketbox avatar library, <https://github.com/microsoft/Microsoft-Rocketbox>: `Male_Adult_02`, `12` and `14`, `Female_Adult_01`, `14` and `17`, and its walking, standing and sitting movements | MIT, copyright 2020 Microsoft; the text is in `people/LICENSE.txt` | Drawn by `tools/people_sheets.mjs`: colour without light, cover, the way each point faces and how far it moves to the next frame, as WebP at quality 0.75. Some clothes of each are dyed another colour there. `web/tests/parts/*.png` are masks of the same figures, of where their skin is |
+
+## The things
+
+`things/` holds the ordinary things that `apparitions` and `internal-hallucination` set in a scene (FX-99), five pictures of four things.
+Each is drawn from a three-dimensional model. The models' files were listed by `https://api.polyhaven.com/files/NAME` and their makers by
+`https://api.polyhaven.com/info/NAME`. The site's licence page, <https://polyhaven.com/license>, was fetched by a program on 2026-12-25: it puts all
+the site's assets under CC0. No page was looked at in a browser. The makers are named as the site names them.
+
+| Files | Source | Maker, as the site names them | Licence, as the site states it | What was done |
+|---|---|---|---|---|
+| `things/chair-behind.webp`, `things/chair-turned.webp` | "Dining Chair 02", <https://polyhaven.com/a/dining_chair_02> | James Ray Cock | CC0 | Brought to 0.9 m, seen from behind and three quarters from behind; its grey zip painted dark |
+| `things/boots.webp` | "Rubber Boots", <https://polyhaven.com/a/rubber_boots> | L | CC0 | One of the file's two pairs, set side by side and brought to 0.3 m; the word on each boot painted over with the colour beside it |
+| `things/plant.webp` | "Potted Plant 04", <https://polyhaven.com/a/potted_plant_04> | James Ray Cock | CC0 | Nothing |
+| `things/rat.webp` | "Street Rat", <https://polyhaven.com/a/street_rat> | Sean Buckley | CC0 | Brought to a rat's size, 2.3 times the model's |
+
+All were drawn by `tools/thing_sheets.mjs`: colour without light, cover, the way each point faces, and how much light the thing keeps from itself and
+from the floor, as WebP at quality 0.8.

@@ -432,6 +432,10 @@ pageTest('"Save picture" gives the picture on show: at the second on show, in th
 pageTest('a size chosen in the Save panel is the size the photo is drawn at: no texture is larger; the canvas is left alone', async (page) => {
   await pickEffect(page);
   await choose(page, large);
+  // A size chosen by hand: where Auto has stepped down on a slow runner, a paused photo is drawn sharp half a second later (WB-70), which
+  // came between the two readings below (run 51747540674).
+  await page.locator('#draw-size').selectOption('1280');
+  await becomes(page, 1280);
   await page.locator('#play').click();
   await draws(page);
   const before = await pictureOf(page);
