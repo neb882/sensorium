@@ -334,7 +334,7 @@ html:has(#app[data-full="true"]) { overflow: hidden; }
 @container (min-width: 530px) {
   #app[data-full="true"] .chips { grid-template-columns: repeat(auto-fit, minmax(calc(var(--text) + 12px), 1fr)); }
 }
-#app[data-full="true"] #controls { position: absolute; z-index: 5; inset: auto 0 56px; display: flex; flex-direction: column-reverse; gap: var(--s2); padding: 0 var(--s4); pointer-events: none; }
+#app[data-full="true"] #controls { position: absolute; z-index: 5; inset: auto 0 56px; display: flex; flex-direction: column-reverse; align-items: stretch; gap: var(--s2); padding: 0 var(--s4); pointer-events: none; }
 #app[data-full="true"] #controls > * { pointer-events: auto; }
 #app[data-full="true"] #intensity-group { display: flex; align-items: center; gap: var(--s3); }
 #app[data-full="true"] #intensity-group .head { display: contents; color: #ddd; }
@@ -348,7 +348,7 @@ html:has(#app[data-full="true"]) { overflow: hidden; }
 /* The words that warn stay when the controls go. They stand under the substances, and what the page says over the intensity. */
 #app[data-full="true"] #notes { position: absolute; z-index: 6; inset: var(--strip, 0px) var(--s3) auto; display: grid; gap: var(--s1); }
 #app[data-full="true"] :is(#guard-note, #graphics-note) { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
-#app[data-full="true"] :is(#guard-note, #graphics-note, #video-flash-note) { margin: 0; }
+#app[data-full="true"] :is(#guard-note, #graphics-note, #video-flash-note, #message) { margin: 0; padding-block: var(--s1); font-size: 12.5px; } /* all of them fit a phone of 320 by 568 at once */
 #app[data-full="true"] :is(#guard-note, #graphics-note) p { margin: 0; }
 #app[data-full="true"] :is(#guard-note, #graphics-note) .btn { flex: none; }
 #app[data-full="true"] :is(#stage-bar, #stage-tools, .substance, #intensity-group) { transition: opacity 0.2s; }

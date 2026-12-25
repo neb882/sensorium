@@ -32,6 +32,7 @@ after(async () => {
 });
 
 const LOOK = { profile: 'psilocybin-draft', intensity: 0.5, byHand: true, rise: 'none', fall: 'none', course: 2 };
+const PLAIN = { ...LOOK, profile: '' }; // no profile: a frame is quick to draw, for the tests that play
 
 /**
  * A later visit on a touch screen, opened on the page's own scene. `full` is what the browser says to a request for full screen:
@@ -146,8 +147,8 @@ for (const [width, height, full, wide, high] of [[390, 844, 'none', 693, 390], [
   });
 }
 
-phoneTest('a tall photo of 3024 by 4032 is as wide as a phone held upright and is not turned, and a finger moves its intensity', {}, async (page) => {
-  await choosePicture(page, photo);
+phoneTest('a tall photo of 3024 by 4032 is as wide as a phone held upright and is not turned, and a finger moves its intensity', { memory: { ...LOOK, drawSize: '640' } }, async (page) => {
+  await choosePicture(page, photo); // drawn small, by hand: Auto would draw it whole once it is paused, which takes a minute in software
   await page.waitForFunction(() => { const c = document.getElementById('picture'); return c.height > c.width; });
   await pause(page);
   await enter(page);
@@ -162,6 +163,13 @@ phoneTest('with a mouse and no touch a window higher than wide is not turned', {
   await enter(page);
   const got = await pictureOf(page);
   assert.ok(!got.turned && got.width === 390, JSON.stringify(got));
+});
+
+phoneTest('on a desktop, 1440 by 900, the picture is as wide as the window and the intensity runs along it', { width: 1440, height: 900, touch: false }, async (page) => {
+  await enter(page);
+  assert.deepEqual(await pictureOf(page), { turned: false, width: 1440, height: 810, inside: true });
+  const { width } = await page.locator('#intensity').boundingBox();
+  assert.ok(width > 1000, `the intensity is ${width} wide`);
 });
 
 // ---- the sliders of a turned view ----
@@ -188,7 +196,7 @@ phoneTest('turned, a finger along the position to its middle moves the paused sc
 // ---- the words in it ----
 
 for (const [width, height] of [[390, 844], [844, 390]]) {
-  phoneTest(`at ${width} by ${height} the notes that warn and the page's message are each seen, at the middle and at the edge nearest the substances, alone and together`, { width, height }, async (page) => {
+  phoneTest(`at ${width} by ${height} the notes that warn and the page's message are each seen, at the middle and at the edge nearest the substances, alone and together, and cover no substance`, { width, height }, async (page) => {
     await enter(page);
     await wake(page);
     const wrong = await page.evaluate(async () => {
@@ -218,6 +226,10 @@ for (const [width, height] of [[390, 844], [844, 390]]) {
       }
       for (const id of ids) document.getElementById(id).hidden = false;
       for (const id of ids) look(id, 'together');
+      for (const chip of document.querySelectorAll('#substances .chip')) { // nor do they lie over a substance, which could not be pressed then
+        const r = chip.getBoundingClientRect();
+        if (!chip.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) out.push(`${chip.textContent} is covered`);
+      }
       for (const id of ids) document.getElementById(id).hidden = true;
       return out;
     });
@@ -339,7 +351,7 @@ const COUNTS = () => {
   Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => hidden });
   window.__hide = (now) => { hidden = now; document.dispatchEvent(new Event('visibilitychange')); };
 };
-phoneTest('the screen\'s lock is asked for once while the scene plays in the view, let go on pause, in a hidden tab and on leaving, and never asked for on the page', { playing: true, init: COUNTS }, async (page) => {
+phoneTest('the screen\'s lock is asked for once while the scene plays in the view, let go on pause, in a hidden tab and on leaving, and never asked for on the page', { playing: true, memory: PLAIN, init: COUNTS }, async (page) => {
   const lock = async (asked, letGo, what) => {
     await page.waitForFunction((want) => window.__lock.asked === want[0] && window.__lock.let === want[1], [asked, letGo]).catch(() => {});
     assert.deepEqual(await page.evaluate(() => window.__lock), { asked, let: letGo }, what);
@@ -366,7 +378,7 @@ phoneTest('the screen\'s lock is asked for once while the scene plays in the vie
   await lock(3, 3, 'left');
 });
 
-phoneTest('a lock that is refused is asked for once, and nothing is said', { playing: true, init: () => {
+phoneTest('a lock that is refused is asked for once, and nothing is said', { playing: true, memory: PLAIN, init: () => {
   window.__asked = 0;
   Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get: () => ({ request: () => { window.__asked += 1; return Promise.reject(new DOMException('no', 'NotAllowedError')); } }) });
 } }, async (page) => {

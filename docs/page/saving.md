@@ -146,7 +146,8 @@ and `camera.test.mjs` check where it shows.
   link, "Download the video". A clip over it is offered in "Show as made" (FL-07), with a warning beside the link that it flashes and that flashing
   pictures can trigger seizures in people with photosensitive epilepsy. In "Reduce flashing" the page says the clip flashes and
   offers nothing; choosing "Show as made" then offers the file, and going back takes it away again.
-- **Its progress and "Stop".** A progress bar and the frame and second reached show while it runs. "Stop" ends it: nothing is
+- **Its progress and "Stop".** A progress bar and the frame and second reached show while it runs, straight under "Save picture" and
+  "Save video" and above the choices and notes, so that they are on a phone's screen (WB-71). The download stands there too. "Stop" ends it: nothing is
   offered and the page goes on as before. A new video, picture, profile or effect stops a save under way and lets go of a file
   made before.
 - **What it needs.** WebCodecs' `VideoEncoder` able to encode AV1, VP9 or VP8 at the video's size, and `AudioEncoder` with Opus for the

@@ -141,13 +141,32 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   carries; the draw size and the levelling box, which a link does not carry, are put back either way. AU-16 kept the levelling box
   under a key of its own, `sensorium.level-sound`: it is read once for a visitor who has it and whose settings hold no value for it,
   put into `sensorium.settings`, and removed (AU-16's tests read it back through the page, not the key, so removing it breaks none). A link opened is not written to memory: only
-  what is chosen by hand is. `#app` carries `data-memory` (`none` or `applied`) for the tests.
-- **Full screen.** The "Full screen" button on the picture's bottom right corner (or `F`) puts the stage alone on screen,
-  on black, with the picture as large as the screen allows. The buttons sit on the picture and not in a row of their own
-  because on a phone at 320 by 568 the held stage, with the guard's words and the test video's note both showing, may leave
-  no more than 120 pixels for the controls (`tests/test-clip-phone.test.mjs`). In full screen the bar comes up while the
-  pointer moves over the picture or a control has keyboard focus, and goes after about 2.5 seconds. The flash guard's words and the note that the
-  video itself flashes stay on the picture. The button is hidden where the browser has no full screen.
+  what is chosen by hand is. Nor is the first profile, which the page chooses on a visit with nothing remembered, the first or a later one (WB-71). `#app` carries `data-memory` (`none` or `applied`) for the tests.
+- **Full screen.** The "Full screen" button on the picture's bottom right corner, on every device, or `F` (WB-71). The page lays its
+  own `#app` over the whole window (`data-full`, `style.css`), and asks for the browser's full screen besides where there is one. An
+  iPhone's browser has none but for a video (read, not tried on one). Where there is none, or it is refused, the window is filled all the same and
+  nothing is said.
+  - **What is on it.** The picture as large as the window allows, on black, with the substances along the top and the intensity and
+    the bar along the bottom. They go after 2.5 seconds without a touch, playing or paused, and stay while one of them has the
+    keyboard's focus or a finger is on a slider. While they are gone they take no press: the first tap only brings them back
+    (`data-active` while they are seen, `data-live` while they take presses). The flash guard's words, the note that the video itself
+    flashes and the one about lost graphics stay, under the substances, and the page's message stands over the intensity.
+  - **A quarter turn.** On a touch screen held upright a picture wider than it is high is turned a quarter to the right with everything
+    on it (`data-turned`), so that it fills a phone whose rotation is locked: 693 by 390 on a screen of 390 by 844, where it was 390 by
+    219. A tall picture is not turned, and the turn goes when the phone is held sideways. A finger does not move a browser's own slider
+    once it is turned, so the page moves the intensity and the position from the finger's place (`slideTurned`).
+  - **Ways out.** The button, `F`, Escape, the browser's own way out and, where the browser has no full screen or refused it, going back:
+    going in adds a step to the history. The page is then scrolled where it was. The step is added before the view changes.
+    [With the view changed first the browser kept the place as 0, and leaving put the visitor at the top.]
+  - **The screen stays lit** while a video, a scene, a moving photo or the camera plays in it, where the browser can
+    (`navigator.wakeLock`, `keepLit`). The lock is let go on a pause, in a hidden tab and on leaving. A refusal is passed over.
+  - **Not tried:** a real phone, Safari or Firefox. The tests use Chromium's emulation of a touch screen and a stand-in for the lock.
+  - The buttons sit on the picture and not in a row of their own because on a phone at 320 by 568 the held stage, with the guard's
+    words and the test video's note both showing, may leave no more than 120 pixels for the controls (`tests/test-clip-phone.test.mjs`).
+
+**Tests of the full view** (`tests/fill-screen.test.mjs`): its size on two phones, with and without the browser's full screen; a tall
+photo; both sliders under a finger; the notes and the message seen; a press on a substance, and one with the controls gone; each way
+out with the page where it was; and the lock.
 
 **Tests** (`tests/comfort.test.mjs`): `C` held shows the frame that intensity 0 draws, byte for byte, and letting go gives
 the effects frame back, for a picture, by key and by mouse on the button; on a video no frame is drawn through the effects
