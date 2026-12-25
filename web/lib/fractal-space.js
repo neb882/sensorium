@@ -321,14 +321,14 @@ export function spaceOf({ number = 0, folds = 12, world = 'rainbow', seed = 0, s
   let turned = 0;
   if (level > 0 && kind.mirror === 0) {
     // The view comes upright by the shorter way. The place is turned against that, to the nearest of the turns at which it is the same
-    // left and right (a quarter, and any whole number of its parts from there), so that what is seen hardly turns. Both ends are
-    // chosen from where the roll is at that end of the stay, so that neither changes on the way.
+    // left and right (a quarter, and any whole number of its parts from there), so that what is seen hardly turns. Both are chosen
+    // from where the roll is in the middle of the stay, once for the whole of it: a level that is never whole must not change them.
     const rolled = (at) => TAU * (0.02 * at + u(6));
-    const end = rolled(t + morph * (visit.into < visit.length / 2 ? -visit.into : visit.length - visit.into));
-    const upright = TAU * Math.round(end / TAU);
+    const middle = rolled(t + morph * (visit.length / 2 - visit.into));
+    const upright = TAU * Math.round(middle / TAU);
     const part = TAU / around;
     roll = (rolled(t) + (upright - rolled(t)) * level) % TAU;
-    turned = level * (TAU / 4 - part * Math.round((TAU / 4 + end - upright) / part));
+    turned = level * (TAU / 4 - part * Math.round((TAU / 4 + middle - upright) / part));
   } else roll *= 1 - level;
   const own = SPACE_COLOURS[world] ?? SPACE_COLOURS.rainbow;
   let colours = own;
@@ -529,6 +529,7 @@ ${being ? `bool onBeing;
 float distanceAt(vec3 at) {
   float d = spaceAt(at);
   onBeing = false;
+  if (uRoom.x <= 0.0) return d; // nobody yet: the place as it is
   // Its rings and beads are laid on a dome, so what the field says is held to about half.
   float b = beingAt(((at - vec3(uSway, uAhead)) * view - uBeingAt.xyz) / uBeingAt.w) * uBeingAt.w * 0.55;
   if (b < d) { onBeing = true; return b; }
@@ -546,6 +547,8 @@ ${being ? `  view = mat3(side, cross(ahead, side), ahead);
 ` : ''}  return mat3(side, cross(ahead, side), ahead) * along;
 }`;
 export const SPACE_DISTANCE = distanceOf(false);
+/** FX-102: the same with somebody in the place. */
+export const BEING_DISTANCE = distanceOf(true);
 
 /** FX-98: how an accent is laid on a colour of the palette. Its own string so that a test can hold its rules. */
 export const SPACE_ACCENTS = `

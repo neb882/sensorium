@@ -79,6 +79,9 @@ const KINDS = Object.keys(FACES);
 /** How long a face lasts before it has become the next, in seconds. The change takes its last 45 in a hundred. */
 export const FACE_LASTS = 2.1;
 
+/** The shortest stay anybody comes to, in seconds: in a shorter one they would be gone before they had looked at the viewer. */
+export const LEAST_STAY = 2;
+
 /**
  * The times of a stay that is on show for `length` seconds: how long the flight takes to come level and to leave it (`levels`), how
  * long the being takes to come (`comes`, after that) and to go (`goes`, as the flight leaves the level again).
@@ -88,9 +91,10 @@ const timesOf = (length) => ({ levels: Math.min(1, 0.18 * length), comes: Math.m
 /**
  * How far a place with somebody in it is flown straight and level, and is turned to be the same left and right, 0 to 1. It is 0 where
  * the stay is not on show and where `places` is 0, eases in and out inside the stay, and is whole from `places` 0.5 on, so that
- * neither the time nor the slider ever cuts from one flight to the other.
+ * neither the time nor the slider ever cuts from one flight to the other. A stay shorter than LEAST_STAY has none of it.
  */
 export function levelOf({ into, length, places = 1 }) {
+  if (length < LEAST_STAY) return 0;
   const { levels } = timesOf(length);
   return ease(into / levels) * ease((length - into) / levels) * ease(2 * places);
 }
@@ -98,6 +102,7 @@ export function levelOf({ into, length, places = 1 }) {
 /** How far a being is out of the place, 0 (not there) to 1, `into` seconds into a stay that is on show for `length`. It comes only
  *  once the flight is level, and only over the upper half of `places`. */
 export function presenceOf({ into, length, places = 1 }) {
+  if (length < LEAST_STAY) return 0;
   const { levels, comes, goes } = timesOf(length);
   return ease(2 * places - 1) * Math.min(1, Math.max(0, Math.min((into - levels) / comes, (length - 0.05 - into) / goes)));
 }
@@ -112,11 +117,12 @@ function roomFor(domes, i) {
     const [ox, oy, oz, or] = domes[`uDome${j}`];
     if (!(or > 0)) continue;
     for (const side of [1, -1]) {
-      if (j === i && (side > 0 || x < 1e-3)) continue;
+      if (j === i && side > 0) continue;
       const radii = [1.06 * or, 0.9 * or, domes[`uLid${j}`][3] * or];
       const by = [x - side * ox, y - oy, front - oz];
       const a = Math.hypot(...by.map((v, k) => v / radii[k])), b = Math.hypot(...by.map((v, k) => v / radii[k] ** 2));
-      least = Math.min(least, (a * (a - 1)) / Math.max(b, 1e-4));
+      // Its own other half is a neighbour by as much as the two have parted.
+      least = Math.min(least, (a * (a - 1)) / Math.max(b, 1e-4) + (j === i ? 2 * (1 - ease(x / 0.25)) : 0));
     }
   }
   return 0.6 * Math.max(0, least);
@@ -143,7 +149,7 @@ export function beingOf({ seed, number, into, length, places = 1, aspect = 16 / 
   const change = ease((turn - n - 0.55) / 0.45);
   const sway = (rate, k) => Math.sin(TAU * (((rate * into) % 1) + u(20 + k)));
   // The eyes open once it is there, look aside, find the viewer, and blink. Going, they shut first.
-  const awake = ease((p - 0.45) / 0.35);
+  const awake = ease((p - 0.3) / 0.35);
   const found = ease((since - 0.82 * comes) / 0.35) * (going ? ease((p - 0.2) / 0.5) : 1);
   const aside = [0.75 * (u(3) < 0.5 ? -1 : 1), 0.25 * (u(4) - 0.5)];
   const blinkAt = (i) => levels + comes + 0.95 + 2.3 * i + 0.9 * u(5, i);
@@ -155,7 +161,8 @@ export function beingOf({ seed, number, into, length, places = 1, aspect = 16 / 
   for (let i = 0; i < DOMES; i++) {
     const at = between(now[i][0], next[i][0], change);
     const lid = between(now[i][1], next[i][1], change);
-    const pair = at[0] < 1e-3 ? 0 : 1;
+    // How far it is one of a pair: a slant or a sway to the side comes in as a dome leaves the middle, and goes as it comes back.
+    const pair = ease(at[0] / 0.25);
     // Each dome comes in its own turn, out of the depth behind, and swells.
     const s = i === own.without ? 0 : ease(1.5 * p - 0.5 * (i === 0 ? 0 : 0.25 + 0.75 * u(10 + i)));
     domes[`uDome${i}`] = [
@@ -165,8 +172,11 @@ export function beingOf({ seed, number, into, length, places = 1, aspect = 16 / 
       // The smaller ones draw in while they change places, so that they pass one another and not through.
       at[3] * s * (1 + 0.06 * sway(0.31, 14 + i)) * (i === 0 ? 1 : 1 - 0.35 * 4 * change * (1 - change)),
     ];
+    // A smaller eye that goes far to its next place shuts on the way, since it passes behind its neighbours.
+    const far = Math.min(1, Math.hypot(...[0, 1, 2].map((k) => next[i][0][k] - now[i][0][k])) / 0.3);
+    const onTheWay = i === 0 ? 0 : far * ease(7 * change * (1 - change));
     const shut = i === 0 ? blink : Math.max(0, 1 - Math.min(1, Math.abs(into - blinkAt(2) + 0.6 * u(30 + i)) / 0.2));
-    domes[`uLid${i}`] = [lid[0], Math.max(0.02, lid[1] * own.open * awake * (1 - shut) * (1 + 0.12 * sway(0.4, 21 + i))), lid[2] + pair * ((i === 0 ? own.slant : 0) + 0.08 * sway(0.17, 28 + i)), lid[3]];
+    domes[`uLid${i}`] = [lid[0], Math.max(0.02, lid[1] * own.open * awake * (1 - shut) * (1 - onTheWay) * (1 + 0.12 * sway(0.4, 21 + i))), lid[2] + pair * ((i === 0 ? own.slant : 0) + 0.08 * sway(0.17, 28 + i)), lid[3]];
   }
   // An eye beside a neighbour is as small as it must be to be seen whole, and shuts where that leaves it next to nothing.
   for (let i = 1; i < DOMES; i++) {
@@ -183,7 +193,7 @@ export function beingOf({ seed, number, into, length, places = 1, aspect = 16 / 
     uGaze: [aside[0] * (1 - found) + 0.03 * sway(0.35, 42), aside[1] * (1 - found) + 0.03 * sway(0.27, 43), 0.16 + 0.07 * found + 0.03 * sway(0.29, 44)],
     uWell: -0.5 * into,
     // The feelers are out by the time it opens its eyes.
-    uArms: [0.6 + (1.3 + 1.2 * u(58)) * ease((p - 0.1) / 0.6), 6 + Math.floor(6 * u(6)), TAU * 0.21 * into + TAU * u(7), 0.6 + 0.6 * u(8)],
+    uArms: [0.6 + (1.3 + 1.2 * u(58)) * ease((p - 0.05) / 0.5), 6 + Math.floor(6 * u(6)), TAU * 0.21 * into + TAU * u(7), 0.6 + 0.6 * u(8)],
     uBeads: [0.055 + 0.06 * u(9), 0.34 + 0.2 * u(55), 0.06 + 0.14 * u(56), 0.8 + 1.4 * u(57)],
     uRoom: [ease(1.4 * p), 1.5],
   };
@@ -234,10 +244,13 @@ float headAt(vec3 q, vec3 s) {
   if (d > 0.15) return d - 0.08;
   // The eye's opening: two arcs that meet in corners.
   float e = domeLid.x * R, high = max(e * domeLid.y, 0.03 * e);
-  float arc = (e * e + high * high) / (2.0 * high);
-  float slit = length(vec2(domeP.x, abs(domeP.y) + arc - high)) - arc;
-  float round = length(domeP.xy) - e;
-  float off = mix(slit, round, smoothstep(0.0, 1.8 * e, max(round, 0.0) + 0.3 * max(slit, 0.0)));
+  // A dome with no eye has no opening: its rings are about its middle.
+  float round = length(domeP.xy) - e, slit = 1.0, off = round;
+  if (e > 0.0) {
+    float arc = (e * e + high * high) / (2.0 * high);
+    slit = length(vec2(domeP.x, abs(domeP.y) + arc - high)) - arc;
+    off = mix(slit, round, smoothstep(0.0, 1.8 * e, max(round, 0.0) + 0.3 * max(slit, 0.0)));
+  }
   // The rings about it, wider outward, in rows of three: a thin smooth cord, beads, and beads or petals.
   float wide = uBeads.x * R, grow = uBeads.z;
   float at = log(1.0 + max(off, 0.0) * grow / wide) / grow, k0 = floor(at / 2.3), in0 = at - 2.3 * k0;
@@ -354,7 +367,7 @@ vec3 irisAt(vec3 c, vec3 e, vec3 dir, vec3 n, vec3 along, vec3 above) {
   float well = log(max(a, 1e-3) / pupil) / 0.34;
   float ring = 0.5 + 0.5 * cos(2.0 * PI * (well - uWell)), spot = 0.5 + 0.5 * cos(2.0 * PI * (30.0 * e.y + 0.5 * floor(well - uWell + 0.5)));
   ring *= ring;
-  vec3 inside = light * 0.5 * ring * ring * (0.35 + 0.65 * spot * spot) * smoothstep(0.25, 1.0, a / pupil) * smoothstep(1.0, 0.9, a / pupil);
+  vec3 inside = light * 0.5 * ring * ring * (0.35 + 0.65 * spot * spot) * smoothstep(0.25, 1.0, a / pupil) * (1.0 - smoothstep(0.9, 1.0, a / pupil));
   c = mix(inside, c, smoothstep(pupil * 0.97, pupil * 1.03, a));
   c *= 1.0 - 0.6 * smoothstep(0.05, 0.6, dir.y);
   vec3 off = reflect(along, normalize(mix(dir, n, 0.25)));

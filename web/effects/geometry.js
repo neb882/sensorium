@@ -2031,6 +2031,7 @@ export default {
     const dissolve = gpu.program('geometry/dissolve', DISSOLVE);
     // FX-77: made at the first frame that shows a space, so that a profile with none never compiles it.
     let spaces = null;
+    // FX-102: the program with somebody in it, or false where this browser's graphics cannot make it: then nobody comes.
     let somebody = null;
     return {
       apply({ input, output, values, info, width, height }) {
@@ -2167,19 +2168,26 @@ export default {
             gpu.pass({ program: toSmall, inputs: { uImage: input }, uniforms: { uStep: by }, target: scene });
             kept.push(scene);
           }
-          if (values.beings > 0 && !somebody) {
+          if (values.beings > 0 && somebody === null) {
             // FX-102: drawn once on a few pixels nobody sees, with the first place, so that the frame somebody comes in waits
             // for nothing: a browser makes a shader ready only as it is drawn with.
-            somebody = spaceProgram(gpu, true);
-            const few = gpu.acquire(2, 2, 'rgba32f');
-            gpu.pass({ program: somebody, inputs: { uScene: scene }, uniforms: { uSize: [2, 2], uCentre: [1, 1], uSteps: 1 }, target: few });
-            gpu.release(few);
+            try {
+              somebody = spaceProgram(gpu, true);
+            } catch (error) {
+              if (error?.name === 'GraphicsLost') throw error;
+              somebody = false;
+            }
+            if (somebody) {
+              const few = gpu.acquire(2, 2, 'rgba32f');
+              gpu.pass({ program: somebody, inputs: { uScene: scene }, uniforms: { uSize: [2, 2], uCentre: [1, 1], uSteps: 1 }, target: few });
+              gpu.release(few);
+            }
           }
           const size = spaceSize(width, height);
           const target = gpu.acquire(size.width, size.height, 'rgba32f');
           kept.push(target);
           const stay = place ? stayValues(values, place) : values;
-          const uniforms = spaceOf({ beings: values.beings ?? 0, aspect: width / height, visit: values.beings > 0 ? visitOf(values, info, placeSeed, number) : null, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph, shine: values.shine, restyle: values.restyle ?? 0, look: looksAt(values.restyle ?? 0, seconds, placeSeed) });
+          const uniforms = spaceOf({ beings: somebody ? values.beings : 0, aspect: width / height, visit: somebody ? visitOf(values, info, placeSeed, number) : null, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph, shine: values.shine, restyle: values.restyle ?? 0, look: looksAt(values.restyle ?? 0, seconds, placeSeed) });
           gpu.pass({
             program: uniforms.uBeingAt ? somebody : spaces,
             inputs: { uScene: scene },
