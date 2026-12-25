@@ -924,7 +924,8 @@ ${being ? `    if (its && eye) c = irisAt(c, eyeOf, dir, n, along, above);
     if (walled > 0.0) {
       // Its smallest rings take another colour of the wheel.
       c = mix(c, richer(uSkin > 0.5 ? c.brg : c.gbr, 1.35), walled * wall.small * (1.0 - uPainted));
-      c = mix(c, richer(uSkin > 0.5 ? c.gbr : c.brg, 1.35), walled * 0.9 * wall.pods.x * (1.0 - wall.pods.y) * (1.0 - uPainted));
+      // Its largest rings take the third part of the wheel, but in the gold world, where that is an olive.
+      c = mix(c, richer(uSkin > 0.5 ? c.gbr : c.brg, 1.35), walled * 0.9 * wall.pods.x * (1.0 - wall.pods.y) * (1.0 - uPainted) * (1.0 - uAccent.y + uAccent.x));
       // Bright, it keeps its hue and does not go white.
       c = mix(c, richer(c, GEM_RICH), walled);
       // A dark line lies beside each bright one.
