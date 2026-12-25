@@ -321,7 +321,7 @@ pageTest('a jump forward of the position slider keeps d: the first frame drawn a
   await withClip(page);
   await pickSquare(page);
   await play(page);
-  await waitFor(page, () => window.__trace.some((r, i, all) => i > 0 && r.damp > 0.3 && r.damp < 0.55 && r.damp > all[i - 1].damp && r.note), null, 30000);
+  await waitFor(page, () => window.__trace.some((r, i, all) => i > 0 && r.damp > 0.3 && r.damp < 0.55 && r.damp > all[i - 1].damp && r.note), null);
   // The d of the last draw before the slider's own input event is read in the page, in the same step as the event, so that
   // no frame is drawn between the two however slow the page is (read before a round trip, frames drawn in the meantime had
   // climbed further, and on a slow runner the check failed: CI on 2026-12-02, d 0.3165 then 0.4165).

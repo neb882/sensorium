@@ -168,13 +168,14 @@ pageTest('playing, the track keeps in step with the video: on play, after a move
     assert.ok(state.playing, `${what}: the track plays`);
     assert.ok(Math.abs(state.position - state.videoTime) <= 0.05, `${what}: the track is at ${state.position} and the video at ${state.videoTime}`);
   };
+  const movedTo = (value) => page.locator('#position').evaluate((input, to) => { input.value = to; input.dispatchEvent(new Event('input', { bubbles: true })); return window.sensorium.videoElement().currentTime; }, value);
   await page.waitForTimeout(700);
   await inStep('after play');
-  await page.locator('#position').evaluate((input) => { input.value = '3'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.equal(await movedTo('3'), 3, 'the video is moved there at once: played on, it would come there too');
   await page.waitForFunction(() => window.sensorium.soundState().videoTime >= 3);
   await page.waitForTimeout(400);
   await inStep('after a move to 3 seconds');
-  await page.locator('#position').evaluate((input) => { input.value = '0.5'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.equal(await movedTo('0.5'), 0.5, 'the video is moved there at once: played on, it would come there too');
   await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.videoTime < 2; });
   await page.waitForTimeout(400);
   await inStep('after a move back to 0.5 seconds');
