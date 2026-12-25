@@ -391,14 +391,14 @@ test('a sound that is loud at both its ends and quiet between passes no cap of i
   const read = (file) => JSON.parse(fs.readFileSync(path.join(WEB, file), 'utf8'));
   const profile = parseProfile(data, read('effects.json'), () => true, null, read('sound-effects.json'));
   await ask({ type: 'load', channels: [Float32Array.from(tone)], rate: RATE });
-  for (const start of [5, -5.5]) {
+  for (const start of [0, 5, -5.5]) {
     const told = await ask({ type: 'render', profile, intensity: 1, fixed: [], rise: 0, fall: 0, start, loops: 1, on: true });
     assert.equal(told.used, true, 'the sound is changed');
     const by = start * RATE;
     const input = [Float64Array.from(Float32Array.from(tone))];
     const whole = run(renderSteps(from(input, by), RATE, profile, 1, {}));
     const once = overs(from(whole.samples, -by), limits);
-    assert.ok(once > 1.2, `held to the turned sound's caps alone it would be ${once} times the input's`);
+    if (start) assert.ok(once > 1.2, `held to the turned sound's caps alone it would be ${once} times the input's`);
     const open = overs((await ask({ type: 'track', which: 'made' })).samples.map((x) => Float64Array.from(x)), limits);
     await ask({ type: 'closed' });
     const shut = (await ask({ type: 'track', which: 'closed' })).samples;
@@ -407,7 +407,7 @@ test('a sound that is loud at both its ends and quiet between passes no cap of i
     assert.ok(open <= 1 + 1e-6 && closed <= 1 + 1e-6, `open ${open}, shut ${closed}`);
     // The closed sound is the turned one's, turned back, too.
     const behind = run(closedSteps(f32(whole.open).map((x) => Float64Array.from(x)), from(input, by), RATE, profile, 1, {})).samples;
-    const wanted = guard(from(behind, -by), RATE, { limits: caps(input, RATE) }).samples.map((x) => Float32Array.from(x, (v) => v * (1 - 2 ** -22)));
+    const wanted = (start ? guard(from(behind, -by), RATE, { limits: caps(input, RATE) }).samples : behind).map((x) => Float32Array.from(x, (v) => v * (1 - 2 ** -22)));
     assert.ok(alike(shut, wanted), 'the closed sound, sample for sample');
   }
 });

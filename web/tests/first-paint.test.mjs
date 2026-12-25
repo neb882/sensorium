@@ -54,11 +54,15 @@ async function held(body, { width = 390, height = 844, flashing = null, reduced 
   }
 }
 
-/** Where the parts of the page are, in pixels of the page. */
-const places = (page) => page.evaluate(() => Object.fromEntries(['#first', '#frame', '#flash-made', '#flash-reduce', '#preview-note', '#test-video-note', '#substances', '#substances .chip:last-child', '#intensity', '#own-open', '#save-open', '#tune-open', '#about-open'].map((selector) => {
-  const box = document.querySelector(selector === '#first' ? '#first, #picture:not(:has(~ #first))' : selector).getBoundingClientRect();
-  return [selector, [box.left, box.top + scrollY, box.width, box.height]];
-})));
+const PARTS = ['#first', '#frame', '#flash-made', '#flash-reduce', '#preview-note', '#test-video-note', '#substances', '#substances .chip:last-child', '#intensity', '#own-open', '#save-open', '#tune-open', '#about-open'];
+/** Where the parts of the page are, in pixels of the page; `#first` is the canvas once it is gone. */
+const places = (page) => page.evaluate((parts) => {
+  window.__places ??= () => Object.fromEntries(parts.map((selector) => {
+    const box = document.querySelector(selector === '#first' ? '#first, #picture:not(:has(~ #first))' : selector).getBoundingClientRect();
+    return [selector, [box.left, box.top + scrollY, box.width, box.height]];
+  }));
+  return window.__places();
+}, PARTS);
 const names = (page) => page.evaluate(() => [...document.querySelectorAll('#substances .chip')].map((chip) => [chip.dataset.profile, chip.textContent, chip.getAttribute('aria-pressed')]));
 /** The opening video is on the canvas and the profile is chosen. */
 const opened = (page) => page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || document.getElementById('picture').dataset.draws) >= 1 && !document.getElementById('app').dataset.starting, null, { timeout: 45000 });
@@ -73,18 +77,28 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
       assert.deepEqual(seen, { sensorium: 'undefined', notice: true, first: true, focus: 'flash-notice-title', inert: [true, true, true, true, true], free: false });
       const [was, called] = [await places(page), await names(page)];
       await page.locator('#flash-reduce').focus(); // where the visitor is as the page comes
+      // Every frame from here on is looked at, so that a part that goes and comes back is seen too.
+      await page.evaluate((first) => {
+        window.__moved = {};
+        const step = () => {
+          for (const [selector, box] of Object.entries(window.__places())) window.__moved[selector] = Math.max(window.__moved[selector] ?? 0, ...box.map((v, k) => Math.abs(v - first[selector][k])));
+          requestAnimationFrame(step);
+        };
+        step();
+      }, was);
+      // The profile the visit opens with is held back for a moment once the page can act, as a slow line holds it.
+      await page.route('**/profiles/psilocybin-draft.json', async (route) => {
+        if (await page.locator('#status').getAttribute('data-state')) await page.waitForTimeout(500);
+        await route.fallback();
+      });
       await page.waitForTimeout(500);
       arrive();
       await ready(page);
-      const near = (now, when) => {
-        for (const [selector, box] of Object.entries(was)) {
-          const off = Math.max(...box.map((v, k) => Math.abs(v - now[selector][k])));
-          assert.ok(off <= 1, `${selector} moved by ${off.toFixed(1)} pixels ${when}: ${box} and ${now[selector]}`);
-        }
-      };
-      near(await places(page), 'as the page became ready');
       await opened(page);
-      near(await places(page), 'with the video there');
+      await page.waitForTimeout(100);
+      const moved = await page.evaluate(() => window.__moved);
+      assert.deepEqual(Object.keys(moved), PARTS);
+      assert.deepEqual(Object.entries(moved).filter(([, off]) => off > 1), [], 'the parts that moved, and by how many pixels');
       assert.deepEqual(await names(page), called, 'the names on the buttons are those the page gives them');
       assert.deepEqual(called.map(([, name]) => name), ['Psilocybin', 'LSD', 'DMT', 'Deliriants', 'Ketamine', 'None']);
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'flash-reduce', 'the page did not take the focus a second time');
