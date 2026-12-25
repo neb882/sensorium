@@ -20,11 +20,11 @@ import { COLOUR_GLSL } from './colour-glsl.js';
  * right of its middle, `tone` how much its dark parts are lifted, and `under` how far below that ground its lowest point is seen, in parts of that height.
  */
 export const THINGS = {
-  'chair-behind': {"cell":[556,704],"columns":1,"frames":1,"feet":0.7559,"head":0.0156,"middle":0.5117,"metres":0.8563,"tone":3.5,"sides":[0.2831,0.2524],"under":0.1207}, // 12366 bytes
-  'chair-turned': {"cell":[632,704],"columns":1,"frames":1,"feet":0.7503,"head":0.0148,"middle":0.5029,"metres":0.8926,"tone":3.5,"sides":[0.3618,0.3477],"under":0.1446}, // 15728 bytes
+  'chair-behind': {"cell":[556,704],"columns":1,"frames":1,"feet":0.7559,"head":0.0156,"middle":0.5117,"metres":0.8563,"tone":3.5,"sides":[0.2831,0.2524],"under":0.1207}, // 12292 bytes
+  'chair-turned': {"cell":[632,704],"columns":1,"frames":1,"feet":0.7503,"head":0.0148,"middle":0.5029,"metres":0.8926,"tone":3.5,"sides":[0.3618,0.3477],"under":0.1446}, // 15600 bytes
   'boots': {"cell":[480,448],"columns":1,"frames":1,"feet":0.7223,"head":0.0124,"middle":0.4797,"metres":0.344,"tone":1,"sides":[0.3315,0.3898],"under":0.1736}, // 10720 bytes
   'plant': {"cell":[480,448],"columns":1,"frames":1,"feet":0.7097,"head":0.0137,"middle":0.4952,"metres":0.2713,"tone":0,"sides":[0.3188,0.3332],"under":0.0856}, // 18620 bytes
-  'rat': {"cell":[732,256],"columns":1,"frames":1,"feet":0.5609,"head":0.0117,"middle":0.4949,"metres":0.0317,"tone":1.35,"sides":[2.0965,2.1472],"under":0.4983}, // 12874 bytes
+  'rat': {"cell":[912,320],"columns":1,"frames":1,"feet":0.5584,"head":0.0117,"middle":0.4888,"metres":0.0731,"tone":1.35,"sides":[2.0677,2.1754],"under":0.5047}, // 17052 bytes
 };
 
 /** Whether a name is a thing's and not a person's. */

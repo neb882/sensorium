@@ -21,14 +21,15 @@ import { chromium } from 'playwright';
 /**
  * The views. `turn` is how far each is turned from facing the viewer, in degrees, `tall` the height in metres it is brought to (the model's own
  * where there is none), `parts` the nodes of the model that are used, each with where it is moved to and how far it is turned, `high` the picture's
- * height in pixels. `paint` are places in its colour picture that are painted over with what is beside them, [from across, from down, to across, to down] in parts of it.
+ * height in pixels. `paint` are places in its colour picture that are painted over with what is beside them, [from across, from down, to across, to down] in parts of it, and
+ * `dull` a colour, as sRGB, that takes the place of what is grey and light in the colour picture: the chair's zip was a thin pale line down its back.
  */
 export const VIEWS = [
-  { name: 'chair-behind', model: 'dining_chair_02/dining_chair_02.gltf', turn: 172, tall: 0.9, high: 704 },
-  { name: 'chair-turned', model: 'dining_chair_02/dining_chair_02.gltf', turn: 138, tall: 0.9, high: 704 },
+  { name: 'chair-behind', model: 'dining_chair_02/dining_chair_02.gltf', turn: 172, tall: 0.9, high: 704, dull: [38, 26, 21] },
+  { name: 'chair-turned', model: 'dining_chair_02/dining_chair_02.gltf', turn: 138, tall: 0.9, high: 704, dull: [38, 26, 21] },
   { name: 'boots', model: 'rubber_boots/rubber_boots.gltf', turn: 38, tall: 0.3, high: 448, paint: [[0.435, 0.046, 0.491, 0.071], [0.631, 0.389, 0.688, 0.414]], parts: { rubber_boots_dirty_l: [0.07, 0.01, 4], rubber_boots_dirt_r: [-0.07, -0.015, -9] } },
   { name: 'plant', model: 'potted_plant_04/potted_plant_04.gltf', turn: 20, high: 448 },
-  { name: 'rat', model: 'street_rat/street_rat.gltf', turn: 65, high: 256 },
+  { name: 'rat', model: 'street_rat/street_rat.gltf', turn: 65, tall: 0.078, high: 320 },
 ];
 
 /** The camera: the eyes of somebody standing, and how far off the thing is, in metres. */
@@ -39,7 +40,7 @@ const AWAY = 3;
 const EVEN = 66;
 
 /** Drawn in the browser: one view, as { webp, png, about }. */
-async function drawView({ model, turn, tall, high, parts, paint = [], eyes, away, even, png, quality }) {
+async function drawView({ model, turn, tall, high, parts, paint = [], dull = null, eyes, away, even, png, quality }) {
   const T = await import('three');
   const { GLTFLoader } = await import('/three/examples/jsm/loaders/GLTFLoader.js');
   const { scene: loaded } = await new GLTFLoader().loadAsync(`/files/${model}`);
@@ -129,13 +130,21 @@ async function drawView({ model, turn, tall, high, parts, paint = [], eyes, away
       }
       c.putImageData(all, x0, y0);
     }
+    if (dull && map.colorSpace === T.SRGBColorSpace) { // not the facing
+      const all = c.getImageData(0, 0, width, rows);
+      for (let i = 0; i < all.data.length; i += 4) {
+        const [r, g, b] = all.data.subarray(i, i + 3);
+        if (Math.max(r, g, b) > 45 && Math.max(r, g, b) - Math.min(r, g, b) < 12) all.data.set(dull, i);
+      }
+      c.putImageData(all, 0, 0);
+    }
     const made = map.clone();
     made.image = canvas;
     made.needsUpdate = true;
     return made;
   };
   const maps = new Map();
-  const mapOf = (map) => { if (!maps.has(map)) { const m = paint.length ? paintOver(map) : map; m.anisotropy = 8; maps.set(map, m); } return maps.get(map); };
+  const mapOf = (map) => { if (!maps.has(map)) { const m = paint.length || dull ? paintOver(map) : map; m.anisotropy = 8; maps.set(map, m); } return maps.get(map); };
 
   // How open each point is: seen from many sides at once, from straight above to the level of the floor, as shadows are drawn. Uniform over the
   // half round, each side weighed by how squarely it falls on the point.

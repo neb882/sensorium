@@ -70,7 +70,7 @@ const HEIGHT = 504;
  */
 export const PLACES = [
   { name: 'living-room', floor: [[0.2, 0.3, 0.76, 0.84, 0.585, 0.67]], seat: [0.765, 0.975, 0.6, -1], spots: [[0.31, 0.855, 0.68], [0.27, 0.745, 0.57]], part: [0.47, 0.34, 0.42], page: [[0.6, 0.2], [0.13, -0.012], [0, 0.24]] },
-  { name: 'corridor', floor: [[0.38, 0.4, 0.7, 0.76, 0.365, 0.43], [0.38, 0.46, 0.9, 0.97, 0.58, 0.655]], spots: [[0.45, 0.83, 0.505], [0.4, 0.75, 0.42]], part: [0.4, 0.62, 0.34], page: [[0.68, 0.28], [0.12, -0.03], [0, 0.3]] },
+  { name: 'corridor', floor: [[0.38, 0.4, 0.7, 0.76, 0.365, 0.43], [0.38, 0.46, 0.9, 0.97, 0.58, 0.655]], spots: [[0.45, 0.83, 0.505], [0.425, 0.75, 0.42]], part: [0.4, 0.62, 0.34], page: [[0.68, 0.28], [0.12, -0.03], [0, 0.3]] },
   { name: 'stairs', floor: [[0.2, 0.3, 0.72, 0.8, 0.5, 0.58], [0.64, 0.7, 0.93, 0.97, 0.6, 0.64]], spots: [[0.17, 0.86, 0.62], [0.29, 0.755, 0.54]], part: [0.61, 0.57, 0.36], page: [[0.68, 0.2], [0.1, 0.01], [0, 0.22]] },
   { name: 'kitchen', floor: [[0.72, 0.82, 0.93, 0.98, 0.76, 0.82]], part: [0.6, 0.7, 0.5], page: [[0.27, 0.14], [0.1, 0.004], [0, 0.24]] },
   { name: 'waiting-room', floor: [[0.12, 0.2, 0.95, 0.99, 0.74, 0.8], [0.83, 0.89, 0.95, 0.99, 0.74, 0.8]], walk: [1.0, 0.82, -0.15, 1.15], part: [0.61, 0.72, 0.42], twice: [[0.533, 0.08], [0.1005, 0.221], [0.305, 0.08], 0.003], page: [[0.16, 0.12], [0.13, 0], [0, 0.3]] },
@@ -251,12 +251,12 @@ export function personOf(seed, spell, n) {
 
 // ---- the things ----
 
-/** The things, and in which places each may stand: where it does not belong, so none that is at home there. */
+/** The things, and in which places each may stand: where it does not belong, so none that is at home there, and the rat only where it can be made out: elsewhere it is a smudge. */
 export const STRAYS = [
   { name: 'chair', views: ['chair-behind', 'chair-turned'], places: ['corridor', 'street', 'car-park'] },
   { name: 'boots', views: ['boots'], places: ['living-room', 'corridor', 'stairs', 'street', 'car-park'] },
   { name: 'plant', views: ['plant'], places: ['corridor', 'stairs', 'street', 'car-park'] },
-  { name: 'rat', views: ['rat'], places: ['living-room', 'corridor', 'stairs', 'street', 'car-park'] },
+  { name: 'rat', views: ['rat'], places: ['living-room', 'stairs'] },
 ];
 /** The height of the man the sizes of the spots are given by, in metres. */
 const MAN_TALL = 1.75;
@@ -855,11 +855,12 @@ export default {
 
     /** Whether the photograph of a stretch can be drawn in this look: it had come when the stretch was first drawn, or it was `waited` for and has come. */
     const lookBy = (spell, shutFor, waited) => {
+      // A render that waited draws what is there, and neither reads nor changes what the frames on the page have met.
+      if (waited) return { has: (n, i) => i < 0 || Boolean(photographs[i].bytes), sheet: (person) => ({ name: has(sheetOf(person)) ? sheetOf(person) : null, here: 1 }), share: (share) => () => share, isThere: (s) => Boolean(s.thing) && has(s.thing.name) };
       let look = looks.get(seed);
       if (!look || look.spell !== spell || shutFor < look.shutFor) looks.set(seed, (look = { spell, late: new Set(), sheets: new Map(), things: new Map() })); // another look
       const still = look.shutFor === shutFor;
       look.shutFor = shutFor;
-      if (waited) return { has: (n, i) => i < 0 || Boolean(photographs[i].bytes), sheet: (person) => ({ name: has(sheetOf(person)) ? sheetOf(person) : null, here: 1 }) };
       return {
         has: (n, i) => {
           if (i >= 0 && !photographs[i].bytes) look.late.add(n);
@@ -871,22 +872,21 @@ export default {
           if (!look.sheets.has(person.from)) look.sheets.set(person.from, {});
           return { here: lateShare(gpu, name, look.sheets.get(person.from), shutFor, still), name: has(name) ? name : null };
         },
+        /** The share of the stretches with a thing, as stretch `n` of this look takes it: what it was when the stretch was first drawn holds for all of it. */
+        share: (share) => (n) => {
+          if (!look.things.has(n)) look.things.set(n, { share, missed: null });
+          return look.things.get(n).share;
+        },
+        /** Whether the thing of a stretch is there: its picture had come when the stretch was first drawn. One that comes later waits for the next place. */
+        isThere: (s) => {
+          if (!s.thing) return false;
+          const kept = look.things.get(s.n);
+          kept.missed ??= !has(s.thing.name);
+          return !kept.missed && has(s.thing.name);
+        },
       };
     };
 
-    /** The share of the stretches with a thing, as stretch `n` of this look takes it: what it was when the stretch was first drawn holds for all of it. */
-    const thingsBy = (share) => (n) => {
-      const { things } = looks.get(seed);
-      if (!things.has(n)) things.set(n, { share, missed: null });
-      return things.get(n).share;
-    };
-    /** Whether the thing of a stretch is there: its picture had come when the stretch was first drawn. One that comes later waits for the next place. */
-    const isThere = (s) => {
-      if (!s.thing) return false;
-      const kept = looks.get(seed).things.get(s.n);
-      kept.missed ??= !has(s.thing.name);
-      return !kept.missed && has(s.thing.name);
-    };
     /** Asks for the pictures of whoever is in this stretch and the next, and of the next spell's first two: their sheets, the soonest first. Before them those `on` who came with
      *  another stretch: carried over from two before, or still there because a photograph came late. */
     const wantPeople = (spell, shutFor, on) => {
@@ -932,7 +932,7 @@ export default {
         }
         const look = lookBy(spell, shutFor, info?.waited === true);
 
-        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, look.has, info?.eyeLine, thingsBy(values.things ?? 0));
+        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, look.has, info?.eyeLine, look.share(values.things ?? 0));
         if (info?.scene && values.things > 0) want(Object.keys(THINGS), performance.now(), gpu);
         if (info?.scene) wantPeople(spell, shutFor, [who, whoLast].filter(Boolean).map(({ person }) => person));
 
@@ -961,7 +961,7 @@ export default {
         };
         /** The thing of a stretch drawn on its floor, in the light of the place. */
         const withThing = (ground, s) => {
-          if (!isThere(s)) { s.thing = null; return ground; }
+          if (!look.isThere(s)) { s.thing = null; return ground; }
           const target = take(width, height, 'rgba16f');
           const lit = crowd.lightOf(ground);
           s.thingAt = thingAt(s, s.thing.name, s.thing.spot, s.thing.facing, viewOf(seed, spell, s.n, s.t), width, height);

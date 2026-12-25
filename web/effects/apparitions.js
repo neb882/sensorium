@@ -76,7 +76,7 @@ import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { movedOf, carry, carried } from '../lib/follow.js';
 import { WHO, TALL, EYES, TOLD, told, lightRound, underLine, SHEETS, createPeople, sheetName, has, want, lateShare, EXPOSURE, ready as readySheets, letGo as letGoSheets } from '../lib/people.js';
-import { CHAIRS, createThings } from '../lib/things.js';
+import { CHAIRS, THINGS, createThings } from '../lib/things.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
@@ -1954,9 +1954,35 @@ const GOES_ON = 2;
 const CHAIR = STREAMS.length + PEOPLE_STREAMS;
 /** Where its feet are, in parts of the frame's height from the top, how tall it is and a man is, in metres, and the least far down its feet are held as the scene moves. */
 const FEET = 1.1;
-const CHAIR_TALL = 0.9;
+const CHAIR_TALL = 1.1; // high-backed: at 0.9, beside the room's own armchair, it read as a child's (guessed)
 const MAN_TALL = 1.75;
 const LEAST_FEET = 1.06;
+/** How far in from a side it may stand, in parts of the width: its own place is tried first, and another where somebody covers it less. */
+const PLACES_IN = [0.12, 0.18, 0.24, 0.3, 0.35];
+
+/**
+ * Where the chair stands across, in pixels, and as it reaches `reach` ([to the left, to the right], pixels) from there: of its own place on both sides and of PLACES_IN, the
+ * one that `people` ([{ x, half }], all who stand while it is there) cover least of. Of those as clear, the side farther from them, and then nearest its own place.
+ */
+export function chairAcross(chair, people, reach, width) {
+  const covered = (x) => {
+    let [sum, at] = [0, x - reach[0]];
+    const end = x + reach[1];
+    for (const [a, b] of people.map((p) => [p.x - p.half, p.x + p.half]).sort((p, q) => p[0] - q[0])) {
+      sum += Math.max(Math.min(b, end) - Math.max(a, at), 0);
+      at = Math.max(at, b);
+    }
+    return Math.round((20 * sum) / (end - x + reach[0])); // in twentieths of it
+  };
+  const clearOfAll = (x) => Math.min(...people.map((p) => Math.abs(p.x - x)));
+  const [left, right] = [chair.in * width, (1 - chair.in) * width];
+  const side = people.length && clearOfAll(left) !== clearOfAll(right) ? clearOfAll(left) > clearOfAll(right) : chair.left;
+  const all = [chair.in, ...PLACES_IN].flatMap((i) => [true, false].map((isLeft) => {
+    const x = (isLeft ? i : 1 - i) * width;
+    return { x, rank: [covered(x), isLeft === side ? 0 : 1, Math.abs(i - chair.in)] };
+  }));
+  return all.reduce((a, b) => ((b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2]) < 0 ? b : a)).x;
+}
 
 /** Whether a chair comes with stretch `n`, so that with those that stay the share of the stretches is SHARE times `things`: q and half of q again, 1 - (1 - q)(1 - q / 2). */
 const chairComes = (seed, n, things) => hashOf(seed, CHAIR, n, 450) < 1.5 - Math.sqrt(2.25 - 2 * SHARE * things);
@@ -2310,7 +2336,7 @@ export default {
       opened = true;
     };
 
-    /** Where on the screen those who stand during `from` to `to` are, or will be found to be, by the places they have or the light now. */
+    /** Where on the screen those who stand during `from` to `to` are, or will be found to be, and half their breadth, by the places they have or the light now. */
     const standing = (from, to, { values, shuts, width, height, places }) => {
       if (!(values.people > 0)) return [];
       const narrow = width < height;
@@ -2333,7 +2359,7 @@ export default {
         return standOf(e, places(), width, height, before ? placeFor(before) : null, moved.y);
       };
       return foreseen.events.filter((e) => e.end > from - 2 * NEAR && (!narrow || e.alone) && weightOf(values.people, e.p) > 0 && !timeOf(e).across && timeOf(e).span[0] < to && timeOf(e).span[1] > from)
-        .map(placeFor).filter(Boolean).map(({ x }) => x);
+        .map((e) => ({ e, place: placeFor(e) })).filter(({ place }) => place).map(({ place: { x, half } }) => ({ x, half: 1.15 * half })); // the arms beside the shoulders
     };
 
     /** The chair as it is drawn at a frame, or null. Its place is found at the first frame it is drawn on, away from whoever stands while it is there. */
@@ -2345,10 +2371,10 @@ export default {
         const next = info.shuts(seconds, seconds + 120).map(middleOfShut).filter((m) => m > seconds);
         const until = next[chair.stays ? 1 : 0] ?? seconds + 60;
         const people = standing(chair.from, until, { values, shuts: info.shuts, width, height, places });
-        const [left, right] = [chair.in * width, (1 - chair.in) * width];
-        const clear = (x) => Math.min(...people.map((p) => Math.abs(p - x)));
-        const x = people.length && clear(left) !== clear(right) ? (clear(left) > clear(right) ? left : right) : chair.left ? left : right;
-        seats.set(chair.from, { until, x, at: moved, ...chairSize(eyeLineOf(seed), height) });
+        const seat = chairSize(eyeLineOf(seed), height);
+        const [near, far] = chair.facing > 0 ? THINGS[chair.name].sides : [...THINGS[chair.name].sides].reverse();
+        const x = chairAcross(chair, people, [near * seat.size, far * seat.size], width);
+        seats.set(chair.from, { until, x, at: moved, ...seat });
       }
       const seat = seats.get(chair.from);
       const { turn, zoom } = carried(seat.at, moved);

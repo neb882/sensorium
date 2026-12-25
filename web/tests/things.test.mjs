@@ -4,13 +4,18 @@
 //     full shut and have a chair is 0.35 to within a quarter of it. A chair is there on every frame of a stretch or on none, and comes and goes only between two
 //     frames that are both fully shut, also while `things` rises, and while the blinks' own times move. None before the first shut, on a still, or where the view is never fully shut.
 //   - At 0 it goes at once, and does not come back in that stretch.
-//   - 0.28 to 0.36 of the height shows, at eye lines near 0.30 and 0.42, down to the lower edge. Where a person crosses it the person shows. It is on the other side from one who stands.
+//   - 0.36 to 0.46 of the height shows, at eye lines near 0.30 and 0.42, down to the lower edge. Where a person crosses it the person shows. It is on the other side from one who stands.
 //   - Behind closed eyes, over 100 versions, 0.4 to within a quarter of it of the places with a spot have a thing, each wholly in the frame on
 //     every frame, upright too, clear of whoever is there, where STRAYS has it and never in the viewer's own scene; and everything STRAYS has comes.
 //   - The floor just under a thing is darker than without it.
 //   - The light: at half the room's light the chair's own pixels are at most 0.7 of their level.
 //   - The same frame, version and second give the same bytes, out of order too, and after a loss of the graphics.
 //   - A picture that never comes leaves the scene without the thing, live and in a saved file. One that comes late is not drawn before the next shut or place.
+//   - A render that waited for the pictures has the thing that a live frame before it missed, and leaves alone what the live frames keep.
+//   - The chair stands where whoever is there covers it least, and its feet stay under the frame when the scene moves up.
+//   - It is lit from the side the light is on, whichever way it faces; in a mirrored place the thing is the other way round, as drawn.
+//   - No thing stands in the part of a place that is drawn too large or twice.
+//   - The store keeps the things beside MANY people, lets both go after KEPT_FOR, and the things push nobody off the card.
 //   - Nobody's picture waits behind a thing's.
 //   - A first visit on another draft fetches none of them.
 //   - Every picture of the table is there, under 90,000 bytes, all under 500,000, with its source written down.
@@ -23,8 +28,8 @@ import path from 'node:path';
 import { serve, launch, openPage, WEB, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { versionSeed } from '../lib/seed.js';
-import { eyeLineOf } from '../effects/apparitions.js';
-import { PLACES, STRAYS, planOf, changeAt, standsAt, viewOf, thingAt } from '../effects/internal-hallucination.js';
+import { eyeLineOf, chairAcross } from '../effects/apparitions.js';
+import { PLACES, STRAYS, planOf, changeAt, standsAt, viewOf, thingAt, thingOf } from '../effects/internal-hallucination.js';
 import { THINGS } from '../lib/things.js';
 import { reachOf, sheetName } from '../lib/people.js';
 
@@ -35,6 +40,8 @@ const VERSIONS = Array.from({ length: 100 }, (_, i) => i);
 const seedsOf = (version) => ({ seed: versionSeed(version, AT, 'apparitions'), blinks: versionSeed(version, BLINKS, 'blinks') });
 const closedSeed = (version) => versionSeed(version, 0, 'closed internal-hallucination');
 const PRESSED = 1000000;
+/** Left over right on the chair's back with the light at the left, over the same with it at the right, at the least: 4.6 and 4.8 as it is, 2.2 and 2.3 with the light's sides or the facing the wrong way round, which leaves only the light's own slope. */
+const LIT_SIDE = 3.5;
 /** A place's stretches met behind the draft's blinks and with the button held: [spell, stretch]. */
 const MET = [...[0, 1, 2, 3, 4, 5].flatMap((spell) => [[spell, 0], [spell, 1]]), ...Array.from({ length: 12 }, (_, n) => [PRESSED, n])];
 
@@ -213,14 +220,15 @@ test('there is none on a still, nor where the blinks do not shut the view', asyn
 /** The pixels two pictures differ in by more than `by` levels. */
 const differs = (a, b, by = 6) => { const out = []; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > by) out.push(i / 4); return out; };
 
-test('0.28 to 0.36 of the height of the chair shows, down to the lower edge, at both ends of the eye lines', async () => {
+// A man there is (1.1 - line) / (0.975 * 0.932) of the height tall and the chair 1.1 / 1.75 of that, so 0.553 at a line of 0.30 and 0.470 at 0.42. The feet are 0.1 under the frame: 0.453 and 0.370 show.
+test('0.36 to 0.46 of the height of the chair shows, down to the lower edge, at both ends of the eye lines', async () => {
   for (const [low, high] of [[0.3, 0.31], [0.41, 0.42]]) {
     const { seed, blinks, from } = await withChair(({ seed: s }) => eyeLineOf(s) >= low && eyeLineOf(s) <= high);
     const [on] = await draw({ seed, blinks, keep: 'bytes', values: { things: 1 }, frames: [from + 4] });
     const [off] = await draw({ seed, blinks, keep: 'bytes', values: { things: 0 }, frames: [from + 4] });
     const rows = differs(on.out, off.out).map((i) => Math.floor(i / 640));
     const shows = 1 - rows.reduce((a, b) => Math.min(a, b), Infinity) / 360;
-    assert.ok(shows >= 0.28 && shows <= 0.36, `${shows} shows at an eye line of ${eyeLineOf(seed)}`);
+    assert.ok(shows >= 0.36 && shows <= 0.46, `${shows} shows at an eye line of ${eyeLineOf(seed)}`);
     assert.equal(rows.reduce((a, b) => Math.max(a, b), 0), 359, 'it goes on to the lower edge');
     assert.ok(on.thing.y > 360 && on.thing.y + THINGS[on.thing.name].under * on.thing.size > 360, 'its feet are under it');
   }
@@ -337,7 +345,7 @@ function eachThing() {
 
 test('the floor just under each thing is darker than without it', async () => {
   const all = eachThing();
-  assert.ok(all.length >= 17, `${all.length} kinds`);
+  assert.ok(all.length >= 15, `${all.length} kinds`);
   const got = await session.page.evaluate(async (jobs) => {
     const out = [];
     for (const { seed, spell, at } of jobs) {
@@ -407,7 +415,199 @@ test('the same frame, version and second give the same bytes, out of order and a
   }
 });
 
+test('the chair takes the place that whoever stands there covers least', async () => {
+  const chair = { in: 0.25, left: true };
+  const at = (people) => chairAcross(chair, people, [12, 12], 100);
+  assert.equal(at([]), 25, 'its own place with nobody there');
+  assert.equal(at([{ x: 25, half: 10 }]), 75, 'the other side from one person');
+  const between = at([{ x: 35, half: 11 }, { x: 72, half: 16 }]);
+  assert.ok(between <= 12, `${between}: the edge neither covers`);
+  // Two people, who hid it for a whole stretch from its own place.
+  const { seed, blinks } = seedsOf(8);
+  const set = { people: 1, ordinary: 0.5, cross: 0.4 };
+  const given = { seed, blinks, scene: 'hillside', keep: 'bytes', lids: { first: 6 }, frames: Array.from({ length: 30 }, (_, i) => 10 + 2 * i) };
+  const probe = await draw({ ...given, keep: null, width: 64, height: 36, values: { ...set, things: 1 } });
+  const i = probe.findIndex((f) => f.thing && f.shut === 0 && f.people.filter((p) => !p.walks && p.share > 0.99).length === 2);
+  assert.ok(i >= 0, 'two stand beside a chair');
+  const frames = [given.frames[i]];
+  const shots = [];
+  for (const values of [{ ...set, things: 1 }, set, { things: 1 }, {}]) shots.push((await draw({ ...given, frames, values }))[0].out);
+  const [seen, whole] = [differs(shots[0], shots[1]).length, differs(shots[2], shots[3]).length];
+  assert.ok(whole > 0 && seen > 0.6 * whole, `${seen} of ${whole} pixels show`);
+});
+
+test('its feet stay under the frame when the scene moves up', async () => {
+  const { seed, blinks, from } = await withChair();
+  const moved = (y) => ({ x: 0, y, turn: 0, zoom: 1, speed: 0, cuts: 0 });
+  const frames = [{ at: from + 4, moved: moved(0) }, { at: from + 4.1, moved: moved(-90) }];
+  const [, on] = await draw({ seed, blinks, keep: 'bytes', values: { things: 1 }, frames });
+  const [, off] = await draw({ seed, blinks, keep: 'bytes', values: {}, frames });
+  assert.ok(on.thing.y >= 1.06 * 360 - 1e-6, `its feet are at ${on.thing.y} of 360`);
+  assert.equal(differs(on.out, off.out).reduce((a, k) => Math.max(a, Math.floor(k / 640)), 0), 359);
+});
+
+test('the chair is lit from the side the light is on, whichever way it faces', async () => {
+  const got = await session.page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const people = await import('./lib/people.js');
+    const { createThings } = await import('./lib/things.js');
+    const gpu = (window.oneCard ??= createGpu(document.createElement('canvas')));
+    await people.want(['chair-behind']);
+    const crowd = people.createPeople(gpu);
+    const things = createThings(gpu, { exposure: people.EXPOSURE, texturesOf: crowd.texturesOf });
+    const [W, H] = [640, 360];
+    const drawn = (levelAt, facing) => {
+      const bytes = new Uint8Array(4 * W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = levelAt(x / W); bytes.set([v, v, v, 255], 4 * (y * W + x)); }
+      const [input, output] = [0, 1].map(() => gpu.create(W, H, 'rgba8'));
+      gpu.upload(input, W, H, bytes);
+      const lit = crowd.lightOf(input);
+      things.draw({ image: input, ground: input, target: output, lit, name: 'chair-behind', x: W / 2, y: 0.9 * H, size: 0.75 * H, facing, shadow: false });
+      lit.release();
+      // The mean light of the back to the left and to the right of its middle.
+      const out = gpu.readback(output);
+      const lin = (v) => (v / 255) ** 2.2;
+      return [-1, 1].map((side) => { let sum = 0; for (let y = 0.32; y < 0.55; y += 0.01) for (let k = 30; k < 62; k++) sum += lin(out[4 * (Math.round(y * H) * W + W / 2 + side * k)]); return sum; });
+    };
+    // Against the same chair in an even light, so that its own shape and colour do not count.
+    return [1, -1].map((facing) => {
+      const even = drawn(() => 128, facing);
+      // Light far to one side and even where the chair is, so that it is the way a point faces that tells and not where it is.
+      return [(u) => (u < 0.34 ? 250 : 120), (u) => (u > 0.66 ? 250 : 120)].map((picture) => { const s = drawn(picture, facing); return (s[0] / even[0]) / (s[1] / even[1]); });
+    });
+  });
+  for (const [k, facing] of [1, -1].entries()) {
+    const [left, right] = got[k];
+    assert.ok(left > 1 && right < 1 && left / right > LIT_SIDE, `facing ${facing}: left over right is ${left} with the light at the left and ${right} at the right`);
+  }
+});
+
+test('in a mirrored place a thing is the other way round and reaches as far as its box, as drawn', async () => {
+  const [width, height] = [1920, 1080];
+  let met = 0;
+  for (const wanted of [{ name: 'chair-turned', facing: 1 }, { name: 'chair-turned', facing: -1 }, { name: 'chair-behind' }]) {
+    let job = null;
+    for (const version of VERSIONS) for (const [spell, n] of MET) {
+      if (job) break;
+      const seed = closedSeed(version);
+      const at = changeAt(seed, spell, n) + 3.5;
+      const { now, who } = planOf(seed, spell, at, width, height, undefined, undefined, () => 0.4);
+      if (now.n === n && !who && now.wrong === 'mirrored' && now.thing?.name === wanted.name && (wanted.facing ?? now.thing.facing) === now.thing.facing) job = { seed, spell, at, facing: now.thing.facing };
+    }
+    if (!job) continue;
+    met += 1;
+    const got = await session.page.evaluate(async ({ seed, spell, at, width: w, height: h }) => {
+      const pair = [];
+      for (const things of [0.4, 0]) pair.push((await window.things({ eyes: 'closed', seed, width: w, height: h, values: { things }, frames: [{ spell, at }], keep: 'bytes' }))[0]);
+      const [{ thing, out: a }, { out: b }] = pair;
+      // How far it reaches at each side, in its upper part, and in its seat's, where no shadow is.
+      const reach = (from, to) => {
+        const out = [Infinity, -Infinity];
+        for (let y = Math.round(thing.y - from * thing.size); y < thing.y - to * thing.size; y++) for (let x = 0; x < w; x++) {
+          const i = 4 * (y * w + x);
+          if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) { out[0] = Math.min(out[0], x); out[1] = Math.max(out[1], x); }
+        }
+        return out;
+      };
+      return { thing, whole: reach(1, 0.35), seat: reach(0.6, 0.35) };
+    }, { ...job, width, height });
+    const { thing, whole, seat } = got;
+    const { box: [left, , right] } = thing;
+    assert.ok(Math.abs(whole[0] - left) < 5 && Math.abs(whole[1] - right) < 5, `${wanted.name}: drawn from ${whole}, its box from ${left} to ${right}`);
+    if (wanted.name === 'chair-turned') {
+      // At `facing` 1 the seat is to the right of the back; in a mirrored place it is to the left.
+      const side = Math.sign(seat[0] + seat[1] - 2 * thing.x);
+      assert.equal(side, -job.facing, `planned facing ${job.facing}, the seat is at ${side}`);
+    }
+  }
+  assert.equal(met, 3);
+});
+
+test('no thing stands in the part of a place that is drawn too large or twice', () => {
+  let near = 0;
+  const [width, height] = [640, 360];
+  const off = (spot, middle) => Math.hypot(((spot[0] - middle[0]) * 16) / 9, spot[1] - middle[1]);
+  const place = PLACES.find((p) => p.name === 'car-park');
+  const twice = place.twice;
+  const met = { large: 0, twice: 0 };
+  try {
+    // The car park's second pillar is put over one of its spots: as the places are, none is near one.
+    place.twice = [twice[0], twice[1], [place.spots[0][0], place.spots[0][1] - twice[1][1] + 0.02], twice[3]];
+    for (const version of VERSIONS) for (const [spell, n] of MET) {
+      const seed = closedSeed(version);
+      const { now, who } = planOf(seed, spell, changeAt(seed, spell, n) + 2.5, width, height, undefined, undefined, () => 1);
+      if (now.n !== n || now.i < 0 || !PLACES[now.i].spots) continue;
+      const thing = thingOf(seed, spell, now, who, 1, width, height);
+      const { part, twice: [, reach, second] = [] } = PLACES[now.i];
+      if (now.wrong === 'large') { near += PLACES[now.i].spots.some((s) => off(s, part) < part[2]) ? 1 : 0; if (thing) { met.large += 1; assert.ok(off(thing.spot, part) >= part[2], `${thing.name} in the large part of the ${PLACES[now.i].name}`); } }
+      if (now.wrong === 'twice' && thing) { met.twice += 1; assert.ok(Math.abs(thing.spot[0] - second[0]) >= reach[0] || Math.abs(thing.spot[1] - second[1]) >= reach[1], `${thing.name} in the doubled part`); }
+    }
+  } finally { place.twice = twice; }
+  assert.ok(near > 20 && met.large > 5 && met.twice > 5, JSON.stringify({ near, ...met }));
+  // As the places are.
+  for (const { name, spots, twice: t } of PLACES) if (spots && t) for (const s of spots) assert.ok(Math.abs(s[0] - t[2][0]) >= t[1][0] || Math.abs(s[1] - t[2][1]) >= t[1][1], `a spot of the ${name}`);
+});
+
 describe('on fresh pages', { concurrency: 2 }, () => {
+  test('a render that waited has the thing a live frame missed, and neither reads nor changes what the live frames keep', async () => {
+    const { page } = await openPage(browser, site);
+    page.setDefaultTimeout(100000);
+    let go;
+    const held = new Promise((done) => { go = done; });
+    await page.route('**/scenes/things/**', async (route) => { await held; await route.continue(); });
+    await ready(page);
+    await giveThings(page);
+    await page.evaluate(async () => { const closed = await import('./effects/internal-hallucination.js'); await closed.ready({ curves: {} }); (await import('./lib/people.js')).letGo(); }); // the photographs
+    const dream = eachThing()[0];
+    const { seed, blinks, from } = await withChair();
+    const closed = (at, waited, things = 0.4) => draw({ eyes: 'closed', seed: dream.seed, wait: waited, waited, values: { things }, frames: [{ spell: dream.spell, at: dream.at + at }] }, page);
+    const open = (wait) => draw({ seed, blinks, wait, values: { things: 1 }, frames: [from + 4] }, page);
+    assert.deepEqual([(await closed(0, false))[0].thing, (await open(false))[0].thing], [null, null], 'live, before the pictures');
+    go();
+    assert.equal((await closed(0.1, true))[0].thing?.name, dream.name, 'the render, eyes closed');
+    assert.ok((await open(true))[0].thing, 'the render, eyes open');
+    assert.equal((await closed(0.2, false))[0].thing, null, 'live again: not before the next place');
+    // The share: a render with none leaves the next, and the live frames, theirs.
+    await closed(0, true, 0);
+    assert.equal((await closed(0, true))[0].thing?.name, dream.name, 'a render after one with none');
+    await page.close();
+  });
+
+  test('the store keeps the things beside MANY people, lets both go, and the things push nobody off the card', async () => {
+    const { page } = await openPage(browser, site);
+    page.setDefaultTimeout(100000);
+    await ready(page);
+    const got = await page.evaluate(async () => {
+      const people = await import('./lib/people.js');
+      const { THINGS } = await import('./lib/things.js');
+      const { createGpu } = await import('./lib/gpu.js');
+      const [names, things] = [Object.keys(people.SHEETS).slice(0, people.MANY), Object.keys(THINGS)];
+      const now = performance.now();
+      await Promise.all([people.want(names, now), people.want(things, now)]);
+      const count = () => [names, things].map((all) => all.filter(people.has).length);
+      const out = { first: count() };
+      // Two lists that take turns, three seconds on.
+      people.want(things, now + 3000);
+      people.want(names, now + 3000);
+      out.again = count();
+      // With one person more than MANY kept, and the things asked for three seconds before.
+      const more = [...names, Object.keys(people.SHEETS)[people.MANY]];
+      await people.want(more, now + 6000);
+      people.want(more, now + 6000);
+      out.more = count();
+      const crowd = people.createPeople(createGpu(document.createElement('canvas')));
+      const four = names.slice(0, 4);
+      const before = four.map(crowd.texturesOf);
+      things.forEach(crowd.texturesOf);
+      out.held = four.filter((name, i) => crowd.texturesOf(name) === before[i]).length;
+      people.want([], now + 6000 + people.KEPT_FOR + 1000);
+      out.later = count();
+      return out;
+    });
+    assert.deepEqual(got, { first: [5, 5], again: [5, 5], more: [5, 5], held: 4, later: [0, 0] });
+    await page.close();
+  });
+
   test('a picture that comes while the view is open is not drawn before the next shut, nor behind closed eyes before the next place', async () => {
     // A chair that stays for a second stretch, and two places one after the other that have a thing.
     const { seed, blinks, from, next, after: last } = await withChair(({ got, i }) => got[i].thing.stays && got[i + 1]?.thing?.from === got[i].thing.from);

@@ -55,10 +55,10 @@ the site's assets under CC0. No page was looked at in a browser. The makers are 
 
 | Files | Source | Maker, as the site names them | Licence, as the site states it | What was done |
 |---|---|---|---|---|
-| `things/chair-behind.webp`, `things/chair-turned.webp` | "Dining Chair 02", <https://polyhaven.com/a/dining_chair_02> | James Ray Cock | CC0 | Brought to 0.9 m, seen from behind and three quarters from behind |
+| `things/chair-behind.webp`, `things/chair-turned.webp` | "Dining Chair 02", <https://polyhaven.com/a/dining_chair_02> | James Ray Cock | CC0 | Brought to 0.9 m, seen from behind and three quarters from behind; its grey zip painted dark |
 | `things/boots.webp` | "Rubber Boots", <https://polyhaven.com/a/rubber_boots> | L | CC0 | One of the file's two pairs, set side by side and brought to 0.3 m; the word on each boot painted over with the colour beside it |
 | `things/plant.webp` | "Potted Plant 04", <https://polyhaven.com/a/potted_plant_04> | James Ray Cock | CC0 | Nothing |
-| `things/rat.webp` | "Street Rat", <https://polyhaven.com/a/street_rat> | Sean Buckley | CC0 | Nothing |
+| `things/rat.webp` | "Street Rat", <https://polyhaven.com/a/street_rat> | Sean Buckley | CC0 | Brought to a rat's size, 2.3 times the model's |
 
 All were drawn by `tools/thing_sheets.mjs`: colour without light, cover, the way each point faces, and how much light the thing keeps from itself and
 from the floor, as WebP at quality 0.8.
