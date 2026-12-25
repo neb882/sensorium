@@ -282,6 +282,10 @@ pageTest('Save picture saves the frame on show, as a PNG', async (page) => {
   assert.equal(compare({ width: shown.width, height: shown.height, rgb: rgbOfBytes(shown.rgba) }, saved).max, 0, 'the saved picture is the frame on show');
 });
 
+/** The page gives up by itself on a file that neither loads nor fails after 20 seconds (WAIT in lib/video.js). A file that the browser
+ *  refuses must be told of before that, or the test could not tell a page that hears the browser's error from one that does not. */
+const REFUSED_BY = 15000;
+
 pageTest('a file that is not a picture or a video is refused with a message that names what to try, and nothing is thrown', async (page) => {
   const count = await draws(page);
   const kept = await canvasPixels(page);
@@ -292,7 +296,7 @@ pageTest('a file that is not a picture or a video is refused with a message that
   assert.match(await messageOf(page), /not a picture or a video/);
   // A file called a video that is not one, a file called a picture that is not one, and one with no type at all.
   await page.locator('#picture-file').setInputFiles({ name: 'broken.webm', mimeType: 'video/webm', buffer: Buffer.from('not a video at all, only words') });
-  await page.waitForFunction(() => /could not play/.test(document.getElementById('message').textContent));
+  await page.waitForFunction(() => /could not play/.test(document.getElementById('message').textContent), null, { timeout: REFUSED_BY });
   assert.match(await messageOf(page), MESSAGE);
   await page.locator('#picture-file').setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
   await page.waitForFunction(() => /as a picture/.test(document.getElementById('message').textContent));
@@ -349,7 +353,7 @@ pageTest('replacing a file releases the old one\'s address, and so does a file t
   // A video that cannot be played leaves no address behind.
   const before = (await made()).length;
   await page.locator('#picture-file').setInputFiles({ name: 'broken.webm', mimeType: 'video/webm', buffer: Buffer.from('not a video') });
-  await page.waitForFunction(() => /could not play/.test(document.getElementById('message').textContent));
+  await page.waitForFunction(() => /could not play/.test(document.getElementById('message').textContent), null, { timeout: REFUSED_BY });
   const tried = (await made()).slice(before);
   assert.ok(tried.length >= 1);
   for (const url of tried) assert.ok((await released()).includes(url), 'the refused file\'s address was released');

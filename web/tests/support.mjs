@@ -97,12 +97,22 @@ export async function launch() {
 }
 
 /**
+ * How long a step of a test waits for the page to answer, unless the test says otherwise, in milliseconds. It is no measure of the
+ * page's speed: the page draws where it listens, so it answers nothing while one picture is drawn. In software one drawing of a
+ * heavy draft took up to 15.0 seconds on CI's machines (the eyes shut, after lost graphics), and run 51711289893 saw none within 20.
+ * A step can find one drawing begun and wait for one more; the rest is margin. A test that judges a time gives its own, shorter
+ * limit. So does a wait for something that the page would end by itself later (a file after 20 seconds, a played save after 15):
+ * with this limit such a test would pass on a page that stands still until then.
+ */
+export const ONE_STEP = 60000;
+
+/**
  * Opens the page in a new browser page. `problems` collects every console error, page error and failed
  * request, so a test can say that there were none. The page's own refusals are messages, never errors.
  */
 export async function openPage(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true, course = 'none', start = 'still', version = 0 } = {}) {
   const page = await browser.newPage({ viewport: { width, height } });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(ONE_STEP);
   const problems = [];
   const requests = []; // every address the browser asked for, from the first load on
   page.on('request', (request) => requests.push(request.url()));
@@ -191,10 +201,35 @@ export function openTune(page) {
   });
 }
 
+/**
+ * Presses a control in one turn of the page. Playwright's own click asks the page four or more times (is it seen, does it stand still
+ * over two frames, is it what the pointer hits, the press itself). While a heavy draft plays in software each of them waits for a
+ * drawing, and the click ran out of its time on CI. What a visitor needs is held here too: the control is not off, and it is what lies
+ * at its own middle on the screen, scrolled to first. The browser counts the press as a visitor's, so sound and the camera may start.
+ */
+export async function pressControl(page, selector) {
+  const until = performance.now() + ONE_STEP;
+  for (;;) {
+    const wrong = await page.locator(selector).evaluate((element) => {
+      const hit = () => { const box = element.getBoundingClientRect(); return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); };
+      if (element.matches(':disabled') || element.closest('[aria-disabled="true"]')) return 'it is off';
+      if (!element.contains(hit())) element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const found = hit();
+      if (!element.contains(found)) return element.checkVisibility() ? `${found?.id || found?.tagName || 'nothing'} is at its place on the screen` : 'it is not shown';
+      element.focus({ preventScroll: true }); // as a pointer's press does
+      element.click();
+      return '';
+    });
+    if (!wrong) return;
+    if (performance.now() > until) throw new Error(`${selector} cannot be pressed: ${wrong}`);
+    await page.waitForTimeout(100);
+  }
+}
+
 /** Presses a choice of "Use your own" (WB-36): the picture or video, the camera or the test video, opening the three first. */
 export async function useOwn(page, selector) {
-  if ((await page.locator('#own-open').getAttribute('aria-expanded')) !== 'true') await page.locator('#own-open').click();
-  await page.locator(selector).click();
+  if ((await page.locator('#own-open').getAttribute('aria-expanded')) !== 'true') await pressControl(page, '#own-open');
+  await pressControl(page, selector);
 }
 
 // ---- the Python reference ----

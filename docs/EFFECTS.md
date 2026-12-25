@@ -278,11 +278,13 @@ cavern, star, flower, rose, portal, passage, plain), dealt from the seed. The fl
 and loses speed, except in the eyes, where it is straight and level (FX-87; guessed). Above a `restyle` of 1.7 the space changes
 its colours and its drawing whole (filled, outlined, two colours, panes) with each change of look. Every look has a second and a
 third colour beside its own, on whole pods and walls and in the depths, so that no place is of one hue; the scene painted on the
-walls keeps its own colours (FX-98; guessed). With `visits` and `places` the seed chooses a
+walls keeps its own colours (FX-98; guessed). With `beings`, in that share of the stays somebody made of the place's own matter
+swells out of the depth, opens its eyes, looks aside and then at the viewer, blinks, turns from one face into another, shuts its
+eyes and goes back in (FX-102; guessed, rated by nobody). With `visits` and `places` the seed chooses a
 series of places in worlds of colour, and the being, the wheel, the space, the changes of place and `burst` flash,
 not held to that limit. Main parameters: `amount`, `takeover`, `form`, `folds`,
 `scale`, `inward`, `turn`, `glow`, `hue`, `edge`, `bloom`, `neon`, `wheel`, `face`, `nest`, `morph`, `restyle`,
-`fine`, `visits`, `places`, `hall`, `rooms`, `space`, `painted`, `iris` (`docs/page/prototypes.md`, the `geometry`
+`fine`, `visits`, `places`, `hall`, `rooms`, `space`, `painted`, `beings`, `iris` (`docs/page/prototypes.md`, the `geometry`
 row; a profile's `hears` can make its light follow the sound, `docs/PROFILES.md`, "Hearing the sound": through
 `shine` for the wheel, the being, the chamber and the space, through `glow` for the tunnel's lines and dots).
 Missing: the entry's levels other than full-frame geometry of fixed families, and geometry that follows the scene's
