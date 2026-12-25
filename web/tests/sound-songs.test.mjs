@@ -6,7 +6,8 @@
 //     more than 3.5 dB off the track.
 //   - The DMT draft's button (`closedSteps`), seconds 10.6 to 15: the same 0 to 6 dB.
 //   - At DMT's top the scene drowns, and a song with it, but not wholly: at 0.95 with no course and no closed eyes, `band` laid over
-//     itself beat by beat, in 24 parts, still moves its level by 2 dB or more.
+//     itself beat by beat, in 24 parts, still moves its level by 2 dB or more. At 0.7, 0.75 and 0.8, on the way in, both songs keep at
+//     least as much of their beat as at 0.95, and the guard's three gains together take at most 1 dB off them.
 // It prints the figures of docs/reports/AU-29.md. The bounds are guessed: nobody listens to anything here.
 //
 // Broken to prove it: the cut (`lowCut` of lib/sound/render.js) taken out fails both; the report has each line.
@@ -103,17 +104,18 @@ function moves(sound) {
   return 10 * Math.log10(Math.max(...parts) / Math.min(...parts));
 }
 
-/** What is left of the beat of `band` at DMT's top, and in the song itself. */
-function beatLeft() {
-  const input = level(song('band'), RATE).samples;
+/** What is left of the beat of a song in DMT at one intensity and in the song itself, and what the guard takes off it. */
+function beatLeft({ kind, intensity }) {
+  const input = level(song(kind), RATE).samples;
   const raw = rawDraft('dmt');
   delete raw.closed.sound;
-  return { itself: moves(input), top: moves(run(renderSteps(input, RATE, parsed(raw), 0.95)).samples) };
+  const got = run(renderSteps(input, RATE, parsed(raw), intensity));
+  return { kind, intensity, itself: moves(input), left: moves(got.samples), gain: dB(got.levelGain * got.peakGain * got.toneGain) };
 }
 
 /** All that is measured of one draft on one song. */
-function measure({ draft, kind, recordings }) {
-  if (draft === 'the beat') return beatLeft();
+function measure({ draft, kind, recordings, intensity: at }) {
+  if (draft === 'the beat') return beatLeft({ kind, intensity: at });
   const intensity = OPENS[draft];
   const profile = parsed(rawDraft(draft));
   const input = level(song(kind), RATE).samples;
@@ -152,22 +154,22 @@ if (!isMainThread) {
     worker.once('error', reject);
   });
 
+  /** What is measured of each of `jobs`, a worker thread each and as many at once as there are cores; the results in the jobs' order. */
+  const together = async (jobs) => {
+    const out = new Array(jobs.length);
+    let at = 0;
+    const next = async () => { while (at < jobs.length) { const i = at++; out[i] = await measuring(jobs[i]); } };
+    await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, next));
+    return out;
+  };
+
   let measured = null;
   /** Every draft on both songs, measured once, a worker thread each and as many at once as there are cores. */
   const all = () => {
     measured ??= (async () => {
       const recordings = readings();
       const jobs = Object.keys(OPENS).flatMap((draft) => SONGS.map((kind) => ({ draft, kind })));
-      const out = new Array(jobs.length);
-      let at = 0;
-      const next = async () => {
-        while (at < jobs.length) {
-          const i = at++;
-          out[i] = await measuring({ ...jobs[i], recordings });
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, next));
-      return out;
+      return together(jobs.map((job) => ({ ...job, recordings })));
     })();
     return measured;
   };
@@ -198,9 +200,19 @@ if (!isMainThread) {
     assert.deepEqual(wrong, []);
   });
 
-  test("at DMT's top a song's beat is still heard: its level moves by 2 dB or more within a beat", async () => {
-    const { itself, top } = await measuring({ draft: 'the beat' });
-    console.log(`# within a beat band moves by ${itself.toFixed(1)} dB, and by ${top.toFixed(1)} in DMT at 0.95`);
-    assert.ok(top >= 2, `it moves by ${top.toFixed(1)} dB`);
+  test("in DMT a song's beat is still heard: 2 dB or more of `band` at the top, and as much of both songs on the way in as there", async () => {
+    const got = await together(SONGS.flatMap((kind) => [0.7, 0.75, 0.8, 0.95].map((intensity) => ({ draft: 'the beat', kind, intensity }))));
+    const wrong = [];
+    for (const { kind, intensity, itself, left, gain } of got) {
+      console.log(`# | ${kind} | ${intensity} | within a beat ${itself.toFixed(1)} dB by itself | ${left.toFixed(1)} in DMT | the guard ${gain.toFixed(1)} |`);
+      const top = got.find((one) => one.kind === kind && one.intensity === 0.95).left;
+      if (intensity === 0.95) {
+        if (kind === 'band' && !(left >= 2)) wrong.push(`${kind} at 0.95: it moves by ${left.toFixed(1)} dB`);
+        continue;
+      }
+      if (!(left >= top)) wrong.push(`${kind} at ${intensity}: it moves by ${left.toFixed(1)} dB, and by ${top.toFixed(1)} at the top`);
+      if (!(gain >= -1)) wrong.push(`${kind} at ${intensity}: the guard takes ${(-gain).toFixed(1)} dB off it`);
+    }
+    assert.deepEqual(wrong, []);
   });
 }

@@ -7,6 +7,9 @@
 //   - 90 to 180 Hz stands 8 dB or more over 2 to 6 kHz on the hillside, and over it at all on the moss path.
 //   - The level by tenths of a second swings by 7 dB or more, and over steady noise it throbs by 3 dB or more once in 2 seconds.
 //   - The guard takes nothing off the three scenes. Intensity 0 is the very input.
+//   - On the way in, over steady noise: the made sounds pulse 6 times a second at 0.44 and 18 at 0.6, and no more at 0.76; and at 0.78,
+//     where its band is highest, the noise lies under 2 kHz.
+//   - The scenes' level climbs along the slider: from 0.55 to 0.95 it is never 0.5 dB under what it was at a lower step.
 // The level against the draft as it was is in sound-places.test.mjs, and what is left of a song's beat in sound-songs.test.mjs. It
 // prints the figures of docs/reports/AU-29.md. The bounds are guessed: nobody listens to anything here.
 //
@@ -82,9 +85,35 @@ function measure({ on, version }) {
   };
 }
 
+/** The scenes' levels in dB along the slider, laid once, with no course. */
+const STEPS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
+const climb = (on) => ({ on, levels: STEPS.map((intensity) => dB(rms(renderAt(scene(on), draftIn(0), intensity)))) });
+
+/** What `held` adds to steady noise at `intensity`, before the guard: the open list's sound (`open`) less the same with the parameters of `held` at 0. */
+function added(intensity, held) {
+  const noise = steadyNoise();
+  const profile = parsed(rawDraft('dmt')); // with its closed sound, for which the renderer gives `open`
+  const [whole, rest] = [[], profile.sound.map((use) => held[use.effect.name] ?? {})].map((fixed) => renderSound(noise, RATE, profile, intensity, { fixed }).open);
+  return minus(whole, rest);
+}
+
+/** How far the level of `sound` moves `pace` times a second, in dB: laid over itself beat by beat, each beat in 8 parts, from second 1 on. */
+function swingAt(sound, pace) {
+  const parts = new Float64Array(8);
+  const whole = Math.floor((sound[0].length / RATE - 1) * pace) / pace;
+  for (const x of sound) for (let n = RATE; n < (1 + whole) * RATE; n++) parts[Math.floor((((n / RATE) * pace) % 1) * 8)] += x[n] * x[n];
+  return 10 * Math.log10(Math.max(...parts) / Math.min(...parts));
+}
+
 if (!isMainThread) {
-  parentPort.postMessage(measure(workerData));
+  parentPort.postMessage(workerData.climb ? climb(workerData.on) : measure(workerData));
 } else {
+  const measuring = (job) => new Promise((resolve, reject) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: job });
+    worker.once('message', resolve);
+    worker.once('error', reject);
+  });
+
   let measured = null;
   /** Every version on every scene, measured once, a worker thread each and as many at once as there are cores. */
   const all = () => {
@@ -95,11 +124,7 @@ if (!isMainThread) {
       const next = async () => {
         while (at < jobs.length) {
           const i = at++;
-          out[i] = await new Promise((resolve, reject) => {
-            const worker = new Worker(new URL(import.meta.url), { workerData: jobs[i] });
-            worker.once('message', resolve);
-            worker.once('error', reject);
-          });
+          out[i] = await measuring(jobs[i]);
         }
       };
       await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, next));
@@ -129,6 +154,45 @@ if (!isMainThread) {
 
   test('the guard takes nothing off the three scenes at the top', async () => {
     await each("the guard's gains", (one) => one.gains, (one) => one.version !== 0 || one.gains.every((gain) => gain > -0.05));
+  });
+
+  test('on the way in the made sounds pulse 6 times a second at 0.44 and 18 at 0.6, and no more at 0.76', () => {
+    const made = { tinnitus: { drone: 0, whine: 0, crackle: 0 }, static: { amount: 0 } };
+    // The other pace of each is no whole part of its own, which would be seen in it.
+    const swings = [[0.44, 6], [0.44, 18], [0.6, 18], [0.6, 10], [0.76, 28]].map(([intensity, pace]) => {
+      const swing = swingAt(added(intensity, made), pace);
+      console.log(`# the made sounds at ${intensity} move by ${swing.toFixed(1)} dB, ${pace} times a second`);
+      return swing;
+    });
+    const [early, earlyFast, late, lateSlow, gone] = swings;
+    assert.ok(early >= 2, `at 0.44, 6 times a second: ${early.toFixed(1)} dB`);
+    assert.ok(late >= 4, `at 0.6, 18 times a second: ${late.toFixed(1)} dB`);
+    assert.ok(early >= 2 * earlyFast && late >= 2 * lateSlow, `each at its own pace: ${swings.map((v) => v.toFixed(1)).join(', ')} dB`);
+    assert.ok(gone < 1, `at 0.76, 28 times a second: ${gone.toFixed(1)} dB`);
+  });
+
+  test('at its highest the noise lies under 2 kHz', () => {
+    const noise = added(0.78, { static: { amount: 0 } });
+    const size = 4096;
+    const sums = [0, 0];
+    for (const x of noise) {
+      for (let at = RATE; at + size <= x.length; at += size) {
+        const { re, im } = rfft(x.subarray(at, at + size).map((v, n) => v * (0.5 - 0.5 * Math.cos((2 * Math.PI * n) / size))), size);
+        for (let k = 1; k < re.length; k++) sums[(k * RATE) / size < 2000 ? 0 : 1] += re[k] ** 2 + im[k] ** 2;
+      }
+    }
+    const under = over(sums[0], sums[1]);
+    console.log(`# at 0.78 the noise under 2 kHz is ${under.toFixed(1)} dB over what it has above`);
+    assert.ok(under >= 8, `${under.toFixed(1)} dB`);
+  });
+
+  test("the scenes' level climbs from 0.55 to 0.95 with no fall of 0.5 dB or more", async () => {
+    const wrong = [];
+    for (const { on, levels } of await Promise.all(PLACES.map((on) => measuring({ on, climb: true })))) {
+      console.log(`# | ${on} | ${levels.map((v) => v.toFixed(1)).join(' | ')} |`);
+      levels.forEach((v, i) => { const most = Math.max(...levels.slice(0, i + 1)); if (most - v >= 0.5) wrong.push(`${on} at ${STEPS[i]}: ${(most - v).toFixed(1)} dB under a lower step`); });
+    }
+    assert.deepEqual(wrong, []);
   });
 
   test('over steady noise the top throbs by 3 dB or more once in 2 seconds, and intensity 0 is the very input', () => {

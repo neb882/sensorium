@@ -207,8 +207,9 @@ DMT draft uses a rush; the deliriant draft's bursts are at 0 (DR-18). Parameters
 At `amount` 1 it is 6 dB under the clip's level over the 3 seconds before, read from the input. The band's gain is
 taken from a closed form that is never under the digital filter's and over it by at most 0.26 to 1.42 dB by sample
 rate, so the noise is never louder than stated (held by `tests/test_static.py`). The guard takes back part of it,
-most on quiet or smooth sound, so drafts use at most 0.5, but for the DMT draft, whose tear of noise reaches 1 at 0.76 on the
-slider in a band under 1600 Hz (AU-29; up to 3000 Hz the guard took 5 dB off a song there).
+most on quiet or smooth sound, so drafts use at most 0.5, but for the DMT draft, whose tear of noise reaches 0.7 between 0.62 and 0.7
+on the slider, in a band under 1600 Hz (AU-29). A first version reached 1 at 0.76, and the guard took 3.3 to 3.6 dB off a song at
+0.75; with the band up to 3000 Hz it was about 5 dB. As it is now the guard takes nothing off the test's two songs at 0.7, 0.75 and 0.8.
 
 ### The top of the DMT draft
 
@@ -219,12 +220,13 @@ Set by AU-29 in `web/profiles/dmt-draft.json`. Every value is guessed, and nobod
 | What | What it is built to | How |
 |---|---|---|
 | the buzz and its comb | the buzz on 118 Hz in video 1 (measured by a second model) | `tinnitus`'s drone with all its overtones, then a still comb of `auditory-distortion`, 8.4746 ms long, which is one round of 118 Hz. A tone on the comb's note stands out by about 13 dB, and what is left of the scene rings on it |
-| the noise | the rising tear of noise on the way into the top (described) | `static`, from 0.4 on the slider, whole at 0.76, its band climbing to 600 to 1600 Hz. At the top it is heard only as one place gives way to another by a flare or a dissolve, at 0.675 at most |
+| the noise | the rising tear of noise on the way into the top (described) | `static`, from 0.4 on the slider, 0.7 from 0.62 to 0.7 and 0.5 at 0.76, its band climbing to 600 to 1600 Hz at 0.78. At the top it is heard only as one place gives way to another by a flare or a dissolve, at 0.675 at most |
 | the pulsing | a pulsing that quickens into the buzz (described) | a `pulse` after the made sounds, from 2 to 28 a second between 0.25 and 0.72 on the slider, gone by 0.76. The older `pulse` stands before them and moves the scene alone |
 | the throb | booming throbs every 1.5 to 2 seconds, 7 to 8 dB (described by a second model, reply 043) | a last `pulse`, once in 2 seconds, with the drone's two strings beating in step |
 
-The scene gives way under them (`quieting` 0.6), and so does a song: within a beat the test's song moves its level by 11.6 dB, and by
-2.3 at DMT's 0.95.
+The scene gives way under them (`quieting` 0.42 at 0.76 and 0.6 from 0.88), and so does a song: within a beat the test's song moves its level
+by 11.6 dB, by 2.7 at DMT's 0.75 and by 2.3 at 0.95. On a video with no sound the draft at 0.95 is now loud enough to meet the guard's cap for
+a quiet input (-30 dB of full scale), so the guard turns the crest of every throb down, by about 0.5 dB once in 2 seconds.
 
 ### The sound of closed eyes
 

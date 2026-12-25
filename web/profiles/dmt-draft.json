@@ -2141,7 +2141,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Recede the natural scene smoothly (quieting 0.42 max, light muffling at 2000 Hz) so the peak holds weight instead of collapsing. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it. AU-23 (2026-12-08): The muffling follows the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it. AU-29 (2026-12-25): the quieting goes on to 0.6 from 0.76 up (was 0.36 at 0.7 and 0.42 at 1), so that the scene gives way to the made sounds, built to the scene drowned at the top of video 1 (docs/PLAN.md, the bar). Guessed; nobody has listened to it.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Recede the natural scene smoothly (quieting 0.42 max, light muffling at 2000 Hz) so the peak holds weight instead of collapsing. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it. AU-23 (2026-12-08): The muffling follows the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it. AU-29 (2026-12-25): the quieting is 0.42 at 0.76 and goes on to 0.6 from 0.88 up (was 0.36 at 0.7 and 0.42 at 1), late enough that a song keeps as much of its beat at 0.75 as at the top, so that the scene gives way to the made sounds, built to the scene drowned at the top of video 1 (docs/PLAN.md, the bar). Guessed; nobody has listened to it.",
       "params": {
         "quieting": [
           [
@@ -2162,6 +2162,10 @@
           ],
           [
             0.76,
+            0.42
+          ],
+          [
+            0.88,
             0.6
           ],
           [
@@ -2294,7 +2298,7 @@
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Smoother rising whine peaking at threshold (0.48) and stepping back at breakthrough (0.78 to 1.0) as in video 1 (04:02); rich 118 Hz drone (edge 0.75); crackle limited to a brief threshold rush (0 at peak 1.0). Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it. AU-23 (2026-12-08): The drone, the crackle and the whine follow the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it. The crackle's curve is 0.06 from 0.84 (was falling to 0 at 1), so that a place has something to raise. AU-29 (2026-12-25): the drone is whole by 0.62 (was 0.95 at 0.68), its edge climbs to 1 (was 0.75), so that its overtones reach a phone's speaker, and its two strings beat once in 2 seconds (was 1.4 a second), in step with the throb at the top. Built to the buzz on 118 Hz that video 1's pulsing quickens into (docs/REFERENCES.md, measured by a second model). Guessed; nobody has listened to it.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Smoother rising whine peaking at threshold (0.48) and stepping back at breakthrough (0.78 to 1.0) as in video 1 (04:02); rich 118 Hz drone (edge 0.75); crackle limited to a brief threshold rush (0 at peak 1.0). Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it. AU-23 (2026-12-08): The drone, the crackle and the whine follow the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it. The crackle's curve is 0.06 from 0.84 (was falling to 0 at 1), so that a place has something to raise. AU-29 (2026-12-25): the drone is 0.85 at 0.62, 0.8 at 0.74 and whole from 0.84 (was 0.95 at 0.68), held back between so that a song's beat is left there, its edge climbs to 1 (was 0.75), so that its overtones reach a phone's speaker, and its two strings beat once in 2 seconds (was 1.4 a second), in step with the throb at the top. Built to the buzz on 118 Hz that video 1's pulsing quickens into (docs/REFERENCES.md, measured by a second model). Guessed; nobody has listened to it.",
       "params": {
         "whine": {
           "curve": [
@@ -2379,7 +2383,23 @@
               0.6
             ],
             [
+              0.56,
+              0.8
+            ],
+            [
               0.62,
+              0.85
+            ],
+            [
+              0.74,
+              0.8
+            ],
+            [
+              0.8,
+              0.82
+            ],
+            [
+              0.84,
               1
             ],
             [
@@ -2575,7 +2595,7 @@
     {
       "effect": "static",
       "standing": "guessed",
-      "source": "AU-22 (2026-12-07): a rush of noise that climbs into the passage to the top and goes at the break, after the clips that show a way into the top (a whine or a roar rises 8 to 12 dB into the passage, docs/REFERENCES.md, 'Clips that show a way into the top of DMT'; described by a second model) and reply 044's design 4 (a proposal). Held, not in bursts. None below 0.5, 0.3 at 0.62 and 0.5 at 0.76, then gone by 0.84 as the top settles; its band climbs from 300 to 600 Hz at 0.5 up to 1500 to 3000 Hz at 0.78. It was at most 0.5 until AU-29: the loudness guard's step for held high tones took 0.1 to 1.2 dB at 0.5 over three real clips (the main session's measure). It is listed last, so the seeds of the entries before it are unchanged. Every figure guessed; nobody has listened to it in this draft. AU-23 (2026-12-08): The amount follows the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it. From 0.84 its curve is 0.12 (was 0) and every place's factor is 0, so that it is silent between changes and under a flare reached 0.36 until AU-29. AU-29 (2026-12-25): a tear of noise on the way in: from 0.4, 0.85 at 0.62 and 1 at 0.76, then 0.45 from 0.82 up, in a band that climbs from 300 to 700 Hz at 0.5 to 600 to 1600 Hz at 0.78 and lies between 150 and 700 Hz at the top. [Up to 3000 Hz made the guard take 5 dB off a song at 0.75.] Built to the tear of noise into video 1's top (docs/PLAN.md, the bar). At the top it is silent in a stay, reaches 0.675 under a flare (0.45 times 1.5, the factor 2.5 adding 1.5 at whole cover; the factor was 4) and 0.45 in a dissolve (the factor 2; was 3). Guessed; nobody has listened to it.",
+      "source": "AU-22 (2026-12-07): a rush of noise that climbs into the passage to the top and goes at the break, after the clips that show a way into the top (a whine or a roar rises 8 to 12 dB into the passage, docs/REFERENCES.md, 'Clips that show a way into the top of DMT'; described by a second model) and reply 044's design 4 (a proposal). Held, not in bursts. None below 0.5, 0.3 at 0.62 and 0.5 at 0.76, then gone by 0.84 as the top settles; its band climbs from 300 to 600 Hz at 0.5 up to 1500 to 3000 Hz at 0.78. It was at most 0.5 until AU-29: the loudness guard's step for held high tones took 0.1 to 1.2 dB at 0.5 over three real clips (the main session's measure). It was listed last until AU-29 put two pulses after it, and an entry's seed comes from its place, so no seed before them changed. Every figure guessed; nobody has listened to it in this draft. AU-23 (2026-12-08): The amount follows the place shown at the top (`places`, docs/PROFILES.md), read from reply 047 part E.2's eight places as a character for each of our five: a slow throb and a closer, darker room in the chamber, clicks and the fast buzz where the being stands, a calmer beat and a wider room in the hall, a rush under a flare and a drop under a fall to black. Every factor is guessed; nobody has listened to it. From 0.84 its curve is 0.12 (was 0) and every place's factor is 0, so that it is silent between changes and under a flare reached 0.36 until AU-29. AU-29 (2026-12-25): a tear of noise on the way in: from 0.4, 0.7 from 0.62 to 0.7, 0.5 at 0.76, then 0.45 from 0.82 up, in a band that climbs from 300 to 700 Hz at 0.5 to 600 to 1600 Hz at 0.78 and lies between 150 and 700 Hz at the top. [Whole at 0.76 it made the guard take 3.3 to 3.6 dB off a song at 0.75, and up to 3000 Hz about 5 dB.] Built to the tear of noise into video 1's top (docs/PLAN.md, the bar). At the top it is silent in a stay, reaches 0.675 under a flare (0.45 times 1.5, the factor 2.5 adding 1.5 at whole cover; the factor was 4) and 0.45 in a dissolve (the factor 2; was 3). Guessed; nobody has listened to it.",
       "params": {
         "amount": {
           "curve": [
@@ -2592,12 +2612,20 @@
               0.35
             ],
             [
+              0.56,
+              0.6
+            ],
+            [
               0.62,
-              0.85
+              0.7
+            ],
+            [
+              0.7,
+              0.7
             ],
             [
               0.76,
-              1
+              0.5
             ],
             [
               0.82,
