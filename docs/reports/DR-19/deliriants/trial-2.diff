@@ -1,0 +1,29 @@
+--- a/web/effects/projections.js
++++ b/web/effects/projections.js
+@@ -178,6 +178,8 @@
+ /** A panel's place whose mean cost over its cells is this or more has no wall (FX-71, guessed: between the 0.515 of the
+  *  forest windows of the follow tests and the 0.61 of the burnt hillside of docs/images/forest.png). */
+ export const NO_WALL_COST = 0.56;
++/** The most texture (a cell's cost without its share for light) a place may have and still be a wall: rougher, nothing is drawn there. */
++export const MOST_ROUGH = 0.3;
+ 
+ /** Where a page has no wall, its marks are the dark ink of a pale page where the mean linear light of its place is this
+  *  or more, and the pale ink of a dark page under it (FX-71, guessed). */
+@@ -216,7 +218,7 @@
+ 
+ /** The sums over rectangles of the wall map's costs, lights and squares of lights. */
+ export function mapsOf(cost, mean, gw, gh) {
+-  return { costs: summed(cost, gw, gh), lights: summed(mean, gw, gh), squares: summed(mean.map((v) => v * v), gw, gh) };
++  return { costs: summed(cost, gw, gh), lights: summed(mean, gw, gh), squares: summed(mean.map((v) => v * v), gw, gh), top: mean.reduce((a, b) => Math.max(a, b), 1e-4) };
+ }
+ 
+ /** Where item `item` goes (0 to 2 a panel, 7 the drawing, 8 the row of frames), in pixels (y down from the top), on the
+@@ -271,6 +273,8 @@
+   // FX-71: a panel's place has no wall when DR-11's branch found it or its cells cost NO_WALL_COST or more on the mean;
+   // its page is then its marks alone. The drawing is lines only already, and keeps `wall` true.
+   const cost = meanOf(maps.costs, gw, found.x0, found.y0, found.x1, found.y1);
++  const light = meanOf(maps.lights, gw, found.x0, found.y0, found.x1, found.y1) / maps.top;
++  if (cost - 0.35 * light > MOST_ROUGH) return null;
+   const wall = item === 7 || !(found.open || cost >= NO_WALL_COST);
+   const seam = seamOf(maps.lights, gw, found.x0, found.y0, found.x1, found.y1);
+   const at = { x0: found.x0, y0: found.y0, x1: found.x1, y1: found.y1, c: found.c };

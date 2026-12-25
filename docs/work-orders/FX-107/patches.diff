@@ -1,0 +1,16 @@
+diff --git a/web/effects/surface-geometry.js b/web/effects/surface-geometry.js
+index 7f36a85..c7003e8 100644
+--- a/web/effects/surface-geometry.js
++++ b/web/effects/surface-geometry.js
+@@ -311,8 +311,9 @@ vec2 figure(Laid l, Tile t) {
+   if (room <= 0.0 || (l.small && !bare(l, t))) return vec2(0.0);
+   float drawn = drawnBy(l, t);
+   if (drawn <= 0.0) return vec2(0.0);
+-  float mine = turnOf(2.3 * t.middle + 0.7);
+-  if (t.sides < 5.0) mine = 0.55 + 0.45 * mine;   // the small squares fill in after the stars they join
++  // A patch grows out from its middle, so that every figure that stands is joined to others: the next ring comes as \`amount\` rises.
++  float mine = clamp(length(at_ - l.origin) / REACH + 0.06 * turnOf(2.3 * t.middle + 0.7), 0.0, 0.94);
++  if (t.sides < 5.0) mine = min(mine + 0.06, 1.0);   // the small squares fill in after the stars they join
+   // By \`amount\`, a figure is there faintly and whole before it is strong: never as a stub.
+   float shown = l.strength * smoothstep(0.75 * mine, 0.75 * mine + 0.2, l.share);
+   shown *= smoothstep(0.0, 0.008, room);
