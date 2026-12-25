@@ -745,22 +745,22 @@ const without = (vp9 = false) => `{
  * Saves the wall through deliriants-draft at 0.05 (DR-05's clip), measures frame 25's flat blocks, and plays the saved file
  * in the page. Returns { share, bytes, codec }.
  */
-async function saveWall(page, name) {
+async function saveWall(page, name, format = 'webm') {
   await page.locator('#profile-list').selectOption('deliriants-draft');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 0.05);
   assert.equal(await page.locator('#intensity').inputValue(), '0.05');
   await loadClip(page, wall, 'wall.webm');
-  const ended = await saveAndWait(page, 360000);
+  const ended = await saveAndWait(page, 360000, format);
   assert.equal(ended.state, 'done', ended.words);
   assert.match(ended.words, /30 frames/);
-  const file = path.join(folder, `${name}.webm`);
+  const file = path.join(folder, `${name}.${format}`);
   const bytes = await download(page, file);
   const share = flatShare(ffmpeg, file);
   const { codec, line } = videoCodec(ffmpeg, file);
   console.log(`# ${name}: ${codec}, ${bytes.length} bytes, ${share.toFixed(3)} of frame 25's blocks flat (${line.trim()})`);
   // The test browser plays it: the page draws the saved file as a video of its own.
-  await loadClip(page, bytes, `${name}.webm`);
+  await loadClip(page, bytes, `${name}.${format}`);
   assert.equal(await page.locator('#transport').isVisible(), true);
   return { share, bytes, codec, line };
 }
@@ -769,6 +769,13 @@ pageTest('a dim, smooth wall saved through deliriants-draft at 0.05 (WB-37): at 
   const { share, codec, line } = await saveWall(page, 'wall-saved');
   assert.ok(share <= 0.04, `${share.toFixed(3)} of the blocks are flat`);
   assert.equal(codec, 'av1', line);
+  assert.match(line, /tv, smpte170m\/bt709\/iec61966-2-1/, `the file says BT.601 at limited range: ${line}`);
+}, undefined, 480000);
+
+pageTest('the wall saved as an MP4 (WB-72): coarser than the WebM, at most 0.45 of frame 25\'s blocks flat, H.264 with its colour tags, and the test browser plays it', async (page) => {
+  const { share, codec, line } = await saveWall(page, 'wall-saved-mp4', 'mp4');
+  assert.ok(share <= 0.45, `${share.toFixed(3)} of the blocks are flat`);
+  assert.equal(codec, 'h264', line);
   assert.match(line, /tv, smpte170m\/bt709\/iec61966-2-1/, `the file says BT.601 at limited range: ${line}`);
 }, undefined, 480000);
 

@@ -1,7 +1,7 @@
 // WB-66: a picture the visitor chooses is a clip of that one picture (lib/still-clip.js), so what a profile moves with time moves
 // over a photo too. This file proves, on small synthetic pictures: with a first visit's settings a chosen photo plays with no
 // press, drawn at the intensity set, and has none of what a video's length gives (the course's lists, the position, the time,
-// "Save video") and no line that calls it a video; at intensity 0 it is on the canvas exactly, whatever its second; paused, it
+// the note on saving a video) and no line that calls it a video ("Save video" offers a 10-second one of it: `save-share.test.mjs`); at intensity 0 it is on the canvas exactly, whatever its second; paused, it
 // stands; where reduced motion is asked for it waits for Play; nothing moves behind the flash notice; Left and Right move its
 // second, with no top; the flash guard acts on it; "Save picture" draws it whole, larger than it plays; where the device cannot
 // draw it so large, a line says so and the next size down is chosen; after the camera it comes back; one clip runs at a time; and
@@ -128,7 +128,7 @@ async function save(page) {
   return { name: download.suggestedFilename(), ...readPng(file) };
 }
 
-pageTest('with a first visit\'s settings a chosen photo moves with no press, at the intensity set, with no course, position, time or "Save video"', async (page) => {
+pageTest('with a first visit\'s settings a chosen photo moves with no press, at the intensity set, with no course, position, time or note on a video, and is offered as a 10-second video', async (page) => {
   await page.locator('#profile-list').selectOption('psilocybin-draft');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
@@ -140,11 +140,12 @@ pageTest('with a first visit\'s settings a chosen photo moves with no press, at 
   assert.notEqual(later.hash, first.hash, 'the canvas has changed over two seconds');
   // Read in one turn of the page, since each question waits for a drawing of the draft at 1. Asked one by one, they brought the test to
   // 109 of its 180 seconds on CI's slowest machine.
-  const hidden = ['rise-group', 'fall-group', 'intensity-now', 'position', 'time', 'save-video', 'save-video-note', 'preview-note', 'test-video-note', 'video-flash-note'];
+  const hidden = ['rise-group', 'fall-group', 'intensity-now', 'position', 'time', 'save-video-note', 'preview-note', 'test-video-note', 'video-flash-note'];
   const now = await page.evaluate((ids) => {
     const seen = (id) => { const element = document.getElementById(id); const box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility === 'visible'; };
     return {
       play: document.querySelector('#play .words').textContent,
+      save: document.getElementById('save-video').hidden ? null : document.getElementById('save-video').textContent,
       shown: ['play', 'draw-size', ...ids].filter(seen),
       course: window.sensorium.courseState(),
       size: document.getElementById('draw-size').getAttribute('aria-label'),
@@ -153,7 +154,8 @@ pageTest('with a first visit\'s settings a chosen photo moves with no press, at 
     };
   }, hidden);
   assert.equal(now.play, 'Pause');
-  assert.deepEqual(now.shown, ['play', 'draw-size'], 'Play and "Drawn at" are offered, as for a chosen video, and nothing of a course, a position, a time or a saved video');
+  assert.deepEqual(now.shown, ['play', 'draw-size'], 'Play and "Drawn at" are offered, as for a chosen video, and nothing of a course, a position, a time or a video\'s note');
+  assert.equal(now.save, 'Save a 10-second video', 'under "Save"');
   assert.equal(now.course.now, 1, 'drawn at the intensity set from its first second');
   assert.deepEqual([now.course.span, now.course.loops], [{ rise: 0, fall: 0, length: 0 }, 1]);
   assert.equal(now.size, 'The size the photo is drawn at');

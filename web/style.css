@@ -155,7 +155,10 @@ input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); out
 #saving #save-video-box { flex-basis: 100%; margin: 0; }
 #save-picture-status { flex: 0 0 100%; height: 1.4em; line-height: 1.4; }
 #saving .save-choices { flex-basis: 100%; margin: 0; }
-#saving .save-choices select { flex: 1 1 8rem; }
+#saving .save-choice { flex: 1 1 19rem; display: flex; align-items: center; gap: var(--s3); min-width: 0; } /* a list on one line with its label */
+#saving .save-choice label { flex: 0 0 2.6rem; color: var(--text); }
+#saving .save-choice select { flex: 1 1 8rem; min-width: 0; }
+@media (max-width: 359.98px) { #saving .save-choice { gap: var(--s2); } #saving .save-choice select { padding: 0 var(--s2); font-size: 13px; } } /* the longest words whole at 320 */
 .actions .btn { padding-inline: var(--s3); white-space: nowrap; }
 #camera[aria-pressed="true"] { border-color: var(--accent); }
 #camera-note { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 13px; }
