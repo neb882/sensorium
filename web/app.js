@@ -41,6 +41,7 @@ const state = {
   jump: null, // set from the moment the video is moved to another time until the frame there is drawn: {stale, landed, expired}
   scrubbing: false, // the position slider is being dragged
   session: null, // {key, session}: one Session for as long as the video, its size and the profile stay the same
+  look: null, // what was behind the eyelids in the session before, for the next one to go on with (`dropSession`)
   token: 0, // a number for the profile in use, which a new profile changes
   frames: 0, // the frames taken in by the session, which is the number the next new frame is handed; 0 for a new session
   calm: null, // the profile's `settle` (FX-51) over the session's frames, {rest, eyes} of lib/settle.js, made with the session; null without one
@@ -431,9 +432,11 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   if (state.last !== null && seconds < state.last.seconds) dropSession();
   const key = `${state.profile ? `p${state.token}` : `e${state.single}`}|${image.width}x${image.height}|v${state.version}`;
   if (state.session?.key !== key) {
-    dropSession();
+    dropSession(true); // it goes on after a loss (`graphicsBack`) and at another size, and in no other substance or version
     api.gpu.trim();
     state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, state.version) };
+    if (state.look?.of === sizeless(key)) state.session.session.look = state.look.look;
+    state.look = null;
     state.calm = profile.settle ? { rest: createSettle(profile.settle, state.version), eyes: createEyes() } : null;
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
@@ -739,8 +742,16 @@ function landJump() {
   }
 }
 
-/** Gives up the session, and with it the numbering: a new session starts again at frame 0. */
-function dropSession() {
+/** A session's key without the size it draws at. */
+const sizeless = (key) => key.replace(/\|\d+x\d+\|/, '|');
+
+/**
+ * Gives up the session, and with it the numbering: a new session starts again at frame 0. With `goesOn`, after a loss of the graphics or for
+ * another size, what is behind the eyelids goes on in the next one: a press during a blink carries on that blink's scene, which no clock tells (FX-93).
+ */
+function dropSession(goesOn = false) {
+  if (!goesOn) state.look = null;
+  else if (state.session) state.look = { of: sizeless(state.session.key), look: state.session.session.look };
   state.session?.session.dispose();
   state.session = null;
   state.calm?.rest.reset();
@@ -881,7 +892,7 @@ async function graphicsBack() {
   if (document.activeElement === $('graphics-again')) focusPicture();
   $('graphics-note').hidden = true;
   delete $('stage').dataset.graphics;
-  dropSession();
+  dropSession(true);
   if (state.clip) state.guard.jump();
   if (state.clip?.live && !state.warm?.done) {
     // The room was not counted to the end of the warm-up, so that starts again before any effect is drawn over it (WB-33).

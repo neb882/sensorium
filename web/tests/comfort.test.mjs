@@ -270,11 +270,12 @@ pageTest('each key does its action, and none does while a field is typed in', as
   await page.waitForFunction((name) => document.getElementById('profile-list').value === name, names[0]);
   await page.keyboard.press('5');
   await page.waitForFunction((name) => document.getElementById('profile-list').value === name, names[4]);
+  // The list says the name at the press, and the profile is there when its file has been read: a busy machine was still at the first one's 0.5 here.
+  await page.waitForFunction(() => document.getElementById('intensity').value === '0.7', null, { timeout: 60000 }); // where the fifth profile opens (WB-69)
   await page.locator('#sound-gate').waitFor({ state: 'visible', timeout: 60000 });
   await loose(page);
 
   // Up and Down: 0.05 each, held to 0 and 1.
-  assert.equal(await page.locator('#intensity').inputValue(), '0.7', 'where the fifth profile opens (WB-69)');
   await page.keyboard.press('ArrowUp');
   assert.equal(await page.locator('#intensity').inputValue(), '0.75');
   assert.equal(await page.locator('#intensity-value').textContent(), '0.75');

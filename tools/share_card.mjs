@@ -12,8 +12,8 @@ import { ready } from '../web/tests/pagetools.mjs';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 /** Each slice: the draft (null for the scene as it is), its intensity, the second it is drawn at and its version, 0 where none is given. Ketamine is near the middle,
- *  where its window is, and a little under 1, where the window is wider. */
-const SLICES = [[null, 0, 0], ['psilocybin-draft', 1, 5], ['lsd-draft', 1, 5], ['ketamine-draft', 0.8, 5], ['deliriants-draft', 1, 16], ['dmt-draft', 1, 6, 1]];
+ *  where its window is, and a little under 1, where the window is wider. In the deliriants' version 5 somebody in ordinary light stands in the slice. */
+const SLICES = [[null, 0, 0], ['psilocybin-draft', 1, 5], ['lsd-draft', 1, 5], ['ketamine-draft', 0.8, 5], ['deliriants-draft', 1, 16, 5], ['dmt-draft', 1, 6, 5]];
 const out = process.argv[2] ?? path.join(WEB, 'share.jpg');
 
 const site = await serve();

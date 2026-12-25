@@ -33,9 +33,9 @@ owner opened the licence page in a browser on the same day: it is headed "StockS
 | `stairs.jpg` | "Just a stairwell.", <https://flic.kr/p/e8bWAm> | maggie jones. | Public Domain Mark 1.0, <https://creativecommons.org/publicdomain/mark/1.0/> | Nothing |
 | `kitchen.jpg` | "Fridge & stove", <https://flic.kr/p/bqqqZh> | Kim Siever | Public Domain Mark 1.0, <https://creativecommons.org/publicdomain/mark/1.0/> | A sticker on the door and a maker's badge painted out |
 | `waiting-room.jpg` | "Doctor office waiting room", <https://commons.wikimedia.org/wiki/File:Doctor_office_waiting_room.jpg> | Kurt Kaiser ("Own work") | CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/> | Cropped at the sides: a second picture hung at the right. The picture on the wall is a print of a painting by Claude Monet, who died in 1926 |
-| `street.jpg` | "Architecture Building", <https://stocksnap.io/photo/architecture-building-7Y551NFMHW> | Christian Vasile | CC0 | Two number plates, a car's name and words on the road painted out |
+| `street.jpg` | "Architecture Building", <https://stocksnap.io/photo/architecture-building-7Y551NFMHW> | Christian Vasile | CC0 | Two number plates, a car's name and words on the road painted out; the kerb at the right, lost with the words, made again from the kerb at the left |
 | `shop.jpg` | "Vegetable Stall", <https://stocksnap.io/photo/vegetable-stall-KZ19NV9MVY> | Bruce Mars | CC0 | Cropped below the house number |
-| `car-park.jpg` | "Parking garage Parking spaces", <https://stocksnap.io/photo/parkinggarage-parkingspaces-8U9IMYL2CQ> | Jay Mantri | CC0 | Cropped above the words on the floor; the words on two pillars and a number painted out |
+| `car-park.jpg` | "Parking garage Parking spaces", <https://stocksnap.io/photo/parkinggarage-parkingspaces-8U9IMYL2CQ> | Jay Mantri | CC0 | Cropped above the words on the floor; the words on two pillars and a number painted out, and the wall of the left pillar made whole from what is beside it |
 
 ## The people
 

@@ -405,8 +405,15 @@ function holdOneFrame() {
   const near = (a, b) => Math.abs(a - b) < 0.0005;
   const quality = HTMLVideoElement.prototype.getVideoPlaybackQuality;
   const hidden = new WeakMap(); // the drops hidden from a video's count
+  const since = new WeakMap(); // a video's drops as its frame was held, until the save has read the count after it was told
   HTMLVideoElement.prototype.getVideoPlaybackQuality = function playbackQuality() {
     const own = quality.call(this);
+    // Taken as the save reads it: a drop was counted between the save being told and its reading (CI, 2026-12-25).
+    if (window.held?.told && since.has(this)) {
+      window.held.dropsHidden = own.droppedVideoFrames - since.get(this);
+      hidden.set(this, window.held.dropsHidden);
+      since.delete(this);
+    }
     const less = hidden.get(this) ?? 0;
     if (!less) return own;
     return { creationTime: own.creationTime, totalVideoFrames: own.totalVideoFrames, corruptedVideoFrames: own.corruptedVideoFrames, droppedVideoFrames: own.droppedVideoFrames - less };
@@ -423,11 +430,9 @@ function holdOneFrame() {
       const holdAt = window.holdAt;
       if (holdAt !== undefined && window.held === null && !video.paused && !video.seeking && near(metadata.mediaTime, holdAt)) {
         window.held = { at: metadata.mediaTime, shownWith: null, told: 0, dropsHidden: 0 };
-        const dropped = quality.call(video).droppedVideoFrames;
+        since.set(video, quality.call(video).droppedVideoFrames);
         original.call(video, (laterNow, later) => {
           window.held.shownWith = later.mediaTime;
-          window.held.dropsHidden = quality.call(video).droppedVideoFrames - dropped;
-          hidden.set(video, window.held.dropsHidden);
           tell(laterNow, metadata); // the save is told of the held frame now, with the next frame on show
         });
         return;

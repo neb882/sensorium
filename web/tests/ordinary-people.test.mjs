@@ -1145,6 +1145,26 @@ test('render, and a clip once it is ready, draw ordinary people from the first f
   }
 });
 
+/** The page's clock stands still from 20 seconds on, and moves only as a test moves it. */
+const standStill = async (page) => page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 20000));
+
+/** Goes on by 5 milliseconds a step until `over`, as unpacking takes turns with the page, by timers, and waits as well for what is no timer's: a sheet's
+ *  bytes. By steps of 0.3 seconds and no wait, a sheet that was a second on its way took more than a minute of the page's clock. */
+async function stepUntil(page, over) {
+  for (let i = 0; !(await over()); i++) {
+    assert.ok(i < 4000, 'it did not come');
+    await page.clock.runFor(5);
+    await new Promise((next) => { setTimeout(next, 10); });
+  }
+}
+/** The same until a promise has been kept. */
+async function stepThrough(page, promise) {
+  let over = false;
+  promise.then(() => { over = true; }, () => { over = true; });
+  await stepUntil(page, () => over);
+  return promise;
+}
+
 /** Five times 16 seconds of a faked clock: its timers run as they would. */
 const wait80 = async (page) => { for (let i = 0; i < 5; i++) await page.clock.fastForward(16000); };
 
@@ -1201,12 +1221,13 @@ test('sheets that come slowly all come, and one that stops half way is given up 
     // Counted as they are all there, since nobody asks for them afterwards and they are let go of.
     people.ready().then(() => { window.had = Object.keys(people.SHEETS).filter(people.has).length; window.done = true; people.letGo(); });
   });
+  await standStill(page); // from here on the parts come by the test's own seconds alone
   const pass = async (seconds) => { for (let i = 0; i < seconds; i += 1) { await page.clock.fastForward(1000); await page.evaluate(() => new Promise((r) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = r; port2.postMessage(0); })); } };
   const has = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return [window.done, Object.keys(people.SHEETS).filter(people.has).length]; });
   await pass(80);
   assert.deepEqual(await has(), [false, 0], 'after 80 seconds they are on their way');
   await pass(60);
-  for (let i = 0; i < 100 && !(await has())[0]; i++) await page.clock.runFor(200); // unpacking takes turns with the page, by timers
+  await stepUntil(page, async () => (await has())[0]);
   assert.deepEqual([(await has())[0], await page.evaluate(() => window.had)], [true, 14]);
   // One alone that stops.
   await wait80(page);
@@ -1239,7 +1260,7 @@ test('a page held by its drawing does not give up a sheet whose bytes it has had
   await wait80(page);
   assert.equal(await page.evaluate(() => window.gaveUp), 0);
   await page.evaluate(() => window.come());
-  for (let i = 0; i < 100 && !(await page.evaluate(() => window.done)); i++) await page.clock.runFor(200);
+  await stepUntil(page, () => page.evaluate(() => window.done));
   assert.ok(await page.evaluate(async () => (await import('./lib/people.js')).has('man-shirt-walk')), 'it is there');
   await page.close();
 });
@@ -1251,6 +1272,7 @@ test('a sheet that failed is asked for once more, a minute later; the sheets go 
   await page.clock.install();
   await ready(page);
   const ask = (names) => page.evaluate(async (list) => { const people = await import('./lib/people.js'); await people.want(list); return people.asked.length; }, names);
+  await standStill(page);
   assert.equal(await ask(['man-shirt-walk']), 1);
   await page.clock.fastForward(30000);
   assert.equal(await ask(['man-shirt-walk']), 1, 'not within the minute');
@@ -1262,9 +1284,7 @@ test('a sheet that failed is asked for once more, a minute later; the sheets go 
   const names = Object.keys(SHEETS).filter((name) => name !== 'man-shirt-walk');
   const kept = [];
   for (const name of names.slice(0, 8)) {
-    // Unpacking takes turns with the page, by timers.
-    const done = ask([name]);
-    for (let i = 0, over = false; !over; i++) { over = await Promise.race([done.then(() => true), page.clock.runFor(300).then(() => false)]); if (i > 200) throw new Error('a sheet did not come'); }
+    await stepThrough(page, ask([name]));
     await page.clock.fastForward(2500);
     kept.push(await page.evaluate(async (all) => { const people = await import('./lib/people.js'); return all.filter(people.has).length; }, names));
   }
@@ -1304,15 +1324,15 @@ async function lateSheets() {
     const closed = await import('./effects/internal-hallucination.js');
     const people = await import('./lib/people.js');
     const { createGpu } = await import('./lib/gpu.js');
-    window.make = (eyes, seed) => {
+    window.make = (eyes, seed, width = 96, height = 54) => {
       const gpu = createGpu(document.createElement('canvas'));
-      const [input, output] = [gpu.create(96, 54, 'rgba8'), gpu.create(96, 54, 'rgba8')];
-      gpu.upload(input, 96, 54, new Uint8Array(4 * 96 * 54).fill(200));
+      const [input, output] = [gpu.create(width, height, 'rgba8'), gpu.create(width, height, 'rgba8')];
+      gpu.upload(input, width, height, new Uint8Array(4 * width * height).fill(200));
       const one = (eyes === 'open' ? open : closed).default.create(gpu, { seed });
       const values = eyes === 'open' ? { figures: 0, walkers: 0, spiders: 0, insects: 0, people: 1, ordinary: 1, busy: 1, blur: 0.004, dark: 0.2, stir: 0, cross: 0, scuttle: 0, against: 0 } : { amount: 1 };
-      const draw = (seconds, repeat = false, spell = 0) => {
+      const draw = (seconds, repeat = false, spell = 0, waited = false) => {
         gpu.begin();
-        one.apply({ input, output, values, info: eyes === 'open' ? { seconds, repeat } : { seconds, repeat, spell, shutFor: seconds, scene: input }, width: 96, height: 54 });
+        one.apply({ input, output, values, info: eyes === 'open' ? { seconds, repeat } : { seconds, repeat, spell, shutFor: seconds, scene: input, waited }, width, height });
         gpu.pass({ program: gpu.program('test/show', 'uniform sampler2D uImage; out vec4 o; void main() { o = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); }'), inputs: { uImage: output }, target: null });
         if (eyes === 'open') return open.seen.people.map((p) => ({ key: p.key, sheet: p.sheet, share: p.share }));
         const { person } = closed.seen;
@@ -1353,6 +1373,54 @@ test('nobody is there while their sheet is on its way, eyes open and closed; in 
   await page.close();
 });
 
+test('behind closed eyes the fade is in the picture: who comes, and the shade at their feet, are drawn by as much as is there; drawn again at the same moment they are wholly there', async () => {
+  const { page, go, come } = await lateSheets();
+  const [wide, high] = [240, 136];
+  const shares = [0.2, 0.4, 0.6, 0.8];
+  // The button's second press begins in a photograph, where feet are in the frame; in these versions the shade under them is on the lightest floors of the first thirty. The same moments with nobody there, while the sheets are on their way; then an instance for each share, which has met the lack of them.
+  await page.evaluate(async ({ wide, high, shares }) => {
+    const { seen } = await import('./effects/internal-hallucination.js');
+    const versions = [6, 13, 18, 26];
+    // The photographs first: `waited` tells whether each is there.
+    const probes = versions.map((seed) => window.make('closed', seed));
+    for (let i = 0; i < 300 && !probes.every((one) => { one.draw(6, false, 1000001, true); return seen.place !== 'own'; }); i++) await new Promise((next) => { setTimeout(next, 50); });
+    window.runs = versions.map((seed) => {
+      const empty = window.make('closed', seed, wide, high);
+      return { seed, bare: shares.map((share) => { empty.draw(6 + share, false, 1000001); return empty.bytes(); }), ones: shares.map(() => { const one = window.make('closed', seed, wide, high); one.draw(5.9, false, 1000001); return one; }) };
+    });
+  }, { wide, high, shares });
+  go();
+  await come();
+  const got = await page.evaluate(({ shares }) => {
+    const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    return window.runs.map(({ seed, bare, ones }) => ({ seed, parts: ones.map((one, k) => {
+      one.draw(6, false, 1000001);
+      const [on] = one.draw(6 + shares[k], false, 1000001);
+      if (!on) return null;
+      const faded = one.bytes();
+      const [again] = one.draw(6 + shares[k], true, 1000001);
+      const whole = one.bytes();
+      // By how much of the whole change each pixel has changed, where the whole is large enough to tell.
+      const by = [];
+      for (let i = 0; i < whole.length; i += 4) {
+        const [none, all] = [lin(bare[k][i + 1]), lin(whole[i + 1])];
+        if (Math.abs(all - none) > 0.04) by.push((lin(faded[i + 1]) - none) / (all - none));
+      }
+      by.sort((p, q) => p - q);
+      return { here: on.share, again: again.share, pixels: by.length, low: by[Math.floor(0.05 * by.length)], middle: by[by.length >> 1], high: by[Math.floor(0.95 * by.length)], over: by.filter((v) => v > shares[k] + 0.35).length };
+    }) }));
+  }, { shares });
+  const told = got.filter(({ parts }) => parts.every((part) => part?.pixels > 40));
+  assert.ok(told.length === 4, `${told.length} seen`);
+  for (const { seed, parts } of told) parts.forEach((part, k) => {
+    const words = `version ${seed}, ${shares[k]} there: ${JSON.stringify(part)}`;
+    assert.ok(Math.abs(part.here - shares[k]) < 1e-6 && part.again === 1, words);
+    assert.ok(part.low > shares[k] - 0.12 && part.high < shares[k] + 0.2, words); // more where somebody stands before their own shade: both come at once
+    assert.ok(part.over <= 3, words); // the shade is some 10 to 120 pixels of this small picture
+  });
+  await page.close();
+});
+
 test('on a picture that stands still somebody whose sheet comes late is wholly there at the next draw, as in a render of that moment', async () => {
   const { page, go, come } = await lateSheets();
   const first = await page.evaluate(() => { window.one = window.make('open', 1); return [window.one.draw(5), window.one.owed()]; });
@@ -1369,6 +1437,156 @@ test('on a picture that stands still somebody whose sheet comes late is wholly t
   assert.equal(got.owed, true, 'the frame on show lacks somebody who can be drawn now');
   assert.ok(got.again.length >= 1 && got.again.every((p) => p.sheet));
   assert.deepEqual([got.again, got.apart, got.then], [got.fresh, 0, false]);
+  await page.close();
+});
+
+test('a render asks once more for a sheet that has just failed, the seated ones too, and one that starts beside another does not', async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await ready(page);
+  const first = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    await people.ready(); // each has failed, as they would live
+    // A second render beside the first, which has gone on without them.
+    const count = people.asked.length;
+    await people.ready();
+    const beside = people.asked.length - count;
+    people.letGo();
+    people.letGo();
+    return [beside, Object.keys(people.SHEETS).filter(people.has).length];
+  });
+  assert.deepEqual(first, [0, 0]);
+  fails = false;
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const open = await import('./effects/apparitions.js');
+    const closed = await import('./effects/internal-hallucination.js');
+    await Promise.all([open.ready(), closed.ready()]); // as one render asks, for each of its lists
+    return Object.keys(people.SHEETS).filter(people.has).length;
+  });
+  assert.equal(got, 14);
+  await page.close();
+});
+
+test('behind closed eyes the sheets of whoever is on are kept, of one carried over from two stretches before as well, and where a photograph came late', async () => {
+  // Version 14 of the second press: somebody of stretch 0 stays through stretch 1, and goes with the change to 2, in the street, or stays on where that has no photograph.
+  for (const [shutFor, late] of [[10.21, false], [12.71, true]]) {
+    const { page } = await openPage(browser, site);
+    await page.clock.install();
+    if (late) await page.route('**/scenes/dream/street*', (route) => route.abort());
+    await ready(page);
+    const drawn = () => page.evaluate(async (at) => {
+      const closed = await import('./effects/internal-hallucination.js');
+      const people = await import('./lib/people.js');
+      const { createGpu } = await import('./lib/gpu.js');
+      if (!window.one) {
+        await closed.ready();
+        people.letGo();
+        const gpu = createGpu(document.createElement('canvas'));
+        const [input, output] = [0, 1].map(() => gpu.create(480, 270, 'rgba8'));
+        gpu.upload(input, 480, 270, new Uint8Array(4 * 480 * 270).fill(200));
+        const effect = closed.default.create(gpu, { seed: 14 });
+        window.one = () => { gpu.begin(); effect.apply({ input, output, values: { amount: 1 }, info: { seconds: at, repeat: false, spell: 1000001, shutFor: at, scene: input }, width: 480, height: 270 }); };
+        return null;
+      }
+      window.one();
+      return { sheet: people.has('man-shirt-stand'), stretch: closed.seen.stretch, on: closed.seen.person?.sheet, leaving: closed.seen.leaving };
+    }, shutFor);
+    await drawn();
+    await page.clock.fastForward(3000);
+    const got = await drawn();
+    assert.equal(got.stretch, late ? 1 : 2, JSON.stringify(got));
+    assert.ok(late ? got.on === 'man-shirt-stand' : got.leaving !== null, JSON.stringify(got));
+    assert.equal(got.sheet, true, JSON.stringify(got));
+    await page.close();
+  }
+});
+
+test('on a page whose frames take long a sheet is ready within a few of them, and not after one for each of its cells, and its unpacking never holds the page for long', async () => {
+  const { page } = await openPage(browser, site);
+  await ready(page);
+  const unpacked = (name, frame, slow) => page.evaluate(async ([sheet, wait, more]) => {
+    const people = await import('./lib/people.js');
+    await fetch(`./scenes/people/${sheet}.webp`).then((r) => r.blob());
+    const busy = (ms) => { const until = performance.now() + ms; while (performance.now() < until); };
+    let turns = 0;
+    let on = true;
+    const hold = () => { if (!on) return; turns += 1; busy(wait); setTimeout(hold, 0); };
+    // What is read of the picture between two holds is one turn of the unpacking; `more` milliseconds are added to each reading, as on a slow device.
+    const { getImageData } = CanvasRenderingContext2D.prototype;
+    let [began, turn, longest] = [0, -1, 0];
+    CanvasRenderingContext2D.prototype.getImageData = function (...at) {
+      if (turns !== turn) [began, turn] = [performance.now(), turns];
+      busy(more);
+      const made = getImageData.apply(this, at);
+      longest = Math.max(longest, performance.now() - began);
+      return made;
+    };
+    hold();
+    await people.want([sheet]);
+    on = false;
+    CanvasRenderingContext2D.prototype.getImageData = getImageData;
+    return { turns, cells: people.SHEETS[sheet].frames, there: people.has(sheet), longest: Math.round(longest) };
+  }, [name, frame, slow]);
+  const quick = await unpacked('man-shirt-walk', 400, 0);
+  assert.ok(quick.there && quick.turns < quick.cells, JSON.stringify(quick));
+  // Frames of a second, and 60 ms at the least for a cell: 0.2 s and the cell begun in them, where the whole sheet takes over 0.7.
+  const slow = await unpacked('woman-shirt-walk', 1000, 20);
+  console.log(`a sheet on a held page: ${JSON.stringify([quick, slow])}`);
+  assert.ok(slow.there && slow.longest < 500, JSON.stringify(slow));
+  await page.close();
+});
+
+test('what a save asked for while the line was down does not count: once it is back the page has the sheet, and nobody of the dark kind meanwhile', async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await ready(page);
+  const got = (at) => page.evaluate(async (later) => {
+    const people = await import('./lib/people.js');
+    const name = 'man-shirt-walk';
+    await people.want([name], performance.now() + later, { frame: 1, shown: 1 });
+    return [people.has(name), people.gone(name)];
+  }, at);
+  assert.deepEqual(await got(0), [false, false], 'failed once, on the page');
+  for (let i = 0; i < 2; i++) await page.evaluate(async () => { const people = await import('./lib/people.js'); await people.ready(); people.letGo(); });
+  assert.deepEqual(await got(0), [false, false], 'two saves have asked as well');
+  fails = false;
+  assert.deepEqual(await got(61000), [true, false]);
+  await page.close();
+});
+
+test('a picture that stands still asks again by itself five times at the most, a minute or more apart, and the next frame of the page once more', async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await page.clock.install();
+  await ready(page);
+  // One frame drawn without somebody, and left on show.
+  const draw = () => page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const gpu = (window.still ??= { frame: 0, shown: 0 });
+    gpu.frame += 1;
+    const asked = people.want(['man-shirt-walk'], performance.now(), gpu);
+    people.lateShare(gpu, 'man-shirt-walk', {}, 0, false);
+    gpu.shown = gpu.frame;
+    await asked;
+  });
+  const now = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return [people.asked.length, people.has('man-shirt-walk'), people.gone('man-shirt-walk')]; });
+  await standStill(page);
+  await draw();
+  const counts = [];
+  for (let i = 0; i < 10; i++) {
+    for (let k = 0; k < 5; k++) await page.clock.fastForward(16000);
+    await page.evaluate(() => fetch('./effects.json').then((r) => r.text())); // the request that failed has been heard of by then
+    counts.push((await now())[0]);
+  }
+  assert.deepEqual([counts[0], counts.at(-1)], [2, 6], `${counts}`);
+  assert.deepEqual(await now(), [6, false, false], 'and it is not given up for that');
+  fails = false;
+  await stepThrough(page, draw());
+  assert.deepEqual(await now(), [7, true, false]);
   await page.close();
 });
 
@@ -1492,6 +1710,70 @@ test('a saved video waits for the sheets, however late they come', async () => {
   assert.deepEqual(problems, []);
   await page.close();
 });
+
+for (const [name, comes] of [['a video saved right after a fetch that failed has nobody drawn without their sheet', true], ['where the sheets fail for good a video is saved all the same, with the drawn kind', false]]) test(name, async () => {
+  const { page } = await openPage(browser, site);
+  let fails = true;
+  await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
+  await ready(page);
+  await page.evaluate(async () => { const people = await import('./lib/people.js'); await people.want(Object.keys(people.SHEETS)); }); // as the page does while it plays
+  fails = !comes;
+  const sheets = await page.evaluate(async (draft) => {
+    const { saveVideo } = await import('./lib/save-video.js');
+    const { seen } = await import('./effects/apparitions.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const modules = (await import('./effects/index.js')).default;
+    const list = await (await fetch('./effects.json')).json();
+    const effects = draft.effects.filter((e) => e.effect === 'apparitions').map((e) => ({ ...e, params: { ...e.params, ordinary: [[0, 1]] } }));
+    const profile = parseProfile({ ...draft, effects, closed: { ...draft.closed, effects: [] }, sound: [] }, [...list, ...prototypeEntries(modules, list)]);
+    const renderer = createRenderer(createGpu(document.createElement('canvas')), (name) => modules.find((m) => m.name === name));
+    const stop = new AbortController();
+    const met = [];
+    let frames = 0;
+    const { decodePicture } = await import('./lib/image.js');
+    const photo = await decodePicture(await (await fetch('./scenes/room.jpg')).blob());
+    await saveVideo({
+      source: { photo, lights: [] }, renderer, profile, intensity: 1, overrides: {}, signal: stop.signal,
+      onFrame: () => { met.push(...seen.people.map((p) => Boolean(p.sheet))); if (++frames === 40) stop.abort(); },
+    }).catch((error) => { if (!met.length) throw error; });
+    return met;
+  }, DRAFT);
+  assert.ok(sheets.length >= 10 && sheets.every((sheet) => sheet === comes), `${sheets}`);
+  await page.close();
+});
+});
+
+test('a save that cannot begin lets go of the sheets it waited for', async () => {
+  const { page } = await openPage(browser, site);
+  await page.route('**/scenes/people/**', (route) => route.abort()); // it is over sooner
+  await ready(page);
+  const held = await page.evaluate(async (draft) => {
+    const { saveVideo } = await import('./lib/save-video.js');
+    const { heldBy } = await import('./lib/people.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const { decodePicture } = await import('./lib/image.js');
+    const modules = (await import('./effects/index.js')).default;
+    const list = await (await fetch('./effects.json')).json();
+    const effects = draft.effects.filter((e) => e.effect === 'apparitions');
+    const profile = parseProfile({ ...draft, effects, sound: [] }, [...list, ...prototypeEntries(modules, list)]);
+    let most = 0;
+    const broken = (name) => {
+      const module = modules.find((m) => m.name === name);
+      return name === 'apparitions' ? { ...module, create: () => { most = heldBy(); throw new Error('made to fail'); } } : module;
+    };
+    const photo = await decodePicture(await (await fetch('./scenes/room.jpg')).blob());
+    const end = await saveVideo({ source: { photo, lights: [] }, renderer: createRenderer(createGpu(document.createElement('canvas')), broken), profile, intensity: 1, overrides: {} }).then(() => 'saved', (error) => error.message);
+    return { end, most, left: heldBy() };
+  }, DRAFT);
+  assert.match(held.end, /made to fail/);
+  assert.ok(held.most > 0 && held.left === 0, JSON.stringify(held));
+  await page.close();
 });
 
 test('every sheet of the table is there and small enough, and nothing else is', () => {

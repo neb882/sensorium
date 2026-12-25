@@ -355,7 +355,8 @@ pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a f
   // A canvas recorded until a second has gone and 24 draws have been made (HK-29: a busy runner drew 9 times in a second and
   // the file held 3 frames), with a cap of 20 seconds. Each draw asks the track for a frame (`captureStream(0)` and
   // `requestFrame`): under a throttle of 30 the file kept 21 or 22 frames of 24 draws this way, and 11 or 12 with
-  // `captureStream(24)`.
+  // `captureStream(24)`. Draws are not frames, though: a busy runner kept 4 of 49. So the recorder gives what it has every 50 ms,
+  // and the recording goes on until eight such parts hold something, each of them a frame at the least.
   const out = await page.evaluate(async () => {
     const canvas = document.createElement('canvas');
     canvas.width = 160;
@@ -365,9 +366,9 @@ pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a f
     const [videoTrack] = stream.getVideoTracks();
     const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' });
     const parts = [];
-    recorder.ondataavailable = (event) => parts.push(event.data);
+    recorder.ondataavailable = (event) => { if (event.data.size) parts.push(event.data); };
     const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
-    recorder.start();
+    recorder.start(50);
     const began = performance.now();
     let draws = 0;
     let capped = false;
@@ -380,7 +381,7 @@ pageTest('check 8: what the test browser\'s VideoDecoder takes, printed; and a f
         videoTrack.requestFrame();
         draws += 1;
         capped = now - began >= 20000;
-        if ((now - began < 1000 || draws < 24) && !capped) requestAnimationFrame(draw); else resolve();
+        if ((now - began < 1000 || draws < 24 || parts.length < 8) && !capped) requestAnimationFrame(draw); else resolve();
       };
       requestAnimationFrame(draw);
     });

@@ -14,11 +14,11 @@ import { ready } from '../web/tests/pagetools.mjs';
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 /** The intensity and the second each draft is drawn at, chosen to show what sets it apart, and for the two that are all ridges the
  *  part of the frame shown (left, top and width, as shares): whole, their ridges are too fine to see at a button's size. The last
- *  is the version, 0 where none is given: DMT's version 0 is a pale place at that second. */
+ *  is the version, 0 where none is given: of those looked at, DMT's version 5 shows the most colours at a button's size. */
 const FRAMES = {
   'psilocybin-draft': [1, 5, [0.3, 0.3, 0.42]],
   'lsd-draft': [1, 5, [0.3, 0.3, 0.42]],
-  'dmt-draft': [1, 6, [0, 0, 1], 1],
+  'dmt-draft': [1, 6, [0, 0, 1], 5],
   'deliriants-draft': [1, 16],
   'ketamine-draft': [0.85, 5],
 };
