@@ -127,26 +127,34 @@
 
     <div id="saving" class="own" hidden>
       <button type="button" id="save" class="btn" disabled>Save picture</button>
+      <button type="button" id="save-share" class="btn" hidden>Share the picture</button>
+      <span id="save-share-status" class="share-status" role="status"></span>
       <button type="button" id="save-video" class="btn" hidden>Save video</button>
       <div id="save-video-box" class="group" hidden>
         <progress id="save-video-progress" max="1" value="0"></progress>
         <span id="save-video-status" role="status"></span>
         <button type="button" id="save-video-stop" class="btn">Stop</button>
-        <a id="save-video-link" class="btn" download="sensorium.webm" hidden>Download the video</a>
+        <button type="button" id="save-video-share" class="btn" hidden>Share the video</button>
+        <span id="save-video-share-status" class="share-status" role="status"></span>
+        <a id="save-video-link" class="btn" download="sensorium.mp4" hidden>Download the video</a>
         <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
       </div>
       <span id="save-picture-status" role="status" hidden></span>
       <div class="group save-choices">
-        <label for="save-size" id="save-size-label" hidden>Size</label>
-        <select id="save-size" hidden><option value="0">Full size</option></select>
-        <label for="save-file">File</label>
-        <select id="save-file"><option value="best">Best quality</option><option value="smaller">Smaller file</option></select>
+        <span class="save-choice" id="save-size-choice" hidden><label for="save-size" id="save-size-label" hidden>Size</label>
+          <select id="save-size" hidden><option value="0">Full size</option></select></span>
+        <span class="save-choice"><label for="save-file">File</label>
+          <select id="save-file"><option value="best">Best quality</option><option value="smaller">Smaller file</option></select></span>
+        <span class="save-choice" id="save-format-choice" hidden><label for="save-format">Video</label>
+          <select id="save-format" autocomplete="off"><option value="mp4">MP4, for phones and chats</option><option value="webm">WebM</option></select></span>
       </div>
+      <label for="save-climb" id="save-climb-gate" hidden><input type="checkbox" id="save-climb" autocomplete="off" checked> The video starts as the plain photo, changes, and goes back to it</label>
       <label for="save-beside"><input type="checkbox" id="save-beside" autocomplete="off"> With the original beside it (original on the left)</label>
       <p id="save-large-note" class="note" hidden>This is large, so a smaller size is chosen. Full size takes a lot of memory.</p>
       <p id="save-beside-note" class="note" hidden></p>
       <p id="save-note" class="note" hidden></p>
-      <p id="save-video-note" class="note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box under Tune, Sound is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered. A video saves behind other windows where this browser can decode it without playing it; where it cannot, the save waits while this tab is in the background.</p>
+      <p id="save-video-note" class="note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes an MP4 file with sound, or a WebM file where this browser cannot: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box under Tune, Sound is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered. A video saves behind other windows where this browser can decode it without playing it; where it cannot, the save waits while this tab is in the background.</p>
+      <p id="save-format-note" class="note">An MP4 opens on most phones and in most chats. A WebM keeps dim, smooth pictures finer.<span id="share-sentence" hidden> "Share" opens your device's own list of where to send the file, and nothing is sent until you choose there.</span></p>
       <p id="save-choices-note" class="note">"Smaller file" saves a picture as a JPEG and a video with coarser detail. <span id="save-size-sentence">A smaller size, where one is offered, is quicker to save.</span></p>
     </div>
 
@@ -156,7 +164,7 @@
       <div class="what-box"><p class="what" id="what"><b id="profile-title"></b> <span id="about"></span></p> <button type="button" id="about-more" class="link" aria-controls="what" aria-expanded="false" hidden>More</button>
         <p class="note" id="version" hidden><span id="version-words" aria-live="polite"></span> <button type="button" id="version-back" class="link">Back to the one before</button></p></div>
       <details id="seeing" class="seeing"><summary id="seeing-line">What am I seeing: nothing is changed</summary><p id="seeing-version" class="version-taken" hidden></p><ul id="seeing-list" aria-label="Effects changing the picture now"></ul></details>
-      <p class="note" id="caution">An approximation that nobody has rated. Nothing leaves your device. <button type="button" id="about-link" class="link" aria-controls="about-panel">About</button></p>
+      <p class="note" id="caution">An approximation that nobody has rated. Nothing leaves your device unless you share it. <button type="button" id="about-link" class="link" aria-controls="about-panel">About</button></p>
     </div>
   </section>
 
@@ -265,7 +273,7 @@
 
   <section id="about-panel" aria-labelledby="about-title" hidden>
     <div class="hd"><h2 id="about-title">About</h2><button type="button" id="about-close" class="link">Close</button></div>
-    <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. Every figure in a profile is a guess unless the profile says otherwise. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded. The camera, if you turn it on, is drawn on your device and its picture never leaves it.</p>
+    <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. Every figure in a profile is a guess unless the profile says otherwise. It gives no information on taking anything. Your picture stays on your device unless you share it: nothing is uploaded. The camera, if you turn it on, is drawn on your device and its picture never leaves it unless you share it.</p>
     <p id="sources">The effects take their names from the Effect Index (effectindex.com), and the profiles say in each effect's row where its figures come from. The scenes the page offers are moved in this page from one picture each. The hillside is a frame of a drone flight, CC0 1.0, <span class="address">archive.org/<wbr>details/<wbr>postfire15years</span>. The moss path is a photograph, "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span>. The bedroom is a frame of a National Park Service video in the public domain, <span class="address">archive.org/<wbr>details/<wbr>nps-video-<wbr>eise-red-<wbr>guest-room</span>. If you know one of these states, <a class="link" href="rate.html">the rating page</a> asks you to compare the drafts blind.</p>
     <p id="credits">The people who are not there are drawn from rendered figures of the Microsoft Rocketbox avatar library, copyright 2020 Microsoft, under <a class="link" href="scenes/people/LICENSE.txt">the MIT licence</a>, <span class="address">github.com/<wbr>microsoft/<wbr>Microsoft-Rocketbox</span>. None is a real person. The places the deliriants draft shows behind closed eyes are eight photographs, cropped, some with words painted out: five from <span class="address">stocksnap.io</span>, CC0, by Travel Adventures, Jay Mantri (two), Christian Vasile and Bruce Mars; two from <span class="address">flickr.com</span>, public domain, by maggie jones. and Kim Siever; and one from <span class="address">commons.wikimedia.org</span>, CC0 1.0, by Kurt Kaiser. The chair, the rubber boots, the potted plant and the rat that are not there are drawn from models of <span class="address">polyhaven.com</span>, CC0, by James Ray Cock (the chair and the plant), L (the boots) and Sean Buckley (the rat). The murmurs are made from readings by volunteers of LibriVox, public domain, <span class="address">librivox.org</span>.</p>
     <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>E</kbd> closes your eyes, and opens them again. <kbd>V</kbd> shows another version. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box, the size the video is drawn at and your answer about flashing on this device only, and never the box that lets a flashing effect be drawn.</p>

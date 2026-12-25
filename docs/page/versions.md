@@ -33,7 +33,7 @@ draft, the place it ends in (2026-12-24, guessed; `docs/PROFILES.md` lists them)
   puts its version in place of the visit's, and one with no `v` is version 0. A link that is refused leaves the visit its own.
   The page's memory does not keep the version: the profile and the intensity come back, in a version of the new visit's own. A
   copy of the page from before WB-48 ignores a whole link that holds `v`, as it does any part it does not know.
-- **Saved files** are `sensorium-v1234567.png`, `.jpg` and `.webm`, and plain `sensorium.png` and so on at version 0, so
+- **Saved files** are `sensorium-v1234567.png`, `.jpg`, `.mp4` and `.webm`, and plain `sensorium.png` and so on at version 0, so
   that a file says how to get its picture again. A picture is named for the version its pixels were drawn with; a video for the
   version at the press of Save.
 - **For code**: `Session`, `renderer.render`, `api.render` and `clip` (option `version`), `renderSound` (option `version`), `saveVideo`

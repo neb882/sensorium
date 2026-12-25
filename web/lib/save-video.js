@@ -1,9 +1,10 @@
 // Saving a video from the page (WB-27). The save does not record the screen: it goes through the video's frames one by
 // one at their own times, draws each through the render with that frame's seconds and the effects' memory carried from
 // frame to frame (one Session, as `clip` does), off-screen and without the flash guard's softening, encodes it with
-// WebCodecs (`VideoEncoder`: AV1 where the browser has it, else VP9, else VP8; WB-37, `VIDEO_CODECS`) and writes a WebM
-// file with the page's own writer (lib/webm.js). The video's sound goes
-// into the file as it is, in time (decoded with `decodeAudioData` and encoded as Opus with `AudioEncoder`), where the
+// WebCodecs and writes the file with the page's own writers. Where an MP4 is asked for and the browser can make the whole of it
+// (WB-72) that is H.264 and AAC (`H264`, lib/mp4.js), and otherwise a WebM (`VideoEncoder`: AV1 where the browser has it, else VP9,
+// else VP8; WB-37, `VIDEO_CODECS`; lib/webm.js) with Opus. The video's sound, or a scene's, goes
+// into the file as it is, in time (decoded with `decodeAudioData` and encoded with `AudioEncoder`), where the
 // browser can. Where the profile changes the sound and the visitor has not turned that off (WB-28), the sound put in the
 // file is the changed sound, made from the decoded sound cut to the picture's length by the same modules that make what is
 // heard (lib/sound/render.js and its loudness guard), and written `LOSSY_MARGIN` down, as the command line writes Opus.
@@ -43,7 +44,7 @@
 // browser has been tried. In a browser whose times differ, every frame read during play would be gone back for with a move.]
 // A frame that the next one follows by less than the display can show (2 ms in the test) may be left out: the browser did not
 // put it on show in play, and no check tells of it (HK-15, a known limit). The frames either side keep their own times.
-// The test video is made frame by frame.
+// The test video is made frame by frame, and a chosen photo's video (WB-72, `PhotoFrames`) is the photo again and again.
 // Where the browser can, a chosen video's frames are not played but decoded from the file (WB-55, `DecodedFrames`): lib/demux.js
 // lists the compressed frames of the file's first video track, and WebCodecs' `VideoDecoder` decodes them in a hidden page as in
 // a shown one, so such a save goes on behind other windows. `saveVideo`'s `reader` chooses; a decoder that fails starts the save
@@ -59,10 +60,12 @@ import { createSettle, createEyes } from './settle.js';
 import { heardAt } from './sound/features.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
+import { Mp4Writer } from './mp4.js';
 import { renderSound, MOST_CHANNELS } from './sound/render.js';
 import { readVoices, usesRecorded } from './sound/voices.js';
 import { level } from './sound/guard.js';
 import { readContainer, frameBytes } from './demux.js';
+import { sceneSound } from './sound/scenes.js';
 import { makeFrame, FPS as TEST_FPS, FRAMES as TEST_FRAMES, WIDTH as TEST_WIDTH, HEIGHT as TEST_HEIGHT } from './test-clip.js';
 
 export const SOUND_RATE = 48000; // Opus's own rate: the sound is decoded at it
@@ -99,6 +102,17 @@ export const VIDEO_CODECS = [
 ];
 
 /**
+ * H.264, the picture of an MP4 file (WB-72), as VIDEO_CODECS: High, then Main, then Baseline, at level 4.2 for a picture of at most 8,704
+ * blocks of 16 by 16 and at level 5.1 for a larger one. It is held at a bit rate and not at a quantizer: docs/reports/WB-72.md has what
+ * that costs on a dim wall.
+ */
+export const H264 = ['64', '4d', '42'].map((profile) => ({
+  name: 'H.264', track: 'avc1', option: null, quantizer: null,
+  codec: (big, width, height) => `avc1.${profile}${profile === '42' ? 'e0' : '00'}${Math.ceil(width / 16) * Math.ceil(height / 16) > 8704 ? '33' : '2a'}`,
+}));
+export const H264_BITS = 0.3; // bits for each pixel of each frame at 30 a second, at least 2 and at most 40 million a second (guessed)
+
+/**
  * The dither added to the luma before it is rounded (`toI420`), in levels from crest to trough: at most 0.575 of a level
  * either way, so that no pixel is rounded more than one level from where it would be. It is the same fixed pattern on every frame (`ditherAt`, a whole-number hash
  * of the place), so a save stays repeatable and a still picture stays still. [It breaks the runs of equal values that a
@@ -126,6 +140,29 @@ class Dropped extends Error {
     super(why);
     this.why = why;
   }
+}
+
+/** The H.264 encoder said that it could and then failed: the save starts again as a WebM (WB-72). */
+class PictureFailed extends Error {
+  constructor(cause) {
+    super(cause?.message ?? String(cause));
+    this.name = 'PictureFailed';
+  }
+}
+
+/**
+ * `promise`'s value, or `Stopped` at once where the save is stopped: for a wait on the browser that nothing else ends, such as a long
+ * sound being read or an encoder that has stopped answering (WB-72). What the promise does afterwards is let go.
+ */
+function orStopped(promise, signal) {
+  promise.catch(() => {});
+  if (!signal) return promise;
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(new Stopped());
+    if (signal.aborted) { stop(); return; }
+    signal.addEventListener('abort', stop, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+  });
 }
 
 const at = (seconds) => `${seconds.toFixed(3)} seconds`;
@@ -263,7 +300,12 @@ export function placeBeside(original, changed, width, height) {
 /** The encoder's settings for `plan` (one of VIDEO_CODECS) at this size, for a smaller file where `smaller` is true. */
 export function videoConfig(plan, width, height, smaller = false) {
   const big = width * height > 2048 * 1152;
-  const config = { codec: plan.codec(big), width, height, framerate: 30, latencyMode: 'quality' };
+  const config = { codec: plan.codec(big, width, height), width, height, framerate: 30, latencyMode: 'quality' };
+  if (H264.includes(plan)) {
+    // With start codes, since the record Firefox gives in their place is malformed (lib/mp4.js).
+    const bits = Math.min(40e6, Math.max(2e6, width * height * 30 * H264_BITS));
+    return { ...config, avc: { format: 'annexb' }, bitrateMode: 'variable', bitrate: Math.round(bits * (smaller ? SMALLER.bitrate : 1)) };
+  }
   const rate = Math.round(bitrateFor(width, height, 30) * (smaller ? SMALLER.bitrate : 1));
   return plan.quantizer === null ? { ...config, bitrate: rate } : { ...config, bitrateMode: 'quantizer' };
 }
@@ -271,10 +313,10 @@ export function videoConfig(plan, width, height, smaller = false) {
 /**
  * The first of VIDEO_CODECS (or of those named in `names`, e.g. ['VP9', 'VP8']) that this browser can encode at this size,
  * as { plan, config, quantizer }, or null. `quantizer` is the one its frames are held at (null for VP8), higher for a
- * smaller file where `smaller` is true.
+ * smaller file where `smaller` is true. `plans` is H264 for an MP4 file.
  */
-export async function chooseVideoCodec(width, height, names = null, smaller = false) {
-  for (const plan of VIDEO_CODECS) {
+export async function chooseVideoCodec(width, height, names = null, smaller = false, plans = VIDEO_CODECS) {
+  for (const plan of plans) {
     if (names && !names.includes(plan.name)) continue;
     const config = videoConfig(plan, width, height, smaller);
     let supported = false;
@@ -1295,6 +1337,30 @@ class TestFrames {
   close() {}
 }
 
+export const PHOTO_SECONDS = 10; // how long a chosen photo's video is, as long as the page's own scenes (WB-72; guessed)
+
+/** The frames of a chosen photo's video (WB-72): the same picture each time, 24 a second, as the page plays a photo (lib/still-clip.js). */
+class PhotoFrames {
+  constructor({ image, from = 0 }, duration, tab) {
+    this.image = image;
+    this.from = from; // the second of the photo's own time that the video starts at: the effects go on from what is on show
+    this.count = Math.round(duration * TEST_FPS);
+    this.index = 0;
+    this.tab = tab;
+  }
+
+  async open() {}
+
+  async next() {
+    if (this.index >= this.count) return null;
+    const i = this.index++;
+    await this.tab.whileShown(() => pause(0));
+    return { image: this.image, seconds: i / TEST_FPS };
+  }
+
+  close() {}
+}
+
 // The common frame rates: a rate within 0.2 percent of one of them is taken as it (a file's times are often kept to the
 // millisecond, so 24 frames a second come out as steps of 0.041 and 0.042).
 const COMMON_RATES = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60];
@@ -1344,61 +1410,128 @@ export async function recordingsFor(change, read = readVoices) {
   }
 }
 
+const FADE_OUT = 0.02; // seconds: a scene's sound is made to go round, and in a file it ends, so its last bit fades to nothing
+
 /**
- * The sound of `file`, the first `seconds` of it, encoded as Opus: { chunks, head, channels, changed } or, where there is
- * none or the browser cannot, { reason } (`none`: no sound could be read from the file; `cannot`: the browser cannot encode
- * it). `change` is the sound as the page plays it (`soundToWrite`).
+ * The sound of what is saved, before anything is done to it: that of a chosen video's `file`, or the one the page makes for a scene's
+ * `place` (WB-72). It has what is used of an AudioBuffer. Null where there is none that can be read.
  */
-async function encodeSound(file, seconds, signal, change = null) {
-  let buffer;
-  try {
-    const context = new OfflineAudioContext(1, 1, SOUND_RATE);
-    buffer = await context.decodeAudioData(await file.arrayBuffer());
-  } catch {
-    return { reason: 'none' };
+async function readSound({ file, place }) {
+  if (place) {
+    const channels = sceneSound(place, SOUND_RATE, TEST_FRAMES / TEST_FPS, 2);
+    const fade = Math.round(FADE_OUT * SOUND_RATE);
+    for (const x of channels) for (let k = 0; k < fade; k++) x[x.length - 1 - k] *= k / fade;
+    return { sampleRate: SOUND_RATE, length: channels[0].length, numberOfChannels: 2, getChannelData: (c) => channels[c] };
   }
-  if (signal?.aborted) throw new Stopped();
+  if (!file) return null;
+  try {
+    const buffer = await new OfflineAudioContext(1, 1, SOUND_RATE).decodeAudioData(await file.arrayBuffer());
+    return buffer.length ? buffer : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The encoder's settings for the sound of an MP4 file (AAC-LC) and of a WebM file (Opus). [Chrome on Windows takes AAC at 96, 128, 160 or 192 kbit/s only.] */
+export const soundConfig = (codec, channels) => (codec === 'aac'
+  ? { codec: 'mp4a.40.2', sampleRate: SOUND_RATE, numberOfChannels: channels, bitrate: channels === 1 ? 128000 : 192000 }
+  : { codec: 'opus', sampleRate: SOUND_RATE, numberOfChannels: channels, bitrate: 128000 * channels });
+
+/** Whether this browser can encode sound as `codec`, 'aac' or 'opus', in each of these numbers of channels. */
+export async function encodesSound(codec, counts = [1, 2]) {
+  if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return false;
+  try {
+    for (const channels of counts) if ((await AudioEncoder.isConfigSupported(soundConfig(codec, channels))).supported !== true) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const ANSWERS = 5000; // milliseconds an encoder has for a tenth of a second of silence (guessed)
+
+/** Whether the browser makes AAC of a tenth of a second of silence in each of these numbers of channels: some say that they can and then fail (WB-72). */
+export async function makesAac(counts, signal = null) {
+  if (!(await orStopped(encodesSound('aac', counts), signal))) return false;
+  for (const channels of counts) {
+    let encoder = null;
+    let timer = null;
+    try {
+      let got = 0;
+      const frames = SOUND_RATE / 10;
+      const made = new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('the encoder does not answer')), ANSWERS);
+        encoder = new AudioEncoder({ output: () => { got += 1; }, error: reject });
+        encoder.configure(soundConfig('aac', channels));
+        const silence = new AudioData({ format: 'f32-planar', sampleRate: SOUND_RATE, numberOfFrames: frames, numberOfChannels: channels, timestamp: 0, data: new Float32Array(frames * channels) });
+        encoder.encode(silence);
+        silence.close();
+        encoder.flush().then(resolve, reject);
+      });
+      await orStopped(made, signal);
+      if (!got) return false;
+    } catch (error) {
+      if (error instanceof Stopped) throw error;
+      return false;
+    } finally {
+      clearTimeout(timer);
+      if (encoder && encoder.state !== 'closed') encoder.close();
+    }
+  }
+  return true;
+}
+
+/**
+ * The first `seconds` of `buffer` (`readSound`) encoded as `codec`: { chunks, head, channels, changed } or, where there is none or the
+ * browser cannot, { reason } (`none`, `cannot`, or `lost` where AAC failed and a WebM would keep the sound). `change` is the sound as the
+ * page plays it (`soundToWrite`).
+ */
+async function encodeSound(buffer, codec, seconds, signal, change = null) {
+  if (!buffer) return { reason: 'none' };
   if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return { reason: 'cannot' };
   const length = Math.min(buffer.length, Math.round(seconds * SOUND_RATE));
   // The readings that the voices are cut from (AU-12). The page's player hands its own to its worker, so they are read
   // again here (the browser keeps them). Until 2026-12-04 a saved video was given none, and its voices were made in code.
-  const recordings = await recordingsFor(change);
-  if (signal?.aborted) throw new Stopped();
+  const recordings = await orStopped(recordingsFor(change), signal);
   const { planes, changed } = soundToWrite(buffer, length, change, recordings);
   // The planes to write, not the decoded buffer, say how many channels: `orbit` (AU-17) makes a mono sound two.
   const channels = planes.length;
-  const config = { codec: 'opus', sampleRate: SOUND_RATE, numberOfChannels: channels, bitrate: 128000 * channels };
-  try {
-    if (!(await AudioEncoder.isConfigSupported(config)).supported) return { reason: 'cannot' };
-  } catch {
-    return { reason: 'cannot' };
-  }
+  const without = async () => ({ reason: codec === 'aac' && await orStopped(encodesSound('opus', [channels]), signal) ? 'lost' : 'cannot' });
+  if (!(await orStopped(encodesSound(codec, [channels]), signal))) return without();
   const chunks = [];
   let description = null;
   let failure = null;
   const encoder = new AudioEncoder({
     output: (chunk, metadata) => {
-      if (metadata?.decoderConfig?.description && !description) description = new Uint8Array(metadata.decoderConfig.description.slice?.(0) ?? metadata.decoderConfig.description);
+      const given = metadata?.decoderConfig?.description;
+      if (given && !description) description = new Uint8Array(ArrayBuffer.isView(given) ? given.buffer.slice(given.byteOffset, given.byteOffset + given.byteLength) : given.slice(0));
       chunks.push({ data: chunkBytes(chunk), timestamp: chunk.timestamp });
     },
     error: (error) => { failure = error; },
   });
-  encoder.configure(config);
-  const piece = SOUND_RATE / 10;
-  for (let start = 0; start < length; start += piece) {
-    if (signal?.aborted) { encoder.close(); throw new Stopped(); }
-    const n = Math.min(piece, length - start);
-    const planar = new Float32Array(n * channels);
-    for (let c = 0; c < channels; c++) planar.set(planes[c].subarray(start, start + n), c * n);
-    const data = new AudioData({ format: 'f32-planar', sampleRate: SOUND_RATE, numberOfFrames: n, numberOfChannels: channels, timestamp: Math.round((start / SOUND_RATE) * 1e6), data: planar });
-    encoder.encode(data);
-    data.close();
+  // An encoder that fails part way leaves the file without sound, and the words say so: the picture took minutes to draw.
+  try {
+    encoder.configure(soundConfig(codec, channels));
+    const piece = SOUND_RATE / 10;
+    for (let start = 0; start < length; start += piece) {
+      if (signal?.aborted) throw new Stopped();
+      const n = Math.min(piece, length - start);
+      const planar = new Float32Array(n * channels);
+      for (let c = 0; c < channels; c++) planar.set(planes[c].subarray(start, start + n), c * n);
+      const data = new AudioData({ format: 'f32-planar', sampleRate: SOUND_RATE, numberOfFrames: n, numberOfChannels: channels, timestamp: Math.round((start / SOUND_RATE) * 1e6), data: planar });
+      encoder.encode(data);
+      data.close();
+    }
+    await orStopped(encoder.flush(), signal);
+  } catch (error) {
+    if (error instanceof Stopped) throw error;
+    failure ??= error;
+  } finally {
+    if (encoder.state !== 'closed') encoder.close();
   }
-  await encoder.flush();
-  encoder.close();
-  if (failure) return { reason: 'cannot' };
+  if (failure || !chunks.length) return without();
   const isHead = description && description.length >= 19 && new TextDecoder().decode(description.subarray(0, 8)) === 'OpusHead';
-  return { chunks, channels, changed, head: isHead ? description : opusHead(channels, SOUND_RATE) };
+  return { chunks, channels, changed, head: codec === 'opus' ? (isHead ? description : opusHead(channels, SOUND_RATE)) : null };
 }
 
 /**
@@ -1415,7 +1548,7 @@ async function drawAll(job) {
   } finally { picturesDone(profile, renderer.moduleFor); } // also where the video does not open: what is held is never let go of by itself
 }
 
-async function drawEach({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0 }) {
+async function drawEach({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0, passBefore = 0 }) {
   await frames.open();
   const codedWidth = beside ? width * 2 : width;
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
@@ -1428,16 +1561,18 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
   const chunks = [];
   const times = [];
   let failure = null;
+  let wake = null; // ends the wait on a full queue where the encoder fails
+  const encoderError = (error) => (H264.includes(video.plan) ? new PictureFailed(error) : error);
   const encoder = new VideoEncoder({
     output: (chunk, metadata) => {
       chunks.push({ data: chunkBytes(chunk), timestamp: chunk.timestamp, key: chunk.type === 'key' });
     },
-    error: (error) => { failure = error; },
+    error: (error) => { failure ??= encoderError(error); wake?.(); },
   });
   try {
     // The frame rate is not known before the frames have been seen: the encoder is told the nominal 30, which only steers
     // its rate control; each frame carries its own time.
-    encoder.configure(video.config);
+    try { encoder.configure(video.config); } catch (error) { throw encoderError(error); }
     const held = video.plan.option ? { [video.plan.option]: { quantizer: video.quantizer ?? video.plan.quantizer } } : {};
     let lastKey = -Infinity;
     for (let index = 0; ; ) {
@@ -1447,6 +1582,7 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
       if (signal?.aborted) throw new Stopped();
       if (!frame) break;
       const { image, seconds } = frame;
+      const second = seconds + (frames.from ?? 0); // the effects' own time: a photo's clip goes on from the second on show (WB-72)
       if (times.length && seconds <= times.at(-1)) continue; // the same frame again: it is in already
       // In a course each frame is at the course's intensity for its own time, the steady parameters at the intensity set: the
       // file is one pass of the video, so its course runs over the video's own length once (WB-38).
@@ -1456,16 +1592,18 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
       const span = { rise, fall, length: duration };
       const { intensity: now, dark } = courseDark(intensity, seconds, span, profile.comedown ?? null, profile.comeup ?? null);
       // With a `settle` (FX-51) the effects but `blinks` are read at `now` times its factor, which the frames before this one set.
-      const open = calm ? now * calm.rest.factor(seconds) : now;
+      const open = calm ? now * calm.rest.factor(second) : now;
       // The profile is handed to `heardAt`, so that an entry that shapes its feature (FX-56) finds its shaped series.
       const heard = heardAt(features, seconds, profile);
-      const values = settledValues(profile, now, open, overrides, seconds, intensity, heard);
-      const info = { index, seconds, repeat: false, ...courseInfo(span, seconds) };
+      let values = settledValues(profile, now, open, overrides, second, intensity, heard);
+      // As a photo that waits for its first Play is on show: no blink that begins before this second shuts the view (`passed` of effects/blinks.js).
+      if (passBefore > 0) values = values.map((own, i) => (profile.effects[i].effect.name === 'blinks' ? { ...own, held: passBefore } : own));
+      const info = { index, seconds: second, repeat: false, ...courseInfo(span, seconds) };
       // Closed eyes (FX-47): the profile's own spells behind its blinks, with the `closed` list's values beside the main list's.
-      const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heard), light: closedLight(profile, now) } : {};
+      const closing = profile.closed ? { closedValues: closedValues(profile, now, second, intensity, heard), light: closedLight(profile, now) } : {};
       // With a `settle` the session keeps the follow of the run (FX-55), whose speed and cuts the settle reads.
       const out = session.frame(image, values, info, { blocks: true, show: false, dark, ...closing, intensity: now, follow: Boolean(calm) });
-      if (calm) calm.rest.step({ seconds, speed: out.moved.speed, cut: out.moved.cut, opened: calm.eyes.see(out.w) });
+      if (calm) calm.rest.step({ seconds: second, speed: out.moved.speed, cut: out.moved.cut, opened: calm.eyes.see(out.w) });
       const figures = counter.push(out.blocks, seconds);
       input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
       input.worstBlock = Math.max(input.worstBlock, figures.window.input.worstBlock);
@@ -1478,14 +1616,24 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
       const picture = new VideoFrame(toI420(bytes, codedWidth, height, DITHER), { format: 'I420', codedWidth, codedHeight: height, timestamp: microseconds, colorSpace: COLOUR });
       const key = seconds - lastKey >= KEY_EVERY - 1e-6;
       if (key) lastKey = seconds;
-      encoder.encode(picture, { keyFrame: key, ...held });
-      picture.close();
+      try {
+        encoder.encode(picture, { keyFrame: key, ...held });
+      } catch (error) {
+        await turn(); // the encoder's own error says more than "closed codec", and can come a moment after it
+        throw failure ?? encoderError(error);
+      } finally {
+        picture.close();
+      }
       times.push(seconds);
       index += 1;
       onProgress?.({ frames: index, seconds, duration });
-      while (encoder.encodeQueueSize > 2) await new Promise((resolve) => encoder.addEventListener('dequeue', resolve, { once: true }));
+      while (encoder.encodeQueueSize > 2 && !failure) await orStopped(new Promise((resolve) => { wake = resolve; encoder.addEventListener('dequeue', resolve, { once: true }); }), signal);
     }
-    await encoder.flush();
+    try {
+      await orStopped(encoder.flush(), signal);
+    } catch (error) {
+      throw error instanceof Stopped ? error : failure ?? encoderError(error);
+    }
     if (failure) throw failure;
   } finally {
     if (encoder.state !== 'closed') encoder.close();
@@ -1496,7 +1644,13 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
 }
 
 /**
- * Saves a video. `source` is { file, width, height, duration } for a chosen video or { photo, lights } for the test video.
+ * Saves a video. `source` is { file, width, height, duration } for a chosen video, { photo, lights, place } for a scene of the page's
+ * own (the "test video" below; `place` names its sound, and with none it has no sound), or { image, from } for a chosen photo as a
+ * video of PHOTO_SECONDS (WB-72): `image` an ImageData of even sides, `from` the second of the photo's own time the effects go on from.
+ * `format` is 'webm' or 'mp4' (WB-72). An MP4 is made only where the browser encodes H.264 at this size and, where there is sound to
+ * write, AAC (or no sound at all); otherwise the file is a WebM, and the result's `format` says which was made.
+ * Where the H.264 encoder fails all the same the save starts again as a WebM. `passBefore` holds the eyes open through any blink that
+ * begins before that second, as a photo that was never played is on show.
  * `profile` is a parsed profile (the page's `current()`), with `intensity`, `rise` (the come-up in seconds, 0 for none), `fall`
  * (the come-down in seconds, counted back from the end of the video, 0 for none; WB-38) and
  * `overrides` as the page draws it.
@@ -1505,9 +1659,9 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
  * when given and lower than a chosen video's own, is the height it is saved at (`sizeFor`); `smaller` asks for a smaller
  * file (`SMALLER`); `beside` puts the input's frame on the left of each changed frame (WB-46), so the file, and `width`
  * below, is twice as wide. Resolves
- * with { blob, frames, seconds, fps, width, height, codec, sound, flash: { output, input, over }, moves, tries }: `codec` is the name of
- * the one used ('AV1', 'VP9' or 'VP8'); `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
- * could read) or 'cannot' (it cannot encode Opus); `over` is true when the clip breaks the command line's rule (a quarter
+ * with { blob, frames, seconds, fps, width, height, codec, format, sound, flash: { output, input, over }, moves, tries }: `codec` is the name of
+ * the one used ('H.264', 'AV1', 'VP9' or 'VP8'); `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
+ * could read), 'cannot' (it cannot encode sound) or 'lost' (AAC failed part way, and a WebM would keep the sound); `over` is true when the clip breaks the command line's rule (a quarter
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's); `moves` is every move the save made of its video, over all its tries, each
  * { reason, to } (HK-19): `to` the time moved to, `reason` 'end' (to the end, for a last frame skipped), 'away' (to another
@@ -1518,29 +1672,55 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
  * false once where it ends. `waits` ({ stall, settle }, milliseconds; WAITS where not given) is set only by a test.
  * `reader` (WB-55) is 'auto' (decoded where `decodable` takes the file, and played otherwise), 'played' or 'decoded' (an error
  * where the file cannot be decoded); the result's `reader` says which made the file: 'decoded', 'played' (also where a decoder
- * failed and the save started again played) or 'test' (the test video). A decoded save never waits and never calls `onWait`.
+ * failed and the save started again played), 'test' (the test video) or 'photo' (a chosen photo). A decoded save never waits and never calls `onWait`.
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS, reader = 'auto' }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS, reader = 'auto', format = 'webm', passBefore = 0 }) {
+  if (!['webm', 'mp4'].includes(format)) throw new Error(`no such kind of file: ${format}`);
   if (!['auto', 'played', 'decoded'].includes(reader)) throw new Error(`no such reader: ${reader}`);
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
+  const still = Boolean(source.image); // a chosen photo, as a video of PHOTO_SECONDS (WB-72)
   // A chosen video is saved at its own size, or `wanted` high where that is lower (`sizeFor`): its frames are made smaller by
   // the browser's own scaling as they are read, as the page's "Drawn at" makes them, and the effects are drawn at that size.
-  const { width, height } = test ? { width: TEST_WIDTH, height: TEST_HEIGHT } : sizeFor(source.width, source.height, wanted);
-  const duration = test ? TEST_FRAMES / TEST_FPS : source.duration;
-  const fileWidth = beside ? width * 2 : width;
-  const video = await chooseVideoCodec(fileWidth, height, codecs, smaller);
-  if (!video) throw new Error(`This browser cannot encode a video of ${fileWidth} by ${height} as AV1, VP9 or VP8, so it cannot be saved here.`);
+  const own = test ? { width: TEST_WIDTH, height: TEST_HEIGHT } : still ? { width: source.image.width, height: source.image.height } : sizeFor(source.width, source.height, wanted);
+  const duration = test ? TEST_FRAMES / TEST_FPS : still ? PHOTO_SECONDS : source.duration;
+  // The kind of file (WB-72). An MP4 is made only where the whole of it can be: it needs H.264, which takes even sizes only, and, where
+  // there is sound to write, AAC. A browser that encodes no sound at all makes one without sound, since its WebM would have none either.
+  // Everywhere else the file is a WebM. Opus is not put in an MP4: the players that refuse a WebM are likely to refuse that too.
+  // The sound is read before the frames only where that has to be known; a WebM reads it at the end.
+  const even = (v) => Math.max(2, v - (v % 2));
+  let video = format === 'mp4' ? await orStopped(chooseVideoCodec(even(own.width) * (beside ? 2 : 1), even(own.height), null, smaller, H264), signal) : null;
+  let buffer; // undefined until it is read, null for none
+  if (video) {
+    buffer = await orStopped(readSound(source), signal);
+    const counts = buffer && [...new Set([Math.min(MOST_CHANNELS, buffer.numberOfChannels), 2])]; // the profile can make two of one
+    if (buffer && !(await makesAac(counts, signal)) && await orStopped(encodesSound('opus'), signal)) video = null;
+  }
+  let mp4 = Boolean(video);
+  let width;
+  let height;
+  let fileWidth;
+  const takeWebm = async () => {
+    mp4 = false;
+    video = await orStopped(chooseVideoCodec(own.width * (beside ? 2 : 1), own.height, codecs, smaller), signal);
+    if (!video) throw new Error(`This browser cannot encode a video of ${own.width * (beside ? 2 : 1)} by ${own.height} as ${format === 'mp4' ? 'H.264, ' : ''}AV1, VP9 or VP8, so it cannot be saved here.`);
+  };
+  const takeSize = () => {
+    ({ width, height } = mp4 ? { width: even(own.width), height: even(own.height) } : own);
+    fileWidth = beside ? width * 2 : width;
+  };
+  if (!mp4) await takeWebm();
+  takeSize();
 
   // Which reader goes through the frames (WB-55): the decoded one where the browser can decode the file without playing it,
   // and otherwise, or where asked, the played one.
   let decoded = null;
-  if (!test && reader !== 'played') {
+  if (!test && !still && reader !== 'played') {
     decoded = await decodable(source.file, signal);
     if (signal?.aborted) throw new Stopped();
     if (!decoded && reader === 'decoded') throw new Error('This browser cannot decode this video without playing it.');
   }
-  let used = test ? 'test' : decoded ? 'decoded' : 'played';
+  let used = test ? 'test' : still ? 'photo' : decoded ? 'decoded' : 'played';
 
   let drawn = null;
   let rate = 1;
@@ -1552,13 +1732,16 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
     for (;;) {
       tries += 1;
       const frames = test ? new TestFrames(source, tab)
+        : still ? new PhotoFrames(source, duration, tab)
         : used === 'decoded' ? new DecodedFrames(source.file, decoded, width, height, signal)
           : new VideoFrames(source.file, width, height, rate, tab, { ...WAITS, ...waits }, moves);
       try {
-        drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside, version });
+        drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside, version, passBefore });
         break;
       } catch (error) {
         if (signal?.aborted) throw new Stopped();
+        // The H.264 encoder failed, at its first frame or a late one: the save starts again as a WebM, at the video's own size (WB-72).
+        if (error instanceof PictureFailed) { await takeWebm(); takeSize(); continue; }
         // The decoder failed, before or after frames were drawn: the save starts again from the start, played (WB-55).
         if (error instanceof DecoderFailed) { used = 'played'; continue; }
         if (!(error instanceof Dropped)) throw error;
@@ -1572,13 +1755,17 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   }
   if (!drawn.times.length) throw new Error('No frame of the video could be read.');
 
-  const fps = test ? TEST_FPS : rateOf(drawn.times);
+  const fps = test || still ? TEST_FPS : rateOf(drawn.times);
   // The picture lasts to the end of its last frame; a video of one frame lasts as long as the file says.
   const seconds = fps > 0 ? drawn.times.at(-1) + 1 / fps : Math.max(drawn.times.at(-1), duration || 0);
-  const sound = test ? { reason: 'none' } : await encodeSound(source.file, seconds, signal, soundChange ? { ...soundChange, version } : null);
+  if (buffer === undefined) buffer = await orStopped(readSound(source), signal);
+  const sound = await encodeSound(buffer, mp4 ? 'aac' : 'opus', seconds, signal, soundChange ? { ...soundChange, version } : null);
   if (signal?.aborted) throw new Stopped();
 
-  const writer = new WebmWriter({
+  const writer = mp4 ? new Mp4Writer({
+    video: { width: fileWidth, height, colour: COLOUR },
+    audio: sound.chunks ? { sampleRate: SOUND_RATE, channels: sound.channels, bitrate: soundConfig('aac', sound.channels).bitrate } : null,
+  }) : new WebmWriter({
     video: { codec: video.plan.track, width: fileWidth, height, fps, colour: COLOUR },
     audio: sound.chunks ? { sampleRate: SOUND_RATE, channels: sound.channels, head: sound.head } : null,
   });
@@ -1596,6 +1783,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
     width: fileWidth,
     height,
     codec: video.plan.name,
+    format: mp4 ? 'mp4' : 'webm',
     sound: sound.chunks ? (sound.changed || 'kept') : sound.reason, // 'changed', 'levelled' (AU-16) or 'kept'
     flash: { output: { worstArea: output.worstArea, worstBlock: output.worstBlock, worstShare: output.worstShare }, input: drawn.input, over },
     moves,

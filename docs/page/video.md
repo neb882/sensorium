@@ -94,7 +94,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   it waits at second 0, drawn, for a press of Play. After the camera is stopped it comes back from second 0.
   - Its clock gives 24 frames a second and runs on without an end or a loop, so no effect meets a seam. A frame the page is too
     slow for is skipped. Left and Right move its second by 5, not below 0 and with no top.
-  - It has no length, so it has no course, no position slider, no time, no "Save video" and no note on the preview. It has no sound.
+  - It has no length, so it has no course, no position slider, no time and no note on the preview. It has no sound. "Save video" offers 10 seconds of it (WB-72, [saving.md](saving.md), "Saving a chosen photo as a video").
   - It is drawn within "Drawn at", Auto included, as a video is. It is decoded once, and made smaller once for each size.
   - **Paused, it is drawn sharp** (WB-70, `sharpen` of `app.js`). Where Auto has made it smaller, a photo that has stood paused for
     half a second (guessed) with nothing changed is drawn once more at its own size or 1280 pixels on the longer side, whichever is
