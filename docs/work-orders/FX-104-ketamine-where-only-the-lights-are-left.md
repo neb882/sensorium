@@ -1,6 +1,6 @@
 # FX-104: ketamine's third place, where only the lights are left
 
-> **Status 2026-12-25:** built on `fx-104`; `docs/reports/FX-104.md`.
+> **Status 2026-12-25:** written, not started.
 
 **Branch:** `fx-104`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Commit after each step.
 
