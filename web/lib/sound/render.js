@@ -243,9 +243,10 @@ export function viewClosed(effects, intensity, size, rate, options = {}) {
 
 /**
  * The picture's blinks over a clip, as `viewClosed` and `blinkSpans` read them, or null with none: `{ starts, close, shut,
- * closed }`, `starts` the seconds each begins (the last is past the clip) and `closed(first, last)` its `closed` at those samples.
+ * closed }`, `starts` the seconds each begins (the last is past the clip) and `closed(first, last)` its `closed` at those samples. A blink that
+ * begins before `held` seconds has a `closed` of 0: the page passes it by in the first seconds after a press (`heldOpen` of app.js).
  */
-function blinksOf(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null, comeup = null, version = 0 } = {}) {
+function blinksOf(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null, comeup = null, version = 0, held = 0 } = {}) {
   const place = (effects ?? []).findIndex((use) => use.effect.name === 'blinks');
   if (place < 0) return null;
   const use = effects[place];
@@ -259,11 +260,15 @@ function blinksOf(effects, intensity, size, rate, { seed = null, rise = 0, fall 
   const count = Math.ceil(lastSeconds * 100) + 1;
   const times = new Float64Array(count);
   const closed = new Float64Array(count);
+  let j = 0;
   for (let k = 0; k < count; k++) {
     const t = k / 100.0;
     times[k] = t;
     const now = courseDark(intensity, t, { rise, fall, length: size / rate }, comedown, comeup).intensity; // the picture's (WB-40)
     closed[k] = valuesOf(use, now, fixed, t, intensity).closed;
+    // FX-100: a blink that began before `held` is passed by, eyes open; with a `held` of 0 none is, the one a clip opens in included.
+    while (j + 1 < starts.length && starts[j + 1] <= t + ALLOWANCE) j += 1;
+    if (held > 0 && starts[j] < held) closed[k] = 0;
   }
   return { starts, close, shut, closed: (first, last) => interpolateSamples(closed, times, first, last, rate) };
 }
@@ -512,14 +517,14 @@ export function renderSound(sound, rate, profile, intensity, options = {}) {
  * the result also has `open`, what the `sound` list gave before the closed sound and the guard: `closedSteps` starts from it,
  * and it is not to be played.
  */
-export function* renderSteps(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null, geometrySeed = null } = {}) {
+export function* renderSteps(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null, geometrySeed = null, held = 0 } = {}) {
   checkArguments(sound, rate, intensity, rise, fall);
   const size = sound[0].length;
   const limits = caps(sound, rate);
   const course = { rise, fall, pictureFixed, version, settle, geometrySeed };
   const { times, entries } = entriesOf(profile, profile.sound ?? [], intensity, size, rate, { ...course, fixed });
   const place = (profile.effects ?? []).findIndex((use) => use.effect.name === 'blinks');
-  const blinks = { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, version };
+  const blinks = { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, version, held };
   const behind = closedEntries(profile, intensity, size, rate, course);
   const spans = behind.length ? blinkSpans(profile, intensity, size, rate, blinks) : [];
   if (!spans.length && !entries.some(isOn)) {

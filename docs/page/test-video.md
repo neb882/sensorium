@@ -32,7 +32,7 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is its
 - **How it is loaded.** As a chosen video is: the newest choice wins (a second press, or a file chosen while the photograph
   is read, leaves one clip), what was on show before is let go of, the guard and the counts start afresh, the transport and
   the note about saving a video show, and the clip starts paused at frame 0. Choosing a file afterwards lets it go. The
-  photograph is read once, on the first press, not when the page starts.
+  photograph is read once: the hillside's as the page starts, beside its lists (PF-05), and another's on its first press.
 - **The words.** While it is loaded, and only then (not beside a visitor's video), `#test-video-note` beside the picture
   gives the photograph's title, its author and CC0 1.0, in the page's small text, or for another scene what its picture is a
   frame of and its licence (`PLACE_CREDITS` in `app.js`); About gives each with its address (WB-58). It is kept that short so that on a phone of 320 by 568, with

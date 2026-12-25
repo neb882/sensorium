@@ -249,6 +249,14 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   Chromium; a 60-second stereo clip through deliriants-14's sound at 1 took the worker 4.6 seconds (measured, not held; the
   suppression and the voices of deliriants-8 took 2.7). The sentence is put there by `SoundPlayer.onChange` (`lib/sound/player.js`),
   which appends `voicesNote` to `#sound-note` after the page writes the line.
+- **No sound waits for the readings (PF-05).** The four readings are 2.75 MB, about 14 seconds on a slow line. The first track is made without
+  the voices and comes in; then the readings are asked for (`SoundPlayer.readVoices`). Once they are there the track is made again and comes
+  in by the usual crossfade under the guard, if the profile on show still wants them. The sound of a substance pressed meanwhile waits
+  for nothing. `soundState().busy` is true until then.
+- **A course that starts at a press (PF-05).** The worker's `start` is the second of the track at which the course begins (`docs/page/course.md`,
+  "Where it starts"); it can be under 0. The worker turns its input so that it begins there (`turned`), renders it, and turns the result back. Turning
+  joins the input's end to its beginning, so an input that is loud at both has caps up to 3 dB over the real one's: where the start is not 0 the
+  result goes through the guard once more, with the caps of the input as it is (`turnedBack`). The closed eyes' sound is made in the same way.
 - **What is left alone.** A picture, a video with no sound the browser can read, and a profile without a
   `sound` list (while no changed track has been heard for this video): the element plays its own sound, as before, and the
   tick box does not show. A sound of more than two channels is not changed (the Python refuses it too).

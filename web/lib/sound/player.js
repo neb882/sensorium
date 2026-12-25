@@ -379,7 +379,7 @@ export class SoundPlayer {
   /**
    * New settings: `profile` (parsed, with its `sound` list), `intensity`, `fixed` (one object of hand-set values for each
    * entry of the `sound` list), `rise` (seconds of the come-up, 0 for none; WB-30), `fall` (seconds of the come-down, 0 for
-   * none), `loops` (how many loops of the clip the course runs over, 1 for none; WB-38) and `on` (the tick box). The track is made again in the worker, and comes in when it is
+   * none), `start` (the second of the track the course starts at; PF-05), `held` (the blinks that begin before this second of the course are passed by; FX-100), `loops` (how many loops of the clip the course runs over, 1 for none; WB-38) and `on` (the tick box). The track is made again in the worker, and comes in when it is
    * ready. Resolves when it has come in, or was passed over for newer settings. A track being made for older settings is
    * dropped (AU-24).
    */
@@ -460,6 +460,7 @@ export class SoundPlayer {
       if (!(await this.bringWanted())) continue;
       this.onChange();
     } while (this.again && this.active);
+    if (this.clip === clip && this.active && this.madeFor === this.asked) this.readVoices().catch(() => {});
     // In the worker's spare time: whatever is asked for next puts it off, or drops it.
     if (this.clip === clip && this.active && this.madeFor === this.asked && this.made?.spare) {
       clearTimeout(this.spare);
@@ -470,7 +471,7 @@ export class SoundPlayer {
   /** What `remake` does about the track of the settings now: true once it is made, false where it is to look again. */
   async remakeTrack() {
     const { asked } = this;
-    const { profile, intensity, fixed, on, rise = 0, fall = 0, loops = 1, pictureFixed = [], version = 0 } = this.settings;
+    const { profile, intensity, fixed, on, rise = 0, fall = 0, start = 0, held = 0, loops = 1, pictureFixed = [], version = 0 } = this.settings;
     const clip = this.clip;
     // A change of the levelling box makes the track again from the start: the sound the effects start from, its caps, and
     // the track, which then comes in whole, with no crossfade across the change (AU-16).
@@ -492,10 +493,8 @@ export class SoundPlayer {
         start.samples.forEach((x, c) => this.start.copyToChannel(x, c));
       }
     }
-    await this.readVoices(profile, fixed, on && this.changing);
-    if (this.clip !== clip || this.asked !== asked) return false;
     const closed = profile?.closed?.sound?.length ? { sound: profile.closed.sound, arrive: profile.closed.arrive, linger: profile.closed.linger } : null;
-    const answer = this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], closed, comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null, settle: profile?.settle ?? null }, intensity, fixed, rise, fall, loops, pictureFixed, version, on: on && this.changing });
+    const answer = this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], closed, comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null, settle: profile?.settle ?? null }, intensity, fixed, rise, fall, start, held, loops, pictureFixed, version, on: on && this.changing });
     const mine = this.rendering = this.seq;
     let made;
     try { made = await answer; } finally { if (this.rendering === mine) this.rendering = null; }
@@ -526,22 +525,32 @@ export class SoundPlayer {
   }
 
   /**
-   * Reads the four LibriVox readings that every phrase of the voices is cut from (`voices.js`) and hands them to the
-   * worker, once a page and only when the sound is to be changed by a profile that can play a voice (the voices' or the
-   * misheard phrases' `amount` above 0 at some intensity, or a slider set above 0). If they cannot be read the worker is told
-   * so, the words are kept for `voicesNote`, and the voices are left out: none is made in code (AU-18). Nothing is refused.
+   * True when the settings now can play a voice: the sound is to be changed, by a profile with the voices' or the misheard phrases'
+   * `amount` above 0 at some intensity, or with a slider set above 0.
    */
-  async readVoices(profile, fixed, wanted) {
-    if (!wanted || this.voices !== 'unread' || !usesRecorded(profile, fixed)) return;
+  get voicesWanted() {
+    return Boolean(this.settings?.on && this.changing && usesRecorded(this.settings.profile, this.settings.fixed));
+  }
+
+  /**
+   * Reads the four LibriVox readings that every phrase of the voices is cut from (`voices.js`) and hands them to the
+   * worker, once a page and only when a voice can be played. It is called once a track is in place (PF-05): the 2.75 MB
+   * are waited for by no sound, and the pictures the page draws have the line first. Until they are there the voices are left out of the
+   * track, which is then made again, if they are still wanted. If they cannot be read the worker is told so, the words are kept for
+   * `voicesNote`, and the voices stay left out: none is made in code (AU-18). Nothing is refused.
+   */
+  async readVoices() {
+    if (this.voices !== 'unread' || !this.voicesWanted) return;
     this.voices = 'reading';
     try {
       const samples = await readVoices();
       await this.ask({ type: 'voices', samples }, samples.map((x) => x.buffer));
       this.voices = 'ready';
+      if (this.voicesWanted) this.set(this.settings).catch(() => {}); // at once, so that nobody sees the sound as done in between
     } catch (error) {
-      this.voices = 'failed';
       this.voicesWhy = error.message;
-      await this.ask({ type: 'voices', samples: null });
+      await this.ask({ type: 'voices', samples: null }).catch(() => {});
+      this.voices = 'failed'; // last: until then the sound is not done
     }
     this.onChange();
   }

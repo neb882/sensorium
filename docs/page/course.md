@@ -35,6 +35,26 @@ of the video it runs over, and that a saved video is one pass. It is the command
   the browser presented from before the move, whose callback runs after it, is passed over and does not send the course
   back a loop. The limit left: if the video wraps before any frame near the time moved to has been counted, that wrap is
   not counted, and the course stays a loop behind until the next wrap. A new video starts its course from the start.
+- **Where it starts (PF-05).** The course starts where the video stands when the visitor chooses something, so that a press shows
+  whatever second of the video it came at. `courseSeconds` in `app.js` counts from that start (`state.from`, which can be under 0),
+  round the length of the course, and every reader of the course goes through it. The video is not moved. The seconds here are guessed.
+  - The first come-up after a choice lasts 3 seconds (`QUICK_RISE`), or the visitor's own where that is shorter. Once the course starts
+    again it is the list's. It changes at no other moment, since what happens at the top is timed from the come-up's end (`seeCourse`).
+  - At the answer to the flash notice the course is at 0. At a press on a substance while the video plays it is at 1 second, about a
+    quarter of the way up. Over a paused video, a chosen one that was never played included, it is just past the come-up, so
+    that the paused frame shows the substance at the intensity set. Play does not move the start (`beginCourse`).
+  - The opening video counts as playing while it is only about to play. Where the device asks for reduced motion it waits, and is drawn whole.
+  - A choice in "Come up" or "Come down" puts the plain course back, from the video's start.
+  - The blinks go by the course (FX-100), so they start with it. In a course with a come-up the eyes are held open where a blink is under way
+    on a paused frame, and through the whole of a blink that began before the first 3 seconds after a choice were over (`heldOpen`,
+    `passedBy`): cut in where those seconds end, it would shut the view at once, with no lids coming down. The sound passes the same blinks by:
+    `soundSettings` gives its worker that second of the course as `held`. `renderClipFrame` gives the blinks a `closed` of 0 there. [The
+    `open` of `Session.frame` alone takes away the closed picture and not the lids, which the `blinks` effect draws itself.] Outside a blink
+    nothing is held, since who stands in a scene goes by when the lids shut. The visitor's "Close your eyes" is heeded.
+  - Where a choice moves the start under the frame on show, back or forward, the session is given up, as at a move of the position.
+  - A move of the position is no choice. One to before the place of the press is a move to the course's end, as on the plain course
+    a move goes to where the course is there.
+  - The camera, a picture and a saved video have no start of their own.
 - **The picture.** Each frame is drawn at the intensity of its own time in the course, with the waves read at the time in the
   course too, as the sound's are, and at that intensity: a wave runs on from loop to loop and does not start again
   ([timing.md](timing.md), "Waves and time"). The steady parameters are read at the intensity set
@@ -47,7 +67,7 @@ of the video it runs over, and that a saved video is one pass. It is the command
   - What goes on over a loop: the session with its trails, its follow, its people, insects and places, the number of the spell and
     so what is behind the lids, `rest`, and the guard's count. The blinks lie on the course, as the sound's do.
   - What gives all of it up: the course's own time going back, which is where the course starts again at intensity 0, or a change of
-    "Come down" that takes its time back; and a move of the position, another version, another profile, another size, and a Compare
+    "Come down" that takes its time back; and a move of the position, a choice that moves the course's start, another version, another profile, another size, and a Compare
     let go after the video went on.
   - A video whose end is another picture than its start is, at its loop, what a cut inside a video is.
   - The video's own second is read for the features of its sound that a parameter hears (`heardNow`), for the camera's warm-up, and
@@ -64,6 +84,9 @@ of the video it runs over, and that a saved video is one pass. It is the command
   (`tests/sound-page.test.mjs`). The player plays it at the loop the picture is in (`SoundPlayer.lapAt`, `timeOn`). A track of
   another length (a course turned on or off) comes in whole, as after a change of levelling, and not with a crossfade. The
   caps the guard holds it to are those of the laid-end-to-end sound, which the test holds under the caps of one pass.
+  The track has the picture's start and its short come-up ([sound.md](sound.md), "A course that starts at a press"). From the end of the list's
+  come-up on, the two tracks are the same: there the page asks for that of the list's, so that it is in place before the next round. A
+  sound that follows the picture's places (DMT's) differs all through the top, and is asked for as the come-down starts (`slowSoundFrom`).
 - **Save video.** A saved video is one pass of the video, so its course runs over the video's own length once, with the same
   shares: its picture is drawn and its sound made with the rise and the fall in seconds of the video. The line under the
   lists says so. (Saving the whole course over several loops is not built.) The flash count of the saved file and the live
@@ -119,5 +142,5 @@ of the video it runs over, and that a saved video is one pass. It is the command
   tests (2 levels, mean 0.5; measured: 1 level, mean 0.0000); plays the test video through its three loops (late in loop 1 on
   the climb, loop 2 at the intensity set, late in loop 3 near 0 and the Python's render there); holds the number beside
   Intensity; frame 0 and intensity 0 as the input; and a saved file's frames within 3 levels on average of the Python's render
-  of the same frames with `--rise` and `--fall` (measured: 2.1). `tests/sound-page.test.mjs` holds the page's track under a
+  of the same frames with `--rise` and `--fall` (measured: 2.1). `tests/press.test.mjs` holds the start, the short come-up and the blinks held open. `tests/sound-page.test.mjs` holds the page's track under a
   course to `render_sound` within 1e-5 (measured: 1.5e-8), and the saved file's sound to the render with the rise and the fall.

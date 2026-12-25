@@ -164,7 +164,8 @@ test('a choice made while the sample picture is still being fetched is kept: the
  * gives a visit with the answer to the notice and a profile kept, and a first visit otherwise. The profile is kept at 0, where
  * nothing is drawn over the picture: these tests ask what is on show, and a frame of the profile from a live camera, drawn in
  * software on a slow runner, kept a press on "Stop the camera" waiting past its 15 seconds (CI, 2026-12-23). With `early` the profile that the
- * visit opens with is held back too, so that the page has not asked for the photograph yet. `body` is given the page, once
+ * visit opens with is held back too, so that the page has not come to its opening video yet. (It has asked for the photograph: since PF-05 it does so
+ * as it starts.) `body` is given the page, once
  * its buttons are there, and `arrive()`, which lets what was held come and waits for what the page does with it. At the end the
  * line on show is `said`, or there is none, and the hillside is on show only with `scene`.
  */
@@ -195,12 +196,12 @@ async function slowVisit(body, { on = browser, later = false, broken = false, ea
     await ready(page);
     assert.equal(await page.locator('#flash-notice').isVisible(), !later);
     await body(page, async () => {
-      if (early) assert.equal(asked, 0, 'the photograph had not been asked for');
-      else while (!asked) await page.waitForTimeout(50);
-      const answered = early ? null : page.waitForResponse((response) => response.url().endsWith('/scenes/hillside.jpg'));
+      while (!asked) await page.waitForTimeout(50);
+      if (early) assert.ok(profiles.length > new Set(profiles).size, 'the profile the visit opens with is still on its way');
+      const answered = page.waitForResponse((response) => response.url().endsWith('/scenes/hillside.jpg'));
       release();
-      await (await answered)?.finished();
-      await page.waitForTimeout(early ? 2000 : 1200); // time for the photograph to be asked for, decoded and shown, were it still to be
+      await (await answered).finished();
+      await page.waitForTimeout(early ? 2000 : 1200); // time for the photograph to be decoded and shown, were it still to be
     });
     assert.deepEqual([await page.locator('#status').getAttribute('data-state'), await page.locator('#status').isVisible()], ['ready', false], await page.locator('#status').textContent());
     const line = page.locator('#message');
@@ -322,7 +323,7 @@ for (const later of [false, true]) {
     }
   });
 
-  test(`${visit}: a picture or the camera chosen before the page asks for the opening photograph is kept, and nothing is said`, async () => {
+  test(`${visit}: a picture or the camera chosen before the page comes to its opening video is kept, and nothing is said`, async () => {
     await slowVisit(async (page, arrive) => {
       await page.locator('#picture-file').setInputFiles(path.join(WEB, 'tests/rate-set-24/parity.png'));
       await showsSomething(page);
