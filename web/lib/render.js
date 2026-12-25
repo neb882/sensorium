@@ -196,6 +196,7 @@ export class Session {
     this.waited = false; // whether what the closed list loads was waited for (FX-91)
     this.underAt = -1; // the place in the closed list of the effect drawn under the closed picture (FX-101), or -1
     this.passes = -1; // the place in this session's own list that `chain` passes by, or -1
+    this.unseen = false; // the view that was on show as the eyes shut is lost, and none is taken in its place (`goOn`)
     this.shutBy = null; // what holds the eyes shut, for as long as they are (`underOf`)
     if (this.closed) {
       const list = this.closed.effects.map((use) => use.effect);
@@ -326,9 +327,10 @@ export class Session {
 
   /**
    * The after-image of this frame (FX-101), or null where none is drawn: `under`, the closed list's effect whose module says
-   * `under`; its `values`; `c`, how far the lids of a blink are down; `ends`, the seconds after which nothing of it is left; and
+   * `under`; its `values`; `lids`, a blink's closedness, strength and `lids`; `ends`, the seconds after which nothing of it is left; and
    * `anew`, whether the view is to be taken from this frame. The view is taken as the lids or the button (`p`) begin to come
    * down, and held until the eyes are open, which this sees too: it is called for every frame.
+   * A view the visitor never saw is not taken: in a session that goes on for one whose graphics were lost (`goOn`), none is.
    * It is taken anew only for a new closing of the eyes. A blink and a press that overlap are one, whichever began first.
    * [`behindOf` cannot say so before the closed picture is drawn: what it is told first is what goes on behind the lids.]
    */
@@ -340,16 +342,41 @@ export class Session {
     if (off || !own || !(own.amount > 0 || own.glow > 0) || !(p > 0 || c > 0)) {
       under.drop();
       this.shutBy = null;
+      this.unseen = false;
       return null;
     }
     const by = { blink: c > 0 ? this.shutInfo(values, info, active).spell : null, press: p > 0 ? eyes.press ?? 0 : null };
     const goesOn = ['blink', 'press'].some((key) => by[key] !== null && by[key] === this.shutBy?.[key]);
     this.shutBy = by;
-    if (!goesOn) under.drop();
+    if (!goesOn) {
+      under.drop();
+      this.unseen = false;
+    }
     // A session made after it is over takes nothing: the page draws a photo that waits for its first Play with a new one each frame.
     const ends = Math.max(own.stays, this.closed.arrive ?? CLOSED_ARRIVE);
     const over = Math.max(c > 0 ? e : 0, p > 0 ? eyes.since ?? 0 : 0) >= ends;
-    return { under, values: own, c, ends, anew: !under.holds && !over };
+    const { closed, lids } = (c > 0 && values[this.effects.findIndex((effect, k) => effect.name === 'blinks' && active[k])]) || { closed: 0, lids: 1 };
+    return { under, values: own, lids: [closed > 0 ? c / closed : 0, closed, lids], ends, anew: !under.holds && !over && !this.unseen };
+  }
+
+  /**
+   * What the next session of the same picture, profile and version goes on with, where this one is given up for another size or a
+   * loss of the graphics: `look` (`behindOf`), and the view held behind the lids with what holds them shut (FX-101). The view is
+   * no longer this session's. The caller hands it all to `goOn` of the next, or calls its `letGo`.
+   */
+  leave() {
+    const under = this.underAt < 0 ? null : this.closedSession.instances[this.underAt];
+    const view = under?.leave() ?? null;
+    return { look: this.look, shutBy: this.shutBy, view, letGo: () => under?.letGo(view) };
+  }
+
+  /** Goes on with what another session left. With its eyes shut and its view lost, the closed picture shows without one: the scene as it is now was never on show. */
+  goOn(left) {
+    this.look = left.look;
+    if (this.underAt < 0) return left.letGo();
+    this.shutBy = left.shutBy;
+    const holds = this.closedSession.instances[this.underAt].enter(left.view);
+    this.unseen = Boolean(left.shutBy) && !holds;
   }
 
   /**
@@ -555,7 +582,7 @@ export class Session {
       const shutFor = behind?.shutFor ?? 0; // until the closed picture begins to come the lids are not down yet
       if (staying?.under.holds && shutFor < staying.ends) {
         // Lids darken to black and the button to the field, so only under the button is the field the least there is.
-        staying.under.show({ open: current, shut: shut ?? current, output: mixed, values: staying.values, shutFor, arrive: this.closed.arrive ?? CLOSED_ARRIVE, field: p > 0 ? field : 0, p, c: staying.c, w, linger, width, height });
+        staying.under.show({ open: current, shut: shut ?? current, output: mixed, values: staying.values, shutFor, arrive: this.closed.arrive ?? CLOSED_ARRIVE, field: p > 0 ? field : 0, p, lids: staying.lids, w, linger, width, height });
       } else {
         gpu.pass({ program: this.renderer.mix, inputs: { uImage: current, uClosed: shut ?? current }, uniforms: { uField: field, uP: p, uW: w, uL: linger }, target: mixed });
       }

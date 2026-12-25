@@ -47,21 +47,28 @@ Python does not (a prototype by HK-02's rule).
   mixes on the sRGB-encoded numbers, each picture held to 0 to 1 first, the space the guard's blend mixes in. With `p` and `w`
   both 0 neither the closed picture nor the pass is drawn.
 - **The view that stays** (FX-101, `after-images` in the `closed` list, `effects/after-images.js`). What a visitor sees, in order: the
-  lids or the button uncover the after-image as they come down; once they meet it is there alone, over the dim red light through
-  the lids; from then the closed picture comes, in the dark parts of the view first; the red light is gone in the second half
+  lids or the button uncover the after-image as they come down; once they meet it is there alone, over the dim light through
+  the lids; from then the closed picture comes, in the dark parts of the view first; that light is gone in the second half
   of `stays`, the bright parts leave last, and at `stays` nothing is left. The module says `under: true`, so the closed session passes
   it by (`passes`), and `Session.frame` calls it in place of the pass `closed-eyes`.
   - The view is taken once, in the first frame with the lids or the button on the way down: what the first active `blinks` is given,
-    or the last output of the list where there is none. So it has every effect and no lids. A half-size copy, a wide blur and one
+    or the last output of the list where there is none. So it has every effect and no lids. Three small copies, each more blurred than the last, and one
     texel of its brightest light are kept until the eyes are open (`underOf`), or the session is given up. A video goes on
     behind the lids and changes nothing of it.
-  - It is taken anew only for a new closing of the eyes. A blink and a press that overlap are one, whichever began first. A jump into a
-    spell takes the view of the place jumped to. "Save picture" draws with a session of its own, so the file has the
+  - Nothing is laid on what a lid does not cover yet: the strip still seen as they come down is the open picture's own.
+  - It is taken anew only for a new closing of the eyes. A blink and a press that overlap are one, whichever began first. With the button
+    held, a move in the video, another version or another substance takes the view of the new place: the eyes are shut on that.
+  - Another drawing size (Auto's too) and a loss of the graphics are no new place, and no view the visitor did not see is taken for them. At another
+    size the held view is handed to the next session (`Session.leave` and `goOn`). After a loss it is gone, so the plain closed picture
+    shows until the eyes shut again.
+  - "Save picture" draws with a session of its own, so the file has the
     after-image of the view as it stands, without the few pixels of drift since the lids came down. A session made when it is over takes nothing.
   - Each pixel waits by its own number of seconds, at most `stays - arrive`, and its weight is never above `w`. As the eyes open the wait goes
     with them, so that the linger is what it is without the effect.
-  - A loop of a video gives up the session, and with it the view that was held. A spell cut by the loop takes the view of its new first
-    frame, and with the button held past `stays` nothing of it comes back while the button's own seconds go on.
+  - Under a course that runs over several loops of a video a spell goes on over the loop, and so does the view that is held (FX-100). Where no
+    such course runs, the video going round gives up the session, and the view with it: a spell cut there takes the view of its new
+    first frame. With the button held past `stays` nothing of it comes back, since the button's own seconds go on.
+  - A pause inside a blink opens the eyes and drops the view, and Play then takes a new one with the lids shut already.
   - Not drawn: at intensity 0, with the eyes open, and in the camera's warm-up. In an open list, and as the page makes ready, the effect draws
     the after-image of its own input. The closed sound does not wait, so it leads the forms by up to about a second in bright parts.
   - Held by `tests/after-images.test.mjs`.

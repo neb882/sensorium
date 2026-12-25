@@ -301,16 +301,19 @@ layers. The afterimage of the scene that the psilocybin clip opens with is `afte
 
 ### `after-images`
 
-[Index](https://effectindex.com/effects/after-images). Page only, built, guessed. The entry is about what was looked at staying
-in view once it is gone. Built here is one case of it: as the lids come down, the view that was on show stays behind them for a
-moment. It is dim indigo where the view was bright and dim crimson where it was dark, with plum between, and a red chair in it
-has turned green. Under it is the dim red of light through the lids, stronger where the view was bright. What the profile shows
-behind closed eyes then grows out of it, in the dark parts first and in the window or the sky last. The colours, and the way it
-melts into the forms, are taken from one maker's psilocybin clip as a second model describes it (`docs/exchange/041`, Part F).
+[Index](https://effectindex.com/effects/after-images). Page only, built, guessed. The entry, read on 2026-12-25, is about things staying in
+view once they are gone, and one case it names is the surroundings, which stay for some seconds after the eyes are shut and then
+fade. That case is built, and no other. As the lids come down, the view that was on show stays behind them for a moment, in large soft
+shapes that blur as they go: the window, the chair, the line of the hill. It is dark where the view was bright and less dark
+where it was dark, and its hues are turned. Under it is the dim light that comes through the lids. What the
+profile shows behind closed eyes then grows out of it, in the dark parts first and in the window or the sky last. The entry says
+nothing of the light or the colours. The turned light is ours, from what anyone sees who shuts their eyes on a bright window. The
+plum, dark crimson and indigo, and the way it melts into the forms, are taken from one maker's psilocybin clip as a second model
+describes it (`docs/exchange/041`, Part F). `red` is how much of the crimson there is: at 0 the picture is a dim plum grey.
 It is for a profile's `closed.effects`, last in the list, and three drafts have it: psilocybin, LSD, and ketamine at half
-strength. The DMT draft and the deliriant draft do not (`docs/reports/FX-101.md`). Parameters: `amount`, `glow`, `stays`,
-`melt`, `parts`. Missing: after-images with the eyes open, where a lamp leaves a dark ghost as the view moves; lids that glow
-with the light of a video all through a long spell; and a dazzle as the eyes open.
+strength with `red` at 0. The DMT draft and the deliriant draft do not (`docs/reports/FX-101.md`). Parameters: `amount`, `glow`,
+`red`, `stays`, `melt`, `parts`. Missing: after-images with the eyes open, where a lamp leaves a dark ghost as the view moves;
+lids that glow with the light of a video all through a long spell; and a dazzle as the eyes open.
 
 ### `transformations`
 
