@@ -25,7 +25,8 @@ import * as pulse from './pulse.js';
 import * as noiseBand from './static.js';
 import { versionSeed } from '../seed.js';
 import { swellFactor } from '../settle.js';
-import { ALLOWANCE, Schedule, closedness, firstStart, floorGap } from '../../effects/blinks.js';
+import { ALLOWANCE, Schedule, closedness, firstStart, floorGap, smooth } from '../../effects/blinks.js';
+import { widened } from './compose.js';
 
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
 export const MOST_CHANNELS = 2;
@@ -184,21 +185,35 @@ function isOffAt(effect, values) {
 function interpolateSamples(points, times, start, stop, rate) {
   const out = new Float64Array(stop - start);
   const last = times.length - 1;
-  for (let n = start, i = 0; n < stop; n++, i++) {
+  // A stretch between two points at a time (AU-28): its line is the same for every sample in it, and a level one is filled at once.
+  for (let n = start; n < stop;) {
     const x = n / rate;
-    if (x > times[last]) {
-      out[i] = points[last];
-      continue;
-    }
     if (x < times[0]) {
-      out[i] = points[0];
+      out[n++ - start] = points[0];
       continue;
     }
     let j = Math.min(last, Math.floor(x * 100));
     while (j < last && times[j + 1] <= x) j += 1;
     while (j > 0 && times[j] > x) j -= 1;
-    if (j === last || x === times[j]) out[i] = points[j];
-    else out[i] = ((points[j + 1] - points[j]) / (times[j + 1] - times[j])) * (x - times[j]) + points[j];
+    const here = points[j];
+    let ends = j;
+    while (ends < last && points[ends + 1] === here) ends += 1;
+    if (ends === last) return out.fill(here, n - start);
+    if (ends > j) {
+      // Level from here to the point `ends`: up to the last sample before it.
+      const to = Math.max(n + 1, Math.min(stop, Math.floor(times[ends] * rate)));
+      out.fill(here, n - start, to - start);
+      n = to;
+      continue;
+    }
+    const from = times[j];
+    const until = times[j + 1];
+    const slope = (points[j + 1] - here) / (until - from);
+    for (let at = x; at < until; at = n / rate) {
+      out[n - start] = at === from ? here : slope * (at - from) + here;
+      n += 1;
+      if (n === stop) break;
+    }
   }
   return out;
 }
@@ -212,7 +227,25 @@ function interpolateSamples(points, times, start, stop, rate) {
  * points 0.01 seconds apart and run in straight lines between, as the Python's is. `fixed` maps a parameter of the
  * picture's blinks to a value held at every time (its sliders set by hand).
  */
-export function viewClosed(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null, comeup = null, version = 0 } = {}) {
+export function viewClosed(effects, intensity, size, rate, options = {}) {
+  const blinks = blinksOf(effects, intensity, size, rate, options);
+  if (!blinks) return null;
+  const { starts, close, shut } = blinks;
+  const out = blinks.closed(0, size);
+  let j = 0;
+  for (let n = 0; n < size; n++) {
+    const t = n / rate;
+    while (j + 1 < starts.length && starts[j + 1] <= t + ALLOWANCE) j += 1;
+    out[n] *= closedness(t - starts[j], close, shut);
+  }
+  return out;
+}
+
+/**
+ * The picture's blinks over a clip, as `viewClosed` and `blinkSpans` read them, or null with none: `{ starts, close, shut,
+ * closed }`, `starts` the seconds each begins (the last is past the clip) and `closed(first, last)` its `closed` at those samples.
+ */
+function blinksOf(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null, comeup = null, version = 0 } = {}) {
   const place = (effects ?? []).findIndex((use) => use.effect.name === 'blinks');
   if (place < 0) return null;
   const use = effects[place];
@@ -232,14 +265,50 @@ export function viewClosed(effects, intensity, size, rate, { seed = null, rise =
     const now = courseDark(intensity, t, { rise, fall, length: size / rate }, comedown, comeup).intensity; // the picture's (WB-40)
     closed[k] = valuesOf(use, now, fixed, t, intensity).closed;
   }
-  const out = interpolateSamples(closed, times, 0, size, rate);
-  let j = 0;
-  for (let n = 0; n < size; n++) {
-    const t = n / rate;
-    while (j + 1 < starts.length && starts[j + 1] <= t + ALLOWANCE) j += 1;
-    out[n] *= closedness(t - starts[j], close, shut);
+  return { starts, close, shut, closed: (first, last) => interpolateSamples(closed, times, first, last, rate) };
+}
+
+// The seconds before a blink from which its closed sound is worked, so that a room and an echo have filled (AU-28). Guessed.
+const BEFORE_BLINK = 0.5;
+
+/**
+ * AU-28: where the closed sound is heard for the picture's blinks, and how much of it: a list of `{ first, last, weight }`, the
+ * samples from `BEFORE_BLINK` seconds before a blink to its end or the end of its linger, and the weight at each. The weight
+ * is the closed picture's own (docs/PROFILES.md, "Closed eyes"): `closed * s(e / arrive)` while the eyes are shut, `e` the
+ * seconds since they were, and as they open the larger of the lids' closedness and the linger, times what it was. Two
+ * blinks whose stretches meet make one, with the larger weight of the two. A blink with no weight anywhere is left out.
+ */
+export function blinkSpans(profile, intensity, size, rate, options) {
+  const blinks = blinksOf(profile.effects, intensity, size, rate, options);
+  if (!blinks) return [];
+  const { starts, close, shut } = blinks;
+  const { arrive, linger } = profile.closed;
+  const arrived = (e) => (arrive > 0 ? smooth(e / arrive) : 1);
+  const weightOf = (since) => {
+    if (since < close) return 0;
+    if (since <= close + shut) return arrived(since - close);
+    const a = since - close - shut;
+    return arrived(shut) * Math.max(1 - smooth(a / close), linger > 0 ? 1 - smooth(a / linger) : 0);
+  };
+  const spans = [];
+  for (const start of starts) {
+    const first = Math.max(0, Math.floor((start - BEFORE_BLINK) * rate));
+    const last = Math.min(size, Math.ceil((start + close + shut + Math.max(close, linger)) * rate));
+    if (last <= first) continue;
+    const before = spans.at(-1);
+    if (before && first < before.last) {
+      before.last = Math.max(before.last, last);
+      before.starts.push(start);
+    } else spans.push({ first, last, starts: [start] });
   }
-  return out;
+  return spans.map((span) => {
+    const weight = blinks.closed(span.first, span.last);
+    for (let i = 0; i < weight.length; i++) {
+      const t = (span.first + i) / rate;
+      weight[i] *= span.starts.reduce((most, start) => Math.max(most, weightOf(t - start)), 0);
+    }
+    return { first: span.first, last: span.last, weight };
+  }).filter(({ weight }) => weight.some((w) => w > 0));
 }
 
 /** An entry's values at every sample, made a piece at a time: `chunk(start, stop)` is {parameter: Float64Array}. */
@@ -274,11 +343,31 @@ export class SampleValues {
     for (let start = 0; start < this.size; start += step) {
       const stop = Math.min(start + step, this.size);
       for (const p of strengths) {
-        const values = interpolateSamples(this.points[p.name], this.times, start, stop, this.rate);
+        const values = this.one(p.name, start, stop);
         if (!values.every((v) => v === p.default)) return false;
       }
     }
     return true;
+  }
+}
+
+/** An entry's values over a stretch of a clip from the sample `first` on, read at the clip's own seconds (AU-28). */
+class SpanValues extends SampleValues {
+  constructor(use, points, times, rate, size, first) {
+    super(use, points, times, rate, size);
+    this.first = first;
+  }
+
+  chunk(start, stop) {
+    return super.chunk(start + this.first, stop + this.first);
+  }
+
+  one(name, start, stop) {
+    return super.one(name, start + this.first, stop + this.first);
+  }
+
+  at(name, n) {
+    return super.at(name, n + this.first);
   }
 }
 
@@ -401,6 +490,12 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, 
  * `settle` (FX-51, the profile's own unless given) gives the sound the swell of the picture: the course's intensity at each
  * control point is multiplied by `swellFactor` of lib/settle.js, with the `version`'s phases. The guard is after it, as always.
  * The Python ignores the key, so a profile with a `settle` whose `swell` is above 0 sounds otherwise there.
+ *
+ * `profile.closed.sound` (AU-28) is what the closed eyes sound like: a list worked on what the `sound` list gives, before the
+ * guard, and mixed with it by the weight of the closed picture in the picture's own blinks (`blinkSpans`). Only those
+ * stretches are worked. The guard then holds the whole, once. An entry's seed is `versionSeed(version, i, 'closed ' + name)`.
+ * With no such list, with every entry of it off, or with no blink that shuts the view, no sample is touched. The Python
+ * ignores the key.
  */
 export function renderSound(sound, rate, profile, intensity, options = {}) {
   const steps = renderSteps(sound, rate, profile, intensity, options);
@@ -413,28 +508,29 @@ export function renderSound(sound, rate, profile, intensity, options = {}) {
  * `renderSound` one entry of the list at a time (AU-24), for a caller that lets something else run between two of them (the
  * sound worker, `worker.js`): a generator that gives the number of entries worked through after each one that is not off, and
  * returns what `renderSound` returns. The guard is worked after the last of them, inside the last step: what a caller
- * that stops early holds is nothing, never a sound that has not been through the guard.
+ * that stops early holds is nothing, never a sound that has not been through the guard. For a profile with a `closed.sound`
+ * the result also has `open`, what the `sound` list gave before the closed sound and the guard: `closedSteps` starts from it,
+ * and it is not to be played.
  */
 export function* renderSteps(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null, geometrySeed = null } = {}) {
   checkArguments(sound, rate, intensity, rise, fall);
   const size = sound[0].length;
   const limits = caps(sound, rate);
-  const times = controlTimes(size / rate);
-  // AU-23: the picture's places at the top, worked out only where a sound parameter follows them.
-  const following = (profile.sound ?? []).some((use) => use.places && Object.keys(use.places).length);
-  const places = following ? placesAt(profile.effects, intensity, times, { rise, fall, length: size / rate, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, pictureFixed, version, geometrySeed }) : null;
-  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, size / rate, profile.comedown ?? null, profile.comeup ?? null, settle, version, places) }));
-  if (!entries.some(({ use, points }) => !isOffAt(use.effect, points))) {
+  const course = { rise, fall, pictureFixed, version, settle, geometrySeed };
+  const { times, entries } = entriesOf(profile, profile.sound ?? [], intensity, size, rate, { ...course, fixed });
+  const place = (profile.effects ?? []).findIndex((use) => use.effect.name === 'blinks');
+  const blinks = { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, version };
+  const behind = closedEntries(profile, intensity, size, rate, course);
+  const spans = behind.length ? blinkSpans(profile, intensity, size, rate, blinks) : [];
+  if (!spans.length && !entries.some(isOn)) {
     return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0, toneGain: 1.0 };
   }
   // How closed the picture's blinks hold the view at each sample (AU-13), from the seed the page gave the picture's blinks.
-  const place = (profile.effects ?? []).findIndex((use) => use.effect.name === 'blinks');
-  const view = viewClosed(profile.effects, intensity, size, rate, { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, version });
+  const view = viewClosed(profile.effects, intensity, size, rate, blinks);
   let result = sound;
   let finished = 0;
   for (const [i, { use, points }] of entries.entries()) {
-    const module = MODULES.get(use.effect.name);
-    if (!module) throw new Error(`the page does not have the sound effect ${use.effect.name} yet`);
+    const module = moduleOf(use);
     const values = new SampleValues(use, points, times, rate, size);
     // An effect that is off returns what it was given, as the Python's do.
     if (values.off()) continue;
@@ -444,6 +540,74 @@ export function* renderSteps(sound, rate, profile, intensity, { seed = 0, rise =
     finished += 1;
     yield finished;
   }
+  const open = result;
+  for (const { first, last, weight } of spans) {
+    const cut = (channels) => channels.map((x) => x.subarray(first, last));
+    let part = cut(open);
+    const source = cut(sound);
+    for (const { use, points, seed: own } of behind) {
+      const values = new SpanValues(use, points, times, rate, last - first, first);
+      if (values.off()) continue;
+      part = moduleOf(use).apply(part, values, { rate, channels: part.length, seed: own, caps: limits, source, recordings, view: null });
+      finished += 1;
+      yield finished;
+    }
+    if (result === open || result.length < part.length) result = widened(result, Math.max(result.length, part.length)).map((x) => Float64Array.from(x));
+    widened(part, result.length).forEach((y, c) => {
+      const x = result[c];
+      for (let i = 0; i < weight.length; i++) if (weight[i] > 0) x[first + i] = (1 - weight[i]) * x[first + i] + weight[i] * y[i];
+    });
+  }
   const guarded = guard(result, rate, { limits });
-  return { ...guarded, changed: true };
+  return { ...guarded, changed: true, ...(profile.closed?.sound?.length ? { open } : {}) };
+}
+
+/** The module of a sound entry's effect. */
+function moduleOf(use) {
+  const module = MODULES.get(use.effect.name);
+  if (!module) throw new Error(`the page does not have the sound effect ${use.effect.name} yet`);
+  return module;
+}
+
+const isOn = ({ use, points }) => !isOffAt(use.effect, points);
+
+/** The control times of a clip and each entry of `list` with its values at them: `{ times, entries: [{ use, points }] }`. */
+function entriesOf(profile, list, intensity, size, rate, { rise, fall, fixed = [], pictureFixed, version, settle, geometrySeed }) {
+  const times = controlTimes(size / rate);
+  const [comedown, comeup] = [profile.comedown ?? null, profile.comeup ?? null];
+  // AU-23: the picture's places at the top, worked out only where a sound parameter follows them.
+  const following = list.some((use) => use.places && Object.keys(use.places).length);
+  const places = following ? placesAt(profile.effects, intensity, times, { rise, fall, length: size / rate, comedown, comeup, pictureFixed, version, geometrySeed }) : null;
+  return { times, entries: list.map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, size / rate, comedown, comeup, settle, version, places) })) };
+}
+
+/** AU-28: the entries of the profile's `closed.sound` that are not off all through, each with its values and its seed. No slider moves them. */
+function closedEntries(profile, intensity, size, rate, course) {
+  const list = profile.closed?.sound ?? [];
+  if (!list.length) return [];
+  return entriesOf(profile, list, intensity, size, rate, course).entries
+    .map((entry, i) => ({ ...entry, seed: versionSeed(course.version, i, `closed ${entry.use.effect.name}`) })).filter(isOn);
+}
+
+/**
+ * AU-28: the closed sound from end to end, as the visitor's button plays it, one entry at a time as `renderSteps` gives it:
+ * the profile's `closed.sound` over `open` (the `open` of `renderSteps`, or the input where the `sound` list changes nothing),
+ * under the guard with the caps of `source`, the input. A blink adds nothing: the eyes are shut already. Returns what the
+ * guard returns with `changed`, true, or null where every entry is off: the sound is then what it is with the eyes open.
+ */
+export function* closedSteps(open, source, rate, profile, intensity, { rise = 0, fall = 0, recordings = readings, pictureFixed = [], version = 0, settle = profile.settle ?? null, geometrySeed = null } = {}) {
+  checkArguments(source, rate, intensity, rise, fall);
+  const size = source[0].length;
+  const behind = closedEntries(profile, intensity, size, rate, { rise, fall, pictureFixed, version, settle, geometrySeed });
+  if (!behind.length) return null;
+  const limits = caps(source, rate);
+  const times = controlTimes(size / rate);
+  let result = open;
+  let finished = 0;
+  for (const { use, points, seed } of behind) {
+    result = moduleOf(use).apply(result, new SampleValues(use, points, times, rate, size), { rate, channels: result.length, seed, caps: limits, source, recordings, view: null });
+    finished += 1;
+    yield finished;
+  }
+  return { ...guard(result, rate, { limits }), changed: true };
 }

@@ -66,12 +66,17 @@
 // has come they are not there; a dark figure drawn by this module is on only where it has failed for good (`lateShare`). Where the profile's blinks shut the
 // view fully, one who stands comes and goes behind them (`stayOf`).
 //
+// An ordinary thing (FX-99): `things` puts a chair that nobody put there to one side of the view, near and cut off by the lower edge as the
+// people are, in the light of the room (lib/things.js). It is there or not, and comes and goes in the middle of a full shut of the
+// lids and at no other time: `chairOf` says in which stretches between two shuts, and `Stretches` keeps what was so at a stretch's first frame.
+//
 // Flashing: nothing but an insect (under 0.04 of the height) comes or goes in under 0.4 seconds.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { movedOf, carry, carried } from '../lib/follow.js';
-import { WHO, TALL, EYES, TOLD, told, lightRound, underLine, SHEETS, createPeople, sheetName, has, want, lateShare, ready as readySheets, letGo as letGoSheets } from '../lib/people.js';
+import { WHO, TALL, EYES, TOLD, told, lightRound, underLine, SHEETS, createPeople, sheetName, has, want, lateShare, EXPOSURE, ready as readySheets, letGo as letGoSheets } from '../lib/people.js';
+import { CHAIRS, THINGS, createThings } from '../lib/things.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
@@ -399,7 +404,7 @@ export function standAgainst(e, grid, width, height, others, seed) {
 
 /** For the tests: where things are drawn on the last frame drawn, { key, kind, x, y, light, limit, pose, kept } each (`key`
  *  the thing's own name in `places`, `pose` how it moves by `postureOf`, `kept` what it kept when its place was found), and the people (FX-90) apart. */
-export const seen = { placed: [], people: [] };
+export const seen = { placed: [], people: [], chair: null };
 
 // The input in linear light, averaged over boxes of uStep by uStep pixels (the part of a box outside the frame is left out).
 const TO_LINEAR_SMALL = `
@@ -1937,6 +1942,124 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
   return found;
 }
 
+// ---- an ordinary thing (FX-99) ----
+
+/** The share of the stretches between two full shuts that have a chair, at `things` 1 (guessed), one that stays for a second stretch counted. */
+export const SHARE = 0.35;
+/** How shut the view must be for a thing to come or go. */
+export const SHUT = 0.999;
+/** The seconds between two frames up to which the one goes on from the other. */
+const GOES_ON = 2;
+/** The hash's stream for the chair, after those of the people. */
+const CHAIR = STREAMS.length + PEOPLE_STREAMS;
+/** Where its feet are, in parts of the frame's height from the top, how tall it is and a man is, in metres, and the least far down its feet are held as the scene moves. */
+const FEET = 1.1;
+const CHAIR_TALL = 1.1; // high-backed: at 0.9, beside the room's own armchair, it read as a child's (guessed)
+const MAN_TALL = 1.75;
+const LEAST_FEET = 1.06;
+/** How far in from a side it may stand, in parts of the width: its own place is tried first, and another where somebody covers it less. */
+const PLACES_IN = [0.12, 0.18, 0.24, 0.3, 0.35];
+
+/**
+ * Where the chair stands across, in pixels, and as it reaches `reach` ([to the left, to the right], pixels) from there: of its own place on both sides and of PLACES_IN,
+ * each held so that the whole of it is in the frame, the one that `people` cover least of over its stay. They are all who stand while it is there, [{ x, half, on }], `on`
+ * the parts of its stay between which they do ([0, 1] all of it), so that somebody of its last seconds counts little. Of those as clear, the side farther from them, and then nearest its own place.
+ */
+export function chairAcross(chair, people, reach, width) {
+  // In a frame too narrow for it, its middle and not its feet are in the middle.
+  const held = (x) => (reach[0] + reach[1] > width ? (width + reach[0] - reach[1]) / 2 : Math.min(Math.max(x, reach[0]), width - reach[1]));
+  const onOf = ({ on = [0, 1] }) => on;
+  // Between two of these moments the same people stand there.
+  const moments = [...new Set([0, 1, ...people.flatMap(onOf)])].filter((t) => t >= 0 && t <= 1).sort((a, b) => a - b);
+  const covered = (x) => {
+    let sum = 0;
+    const end = x + reach[1];
+    for (let k = 1; k < moments.length; k++) {
+      let at = x - reach[0];
+      const there = people.filter((p) => onOf(p)[0] < moments[k] && onOf(p)[1] > moments[k - 1]);
+      for (const [a, b] of there.map((p) => [p.x - p.half, p.x + p.half]).sort((p, q) => p[0] - q[0])) {
+        sum += (moments[k] - moments[k - 1]) * Math.max(Math.min(b, end) - Math.max(a, at), 0);
+        at = Math.max(at, b);
+      }
+    }
+    return Math.round((20 * sum) / (reach[0] + reach[1])); // in twentieths of it
+  };
+  const clearOfAll = (x) => Math.min(...people.map((p) => Math.abs(p.x - x)));
+  const [left, right] = [chair.in, 1 - chair.in].map((i) => held(i * width));
+  const side = people.length && clearOfAll(left) !== clearOfAll(right) ? clearOfAll(left) > clearOfAll(right) : chair.left;
+  const all = [chair.in, ...PLACES_IN].flatMap((i) => [true, false].map((isLeft) => {
+    const x = held((isLeft ? i : 1 - i) * width);
+    return { x, rank: [covered(x), isLeft === side ? 0 : 1, Math.abs(i - chair.in)] };
+  }));
+  return all.reduce((a, b) => ((b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2]) < 0 ? b : a)).x;
+}
+
+/** Whether a chair comes with stretch `n`, so that with those that stay the share of the stretches is SHARE times `things`: q and half of q again, 1 - (1 - q)(1 - q / 2). */
+const chairComes = (seed, n, things) => hashOf(seed, CHAIR, n, 450) < 1.5 - Math.sqrt(2.25 - 2 * SHARE * things);
+/** Whether one that came with stretch `n` stays for the next. */
+const chairStays = (seed, n) => hashOf(seed, CHAIR, n, 451) < 0.5;
+
+/** The chair of stretch `n`, the one after the `n`th full shut (from 1), or null: `home` the stretch it came with, or 0 for one that is there from the first shut as if it had stayed; its picture, the way it faces, which side it would take and how far in it is; and whether it stays for the next. */
+export function chairOf(seed, n, things) {
+  if (!(n >= 1 && things > 0)) return null;
+  const home = chairComes(seed, n, things) ? n : chairComes(seed, n - 1, things) && chairStays(seed, n - 1) ? n - 1 : null;
+  if (home === null) return null;
+  const u = (f) => hashOf(seed, CHAIR, home, f);
+  return { home, name: CHAIRS[u(452) < 0.5 ? 0 : 1], facing: u(453) < 0.5 ? -1 : 1, left: u(454) < 0.5, in: 0.2 + 0.1 * u(455), stays: home === n && chairStays(seed, n) && !chairComes(seed, n + 1, things) };
+}
+
+/** A chair's height and the row of its feet, in pixels, before the scene moves it: by the people's camera, a man standing there is (FEET - line) / (0.975 EYES) of the frame's height tall. */
+export function chairSize(line, height) {
+  return { y: FEET * height, size: ((FEET - line) / (0.975 * EYES)) * (CHAIR_TALL / MAN_TALL) * height };
+}
+
+const middleOfShut = ([a, b]) => (a + b) / 2;
+
+/**
+ * Which chair is there at a frame. Stretches are numbered by the shuts themselves, a new one from the middle of each. What `things` was at a stretch's first frame, drawn
+ * or only watched, holds for all of it, but for 0, which ends it. A chair whose picture had not come by the time the lids opened is
+ * not there for all of the stretch. Where the blinks' own times move while the slider does or a come-up runs, what is there is held until a full shut
+ * is seen: the number would else change before open eyes.
+ */
+export class Stretches {
+  constructor(seed) {
+    this.seed = seed;
+    this.kept = new Map(); // a stretch's number and beginning -> { things, missed, settled }
+    this.last = null;
+    this.held = null;
+  }
+
+  /** The chair at `seconds`, with `from`, when it came, or null. */
+  at(info, seconds, things) {
+    const all = info?.shuts?.(-Infinity, seconds);
+    if (!all) { this.last = this.held = null; return null; }
+    const begun = all.map(middleOfShut).filter((m) => m <= seconds);
+    const n = begun.length;
+    const from = begun.at(-1) ?? null;
+    const shut = info.shut >= SHUT;
+    const { last } = this;
+    if (!last || seconds < last.seconds || seconds - last.seconds > GOES_ON) this.held = null;
+    else if (shut && last.shut) this.held = null;
+    else if (!(n === last.n ? from === last.from : n === last.n + 1 && (begun.at(-2) ?? null) === last.from && from > last.seconds)) this.held ??= { chair: last.chair };
+    const key = `${n} ${from}`;
+    if (!this.kept.has(key)) {
+      if (this.kept.size > 64) this.kept.delete(this.kept.keys().next().value);
+      this.kept.set(key, { things, missed: false, settled: false });
+    }
+    const kept = this.kept.get(key);
+    if (things === 0) { kept.things = 0; if (this.held) this.held.chair = null; }
+    let chair = chairOf(this.seed, n, kept.things);
+    if (chair) {
+      if (!has(chair.name) && (kept.settled || !shut)) kept.missed = true;
+      if (has(chair.name) || kept.missed) kept.settled = true;
+      chair = kept.missed || !has(chair.name) ? null : { ...chair, from: begun[Math.max(chair.home, 1) - 1] };
+    }
+    if (this.held) chair = this.held.chair;
+    this.last = { seconds, n, from, shut, chair };
+    return chair;
+  }
+}
+
 /** What the shader is told of a person drawn. */
 export const personUniforms = (d, soft, height) => ({
   uWalk: d.walks ? 1 : 0,
@@ -2160,12 +2283,13 @@ export function carriedPose(e, found, at, now, seconds, height, width = 0, kept 
 
 /** Fetches the pictures of people that `use` (an effect of a parsed profile) can draw, and resolves when each has come or failed (FX-93). */
 export function ready(use) {
-  return hasPeople(use) ? readySheets(['walk', 'stand']) : Promise.resolve();
+  return hasPeople(use) || hasThings(use) ? readySheets(hasPeople(use) ? ['walk', 'stand'] : [], hasThings(use) ? CHAIRS : []) : Promise.resolve();
 }
+const hasThings = (use) => !use || Boolean(use.curves.things?.some(([, v]) => v > 0));
 const hasPeople = (use) => !use || Boolean(use.curves.people?.some(([, v]) => v > 0));
 /** The end of a render that waited for `ready(use)`: the pictures may be let go of. */
 export function letGo(use) {
-  if (hasPeople(use)) letGoSheets();
+  if (hasPeople(use) || hasThings(use)) letGoSheets();
 }
 
 export default {
@@ -2178,7 +2302,7 @@ export default {
   index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Apparitions',
   summary:
-    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away up and to one side, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. A standing figure may move its body now and then, mostly a glide aside, a lean or an arm (`stir`), a share of them walk across the room seen from the side instead, swinging their arms, their planted feet still on the floor (`cross`), and a share of the spiders keep still and then run a short way fast, turning as they set off, and leave sooner, while the same share of the insects stop once on their way (`scuttle`). The figures of their movement and of how long things stay are from the second model\'s readings of five works and of this effect beside them (replies 049 and 050), guessed for the page. People in clothes, near and cut off by the lower edge of the frame, take the place of the standing figures as `people` rises: men and women drawn from three-dimensional figures (web/scenes/SOURCES.md), by the share `ordinary` in the light of the room and otherwise in deep shade, without a face. Where the profile\'s blinks shut the view, those who stand come and go behind them. The rest is drawn by the page\'s own code; the sizes are a second model\'s by eye, the rest guessed.',
+    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away up and to one side, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. A standing figure may move its body now and then, mostly a glide aside, a lean or an arm (`stir`), a share of them walk across the room seen from the side instead, swinging their arms, their planted feet still on the floor (`cross`), and a share of the spiders keep still and then run a short way fast, turning as they set off, and leave sooner, while the same share of the insects stop once on their way (`scuttle`). The figures of their movement and of how long things stay are from the second model\'s readings of five works and of this effect beside them (replies 049 and 050), guessed for the page. People in clothes, near and cut off by the lower edge of the frame, take the place of the standing figures as `people` rises: men and women drawn from three-dimensional figures (web/scenes/SOURCES.md), by the share `ordinary` in the light of the room and otherwise in deep shade, without a face. Where the profile\'s blinks shut the view, those who stand come and go behind them, and so does a chair that nobody put there (`things`), drawn from a three-dimensional model in the public domain (CC0). The rest is drawn by the page\'s own code; the sizes are a second model\'s by eye, the rest guessed.',
   flicker: false,
   built_to:
     'the things that come and go in reference videos 2 and 4 (docs/REFERENCES.md, "What a second model saw and heard in the two deliriant rooms")',
@@ -2196,6 +2320,7 @@ export default {
     { name: 'people', low: 0, high: 1, default: 0, does: 'People in clothes who are not there, near and cut off by the lower edge of the frame, in the place of the standing and crossing figures: at 1 only people stand.', strength: true },
     { name: 'ordinary', low: 0, high: 1, default: 0, does: 'The share of those people who are ordinary men and women in the light of the room. The others are in deep shade, without a face. All are seen from the side or from behind.', steady: true },
     { name: 'against', low: 0, high: 1, default: 0, does: 'The share of standing figures that stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off, and not in the darkest place.' },
+    { name: 'things', low: 0, high: 1, default: 0, does: 'How often a chair that nobody put there stands to one side, near and cut off by the lower edge of the frame: at 1 after about a third of the blinks. It comes and goes only while the lids are shut.', strength: true },
   ],
   create(gpu, { seed = 0 } = {}) {
     const coarseLight = coarseLightOf(gpu);
@@ -2205,6 +2330,10 @@ export default {
     const schedule = new Schedule(seed);
     const people = new People(seed);
     const crowd = createPeople(gpu);
+    const furniture = createThings(gpu, { exposure: EXPOSURE, texturesOf: crowd.texturesOf });
+    const stretches = new Stretches(seed);
+    const foreseen = new People(seed); // the people of a whole stretch, some still to come, so that `people` is not laid ahead
+    const seats = new Map(); // when a chair came -> { x, y, at }: its place and the follow's answer then
     const stands = new Map(); // a person's `n` and stream -> { end, place, at, kept }, as `places` (FX-90)
     const shapes = new Map(); // a build and its view -> its texture (`shapeTexels`)
     const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
@@ -2215,6 +2344,55 @@ export default {
     const ahead = (seconds, values, narrow) => {
       readyShapes(people, seconds, values.cross ?? 0, narrow, !opened && values.people > 0);
       opened = true;
+    };
+
+    /** Where on the screen those who stand during `from` to `to` are, or will be found to be, half their breadth and the parts of that time between which they stand, by the places they have or the light now. */
+    const standing = (from, to, { values, shuts, width, height, places }) => {
+      if (!(values.people > 0)) return [];
+      const narrow = width < height;
+      foreseen.at(to + NEAR, values.ordinary ?? 0);
+      const times = new Map();
+      const timeOf = (e) => {
+        if (!times.has(e)) {
+          const stay = stayOf(e, shuts);
+          const across = walksAcross(e, values.cross ?? 0, narrow) || Boolean(stay?.walks);
+          times.set(e, { across, span: stay && !across ? [stay.from - stay.soon / 2, stay.to + stay.late / 2] : [e.start, e.end] });
+        }
+        return times.get(e);
+      };
+      const placeFor = (e) => {
+        const kept = stands.get(`${e.s} ${e.n}`);
+        if (kept) return kept.walks ? null : { x: carry(kept.at, moved, kept.place, width, height).x, half: kept.place.half };
+        if (timeOf(e).across) return null;
+        const [start] = timeOf(e).span;
+        const before = narrow ? null : foreseen.events.find((o) => o !== e && timeOf(o).span[0] <= start && timeOf(o).span[1] > start && (timeOf(o).span[0] < start || o.s < e.s));
+        return standOf(e, places(), width, height, before ? placeFor(before) : null, moved.y);
+      };
+      return foreseen.events.filter((e) => e.end > from - 2 * NEAR && (!narrow || e.alone) && weightOf(values.people, e.p) > 0 && !timeOf(e).across && timeOf(e).span[0] < to && timeOf(e).span[1] > from)
+        .map((e) => ({ e, place: placeFor(e) })).filter(({ place }) => place).map(({ e, place: { x, half } }) => ({
+          x, half: 1.15 * half, // the arms beside the shoulders
+          on: timeOf(e).span.map((t) => clamp01((t - from) / (to - from))),
+        }));
+    };
+
+    /** The chair as it is drawn at a frame, or null. Its place is found at the first frame it is drawn on, away from whoever stands while it is there. */
+    const chairNow = ({ values, info, seconds, width, height, places }) => {
+      const chair = stretches.at(info, seconds, values.things ?? 0);
+      if (!chair) return null;
+      for (const [from, kept] of seats) if (from > seconds || kept.until < seconds - 60) seats.delete(from);
+      if (!seats.has(chair.from)) {
+        const next = info.shuts(seconds, seconds + 120).map(middleOfShut).filter((m) => m > seconds);
+        const until = next[chair.stays ? 1 : 0] ?? seconds + 60;
+        const people = standing(chair.from, until, { values, shuts: info.shuts, width, height, places });
+        const seat = chairSize(eyeLineOf(seed), height);
+        const [near, far] = chair.facing > 0 ? THINGS[chair.name].sides : [...THINGS[chair.name].sides].reverse();
+        const x = chairAcross(chair, people, [near * seat.size, far * seat.size], width);
+        seats.set(chair.from, { until, x, at: moved, ...seat });
+      }
+      const seat = seats.get(chair.from);
+      const { turn, zoom } = carried(seat.at, moved);
+      const { x, y } = carry(seat.at, moved, seat, width, height);
+      return { ...chair, x, y: Math.max(y, LEAST_FEET * height), size: seat.size * zoom, turn };
     };
 
     let warm = false;
@@ -2235,6 +2413,14 @@ export default {
         gpu.pass({ program: drawPerson, inputs: { uImage: from, uGround: input, uShape: blank, uSide: blank }, uniforms, target });
       }
       for (const t of [between, end, blank]) gpu.release(t);
+    };
+    let furnished = false;
+    /** The same for the chair's. */
+    const warmThings = (input, output) => {
+      furnished = true;
+      const lit = crowd.lightOf(input);
+      furniture.warmUp(input, output, lit);
+      lit.release();
     };
 
     /** The outline of a build in a view, made on its first use and kept. */
@@ -2258,12 +2444,15 @@ export default {
       observe({ input, info, values, width, height }) {
         moved = movedOf(info);
         if (info?.repeat === false) ahead(info.seconds, values ?? {}, width < height);
+        if (info?.repeat !== undefined) stretches.at(info, info.seconds, values?.things ?? 0);
       },
       apply({ input, source, output, values, info, width, height }) {
         moved = movedOf(info);
         const seconds = info?.repeat === undefined ? STILL_AT : info.seconds;
         if (info?.repeat === false) ahead(seconds, values, width < height);
         if (info?.repeat === false && !warm && values.people > 0) warmUp(input, output);
+        if (info?.repeat === false && !furnished && values.things > 0) warmThings(input, output);
+        if (values.things > 0 && info?.repeat !== undefined && !info.preparing) want(CHAIRS, performance.now(), gpu);
         people.at(seconds, values.ordinary ?? 0);
         if (values.people > 0 && !info?.preparing) wantSheets(gpu, people, seconds, values.cross ?? 0, width < height, info?.repeat !== undefined, (e) => stayOf(e, info?.shuts)?.walks);
         const things = onScreen(schedule, seconds, values);
@@ -2315,7 +2504,10 @@ export default {
           seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit, pose: postureOf(t.e, keeps), kept: keeps, middle, turn, scale, share: share * stays });
           if (laid.length >= SLOTS) break;
         }
-        if (drawn.length + near.length === 0) {
+        const chair = info?.repeat === undefined ? null : chairNow({ values, info, seconds, width, height, places: cameIn });
+        seen.chair = chair;
+        const passes = drawn.length + (chair ? 1 : 0) + near.length;
+        if (passes === 0) {
           gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
           return;
         }
@@ -2324,7 +2516,7 @@ export default {
         const temps = [];
         let from = input;
         drawn.forEach((d, i) => {
-          const last = i === drawn.length + near.length - 1;
+          const last = i === passes - 1;
           const target = last ? output : gpu.acquire(width, height, 'rgba16f');
           if (!last) temps.push(target);
           const { pose } = d;
@@ -2369,7 +2561,13 @@ export default {
         });
         // People last, so that nothing lies over them (FX-90).
         const ground = from;
-        const lit = near.some((d) => d.sheet) ? crowd.lightOf(ground, source ?? input) : null;
+        const lit = chair || near.some((d) => d.sheet) ? crowd.lightOf(ground, source ?? input) : null;
+        if (chair) { // behind the people, who are nearer, and over what is on the wall behind it
+          const target = near.length ? gpu.acquire(width, height, 'rgba16f') : output;
+          if (near.length) temps.push(target);
+          furniture.draw({ image: from, ground, target, lit, name: chair.name, x: chair.x, y: chair.y, size: chair.size, facing: chair.facing, turn: chair.turn, shadow: false });
+          from = target;
+        }
         near.forEach((d, i) => {
           const last = i === near.length - 1;
           const target = last ? output : gpu.acquire(width, height, 'rgba16f');

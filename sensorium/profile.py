@@ -293,15 +293,17 @@ class Closed:
     linger: float = LINGER
     # The prototypes the list names, in their order, which the page alone draws.
     prototypes: tuple[str, ...] = ()
+    # AU-28: the sound behind the eyelids, a list in the shape of the profile's `sound`; none where it is empty.
+    sound: tuple[EffectUse, ...] = ()
 
 
 def _closed(raw, problems: list[str]) -> Closed | None:
     """The profile's `closed`, checked: the page's `checkClosed` refuses the same things in the same words. No message
     repeats the value given."""
     if not isinstance(raw, dict):
-        problems.append('closed: must be an object with "effects", and optionally "light", "arrive" and "linger"')
+        problems.append('closed: must be an object with "effects", and optionally "sound", "light", "arrive" and "linger"')
         return None
-    for key in sorted(set(raw) - {"effects", "light", "arrive", "linger"}):
+    for key in sorted(set(raw) - {"effects", "sound", "light", "arrive", "linger"}):
         problems.append(f"closed: unknown key {key!r}")
     effects: list[EffectUse] = []
     prototypes: list[str] = []
@@ -311,6 +313,13 @@ def _closed(raw, problems: list[str]) -> Closed | None:
         problems.append("closed.effects: must be a list")
     else:
         effects = _entries(raw["effects"], "closed.effects", all_effects(), "picture", "effect", problems, prototypes)
+    sound: list[EffectUse] = []
+    if "sound" in raw:
+        if isinstance(raw["sound"], list):
+            sound = _entries(raw["sound"], "closed.sound", all_sound_effects(), "sound", "sound effect", problems)
+            _no_spread(raw["sound"], "closed.sound", problems)
+        else:
+            problems.append("closed.sound: must be a list")
     low, high = LIGHT_RANGE
     light: float | Curve = LIGHT
     if "light" in raw:
@@ -338,7 +347,16 @@ def _closed(raw, problems: list[str]) -> Closed | None:
             linger = float(raw["linger"])
         else:
             problems.append(f"closed.linger: must be a number of seconds from {shortest:g} to {longest:g}")
-    return Closed(tuple(effects), light, arrive, linger, tuple(prototypes))
+    return Closed(tuple(effects), light, arrive, linger, tuple(prototypes), tuple(sound))
+
+
+def _no_spread(raw_list: list, label: str, problems: list[str]) -> None:
+    """A spread in a list that no version reaches (AU-28, `closed.sound`) is refused: it would do nothing and say nothing."""
+    for position, raw in enumerate(raw_list):
+        params = raw.get("params") if isinstance(raw, dict) else None
+        for key, value in params.items() if isinstance(params, dict) else ():
+            if isinstance(value, dict) and "spread" in value:
+                problems.append(f"{label}[{position}] ({raw.get('effect')}).{key}.spread: the versions do not reach this list, so a spread here does nothing")
 
 
 @dataclass(frozen=True)

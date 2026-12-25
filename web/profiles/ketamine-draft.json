@@ -1334,6 +1334,113 @@
           ]
         }
       }
+    ],
+    "sound": [
+      {
+        "effect": "auditory-suppression",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, far off, at the end of a great dark space, as its picture is. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "muffling": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.8
+            ]
+          ],
+          "cutoff": [
+            [
+              0,
+              700
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "auditory-distortion",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, far off, at the end of a great dark space, as its picture is. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "room": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "decay": [
+            [
+              0,
+              6
+            ]
+          ],
+          "damping": [
+            [
+              0,
+              0.8
+            ]
+          ],
+          "keep": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "static",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, far off, at the end of a great dark space, as its picture is. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.5
+            ]
+          ],
+          "low": [
+            [
+              0,
+              100
+            ]
+          ],
+          "high": [
+            [
+              0,
+              400
+            ]
+          ],
+          "every": [
+            [
+              0,
+              0
+            ]
+          ],
+          "grit": [
+            [
+              0,
+              0
+            ]
+          ],
+          "width": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      }
     ]
   },
   "choices": [

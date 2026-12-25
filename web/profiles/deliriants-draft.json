@@ -472,7 +472,7 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it. 2026-12-24, FX-90: `people`, from 0.5 of the slider and whole at 1: people in clothes, near and cut off by the lower edge, take the place of the standing and crossing figures, which had read as shop mannequins one can see through. Their height on show, solidity, haze and that some have red points for eyes are described by the second model (docs/REFERENCES.md, video 5); the eyes' share, size and light and the rest are guessed. `cross` rises from 0.2 at 0.5 to 0.4 at 1, so that two people in five walk across, and the first of the second stream always does. Nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `blur` 0.003 (was 0.005), about 1 pixel at 360 lines, so that what is not there is no softer than the room. Guessed; nobody has rated it. 2026-12-24, FX-93: `ordinary` 0.5, so that about half of those people are ordinary men and women in the light of the room and the others the same people in deep shade, without a face, since makers mostly draw the dark person and reports mostly tell of an ordinary one (docs/research/people-who-are-not-there.md). Nobody has a hood, a hat or eyes that glow any more. One who stands comes and goes while the blinks hold the eyes shut, where they do near that moment. `walkers` and `figures` 0: nobody is drawn far off or small, since the page cannot tell whether a picture has room for them and a small one in a near room reads as a sign on a door, and all who stand or walk have their eyes on one line, as before a camera held at eye height. The half is a guess between the two counts. Guessed; nobody has rated it. FX-95 (2026-12-24): `insects` and `spiders` 0 at every intensity (were 1 at 1): a flat grey spider with stroke legs and a dark oval, whose place the effect `insects` takes with bodies that pass for real ones (docs/research/things-that-are-not-there.md). They still hold their places under `busy`, so that the figures and people come when they did. Guessed; nobody has rated it. With the same order the places of people and figures are found on the frame as it came in, before the draft's own sway and softening, so that no insect moves them and none moves with the second it is found at: at 0.7 on the room, over 40 versions, 27 of 192 stand elsewhere than before, with no insect there (a reviewer counted 17 of 83). Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it. 2026-12-22, FX-79: `against` 0.7, so that seven standing figures in ten stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off. In the darkest places they could hardly be seen outdoors. Guessed; nobody has rated it. 2026-12-24, FX-90: `people`, from 0.5 of the slider and whole at 1: people in clothes, near and cut off by the lower edge, take the place of the standing and crossing figures, which had read as shop mannequins one can see through. Their height on show, solidity, haze and that some have red points for eyes are described by the second model (docs/REFERENCES.md, video 5); the eyes' share, size and light and the rest are guessed. `cross` rises from 0.2 at 0.5 to 0.4 at 1, so that two people in five walk across, and the first of the second stream always does. Nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: `blur` 0.003 (was 0.005), about 1 pixel at 360 lines, so that what is not there is no softer than the room. Guessed; nobody has rated it. 2026-12-24, FX-93: `ordinary` 0.5, so that about half of those people are ordinary men and women in the light of the room and the others the same people in deep shade, without a face, since makers mostly draw the dark person and reports mostly tell of an ordinary one (docs/research/people-who-are-not-there.md). Nobody has a hood, a hat or eyes that glow any more. One who stands comes and goes while the blinks hold the eyes shut, where they do near that moment. `walkers` and `figures` 0: nobody is drawn far off or small, since the page cannot tell whether a picture has room for them and a small one in a near room reads as a sign on a door, and all who stand or walk have their eyes on one line, as before a camera held at eye height. The half is a guess between the two counts. Guessed; nobody has rated it. FX-95 (2026-12-24): `insects` and `spiders` 0 at every intensity (were 1 at 1): a flat grey spider with stroke legs and a dark oval, whose place the effect `insects` takes with bodies that pass for real ones (docs/research/things-that-are-not-there.md). They still hold their places under `busy`, so that the figures and people come when they did. Guessed; nobody has rated it. With the same order the places of people and figures are found on the frame as it came in, before the draft's own sway and softening, so that no insect moves them and none moves with the second it is found at: at 0.7 on the room, over 40 versions, 27 of 192 stand elsewhere than before, with no insect there (a reviewer counted 17 of 83). Guessed; nobody has rated it. FX-99 (2026-12-25): `things` 0 up to 0.4 and 1 from 0.8 on: after about a third of the blinks an ordinary chair that nobody put there stands to one side, in the light of the room, and it comes and goes only behind the lids. Things are told as solid, of natural size and simply there (docs/research/things-that-are-not-there.md: 8 accounts of 62 with an object). Guessed; nobody has rated it.",
       "params": {
         "insects": [
           [
@@ -575,6 +575,20 @@
           [
             0,
             0.7
+          ]
+        ],
+        "things": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.8,
+            1
           ]
         ]
       }
@@ -1317,7 +1331,7 @@
       {
         "effect": "internal-hallucination",
         "standing": "guessed",
-        "source": "FX-91 (2026-12-24): the owner's word, that it feels like dreaming while awake, vivid and like real life, dreamlike and disorienting, and not as a horror film is; and descriptions of closed-eye scenes that are solid, believed and everyday (the order links them). The viewer's own scene goes on behind the lids with somebody in it who is not there, and becomes another place. It takes the place of the brown fog, the pages, the drawn head and the see-through figures. Every figure is a guess; nobody has rated it. 2026-12-24, FX-93: two times in three the person is an ordinary man or woman in the light of the place, walking, standing or seated, and otherwise a dark one, as reports mostly tell of ordinary people and makers mostly draw dark ones (docs/research/people-who-are-not-there.md). Guessed; nobody has rated it.",
+        "source": "FX-91 (2026-12-24): the owner's word, that it feels like dreaming while awake, vivid and like real life, dreamlike and disorienting, and not as a horror film is; and descriptions of closed-eye scenes that are solid, believed and everyday (the order links them). The viewer's own scene goes on behind the lids with somebody in it who is not there, and becomes another place. It takes the place of the brown fog, the pages, the drawn head and the see-through figures. Every figure is a guess; nobody has rated it. 2026-12-24, FX-93: two times in three the person is an ordinary man or woman in the light of the place, walking, standing or seated, and otherwise a dark one, as reports mostly tell of ordinary people and makers mostly draw dark ones (docs/research/people-who-are-not-there.md). Guessed; nobody has rated it. FX-99 (2026-12-25): `things` 0.4: in four in ten of the places that show a floor there is an ordinary thing that does not belong there, a chair, rubber boots, a potted plant or a rat (docs/research/things-that-are-not-there.md). Guessed; nobody has rated it.",
         "params": {
           "amount": [
             [
@@ -1327,6 +1341,12 @@
             [
               0.5,
               1
+            ]
+          ],
+          "things": [
+            [
+              0,
+              0.4
             ]
           ]
         }
@@ -1363,6 +1383,100 @@
             ]
           ],
           "dark": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    ],
+    "sound": [
+      {
+        "effect": "auditory-suppression",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the world outside dulled as through a wall, and two people talking in the room, as people do: vivid and ordinary, with nothing of a horror film. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "muffling": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "cutoff": [
+            [
+              0,
+              350
+            ]
+          ],
+          "quieting": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.45
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "auditory-hallucination",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the world outside dulled as through a wall, and two people talking in the room, as people do: vivid and ordinary, with nothing of a horror film. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.5
+            ]
+          ],
+          "voices": [
+            [
+              0,
+              2
+            ]
+          ],
+          "whisper": [
+            [
+              0,
+              0
+            ]
+          ],
+          "talk": [
+            [
+              0,
+              1
+            ]
+          ],
+          "near": [
+            [
+              0,
+              0.6
+            ]
+          ],
+          "spread": [
+            [
+              0,
+              0.4
+            ]
+          ],
+          "vary": [
+            [
+              0,
+              0.6
+            ]
+          ],
+          "deep": [
             [
               0,
               0

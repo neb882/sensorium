@@ -1,0 +1,267 @@
+diff -ru a/app.js b/app.js
+--- a/app.js	2026-12-25 05:20:03.713238259 +0000
++++ b/app.js	2026-12-25 05:20:03.714773125 +0000
+@@ -1733,13 +1733,42 @@
+ const typingIn = (element) => element instanceof HTMLElement && (element.isContentEditable
+   || element.matches('textarea, select, input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"])'));
+ 
++let wasAt = 0; // where the page was scrolled to before the full view
++let pushed = false;
++const isFull = () => $('app').dataset.full === 'true';
++function turnFull() {
++  const upright = window.innerHeight > window.innerWidth;
++  $('app').dataset.turned = String(isFull() && matchMedia('(pointer: coarse)').matches && upright && canvas.width > canvas.height);
++}
++function wakeFull() {
++  $('app').dataset.active = 'true';
++  clearTimeout(wakeFull.timer);
++  wakeFull.timer = setTimeout(() => { $('app').dataset.active = 'false'; }, 2500);
++}
++function setFull(on) {
++  if (on === isFull()) return;
++  if (on) wasAt = window.scrollY;
++  $('app').dataset.full = String(on);
++  document.querySelector('.top').inert = on;
++  const words = on ? 'Leave full screen' : 'Full screen';
++  const full = $('full-screen');
++  full.querySelector('.words').textContent = words;
++  full.setAttribute('aria-label', words);
++  full.title = words;
++  turnFull();
++  if (on) wakeFull(); else window.scrollTo(0, wasAt);
++}
+ async function toggleFullScreen() {
+-  try {
+-    if (document.fullscreenElement) await document.exitFullscreen();
+-    else await $('stage').requestFullscreen();
+-  } catch {
+-    showMessage('This browser would not show the picture full screen.');
++  if (isFull()) {
++    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
++    setFull(false);
++    if (pushed) { pushed = false; history.back(); }
++    return;
+   }
++  // The step in the history comes before the view, so that the browser keeps the place the page was scrolled to with it.
++  if (!document.fullscreenEnabled) { history.pushState({ full: true }, ''); pushed = true; }
++  setFull(true);
++  if (document.fullscreenEnabled) { try { await document.documentElement.requestFullscreen(); } catch { /* the window is filled all the same */ } }
+ }
+ 
+ /** The profile at place `n` (from 1) of the list, as a visitor picks it. A profile the page cannot draw yet is passed over. */
+@@ -1926,6 +1955,7 @@
+ 
+ /** Opens or closes the three choices of "Use your own". */
+ function showOwn(open) {
++  if (open) document.querySelector('.actions').after($('own')); // the panel opened last is the one next to the row
+   $('own').hidden = !open;
+   $('own-open').setAttribute('aria-expanded', String(open));
+ }
+@@ -1988,6 +2018,7 @@
+  * save ends (`saveBox`).
+  */
+ function showSaving(open) {
++  if (open) document.querySelector('.actions').after($('saving'));
+   $('saving').hidden = !open;
+   $('save-open').setAttribute('aria-expanded', String(open));
+   try { if (open) sessionStorage.setItem(SAVING_KEY, 'open'); else sessionStorage.removeItem(SAVING_KEY); } catch { /* not kept */ }
+@@ -2001,7 +2032,7 @@
+   try { if (open) sessionStorage.setItem(TUNE_KEY, 'open'); else sessionStorage.removeItem(TUNE_KEY); } catch { /* not kept */ }
+   if (open && focus) {
+     $('tune-title').setAttribute('tabindex', '-1');
+-    $('tune').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
++    $('tune').scrollIntoView({ block: 'start', behavior: 'smooth' });
+     $('tune-title').focus({ preventScroll: true });
+   }
+   if (!open && focus) $('tune-open').focus();
+@@ -2021,8 +2052,13 @@
+ }
+ 
+ function setUpPanels() {
+-  $('own-open').addEventListener('click', () => showOwn($('own').hidden));
+-  $('save-open').addEventListener('click', () => showSaving($('saving').hidden));
++  const bring = (id) => { if (!$(id).hidden) $(id).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
++  $('own-open').addEventListener('click', () => { showOwn($('own').hidden); bring('own'); });
++  $('save-open').addEventListener('click', () => { showSaving($('saving').hidden); bring('saving'); });
++  // How much of the window's top the held picture covers: what is brought into view stops under it.
++  const held = () => document.documentElement.style.setProperty('--held', `${getComputedStyle($('output')).position === 'sticky' ? Math.round($('output').getBoundingClientRect().height) : 0}px`);
++  new ResizeObserver(held).observe($('output'));
++  window.addEventListener('resize', held);
+   $('tune-open').addEventListener('click', () => showTune($('tune').hidden, { focus: true }));
+   $('tune-close').addEventListener('click', () => showTune(false, { focus: true }));
+   let opener = null;
+@@ -2240,6 +2276,7 @@
+   $('preview-note').hidden = !hasLength();
+   $('preview-size').hidden = !hasLength() || test;
+   showPreviewSize();
++  if (!live && !test && !image) showOwn(false); // what was chosen is on show (the camera's own boxes are in the panel)
+   if (['picture', 'save'].includes(messageFrom)) showMessage('');
+   scheduleDraw();
+ }
+@@ -3126,7 +3163,7 @@
+   document.addEventListener('visibilitychange', () => { if (document.hidden) endCompare(); });
+   // Full screen (WB-31): the stage alone. Its buttons and transport come up while the pointer moves, and go after a moment.
+   const full = $('full-screen');
+-  full.hidden = !document.fullscreenEnabled;
++  full.hidden = false;
+   full.addEventListener('click', toggleFullScreen);
+   let fade = null;
+   const wake = () => {
+@@ -3136,14 +3173,28 @@
+   };
+   $('stage').addEventListener('pointermove', wake);
+   $('stage').addEventListener('pointerdown', wake);
+-  document.addEventListener('fullscreenchange', () => {
+-    const on = document.fullscreenElement === $('stage');
+-    const words = on ? 'Leave full screen' : 'Full screen';
+-    full.querySelector('.words').textContent = words;
+-    full.setAttribute('aria-label', words);
+-    full.title = words;
+-    if (on) wake(); else { clearTimeout(fade); $('stage').dataset.active = 'false'; }
+-  });
++  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); });
++  window.addEventListener('popstate', () => { if (pushed) { pushed = false; setFull(false); } });
++  window.addEventListener('resize', turnFull);
++  // A browser's own slider goes by the screen's directions, so a finger moves none that is turned (Chromium): the page moves it.
++  for (const slider of [$('intensity'), $('position')]) {
++    const slide = (event) => {
++      if ($('app').dataset.turned !== 'true' || event.pointerType !== 'touch') return;
++      if (event.type === 'pointerdown') slider.setPointerCapture(event.pointerId); else if (!slider.hasPointerCapture(event.pointerId)) return;
++      const box = slider.getBoundingClientRect(); // turned a quarter to the right: its start is at the top of the screen
++      const thumb = box.width;
++      const share = Math.min(1, Math.max(0, (event.clientY - box.top - thumb / 2) / (box.height - thumb)));
++      const [low, high, step] = [Number(slider.min), Number(slider.max), Number(slider.step) || 0.01];
++      slider.value = low + Math.round((high - low) * share / step) * step;
++      slider.dispatchEvent(new Event('input', { bubbles: true }));
++    };
++    slider.addEventListener('pointerdown', slide);
++    slider.addEventListener('pointermove', slide);
++    slider.addEventListener('pointerup', () => { if ($('app').dataset.turned === 'true') slider.dispatchEvent(new Event('change', { bubbles: true })); });
++  }
++  new MutationObserver(turnFull).observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
++  for (const e of ['pointermove', 'pointerdown', 'click']) $('app').addEventListener(e, (event) => { if (isFull() && (event.type === 'click' || event.pointerType === 'mouse' || $('app').dataset.active === 'true')) wakeFull(); });
++  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && isFull()) toggleFullScreen(); });
+   $('save-video').addEventListener('click', () => startSave());
+   $('save-video-stop').addEventListener('click', () => state.saving?.abort());
+   $('reset').addEventListener('click', () => {
+@@ -3218,7 +3269,7 @@
+   $('app').dataset.memory = linked !== 'applied' && memory ? await applyRemembered(memory) : 'none';
+   // The first visit (WB-36, step 4) starts with the first profile, where it opens. A link or what was remembered
+   // wins over it.
+-  if (firstVisit && linked !== 'applied' && !(memory && memory.profile)) await chooseFirstProfile();
++  if (linked !== 'applied' && (memory ? firstVisit && !memory.profile : true)) await chooseFirstProfile();
+   // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`).
+   await loadOpening();
+   if (startsStill()) return;
+diff -ru a/index.html b/index.html
+--- a/index.html	2026-12-25 05:20:03.716012995 +0000
++++ b/index.html	2026-12-25 05:20:03.717111778 +0000
+@@ -118,6 +118,13 @@
+       <button type="button" id="save" class="btn" disabled>Save picture</button>
+       <button type="button" id="save-video" class="btn" hidden>Save video</button>
+       <span id="save-picture-status" role="status" hidden></span>
++      <div id="save-video-box" class="group" hidden>
++        <progress id="save-video-progress" max="1" value="0"></progress>
++        <span id="save-video-status" role="status"></span>
++        <button type="button" id="save-video-stop" class="btn">Stop</button>
++        <a id="save-video-link" class="btn" download="sensorium.webm" hidden>Download the video</a>
++        <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
++      </div>
+       <div class="group save-choices">
+         <label for="save-size" id="save-size-label" hidden>Size</label>
+         <select id="save-size" hidden><option value="0">Full size</option></select>
+@@ -130,13 +137,6 @@
+       <p id="save-note" class="note" hidden></p>
+       <p id="save-video-note" class="note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box under Tune, Sound is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered. A video saves behind other windows where this browser can decode it without playing it; where it cannot, the save waits while this tab is in the background.</p>
+       <p id="save-choices-note" class="note">"Smaller file" saves a picture as a JPEG and a video with coarser detail. <span id="save-size-sentence">A smaller size, where one is offered, is quicker to save.</span></p>
+-      <div id="save-video-box" class="group" hidden>
+-        <progress id="save-video-progress" max="1" value="0"></progress>
+-        <span id="save-video-status" role="status"></span>
+-        <button type="button" id="save-video-stop" class="btn">Stop</button>
+-        <a id="save-video-link" class="btn" download="sensorium.webm" hidden>Download the video</a>
+-        <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
+-      </div>
+     </div>
+ 
+     <p id="message" role="alert" hidden></p>
+@@ -256,6 +256,7 @@
+     <div class="hd"><h2 id="about-title">About</h2><button type="button" id="about-close" class="link">Close</button></div>
+     <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. Every figure in a profile is a guess unless the profile says otherwise. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded. The camera, if you turn it on, is drawn on your device and its picture never leaves it.</p>
+     <p id="sources">The effects take their names from the Effect Index (effectindex.com), and the profiles say in each effect's row where its figures come from. The scenes the page offers are moved in this page from one picture each. The hillside is a frame of a drone flight, CC0 1.0, <span class="address">archive.org/<wbr>details/<wbr>postfire15years</span>. The moss path is a photograph, "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span>. The bedroom is a frame of a National Park Service video in the public domain, <span class="address">archive.org/<wbr>details/<wbr>nps-video-<wbr>eise-red-<wbr>guest-room</span>. If you know one of these states, <a class="link" href="rate.html">the rating page</a> asks you to compare the drafts blind.</p>
++    <p id="credits">The people who are not there are drawn from rendered figures of the Microsoft Rocketbox avatar library, copyright 2020 Microsoft, under <a class="link" href="scenes/people/LICENSE.txt">the MIT licence</a>, <span class="address">github.com/<wbr>microsoft/<wbr>Microsoft-Rocketbox</span>. None is a real person. The places the deliriants draft shows behind closed eyes are eight photographs, cropped and some with words painted out: five from <span class="address">stocksnap.io</span>, CC0, by Travel Adventures, Jay Mantri (two), Christian Vasile and Bruce Mars; two from <span class="address">flickr.com</span>, public domain, by maggie jones. and Kim Siever; and one from <span class="address">commons.wikimedia.org</span>, CC0 1.0, by Kurt Kaiser. The murmurs are made from readings by volunteers of LibriVox, public domain, <span class="address">librivox.org</span>.</p>
+     <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>E</kbd> closes your eyes, and opens them again. <kbd>V</kbd> shows another version. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box, the size the video is drawn at and your answer about flashing on this device only, and never the box that lets a flashing effect be drawn.</p>
+   </section>
+ </main>
+diff -ru a/style.css b/style.css
+--- a/style.css	2026-12-25 05:20:03.718332493 +0000
++++ b/style.css	2026-12-25 05:20:03.719642344 +0000
+@@ -69,8 +69,8 @@
+ #time { flex: none; font-size: 12px; color: #ddd; font-variant-numeric: tabular-nums; white-space: nowrap; }
+ /* While a video or the camera plays the bar fades, and comes back on a touch (the page sets data-active for a moment), a pointer
+    over the picture, or keyboard focus in it (WB-33's rule, kept). */
+-#stage:not(:fullscreen)[data-playing="true"]:not([data-active="true"]) #stage-bar:not(:hover):not(:has(:focus-visible)) :is(#transport, #stage-tools) { opacity: 0.3; }
+-#stage:not(:fullscreen) #frame:hover :is(#transport, #stage-tools) { opacity: 1; }
++#app:not([data-full="true"]) #stage[data-playing="true"]:not([data-active="true"]) #stage-bar:not(:hover):not(:has(:focus-visible)) :is(#transport, #stage-tools) { opacity: 0.3; }
++#app:not([data-full="true"]) #stage #frame:hover :is(#transport, #stage-tools) { opacity: 1; }
+ @media (max-width: 479.98px) {
+   #time { display: none; }
+   #stage-bar { padding: var(--s4) var(--s2) var(--s2); gap: var(--s1); }
+@@ -233,6 +233,18 @@
+ .fx input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: #cfcdc6; }
+ .fx input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; }
+ 
++#own, #saving { scroll-margin: calc(var(--held, 0px) + var(--s2)) 0 var(--s2); }
++#tune, #about-panel { scroll-margin-top: var(--held, 0px); }
++@media (max-width: 899.98px) {
++  #tune .tabs { position: sticky; top: var(--held, 0px); z-index: 1; }
++  .part { scroll-margin-top: calc(var(--held, 0px) + 48px); }
++}
++/* A phone held sideways: the picture is not held at the top, and takes three quarters of the height. */
++@media (max-width: 899.98px) and (orientation: landscape) and (max-height: 500px) {
++  #output { position: static; }
++  #picture { max-height: 75vh; }
++}
++
+ /* About. */
+ #about-panel p { margin: 0 var(--s4) var(--s3); color: var(--muted); font-size: 14px; max-width: 70ch; }
+ #about-panel p:last-child { margin-bottom: var(--s5); }
+@@ -302,17 +314,29 @@
+   #app[data-tune="open"] #picture { max-height: 70vh; }
+ }
+ 
+-/* Full screen: the picture alone on black. The bar comes up while the pointer moves over the picture or a control has keyboard
+-   focus, and goes again after a moment (the page sets data-active). The guard's words stay, as they are a warning. */
+-#stage:fullscreen { display: flex; flex-direction: column; justify-content: center; width: 100vw; height: 100vh; margin: 0; background: #000; }
+-#stage:fullscreen #frame { flex: 1 1 auto; width: 100%; min-height: 0; border-radius: 0; }
+-#stage:fullscreen #picture { width: 100%; height: 100%; max-height: none; }
+-#stage:fullscreen #guard-note, #stage:fullscreen #graphics-note, #stage:fullscreen #video-flash-note { position: absolute; top: var(--s2); left: var(--s2); right: var(--s2); margin: 0; z-index: 5; }
+-#stage:fullscreen #test-video-note, #stage:fullscreen #timing, #stage:fullscreen #preview-note { display: none; }
+-#stage:fullscreen #stage-bar { padding: 40px var(--s4) var(--s4); }
+-#stage:fullscreen :is(#stage-bar, #stage-tools) { opacity: 0; transition: opacity 0.2s; }
+-#stage:fullscreen[data-active="true"] :is(#stage-bar, #stage-tools), #stage:fullscreen #stage-bar:hover :is(#stage-tools), #stage:fullscreen #stage-bar:hover, #stage:fullscreen #stage-bar:has(:focus-visible), #stage:fullscreen #stage-bar:has(:focus-visible) #stage-tools { opacity: 1; }
++/* Full view: the picture on black over the whole window, with the substances and the intensity over it. */
++html:has(#app[data-full="true"]) { overflow: hidden; }
++#app[data-full="true"] { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 20; display: block; max-width: none; margin: 0; padding: 0; background: #000; overflow: hidden; }
++#app[data-full="true"][data-turned="true"] { left: 100vw; width: 100vh; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; }
++#app[data-full="true"] > :not(#output, .substance, #controls), #app[data-full="true"] #controls > :not(#intensity-group, #message) { display: none; }
++#app[data-full="true"] #output { position: absolute; inset: 0; background: #000; }
++#app[data-full="true"] #stage { height: 100%; }
++#app[data-full="true"] #frame { height: 100%; border-radius: 0; }
++#app[data-full="true"] #picture { width: 100%; height: 100%; max-height: none; }
++#app[data-full="true"] :is(#guard-note, #graphics-note, #video-flash-note) { position: absolute; top: var(--s2); left: var(--s2); right: var(--s2); margin: 0; z-index: 5; }
++#app[data-full="true"] :is(#test-video-note, #timing, #preview-note) { display: none; }
++#app[data-full="true"] .substance { position: absolute; z-index: 5; top: 0; left: 0; right: 0; padding: var(--s2) var(--s3) var(--s5); background: linear-gradient(rgba(0, 0, 0, 0.72), transparent); }
++#app[data-full="true"] .chips { grid-template-columns: var(--across); gap: var(--s2); }
++#app[data-full="true"] .chip { min-height: 48px; aspect-ratio: auto; }
++#app[data-full="true"] #controls { position: absolute; z-index: 5; bottom: 56px; left: 0; right: 0; padding: 0 var(--s4); display: block; }
++#app[data-full="true"] #stage-bar { padding: 96px var(--s3) var(--s2); }
++#app[data-full="true"] :is(#stage-bar, .substance, #intensity-group) { transition: opacity 0.2s; }
++#app[data-full="true"]:not([data-active="true"]):not(:has(:focus-visible)) :is(#stage-bar, .substance, #intensity-group) { opacity: 0; pointer-events: none; }
++#app[data-full="true"]:not([data-active="true"]):not(:has(:focus-visible)) :is(#stage-bar, .substance, #intensity-group) * { pointer-events: none; }
++@container (min-width: 560px) { #app[data-full="true"] .chips { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+ 
+ @media (prefers-reduced-motion: reduce) {
+   *, *::before, *::after { transition: none !important; }
+ }
++#app[data-full="true"] { touch-action: none; }
++#app[data-full="true"] input[type="range"] { touch-action: none; }
