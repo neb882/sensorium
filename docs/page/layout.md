@@ -14,13 +14,17 @@ WB-36, to the mock the owner kept on 2026-12-04 (`docs/work-orders/WB-36/mock.ht
 whatever the device's setting, and the picture is the page.
 
 - **The top.** The name with one line under it that says what the page is (`#tagline`, WB-49: "What hallucinogens are reported to look and sound like, drawn over any picture or video."; one line from 800 wide, two or three on a phone), and "About" (`#about-open`), which opens the About panel (`#about-panel`): what the output is, that it
-  gives no information on taking anything, the sources, and the keys (`#notice`, `#sources`, `#keys`).
+  gives no information on taking anything, the sources, the credits of the people, the things, the photographs behind closed eyes and the voices (WB-71), and the keys (`#notice`,
+  `#sources`, `#credits`, `#keys`). The panel opens with its heading straight under the held picture.
 - **The picture.** On a phone it is as wide as the screen and held at the top while the rest scrolls under it, at most 45
   percent of the screen's height. On a desktop (900 pixels wide or more) it fills the width beside the strip of
-  substances, in a page up to 1560 pixels wide, with rounded corners, and is not held. On a screen that is wide and low, a large phone held
-  sideways, it is at most three quarters of the screen's height, so that the bar on it is in view. A bar on the picture holds Play or Pause (`#play`, an icon whose words are for a reader of the
+  substances, in a page up to 1560 pixels wide, with rounded corners, and is not held. On a screen that is wide and low, a phone held
+  sideways, it is at most three quarters of the screen's height, so that the bar on it is in view, and it is not held (WB-71:
+  520 by 293 on a screen of 844 by 390, where it was 312 by 176). The page tells the style how much of the window's top the held
+  picture covers (`--held`, `measureHeld` in `app.js`), and whatever a press scrolls to stops under it. A bar on the picture holds Play or Pause (`#play`, an icon whose words are for a reader of the
   screen), the position (`#position`), the time (`#time`, not on a phone under 480 pixels), compare (`#compare`), the changed
-  sound on or off (`#sound-toggle`, as the `M` key does, shown where the box under Tune is) and full screen (`#full-screen`).
+  sound on or off (`#sound-toggle`, as the `M` key does, shown where the box under Tune is) and full screen (`#full-screen`,
+  [settings.md](settings.md), "Full screen").
   Each is at least 40 pixels a side. While a video or the camera plays the bar fades, and comes back on a touch, a pointer over
   the picture, or keyboard focus in it (WB-33's rule). The guard's words, the note that a video itself flashes, the timing line
   and the test video's source are under the picture.
@@ -35,11 +39,15 @@ whatever the device's setting, and the picture is the page.
   named ranges yet, so none are marked along it (`#intensity-steps` stays hidden: not built yet).
 - **"Use your own"** (`#own-open`) opens a panel (`#own`): a picture or a video from the device, the camera, and under them the
   page's three scenes as small pictures (WB-60, [test-video.md](test-video.md)). A file dropped on the page is taken as before.
+  The panel comes into view as it opens, as far as it needs, and so does "Save", and
+  neither leaves the intensity cut in half by the held picture: it is seen whole or not at all; the one opened last stands next to the row of
+  buttons, and neither closes the other (WB-71). It closes once a picture or a video of the visitor's own is on show. It stays for
+  the scenes, which are tried one after another, and for the camera, whose boxes are in it.
 - **The line under them**: the profile's name and the first sentence of what it says of itself, with the rest behind "More"
   (WB-58), and one line: an approximation that nobody has rated, nothing leaves the device, and a link to About.
 - **"Save"** (`#save-open`), in the main row between "Use your own" and "Tune" (the owner's word of 2026-12-04: saving was
   hard to find under Tune's fourth part). It opens a panel under the row (`#saving`), as "Use your own" opens its own: "Save
-  picture", "Save video" while a video or the test video is loaded, a size and a file choice, and a save's progress. Closing
+  picture", "Save video" while a video or the test video is loaded, a save's progress straight under those two (WB-71), a size and a file choice, and the notes last. Closing
   the panel stops nothing: while a save is under way the button reads "Saving", and the panel opens again when the save
   ends. Whether it is open is kept in the tab's `sessionStorage`, as Tune's is.
   - **Size** (`#save-size`): "Full size", and 1920, 1440, 1080, 720, 480 and 360 pixels high where that is below the height of the picture
@@ -76,7 +84,8 @@ whatever the device's setting, and the picture is the page.
   fold with where the profile's figures come from, and its sliders. What a slider does is said to a reader of the screen with
   it and shown as its title. The first row is open until the visitor opens one, and a row the visitor opened stays open when
   the profile changes, by its place in its list and its effect. Where a list holds an effect more than once (the deliriant draft's
-  `auditory-distortion`) the rows' headings end ", 1 of 2" and ", 2 of 2" (WB-49). On a desktop Tune is a column beside the picture; on a phone it is under the controls. Whether it is open
+  `auditory-distortion`) the rows' headings end ", 1 of 2" and ", 2 of 2" (WB-49). On a desktop Tune is a column beside the picture; on a phone it is under the controls, opens with its heading under the held picture, and
+  keeps the row of names in view there while its parts scroll (WB-71). Whether it is open
   is kept in the tab's `sessionStorage` (`sensorium.tune`), so that it stays open over a reload of the tab and nowhere else;
   `#app` carries `data-tune`.
 - **One look.** The system's font, one accent colour (`--accent`), the spacing steps `--s1` to `--s6`, and motion only where a
@@ -96,6 +105,8 @@ whatever the device's setting, and the picture is the page.
   notice read for 3 seconds: the 14 seconds after the answer had 12 frames and a longest stop of 2.6 seconds, against 5 frames
   and 4.8 seconds before. Not measured on a graphics card. `data-prepared` on the canvas counts the effects made ready, for
   `tests/prepare.test.mjs`.
+- **A later visit with nothing remembered** opens with the first profile too, as the first did (WB-71). Until then a visitor who had
+  only watched came back to no profile and the plain scene. A visitor who chose "None" has a memory, and opens on "None".
 - **Every visit opens on the test video** (WB-39, at the owner's word of 2026-12-04), of the burnt hillside (WB-62, at the
   owner's word of 2026-12-22; the moss path before). A later visit opens on it too, with what
   was remembered or linked put back first, and plays it at once, since the answer to the flash notice was kept. Where the

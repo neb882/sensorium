@@ -150,6 +150,32 @@ test('a saved video is of the scene on show', async () => {
   });
 });
 
+test('WB-71: About credits the people, the things, the photographs behind closed eyes and the voices, each maker as SOURCES.md names them, and nothing scrolls sideways at 320', async () => {
+  const opened = await openPage(browser, site, { width: 320, height: 568, tune: false });
+  const { page } = opened;
+  try {
+    await ready(page);
+    await page.locator('#about-open').click();
+    const words = await page.locator('#credits').innerText();
+    const rows = fs.readFileSync(path.join(ROOT, 'web/scenes/SOURCES.md'), 'utf8').split('\n').map((line) => line.split('|').map((cell) => cell.trim()));
+    const makers = fs.readdirSync(path.join(ROOT, 'web/scenes/dream')).map((name) => rows.find((cells) => cells[1] === `\`${name}\``)[3].replace(/ \(.*/, ''));
+    assert.equal(makers.length, 8);
+    const things = rows.filter((cells) => cells[1]?.startsWith('`things/')).map((cells) => cells[3]);
+    assert.equal(things.length, 4);
+    assert.ok(words.includes(', L (the boots)'), 'the maker the site names L');
+    for (const name of [...makers, ...things, 'polyhaven.com', 'Rocketbox', 'MIT', '2020 Microsoft', 'LibriVox', 'None is a real person']) assert.ok(words.includes(name), `the credits name ${name}`);
+    const link = await page.locator('#credits a').evaluate((a) => a.href);
+    assert.ok(link.startsWith(site.url), 'the licence is the site\'s own copy');
+    const answer = await page.request.get(link);
+    assert.equal(answer.status(), 200);
+    assert.match(await answer.text(), /Copyright \(c\) 2020 Microsoft/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('credits').scrollWidth <= document.getElementById('credits').clientWidth), 'nothing scrolls sideways');
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
 test('each scene\'s source is written down: SOURCES.md has its file, address and licence, and About has its address', () => {
   const sources = fs.readFileSync(path.join(ROOT, 'web/scenes/SOURCES.md'), 'utf8');
   const about = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');

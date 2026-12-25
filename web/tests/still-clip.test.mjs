@@ -75,8 +75,8 @@ function pageTest(name, body, { opener = openAndWait, reduced = false, ...option
       window.matchMedia = (query) => (/prefers-reduced-motion/.test(query) ? { matches: true, addEventListener() {}, removeEventListener() {} } : real(query));
     } : null;
     const opened = opener === openAndWait
-      ? await openAndWait(browser, site, openPage, { course: null, init, ...options })
-      : await opener(browser, site, { course: null, init, ...options });
+      ? await openAndWait(browser, site, openPage, { course: 'third', init, ...options })
+      : await opener(browser, site, { course: 'third', init, ...options });
     try {
       await opened.page.waitForFunction(() => document.getElementById('status').dataset.state === 'ready');
       await noteStills(opened.page);
