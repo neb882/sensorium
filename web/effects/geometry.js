@@ -547,6 +547,34 @@ export function spaceStayOf(seed, places, rooms, number) {
   return first;
 }
 
+/**
+ * FX-102: how long ago the place of stay `number` came whole on show (`into`, below 0 before it has) and for how long it is
+ * (`length`), in seconds, and the `places` it is seen at. Null where there are no places. Neighbouring stays that show the same place are one.
+ */
+export function visitOf(values, info, ownSeed, number) {
+  const seed = Number.isInteger(info?.placeSeed) ? info.placeSeed : ownSeed;
+  const places = Math.min(1, Math.max(0, values.places ?? 0));
+  const visits = values.visits ?? 0;
+  if (!(places > 0) || !(visits > 0)) return null;
+  const world = worldOf(seed);
+  const lasts = given(info?.topLasts) && info.topLasts >= 0.1 ? info.topLasts : null;
+  const count = lasts === null ? Infinity : stayCountOf(visits, lasts, world);
+  const lengths = lasts === null ? null : staysOf(seed, places, count, lasts);
+  const seconds = given(info?.seconds) ? info.seconds : 0;
+  const clock = given(info?.sinceTop) ? info.sinceTop : seconds + 1.5 * (lasts === null ? visits : lasts / count);
+  const startOf = (n) => (lengths === null ? n * visits : lengths.slice(0, n).reduce((a, b) => a + b, 0));
+  // A row of equal places is never long, so six stays ahead find its end.
+  const list = placesOf(seed, places, Math.min(count, number + 6), values.rooms ?? 0);
+  const first = spaceStayOf(seed, places, values.rooms ?? 0, number);
+  let next = number + 1;
+  while (next < list.length && samePlace(list[next], list[number])) next += 1;
+  const cover = (n) => Math.min(1.2, (lengths?.[n] ?? visits) / 3);
+  const slow = (n) => changeKind(seed, n, world) === 'dissolve';
+  const from = first === 0 ? 0 : startOf(first) + (slow(first) ? 1.1 : 0.5) * cover(first);
+  const to = next >= count ? lasts : startOf(next) + (slow(next) ? 0.25 : 0.15) * cover(next);
+  return { into: clock - from, length: to - from, places };
+}
+
 // A colour from a hue (0 to 1), a saturation and a value, in linear light.
 function hsvLinear(h, s, v) {
   const k = (n) => (n + h * 6) % 6;
@@ -1990,6 +2018,7 @@ export default {
     { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and falling toward a far wall of about a sixth of that light far in, where the ridges and figures lose their contrast too (FX-66, FX-68), travelling toward the view and turning, breathing; a flat floor under it with the same pattern in tiles that travel with the walls (FX-68); at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers a row of braided columns down each side, standing on the floor, that come nearer as the walls travel and pass out at the frame\'s sides while new ones come in at the far end (FX-66, FX-68). FX-73: the walls and floor are in their world\'s colours, sixteen cells round the walls, a dark ground with line work, a crest lit in the look\'s first colour with a little white, and small diamonds on the cells\' corners that fade out nearer than the large figures. It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'space', low: 0, high: 1, default: 0, does: 'FX-77: how far the place at the top is a space in three dimensions that the view flies through, in place of the drawn wheel, being, hall or chamber: surfaces folded into themselves so that every part holds smaller parts, lit from the far end, banded and edged with light, in the colours of the run\'s world. FX-86: each stay is one of nine kinds of place (a hall, eyes, a cavern, a star, a flower, a rose, a portal, a passage, a plain), dealt from the seed whatever `places` says is there, and never the same twice in a row at `places` 1. It opens with `iris`. At 0 nothing changes.', strength: true },
     { name: 'painted', low: 0, high: 1, default: 0, does: 'FX-77: how far the space\'s surfaces carry the scene itself, repeated on every part of them, in place of the world\'s own colours. Only with `space` above 0.' },
+    { name: 'beings', low: 0, high: 1, default: 0, does: 'FX-102: in how many of the stays at the top (a share) somebody comes out of the place, looks for the viewer and goes back into it. Only with `space` and `places` above 0.' },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42). FX-77: a space is as made up to 1.1, and brighter above it.' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
@@ -2002,6 +2031,7 @@ export default {
     const dissolve = gpu.program('geometry/dissolve', DISSOLVE);
     // FX-77: made at the first frame that shows a space, so that a profile with none never compiles it.
     let spaces = null;
+    let somebody = null;
     return {
       apply({ input, output, values, info, width, height }) {
         // The coarse light: boxes of `step` pixels averaged in linear light, then a Gaussian of a fortieth of the height.
@@ -2137,13 +2167,21 @@ export default {
             gpu.pass({ program: toSmall, inputs: { uImage: input }, uniforms: { uStep: by }, target: scene });
             kept.push(scene);
           }
+          if (values.beings > 0 && !somebody) {
+            // FX-102: drawn once on a few pixels nobody sees, with the first place, so that the frame somebody comes in waits
+            // for nothing: a browser makes a shader ready only as it is drawn with.
+            somebody = spaceProgram(gpu, true);
+            const few = gpu.acquire(2, 2, 'rgba32f');
+            gpu.pass({ program: somebody, inputs: { uScene: scene }, uniforms: { uSize: [2, 2], uCentre: [1, 1], uSteps: 1 }, target: few });
+            gpu.release(few);
+          }
           const size = spaceSize(width, height);
           const target = gpu.acquire(size.width, size.height, 'rgba32f');
           kept.push(target);
           const stay = place ? stayValues(values, place) : values;
-          const uniforms = spaceOf({ number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph, shine: values.shine, restyle: values.restyle ?? 0, look: looksAt(values.restyle ?? 0, seconds, placeSeed) });
+          const uniforms = spaceOf({ beings: values.beings ?? 0, aspect: width / height, visit: values.beings > 0 ? visitOf(values, info, placeSeed, number) : null, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph, shine: values.shine, restyle: values.restyle ?? 0, look: looksAt(values.restyle ?? 0, seconds, placeSeed) });
           gpu.pass({
-            program: spaces,
+            program: uniforms.uBeingAt ? somebody : spaces,
             inputs: { uScene: scene },
             uniforms: { ...uniforms, uSize: [size.width, size.height], uCentre: [values.x * size.width, (1 - values.y) * size.height], uPainted: values.painted ?? 0 },
             target,
