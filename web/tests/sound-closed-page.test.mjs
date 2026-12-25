@@ -138,7 +138,9 @@ test('on a still picture, which has no sound, the button shuts and opens the eye
   await withPage(async (page) => {
     await page.locator('#picture-file').setInputFiles(path.join(ROOT, 'web/sample.png'));
     await page.locator('#position').waitFor({ state: 'hidden' });
-    await page.locator('#profile-list').selectOption('lsd-draft');
+    // The same light profile: on a slow machine one drawing of a draft can keep a press waiting for longer than a click waits.
+    await chooseProfile(page, PROFILE, 'closed-sound-test.json');
+    await page.locator('#profile-title', { hasText: 'closed-sound-test' }).waitFor({ state: 'attached' });
     const button = page.locator('#closed-eyes');
     await button.click();
     await page.waitForFunction(() => document.getElementById('picture').dataset.eyes === 'closed', null, { timeout: 10000 });
