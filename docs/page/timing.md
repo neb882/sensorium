@@ -59,8 +59,8 @@ none itself.
   is a clip whose seconds run on without a loop (WB-66, [video.md](video.md), "Video"). Under a course of several loops a wave runs on from loop to loop, at the time in
   the course, as the sound's waves do (DR-13). Each frame of a video is drawn with the values at that
   frame's time in the course, which is also the `seconds` the session is given (FX-100, [course.md](course.md), "The course"), whether it
-  is a new frame or a redraw of the one on show. Where the video does not loop under a course that is the frame's own time
-  (`clip.frameTime`). **A slider and
+  is a new frame or a redraw of the one on show. Where the course starts at the video's start and the video does not loop under it, that
+  is the frame's own time (`clip.frameTime`). **A slider and
   its number show the value the frame on show has**: for a parameter with a wave they move while the video plays, and a
   paused video shows the values of the frame it is paused on. A parameter that has been set by hand shows that value.
 - **The flashing of a profile with waves is not counted by the page.** The shortest period (2 seconds) is the only guard, as

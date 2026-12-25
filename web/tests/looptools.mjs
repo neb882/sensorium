@@ -72,7 +72,7 @@ export const tellFrames = (page, drawing) => page.evaluate(async (drawing) => {
     window.askedSound = [];
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function message(data, ...rest) {
-      if (data.type === 'render') window.askedSound.push({ rise: data.rise, fall: data.fall, start: data.start, held: data.held, loops: data.loops });
+      if (data.type === 'render') window.askedSound.push({ rise: data.rise, fall: data.fall, start: data.start, held: data.held, loops: data.loops, pictureFixed: data.pictureFixed });
       return post.call(this, data, ...rest);
     };
     const { frame } = Session.prototype;
@@ -82,10 +82,12 @@ export const tellFrames = (page, drawing) => page.evaluate(async (drawing) => {
     Session.prototype.frame = function told(image, values, info, options) {
       const place = this.effects.findIndex((effect) => effect.name === 'blinks');
       const { shut } = this.instances[place].shutOf(values[place], info);
+      const lingers = this.instances[place].view(values[place], info, this.closed?.linger ?? 0).a !== undefined; // the closed picture shows through as the lids open
+      const shuts = this.instances[place].shutsOf(values[place], info, -1e9, info.seconds + 60); // what the effects are told of the lids
       const nothing = () => ({ w: 0, moved: { x: 0, y: 0, speed: 0, cut: window.cutAt !== undefined && window.cutAt === window.testClock.at }, blocks: { input: new Float64Array(576), output: new Float64Array(576) } });
       const out = window.drawing ? frame.call(this, image, values, info, options) : nothing();
       const c = window.sensorium.courseState();
-      window.told.push({ track: c.lap * (c.span.length / c.loops || 10) + c.seconds, asked: window.askedSound.length, at: window.testClock?.at, index: info.index, seconds: info.seconds, repeat: info.repeat, shut, w: out.w, made: !seen.has(this), session: seen.get(this) ?? seen.size, values: values.map((value) => ({ ...value })) });
+      window.told.push({ track: c.lap * (c.span.length / c.loops || 10) + c.seconds, asked: window.askedSound.length, at: window.testClock?.at, index: info.index, seconds: info.seconds, repeat: info.repeat, shut, lingers, shuts, w: out.w, made: !seen.has(this), session: seen.get(this) ?? seen.size, values: values.map((value) => ({ ...value })) });
       if (!seen.has(this)) seen.set(this, seen.size);
       return out;
     };

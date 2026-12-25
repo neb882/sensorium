@@ -61,7 +61,8 @@ const state = {
   lapTarget: null, // the time a move went to, while no frame since it has been counted (HK-26); null otherwise
   from: 0, // where the course starts (PF-05), in seconds of the video's loops from the first loop's start: 0 for the plain course; it can be under 0
   quick: false, // the first round after a choice (PF-05): its come-up is short, until the course starts again
-  held: 0, // in that round a blink that begins before this second of the course is passed by, eyes open (PF-05, FX-100)
+  held: 0, // in that round a blink that begins before this second of the course is passed by, eyes open, by the picture and the sound (PF-05, FX-100); 0 for none
+  placed: 0, // the second of the course at which that round began, where the choice was made
   slowSound: false, // in that round the sound of the slow come-up has been asked for already (`seeCourse`)
   courseAt: null, // the second of the course of the last frame seen; null after a move or a new start
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
@@ -261,7 +262,7 @@ function courseSeconds(seconds) {
 const QUICK_RISE = 3; // seconds of play that the first come-up after a choice lasts, or the visitor's own where that is shorter. Guessed
 const PRESSED_AT = 1; // the second of that come-up at which a substance pressed over a playing video comes in. Guessed
 const PAST_RISE = 0.05; // how far past the come-up a paused video stands, in seconds
-const HOLD_OPEN = 3; // seconds after a press in which no blink of the profile's shuts the view; one that begins in them is passed by whole. Guessed
+const HOLD_OPEN = 3; // seconds after a press over a playing video in which no blink of the profile's shuts the view; one that begins in them is passed by whole. Guessed
 
 /** The opening video while it is paused only because it is about to play (`onAnswered`), or null: its course starts at 0. */
 let openingClip = null;
@@ -278,7 +279,10 @@ function beginCourse(seconds = state.clip?.frameTime ?? 0) {
   state.quick = true;
   const { rise } = courseSpan();
   const at = openingClip === state.clip ? 0 : playing() ? Math.min(PRESSED_AT, rise) : rise + PAST_RISE;
-  state.held = at + HOLD_OPEN;
+  state.placed = at;
+  // The same second for a paused picture, which stands later in the course: held on from there, the first spell of most versions would be passed by. With no
+  // come-up nothing is held, in the picture or the sound.
+  state.held = rise > 0 ? (openingClip === state.clip ? 0 : PRESSED_AT) + HOLD_OPEN : 0;
   state.from = loopSeconds(seconds) - at;
 }
 
@@ -290,7 +294,7 @@ function beginCourse(seconds = state.clip?.frameTime ?? 0) {
 function moveCourse(target) {
   if (!hasLength() || !state.profile) return;
   const place = loopSeconds(state.lapTarget ?? state.clip.frameTime); // a move that has not landed yet is where the visitor is
-  const began = place - courseSeconds(state.lapTarget ?? state.clip.frameTime) + (state.quick ? state.held - HOLD_OPEN : 0);
+  const began = place - courseSeconds(state.lapTarget ?? state.clip.frameTime) + (state.quick ? state.placed : 0);
   const to = (state.lap % courseLoopCount()) * state.clip.duration + target; // it stays in its loop
   if (to >= began - 1e-6) return;
   state.lapLast = null;
@@ -376,21 +380,21 @@ function closedAt(at) {
   return closed * closedness(at - blink.start, close, shut);
 }
 
-/** Whether a blink that is under way is passed by, whole, since it began before the first seconds after a choice were over (PF-05, FX-100). The sound passes it by too. */
-const passedBy = (blink) => state.quick && blink !== null && blink.start < state.held;
+/** Whether a blink that is under way is passed by, whole, since it began before the first seconds after a choice were over (`state.held`). The sound passes it by too. */
+const passedBy = (blink) => state.held > 0 && blink !== null && blink.start < state.held;
 
 /**
- * Whether the profile's blinks are held open on this frame, in a course with a come-up: while a blink is under way, on a paused frame and
- * where it is passed by. [Outside a blink nothing is held, since who stands in a scene goes by when the lids shut (`shutsOf`): a pause would change it.]
+ * The values with what holds the profile's blinks open at the frame at `seconds`: those that are passed by, for which the effect is told
+ * `held` and leaves them out of all it says of the lids, before, during and after them; and one that is under way on a paused frame, in a course with a come-up.
+ * [Outside a blink a pause changes nothing, since who stands in a scene goes by when the lids shut (`shutsOf`).] The visitor's own
+ * "Close your eyes" is not in them, and is heeded.
  */
-function heldOpen(seconds) {
-  if (!hasLength() || !state.profile || !(courseSpan().rise > 0) || !(state.clip.paused || state.quick)) return false;
-  const blink = blinkAt(courseSeconds(seconds));
-  return blink !== null && (state.clip.paused || passedBy(blink));
+function heldOpen(profile, values, seconds) {
+  if (!hasLength() || !state.profile) return values;
+  const paused = state.clip.paused && courseSpan().rise > 0 && blinkAt(courseSeconds(seconds)) !== null;
+  if (!paused && !(state.held > 0)) return values;
+  return values.map((own, i) => (profile.effects[i].effect.name === 'blinks' ? { ...own, held: state.held, ...(paused ? { closed: 0 } : {}) } : own));
 }
-
-/** The values with the profile's blinks held open. The visitor's own "Close your eyes" is not in them, and is heeded. */
-const withoutBlinks = (profile, values) => values.map((held, i) => (profile.effects[i].effect.name === 'blinks' ? { ...held, closed: 0 } : held));
 
 /**
  * The intensity the frame at `seconds` is drawn at and its darkness, as `{ intensity, dark }`: the one set, or, in a course, the
@@ -570,7 +574,8 @@ function holdBack(text) {
  * The frame on show, drawn through one Session for as long as the video, its size and the profile stay the same.
  * `seconds` is the frame's own presented time. The picture goes by the course's clock (FX-100): every effect, the follow, the
  * settle and the guard are told `running`, the frame's second in the course (`courseSeconds`), which runs on through the loops
- * of the video, so that a loop is no break. With no course over several loops it is the frame's own time. Only what is meant for
+ * of the video, so that a loop is no break. It is the frame's own time only where the course starts at the video's start (`state.from` 0) and the
+ * video does not loop under it. Only what is meant for
  * the video itself reads `seconds`: the features of its sound and the camera's warm-up. A frame whose second in the course is
  * the one drawn last is a redraw of it (the settings moved, or the video was paused): it is handed the same index and time as
  * before and `repeat: true`, so that an effect with memory can draw from what it remembers and not take the frame in again.
@@ -618,7 +623,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // A swell (a wave of the profile) runs on through the loops of a course, as the sound's does, so that the two keep step and
   // the breathing does not start again at each loop.
   const worked = settledValues(profile, now, open, state.overrides, running, intensity, heardNow(seconds));
-  const values = heldOpen(seconds) ? withoutBlinks(profile, worked) : worked;
+  const values = heldOpen(profile, worked, seconds);
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
@@ -1720,7 +1725,7 @@ function soundSettings() {
     rise: state.slowSound ? state.rise * courseSpan().length : courseSpan().rise, // the come-up and the come-down, in seconds of the course (WB-30, WB-38)
     fall: courseSpan().fall,
     start: state.from, // where on the track the course starts, in seconds (PF-05)
-    held: state.slowSound ? 0 : state.held, // the blinks that begin before it are passed by, as in the picture
+    held: state.slowSound ? 0 : state.held, // as in the picture; the slow come-up's sound is for the next rounds, which pass none by
     loops: courseLoopCount(), // the loops of the video the course runs over: the sound's track is that many loops long
     on: $('sound-on').checked,
     level: $('sound-level').checked, // "Level the sound" (AU-16)
@@ -3332,8 +3337,8 @@ async function start() {
   window.sensorium.soundFeatures = () => sound.features && Object.fromEntries(Object.entries(sound.features).map(([k, v]) => [k, typeof v === 'number' ? v : v && Array.from(v)]));
   window.sensorium.shownSeconds = () => shownSeconds();
   // The course (WB-38), for the tests: the loop the frame on show is in, the loops, the course in seconds as the lists give it, and the frame's
-  // intensity; and (PF-05) the frame's second of the course, where that starts, the come-up it has in this round, and whether the slow one's sound was asked for.
-  window.sensorium.courseState = () => ({ lap: lapAt(shownSeconds()), loops: courseLoopCount(), span: { ...courseSpan(), rise: hasLength() ? state.rise * courseSpan().length : courseSpan().rise }, seconds: shownSeconds(), now: frameIntensity(shownSeconds()), dark: frameCourse(shownSeconds()).dark, at: courseSeconds(shownSeconds()), from: state.from, rise: courseSpan().rise, quick: state.quick, slowSound: state.slowSound });
+  // intensity; and (PF-05) the frame's second of the course, where that starts, the come-up it has in this round, the second before which a blink is passed by, and whether the slow one's sound was asked for.
+  window.sensorium.courseState = () => ({ lap: lapAt(shownSeconds()), loops: courseLoopCount(), span: { ...courseSpan(), rise: hasLength() ? state.rise * courseSpan().length : courseSpan().rise }, seconds: shownSeconds(), now: frameIntensity(shownSeconds()), dark: frameCourse(shownSeconds()).dark, at: courseSeconds(shownSeconds()), from: state.from, rise: courseSpan().rise, quick: state.quick, held: state.held, slowSound: state.slowSound });
   // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
   window.sensorium.soundFollow = (video) => sound.follow(video);
   window.sensorium.videoElement = () => state.clip?.video ?? null; // the page's own <video>, which is not in the document

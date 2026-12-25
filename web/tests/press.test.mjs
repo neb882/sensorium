@@ -159,7 +159,8 @@ test('a substance pressed at seconds 2, 8, 15, 22 and 28 of the course shows on 
       const lowest = Math.min(...held.map((f) => f.now / 0.5));
       console.log(`# pressed at ${at} s: ${(frames[0].now / 0.5).toFixed(2)} of the intensity on the first frame, the lowest from 2.1 to 18 s ${lowest.toFixed(2)}, over ${held.length} frames`);
       assert.ok(frames[0].now >= 0.2 * 0.5, `the first frame after a press at ${at} s is at ${frames[0].now}`);
-      assert.ok(held.length >= 20, `${held.length} frames were drawn`);
+      // However few frames a slow machine draws: some at the start of the stretch, in its middle and at its end.
+      for (const [a, b] of [[2.1, 7.4], [7.4, 12.7], [12.7, 18]]) assert.ok(since.some((s) => s >= a && s <= b), `no frame was drawn from ${a} to ${b} s after`);
       assert.equal(lowest, 1, `a frame from 2.1 to 18 s after a press at ${at} s is at ${lowest} of the intensity`);
       if (!last) continue;
       const again = frames.findIndex((f, i) => i > 0 && f.at < frames[i - 1].at - 15);
@@ -487,6 +488,24 @@ test('a track that nothing changes is the input at every sample, whatever second
       }
     }
   }
+});
+
+test('the worker passes by a blink that begins before `held`: through it the track is the one of open eyes, and without `held` it is not', { timeout: 60000 }, async () => {
+  const scene = sceneSound('hillside', RATE, 10, 2);
+  await ask({ type: 'load', channels: scene.map((x) => x.slice()), rate: RATE });
+  const profile = parsed(rawDraft('ketamine'));
+  const place = profile.effects.findIndex((use) => use.effect.name === 'blinks');
+  const made = async (held, fixed) => {
+    const pictureFixed = profile.effects.map((_, i) => (i === place ? fixed : {}));
+    await ask({ type: 'render', profile, intensity: 0.7, fixed: [], rise: 3, fall: 10, start: 0, held, loops: 3, on: true, pictureFixed });
+    return (await ask({ type: 'track', which: 'made' })).samples;
+  };
+  // The first blink begins at 3 and the next long after it.
+  const [passed, heard, open] = [await made(4, { first: 3 }), await made(0, { first: 3 }), await made(4, { first: 3, closed: 0 })];
+  const part = (track) => track.map((x) => x.subarray(0, 14 * RATE));
+  assert.ok(alike(part(passed), part(open)), 'passed by, the blink is not in the sound');
+  assert.ok(!alike(part(heard), part(open)), 'and with no `held` it is');
+  assert.ok(!alike(passed, open), 'the blink after it is heard');
 });
 
 test('a sound that is loud at both its ends and quiet between passes no cap of its own, whatever second the course starts at, with the eyes open and shut', { timeout: 60000 }, async () => {

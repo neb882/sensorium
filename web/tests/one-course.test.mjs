@@ -8,7 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch } from './support.mjs';
 import { COURSE, FPS, INTENSITY, go, told, withPage } from './looptools.mjs';
-import { parsed, rawDraft } from './scenetools.mjs';
+import { draftAt } from './scenetools.mjs';
 import { blinkSpans } from '../lib/sound/render.js';
 
 let site, browser;
@@ -28,8 +28,8 @@ const SHUT = {
 
 for (const [draft, seconds] of Object.entries(SHUT)) {
   test(`${draft}: one session draws the 30 seconds and the next begins as the course does; the lids are shut for the seconds of its own blinks, where its closed sound is heard`, { timeout: 300000 }, async () => {
-    const profile = parsed(rawDraft(draft));
     for (const [version, shutFor] of seconds.entries()) {
+      const profile = draftAt(draft, version); // the version's own spreads, as the page has them
       await withDraft(draft, version, { drawing: false }, async (page) => {
         await go(page, COURSE + 1, { wait: false });
         const all = await told(page);

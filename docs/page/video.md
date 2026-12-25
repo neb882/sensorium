@@ -28,7 +28,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
 - What an effect is handed for a frame, `info = { index, seconds, repeat }`:
   - A new frame is one the browser has presented that is not the frame drawn last. Its `seconds` is the frame's second in the
     course (FX-100): that frame's own presented time (`mediaTime`, from `requestVideoFrameCallback`) and, under a course of several
-    loops, the loops before it. It is never taken from the video element's `currentTime`, which
+    loops, the loops before it, counted from where the course starts. It is never taken from the video element's `currentTime`, which
     can lie behind or ahead of the frame on show. Its `index` is 0 for the first frame of a session and one more than
     the last new frame after that. `repeat` is `false`. The times of new frames only rise while the video plays
     forward or is moved forward. A jump back with the position slider, the course starting again and a

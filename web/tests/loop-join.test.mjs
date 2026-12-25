@@ -125,14 +125,16 @@ test('the flash guard and the settle of a view at rest go by the course too: nei
       for (const name of ['begin', 'finish']) {
         const own = Guard.prototype[name];
         Guard.prototype[name] = function guarded(...given) {
-          window.clocks.push([name, given[name === 'begin' ? 0 : 1]]);
+          const [seconds, repeat] = given.slice(name === 'begin' ? 0 : 1);
+          if (!repeat) window.clocks.push([name, seconds]);
           return own.apply(this, given);
         };
       }
     }, cut);
     await go(page, LOOP + 10, { wait: false });
-    const all = (await told(page)).filter((frame) => frame.at > 0);
-    const clocks = await page.evaluate(() => window.clocks);
+    // Both read at once, and without the redraws: one of the last frame can come late on a slow machine.
+    const [every, clocks] = await page.evaluate(() => [window.told, window.clocks]);
+    const all = every.filter((frame) => frame.at > 0 && !frame.repeat);
     for (const name of ['begin', 'finish']) {
       const given = clocks.filter(([which]) => which === name).map(([, seconds]) => seconds);
       assert.equal(given.length, all.length);

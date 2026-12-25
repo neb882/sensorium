@@ -45,12 +45,15 @@ of the video it runs over, and that a saved video is one pass. It is the command
     that the paused frame shows the substance at the intensity set. Play does not move the start (`beginCourse`).
   - The opening video counts as playing while it is only about to play. Where the device asks for reduced motion it waits, and is drawn whole.
   - A choice in "Come up" or "Come down" puts the plain course back, from the video's start.
-  - The blinks go by the course (FX-100), so they start with it. In a course with a come-up the eyes are held open where a blink is under way
-    on a paused frame, and through the whole of a blink that began before the first 3 seconds after a choice were over (`heldOpen`,
-    `passedBy`): cut in where those seconds end, it would shut the view at once, with no lids coming down. The sound passes the same blinks by:
-    `soundSettings` gives its worker that second of the course as `held`. `renderClipFrame` gives the blinks a `closed` of 0 there. [The
-    `open` of `Session.frame` alone takes away the closed picture and not the lids, which the `blinks` effect draws itself.] Outside a blink
-    nothing is held, since who stands in a scene goes by when the lids shut. The visitor's "Close your eyes" is heeded.
+  - The blinks go by the course (FX-100), so they start with it. In the first round after a choice a blink that begins before second 4 of the course is
+    passed by whole, eyes open (`state.held`): 3 seconds after a press over a playing video, and 1 after a paused one, which stands at
+    3.05. [Held 3 seconds on from there too, the first spell went by unseen in 133 of 200 versions of ketamine and the eyes never shut in that
+    round.] At the answer to the notice it is second 3. Cut in where the hold ends, a blink would shut the view at once, with no lids coming down.
+    `heldOpen` tells the `blinks` effect `held`, which leaves such a blink out of all it says: what it draws, its linger, and the shuts by
+    which people and things come and go (`shutsOf`). The sound's worker is sent the same second. With no come-up nothing is held, in either.
+  - On a paused frame, in a course with a come-up, a blink that is under way is held open, its linger too: `heldOpen` gives the blinks a `closed` of 0. Play then
+    shuts the view in the next frame, with no lids coming down. Outside a blink a pause changes nothing. [The `open` of `Session.frame` alone
+    takes away the closed picture and not the lids, which the `blinks` effect draws itself.] The visitor's "Close your eyes" is heeded.
   - Where a choice moves the start under the frame on show, back or forward, the session is given up, as at a move of the position.
   - A move of the position back over where the round began, or, in the first round after a choice, over the place of the choice, begins the course
     again at the place moved to, as a choice there would (`moveCourse`): just past the come-up while paused, a second in while playing. It
@@ -73,7 +76,8 @@ of the video it runs over, and that a saved video is one pass. It is the command
     let go after the video went on.
   - A video whose end is another picture than its start is, at its loop, what a cut inside a video is.
   - The video's own second is read for the features of its sound that a parameter hears (`heardNow`), for the camera's warm-up, and
-    to tell whether a paused frame is the one drawn already. Where a video does not loop under a course, the two clocks are one.
+    to tell whether a paused frame is the one drawn already. The two clocks are one only where the course starts at
+    the video's start and the video does not loop under it.
   - Until 2026-12-25 the effects were told the video's own second and all was made new at each loop: on the opening scene a spell was
     cut off at 10 and at 20 seconds, or the eyes never shut. `docs/reports/FX-100.md` has the figures.
 - **The number beside Intensity.** While a course climbs or falls, it shows the frame's own intensity and the one set, for
