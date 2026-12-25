@@ -4,7 +4,7 @@
 // disk are not touched, and no module is registered, so the page holds the entry in its catalogue and nothing to
 // draw it with.
 
-import { answerNotice, openTune, startOn, closedRead, failedWords } from './support.mjs';
+import { ONE_STEP, answerNotice, openTune, startOn, closedRead, failedWords } from './support.mjs';
 /** An entry shaped like those of web/effects.json, for an effect that exists nowhere. */
 export const NOT_IN_THE_PAGE = {
   name: 'not-in-the-page',
@@ -33,7 +33,7 @@ const json = (route, data) => route.fulfill({ status: 200, contentType: 'applica
 export function opener({ extraEffects = [], extraProfiles = {} } = {}) {
   return async function openRouted(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true, start = 'still' } = {}) {
     const page = await browser.newPage({ viewport: { width, height } });
-    page.setDefaultTimeout(15000);
+    page.setDefaultTimeout(ONE_STEP);
     const problems = [];
     const requests = [];
     page.on('request', (request) => requests.push(request.url()));

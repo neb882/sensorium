@@ -7,9 +7,9 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
-import { serve, launch, openPage, ROOT, tempFolder, uv, readPng } from './support.mjs';
+import { serve, launch, openPage, pressControl, ROOT, tempFolder, uv, readPng } from './support.mjs';
 import { ready, compare } from './pagetools.mjs';
-import { chooseProfile } from './uitools.mjs';
+import { chooseProfile, draws } from './uitools.mjs';
 import { shownPicture } from './videotools.mjs';
 
 const KETAMINE = path.join(ROOT, 'tests', 'profiles', 'ketamine.json');
@@ -35,10 +35,9 @@ async function fresh(body, { reduced = false, course = 'none' } = {}) {
   const opened = await openPage(browser, site, { flashing: null, tune: false, course, start: null });
   const { page } = opened;
   // A first visit plays the test video once the notice is answered, and without a graphics card each of its frames holds the
-  // page for a large part of a second. On a slow runner the page then answers an action late: on 2026-12-06 a run whose
-  // tests took one and a half times their usual time (run 47594197921) waited more than the usual 15 seconds for a file to
-  // be chosen while the video played. So every action of a first visit is given 45 seconds. No picture is judged by a time.
-  page.setDefaultTimeout(45000);
+  // page for a large part of a second, or for seconds on a slow runner. So no wait here has a limit of its own: each has the
+  // ONE_STEP of `openPage` (support.mjs), and the notice is answered by `pressControl`: the answer starts the video, and Playwright's own
+  // press then waited more than 45 seconds for the page at a fifth of a core. No picture is judged by a time.
   try {
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
     if (reduced) await page.reload();
@@ -46,8 +45,8 @@ async function fresh(body, { reduced = false, course = 'none' } = {}) {
     await page.locator('#flash-notice').waitFor({ state: 'visible' });
     // The first visit has made its test video behind the notice before anything is pressed: on CI's slower runner a press
     // while the page was still starting waited on it past the click's time.
-    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1, null, { timeout: 30000 });
+    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1);
     await body(page);
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
   } finally {
@@ -98,7 +97,7 @@ test('a fresh visit shows the notice, with two buttons, over the test video\'s f
     const reduce = await page.locator('#flash-reduce').boundingBox();
     assert.ok(Math.abs(made.width - reduce.width) < 1 && Math.abs(made.height - reduce.height) < 1, 'the two buttons are of one size');
     assert.equal(await page.locator('#flash-mode-group').isVisible(), false, 'the list shows once the notice is answered');
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1);
     await page.locator('#test-video-note').waitFor({ state: 'visible' });
     await page.waitForTimeout(300);
     assert.equal(await page.locator('#picture').getAttribute('data-draws'), null, 'nothing is drawn through the effects');
@@ -120,9 +119,7 @@ test('the first visit: the first profile at the middle of the slider, paused beh
     await page.waitForTimeout(400);
     assert.equal(await page.locator('#play').textContent(), 'Play', 'the space key leaves it paused behind the notice');
     assert.equal(await page.locator('#picture').getAttribute('data-draws'), null, 'and nothing is drawn through the effects');
-    await page.locator('#flash-reduce').click();
-    // Given the 45 seconds of every other wait of a first visit (`fresh`). It was 10 and 20 until 2026-12-22, when a runner that took
-    // 1.8 times as long as the one before over the same files (run 51172012219) had not played within the 10.
+    await pressControl(page, '#flash-reduce');
     await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3);
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.settings')), null, 'the profile and intensity chosen for the visitor are not written to memory');
@@ -134,10 +131,10 @@ test('the first visit: the first profile at the middle of the slider, paused beh
 
 test('"Show as made" draws a profile within 2 levels of the Python render, keeps the answer and does not ask again', async () => {
   await fresh(async (page) => {
-    await page.locator('#flash-made').click();
+    await pressControl(page, '#flash-made');
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
     assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
-    const before = Number(await page.locator('#picture').getAttribute('data-draws') || 0);
+    await holdStill(page); // the file is chosen, in several questions to the page, without a drawing of the draft between each two
     await page.emulateMedia({ reducedMotion: 'reduce' }); // so that the photo waits at second 0 (WB-66)
     await page.locator('#picture-file').setInputFiles(path.join(ROOT, 'web', 'sample.png'));
     await page.locator('#position').waitFor({ state: 'hidden' });
@@ -146,8 +143,10 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     // Python render below is given the same file. A profile chosen from a file is remembered as no profile, so
     // the remembered choice is held by the next test, with a listed draft.
     await chooseProfile(page, fs.readFileSync(KETAMINE, 'utf8'), 'ketamine.json');
-    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 2, before, { timeout: 20000 });
-    await page.waitForTimeout(300);
+    // The list has the file's entry from the moment the page draws with it. The frames of the video and the photo's own were counted
+    // before that, so a count of draws says nothing of it.
+    await page.waitForFunction(() => document.getElementById('profile-list').value === '#file');
+    await draws(page);
     assert.equal(await page.locator('#intensity').inputValue(), '0.5');
     const drawn = await shownPicture(page);
     const out = path.join(folder, 'made.png');
@@ -158,26 +157,26 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     await page.emulateMedia({ reducedMotion: null }); // the second visit plays
     await page.reload();
     await ready(page);
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     assert.equal(await page.locator('#flash-notice').isVisible(), false, 'a second visit asks nothing');
     assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
     // WB-39: a second visit opens on the test video too, with what was remembered, and plays it at once.
-    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
-    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 20000 });
+    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
   });
 });
 
 test('a second visit puts back the listed profile that was chosen on the first', async () => {
   await fresh(async (page) => {
-    await page.locator('#flash-made').click();
+    await pressControl(page, '#flash-made');
     await holdStill(page); // the test video plays once the notice is answered; a slow runner then times out a press on Tune
     await page.locator('#tune-open').click();
     await page.locator('#profile-list').selectOption('ketamine-draft');
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('sensorium.settings') || '{}').profile === 'ketamine-draft', null, { timeout: 20000 }); // written once the draft is adopted
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('sensorium.settings') || '{}').profile === 'ketamine-draft'); // written once the draft is adopted
     await page.reload();
     await ready(page);
-    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
-    await page.waitForFunction(() => document.getElementById('profile-list').value === 'ketamine-draft', null, { timeout: 20000 }); // a draft is read and adopted before the list shows it
+    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.getElementById('profile-list').value === 'ketamine-draft'); // a draft is read and adopted before the list shows it
     assert.equal(await page.locator('#profile-list').inputValue(), 'ketamine-draft', 'what was remembered is put back');
   });
 });
@@ -191,7 +190,7 @@ test('WB-71: a second visit of a visitor who only answered the notice opens on t
       await holdStill(page); // it plays, as on any later visit
       return page.evaluate(() => ({ title: document.getElementById('profile-title').textContent, slider: document.getElementById('intensity').offsetWidth > 0, intensity: document.getElementById('intensity-value').textContent, kept: localStorage.getItem('sensorium.settings') }));
     };
-    await page.locator('#flash-reduce').click();
+    await pressControl(page, '#flash-reduce');
     await page.waitForFunction(() => localStorage.getItem('sensorium.flashing') !== null);
     assert.deepEqual(await again(), { title: 'Psilocybin, a draft.', slider: true, intensity: '0.50', kept: null });
     await page.locator('#substances .chip[data-profile=""]').click();
@@ -217,18 +216,17 @@ test('WB-71: a visitor with the levelling key AU-16 kept opens on the first prof
 /**
  * Pauses the first visit's test video, which plays once the notice is answered. A test that does not need it playing pauses it,
  * so that the drawing of each frame in software (the psilocybin draft, on CI's shared runner) does not hold up the presses that
- * follow: CI saw a press on "Tune" time out while it played. Its waits have the 45 seconds of every action of a first visit: on
- * 2026-12-24 a run whose tests took nearly twice their usual time (run 51626846398) was 20 seconds without the video playing.
+ * follow: CI saw a press on "Tune" time out while it played.
  */
 async function holdStill(page) {
-  await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 45000 });
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
   await page.evaluate(() => document.getElementById('play').click());
-  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play', null, { timeout: 45000 });
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
 }
 
 test('"Reduce flashing" runs the guard: the answer is kept, and the list changes it', async () => {
   await fresh(async (page) => {
-    await page.locator('#flash-reduce').click();
+    await pressControl(page, '#flash-reduce');
     await holdStill(page);
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'reduce');
@@ -257,7 +255,7 @@ test('with reduced motion, "Reduce flashing" has the focus and Escape answers it
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'reduce');
     assert.equal(await page.locator('#flash-mode').inputValue(), 'reduce');
     // WB-39: with reduced motion the answer does not start the video. Its first frame is drawn through the effects.
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     await page.waitForTimeout(600);
     assert.equal(await page.locator('#play').textContent(), 'Play', 'the video waits for a press of Play');
     assert.equal(await page.evaluate(() => window.sensorium.shownSeconds()), 0, 'on its first frame');

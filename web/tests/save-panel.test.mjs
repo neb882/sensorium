@@ -320,7 +320,6 @@ pageTest('WB-66: a large picture opens the list on a smaller size and a line say
 test('WB-71: on a phone a save of the opening scene is seen as it runs: its words and "Stop" are on the screen, straight under the two save buttons', { timeout: 240000 }, async () => {
   const opened = await openPage(browser, site, { width: 390, height: 844, tune: false, start: null });
   const { page } = opened;
-  page.setDefaultTimeout(45000);
   try {
     await page.locator('#test-video-note').waitFor({ state: 'visible' });
     await page.locator('#own-open').click(); // open as well, the harder case

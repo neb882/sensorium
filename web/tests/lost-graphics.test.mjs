@@ -23,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { ready } from './pagetools.mjs';
-import { serve, launch, openPage, tempFolder, uv, useOwn, ROOT, BROWSER_FLAGS } from './support.mjs';
+import { serve, launch, openPage, tempFolder, uv, useOwn, pressControl, ROOT, BROWSER_FLAGS } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, draws, messageOf } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
 import { saveAndWait } from './savetools.mjs';
@@ -91,10 +91,13 @@ const press = (page, id) => page.evaluate((name) => document.getElementById(name
 const noteShown = (page) => page.locator('#graphics-note').isVisible();
 const buttonShown = (page) => page.locator('#graphics-again').isVisible();
 
-/** Waits up to 30 seconds for a draw after `count` draws, prints how long it took, and holds that the picture is not all zero. */
+/**
+ * Waits for a draw after `count` draws, prints how long it took, and holds that the picture is not all zero. The first draw after a loss
+ * makes every program again: 15.0 seconds on CI for psilocybin's draft with the eyes shut. So it has the ONE_STEP of `openPage`.
+ */
 async function drawsAgain(page, t, count, what) {
   const began = performance.now();
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count, { timeout: 30000 });
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count);
   t.diagnostic(`${what}: drawn again after ${((performance.now() - began) / 1000).toFixed(2)} seconds`);
   const { rgba } = await canvasPixels(page);
   let sum = 0;
@@ -171,7 +174,7 @@ pageTest('over a chosen photo, which moves on', async (page, t) => {
 
 pageTest('with the eyes held shut, psilocybin\'s draft', async (page, t) => {
   await pickDraft(page, 'psilocybin-draft', 1);
-  await page.locator('#closed-eyes').click();
+  await pressControl(page, '#closed-eyes');
   await page.waitForTimeout(1000);
   await loseAndBack(page, t, 'eyes shut');
   assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'true');
@@ -692,7 +695,14 @@ pageTest('lost while a save waits in a hidden tab: it stops at once, with its ow
     }).observe(status, { childList: true, characterData: true, subtree: true });
   });
   await press(page, 'save-video');
-  await page.waitForFunction(() => /waits while this tab/.test(document.getElementById('save-video-status').textContent));
+  try {
+    // A limit of its own, no longer than the page's: a played save that stands still for 15 seconds is a fault. [It ran out in
+    // run 51771747381. A save that stands still before its third frame is the likely cause, and with a step's 60 seconds it would have passed.]
+    await page.waitForFunction(() => /waits while this tab/.test(document.getElementById('save-video-status').textContent), null, { timeout: 15000 });
+  } catch (error) {
+    const at = await page.evaluate(() => ({ hidden: window.__hid === true, state: document.getElementById('save-video-box').dataset.state, words: document.getElementById('save-video-status').textContent }));
+    throw new Error(`the save did not say that it waits; the page was ${at.hidden ? '' : 'not '}turned hidden, the save box is "${at.state}" and says "${at.words}"`, { cause: error });
+  }
   await page.waitForTimeout(500); // what was on its way is done: the save only waits
   await lose(page);
   await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 5000 });

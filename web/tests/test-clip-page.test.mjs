@@ -129,7 +129,7 @@ pageTest('played for 3 seconds through the counting effect, frames are drawn wit
   const playAt = await page.evaluate(() => { window.__frames = []; window.__creates = 0; const at = performance.now(); document.getElementById('play').click(); return at; });
   await page.waitForTimeout(3000);
   const pauseAt = await page.evaluate(() => { const at = performance.now(); document.getElementById('play').click(); return at; });
-  await page.waitForTimeout(400);
+  await draws(page); // the pause has asked for its redraw by now, and this waits for it
   const frames = await page.evaluate(() => window.__frames);
   const fresh = frames.filter((f) => !f.repeat);
   console.log(`# 3 seconds of play: ${fresh.length} new frames drawn, last at ${fresh.at(-1)?.seconds}`);

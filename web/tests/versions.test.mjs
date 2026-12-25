@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { serve, launch, answerNotice, openTune, rememberCourse, startOn, tempFolder, readPng, ROOT, WEB } from './support.mjs';
+import { ONE_STEP, serve, launch, answerNotice, openTune, rememberCourse, startOn, tempFolder, readPng, ROOT, WEB } from './support.mjs';
 import { ready, pictureArgs } from './pagetools.mjs';
 import { draws, drawnAfter, lastPicture, setSlider } from './uitools.mjs';
 import { versionedWith, versioned, parseProfile, closedValues } from '../lib/profile.js';
@@ -194,7 +194,7 @@ after(async () => {
  */
 async function openWith(profile, hash = '', { init = null, more = [] } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(ONE_STEP);
   const problems = [];
   page.on('console', (message) => { if (message.type() === 'error') problems.push(`console error: ${message.text()}`); });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));

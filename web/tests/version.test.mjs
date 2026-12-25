@@ -290,7 +290,9 @@ pageTest('saved names: sensorium.png at the first version and sensorium-v5.png a
   assert.equal(await name(), 'sensorium-v5.png');
   await page.locator('#save-file').selectOption('smaller');
   assert.equal(await name(), 'sensorium-v5.jpg');
+  const five = await draws(page);
   await page.locator('#version-back').click();
+  await drawnAfter(page, five); // the file is named for the picture on show, which is version 5's until the next is drawn
   assert.equal(await name(), 'sensorium.jpg');
 }, FIVE);
 
@@ -304,10 +306,9 @@ const link = (page) => page.evaluate(() => navigator.clipboard.readText());
 async function pick(page) {
   const before = await draws(page);
   await page.locator('#profile-list').selectOption(LISTED);
-  await drawnAfter(page, before);
+  const opened = await drawnAfter(page, before);
   await setSlider(page, '#intensity', INTENSITY);
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before);
-  await page.waitForTimeout(300);
+  await drawnAfter(page, opened); // at INTENSITY, and not at the intensity the profile opens on
 }
 /** The page's own render of the sample picture through the listed profile at a version, as bytes of RGBA. */
 const drawVersion = (page, version) => page.evaluate(async ({ name, version, intensity }) => {

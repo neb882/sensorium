@@ -17,6 +17,23 @@ web/tests/NAME.test.mjs`. The container starts a newer build of Chromium in plac
 starts the one CI has. [On 2026-12-24 a change passed its tests in a container on Chromium 158 and failed more than a dozen in CI on
 153: files read piece by piece, though they came whole, were told as failed requests by 153 alone (CI run 51650394703, FX-93).]
 
+Write each wait for a slow machine. The page draws in the same thread that answers the test, so it answers nothing while one picture is
+drawn, and in software on CI one drawing of a heavy draft has taken 15 seconds.
+
+- A step waits up to `ONE_STEP` (`tests/support.mjs`): one long drawing, one more, and a margin. Give a wait a limit of its own
+  where the test judges a time, and where the page would end the thing by itself later: it gives up on a chosen file or a camera after
+  20 seconds and on a played save after 15. A longer wait passes on a page that stands still until then. [The first form of this rule
+  did: with a step's 60 seconds, a save made to stand still for 20 passed the test that waits for its words.]
+- Take the count of draws just before the action whose draw you want, and wait with `drawnAfter`. A count taken earlier may be passed
+  already, and the test then reads the picture before. Before the first draw there is no count: read it as 0, as `draws` does.
+- Wait for the thing that is judged, not for a length of time. After a pause use `pauseDrawn`, since the redraw of a pause can come
+  after any sleep.
+- Press with `pressControl` or `useOwn` while a heavy draft plays, and read all that you judge in one `page.evaluate`. Playwright's own
+  click asks the page several times, and each answer waits for a drawing. So does choosing a file: where the test does not need the play,
+  pause it first, as `holdStill` in `tests/flash-notice.test.mjs` does.
+- Show the fault before mending it. Two delays do: an init script that calls every `requestAnimationFrame` callback half a second
+  late while nothing plays, and a share of one core for the whole test, from 60 down to 16 percent.
+
 The tests serve this folder on a free port and open it in Chromium with software WebGL 2. They make their
 reference pictures at test time by running the Python code (`uv run sensorium synth` and `render`), and commit
 none of them. Each test file starts Python once, not once for every picture (WB-07): `uv(...)` in `tests/support.mjs`
