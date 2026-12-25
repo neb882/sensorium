@@ -1,6 +1,7 @@
 # FX-99: an ordinary thing that was not there
 
 > **Status 2026-12-25:** with its builder.
+> **2026-12-25, round 2** changed two sizes: the chair is 1.1 m tall with the eyes open and 0.9 m behind closed ones, and the rat is 2.3 times the model's own size.
 
 **Branch:** `fx-99`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours, the first of them step 1.
 

@@ -2,7 +2,8 @@
 //
 // What it needs, none of it on the project's own lists:
 // - MODELS: a folder outside the repository with one folder a model, each holding what its site gives (web/scenes/SOURCES.md has the
-//   addresses): NAME/NAME.gltf, its .bin and textures/, of Poly Haven's `2k` glTF;
+//   addresses): NAME/NAME.gltf, its .bin and textures/, of Poly Haven's `2k` glTF, whose main file the site names
+//   NAME_2k.gltf: it is renamed;
 // - THREE: the folder of the npm package `three` (0.180 or later), for its GLTFLoader. It runs in Playwright's Chromium, with no Blender.
 //
 // It writes into OUT (web/scenes/things by default) one opaque WebP a view, and prints its row of the table THINGS of web/lib/things.js.

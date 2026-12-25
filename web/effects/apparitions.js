@@ -1961,24 +1961,34 @@ const LEAST_FEET = 1.06;
 const PLACES_IN = [0.12, 0.18, 0.24, 0.3, 0.35];
 
 /**
- * Where the chair stands across, in pixels, and as it reaches `reach` ([to the left, to the right], pixels) from there: of its own place on both sides and of PLACES_IN, the
- * one that `people` ([{ x, half }], all who stand while it is there) cover least of. Of those as clear, the side farther from them, and then nearest its own place.
+ * Where the chair stands across, in pixels, and as it reaches `reach` ([to the left, to the right], pixels) from there: of its own place on both sides and of PLACES_IN,
+ * each held so that the whole of it is in the frame, the one that `people` cover least of over its stay. They are all who stand while it is there, [{ x, half, on }], `on`
+ * the parts of its stay between which they do ([0, 1] all of it), so that somebody of its last seconds counts little. Of those as clear, the side farther from them, and then nearest its own place.
  */
 export function chairAcross(chair, people, reach, width) {
+  // In a frame too narrow for it, its middle and not its feet are in the middle.
+  const held = (x) => (reach[0] + reach[1] > width ? (width + reach[0] - reach[1]) / 2 : Math.min(Math.max(x, reach[0]), width - reach[1]));
+  const onOf = ({ on = [0, 1] }) => on;
+  // Between two of these moments the same people stand there.
+  const moments = [...new Set([0, 1, ...people.flatMap(onOf)])].filter((t) => t >= 0 && t <= 1).sort((a, b) => a - b);
   const covered = (x) => {
-    let [sum, at] = [0, x - reach[0]];
+    let sum = 0;
     const end = x + reach[1];
-    for (const [a, b] of people.map((p) => [p.x - p.half, p.x + p.half]).sort((p, q) => p[0] - q[0])) {
-      sum += Math.max(Math.min(b, end) - Math.max(a, at), 0);
-      at = Math.max(at, b);
+    for (let k = 1; k < moments.length; k++) {
+      let at = x - reach[0];
+      const there = people.filter((p) => onOf(p)[0] < moments[k] && onOf(p)[1] > moments[k - 1]);
+      for (const [a, b] of there.map((p) => [p.x - p.half, p.x + p.half]).sort((p, q) => p[0] - q[0])) {
+        sum += (moments[k] - moments[k - 1]) * Math.max(Math.min(b, end) - Math.max(a, at), 0);
+        at = Math.max(at, b);
+      }
     }
-    return Math.round((20 * sum) / (end - x + reach[0])); // in twentieths of it
+    return Math.round((20 * sum) / (reach[0] + reach[1])); // in twentieths of it
   };
   const clearOfAll = (x) => Math.min(...people.map((p) => Math.abs(p.x - x)));
-  const [left, right] = [chair.in * width, (1 - chair.in) * width];
+  const [left, right] = [chair.in, 1 - chair.in].map((i) => held(i * width));
   const side = people.length && clearOfAll(left) !== clearOfAll(right) ? clearOfAll(left) > clearOfAll(right) : chair.left;
   const all = [chair.in, ...PLACES_IN].flatMap((i) => [true, false].map((isLeft) => {
-    const x = (isLeft ? i : 1 - i) * width;
+    const x = held((isLeft ? i : 1 - i) * width);
     return { x, rank: [covered(x), isLeft === side ? 0 : 1, Math.abs(i - chair.in)] };
   }));
   return all.reduce((a, b) => ((b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2]) < 0 ? b : a)).x;
@@ -2336,7 +2346,7 @@ export default {
       opened = true;
     };
 
-    /** Where on the screen those who stand during `from` to `to` are, or will be found to be, and half their breadth, by the places they have or the light now. */
+    /** Where on the screen those who stand during `from` to `to` are, or will be found to be, half their breadth and the parts of that time between which they stand, by the places they have or the light now. */
     const standing = (from, to, { values, shuts, width, height, places }) => {
       if (!(values.people > 0)) return [];
       const narrow = width < height;
@@ -2359,7 +2369,10 @@ export default {
         return standOf(e, places(), width, height, before ? placeFor(before) : null, moved.y);
       };
       return foreseen.events.filter((e) => e.end > from - 2 * NEAR && (!narrow || e.alone) && weightOf(values.people, e.p) > 0 && !timeOf(e).across && timeOf(e).span[0] < to && timeOf(e).span[1] > from)
-        .map((e) => ({ e, place: placeFor(e) })).filter(({ place }) => place).map(({ place: { x, half } }) => ({ x, half: 1.15 * half })); // the arms beside the shoulders
+        .map((e) => ({ e, place: placeFor(e) })).filter(({ place }) => place).map(({ e, place: { x, half } }) => ({
+          x, half: 1.15 * half, // the arms beside the shoulders
+          on: timeOf(e).span.map((t) => clamp01((t - from) / (to - from))),
+        }));
     };
 
     /** The chair as it is drawn at a frame, or null. Its place is found at the first frame it is drawn on, away from whoever stands while it is there. */
