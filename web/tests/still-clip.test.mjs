@@ -534,7 +534,7 @@ async function pickSlow(page) {
         create(gpu) {
           const program = gpu.program('test-slow', 'uniform sampler2D uImage; out vec4 outColour; void main() { outColour = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0); }');
           return {
-            apply({ input, output, width }) { const until = performance.now() + (window.__slowAt?.[width] ?? window.__slow); while (performance.now() < until); gpu.pass({ program, inputs: { uImage: input }, target: output }); },
+            apply({ input, output, width }) { const takes = window.__slowAt?.[width] ?? window.__slow; if (window.__spend) window.__spend(takes); else { const until = performance.now() + takes; while (performance.now() < until); } gpu.pass({ program, inputs: { uImage: input }, target: output }); },
             dispose() {},
           };
         },
@@ -546,22 +546,37 @@ async function pickSlow(page) {
 }
 const width = (page) => page.evaluate(() => document.getElementById('picture').width);
 
+/**
+ * Gives the page a clock of the test's own in place of `performance.now`: it goes on by one frame of the photo at each animation frame,
+ * and by what `pickSlow`'s effect says a drawing took. Auto then judges those times and not the machine's. [A runner slow enough makes
+ * Auto step down over any photo, and is right to.]
+ */
+const ownClock = (page) => page.evaluate(() => {
+  let now = performance.now();
+  performance.now = () => now;
+  window.__spend = (ms) => { now += ms; };
+  const tick = () => { now += 1000 / 24; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+});
+const clock = (page) => page.evaluate(() => performance.now());
+
 pageTest('Auto counts a slow save as nothing, and steps down over a photo that is slow to draw', async (page) => {
   await pickSlow(page);
+  await ownClock(page);
   await choose(page, middle);
   assert.equal(await width(page), 500);
   await playsPast(page, 1.5);
   await page.locator('#save-size').selectOption('360');
   await page.evaluate(() => { window.__slowAt = { 480: 4000 }; }); // the save alone, which is 480 wide: the photo plays at 500
-  const began = performance.now();
+  const began = await clock(page);
   assert.equal((await save(page)).width, 480);
-  assert.ok(performance.now() - began > 4000, 'the save was slow');
+  assert.ok(await clock(page) - began > 4000, 'the save was slow');
   await page.evaluate(() => { window.__slowAt = null; });
   const at = await seconds(page);
   await playsPast(page, at + 5);
   assert.equal(await width(page), 500, 'the photo is as sharp after a slow save');
   await page.evaluate(() => { window.__slow = 250; });
-  await page.waitForFunction(() => document.getElementById('picture').width === 480, null, { timeout: 30000 });
+  await page.waitForFunction(() => document.getElementById('picture').width === 480);
 });
 
 pageTest('a photo\'s alpha is dropped before it is made smaller: a transparent part keeps its colour', async (page) => {
