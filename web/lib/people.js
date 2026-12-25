@@ -24,6 +24,7 @@
 // Every figure here is guessed; the light's were read by eye in a trial (docs/work-orders/FX-93-ordinary-people.md). Nobody has rated it.
 import { COLOUR_GLSL } from './colour-glsl.js';
 import { HASH_GLSL } from './hash-glsl.js';
+import { THINGS, isThing, thingAddress } from './things.js';
 
 /** The six, in the order their number (`who`) is drawn in, and those who also sit. */
 export const WHO = ['man-jumper', 'man-shirt', 'man-denim', 'woman-shirt', 'woman-cardigan', 'woman-tee'];
@@ -95,6 +96,9 @@ const LIGHT_H = 36;
 
 // ---- the sheets ----
 
+/** Where the frames of a sheet lie: a person's, or a thing's (lib/things.js, FX-99), which this store keeps as well. */
+const layOf = (name) => (isThing(name) ? THINGS[name] : SHEETS[name]);
+
 const kept = new Map(); // a sheet's name -> { colour, ways, done, coming, asked, failed }, the bytes null until it has come, `failed` when and `tries` how often it was asked for
 const queue = [];
 const shown = new Map(); // a gpu -> the names asked for by the frame on show and by the one being drawn: [{ frame, names, lacks }], by the card's own numbers, `lacks` those not wholly there for want of their sheet
@@ -120,7 +124,7 @@ export const asked = [];
 
 /** A sheet's bytes made of its picture: colour with the cover as its fourth number, and facing and moving in one of half the size. */
 async function unpack(name, blob) {
-  const { cell: [w, h], columns, frames } = SHEETS[name];
+  const { cell: [w, h], columns, frames } = layOf(name);
   const rows = Math.ceil(frames / columns);
   const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
   const canvas = document.createElement('canvas');
@@ -189,7 +193,7 @@ function load(name) {
     watch();
     try {
       const blob = await new Promise((resolve) => {
-        request.open('GET', new URL(`../scenes/people/${name}.webp`, import.meta.url));
+        request.open('GET', isThing(name) ? thingAddress(name) : new URL(`../scenes/people/${name}.webp`, import.meta.url));
         request.responseType = 'blob';
         request.onprogress = () => { heard += 1; };
         request.onload = () => resolve(request.status === 200 ? request.response : null);
@@ -248,7 +252,7 @@ function listed(name, now, again = false) {
   return made;
 }
 
-/** Asks for sheets by name, one after another. Those that are there are passed over. Lets go of what nobody has asked for in KEPT_FOR. `gpu` is
+/** Asks for sheets by name, one after another, but for those of things, which come at once. Those that are there are passed over. Lets go of what nobody has asked for in KEPT_FOR. `gpu` is
  *  the card that draws a frame with them, where one does. */
 export function want(names, now = performance.now(), gpu = null) {
   if (gpu) {
@@ -258,19 +262,22 @@ export function want(names, now = performance.now(), gpu = null) {
     shown.set(gpu, frames);
   }
   if (holds === 0) {
+    // A thing's picture is small and does not count.
     const idle = [...kept].filter(([name, sheet]) => sheet.colour && !names.includes(name) && now - sheet.asked > 0 && !onShow(name)).sort(([, p], [, q]) => p.asked - q.asked);
-    let count = [...kept.values()].filter((sheet) => sheet.colour).length;
+    let count = [...kept].filter(([name, sheet]) => sheet.colour && !isThing(name)).length;
     // The longest unasked first: past KEPT_FOR, and sooner where more than MANY are kept and it was not asked for in the last 2 seconds,
     // since two lists take turns to ask, the open eyes' and the closed eyes'.
-    for (const [name, sheet] of idle) if (now - sheet.asked > KEPT_FOR || (count > MANY && now - sheet.asked > 2000)) { kept.delete(name); count -= 1; }
+    for (const [name, sheet] of idle) if (now - sheet.asked > KEPT_FOR || (count > MANY && !isThing(name) && now - sheet.asked > 2000)) { kept.delete(name); if (!isThing(name)) count -= 1; }
   }
   // A render that has waited does not ask again for one that failed: who is drawn would change in the middle of it.
-  for (const name of names) if (!(holds > 0 && kept.get(name)?.failed) && listed(name, now)) queue.push(name);
+  // Nobody waits behind a thing: its picture is small and is fetched beside the queue.
+  const beside = [];
+  for (const name of names) if (!(holds > 0 && kept.get(name)?.failed) && listed(name, now)) { if (isThing(name)) beside.push(load(name)); else queue.push(name); }
   if (names.length) tidyLater();
   if (!running && queue.length) {
     running = (async () => { while (queue.length) { const name = queue.shift(); if (kept.has(name)) await load(name); } })().then(() => { running = null; });
   }
-  return running ?? Promise.resolve();
+  return beside.length ? Promise.all([running, ...beside]).then(() => undefined) : running ?? Promise.resolve();
 }
 
 /** The sheet of person `who` in `kind`. */
@@ -313,10 +320,10 @@ export function lateShare(gpu, name, late, at, still) {
 /** Whether the frame on show lacks somebody whose sheet is there now, so that a picture that stands still is to be drawn once more. */
 export const owed = (gpu) => (shown.get(gpu) ?? []).some(({ frame, lacks }) => frame === gpu.shown && [...lacks].some(has));
 
-/** Every sheet of the kinds, fetched and made ready; resolves when each has come or failed. They are held until `letGo`. */
-export function ready(kinds = ['walk', 'stand', 'sit']) {
+/** Every sheet of the kinds, and of `things` (lib/things.js) by name, fetched and made ready; resolves when each has come or failed. They are held until `letGo`. */
+export function ready(kinds = ['walk', 'stand', 'sit'], things = []) {
   holds += 1;
-  const names = Object.keys(SHEETS).filter((name) => kinds.includes(name.split('-').at(-1)));
+  const names = Object.keys(SHEETS).filter((name) => kinds.includes(name.split('-').at(-1))).concat(things);
   // One that has failed is asked for once more, unless a render that is running has gone on without it: who is drawn there would change in the middle.
   for (const name of names) {
     listed(name, performance.now(), !relied.has(name));
@@ -554,7 +561,7 @@ void main() {
   outColour = vec4(clamp(linearToSrgb(on) + 0.7 * grain * share, 0.0, 1.0), 1.0);
 }`;
 
-/** The textures of a sheet a card holds at once: two people on, and two more through a change of place. The oldest goes first. */
+/** The textures of a sheet a card holds at once: two people on, and two more through a change of place. The oldest goes first. The few small ones of the things are not counted. */
 const HELD = 4;
 const CARDS = new WeakMap(); // a gpu -> { generation, textures }, `textures` a Map of a sheet's name -> { colour, ways }
 
@@ -606,11 +613,12 @@ export function createPeople(gpu) {
     let found = held.get(name);
     if (found) held.delete(name);
     else {
-      const { cell: [w, h], columns, frames } = SHEETS[name];
+      const { cell: [w, h], columns, frames } = layOf(name);
       const [W, H] = [w * columns, h * Math.ceil(frames / columns)];
       found = { colour: smooth(W, H, kept.get(name).colour), ways: smooth(W / 2, H / 2, kept.get(name).ways) };
-      if (held.size >= HELD) {
-        const [oldest, textures] = held.entries().next().value;
+      const persons = [...held].filter(([kept]) => !isThing(kept));
+      if (!isThing(name) && persons.length >= HELD) {
+        const [oldest, textures] = persons[0];
         for (const t of Object.values(textures)) gpu.gl.deleteTexture(t.handle);
         held.delete(oldest);
       }
@@ -650,6 +658,8 @@ export function createPeople(gpu) {
   return {
     lightOf,
     lightBetween,
+    /** The textures of a sheet that is there, for what draws things. */
+    texturesOf,
     /**
      * Lays one person on `image` into `target`. `name` is their sheet, `share` how solid they are, `at` the middle of the
      * shoulders and `size` the height in pixels, `loop` how far through the sheet's loop they are (1 a whole one), and `lit` what `lightOf` gave.
