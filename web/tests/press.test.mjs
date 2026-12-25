@@ -298,11 +298,13 @@ test('the page asks for the sound of the short come-up at the press, and for tha
     /** The video is put on a new round's first seconds and `name` pressed; gives the course's start. */
     const pressed = async (name) => {
       await settled();
+      await speed(page, 0.05); // however slow the machine, the press comes in the loop's first second
       await moveTo(page, 0.2);
-      await page.waitForFunction(() => window.sensorium.courseState().seconds < 2);
+      await page.waitForFunction(() => window.sensorium.courseState().seconds < 1);
       await page.evaluate(() => { window.__asked.length = 0; });
       await press(page, name);
       await settled();
+      await speed(page, 1);
       const { from } = await course(page);
       assert.deepEqual([(await newest()).rise, (await newest()).start], [3, from], `${name}: the short come-up, from the press`);
       return from;
@@ -313,13 +315,15 @@ test('the page asks for the sound of the short come-up at the press, and for tha
     assert.deepEqual(await page.evaluate(() => window.__asked), [await newest()], 'nothing more is asked for on the climb');
     const later = from - lap * 10 + 9.6; // of the video: a little before the end of the slow come-up
     await moveTo(page, later);
-    await page.waitForFunction(() => window.__asked.length === 2, null, { timeout: 20000 });
+    // The clock all but stands from there, so that the video does not go round before the move back, however slow the machine.
+    await page.waitForFunction(() => { if (window.__asked.length !== 2) return false; window.__speed = 0.05; return true; }, null, { timeout: 20000 });
     await settled();
     const slow = await newest();
     assert.deepEqual([slow.rise, slow.start], [10, from]);
     assert.ok(slow.at >= 10 && slow.at < 14, `asked for at ${slow.at} s of the course`);
     await moveTo(page, later - 5);
     await page.waitForFunction(() => window.__asked.length === 3, null, { timeout: 20000 });
+    await speed(page, 1);
     assert.equal((await newest()).rise, 3, 'back on the climb, its own sound is asked for again');
     // Where the sound follows the picture's places it is another one all through the top.
     await settled();

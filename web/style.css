@@ -116,6 +116,7 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 .places { --text: 5.1em; flex-basis: 100%; min-width: 0; font-size: 13.5px; }
 .chip { position: relative; display: flex; align-items: flex-end; min-width: 0; min-height: 64px; padding: 6px clamp(6px, (100% - var(--text)) / 2, var(--pad)); overflow: hidden; overflow: clip; border: 0; border-radius: 10px; background: var(--raised); color: #fff; font-weight: 600; line-height: 1.25; text-align: left; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); overflow-wrap: anywhere; isolation: isolate; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .chip img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+.chip img:not([src]) { visibility: hidden; } /* on its way (first.js): a picture with no address has a pale edge */
 .chip:has(img)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 30%, rgba(0, 0, 0, 0.78)); }
 .chip:hover:not(:disabled) img { transform: scale(1.06); }
 .chip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }

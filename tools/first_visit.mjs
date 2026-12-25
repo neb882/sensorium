@@ -6,7 +6,7 @@
 //
 // The measure serves the folder with gzip and HTTP/2, as the published page has them, to a browser whose line is slowed by the browser
 // itself to 1.6 Mbit a second and 150 ms, and prints the seconds from the start of the load to the first paint, to the notice, to the
-// first picture (`first.jpg`, or the opening video's first frame on the canvas) and to the page being able to act. The certificate is
+// first picture (`first.jpg`, or the opening video's first frame on the canvas), to the page being able to act, and to the video's frame on the canvas. The certificate is
 // made on the spot, with openssl, which keeps the browser from storing files: one asked for twice is fetched twice, as it is not on
 // the published page. With `--shots` it saves the page at the notice and once it can act.
 import fs from 'node:fs';
@@ -84,7 +84,7 @@ export async function slowLine(page) {
 
 /** Notes on `window.__first` when the notice and a picture are first seen and when the page can act, looked at on every animation frame. */
 function watch() {
-  const first = window.__first = { notice: null, picture: null, ready: null };
+  const first = window.__first = { notice: null, picture: null, ready: null, video: null };
   const seen = (id) => { const e = document.getElementById(id); return Boolean(e && e.getClientRects().length); };
   const step = () => {
     const now = performance.now() / 1000;
@@ -92,7 +92,8 @@ function watch() {
     const still = document.getElementById('first');
     if (first.picture === null && ((still?.complete && still.naturalWidth && seen('first')) || Number(document.getElementById('picture')?.dataset.unanswered) >= 1)) first.picture = now;
     if (first.ready === null && document.getElementById('status')?.dataset.state === 'ready') first.ready = now;
-    if (first.ready === null || first.picture === null) requestAnimationFrame(step);
+    if (first.video === null && Number(document.getElementById('picture')?.dataset.unanswered) >= 1) first.video = now;
+    if (first.ready === null || first.picture === null || first.video === null) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -111,7 +112,7 @@ async function measure({ web, runs, width, height, shots }) {
       const shoot = async (name) => { if (shots && run === 1) await page.screenshot({ path: path.join(shots, `${width}x${height}-${name}.jpg`), type: 'jpeg', quality: 80 }); };
       await page.waitForFunction(() => window.__first.notice !== null && window.__first.picture !== null, null, { timeout: 60000 });
       await shoot('first');
-      await page.waitForFunction(() => window.__first.ready !== null && Number(document.getElementById('picture').dataset.unanswered) >= 1, null, { timeout: 60000 });
+      await page.waitForFunction(() => window.__first.ready !== null && window.__first.video !== null, null, { timeout: 60000 });
       await shoot('ready');
       const got = await page.evaluate(() => ({ paint: performance.getEntriesByName('first-contentful-paint')[0]?.startTime / 1000, ...window.__first }));
       console.log(`run ${run}, ${width} by ${height}: ${Object.entries(got).map(([name, at]) => `${name} ${at.toFixed(2)} s`).join(', ')}`);
