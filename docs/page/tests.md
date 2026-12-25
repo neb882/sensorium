@@ -51,7 +51,8 @@ uses the helper too, and it ends with the script. `pyhelper.test.mjs` holds the 
 same bytes from both, the same answer to the same request twice, and no class left patched by a script. They make their test videos at test time too, by recording a small drawn canvas with the browser's
 own recorder as WebM (`tests/videotools.mjs`): no `ffmpeg`, and no clip is committed. The tests of
 saving run `ffmpeg`, to decode a file the page saved ([saving.md](saving.md), "Saving a video"). `mp4.test.mjs` holds the page's MP4 writer to it in
-node, and `save-share.test.mjs` the MP4 a save makes, a photo's video and the share buttons (WB-72). `savetools.mjs` gives the page the AAC
+node, and `save-share.test.mjs` the MP4 a save makes, a photo's video and the share buttons (WB-72), and
+`save-fails.test.mjs` a save whose encoder fails or does not answer. `savetools.mjs` gives the page the AAC
 encoder and the share sheet the test browser has not, and its `saveAndWait` asks for a WebM unless told otherwise. A video's frames come through
 the browser's own colour handling, so they are compared with the page's own render of the same frame, read by a
 second `<video>`, and not with the Python render. `phone.test.mjs` holds the layout, size and contrast checks,

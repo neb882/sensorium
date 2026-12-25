@@ -44,7 +44,7 @@ whatever the device's setting, and the picture is the page.
   buttons, and neither closes the other (WB-71). It closes once a picture or a video of the visitor's own is on show. It stays for
   the scenes, which are tried one after another, and for the camera, whose boxes are in it.
 - **The line under them**: the profile's name and the first sentence of what it says of itself, with the rest behind "More"
-  (WB-58), and one line: an approximation that nobody has rated, nothing leaves the device, and a link to About.
+  (WB-58), and one line: an approximation that nobody has rated, nothing leaves the device unless it is shared, and a link to About.
 - **"Save"** (`#save-open`), in the main row between "Use your own" and "Tune" (the owner's word of 2026-12-04: saving was
   hard to find under Tune's fourth part). It opens a panel under the row (`#saving`), as "Use your own" opens its own: "Save
   picture", "Save video" while a video, a scene or a chosen photo is on show, a save's progress straight under those two (WB-71), a size, a file and a kind of video to choose, and the notes last. A press to share stands beside "Save picture" and beside the download once there is a file (WB-72, [saving.md](saving.md), "Sharing"). Closing

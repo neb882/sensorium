@@ -148,9 +148,10 @@ and `camera.test.mjs` check where it shows.
   link, "Download the video". A clip over it is offered in "Show as made" (FL-07), with a warning beside the link that it flashes and that flashing
   pictures can trigger seizures in people with photosensitive epilepsy. In "Reduce flashing" the page says the clip flashes and
   offers nothing; choosing "Show as made" then offers the file, and going back takes it away again.
+- **"Close your eyes" is not in a saved video.** Only the profile's own blinks shut its eyes. It is in a saved picture.
 - **Its progress and "Stop".** A progress bar and the frame and second reached show while it runs, straight under "Save picture" and
-  "Save video" and above the choices and notes, so that they are on a phone's screen (WB-71). The download stands there too. "Stop" ends it: nothing is
-  offered and the page goes on as before. A new video, picture, profile or effect stops a save under way and lets go of a file
+  "Save video" and above the choices and notes, so that they are on a phone's screen (WB-71). The download stands there too. "Stop" ends it at once, also while the sound is
+  read or an encoder does not answer: nothing is offered and the page goes on as before. A new video, picture, profile or effect stops a save under way and lets go of a file
   made before.
 - **What it needs.** WebCodecs' `VideoEncoder` able to encode H.264, AV1, VP9 or VP8 at the video's size, and `AudioEncoder` with AAC or Opus for the
   sound. Where the first is missing, pressing the button says the browser cannot save a video. Only the tests' Chromium has
@@ -175,7 +176,11 @@ and older players do not show a WebM (read, not tried on one).
 
 - **An MP4 is made only where the browser can make the whole of it.** It must encode H.264 at the size asked. Where there is sound to write
   it must encode AAC too, or be a browser that encodes no sound at all, whose file has none either way and says so. Otherwise the file is
-  the WebM, and the words when it is ready end with why. The sound is read before the frames are drawn, since the choice hangs on it.
+  the WebM, and the words when it is ready end with why. The sound is read before the frames are drawn, since the choice hangs on it. A
+  WebM reads its sound after the last frame.
+- **An encoder can say that it can and then fail.** The browser tried does so with H.264 on a photo of pure noise. The save then starts again as
+  a WebM. AAC is tried on a tenth of a second of silence before an MP4 is chosen, and where that fails the file is a WebM. Where AAC fails
+  later, the MP4 has no sound, and the words say that a WebM keeps it.
 - **What each browser makes** was read in their documents and sources on 2026-12-25, and only Chromium on Linux was tried: Chrome, Edge and
   Samsung Internet, and Safari from 26, an MP4; Safari 16.4 to 18 an MP4 without sound; Firefox, and Chromium on Linux, an MP4 where there
   is no sound and a WebM where there is.
@@ -195,7 +200,7 @@ and older players do not show a WebM (read, not tried on one).
   whole `esds` in place of two bytes (bugs.webkit.org 302253). Both records are made by the writer.
 
 `mp4.test.mjs` holds the writer to ffmpeg's own files of the same streams, and `save-share.test.mjs` the choice, the words and the files the page
-makes. The test browser has no AAC encoder: the tests put ffmpeg's in its place, so no browser's own AAC has been heard or measured.
+makes. `save-fails.test.mjs` holds what happens where an encoder fails or does not answer. The test browser has no AAC encoder: the tests put ffmpeg's in its place, so no browser's own AAC has been heard or measured.
 
 ## Sharing
 
@@ -205,10 +210,12 @@ makes. The test browser has no AAC encoder: the tests put ffmpeg's in its place,
 - It shows only where `navigator.canShare` takes the file. Elsewhere nothing is said.
 - It is a press of its own: a browser opens the list only within a few seconds of a press, and a save takes longer.
 - It hands over the file alone, with no title and no text, since some systems refuse a file that comes with one. The page sends nothing itself.
-- A closed list says nothing. A refusal is told in a line, which for a file over 50 MB says that this browser shares at most 50. [Chrome's
+- A closed list says nothing. A refusal is told in a line that is brought onto the screen and goes at the next press, which for a file over 50 MB says that this browser shares at most 50. [Chrome's
   `canShare` says yes to a larger file, and its `share` then refuses it.]
-- It goes when the download goes: with a new choice, and for a file that "Reduce flashing" does not offer. The warning on flashing stands
-  beside both.
+- "Share the video" goes when the download goes: with a new choice, and for a file that "Reduce flashing" does not offer. The warning on
+  flashing stands beside both. "Share the picture" goes as soon as anything the picture is drawn or saved by changes: the intensity, a slider,
+  the size, the kind of file, the original beside it, Reset, the flashing choice (`stalePicture` of `app.js`).
+- The note in the panel speaks of sharing only where the page can share.
 
 `save-share.test.mjs` holds it with a stand-in, since the test browser has no such list. No phone was tried.
 
@@ -217,7 +224,8 @@ makes. The test browser has no AAC encoder: the tests put ffmpeg's in its place,
 For a chosen photo the button reads "Save a 10-second video" (WB-72): 240 frames at 24 a second, as long as the page's own scenes (guessed).
 
 - **It comes up from the plain photo and goes back to it,** a third of the time each (guessed), so it goes round without a jump. A tick box
-  (`#save-climb`), ticked at first, says so. Unticked, the intensity is steady and the first frame is the one on show, but for its trails. The box
+  (`#save-climb`), ticked at first, says so. Unticked, the intensity is steady and the first frame is the one on show, but for its trails. A
+  photo that was never played opens with its eyes open, as it is on show, though a blink of the profile's can begin at second 0. The box
   is not there with no profile, since an effect alone has no course.
 - **The effects go on from the second on show.** The course counts from the video's own start. All the frames go through one `Session`, so
   trails build up as they do on the page.
