@@ -1211,6 +1211,55 @@
             ]
           ]
         }
+      },
+      {
+        "effect": "after-images",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              1
+            ]
+          ],
+          "glow": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.6
+            ]
+          ],
+          "stays": [
+            [
+              0,
+              1.6
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "melt": [
+            [
+              0,
+              0.3
+            ]
+          ],
+          "parts": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "standing": "guessed",
+        "source": "https://effectindex.com/effects/after-images describes what was looked at staying in view after it is gone. How it looks behind the lids, dark where the view was bright and in turned colours, is what anyone sees who shuts their eyes on a bright window. Its colours are those of the psilocybin draft, and it goes quicker, as LSD's forms come quicker. Every value is a guess (FX-101)."
       }
     ],
     "sound": [

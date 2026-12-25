@@ -440,6 +440,11 @@ Every figure is guessed. What the page does with it:
   `s(x) = x * x * (3 - 2 * x)` held to 0 to 1, and 1 where `arrive` is 0. The frame is the open frame mixed with the closed
   picture by `w`, on the sRGB-encoded numbers. So a blink goes black as before, the closed picture comes up out of the black
   over `arrive` seconds, and it leaves as the lids open.
+- **The view that stays** (FX-101). With `after-images` as the last entry of `effects`, a blink does not go black. The view that was
+  on show stays behind the lids, in dark turned colours, and each part of the closed picture waits for it to leave: the parts
+  that were dark come first. Nothing comes earlier than by `arrive`, and from the entry's `stays` seconds after the eyes are
+  shut (or `arrive`, where that is longer) every frame is as it is without the entry. It is drawn under the closed picture and
+  not as a layer of it, so put it last: then it moves no other entry's seed. All its figures are guessed.
 - **The linger** (WB-50). With `linger` above 0 the closed picture does not leave with the lids: it fades out of the dark parts
   of the scene over `linger` seconds from the moment the lids begin to open. The share that lingers, `L`, starts at the weight
   the closed picture had at that moment, `closed * s(shut / arrive)`, and falls as `1 - s(a / linger)`, where `a` is the

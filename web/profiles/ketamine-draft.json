@@ -1333,6 +1333,51 @@
             ]
           ]
         }
+      },
+      {
+        "effect": "after-images",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.5
+            ]
+          ],
+          "glow": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.2
+            ]
+          ],
+          "stays": [
+            [
+              0,
+              2.5
+            ]
+          ],
+          "melt": [
+            [
+              0,
+              0
+            ]
+          ],
+          "parts": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "standing": "guessed",
+        "source": "https://effectindex.com/effects/after-images describes what was looked at staying in view after it is gone. How it looks behind the lids, dark where the view was bright and in turned colours, is what anyone sees who shuts their eyes on a bright window. Neither that entry nor ketamine's own page names after-images for ketamine (docs/SUBSTANCES.md): it is here at half strength only because shutting the eyes on a lit room leaves one. Every value is a guess (FX-101)."
       }
     ],
     "sound": [
