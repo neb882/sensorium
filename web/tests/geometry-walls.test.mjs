@@ -4,7 +4,9 @@
 //   1. the forms have not moved: each ray stops at the same distance, to the bit;
 //   2. few blocks of a picture are without detail in light and dark;
 //   3. the scene on the walls is not cut where one cell meets the next: on the two sides of such an edge a wall shows the same;
-//   4. the gold world, one yellow by itself, holds more hues at a `restyle` of 1.72, which the draft has at 0.85.
+//   4. the gold world, one yellow by itself, holds more hues at a `restyle` of 1.72, which the draft has at 0.85;
+//   5. a fold's bright edge is no wide band where the view is close to a wall: version 15 of the DMT draft at second 25, at level 1;
+//   6. the way ends in light and dark, and not in a flat panel of haze, in the hall, the passage and the plain.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { launch, serve, openPage } from './support.mjs';
@@ -70,6 +72,22 @@ const measured = (file, what, painted, places = PLACES) => session.page.evaluate
     }
     return [pairs, steps];
   };
+  // How light and dark the way's end is: within 0.35 half heights of the far point, where a ray meets nothing and all that is seen is haze, the rms of
+  // the lightness less its mean over 7 by 7 pixels, as in `flat`; and of how many pixels.
+  const ending = (at, px, [x, y]) => {
+    const light = Float64Array.from({ length: w * h }, (_, i) => { const v = 0.2126 * px[4 * i] + 0.7152 * px[4 * i + 1] + 0.0722 * px[4 * i + 2]; return v > 0.008856 ? 116 * Math.cbrt(v) - 16 : 903.3 * v; });
+    const inside = (u, v) => u >= 0 && v >= 0 && u < w && v < h && Math.hypot((2 * (u + 0.5) - w) / h - x, (2 * (v + 0.5) - h) / h - y) < 0.35 && at[4 * (v * w + u) + 3] >= 8;
+    let [sum, count] = [0, 0];
+    for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) {
+      if (!inside(u, v)) continue;
+      let [m, n] = [0, 0];
+      // Haze beside haze alone, so that the rim of a wall is not counted.
+      for (let b = v - 3; b <= v + 3; b++) for (let a = u - 3; a <= u + 3; a++) if (inside(a, b)) { m += light[b * w + a]; n += 1; }
+      sum += (light[v * w + u] - m / n) ** 2;
+      count += 1;
+    }
+    return [count, sum];
+  };
   // How many of 12 parts of the wheel the colour is spread over, by chroma.
   const hues = (px) => {
     const parts = new Array(12).fill(0);
@@ -86,6 +104,7 @@ const measured = (file, what, painted, places = PLACES) => session.page.evaluate
   return places.map((place) => {
     if (what === 'hues') return hues(drawn(colour, place, 'vec3(0.5)'));
     if (what === 'reach') return Array.from(drawn(where, place, 'vec3(0.5)')).filter((_, i) => i % 4 === 3);
+    if (what === 'ending') return ending(drawn(where, place, 'vec3(0.5)'), drawn(colour, place, 'vec3(p, 0.3)'), module.spaceOf(place).uFar);
     return what === 'flat' ? flat(drawn(colour, place, 'vec3(p, 0.3)')) : cut(drawn(where, place, 'vec3(0.5)'), drawn(colour, place, 'vec3(p, 0.5)'));
   });
 }, { file, what, painted, places });
@@ -122,4 +141,30 @@ test('4. the gold world is not one yellow at the level the draft has at 0.85', a
   const [now, then] = [(await measured(NOW, 'hues', 0.2, gold)).sort((a, b) => a - b), (await measured(THEN, 'hues', 0.2, gold)).sort((a, b) => a - b)];
   console.log(`hues, the median of ${gold.length}: ${now[18].toFixed(2)} now and ${then[18].toFixed(2)} as it was; the fewest ${now[0].toFixed(2)} and ${then[0].toFixed(2)}`);
   assert.ok(now[18] > 1.5 * then[18]);
+});
+
+test('5. an edge is no wide band where the view is close to a wall', async () => {
+  // The place as geometry has it there: its fourth stay (`spaceStayOf` 3) and the 62nd look.
+  const place = { number: 3, folds: 14, world: 'neon', seed: 1999519053, seconds: 25, restyle: 2.5, look: { count: 62, mix: 1 } };
+  const [[now], [then]] = [await measured(NOW, 'flat', 0.33, [place]), await measured(THEN, 'flat', 0.33, [place])];
+  console.log(`bare: ${now.toFixed(3)} now and ${then.toFixed(3)} as it was`);
+  assert.ok(now < 0.02, `${now.toFixed(3)} of the picture is bare`);
+});
+
+test('6. the way ends in light and dark and not in a flat panel', async () => {
+  const low = [];
+  for (const name of ['hall', 'passage', 'plain']) {
+    const family = FAMILIES.findIndex((one) => one.name === name);
+    const places = Array.from({ length: name === 'plain' ? 30 : 10 }, (_, j) => ({ family, number: j, seed: 13 * family + j, world: WORLDS[j % 5].name, seconds: 2 + 3.1 * j, restyle: 1 }));
+    const rms = async (file) => {
+      const all = await measured(file, 'ending', 0.33, places);
+      const [count, sum] = [0, 1].map((k) => all.reduce((total, one) => total + one[k], 0));
+      assert.ok(count > 800, `${name}: ${count} pixels of haze: this check met nothing`);
+      return [Math.sqrt(sum / count), count];
+    };
+    const [[now, count], [then]] = [await rms(NOW), await rms(THEN)];
+    console.log(`${name}: ${now.toFixed(2)} now and ${then.toFixed(2)} as it was, over ${count} pixels`);
+    if (!(now > 3 * then)) low.push(name);
+  }
+  assert.deepEqual(low, []);
 });

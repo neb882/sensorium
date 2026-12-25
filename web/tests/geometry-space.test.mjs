@@ -33,9 +33,12 @@
 //  21. the light at the far end stands where the way's far point is seen, and a wall before it hides most of it;
 //  22. FX-98: every look of every world, in each palette and drawing, holds several hues, and the two colours of the drawing of that
 //      name stand a quarter of the wheel apart or more;
-//  23. up to `restyle` 1.7 the space is what it was before FX-98: the same uniforms, the new ones 0, and the same bytes;
+//  23. up to `restyle` 1.7, and in the gold world up to 1 (FX-103), the numbers a space is drawn from are what they were before FX-98, and
+//      the new ones are 0. FX-103 lays rings on its wide walls at every `restyle`, so that its bytes are not: that its forms have not moved is
+//      held by geometry-walls.test.mjs;
 //  24. the accents colour the look and not the scene: a red and a blue scene on the walls keep their hue, filled, outlined and in panes;
-//  25. the accents come in evenly from `restyle` 1.7 to 2.5, and the gold world takes them on its smaller forms alone;
+//  25. the accents come in evenly from `restyle` 1.7 to 2.5, and the gold world takes them on its smaller forms alone, from 1 to 1.7 with its
+//      look's colours (FX-103), while its other drawings wait for 1.7;
 //  26. a yellow in the shade goes to red where it is the redder and to green where it is the greener.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -262,12 +265,12 @@ test('4. a shape is the same left and right where it is mirrored, and top and bo
   assert.ok(twice >= 2);
 });
 
-test('a change of look: none up to restyle 1.7, and whole at 2.5, in colour and in detail, in every world', async () => {
+test('a change of look: none up to restyle 1.7 (1 in the gold world), and whole at 2.5, in colour and in detail, in every world', async () => {
   for (const { name: world } of WORLDS) {
     for (const seconds of [0, 3.3, 40]) {
       const one = { number: 1, seed: 6, world };
       const still = spaceOf({ ...one, seconds });
-      for (const restyle of [0.4, 1, 1.7]) assert.deepEqual(spaceAt(one, seconds, restyle), still, `${world}, restyle ${restyle}`);
+      for (const restyle of world === 'gold' ? [0.4, 1] : [0.4, 1, 1.7]) assert.deepEqual(spaceAt(one, seconds, restyle), still, `${world}, restyle ${restyle}`);
       assert.notDeepEqual(spaceAt(one, seconds, 2), still);
     }
     // Whole: once a change is over, nothing is left of the world's own colours or of any other drawing.
@@ -985,25 +988,20 @@ const paintedBy = (file, list, colour, painted) => session.page.evaluate(async (
 }, { file, list, colour, painted });
 const [NOW_MODULE, THEN_MODULE] = ['./lib/fractal-space.js', './tests/fractal-space-before.mjs'];
 
-test('23. up to restyle 1.7 the space is what it was before FX-98, to the byte', async () => {
+test('23. up to restyle 1.7, and 1 in the gold world, the numbers of a space are what they were before FX-98', () => {
   assert.equal(createHash('sha256').update(fs.readFileSync(THEN_FILE)).digest('hex'), THEN_SHA256, 'the module as it was has changed');
-  const [now, then] = [[], []];
-  for (const restyle of [0, 1, 1.7]) {
-    SHAPES.forEach((one, i) => {
-      const seconds = 2.3 + 1.7 * i;
-      const place = { ...one, number: i, seed: 11 + i, world: WORLDS[i % WORLDS.length].name, seconds, restyle, look: looksAt(restyle, seconds, 11 + i) };
-      now.push(spaceOf(place));
-      then.push(THEN.spaceOf(place));
-      const { uAccent, uSecond, uThird, uLead, uDeepest, ...rest } = now.at(-1);
-      assert.deepEqual(rest, then.at(-1), `${named(one)}, restyle ${restyle}`);
-      assert.deepEqual([uAccent, uSecond, uThird, uLead, uDeepest].flat(), new Array(14).fill(0), `${named(one)}, restyle ${restyle}`);
-    });
+  for (const world of WORLDS.map(({ name }) => name)) {
+    for (const restyle of world === 'gold' ? [0, 0.5, 1] : [0, 1, 1.7]) {
+      SHAPES.forEach((one, i) => {
+        const seconds = 2.3 + 1.7 * i;
+        const place = { ...one, number: i, seed: 11 + i, world, seconds, restyle, look: looksAt(restyle, seconds, 11 + i) };
+        const { uAccent, uSecond, uThird, uLead, uDeepest, uGems, ...rest } = spaceOf(place);
+        assert.deepEqual(rest, THEN.spaceOf(place), `${named(one)}, ${world}, restyle ${restyle}`);
+        assert.deepEqual([uAccent, uSecond, uThird, uLead, uDeepest].flat(), new Array(14).fill(0), `${named(one)}, ${world}, restyle ${restyle}`);
+        assert.ok(uGems.every(Number.isFinite), `${named(one)}, ${world}: ${uGems}`);
+      });
+    }
   }
-  // The other drawings, which no `restyle` under 1.7 shows, are held too where the accents are 0.
-  [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach((uDrawn) => { now.push({ ...now[0], uDrawn }); then.push({ ...then[0], uDrawn }); });
-  const [a, b] = [await paintedBy(NOW_MODULE, now, [0.5, 0.2, 0.05], 0.5), await paintedBy(THEN_MODULE, then, [0.5, 0.2, 0.05], 0.5)];
-  a.forEach((frame, i) => assert.ok(frame.every((v, k) => v === b[i][k]), `frame ${i} has moved`));
-  assert.ok(Math.max(...a[0]) > 0.3, 'the frames are black: this check met nothing');
 });
 
 // In two colours the scene is laid on as light and dark alone, so it has no hue there to keep.
@@ -1034,13 +1032,20 @@ for (const [drawing, bar] of [['filled', 0.95], ['outlined', 0.7], ['panes', 0.7
   assert.deepEqual(low, []);
 });
 
-test('25. the accents come in evenly from restyle 1.7 to 2.5, and the gold world takes them on its smaller forms alone', () => {
+test('25. the accents come in evenly from restyle 1.7 to 2.5, and the gold world takes them on its smaller forms alone, from 1 to 1.7', () => {
   for (const { name: world } of WORLDS) {
-    for (const [restyle, share] of [[1.7, 0], [2.1, 0.5], [2.5, 1]]) {
+    for (const [restyle, share] of world === 'gold' ? [[1, 0], [1.35, 0.5], [1.7, 1], [2.5, 1]] : [[1.7, 0], [2.1, 0.5], [2.5, 1]]) {
       const { uAccent } = spaceAt({ number: 1, seed: 6, world }, 3.3, restyle);
       const wanted = [world === 'gold' ? 0 : share, share];
       uAccent.forEach((v, i) => assert.ok(Math.abs(v - wanted[i]) < 1e-9, `${world}, restyle ${restyle}: ${uAccent}`));
     }
+  }
+  // At 1.7 the gold world's colours are its look's own, whole, and it is still drawn as it was made.
+  for (const count of [0, 1, 2, 5]) {
+    const got = spaceAt({ number: 1, seed: 6, world: 'gold' }, (count + 0.6) / 1.7, 1.7);
+    const { mid, swing, apart, edge } = LOOK_PALETTES.gold[spaceLookOf(6, count, 'gold').palette];
+    [got.uMid, got.uSwing, got.uApart, got.uEdgeLight].flat().forEach((v, i) => assert.ok(Math.abs(v - [mid, swing, apart, edge].flat()[i]) < 1e-9, `look ${count}: not its palette`));
+    assert.deepEqual(got.uDrawn, [0, 0, 0]);
   }
 });
 
