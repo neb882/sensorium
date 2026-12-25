@@ -120,14 +120,14 @@ const cameraIds = (page) => page.evaluate(async () => (await navigator.mediaDevi
 
 async function cameraOn(page) {
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
-  await page.waitForFunction(() => window.sensorium.cameraState().cameras > 0, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
+  await page.waitForFunction(() => window.sensorium.cameraState().cameras > 0);
 }
 
 /** Presses "Flip camera" and waits for the flip to end. */
 async function flip(page) {
   await page.locator('#flip-camera').click();
-  await page.waitForFunction(() => !window.sensorium.cameraState().flipping, null, { timeout: 30000 });
+  await page.waitForFunction(() => !window.sensorium.cameraState().flipping);
 }
 
 const note = (page) => page.locator('#camera-note').textContent();
@@ -171,8 +171,8 @@ pageTest('with two cameras the button flips to the other, with one live picture 
   // By the keyboard: the button takes the focus and Enter presses it.
   await button.focus();
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => !window.sensorium.cameraState().flipping, null, { timeout: 30000 });
-  await page.waitForFunction((id) => window.streams.flatMap((s) => s.getVideoTracks()).some((t) => t.readyState === 'live' && t.getSettings().deviceId === id), other, { timeout: 30000 });
+  await page.waitForFunction(() => !window.sensorium.cameraState().flipping);
+  await page.waitForFunction((id) => window.streams.flatMap((s) => s.getVideoTracks()).some((t) => t.readyState === 'live' && t.getSettings().deviceId === id), other);
   assert.deepEqual(await live(page), [other]);
 });
 
@@ -230,7 +230,7 @@ pageTest('a refused flip goes back to the camera it had and says so; refused aga
   await drawnAfter(page, n);
   await page.evaluate(() => { window.refuse = (c) => Boolean(c.video); });
   await page.locator('#flip-camera').click();
-  await page.waitForFunction(() => !window.sensorium.cameraState().on, null, { timeout: 30000 });
+  await page.waitForFunction(() => !window.sensorium.cameraState().on);
   assert.deepEqual(await live(page), [], 'no track is live');
   assert.equal(await messageOf(page), STOPPED);
 });
@@ -266,13 +266,13 @@ pageTest('a flip keeps the room\'s box, the headphones\' box, the microphone and
   // Drawn at 640, the smallest rung, so that the page keeps up on a busy runner.
   await page.locator('#draw-size').evaluate((select) => { select.value = '640'; select.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.evaluate(() => document.getElementById('hear-room').click()); // pressed in the page, as the headphones' box below
-  await page.waitForFunction(() => window.sensorium.cameraState().heard?.samples > 0, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().heard?.samples > 0);
   // The box is pressed in the page, as live-sound.test.mjs presses, once the warm-up is over and no `devicechange` (which
   // unticks it, AU-21) has come for 2 seconds.
-  await page.waitForFunction(() => performance.now() - (window.changes.at(-1) ?? 0) > 2000 && document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
+  await page.waitForFunction(() => performance.now() - (window.changes.at(-1) ?? 0) > 2000 && document.getElementById('picture').dataset.warm === 'done');
   await page.evaluate(() => document.getElementById('play-room').click());
   assert.equal(await page.locator('#play-room').isChecked(), true, 'the headphones\' box is ticked');
-  await page.waitForFunction(() => window.sensorium.cameraState().playing?.first != null, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().playing?.first != null);
   const before = await cameraState(page);
   await flip(page);
   const after = await cameraState(page);
@@ -297,13 +297,13 @@ pageTest('a flip keeps the room\'s box, the headphones\' box, the microphone and
   // A press during a flip does nothing: two presses ask for one camera.
   const asked = (await askedVideo(page)).length;
   await page.evaluate(() => { const b = document.getElementById('flip-camera'); b.click(); b.click(); });
-  await page.waitForFunction(() => !window.sensorium.cameraState().flipping, null, { timeout: 30000 });
+  await page.waitForFunction(() => !window.sensorium.cameraState().flipping);
   assert.equal((await askedVideo(page)).length, asked + 1, 'one camera asked for');
   assert.equal((await live(page)).length, 1);
   // Stop pressed during a flip: nothing is left live once the browser has answered.
   const streams = await page.evaluate(() => window.streams.length);
   await page.evaluate(() => { document.getElementById('flip-camera').click(); document.getElementById('camera').click(); });
-  await page.waitForFunction((k) => window.streams.length > k && !window.sensorium.cameraState().flipping, streams, { timeout: 30000 });
+  await page.waitForFunction((k) => window.streams.length > k && !window.sensorium.cameraState().flipping, streams);
   await page.waitForTimeout(300);
   assert.equal((await cameraState(page)).on, false);
   assert.deepEqual(await live(page), [], 'no picture track live');

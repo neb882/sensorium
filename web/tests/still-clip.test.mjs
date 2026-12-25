@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { serve, openPage, readPng, tempFolder, useOwn, uv, BROWSER_FLAGS } from './support.mjs';
+import { serve, openPage, readPng, tempFolder, pressControl, useOwn, uv, ONE_STEP, BROWSER_FLAGS } from './support.mjs';
 import { choosePicture, chooseProfile, draws, drawnAfter, messageOf, openAndWait, registerFlasher, setSlider } from './uitools.mjs';
 import { canvasPixels } from './videotools.mjs';
 import { compare, rgbaToRgb, samePixels, sceneShown } from './pagetools.mjs';
@@ -201,7 +201,7 @@ pageTest('paused, it stands at the second it was paused on; Left and Right move 
   const press = async (key, wanted) => {
     const count = await draws(page);
     await page.keyboard.press(key);
-    await page.waitForFunction((s) => Math.abs(window.sensorium.shownSeconds() - s) < 1e-6, wanted, { timeout: 5000 });
+    await page.waitForFunction((s) => Math.abs(window.sensorium.shownSeconds() - s) < 1e-6, wanted);
     await drawnAfter(page, count);
   };
   for (let i = 1; i <= 3; i++) await press('ArrowRight', at + 5 * i);
@@ -317,11 +317,11 @@ pageTest('after the camera is stopped the photo is back from its start, playing;
   await choose(page, small);
   await playsPast(page, 1);
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
   assert.equal(await clips(page), 0);
   const count = await draws(page);
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.__stills.length === 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__stills.length === 1);
   assert.ok((await page.evaluate(() => window.__stills[0].start)) === 0, 'its clock started from second 0');
   await drawnAfter(page, count);
   await playsPast(page, 0.2);
@@ -431,7 +431,7 @@ pageTest('"Save picture" gives the picture on show: at the second on show, in th
   await check('in a blink');
   await moveTo(page, 9);
   await check('at second 9');
-  await page.locator('#closed-eyes').click();
+  await pressControl(page, '#closed-eyes');
   await page.waitForTimeout(1500);
   await holdClock(page);
   await drawnAfter(page, await draws(page));
@@ -600,7 +600,7 @@ const shrinkTo = async (page, side) => {
   await page.evaluate((s) => window.__stills.at(-1).limit(s), side);
   await becomes(page, side); // the width itself, not the next draw: a frame between a count and the limit was taken for the smaller one (run 51634195783)
 };
-const becomes = (page, wide, timeout = 15000) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
+const becomes = (page, wide, timeout = ONE_STEP) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
 
 /** Keeps the width of every texture that is held, in `window.__held`. */
 const noteTextures = (page) => page.evaluate(() => {
@@ -619,7 +619,7 @@ pageTest('a photo that Auto made smaller as it played is drawn at 1280 within tw
   await choose(page, large);
   await becomes(page, 960, 60000);
   await page.evaluate(() => { window.__slow = 0; document.getElementById('play').click(); });
-  await becomes(page, 1280, 2000);
+  await becomes(page, 1280, 2000); // judged
   assert.equal(await playWords(page), 'Play');
   const count = await draws(page);
   await page.locator('#play').click();
@@ -724,9 +724,9 @@ for (const [how, refuse] of Object.entries({
     await shrinkTo(page, 250);
     await page.evaluate(refuse);
     await pauseNow(page);
-    await page.waitForFunction(() => window.__tries > 0, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.__tries > 0);
     const tries = await page.evaluate(() => window.__tries);
-    await page.waitForFunction(() => document.getElementById('graphics-note').hidden && !document.getElementById('save').disabled, null, { timeout: 15000 });
+    await page.waitForFunction(() => document.getElementById('graphics-note').hidden && !document.getElementById('save').disabled);
     const count = await draws(page);
     await setSlider(page, '#param-0-vividness', 0.6);
     await drawnAfter(page, count);
@@ -838,7 +838,7 @@ pageTest('a saved photo\'s closed-eyes picture is that of the second on show, wh
   await setSlider(page, '#intensity', 1);
   await choose(page, small);
   await pauseNow(page);
-  await page.locator('#closed-eyes').click();
+  await pressControl(page, '#closed-eyes');
   await page.waitForTimeout(1500);
   await holdClock(page);
   const files = [];
@@ -1144,7 +1144,7 @@ pageTest('the place for the words of a save takes room for a chosen photo, and n
   await choose(page, small);
   assert.ok(await room() > 10, 'a chosen photo again');
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
   assert.equal(await room(), 0, 'the camera');
 });
 

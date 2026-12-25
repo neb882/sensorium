@@ -37,15 +37,15 @@ test('a video of the visitor\'s own, chosen behind the notice, is shown as it is
     await ready(page);
     await page.locator('#flash-notice').waitFor({ state: 'visible' });
     await openingVideo(page);
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1, null, { timeout: 30000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1);
     // The note that the preview skips frames and "Save video" draws every one: on the test video, with no word of the size.
     assert.deepEqual(await page.evaluate(() => [document.getElementById('preview-note').hidden, document.getElementById('preview-size').hidden]), [false, true], 'the test video has the preview note, not its size sentence');
 
     const before = await unanswered(page);
     await chooseClip(page, clip, 'own.webm');
-    await page.waitForFunction(() => document.getElementById('test-video-note').hidden, null, { timeout: 20000 });
+    await page.waitForFunction(() => document.getElementById('test-video-note').hidden);
     assert.deepEqual(await page.evaluate(() => [document.getElementById('preview-note').hidden, document.getElementById('preview-size').hidden]), [false, false], 'the visitor\'s own video has the preview note and its size sentence');
-    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.unanswered || 0) > n, before, { timeout: 20000 });
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.unanswered || 0) > n, before);
     assert.equal(await page.locator('#flash-notice').isVisible(), true, 'the notice stays up over the visitor\'s own video');
     assert.equal(await drawn(page), null, 'nothing of the visitor\'s video is drawn through the effects');
 
@@ -65,7 +65,7 @@ test('a video of the visitor\'s own, chosen behind the notice, is shown as it is
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), null, 'no answer is kept that the visitor did not give');
 
     await page.locator('#flash-reduce').click();
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
   } finally {

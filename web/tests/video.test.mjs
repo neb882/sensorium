@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { compare, pageRender } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, messageOf, pauseDrawn, registerFlasher } from './uitools.mjs';
 import { makeClip, chooseClip, loadClip, canvasPixels, pixelAt, frameOf, registerCounter, counterProfile, notePresented, registerFlashCounter, flashProfile } from './videotools.mjs';
 import { throttle } from './guardtools.mjs';
 
@@ -52,7 +52,7 @@ const durationOf = async (page) => Number(await position(page).getAttribute('max
 /** Waits until the video time that the page reports, which is the time of a frame it has drawn, is `seconds` on from now. */
 async function advance(page, seconds = 0.1) {
   const start = Number(await position(page).inputValue());
-  await page.waitForFunction((t) => Number(document.getElementById('position').value) >= t, start + seconds, { timeout: 20000 });
+  await page.waitForFunction((t) => Number(document.getElementById('position').value) >= t, start + seconds);
 }
 
 /**
@@ -63,7 +63,7 @@ async function advance(page, seconds = 0.1) {
 async function playFrames(page, count) {
   const before = await page.evaluate(() => window.__frames.filter((f) => !f.repeat).length);
   await playButton(page).click();
-  await page.waitForFunction((n) => window.__frames.filter((f) => !f.repeat).length >= n, before + count, { timeout: 30000 });
+  await page.waitForFunction((n) => window.__frames.filter((f) => !f.repeat).length >= n, before + count);
   await playButton(page).click();
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
 }
@@ -98,6 +98,7 @@ pageTest('a video plays through the render: the canvas differs between two momen
   const first = await canvasPixels(page);
   const t1 = Number(await position(page).inputValue());
   await page.waitForTimeout(1000);
+  await page.waitForFunction((t) => Number(document.getElementById('position').value) - t > 0.5, t1); // the slider is moved as a frame is drawn, which a slow page does late
   const second = await canvasPixels(page);
   const t2 = Number(await position(page).inputValue());
   assert.notEqual(second.hash, first.hash, 'the canvas moved on in a second');
@@ -203,7 +204,7 @@ pageTest('one Session serves a video while the video, its size and the profile s
   await playButton(page).click();
   // Plays until the effect has been handed five frames, and not for a length of time: a slow machine draws fewer frames
   // in 0.2 seconds of the video (CI's runner drew under five once, 2026-12-04), and the page is right to skip them.
-  await page.waitForFunction(() => window.__frames.length >= 5, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__frames.length >= 5);
   await playButton(page).click();
   await draws(page); // every draw that is waiting for its frame has been made
   const frames = await page.evaluate(() => window.__frames);
@@ -224,18 +225,18 @@ pageTest('one Session serves a video while the video, its size and the profile s
   // A jump of the position slider does (WB-04: an effect that keeps earlier frames starts again), numbered from 0.
   await page.evaluate(() => { window.__frames = []; });
   await seekTo(page, 1);
-  await page.waitForFunction(() => window.__creates === 2 && window.__frames.length > 0, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__creates === 2 && window.__frames.length > 0);
   assert.equal(await page.evaluate(() => window.__frames[0].index), 0, 'the first frame after a jump is number 0');
   // A new profile does, and so does a clip of another size, and the numbering starts again at 0 each time.
   await page.evaluate(() => { window.__frames = []; });
   await chooseProfile(page, counterProfile('counter'), 'counter.json');
-  await page.waitForFunction(() => window.__creates === 3, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__creates === 3);
   await page.waitForFunction(() => window.__frames.length > 0);
   assert.equal(await page.evaluate(() => window.__frames[0].index), 0, 'the first frame after a new profile is number 0');
   assert.equal(await page.evaluate(() => window.__frames[0].repeat), false);
   await page.evaluate(() => { window.__frames = []; });
   await loadClip(page, other, 'other.webm');
-  await page.waitForFunction(() => window.__creates === 4, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__creates === 4);
   await page.waitForFunction(() => window.__frames.length > 0);
   assert.equal(await page.evaluate(() => window.__frames[0].index), 0, 'the first frame of a new clip is number 0');
 });
@@ -249,9 +250,8 @@ pageTest('a page that cannot keep up shows the newest frame and skips the rest: 
   await page.evaluate(() => { window.__slow = 200; window.__frames = []; }); // each frame takes 0.2 s, against 1/30 s of a frame
   await playButton(page).click();
   // A chosen video loops (WB-53) and so never stops by itself: it is paused once a few frames have been drawn.
-  await page.waitForFunction(() => window.__frames.length >= 4, null, { timeout: 30000 });
-  await playButton(page).click();
-  await page.waitForTimeout(600); // the draw that the pause asks for has been made, at 0.2 s a frame
+  await page.waitForFunction(() => window.__frames.length >= 4);
+  await pauseDrawn(page);
   const played = await page.evaluate(() => window.sensorium.videoElement().currentTime);
   const done = await page.evaluate(() => window.__frames.slice());
   const length = await durationOf(page);
@@ -578,12 +578,12 @@ pageTest('an error while a frame is read is a message on the page, and the next 
   await playButton(page).click();
   await advance(page, 0.1);
   await page.evaluate(() => { window.__failOnce = true; });
-  await page.waitForFunction(() => /made up for a test/.test(document.getElementById('message').textContent), null, { timeout: 5000 });
+  await page.waitForFunction(() => /made up for a test/.test(document.getElementById('message').textContent));
   assert.equal(await page.evaluate(() => window.__failOnce), false, 'the frame that failed was the one that was made to');
   const t = Number(await position(page).inputValue());
   await advance(page, 0.2); // frames keep coming
   assert.ok(Number(await position(page).inputValue()) > t);
-  await page.waitForFunction(() => document.getElementById('message').hidden, null, { timeout: 5000 });
+  await page.waitForFunction(() => document.getElementById('message').hidden);
   await playButton(page).click();
 }, {
   init: () => {

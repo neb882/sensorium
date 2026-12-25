@@ -90,7 +90,7 @@ async function setUp(page) {
   for (const { place, param, value } of [MOVES.scaled, MOVES.risen]) await setSlider(page, `#param-${place}-${param.name}`, value);
   await setSlider(page, `#sound-${MOVES.heard.place}-${MOVES.heard.param.name}`, MOVES.heard.value);
   await drawnAfter(page, before);
-  await page.waitForTimeout(300); // the sliders each asked for a draw; the last of them is the one read
+  await draws(page); // the sliders each asked for a draw; the last of them is the one read
   const moved = await lastPicture(page);
   assert.ok(Buffer.compare(Buffer.from(plain.rgba), Buffer.from(moved.rgba)) !== 0, 'the moved sliders change the picture');
   assert.equal(await page.locator('.param.fixed, .sound-param.fixed').count(), 3, 'three sliders are held');
@@ -246,7 +246,7 @@ async function visit(hash, body, draft = null) {
     if (draft) await page.route(`**/profiles/${PROFILE}.json`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(draft) }));
     await page.goto('about:blank');
     await page.goto(`${site.url}${hash}`);
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     const got = await body(page);
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
     return got;
@@ -310,7 +310,7 @@ pageTest('a link with sliders that do not fit the draft is applied without them,
       + 'amount of drifting, nope of magnification, amount of contrast, pivot of contrast, zoom of magnification (number 2), amount of "Clearer, warmer, wider sound".');
     // A link that fits, pasted into the same page, takes the line away.
     await other.evaluate((hash) => { location.hash = hash; }, `#${REST}&e.magnification.zoom=0.2`);
-    await other.waitForFunction(() => document.getElementById('message').hidden, null, { timeout: 20000 });
+    await other.waitForFunction(() => document.getElementById('message').hidden);
     assert.deepEqual(await heldSliders(other), { '1 magnification.zoom': 0.2 });
   });
   // Where the draft holds an effect twice, the line gives a row's number as its heading under Tune does.

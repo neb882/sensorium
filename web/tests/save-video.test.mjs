@@ -864,7 +864,7 @@ pageTest('stopping a save leaves no file and the page usable: the test video, st
   let downloads = 0;
   page.on('download', () => { downloads += 1; });
   await page.locator('#save-video-stop').click();
-  await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 30000 });
+  await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving'); // a save the page gave up by itself is not "stopped"
   assert.equal(await page.locator('#save-video-box').getAttribute('data-state'), 'stopped');
   assert.match(await page.locator('#save-video-status').textContent(), /stopped\. No file was made/);
   assert.equal(await page.locator('#save-video-link').isVisible(), false);

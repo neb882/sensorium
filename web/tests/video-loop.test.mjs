@@ -109,20 +109,20 @@ pageTest('a chosen 8-second clip loops with no press: its course over 4 loops go
   await page.locator('#play').click(); // the only press
   // Each loop is jumped to 2 seconds before its end (a jump stays in its loop), and the wrap itself is played through.
   for (const lap of [0, 1, 2, 3]) {
-    await page.waitForFunction((n) => window.sensorium.courseState().lap === n, lap, { timeout: 20000 });
+    await page.waitForFunction((n) => window.sensorium.courseState().lap === n, lap);
     if (lap === 3) {
       // The course ends in this loop, as many seconds in as it had when the clip was chosen: played through from 2 seconds before.
       const { from, span } = await page.evaluate(() => window.sensorium.courseState());
       const end = from + span.length - 3 * length;
       assert.ok(end > 2 && end < length - 2.5, `the course ends ${end} seconds into loop 3`);
       await moveTo(page, end - 2);
-      await page.waitForFunction((to) => { const s = window.sensorium.courseState(); return s.lap === 3 && s.at < 5 && s.seconds > to; }, end + 1, { timeout: 20000 });
+      await page.waitForFunction((to) => { const s = window.sensorium.courseState(); return s.lap === 3 && s.at < 5 && s.seconds > to; }, end + 1);
     }
     await moveTo(page, length - 2);
-    await page.waitForFunction(({ n, at }) => { const s = window.sensorium.courseState(); return s.lap === n && s.seconds >= at; }, { n: lap, at: length - 1.9 }, { timeout: 20000 });
-    await page.waitForFunction((n) => window.sensorium.courseState().lap === (n + 1) % 4, lap, { timeout: 20000 });
+    await page.waitForFunction(({ n, at }) => { const s = window.sensorium.courseState(); return s.lap === n && s.seconds >= at; }, { n: lap, at: length - 1.9 });
+    await page.waitForFunction((n) => window.sensorium.courseState().lap === (n + 1) % 4, lap);
   }
-  await page.waitForTimeout(1500); // loop 0 again, played on from its start
+  await page.waitForFunction(() => { const s = window.sensorium.courseState(); return s.lap === 0 && s.seconds >= 1.5 && s.seconds < 6; }); // loop 0 again, played on from its start
   const trace = await page.evaluate(() => window.__course.slice());
   console.log(`# the 8-second clip's four loops and the start of the fifth took ${((Date.now() - started) / 1000).toFixed(1)} s, ${trace.length} records`);
   const played = trace.slice(trace.findIndex((r) => r.paused === false));
@@ -148,16 +148,16 @@ pageTest('a chosen 30-second clip loops with no press: its course over one pass 
   await traceCourse(page);
   const started = Date.now();
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.courseState().seconds > 0.1, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.courseState().seconds > 0.1);
   const { from } = await page.evaluate(() => window.sensorium.courseState());
   const over = from + length; // the second of the clip at which its course ends (PF-05)
   await moveTo(page, over - 2.5);
-  await page.waitForFunction((at) => window.sensorium.courseState().seconds >= at, over - 2.4, { timeout: 20000 });
-  await page.waitForFunction(() => window.sensorium.courseState().at < 2, null, { timeout: 20000 }); // the end of the course, played through
+  await page.waitForFunction((at) => window.sensorium.courseState().seconds >= at, over - 2.4);
+  await page.waitForFunction(() => window.sensorium.courseState().at < 2); // the end of the course, played through
   await page.waitForTimeout(500);
-  await page.waitForFunction(() => window.sensorium.courseState().seconds < 2, null, { timeout: 20000 }); // and the wrap of the clip
-  await page.waitForTimeout(500);
-  const trace = await page.evaluate(() => window.__course.slice());
+  await page.waitForFunction(() => window.sensorium.courseState().seconds < 2); // and the wrap of the clip
+  // The trace is taken in the look that finds it there, so that no frame after second 2 is in it, however slow the machine.
+  const trace = await (await page.waitForFunction(() => { const s = window.sensorium.courseState(); return s.seconds > 0.1 && s.seconds < 2 ? window.__course.slice() : null; })).jsonValue();
   console.log(`# the 30-second clip's last seconds and its wrap took ${((Date.now() - started) / 1000).toFixed(1)} s, ${trace.length} records`);
   const lastEnd = trace.findLastIndex((r) => r.at >= length - 0.5);
   assert.ok(lastEnd >= 0, 'frames of the last half second were shown');
@@ -174,7 +174,7 @@ pageTest('a chosen 30-second clip loops with no press: its course over one pass 
 pageTest('a chosen clip the visitor paused does not start by itself, part-way or dragged to its end, and at its end it is drawn with the video\'s length as its time', async (page) => {
   await withCourse(page, short, 'short.webm');
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.videoElement().currentTime > 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.videoElement().currentTime > 1);
   await page.locator('#play').click(); // paused part-way
   await page.waitForTimeout(300);
   const part = await videoOf(page);
@@ -185,7 +185,8 @@ pageTest('a chosen clip the visitor paused does not start by itself, part-way or
   assert.equal(later.time, part.time, 'and it stays where it was');
   // Dragged to its end while paused.
   await moveTo(page, part.duration);
-  await page.waitForFunction((d) => window.sensorium.videoElement().currentTime >= d, part.duration, { timeout: 10000 });
+  await page.waitForFunction((d) => window.sensorium.videoElement().currentTime >= d, part.duration);
+  await page.waitForFunction((d) => window.sensorium.courseState().seconds === d, part.duration); // and its frame is drawn
   await page.waitForTimeout(800);
   const shown = await draws(page);
   const atEnd = await videoOf(page);
@@ -214,13 +215,13 @@ pageTest('the sound goes round with a chosen clip: after the wrap the track play
     };
   });
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.sensorium.soundState().playing);
   await moveTo(page, length - 1.5);
-  await page.waitForFunction((at) => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= at; }, length - 1.4, { timeout: 10000, polling: 25 });
+  await page.waitForFunction((at) => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= at; }, length - 1.4, { polling: 25 });
   await page.waitForTimeout(300); // the start that the move made has been made
   const before = await page.evaluate(() => window.__starts.length);
-  await page.waitForFunction(() => window.sensorium.soundState().videoTime < 1, null, { timeout: 10000, polling: 25 }); // the wrap
-  await page.waitForFunction(() => window.sensorium.soundState().videoTime >= 1, null, { timeout: 10000, polling: 25 });
+  await page.waitForFunction(() => window.sensorium.soundState().videoTime < 1, null, { polling: 25 }); // the wrap
+  await page.waitForFunction(() => window.sensorium.soundState().videoTime >= 1, null, { polling: 25 });
   const state = await page.evaluate(() => window.sensorium.soundState());
   const starts = (await page.evaluate(() => window.__starts.slice())).slice(before);
   console.log(`# across the wrap the track was started ${starts.length} time(s): ${JSON.stringify(starts)}; after it the track is at ${state.position}, the video at ${state.videoTime}`);
@@ -262,7 +263,7 @@ pageTest('a frame from before a move, presented after it, does not send the cour
   });
   console.log(`# after the stale frame the loop is ${laps.stale}, after the move's own frame ${laps.moved}`);
   assert.equal(laps.moved, 0, `the move stays in loop 0: ${JSON.stringify(laps)}`);
-  await page.waitForFunction(() => window.sensorium.videoElement().currentTime >= 5.9 && !window.sensorium.videoElement().seeking, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.sensorium.videoElement().currentTime >= 5.9 && !window.sensorium.videoElement().seeking);
   await page.waitForTimeout(300);
   assert.equal(await lapNow(page), 0, 'and is still in loop 0 once the move has landed');
 }, { course: null, init: KEEP_FRAME_CALLBACK });

@@ -83,7 +83,7 @@ async function playing(page) {
     await soundSettled(page, mark);
   }
   if (!(await soundState(page)).playing) await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.sensorium.soundState().playing);
 }
 
 async function withPage(body) {
@@ -128,9 +128,9 @@ test('pressed, the closed sound goes round, and let go the open track does, samp
     const asks = async () => page.evaluate(() => window.__told.filter((m) => ['switch', 'closed', 'render'].includes(m.type)).length);
     const before = await asks();
     await button.click();
-    await page.waitForFunction(() => window.sensorium.soundState().eyes, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.sensorium.soundState().eyes);
     await button.click();
-    await page.waitForFunction(() => !window.sensorium.soundState().eyes && !window.sensorium.soundState().busy, null, { timeout: 10000 });
+    await page.waitForFunction(() => !window.sensorium.soundState().eyes && !window.sensorium.soundState().busy);
     assert.equal(await asks(), before, 'unticked, the button changes no sound');
   });
 });
@@ -144,10 +144,10 @@ test('on a still picture, which has no sound, the button shuts and opens the eye
     await page.locator('#profile-title', { hasText: 'closed-sound-test' }).waitFor({ state: 'attached' });
     const button = page.locator('#closed-eyes');
     await button.click();
-    await page.waitForFunction(() => document.getElementById('picture').dataset.eyes === 'closed', null, { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('picture').dataset.eyes === 'closed');
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
     assert.equal((await soundState(page)).state, 'none');
     await button.click();
-    await page.waitForFunction(() => document.getElementById('picture').dataset.eyes === 'open', null, { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('picture').dataset.eyes === 'open');
   });
 });

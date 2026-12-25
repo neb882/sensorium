@@ -55,8 +55,8 @@ async function chooseProfile(page, name) {
 /** Turns the camera on and waits for its warm-up to end: the effects are drawn from then on. */
 async function cameraOn(page) {
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
-  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
+  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done');
 }
 
 /** In one task: the canvas and the frame last read from the camera, and how many bytes differ between them. Run in the page. */
@@ -109,7 +109,7 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
   await page.evaluate(() => { document.getElementById('draw-size').value = '640'; });
   const watched = whileWarming(page); // started before the camera, so that its first warming frame is the one compared
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
   assert.equal(await page.locator('#camera').textContent(), 'Stop the camera');
   assert.equal(await page.locator('#save-video').isVisible(), false, 'no video is saved from the camera');
   assert.equal(await page.locator('#preview-note').isVisible(), false, 'the camera has no note on saving a video');
@@ -121,7 +121,7 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
   const warming = await watched;
   assert.deepEqual([warming.missed ?? false, warming.warm, warming.damp], [false, 'counting', 0], `a warming frame was seen, drawn with a damper of 0 (${JSON.stringify(warming)})`);
   assert.equal(warming.differ, 0, `while warming the canvas is the camera's frame (${JSON.stringify(warming)})`);
-  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
+  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done');
   const warm = await cameraState(page);
   assert.ok(warm.warm.frames >= 2, `the warm-up counted ${warm.warm.frames} frames`);
   // The fake camera's pattern changes a little each second (1 flash in its worst window was measured here): it is counted, not judged.
@@ -129,7 +129,7 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
 
   // The guard counts every frame drawn, and the effects are on.
   const before = await cameraState(page);
-  await page.waitForFunction((n) => window.sensorium.cameraState().guardDrawn >= n + 5, before.guardDrawn, { timeout: 20000 });
+  await page.waitForFunction((n) => window.sensorium.cameraState().guardDrawn >= n + 5, before.guardDrawn);
   const after = await cameraState(page);
   assert.ok(after.guardClock > before.guardClock, 'the guard\'s clock moves with the camera\'s frames');
   assert.ok(after.counted >= before.counted + 5, `the flash counter took in ${after.counted - before.counted} frames`);
@@ -187,7 +187,7 @@ pageTest('a camera that is refused leaves the page as it was, with one line', as
   const before = await canvasPixels(page);
   const count = await draws(page);
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => !document.getElementById('message').hidden, null, { timeout: 10000 });
+  await page.waitForFunction(() => !document.getElementById('message').hidden);
   assert.equal(await messageOf(page), 'The camera was not allowed, so the picture is as it was.');
   assert.equal(await page.locator('#camera').textContent(), 'Camera');
   assert.equal(await page.locator('#transport').isVisible(), false);
@@ -230,7 +230,7 @@ pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover
   if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: path.join(process.env.SENSORIUM_SHOT, 'phone-camera-faded.png') });
   // A touch on the picture brings them back.
   await page.locator('#picture').dispatchEvent('pointerdown', { pointerType: 'touch' });
-  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99, null, { timeout: 5000 });
+  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99);
   if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: path.join(process.env.SENSORIUM_SHOT, 'phone-camera-touched.png') });
 
   // A video that plays fades them too.
@@ -241,7 +241,7 @@ pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover
   await page.waitForTimeout(3000);
   assert.ok(Number(await page.locator('#stage-tools').evaluate((e) => getComputedStyle(e).opacity)) < 0.5, 'while a video plays the buttons fade');
   await page.locator('#play').click(); // paused: back to full
-  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99, null, { timeout: 5000 });
+  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99);
 }, { width: 390, height: 844 });
 
 test('the page manual names the camera, and the page says its picture never leaves the device', () => {

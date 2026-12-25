@@ -107,7 +107,7 @@ for (const font of [null, 'DejaVu Sans']) test(`at 320 by 568 with the guard's w
     await page.locator('#transport').waitFor({ state: 'visible' });
     await drawnAfter(page, before);
     await page.locator('#play').click();
-    await page.waitForFunction(() => !document.getElementById('guard-note').hidden, null, { timeout: 20000 });
+    await page.waitForFunction(() => !document.getElementById('guard-note').hidden);
     await page.locator('#play').click(); // paused: the guard holds its words
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(300);

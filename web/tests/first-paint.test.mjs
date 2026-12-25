@@ -12,7 +12,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, ROOT, WEB } from './support.mjs';
+import { ONE_STEP, serve, launch, openPage, ROOT, WEB } from './support.mjs';
 import { openingVideo, ready } from './pagetools.mjs';
 import { listedModules, moduleGraph } from '../../tools/first_visit.mjs';
 
@@ -118,7 +118,7 @@ test('an answer given before the page can act is kept: the notice goes, the plai
     const was = await places(page);
     arrive();
     await ready(page);
-    await page.waitForFunction(() => document.getElementById('play').dataset.playing === 'true', null, { timeout: 45000 });
+    await page.waitForFunction(() => document.getElementById('play').dataset.playing === 'true');
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws) >= 3);
     const now = await places(page);
     for (const selector of ['#frame', '#substances', '#intensity', '#own-open']) assert.ok(was[selector].every((v, k) => Math.abs(v - now[selector][k]) <= 1), `${selector}: ${was[selector]} and ${now[selector]}`);
@@ -126,7 +126,7 @@ test('an answer given before the page can act is kept: the notice goes, the plai
     assert.equal(await page.locator('#status').isVisible(), false);
     await page.reload();
     await ready(page);
-    await page.waitForFunction(() => document.getElementById('play').dataset.playing === 'true', null, { timeout: 45000 });
+    await page.waitForFunction(() => document.getElementById('play').dataset.playing === 'true');
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
   });
 });
@@ -138,7 +138,7 @@ test('with reduced motion "Reduce flashing" has the focus and Escape answers bef
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
     arrive();
     await ready(page);
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws) >= 1, null, { timeout: 45000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws) >= 1);
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'reduce');
     assert.equal(await page.locator('#play').textContent(), 'Play', 'it waits for Play');
   }, { reduced: true });
@@ -163,7 +163,7 @@ test('a later visit has no notice from the first paint, and one that chose "None
   }, { flashing: 'made', memory: { profile: '', intensity: 0.5, rise: 'third', fall: 'third', course: 2 } });
 });
 
-test('where the page cannot draw, everything but its top goes and the line says why', { timeout: 60000 }, async () => {
+test('where the page cannot draw, everything but its top goes and the line says why', { timeout: 180000 }, async () => {
   await held(async (page, arrive) => {
     await page.locator('#flash-made').click();
     arrive();
@@ -174,11 +174,12 @@ test('where the page cannot draw, everything but its top goes and the line says 
 });
 
 for (const file of ['app.js', 'effects/geometry.js']) {
-  test(`where ${file} does not come, everything but the top goes and the line says so, an answer to the notice given or not`, { timeout: 60000 }, async () => {
+  test(`where ${file} does not come, everything but the top goes and the line says so, an answer to the notice given or not`, { timeout: 180000 }, async () => {
     for (const early of [true, false]) {
       let refuse;
       const waits = new Promise((resolve) => { refuse = resolve; });
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      page.setDefaultTimeout(ONE_STEP); // a bare page has 30 seconds
       try {
         await page.route(`**/${file}`, async (route) => { await waits; await route.fulfill({ status: 404, body: 'not found' }); });
         await page.goto(site.url, { waitUntil: 'commit' });
@@ -186,7 +187,7 @@ for (const file of ['app.js', 'effects/geometry.js']) {
         if (early) await page.locator('#flash-made').click();
         assert.equal(await page.locator('#app').isVisible(), true, 'while it is on its way the page stands');
         refuse();
-        await page.waitForSelector('#status[data-state="failed"]', { timeout: 15000 });
+        await page.waitForSelector('#status[data-state="failed"]', { timeout: ONE_STEP });
         assert.deepEqual([await page.locator('#app').isVisible(), await page.locator('#status').isVisible()], [false, true]);
         assert.match(await page.locator('#status').innerText(), /could not start: a part of it could not be read/);
       } finally {
@@ -197,8 +198,9 @@ for (const file of ['app.js', 'effects/geometry.js']) {
   });
 }
 
-test('a file asked for ahead that does not come, and a picture that does not, are no reason to stop', { timeout: 60000 }, async () => {
+test('a file asked for ahead that does not come, and a picture that does not, are no reason to stop', { timeout: 180000 }, async () => {
   const page = await browser.newPage();
+  page.setDefaultTimeout(ONE_STEP);
   try {
     await page.route('**/profiles/previews/*.jpg', (route) => route.fulfill({ status: 404, body: 'not found' }));
     await page.route('**/profiles/dmt-draft.json', (route) => route.fulfill({ status: 404, body: 'not found' }));
@@ -211,8 +213,9 @@ test('a file asked for ahead that does not come, and a picture that does not, ar
   }
 });
 
-test('a browser that knows no modules is told so, and one that runs no script', { timeout: 60000 }, async () => {
+test('a browser that knows no modules is told so, and one that runs no script', { timeout: 180000 }, async () => {
   const old = await browser.newPage();
+  old.setDefaultTimeout(ONE_STEP);
   try {
     await old.route('**/app.js', () => {}); // it never comes, as to a browser that does not ask for it
     await old.goto(site.url, { waitUntil: 'commit' });
@@ -229,6 +232,7 @@ test('a browser that knows no modules is told so, and one that runs no script', 
   const off = await browser.newContext({ javaScriptEnabled: false });
   try {
     const page = await off.newPage();
+    page.setDefaultTimeout(ONE_STEP);
     await page.goto(site.url);
     assert.deepEqual([await page.locator('#app').isVisible(), await page.locator('#no-script').isVisible()], [false, true]);
     assert.match(await page.locator('#no-script').innerText(), /JavaScript, which is turned off/);
@@ -237,15 +241,16 @@ test('a browser that knows no modules is told so, and one that runs no script', 
   }
 });
 
-test('the pictures on the buttons are asked for once the page can act; the lists and the drafts are asked for ahead, and not again as the page starts; what cannot be used yet is dim', { timeout: 60000 }, async () => {
+test('the pictures on the buttons are asked for once the page can act; the lists and the drafts are asked for ahead, and not again as the page starts; what cannot be used yet is dim', { timeout: 180000 }, async () => {
   await held(async (page, arrive, { requests }) => {
     const names = () => requests.map((url) => new URL(url).pathname);
-    const early = names();
     const shade = () => page.evaluate(() => ['.substance', '#controls', '#frame', '#flash-notice', '#status'].map((part) => Number(getComputedStyle(document.querySelector(part)).opacity)));
-    assert.equal(early.filter((name) => name.includes('/previews/')).length, 0, 'no picture of a button has the line before the modules');
     const lists = ['effects.json', 'sound-effects.json', 'profiles/index.json'];
     const drafts = ['psilocybin', 'lsd', 'dmt', 'deliriants', 'ketamine'].map((name) => `profiles/${name}-draft.json`);
     const times = (files) => files.map((file) => names().filter((name) => name === `/${file}`).length);
+    // The page's part is to ask before app.js is there, which is held back here: the asking itself takes the moment it takes.
+    for (const until = Date.now() + ONE_STEP; times([...lists, ...drafts]).includes(0) && Date.now() < until;) await page.waitForTimeout(50);
+    assert.equal(names().filter((name) => name.includes('/previews/')).length, 0, 'no picture of a button has the line before the modules');
     assert.deepEqual(times([...lists, ...drafts]), [1, 1, 1, 1, 1, 1, 1, 1], 'the lists and the drafts are on their way before app.js is');
     assert.deepEqual(await shade(), [0.45, 0.45, 1, 1, 1]);
     arrive();

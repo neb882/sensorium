@@ -147,7 +147,7 @@ pageTest('with ?timing in the address a line gives the milliseconds of a frame a
   await loadClip(page, big, 'big.webm');
   await page.locator('#draw-size').selectOption('1280'); // a fixed size, which Auto would step down from (WB-51)
   await page.locator('#play').click();
-  await page.waitForFunction(() => !document.getElementById('timing').hidden, null, { timeout: 20000 });
+  await page.waitForFunction(() => !document.getElementById('timing').hidden);
   await page.waitForTimeout(1200);
   await page.locator('#play').click();
   const line = await page.locator('#timing').textContent();
@@ -173,7 +173,7 @@ pageTest('the changed sound keeps in step with a 1920 by 1080 video drawn at 128
   assert.deepEqual(await canvasSize(page), [1280, 720]);
   await page.locator('#draw-size').selectOption('1280'); // a fixed size, which Auto would step down from (WB-51)
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.sensorium.soundState().playing);
   const inStep = async (what) => {
     const state = await soundState(page);
     assert.ok(state.playing, `${what}: the track plays`);
@@ -182,11 +182,12 @@ pageTest('the changed sound keeps in step with a 1920 by 1080 video drawn at 128
   await page.waitForTimeout(700);
   await inStep('at 1280 by 720');
   await page.locator('#draw-size').selectOption('640');
+  await page.waitForFunction(() => document.getElementById('picture').width === 640);
   await page.waitForTimeout(500);
   assert.deepEqual(await canvasSize(page), [640, 360]);
   await inStep('after a change to 640 by 360');
   await page.locator('#play').click();
-  await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
+  await page.waitForFunction(() => !window.sensorium.soundState().playing);
 });
 
 // ---- Auto (WB-51) ----
@@ -292,7 +293,7 @@ pageTest('Auto\'s cap goes back on another profile and on another video, and not
   count = await draws(page);
   await page.locator('#profile-list').selectOption('psilocybin-draft');
   await drawnAfter(page, count);
-  await page.waitForFunction(() => document.getElementById('picture').width === 1280, null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('picture').width === 1280);
   assert.deepEqual(await canvasSize(page), [1280, 720], 'another profile puts the cap back');
   assert.match(await page.locator('#preview-size').textContent(), /plays more smoothly/);
   // Step again, then another video: back to 1280.
@@ -303,7 +304,7 @@ pageTest('Auto\'s cap goes back on another profile and on another video, and not
   // The draw `loadClip` waits for can be a late one of the video before, at the stepped size: the pause's own draw may land
   // after `loadClip` has read its count (seen on CI's runner, 2026-12-08). The new video's frame follows it. A cap that
   // stayed stepped would never come to 1280, since Auto steps down only, and the wait would fail.
-  await page.waitForFunction(() => document.getElementById('picture').width === 1280, null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('picture').width === 1280);
   assert.deepEqual(await canvasSize(page), [1280, 720], 'another video puts the cap back');
   assert.match(await page.locator('#preview-size').textContent(), /plays more smoothly/);
   // Step again, then a fixed choice and Auto again: back to 1280.

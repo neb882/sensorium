@@ -559,7 +559,7 @@ test('two presses of the page\'s own button in a row are another place or anothe
       looks.push(now);
       if (i === 0) {
         // The press itself asks for the photographs. Until they have come a press can only go on in the viewer's own scene, so the next waits for them.
-        for (let wait = 0; wait < 400 && fetched() === before; wait++) await page.waitForTimeout(50);
+        for (let wait = 0; wait < 1200 && fetched() === before; wait++) await page.waitForTimeout(50);
         assert.ok(fetched() > before, 'the first press asks for the photographs');
         await page.evaluate(() => window.dream.ready());
       }

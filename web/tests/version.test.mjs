@@ -384,7 +384,7 @@ pageTest('the button shows the version line and changes the picture; the canvas 
   before = await draws(page);
   const plain = copied.replace(/&?v=\d+/, '');
   await page.evaluate((hash) => { location.hash = hash; }, plain.slice(plain.indexOf('#')));
-  await page.waitForFunction(() => document.getElementById('version').hidden, null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('version').hidden);
   await drawnAfter(page, before);
   await page.waitForTimeout(200);
   assert.equal(await shot(page), first, 'a link with no v is the first version');

@@ -65,9 +65,12 @@ async function againstFrame(page, seconds) { // eslint-disable-line no-unused-va
 async function playFor(page, seconds) {
   const start = Number(await position(page).inputValue());
   await playButton(page).click();
-  await page.waitForFunction((t) => Number(document.getElementById('position').value) >= t, start + seconds, { timeout: 20000 });
-  // A chosen video loops (WB-53) and does not pause by itself, but a click on a paused clip would play it: pause only a clip that plays.
-  if ((await playButton(page).textContent()) === 'Pause') await playButton(page).click();
+  // Paused in the very look that finds it there: a chosen video loops (WB-53), and a press from here came after its end on a sixth of a core.
+  await page.waitForFunction((t) => {
+    if (Number(document.getElementById('position').value) < t) return false;
+    if (document.getElementById('play').textContent === 'Pause') document.getElementById('play').click();
+    return true;
+  }, start + seconds);
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
   await draws(page);
 }
@@ -209,7 +212,7 @@ pageTest('a jump to the time the video is already on, paused, ends: a slider mov
     await setSlider(page, '#position', time);
     const count = await draws(page);
     await setSlider(page, '#intensity', 0.5 + i * 0.1);
-    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count, { timeout: 3000 });
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count);
   }
 });
 
@@ -251,7 +254,7 @@ pageTest('a jump gives up the session, and a draw that was already asked for doe
     position.value = '1.5';
     position.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await page.waitForFunction(() => window.__frames.length > 0, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__frames.length > 0);
   await page.waitForTimeout(600);
   const frames = await page.evaluate(() => window.__frames);
   assert.equal(await page.evaluate(() => window.__creates), 1, 'the jump made one new session');
@@ -265,7 +268,7 @@ pageTest('a jump gives up the session, and a draw that was already asked for doe
 pageTest('a jump in the moment of a pause, with the pause\'s own redraw waiting, does not take the old frame in either', async (page) => {
   await countedPage(page);
   await playButton(page).click();
-  await page.waitForFunction(() => Number(document.getElementById('position').value) > 0.4, null, { timeout: 20000 });
+  await page.waitForFunction(() => Number(document.getElementById('position').value) > 0.4);
   // Pausing asks for a redraw of the frame on show, which comes in an animation frame; the position is moved in the
   // same moment. The record of frames is cleared in that same step: the video is playing, and a frame drawn between a
   // clearing and the jump would be a frame from before the jump in the record (it failed so once in CI, index 7).
@@ -277,7 +280,7 @@ pageTest('a jump in the moment of a pause, with the pause\'s own redraw waiting,
     position.value = '1.6';
     position.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await page.waitForFunction(() => window.__frames.length > 0, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__frames.length > 0);
   await page.waitForTimeout(600);
   const frames = await page.evaluate(() => window.__frames);
   assert.equal(frames[0].index, 0);
@@ -288,14 +291,14 @@ pageTest('playing on from the end starts the video again from 0, which is a jump
   // A chosen video loops by itself (WB-53): it plays on from its end with no press, and the frames after the wrap are taken.
   await countedPage(page);
   await playButton(page).click();
-  await page.waitForFunction(() => Number(document.getElementById('position').value) > 1.7, null, { timeout: 20000 });
+  await page.waitForFunction(() => Number(document.getElementById('position').value) > 1.7);
   const creates = await page.evaluate(() => { window.__frames = []; return window.__creates; });
   const wrapped = () => {
     const all = window.__frames;
     const at = all.findIndex((f, i) => i > 0 && f.seconds < all[i - 1].seconds);
     return at >= 0 && all.length - at > 2;
   };
-  await page.waitForFunction(wrapped, null, { timeout: 20000 });
+  await page.waitForFunction(wrapped);
   await playButton(page).click();
   const all = await page.evaluate(() => window.__frames);
   const frames = all.slice(all.findIndex((f, i) => i > 0 && f.seconds < all[i - 1].seconds));

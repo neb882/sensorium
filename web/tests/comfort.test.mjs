@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
-import { openAndWait, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
+import { openAndWait, setSlider, draws, drawnAfter, messageOf, pauseDrawn } from './uitools.mjs';
 import { loadClip, canvasPixels } from './videotools.mjs';
 import { soundClip, soundMark, soundSettled, soundState, pageTrack, largestDifference } from './soundtools.mjs';
 import { registerSquare, greyClip } from './guardtools.mjs';
@@ -139,7 +139,7 @@ pageTest('compare while a flashing video plays leaves the guard as it was: no fr
   await page.locator('#flash-ok').check();
   await setSlider(page, '#param-0-depth', 1);
   await page.locator('#play').click();
-  await page.waitForFunction(() => document.getElementById('picture').dataset.damp !== '1' && !document.getElementById('guard-note').hidden, null, { timeout: 30000 });
+  await page.waitForFunction(() => document.getElementById('picture').dataset.damp !== '1' && !document.getElementById('guard-note').hidden);
   await loose(page);
   const note = () => page.locator('#guard-note').isVisible();
   assert.equal(await note(), true);
@@ -150,17 +150,17 @@ pageTest('compare while a flashing video plays leaves the guard as it was: no fr
   const before = await draws0(page);
   const compared = await compareDraws(page);
   await page.waitForTimeout(500);
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.compareDraws || 0) > n + 3, compared); // a slow page draws fewer than four in half a second
   assert.equal(await draws0(page), before, 'no frame was drawn through the effects or counted while held');
   assert.ok(await compareDraws(page) > compared + 3, 'the original was drawn on frames as the video played');
   assert.equal(await note(), true, 'the guard\'s words are as they were');
   await page.keyboard.up('c');
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n + 5, before, { timeout: 20000 });
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n + 5, before);
   assert.notEqual(await page.locator('#picture').getAttribute('data-damp'), '1', 'still softened after the release');
   assert.equal(await note(), true);
 
   // Paused: the same frame is drawn again on release, with `d` where it was.
-  await page.locator('#play').click();
-  await page.waitForTimeout(500);
+  await pauseDrawn(page);
   const damp = await page.locator('#picture').getAttribute('data-damp');
   const effects = await canvasPixels(page);
   await page.keyboard.down('c');
@@ -298,13 +298,13 @@ pageTest('each key does its action, and none does while a field is typed in', as
 
   // F: the full view, with the browser's full screen, and out again (WB-71).
   await page.keyboard.press('f');
-  await page.waitForFunction(() => document.fullscreenElement === document.documentElement, null, { timeout: 5000 });
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement);
   // The label follows the `fullscreenchange` event, which comes after `fullscreenElement` is set: on a slow runner the label
   // was read in between (deploy run 47246686044 read 'Full screen'). Wait for it, then say what it is.
-  await page.waitForFunction(() => document.getElementById('full-screen').textContent === 'Leave full screen', null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.getElementById('full-screen').textContent === 'Leave full screen').catch(() => {});
   assert.equal(await page.locator('#full-screen').textContent(), 'Leave full screen');
   await page.keyboard.press('f');
-  await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.fullscreenElement);
 
   // Typing in a field: the keys do nothing.
   await page.evaluate(() => {
@@ -360,7 +360,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   assert.ok(!/flash|guard/i.test(text), 'no word of the flashing boxes is kept');
 
   await page.reload();
-  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
   assert.equal(await page.locator('#app').getAttribute('data-memory'), 'applied');
   assert.equal(await messageOf(page), '', 'and nothing is said of it');
   assert.equal(await page.locator('#profile-list').inputValue(), second);
@@ -376,7 +376,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   // A link and what was remembered disagree: the link wins in what it carries, and the draw size, which it does not carry, stays.
   await page.goto('about:blank');
   await page.goto(`${site.url}#p=${LIST[0]}&i=0.2`);
-  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
   assert.equal(await page.locator('#app').getAttribute('data-link'), 'applied');
   assert.equal(await page.locator('#profile-list').inputValue(), LIST[0]);
   assert.equal(await page.locator('#intensity').inputValue(), '0.2');
@@ -391,7 +391,7 @@ pageTest('a link that is refused says so in a visit with something remembered, w
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEPT, JSON.stringify({ profile: LIST[1], intensity: 0.7, course: 2 })]);
   await page.goto('about:blank');
   await page.goto(`${site.url}#p=${LIST[0]}&i=7`);
-  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
   assert.equal(await page.locator('#app').getAttribute('data-link'), 'ignored');
   assert.equal(await page.locator('#app').getAttribute('data-memory'), 'applied');
   assert.equal(await page.locator('#profile-list').inputValue(), LIST[1]);
@@ -402,13 +402,13 @@ pageTest('a link that is refused says so in a visit with something remembered, w
 pageTest('AU-16\'s own key is read once into the page\'s one memory and dropped, and the memory wins where both hold a value', async (page) => {
   await page.evaluate(() => localStorage.setItem('sensorium.level-sound', 'off'));
   await page.reload();
-  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
   assert.equal(await page.locator('#sound-level').isChecked(), false, 'the old key is read');
   assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.level-sound')), null, 'and dropped');
   assert.equal(JSON.parse(await stored(page)).level, false, 'it is in the one memory now');
   await page.evaluate(([key, value]) => { localStorage.setItem(key, value); localStorage.setItem('sensorium.level-sound', 'off'); }, [KEPT, JSON.stringify({ level: true })]);
   await page.reload();
-  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
   assert.equal(await page.locator('#sound-level').isChecked(), true, 'the memory wins');
   assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.level-sound')), null);
 });
@@ -417,7 +417,7 @@ pageTest('a draw size kept under `size`, before Auto, is not read; one kept unde
   for (const [kept, wanted] of [[{ size: '640' }, 'auto'], [{ drawSize: '640' }, '640'], [{ size: '0', drawSize: 'auto' }, 'auto']]) {
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEPT, JSON.stringify({ course: 2, ...kept })]);
     await page.reload();
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     assert.equal(await page.locator('#draw-size').inputValue(), wanted, JSON.stringify(kept));
   }
 });
@@ -436,7 +436,7 @@ pageTest('a remembered state that cannot be read, or names a profile the page do
   for (const bad of ['{', '[1]', '"x"', JSON.stringify({ profile: 'no-such-profile', intensity: 0.3 }), JSON.stringify({ profile: LIST[0], intensity: 9, rise: 'forever', drawSize: '5' })]) {
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEPT, bad]);
     await page.reload();
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     assert.equal(await page.locator('#message').isVisible(), false, `no message for ${bad}`);
     assert.deepEqual(await page.evaluate(() => window.saidLines), [], `nor one that was taken away, for ${bad}`);
     // A memory that cannot be read, or has no mark of the course's version (one kept before WB-39), gives the course's defaults.
@@ -453,8 +453,8 @@ pageTest('a visitor who chose ketamine before it left the list (HK-07), or any n
   for (const name of ['ketamine', 'no-such-profile']) {
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEPT, JSON.stringify({ profile: name, intensity: 0.3, course: 2 })]);
     await page.reload();
-    await page.waitForFunction((first) => document.getElementById('profile-list').value === first, LIST[0], { timeout: 30000 });
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction((first) => document.getElementById('profile-list').value === first, LIST[0]);
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     assert.equal(await page.locator('#profile-list').inputValue(), LIST[0], `${name}: the first listed profile is chosen`);
     assert.equal(await page.locator('#intensity').inputValue(), '0.3', `${name}: at the intensity that was remembered`);
     assert.equal(await page.locator('#message').isVisible(), false, `${name}: no message`);
@@ -480,14 +480,14 @@ pageTest('the full-screen button fills the screen with the picture and its bar c
   const box = await page.locator('#full-screen').boundingBox();
   assert.ok(box.height >= 40, `the full-screen button is ${box.height} pixels high`);
   await page.locator('#full-screen').click();
-  await page.waitForFunction(() => document.fullscreenElement === document.documentElement, null, { timeout: 5000 });
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement);
   await page.mouse.move(5, 5);
   await page.waitForTimeout(2800); // the bar goes after a moment
   const opacity = (id) => page.locator(`#${id}`).evaluate((bar) => Number(getComputedStyle(bar).opacity));
-  await page.waitForFunction(() => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 0), null, { timeout: 5000 });
+  await page.waitForFunction(() => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 0));
   await page.mouse.move(300, 300);
   await page.mouse.move(320, 320);
-  await page.waitForFunction(() => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 1), null, { timeout: 5000 });
+  await page.waitForFunction(() => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 1));
   assert.equal(await opacity('stage-bar'), 1);
   assert.equal(await opacity('stage-tools'), 1);
   const picture = await page.locator('#picture').boundingBox();

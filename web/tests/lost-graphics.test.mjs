@@ -149,7 +149,7 @@ pageTest('while a chosen video plays: it stops where it is, the guard is fed not
   await drawsAgain(page, t, count, 'a video that plays');
   assert.deepEqual(await kept(page), was);
   assert.ok((await guardOf(page)).counted > guard.counted, 'the guard goes on from its count');
-  await page.waitForFunction((at) => { const v = window.sensorium.videoElement(); return !v.paused && v.currentTime !== at; }, place.time, { timeout: 30000 });
+  await page.waitForFunction((at) => { const v = window.sensorium.videoElement(); return !v.paused && v.currentTime !== at; }, place.time);
 });
 
 pageTest('on the still picture, twice in a row', async (page, t) => {
@@ -169,7 +169,7 @@ pageTest('over a chosen photo, which moves on', async (page, t) => {
   await page.waitForFunction(() => window.sensorium.shownSeconds() > 0.2);
   await loseAndBack(page, t, 'a chosen photo');
   const at = await page.evaluate(() => window.sensorium.shownSeconds());
-  await page.waitForFunction((s) => window.sensorium.shownSeconds() > s, at, { timeout: 30000 });
+  await page.waitForFunction((s) => window.sensorium.shownSeconds() > s, at);
 });
 
 pageTest('with the eyes held shut, psilocybin\'s draft', async (page, t) => {
@@ -197,7 +197,7 @@ pageTest('lost and never given back: "Start again" shows after three seconds, st
   await page.waitForTimeout(1500);
   assert.equal(await buttonShown(page), false, 'not yet');
   assert.equal(await page.locator('#picture').isVisible(), false, 'the browser\'s own white box for a lost canvas is not shown');
-  await page.locator('#graphics-again').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#graphics-again').waitFor({ state: 'visible', timeout: 5000 }); // judged: three seconds, and not many more
   if (process.env.SENSORIUM_SHOT) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: process.env.SENSORIUM_SHOT });
@@ -241,7 +241,7 @@ pageTest('lost during a save: it says it stopped, offers no file, and a second s
   assert.match(first.words, /took the graphics back\. No file was made/);
   assert.equal(await page.locator('#save-video-link').isVisible(), false);
   assert.equal(await page.locator('#save-video-link').getAttribute('href'), null);
-  await page.locator('#graphics-note').waitFor({ state: 'hidden', timeout: 30000 });
+  await page.locator('#graphics-note').waitFor({ state: 'hidden' });
   const second = await saveAndWait(page);
   assert.equal(second.state, 'done', second.words);
   assert.equal(await page.locator('#save-video-link').isVisible(), true);
@@ -376,7 +376,7 @@ const takeForGood = (page, held = false) => page.evaluate((hold) => {
 
 /** The closing screen of a sitting the graphics ended: it says why, where the rater can see it. Gives the saved file's sets. */
 async function endedEarly(page) {
-  await page.locator('#done').waitFor({ state: 'visible', timeout: 30000 });
+  await page.locator('#done').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#ended-early').isVisible(), true, 'the rater sees why');
   assert.match(await page.locator('#ended-early').innerText(), /gives no others.*answers so far can be saved/);
   assert.equal(await page.locator('#trial').isVisible(), false);
@@ -509,12 +509,12 @@ pageTest('a photo\'s "Save picture", lost and given back after 300 ms: a line sa
   page.on('download', () => { downloads += 1; });
   await press(page, 'save');
   // The save says that it saves, has a frame painted and only then draws (WB-70), so its outcome comes later than the press.
-  await page.waitForFunction(() => !document.getElementById('message').hidden, null, { timeout: 30000 });
+  await page.waitForFunction(() => !document.getElementById('message').hidden);
   assert.equal(await page.evaluate(() => window.__lost), true);
   const words = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
   assert.equal(await messageOf(page), words);
   const count = await draws(page);
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws) > n + 1, count, { timeout: 30000 });
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws) > n + 1, count);
   assert.equal(await noteShown(page), false, 'the graphics are back');
   assert.equal(await messageOf(page), words, 'and the line has stayed');
   assert.equal(downloads, 0);
@@ -545,11 +545,11 @@ pageTest('a photo\'s "Save picture", lost as the largest texture is asked for: t
     };
     requestAnimationFrame(() => { WebGL2RenderingContext.prototype.getParameter = trap; });
   });
-  await page.waitForFunction(() => !document.getElementById('message').hidden, null, { timeout: 30000 }); // the save draws after a painted frame (WB-70)
+  await page.waitForFunction(() => !document.getElementById('message').hidden); // the save draws after a painted frame (WB-70)
   const words = 'The picture was not saved, because this device took the graphics back. Choose a smaller size and save again.';
   assert.equal(await messageOf(page), words);
   assert.equal(await page.evaluate(() => window.__asked), true, 'they went at the save\'s own question');
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws) > n + 1, count, { timeout: 30000 });
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws) > n + 1, count);
   assert.equal(await messageOf(page), words);
   assert.equal(await page.locator('#save-size').inputValue(), size, 'the size chosen is left alone');
 });
@@ -628,7 +628,7 @@ pageTest('a photo chosen while the graphics are lost waits for them, and the pla
   await press(page, 'play');
   assert.equal(await playWords(page), 'Pause');
   await giveBack(page);
-  await page.waitForFunction(() => window.sensorium.shownSeconds() > 0.2, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.sensorium.shownSeconds() > 0.2);
 });
 
 pageTest('a context given back without floating-point textures counts as lost: "Start again" makes another, and the focus goes to Play', async (page, t) => {
@@ -705,7 +705,7 @@ pageTest('lost while a save waits in a hidden tab: it stops at once, with its ow
   }
   await page.waitForTimeout(500); // what was on its way is done: the save only waits
   await lose(page);
-  await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 5000 }); // judged: at once, and the page gives a save up by itself after 15
   assert.equal(await page.locator('#save-video-status').isVisible(), true);
   assert.match(await page.locator('#save-video-status').textContent(), /took the graphics back\. No file was made/);
 }, { init: playedOnly() });
@@ -746,7 +746,7 @@ test('the camera: a warm-up cut short starts again, and the time without graphic
     await giveBack(page);
     const first = await page.evaluate(() => window.__first);
     assert.deepEqual([first.warm.done, first.damp], [false, 0], 'the room is shown as it is and counted from the start');
-    await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
+    await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done');
     const done = await page.evaluate(() => window.sensorium.cameraState().seconds);
     assert.ok(done >= first.seconds + 2.9, `three seconds more: ${first.seconds} to ${done}`);
 
