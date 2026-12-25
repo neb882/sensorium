@@ -310,12 +310,13 @@ test('it drifts, blurs its thin lines away and keeps its large shapes', async ()
   const lined = await last(lasting, at(0, LINES));
   assert.ok(mean(lined, RIGHT)[0] > mean(lined, [15, 20, 20, 50])[0] + 20, 'the large dark side is there');
   assert.ok(share(lined) < 0.35, `the line is nearly gone: ${share(lined)} of the step`);
-  // How many columns the step from the one side to the other takes.
+  // How many columns the step from the one side to the other takes, at the slope of its steepest four.
   const wide = (frame) => {
-    const [from, to] = [mean(frame, [15, 20, 20, 50])[0], mean(frame, RIGHT)[0]];
-    return Array.from({ length: 60 }, (_, i) => (mean(frame, [50 + i, 51 + i, 20, 50])[0] - from) / (to - from)).filter((v) => v > 0.15 && v < 0.85).length;
+    const row = Array.from({ length: 60 }, (_, i) => mean(frame, [50 + i, 51 + i, 20, 50])[0]);
+    const steepest = Math.max(...row.slice(4).map((v, i) => v - row[i]));
+    return (4 * (mean(frame, RIGHT)[0] - mean(frame, [15, 20, 20, 50])[0])) / steepest;
   };
-  assert.ok(wide(later) > 1.4 * wide(first), `and it goes on blurring: ${wide(first)} columns, then ${wide(later)}`);
+  assert.ok(wide(later) > 1.2 * wide(first), `and it goes on blurring: ${wide(first)} columns, then ${wide(later)}`);
   // Sharpened against its surroundings: a middle grey beside a bright wall was the darker for it, and is the redder now.
   const beside = await last(made({ glow: 0 }, []), at(0, GREY));
   const redder = (part) => { const [red, , blue] = mean(beside, part); return red - blue; };

@@ -159,7 +159,7 @@ void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   vec3 open = clamp(texelFetch(uImage, here, 0).rgb, 0.0, 1.0);
   vec3 shut = clamp(texelFetch(uClosed, here, 0).rgb, 0.0, 1.0);
-  vec4 after = texelFetch(uAfter, here, 0);
+  vec4 after = texture(uAfter, gl_FragCoord.xy / vec2(textureSize(uImage, 0)));
   float dark = 1.0 - dot(open, LUMINANCE);
   // How far a lid covers this pixel, by the arithmetic of blinks.js: what it does not cover yet has nothing added.
   float v = float(here.y) / uRows;
@@ -251,12 +251,14 @@ export default {
        * far down the button is (`p`); the lids' [closedness, strength, shape] (`lids`); and the closed picture's weight (`w`) and its `linger`.
        */
       show({ open, shut, output, values, shutFor, arrive, field, p, lids, w, linger, width, height }) {
-        const after = gpu.acquire(width, height, 'rgba32f');
+        // All of it is soft, so it is drawn at half the size and read filtered.
+        const [w2, h2] = [Math.ceil(width / 2), Math.ceil(height / 2)];
+        const after = gpu.acquire(w2, h2, 'rgba16f');
         gpu.pass({
           program: look,
           inputs: { uSeen: held.seen, uSoft: held.soft, uWide: held.wide, uPeak: held.peak },
           uniforms: {
-            uSize: [width, height], uT: shutFor, uStays: values.stays, uArrive: arrive, uParts: values.parts,
+            uSize: [w2, h2], uT: shutFor, uStays: values.stays, uArrive: arrive, uParts: values.parts,
             uAmount: values.amount, uGlow: values.glow, uRed: values.red, uMelt: values.melt, uField: field,
           },
           target: after,
