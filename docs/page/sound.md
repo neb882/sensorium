@@ -160,6 +160,18 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   the hold for a tone of 4 seconds on each side of the change, for an old tone held right up to the change that is under the
   cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
   intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
+- **What goes round after a change** (AU-28). The sound of the change, which is the old track up to its place and the new one
+  after it, is played once. One second after the crossfade the whole new track takes over, guarded by itself: the two are the
+  same samples from there on, so nothing is heard at the join (`over` in `lib/sound/compose.js`). Where the hold of the 8-second windows has
+  lowered the new track, it takes over when the hold ends or as the track goes round, whichever comes first. It is a second
+  node, started at that sample by the sound's own clock and not by a timer (`arrange` in `lib/sound/player.js`). The page asks
+  the worker for it (`whole`) as the change is committed, so the switch waits for nothing more. After a move of the position, or
+  a release of "Hold to compare", or a fallback, the whole new track plays at once. A pause and a play in the same place, or
+  another playback rate, goes on with the change. The next change is worked from what was heard before it: the change itself
+  in the same round, and the whole track once that has gone round or the position has moved (the page says so to the worker,
+  `taken`). [Until AU-28 the change went round, so the old substance was heard again up to the place of the press on every
+  round, and intensity 0 was not the input there.] `tests/sound-worker.test.mjs` plays the player's nodes sample by sample in
+  node, and `tests/sound-page.test.mjs` reads the nodes that the browser was given.
 - **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or a scene's) has been read. It is
   ticked by default and remembered with the page's other settings (WB-31, [settings.md](settings.md), "Compare, keys and what the page remembers"; a browser that
   keeps nothing gets it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in

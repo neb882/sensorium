@@ -30,7 +30,13 @@
 //                                                               under the guard (compose.js); kept as proposed. With `whole`
 //                                                               (after a change of levelling) the track made last is proposed
 //                                                               as it is, with no crossfade
+//                                                               The answer's `over` is the sample from which it is the track
+//                                                               made last, sample for sample (AU-28)
 //   { type: 'commit' }                                         the proposed track is now the one playing
+//   { type: 'whole' }                                          a 32-bit copy of the whole track of the change committed last,
+//                                                               which was guarded by itself (AU-28)
+//   { type: 'taken' }                                          that whole track is what is heard now, and nothing of the change:
+//                                                               the next change is worked from it. No `id` and no answer (AU-28)
 //   { type: 'voices', samples }                                the four readings the voices' recorded phrases are cut from, decoded
 //                                                               (Float32Array each), or null where they could not be read; kept for
 //                                                               every render after (AU-12)
@@ -51,8 +57,9 @@ let input = null; // the sound the effects start from: the video's own, levelled
 let rate = 0;
 let limits = null; // the caps of `input`
 let made = null; // the track the last settings gave
-let playing = null; // the track heard
-let proposed = null;
+let playing = null; // the track heard: after a change, the old one up to the change and the new one after it
+let arrived = null; // the whole track of the change committed last: what goes round after it (AU-28)
+let proposed = null; // the change asked for last: { samples, whole }, `playing` and `arrived` once it is committed
 let serial = 0; // how many tracks have been made: the newest made track's number, so that the page can tell which one it plays
 let under = null; // the render under way, { id, finished }, or null (AU-24)
 
@@ -118,6 +125,7 @@ self.onmessage = ({ data }) => {
       limits = caps(input, rate);
       made = input;
       playing = input;
+      arrived = input;
       proposed = null;
       self.postMessage({ id, type, ...limits, levelling: levelGain(own, rate) });
     } else if (type === 'level') {
@@ -135,14 +143,22 @@ self.onmessage = ({ data }) => {
       if (under?.id === data.render) giveUp();
     } else if (type === 'switch') {
       // A track of another length (a course turned on or off, WB-38) comes in whole: there is no one place in both to cross at.
-      const change = data.whole || playing[0].length !== made[0].length ? { samples: made, from: 0 } : crossfade(playing, made, data.at, rate, limits);
-      proposed = change.samples;
-      const samples = float32(proposed);
-      self.postMessage({ id, type, from: change.from, at: data.at, samples }, buffers(samples));
+      const change = data.whole || playing[0].length !== made[0].length ? { samples: made, from: 0, over: 0 } : crossfade(playing, made, data.at, rate, limits);
+      proposed = { samples: change.samples, whole: made };
+      const samples = float32(change.samples);
+      self.postMessage({ id, type, from: change.from, over: change.over, at: data.at, samples }, buffers(samples));
     } else if (type === 'commit') {
-      if (proposed) playing = proposed;
+      if (proposed) {
+        playing = proposed.samples;
+        arrived = proposed.whole;
+      }
       proposed = null;
       self.postMessage({ id, type });
+    } else if (type === 'whole') {
+      const samples = float32(arrived);
+      self.postMessage({ id, type, samples }, buffers(samples));
+    } else if (type === 'taken') {
+      playing = arrived;
     } else if (type === 'voices') {
       useRecordings(data.samples ? data.samples.map((x) => Float64Array.from(x)) : null);
       self.postMessage({ id, type });

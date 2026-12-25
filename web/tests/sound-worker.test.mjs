@@ -5,6 +5,11 @@
 //     track made and its number stay as they were, and the next render is whole, even with a late word for the one before.
 //   - A new video, a change of levelling or another render in the middle of a render gives it up, and it writes over nothing.
 //   - A render worked through in steps gives the samples of `renderSound`.
+// Since AU-28 also the page's player (web/lib/sound/player.js) over that worker, in node, with stand-ins for Web Audio's nodes, whose
+// starts and stops are kept and mixed here as a browser would play them, and a clock that only the test moves:
+//   - After a change every later round is the whole new track, sample for sample, through a second change before the first has
+//     taken over, a pause and a play, a move back, compare, another playback rate, a change near the end and the fallback.
+//   - The whole track takes over with no step, by the sound's clock, and only after the hold of the 8-second windows.
 // Nobody listens to anything here.
 //
 // Broken to prove it (docs/reports/AU-24.md has each line): the look at the messages between two entries taken out, a drop that
@@ -139,4 +144,342 @@ test('a render asked for in the middle of another takes its place', async () => 
 test('a render that fails says why, and the next is made', async () => {
   await assert.rejects(render(2).answer, /intensity runs from 0 to 1/);
   assert.equal((await render(1).answer).used, true);
+});
+
+// ---- AU-28: the page's player over the worker, with a clock that the test moves ----
+
+const { SoundPlayer } = await import('../lib/sound/player.js');
+const { caps, channelLevels, windowLevels } = await import('../lib/sound/guard.js');
+const settled = () => new Promise((resolve) => setImmediate(resolve));
+
+/** The player on a clip of `sound` that loops, over the worker above, with `nodes`, every buffer node it started. */
+async function playerOn(sound, { rate = RATE, delay = null } = {}) {
+  const nodes = [];
+  const timers = [];
+  let now = 0;
+  const real = { setTimeout: globalThis.setTimeout, setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval, Worker: globalThis.Worker, performance: Object.getOwnPropertyDescriptor(globalThis, 'performance') };
+  const context = {
+    sampleRate: rate,
+    destination: {},
+    get currentTime() { return Math.floor((now * rate) / 128 + 1e-6) * 128 / rate; }, // a browser's clock moves 128 samples at a time
+    resume() {},
+    createBuffer: (channels, length) => {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return { length, numberOfChannels: channels, sampleRate: rate, duration: length / rate, getChannelData: (c) => data[c], copyToChannel: (x, c) => data[c].set(x) };
+    },
+    createGain: () => {
+      const param = { value: 1, up: null, down: null, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime(value, when) { if (value) param.up = when; else param.down = when; } };
+      return { gain: param, off: false, connect: (to) => to, disconnect() { this.off = true; } };
+    },
+    createBufferSource: () => {
+      const node = { buffer: null, loop: false, playbackRate: { value: 1 }, stopped: Infinity, connect(to) { node.gain = to; return to; }, start(when, offset) { Object.assign(node, { when, offset }); nodes.push(node); }, stop(when = 0) { node.stopped = when; } };
+      return node;
+    },
+  };
+  // The worker's timers of 0 stay the machine's; the player's waits go by the test's clock.
+  globalThis.setTimeout = (run, ms = 0) => (ms > 0 ? timers.push({ at: now + ms / 1000, run }) : real.setTimeout(run, 0));
+  globalThis.setInterval = (run, ms) => { const timer = { at: now + ms / 1000, run, every: ms / 1000 }; timers.push(timer); return timer; };
+  globalThis.clearInterval = (timer) => { const k = timers.indexOf(timer); if (k >= 0) timers.splice(k, 1); };
+  Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => now * 1000 } });
+  const told = [];
+  const held = new Set(); // answers on their way
+  globalThis.Worker = class {
+    postMessage(message) {
+      told.push(message);
+      const mine = message.id === undefined ? undefined : `page ${message.id}`;
+      if (mine) waiting.set(mine, (got) => {
+        const give = () => { held.delete(mine); this.onmessage({ data: { ...got, id: message.id } }); };
+        const late = delay?.(message) ?? 0;
+        held.add(mine);
+        if (late > 0) timers.push({ at: now + late, run: give }); else give();
+      });
+      tell({ ...message, ...(mine ? { id: mine } : {}), ...(message.type === 'drop' ? { render: `page ${message.render}` } : {}) });
+    }
+  };
+  const events = new EventTarget();
+  const clip = { seconds: 0, paused: true, events, makeSound: () => sound.map((x) => Float32Array.from(x)) };
+  const player = new SoundPlayer();
+  player.context = context;
+  const length = sound[0].length / rate;
+  /** Waits until the worker has answered all that it can before the clock moves. */
+  const rest = async () => {
+    for (let quiet = 0; quiet < 3;) {
+      await settled();
+      quiet = player.waiting.size - held.size > 0 ? 0 : quiet + 1;
+    }
+  };
+  const out = {
+    player, clip, nodes, told, rest, context,
+    get now() { return now; },
+    rateOf: 1,
+    play() { clip.paused = false; events.dispatchEvent(new Event('play')); },
+    pause() { clip.paused = true; events.dispatchEvent(new Event('pause')); },
+    seek(to) { clip.seconds = to; events.dispatchEvent(new Event('seeked')); },
+    /** Moves the clock, and the clip with it while it plays, in steps of 0.05 seconds. */
+    async go(seconds) {
+      for (const end = now + seconds; now < end - 1e-9;) {
+        const step = Math.min(0.05, end - now);
+        now += step;
+        if (!clip.paused) clip.seconds = (clip.seconds + step * out.rateOf) % length;
+        for (const timer of timers.filter((t) => t.at <= now + 1e-9)) {
+          const k = timers.indexOf(timer);
+          if (k < 0) continue;
+          if (timer.every) timer.at += timer.every; else timers.splice(k, 1);
+          timer.run();
+        }
+        await rest();
+      }
+    },
+    /** New settings, and the clock moved on for `seconds`. */
+    async change(settings, seconds = 0) {
+      const done = player.set(settings);
+      await rest();
+      await out.go(seconds);
+      return done;
+    },
+    /** What is heard from `from` to `to` seconds of the clock, as the nodes play it: the mix, one Float64Array a channel. */
+    heard(from, to) {
+      const first = Math.round(from * rate), last = Math.round(to * rate);
+      const mix = sound.map(() => new Float64Array(last - first));
+      for (const node of nodes) {
+        if (node.gain.off || node.stopped <= node.when) continue;
+        const starts = Math.round(node.when * rate), stops = Math.min(last, Math.ceil(node.stopped * rate - 1e-3));
+        const { up, down } = node.gain.gain;
+        for (let n = Math.max(first, starts); n < stops; n++) {
+          const place = node.offset * rate + (n - starts) * node.playbackRate.value;
+          if (!node.loop && place >= node.buffer.length) break;
+          let level = up === null ? 1 : Math.min(1, (n / rate - node.when) / (up - node.when));
+          if (down !== null) level = Math.min(level, Math.max(0, (down - n / rate) / 0.005));
+          mix.forEach((x, c) => { x[n - first] += level * node.buffer.getChannelData(c)[Math.round(place) % node.buffer.length]; });
+        }
+      }
+      return mix;
+    },
+    close() {
+      player.detach();
+      Object.assign(globalThis, { setTimeout: real.setTimeout, setInterval: real.setInterval, clearInterval: real.clearInterval, Worker: real.Worker });
+      Object.defineProperty(globalThis, 'performance', real.performance);
+    },
+  };
+  const attached = player.attach(clip);
+  await rest();
+  await attached;
+  return out;
+}
+
+const settings = (intensity, more = {}) => ({ profile, intensity, fixed: [], on: true, level: false, ...more });
+const LONG = 12; // seconds of the clip: long enough for a change and its hold inside one round
+const bed = room(RATE, LONG, 2);
+const wanted = (intensity, sound = bed) => f32(renderSound(f64(sound), RATE, profile, intensity).samples);
+const mostApart = (a, b) => Math.max(...a.map((x, c) => x.reduce((most, v, n) => Math.max(most, Math.abs(v - b[c][n])), 0)));
+
+/** The next whole round from now is `track`, sample for sample, whichever nodes play it. */
+async function nextRoundIs(run, track, what) {
+  const left = LONG - run.player.position();
+  const from = run.context.currentTime + left;
+  await run.go(left + LONG + 0.2);
+  // The first and the last 0.05 seconds are left out where a drift may be put right at the join of the clip's own loop.
+  const heard = run.heard(from, from + LONG);
+  assert.equal(mostApart(heard, track), 0, what);
+}
+
+/** A player on `bed` that plays from `at` with the track of `intensity` in place, a round of which has gone by. */
+async function playing(intensity, at, options) {
+  const run = await playerOn(bed, options);
+  await run.change(settings(intensity));
+  run.clip.seconds = at;
+  run.play();
+  await run.go(0.2);
+  return run;
+}
+
+test('AU-28: after two changes the round that follows is the second one\'s whole track, and at 0 it is the input', async () => {
+  const run = await playing(0.5, 2);
+  try {
+    await run.change(settings(1), 1.5);
+    assert.equal(run.player.heard.serial, run.player.made.serial, 'the first came in');
+    await run.change(settings(0.8), 3);
+    await nextRoundIs(run, wanted(0.8), 'the round after is the track of 0.8');
+    await run.change(settings(0), 3);
+    await nextRoundIs(run, f32(bed), 'and with the slider at 0, the input');
+  } finally { run.close(); }
+});
+
+test('AU-28: a second change before the first has taken over, compare held through a change, a pause and a play, and a move back: only the new track is heard after', async () => {
+  const run = await playing(0.5, 2);
+  try {
+    // The second comes 0.3 seconds after the first is asked for, so that it lands in the first one's stretch.
+    await run.change(settings(1), 0.3);
+    await run.change(settings(0.7), 2.5);
+    await nextRoundIs(run, wanted(0.7), 'two changes in one stretch');
+    // Compare is held as the change is made, and let go later.
+    run.player.compare(true);
+    await run.change(settings(0.9), 1);
+    const from = run.context.currentTime;
+    const place = Math.round(run.player.position() * RATE);
+    await run.go(0.5);
+    assert.equal(mostApart(run.heard(from, from + 0.4), f32(bed).map((x) => x.subarray(place, place + 0.4 * RATE))), 0, 'the input is heard while it is held');
+    assert.equal(run.player.buffer, run.player.start);
+    run.player.compare(false);
+    await run.go(0.2);
+    await nextRoundIs(run, wanted(0.9), 'let go, the track made meanwhile');
+    // A pause just after the change has come in, and a play.
+    await run.change(settings(0.6), 1);
+    run.pause();
+    await run.go(0.5);
+    run.play();
+    await run.go(0.2);
+    await nextRoundIs(run, wanted(0.6), 'a pause and a play');
+    // A move back to before the change: what is heard from there is the new track, at once.
+    await run.go(3);
+    await run.change(settings(1), 1);
+    run.seek(1);
+    await run.go(0.05);
+    const since = run.context.currentTime;
+    const at = Math.round(run.player.position() * RATE);
+    await run.go(1.5);
+    assert.equal(mostApart(run.heard(since, since + 1.4), wanted(1).map((x) => x.subarray(at, at + 1.4 * RATE))), 0, 'from the place moved to');
+    await nextRoundIs(run, wanted(1), 'and the round after');
+  } finally { run.close(); }
+});
+
+test('AU-28: a change 1 second before the end waits for the round, and one on a paused clip comes in where it is; neither leaves the old sound', async () => {
+  const run = await playing(0.5, LONG - 1);
+  try {
+    await run.change(settings(1), 3);
+    assert.equal(run.player.heard.serial, run.player.made.serial);
+    assert.ok(run.player.heard.at < 2, `it came in after the loop, at ${run.player.heard.at}`);
+    await nextRoundIs(run, wanted(1), 'near the end');
+    run.pause();
+    await run.go(0.2);
+    await run.change(settings(0.6), 0.5);
+    run.play();
+    await run.go(2);
+    await nextRoundIs(run, wanted(0.6), 'paused');
+  } finally { run.close(); }
+});
+
+test('AU-28: the change is played once, what is heard over it is under the caps, and the whole track takes over at the sample where the two are one', async () => {
+  const run = await playing(0.5, 2);
+  try {
+    const before = run.nodes.length;
+    await run.change(settings(1), 4);
+    const [change, whole] = run.nodes.slice(before);
+    assert.equal(run.nodes.length, before + 2, 'one node for the change and one for the whole track');
+    assert.equal(change.stopped, whole.when, 'the one stops as the other starts');
+    const place = Math.round(whole.offset * RATE);
+    assert.equal(Math.round((change.offset + whole.when - change.when) * RATE), place, 'at the same place of the clip');
+    const { at } = run.player.heard;
+    assert.ok(whole.offset - at >= 1 && whole.offset - at < 1.1, `it takes over ${whole.offset - at} seconds after the change`);
+    for (let c = 0; c < 2; c++) {
+      const [a, b] = [change, whole].map((node) => node.buffer.getChannelData(c).subarray(place, place + RATE / 10));
+      assert.deepEqual(a, b, 'the two are the same for 0.1 seconds from there');
+    }
+    assert.ok(mostApart([change.buffer.getChannelData(0).subarray(0, at * RATE)], [whole.buffer.getChannelData(0).subarray(0, at * RATE)]) > 1e-4, 'and not before the change');
+    const limits = caps(f64(bed), RATE);
+    const heard = run.heard(run.now - 5, run.now - 0.1);
+    const slack = 1 + 1e-6; // the 32-bit rounding
+    assert.ok(Math.max(...windowLevels(heard, RATE)) <= limits.cap * slack, 'the loudest 0.4 seconds');
+    for (const one of channelLevels(heard, RATE)) assert.ok(Math.max(...one) <= limits.channelCap * slack, 'one ear');
+    assert.ok(heard.every((x) => x.every((v) => Math.abs(v) <= limits.ceiling * slack)), 'the largest sample');
+  } finally { run.close(); }
+});
+
+test('AU-28: where the hold of the 8-second windows lowers the new track, the whole one takes over only after it, or as the clip goes round', async () => {
+  const seconds = 24;
+  const rate = 16000;
+  // The input holds a high tone twice as loud for its first 4 seconds only, so that 8 seconds of either track are under the held
+  // cap, and the end of the one and the start of the other are not.
+  const tone = (from, to, level) => [0, 1].map(() => Float64Array.from({ length: seconds * rate }, (_, n) => (n >= from * rate && n < to * rate ? level * Math.sin((2 * Math.PI * 3000 * n) / rate) : 0)));
+  const { crossfade } = await import('../lib/sound/compose.js');
+  const input = tone(0, 4, 0.2);
+  const limits = caps(input, rate);
+  for (const [at, ends] of [[6, false], [19, true]]) {
+    const change = crossfade(tone(at - 4, at, 0.19), tone(at, at + 4, 0.19), at * rate, rate, limits);
+    assert.ok(change.heldGain < 0.95, `the hold acts (${change.heldGain})`);
+    const next = tone(at, at + 4, 0.19);
+    assert.ok(change.over > change.to, 'the change is not the new track where its stretch ends');
+    assert.ok(change.over <= Math.min(seconds, at + 9.5) * rate, `it is over at ${change.over / rate}`);
+    assert.ok(change.samples.every((x, c) => x.subarray(change.over).every((v, k) => v === next[c][change.over + k])), 'from there on it is the new track');
+    assert.ok(change.samples.some((x, c) => x[change.over - 1] !== next[c][change.over - 1]), 'and not one sample earlier');
+    if (ends) assert.ok(change.over > (at + 3.9) * rate);
+  }
+  // The same in the player: an entry that stands in for `pulse` gives the one tone at 0.5 and the other at 1.
+  const kept = MODULES.get('pulse');
+  MODULES.set('pulse', { ...kept, apply: (sound, values) => (values.at('pulse', 0) > 0.3 ? tone(6, 10, 0.19) : tone(2, 6, 0.19)) });
+  const only = { ...profile, sound: profile.sound.filter((use) => use.effect.name === 'pulse') };
+  const run = await playerOn(input, { rate });
+  try {
+    await run.change(settings(0.5, { profile: only }));
+    run.clip.seconds = 1;
+    run.play();
+    await run.go(4);
+    // The page's lead is 0.75 seconds, so this comes in near 6 seconds, where the old tone ends and the new one starts.
+    const before = run.nodes.length;
+    await run.change(settings(1, { profile: only }), 14);
+    const [change, whole] = run.nodes.slice(before);
+    const at = run.player.heard.at;
+    assert.ok(at > 5.5 && at < 6.2, `it came in at ${at}`);
+    assert.ok(whole.offset > at + 3.5, `the whole track took over at ${whole.offset}, before the hold was over`);
+    const place = Math.round(whole.offset * rate);
+    assert.ok(change.buffer.getChannelData(0).subarray(place).every((v, k) => v === whole.buffer.getChannelData(0)[place + k]), 'with no step');
+  } finally {
+    run.close();
+    MODULES.set('pulse', kept);
+  }
+});
+
+test('AU-28: a change after the round has gone by is worked from the whole track, and one in the same round from the change', async () => {
+  const run = await playing(0.5, 2);
+  try {
+    const taken = () => run.told.filter((m) => m.type === 'taken').length;
+    const before = taken();
+    await run.change(settings(1), 4);
+    assert.equal(taken(), before, 'in its round nothing is said');
+    await run.go(LONG);
+    assert.equal(taken(), before + 1, 'once it has gone round the worker is told');
+    // The next change's old part is the whole track of 1 from its first sample, and not what stood there before the first change.
+    await run.change(settings(0.6), 1.2);
+    let { at } = run.player.heard;
+    let change = run.nodes.at(-2).buffer;
+    const upTo = Math.round((at - 0.6) * RATE);
+    assert.equal(mostApart([change.getChannelData(0).subarray(0, upTo)], [wanted(1)[0].subarray(0, upTo)]), 0);
+    // One more in the same round: its old part is the change before it, as it was heard.
+    const first = at;
+    await run.change(settings(1), 1.5);
+    ({ at } = run.player.heard);
+    assert.ok(at > first && at < first + 3, `the second came in at ${at}, the first at ${first}`);
+    const heardBefore = change;
+    change = run.nodes.at(-2).buffer;
+    const upToNext = Math.round((at - 0.6) * RATE);
+    assert.equal(mostApart([change.getChannelData(0).subarray(0, upToNext)], [heardBefore.getChannelData(0).subarray(0, upToNext)]), 0, 'the change before it');
+  } finally { run.close(); }
+});
+
+test('AU-28: at another playback rate the whole track takes over at its own time, and the fallback of a slow device plays only the new track', async () => {
+  let slow = false;
+  const run = await playing(0.5, 1, { delay: (message) => (slow && message.type === 'switch' ? 3.5 : 0) });
+  try {
+    await run.change(settings(1), 0.8);
+    const { rate } = run.player.timeline;
+    assert.equal(rate, 1);
+    Object.defineProperty(run.player.timeline, 'rate', { configurable: true, get: () => run.rateOf });
+    run.rateOf = 2;
+    run.clip.events.dispatchEvent(new Event('seeked'));
+    await run.go(3);
+    const [change, whole] = run.nodes.slice(-2);
+    assert.ok(Math.abs((whole.when - change.when) * 2 + change.offset - whole.offset) < 1e-6, 'the place goes on across the join at twice the speed');
+    assert.equal(change.stopped, whole.when);
+    assert.notEqual(change.buffer, whole.buffer);
+    run.rateOf = 1;
+    run.clip.events.dispatchEvent(new Event('seeked'));
+    await run.go(1);
+    slow = true;
+    const { fallbacks } = run.player;
+    await run.change(settings(0.7), 14);
+    assert.equal(run.player.fallbacks, fallbacks + 1);
+    assert.equal(run.player.heard.serial, run.player.made.serial);
+    slow = false;
+    await nextRoundIs(run, wanted(0.7), 'after the fallback');
+  } finally { run.close(); }
 });

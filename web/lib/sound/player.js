@@ -16,7 +16,17 @@
 // `compose.js`, and what is heard there goes through the guard as a whole (`compose.js` says why). On a device whose
 // switches are slow the lead grows with the time the last one took, and where no switch comes in time the track comes in
 // where the video is, as after a move of the position (`bringIn`, `fallBack`; WB-56). A paused video takes
-// the new track at the place it is paused at. The track is kept in step with the video's own time: it starts at the
+// the new track at the place it is paused at.
+//
+// What comes in so is the old track up to the change and the new one after it, and it is played once (AU-28). [Until then it
+// went round, and the old sound was heard again up to the place of the change on every round.] Where the stretch of the
+// change is over, or the hold of `compose.js` with it, the whole new track takes over: the two are the same samples from there
+// on, so nothing is heard. It is a second node, started at that sample by the sound's own clock (`arrange`), or as the track
+// goes round where the hold lasts so long. A move of the position leaves the change behind as well: the whole new track is
+// played from the new place. While a round lasts, what was heard before a place in it is the change, and the next change is
+// worked from that; once the track goes round or the position moves, the worker is told (`taken`) and works from the whole.
+//
+// The track is kept in step with the video's own time: it starts at the
 // video's time on play, stops on pause and at the end of an element that does not loop, starts again at the new place
 // after a move of the position (a jump, a loop, the start again after the end), follows the playback rate, and is started
 // again at the video's time whenever it has drifted more than `DRIFT` seconds from it. A start and a stop each fade over
@@ -44,6 +54,10 @@ export const MOST_LEAD = 3;
 export const DRIFT = 0.03;
 // The fade at a start or a stop, in seconds.
 export const EDGE = 0.005;
+// How far ahead of the sound's clock a track is set to start where the one playing goes on into it, in seconds.
+const SOON = 0.02;
+// How far from where it stopped a track may start again and still be going on, and not at another place (AU-28), in seconds. Guessed.
+const STAYS = 0.25;
 // How often the drift is looked at while the video plays, in milliseconds.
 const LOOK = 100;
 
@@ -101,7 +115,14 @@ export class SoundPlayer {
     this.start = null; // the sound the effects start from as an AudioBuffer: the clip's own, or that levelled while the box is ticked (AU-16)
     this.comparing = false; // the visitor holds "compare" (WB-31): `start` is heard, whatever the settings make
     this.kept = null; // a track that came in while comparing, to be heard when the visitor lets go
-    this.source = null; // {node, gain, offset, when, rate}: the track as it plays
+    this.source = null; // {node, gain, buffer, offset, when, rate}: the track as it plays
+    this.next = null; // the same, for the whole track set to take over from `source` at `when` (AU-28)
+    // The change that came in last, while its round lasts (AU-28): {whole, over, began}. `whole` is the new track by itself (null
+    // until the worker has handed it over), `over` the sample from which the change is the same as it, and `began` the {offset,
+    // when, rate} the track last started with in this round, null while it is stopped.
+    this.joint = null;
+    this.left = 0; // where the track was when it last stopped, in seconds
+    this.moves = 0; // how many times the track has started at another place than it had come to
     this.mode = 'element'; // 'element': the video element plays its own sound; 'web': a track plays here
     this.settings = null; // the last settings given: {profile, intensity, fixed, rise, fall, loops, on, level, pictureFixed}
     this.trackLength = 0; // the samples of the track playing: the clip's, or a course's over several loops of it (WB-38)
@@ -240,6 +261,8 @@ export class SoundPlayer {
     this.whole = false;
     this.unlisten();
     this.stop();
+    this.joint = null;
+    this.left = 0;
     this.timeline?.mute(false);
     this.timeline = null;
     this.clip = null;
@@ -427,35 +450,34 @@ export class SoundPlayer {
     return this.voices === 'failed' ? ` The recorded readings that the voices are cut from could not be read (${this.voicesWhy}), so the voices are left out.` : '';
   }
 
+  /** An AudioBuffer of a worker's 32-bit samples. A track can have two channels where the video's sound has one (`orbit`, AU-17). */
+  bufferOf(samples) {
+    const buffer = this.context.createBuffer(samples.length, samples[0].length, this.rate);
+    samples.forEach((x, c) => buffer.copyToChannel(x, c));
+    return buffer;
+  }
+
   /**
    * The track made last comes in: ahead of the video while it plays, at its place while it is paused. With `whole` (after a
    * change of levelling, AU-16) it comes in as it is, at once, with no crossfade: the old track fades out over `EDGE` and
    * the new one fades in from the video's time, as after a move of the position. [The old track and the new were made from
-   * sound at two levels and held to two sets of caps, so no stretch of the two mixed is put under one guard.]
+   * sound at two levels and held to two sets of caps, so no stretch of the two mixed is put under one guard.] While compare
+   * is held nothing of the old track is heard, so the new one is kept whole for the release (AU-28).
    */
   async bringIn(whole = false) {
     const clip = this.clip;
-    if (whole) {
+    if (whole || this.comparing) {
       const answer = await this.ask({ type: 'switch', at: 0, whole: true });
       if (this.clip !== clip) return;
-      // A track can have two channels where the video's sound has one (`orbit`, AU-17).
-      const buffer = this.context.createBuffer(answer.samples.length, answer.samples[0].length, this.rate);
-      answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
+      const buffer = this.bufferOf(answer.samples);
       await this.ask({ type: 'commit' });
       if (this.clip !== clip) return;
       this.trackLength = buffer.length;
       this.heard = { serial: this.made.serial, at: this.timeline.time };
-      if (this.comparing) {
-        // Held while the box was ticked or unticked: the sound the effects now start from is heard, and the track waits for the release.
-        this.kept = buffer;
-        this.buffer = this.start;
-      } else {
-        this.buffer = buffer;
-      }
-      if (this.mode === 'web') this.restart(false); else this.toWeb();
+      this.playWhole(buffer);
       return;
     }
-    let last = null; // the last answer in hand, with its buffer: what a fallback commits
+    let last = null; // the last answer in hand: what a fallback commits
     for (let attempt = 0; attempt < 8; attempt++) {
       const timeline = this.timeline;
       const paused = timeline.paused;
@@ -470,35 +492,77 @@ export class SoundPlayer {
         continue;
       }
       const at = Math.round(Math.min(this.trackLength, seconds * this.rate));
+      // What was heard before this change is the change before it, or the whole track once that has gone round (AU-28).
+      this.catchUp();
+      this.leaveIfMoved();
+      const { joint, moves } = this;
       const asked = performance.now();
       const answer = await this.ask({ type: 'switch', at });
       if (this.clip !== clip) return;
-      // A track can have two channels where the video's sound has one (`orbit`, AU-17).
-      const buffer = this.context.createBuffer(answer.samples.length, answer.samples[0].length, this.rate);
-      answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
+      const buffer = this.bufferOf(answer.samples);
       // How long the switch took, from the ask to the buffer (WB-56): learned only from a try that asked ahead while playing.
       if (!paused) this.took = (performance.now() - asked) / 1000;
-      last = { buffer, at };
+      last = { at };
+      this.catchUp();
+      // The position moved, or the track went round, while the worker worked: this change is of what is no longer heard.
+      const stale = () => {
+        const ahead = at / this.rate - this.position();
+        return this.joint !== joint || this.moves !== moves || ahead > STAYS + (paused ? 0 : lead) || (this.timeline.paused && ahead < -STAYS);
+      };
+      if (stale()) continue;
       // The new track may take over anywhere before its stretch starts: up to there it is the old one, sample for sample.
       const latest = answer.from / this.rate - EDGE;
       if (!this.timeline.paused && this.position() > latest) {
         if (capped) break; // too late at the longest lead: asking again at the same lead is no use, so fall back
         continue; // too late: ask again further on
       }
-      await this.ask({ type: 'commit' });
+      // The whole track is asked for in the same breath, and not waited for: the worker makes nothing between the two.
+      const committed = this.ask({ type: 'commit' });
+      const rest = this.ask({ type: 'whole' }).then(({ samples }) => (this.clip === clip ? this.bufferOf(samples) : null));
+      rest.catch(() => {});
+      await committed;
       if (this.clip !== clip) return;
+      this.catchUp();
       this.heard = { serial: this.made.serial, at: at / this.rate };
-      if (this.comparing) {
-        // Held: the track is kept for the release, and the clip's own sound goes on. Nothing is heard of it until then.
-        this.kept = buffer;
-        if (this.mode !== 'web') { this.buffer = this.start; this.toWeb(); }
-        return;
+      let mine = null;
+      if (!this.comparing && !stale()) {
+        mine = this.joint = { whole: null, over: answer.over, began: null };
+        this.buffer = buffer;
+        if (this.mode === 'web' && this.source) this.restart(true);
+        else {
+          this.left = this.timeOn();
+          this.toWeb();
+        }
       }
-      this.buffer = buffer;
-      if (this.mode === 'web' && this.source) this.restart(true); else this.toWeb();
+      const track = await rest;
+      if (!track || this.clip !== clip) return;
+      if (mine && this.joint === mine) {
+        mine.whole = track;
+        this.arrange();
+      } else {
+        // Compare was pressed, the position moved or the track went round before the whole track was here.
+        this.worker.postMessage({ type: 'taken' });
+        this.playWhole(track);
+      }
       return;
     }
     await this.fallBack(clip, last);
+  }
+
+  /**
+   * A whole track comes in with no crossfade, from the video's time; while compare is held it waits for the release, and the
+   * sound the effects start from is heard, started again only where that is another one now (a change of the levelling box).
+   */
+  playWhole(buffer) {
+    this.joint = null;
+    if (this.comparing) {
+      this.kept = buffer;
+      if (this.mode === 'web' && this.buffer === this.start) return;
+      this.buffer = this.start;
+    } else {
+      this.buffer = buffer;
+    }
+    if (this.mode === 'web') this.restart(false); else this.toWeb();
   }
 
   /**
@@ -517,32 +581,26 @@ export class SoundPlayer {
   }
 
   /**
-   * No switch came in time (WB-56): too late at the longest lead, or 8 tries gone. The last answer is committed (asked for
-   * whole where there is none) and starts where the video then is, as after a move of the position: the old track fades out
-   * over `EDGE` and then the new one fades in, never overlapping. [Each track was guarded whole, and no window mixes the
-   * two; a window across the join holds the end of one and the start of the other, as at a seek or a `whole` switch.]
+   * No switch came in time (WB-56): too late at the longest lead, or 8 tries gone. The whole new track starts where the video
+   * then is, as after a move of the position: the old track fades out over `EDGE` and then the new one fades in, never
+   * overlapping. [Each track was guarded whole, and no window mixes the two; a window across the join holds the end of one and
+   * the start of the other, as at a seek or a `whole` switch.] Nothing of the change asked for is played (AU-28): the last
+   * answer is committed only to name its track, which spares a slow device one more switch.
    */
   async fallBack(clip, last) {
-    let buffer = last?.buffer;
-    let at = last ? last.at : null;
-    if (!buffer) {
-      const answer = await this.ask({ type: 'switch', at: 0, whole: true });
-      if (this.clip !== clip) return;
-      buffer = this.context.createBuffer(answer.samples.length, answer.samples[0].length, this.rate);
-      answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
+    if (last) await this.ask({ type: 'commit' });
+    else {
+      await this.ask({ type: 'switch', at: 0, whole: true });
+      await this.ask({ type: 'commit' });
     }
-    await this.ask({ type: 'commit' });
+    const { samples } = await this.ask({ type: 'whole' });
     if (this.clip !== clip) return;
+    this.worker.postMessage({ type: 'taken' });
+    const buffer = this.bufferOf(samples);
     this.fallbacks += 1;
     this.trackLength = buffer.length;
-    this.heard = { serial: this.made.serial, at: at === null ? this.timeline.time : at / this.rate };
-    if (this.comparing) {
-      this.kept = buffer;
-      if (this.mode !== 'web') { this.buffer = this.start; this.toWeb(); }
-      return;
-    }
-    this.buffer = buffer;
-    if (this.mode === 'web') this.restart(false); else this.toWeb();
+    this.heard = { serial: this.made.serial, at: last ? last.at / this.rate : this.timeline.time };
+    this.playWhole(buffer);
   }
 
   /**
@@ -553,6 +611,8 @@ export class SoundPlayer {
    */
   compare(on) {
     if (on === this.comparing) return;
+    // Pressed while a change plays: what is given back is the whole track (AU-28). Paused, nothing is heard in between.
+    if (on && this.mode === 'web' && this.source) this.leaveJoint();
     this.comparing = on;
     if (!on) {
       const back = this.kept;
@@ -583,14 +643,108 @@ export class SoundPlayer {
 
   /** Where the track is, in seconds of the clip: the timeline's own time when nothing plays. */
   position() {
+    this.catchUp();
     const s = this.source;
     if (!s) return this.timeOn();
     const at = s.offset + Math.max(0, this.context.currentTime - s.when) * s.rate;
     return this.timeline?.loop ? at % this.buffer.duration : at;
   }
 
+  /** What the sound's clock has passed since it was last looked at (AU-28): the whole track took over, or the track went round. */
+  catchUp() {
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    if (this.next && now >= this.next.when) {
+      this.source = this.next;
+      this.next = null;
+      this.buffer = this.source.buffer;
+    }
+    const began = this.joint?.began;
+    if (began && began.offset + (now - began.when) * began.rate >= this.buffer.duration) this.leaveJoint();
+  }
+
+  /**
+   * The change that came in last is left behind (AU-28): what is played from now on is the whole track, and the worker is told.
+   * Where the whole track has not been handed over yet, `bringIn` plays it as it comes.
+   */
+  leaveJoint() {
+    const joint = this.joint;
+    if (!joint) return;
+    this.joint = null;
+    this.worker.postMessage({ type: 'taken' });
+    if (!joint.whole) return;
+    if (this.comparing) this.kept = joint.whole; else this.buffer = joint.whole;
+  }
+
+  /** Leaves the change behind where the track is about to start at another place than it stopped at (AU-28). */
+  leaveIfMoved() {
+    if (this.source || Math.abs(this.timeOn() - this.left) <= STAYS) return;
+    this.left = this.timeOn();
+    this.moves += 1;
+    this.leaveJoint();
+  }
+
+  /**
+   * Sets the whole track to take over from the change that plays, at the first sample from which the two are the same or, where
+   * that is past, as soon as can be (AU-28). It is started by the sound's own clock, on one of its samples, and the other
+   * stops there. [A timer is late on a busy page.]
+   */
+  arrange() {
+    this.catchUp();
+    const s = this.source;
+    const joint = this.joint;
+    if (!s || this.next || !joint?.whole || s.buffer === joint.whole) return;
+    const size = joint.whole.length;
+    const when = this.tick(Math.max(s.when + (joint.over / this.rate - s.offset) / s.rate, this.context.currentTime + SOON));
+    let offset = this.place(s.offset + (when - s.when) * s.rate, s.rate);
+    if (offset >= size / this.rate) {
+      if (!this.timeline.loop) return; // the clip ends before then
+      offset -= size / this.rate;
+    }
+    this.next = this.play(joint.whole, when, offset, s.rate);
+    s.node.stop(when);
+  }
+
+  /** The first moment of the sound's clock from `when` on that falls on one of its samples. */
+  tick(when) {
+    const rate = this.context.sampleRate;
+    return Math.ceil(when * rate - 1e-3) / rate;
+  }
+
+  /** A place on the track in seconds, put on a sample while it plays at its own speed, so that two nodes give the same numbers. */
+  place(offset, rate) {
+    return Math.max(0, rate === 1 ? Math.round(offset * this.rate) / this.rate : offset);
+  }
+
+  /** Starts a node of `buffer` at the clock's `when` from `offset`, at full level, or up from nothing over `EDGE` with `fade`. */
+  play(buffer, when, offset, rate, fade = false) {
+    const node = this.context.createBufferSource();
+    node.buffer = buffer;
+    node.loop = this.timeline.loop;
+    node.playbackRate.value = rate;
+    const gain = this.context.createGain();
+    if (fade) {
+      gain.gain.setValueAtTime(0, when);
+      gain.gain.linearRampToValueAtTime(1, when + EDGE);
+    } else gain.gain.value = 1;
+    node.connect(gain).connect(this.context.destination);
+    node.start(when, offset);
+    return { node, gain, buffer, offset, when, rate };
+  }
+
+  /** Takes back the whole track that was set to take over and has not. */
+  callOff() {
+    if (!this.next) return;
+    this.next.node.stop(0);
+    this.next.gain.disconnect();
+    this.next = null;
+  }
+
   /** Stops the track, fading it out over EDGE seconds. Resolves to the context time at which it is silent. */
   stop() {
+    if (this.source) this.left = this.position();
+    if (this.joint) this.joint.began = null;
+    this.callOff();
     const s = this.source;
     this.source = null;
     if (!s || !this.context) return this.context ? this.context.currentTime : 0;
@@ -605,7 +759,8 @@ export class SoundPlayer {
   /**
    * Plays `this.buffer` from the video's time. With `seamless` (a new track that is the old one up to past this place)
    * the old one stops and the new one starts at one instant with no fade; otherwise the old one fades out and then the
-   * new one fades in.
+   * new one fades in. A change that came in goes on where the track goes on (a pause and a play, another playback rate, a
+   * drift put right), and the whole track is played where it starts at another place (`leaveIfMoved`, AU-28).
    */
   restart(seamless) {
     const timeline = this.timeline;
@@ -614,31 +769,36 @@ export class SoundPlayer {
     const rate = timeline.rate;
     let when;
     let offset;
+    this.catchUp();
     if (seamless && this.source) {
-      when = this.context.currentTime + 0.02;
-      offset = this.position() + 0.02 * rate;
+      when = this.tick(this.context.currentTime + SOON);
       const old = this.source;
+      offset = old.offset + (when - old.when) * old.rate;
+      // The whole track of the change before may be set to take over within these 20 milliseconds.
+      if (this.next && this.next.when < when) this.next.node.stop(when);
+      else {
+        this.callOff();
+        try { old.node.stop(when); } catch { /* already stopped */ }
+      }
+      this.next = null;
       this.source = null;
-      try { old.node.stop(when); } catch { /* already stopped */ }
     } else {
-      when = this.stop();
-      offset = this.timeOn() + (when - this.context.currentTime) * rate;
+      const now = this.context.currentTime;
+      when = this.tick(this.stop());
+      this.leaveIfMoved();
+      if (this.comparing) this.leaveJoint(); // what is about to be heard is the original
+      offset = this.timeOn() + (when - now) * rate;
     }
+    offset = this.place(offset, rate);
     if (timeline.loop) offset %= this.buffer.duration;
     else if (offset >= this.buffer.duration) return;
-    const node = this.context.createBufferSource();
-    node.buffer = this.buffer;
-    node.loop = timeline.loop;
-    node.playbackRate.value = rate;
-    const gain = this.context.createGain();
-    if (seamless) gain.gain.value = 1;
-    else {
-      gain.gain.setValueAtTime(0, when);
-      gain.gain.linearRampToValueAtTime(1, when + EDGE);
+    const joint = this.joint;
+    if (joint?.whole && offset * this.rate >= joint.over) this.buffer = joint.whole;
+    this.source = this.play(this.buffer, when, offset, rate, !seamless);
+    if (joint) {
+      joint.began = { offset, when, rate };
+      this.arrange();
     }
-    node.connect(gain).connect(this.context.destination);
-    node.start(when, Math.max(0, offset));
-    this.source = { node, gain, offset: Math.max(0, offset), when, rate };
   }
 
   /** How far the track playing is from the timeline's time, in seconds. */
@@ -661,7 +821,8 @@ export class SoundPlayer {
     timeline.listen(this.listeners.signal, () => { if (this.mode === 'web' && !inStep()) this.restart(false); }, () => this.stop());
     this.timer = setInterval(() => {
       if (this.mode !== 'web' || timeline.paused || !this.source) return;
-      if (Math.abs(this.apart()) > DRIFT) this.restart(false);
+      // Also where the track that plays is not the one it should be: the whole track came too late to take over in its round.
+      if (Math.abs(this.apart()) > DRIFT || this.source.buffer !== this.buffer) this.restart(false);
     }, LOOK);
   }
 

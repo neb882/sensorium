@@ -263,6 +263,91 @@ pageTest('the same on the test video, which loops: a change at 6 seconds of its 
   await page.locator('#play').click();
 });
 
+// ---- AU-28: the sound pressed before stays gone ----
+
+/** An init script: `window.__nodes` keeps every buffer node the page starts, with its buffer, place, times and speed. */
+function hearNodes() {
+  const { start, stop } = AudioBufferSourceNode.prototype;
+  window.__nodes = [];
+  AudioBufferSourceNode.prototype.start = function started(when = 0, offset = 0, ...rest) {
+    window.__context = this.context;
+    window.__nodes.push({ node: this, buffer: this.buffer, when, offset, rate: this.playbackRate.value, loop: this.loop, stopped: Infinity });
+    return start.call(this, when, offset, ...rest);
+  };
+  AudioBufferSourceNode.prototype.stop = function stopped(when = 0) {
+    const mine = window.__nodes.find((one) => one.node === this);
+    if (mine) mine.stopped = when;
+    return stop.call(this, when);
+  };
+}
+
+/**
+ * The next whole round after the track has come in, by the nodes started: waits for it to have gone by, then gives the seconds
+ * of it that were played, and the seconds of those where a node's buffer is not the track made last, looked at ten times a second.
+ */
+async function roundAfter(page) {
+  const { from, seconds } = await page.evaluate(() => {
+    const now = window.__context.currentTime;
+    const { position } = window.sensorium.soundState();
+    const seconds = window.__nodes.at(-1).buffer.duration;
+    return { from: now + seconds - position, seconds };
+  });
+  await page.waitForFunction((end) => window.__context.currentTime > end, from + seconds + 0.2, { timeout: 60000, polling: 100 });
+  return page.evaluate(async ({ from, seconds }) => {
+    const { channels } = await window.sensorium.soundTrack('made');
+    const made = channels.map((text) => new Float32Array(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer));
+    let played = 0;
+    let wrong = 0;
+    for (const one of window.__nodes) {
+      const first = Math.max(from, one.when), last = Math.min(from + seconds, one.stopped);
+      for (let t = first; t < last; t += 0.1) {
+        const span = Math.min(0.1, last - t);
+        const at = Math.floor((one.offset + (t - one.when) * one.rate) * one.buffer.sampleRate);
+        const count = Math.floor(span * one.rate * one.buffer.sampleRate);
+        played += span;
+        const same = made.every((x, c) => { const heard = one.buffer.getChannelData(c); for (let n = at; n < at + count; n++) if (heard[n % heard.length] !== x[n % x.length]) return false; return true; });
+        if (!same) wrong += span;
+      }
+    }
+    return { played, wrong, seconds };
+  }, { from, seconds });
+}
+
+pageTest('after two substances are pressed one after the other, the round that follows is the second one\'s from end to end, and with the slider at 0 it is the input (AU-28)', async (page) => {
+  await useOwn(page, '#test-video');
+  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  let mark = await soundMark(page);
+  await page.locator('#profile-list').selectOption('psilocybin-draft');
+  await soundSettled(page, mark);
+  for (const end of ['#rise', '#fall']) {
+    if (await page.locator(end).inputValue() === 'none') continue;
+    mark = await soundMark(page);
+    await page.locator(end).selectOption('none');
+    await soundSettled(page, mark);
+  }
+  if (!(await soundState(page)).playing) await page.locator('#play').click();
+  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  for (const name of ['lsd-draft', 'ketamine-draft']) {
+    // Pressed part of the way through a round, so that there is an old part to come back.
+    await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.videoTime > 2 && s.videoTime < 7; }, null, { timeout: 30000, polling: 50 });
+    mark = await soundMark(page);
+    await page.locator('#profile-list').selectOption(name);
+    await soundSettled(page, mark);
+  }
+  const right = async (what) => {
+    const got = await roundAfter(page);
+    assert.ok(got.seconds > 9.9 && got.seconds < 10.1, `${what}: a round is ${got.seconds} seconds`);
+    assert.ok(got.played > 0.8 * got.seconds, `${what}: ${got.played} seconds of the round were played`);
+    assert.equal(got.wrong, 0, `${what}: ${got.wrong.toFixed(1)} of ${got.played.toFixed(1)} seconds were not the track made last`);
+  };
+  await right('ketamine after LSD');
+  mark = await soundMark(page);
+  await setSlider(page, '#intensity', 0);
+  const state = await soundSettled(page, mark);
+  assert.equal(state.made.used, false, 'the track at 0 is the input');
+  await right('the slider at 0');
+}, { init: hearNodes });
+
 // ---- WB-56: a change of the sound heard on a slow device ----
 
 // The lead a switch asks at on a quick device (player.js, `LEAD`): the guard's stretch before the crossfade and a quarter second.
