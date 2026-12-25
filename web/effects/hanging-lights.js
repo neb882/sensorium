@@ -1,6 +1,6 @@
 // FX-104: the scene falls into black where it stands, and its lights are left hanging there. A page prototype.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
-import { blurPass, kernelOf } from './visual-acuity-suppression.js';
+import { TO_LINEAR, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
 
@@ -14,14 +14,13 @@ const SMALL = `
 uniform sampler2D uImage;
 uniform int uStep;
 out vec4 outColour;
-${COLOUR_GLSL}
 void main() {
   ivec2 size = textureSize(uImage, 0), first = ivec2(gl_FragCoord.xy) * uStep;
   vec3 sum = vec3(0.0);
   float n = 0.0;
   for (int j = 0; j < uStep; j++) for (int i = 0; i < uStep; i++) {
     ivec2 here = first + ivec2(i, j);
-    if (here.x < size.x && here.y < size.y) { sum += srgbToLinear(texelFetch(uImage, here, 0).rgb); n += 1.0; }
+    if (here.x < size.x && here.y < size.y) { sum += texelFetch(uImage, here, 0).rgb; n += 1.0; }
   }
   outColour = vec4(sum / max(n, 1.0), 1.0);
 }`;
@@ -104,6 +103,18 @@ void main() {
   outColour = vec4(lit * k, k);
 }`;
 
+// Every 'uEvery'th point of a small picture, a mean of the points round it: a wide blur has no use for more.
+const FEWER = `
+uniform sampler2D uImage;
+uniform int uEvery;
+out vec4 outColour;
+void main() {
+  ivec2 first = ivec2(gl_FragCoord.xy) * uEvery, top = textureSize(uImage, 0) - 1;
+  vec4 sum = vec4(0.0);
+  for (int y = 0; y < uEvery; y++) for (int x = 0; x < uEvery; x++) sum += texelFetch(uImage, min(first + ivec2(x, y), top), 0);
+  outColour = sum / float(uEvery * uEvery);
+}`;
+
 const BLUR4 = `
 uniform sampler2D uImage;
 uniform float uSigma, uNorm;
@@ -144,25 +155,29 @@ void main() {
 // What stays: in the alpha how much of the picture is kept, then how large the light is (red), the mean light round it (green) and how far
 // inside it one is (blue).
 const STAYS = `
-uniform sampler2D uSeen, uGlow, uLarge, uLevel;
+uniform sampler2D uSmall, uSeen, uGlow, uLarge, uLevel;
 out vec4 outColour;
 ${READS}
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy), size = textureSize(uSeen, 0);
   float aspect = float(size.x) / float(size.y);
-  vec4 glow = texelFetch(uGlow, here, 0);
-  vec3 spread = texelFetch(uLarge, here, 0).rgb;
+  vec2 p = (gl_FragCoord.xy / vec2(size) - 0.5) * vec2(aspect, 1.0);
+  vec4 glow = readAt(uGlow, p, aspect);
+  vec3 spread = readAt(uLarge, p, aspect).rgb;
   float large = smoothstep(0.15, 0.6, spread.r / max(spread.g, 1e-9));
   // A small light keeps its own soft edge. A large one lights what is beside it, less and less over a tenth of the height, so that a
   // window hangs there with its curtains and a sky with its ridge.
   float beside = smoothstep(0.0, 0.48, spread.b);
-  float kept = mix(texelFetch(uSeen, here, 0).a, beside * beside, large);
+  // What is nearly as bright as the light goes with it further out, or a darker cloud would be a hole in the sky.
+  vec3 level = texelFetch(uLevel, ivec2(0), 0).rgb;
+  float nearly = smoothstep(0.03, 0.2, spread.b) * smoothstep(0.55, 0.9, strongest(texelFetch(uSmall, here, 0).rgb) / max(level.r, 1e-4));
+  float kept = mix(texelFetch(uSeen, here, 0).a, max(beside * beside, nearly), large);
   // The inside of a large light, gone before its edge: the second and the third picture of it are drawn only there, and so dissolve.
   float inside = smoothstep(0.45, 0.95, glow.a);
   // No small light is cut by the frame's side. A sky goes on past it. A picture that is all one light keeps a patch in the middle.
-  vec2 q = 0.5 * vec2(aspect, 1.0) - abs((gl_FragCoord.xy / vec2(size) - 0.5) * vec2(aspect, 1.0));
-  float side = min(q.x, q.y) + 0.35 * min(max(q.x, q.y), 0.1) - 0.035, share = texelFetch(uLevel, ivec2(0), 0).b;
-  float all = smoothstep(0.35, 0.9, share);
+  vec2 q = 0.5 * vec2(aspect, 1.0) - abs(p);
+  float side = min(q.x, q.y) + 0.35 * min(max(q.x, q.y), 0.1) - 0.035;
+  float all = smoothstep(0.35, 0.9, level.b);
   kept *= mix(smoothstep(0.02, 0.17, side - 0.3 * all), 1.0, large * (1.0 - all));
   outColour = vec4(large, weighed(glow.rgb) / max(glow.a, 1e-6), inside, kept);
 }`;
@@ -175,9 +190,10 @@ uniform float uMute;
 out vec4 outColour;
 ${READS}
 void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy);
-  vec4 glow = texelFetch(uGlow, here, 0);
-  float b = max(glow.a, 1e-7), large = texelFetch(uStays, here, 0).r;
+  vec2 size = vec2(textureSize(uGlow, 0));
+  float aspect = size.x / size.y;
+  vec4 glow = texelFetch(uGlow, ivec2(gl_FragCoord.xy), 0);
+  float b = max(glow.a, 1e-7), large = readAt(uStays, (gl_FragCoord.xy / size - 0.5) * vec2(aspect, 1.0), aspect).r;
   vec3 own = glow.rgb / b;
   own = mix(own, vec3(weighed(own)), 0.2 * uMute);
   float there = smoothstep(0.0002, 0.09, b) * (1.0 - smoothstep(mix(0.45, 0.3, large), mix(0.8, 0.5, large), b)) * (1.0 - 0.85 * large);
@@ -185,7 +201,7 @@ void main() {
 }`;
 
 const FRAGMENT = `
-uniform sampler2D uImage, uSmall, uStays, uGround;
+uniform sampler2D uImage, uSmall, uStays, uGround, uNear;
 uniform vec2 uSize;
 uniform float uDark, uTrails, uFloat, uTime, uMute, uSeed, uSwell;
 out vec4 outColour;
@@ -205,7 +221,7 @@ float noise(vec2 p) {
 vec3 lightAt(ivec2 i) {
   ivec2 size = ivec2(uSize);
   i = clamp(size - 1 - abs(size - 1 - abs(i)), ivec2(0), size - 1); // past a side the picture is its own mirror
-  return srgbToLinear(texelFetch(uImage, i, 0).rgb);
+  return texelFetch(uImage, i, 0).rgb;
 }
 vec3 sceneAt(vec2 p) {
   vec2 q = p * uSize.y + 0.5 * uSize - 0.5;
@@ -214,16 +230,22 @@ vec3 sceneAt(vec2 p) {
   return mix(mix(lightAt(i), lightAt(i + ivec2(1, 0)), f.x), mix(lightAt(i + ivec2(0, 1)), lightAt(i + 1), f.x), f.y);
 }
 // The ground of the lines read by a cubic, whose slope has no steps: a line follows it, and a step in it would be a hair.
-vec4 groundAt(vec2 p, float aspect) {
+// 'slope' is how fast the distance grows there, 1 beside a light alone and 0 half way between two.
+vec4 groundAt(vec2 p, float aspect, out float slope) {
   ivec2 size = textureSize(uGround, 0);
   vec2 q = (vec2(p.x / aspect, p.y) + 0.5) * vec2(size) - 0.5, f = fract(q), g = 1.0 - f;
   ivec2 i = ivec2(floor(q));
-  vec2 w[4] = vec2[4](g * g * g, 4.0 - 6.0 * f * f + 3.0 * f * f * f, 4.0 - 6.0 * g * g + 3.0 * g * g * g, f * f * f);
+  vec2 w[4] = vec2[4](g * g * g / 6.0, (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, (4.0 - 6.0 * g * g + 3.0 * g * g * g) / 6.0, f * f * f / 6.0);
+  vec2 d[4] = vec2[4](-0.5 * g * g, 1.5 * f * f - 2.0 * f, 2.0 * g - 1.5 * g * g, 0.5 * f * f);
   vec4 sum = vec4(0.0);
+  vec2 rise = vec2(0.0);
   for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
-    sum += w[x].x * w[y].y * texelFetch(uGround, clamp(i + ivec2(x, y) - 1, ivec2(0), size - 1), 0);
+    vec4 one = texelFetch(uGround, clamp(i + ivec2(x, y) - 1, ivec2(0), size - 1), 0);
+    sum += w[x].x * w[y].y * one;
+    rise += one.a * vec2(d[x].x * w[y].y, w[x].x * d[y].y);
   }
-  return sum / 36.0;
+  slope = length(rise) * float(size.y);
+  return sum;
 }
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uSize) / uSize.y;
@@ -242,30 +264,34 @@ void main() {
     if (w <= 0.0) continue;
     vec4 stays = readAt(uStays, q, aspect);
     if (j > 0) w *= mix(1.0, stays.b, uDark * stays.r);
+    total += w;
+    held += w * stays.a;
+    k = max(k, stays.a * w);
+    float left = mix(rest, 1.0, stays.a);
+    if (left < 1e-5) continue; // black already: most of the frame, at the top
     vec3 soft = readAt(uSmall, q, aspect).rgb;
     float blurred = max(0.75 * uDark, j == 0 ? 0.0 : 0.4) * (1.0 - 0.8 * uDark * stays.r);
     vec3 one = mix(sceneAt(q), soft, blurred);
     // What stands before a large light is drawn darker against it, or three pictures of it over one another would wash it out.
     float against = clamp(weighed(one) / max(stays.g, 1e-4), 0.02, 1.5);
-    one *= pow(against, uDark * stays.r * stays.b) * mix(rest, 1.0, stays.a);
+    one *= pow(against, uDark * stays.r * stays.b) * left;
     sum += w * one;
-    total += w;
-    held += w * stays.a;
-    k = max(k, stays.a * w);
   }
   vec3 lit = sum / mix(total, max(1.0, held), smoothstep(0.2, 0.8, uDark));
   lit = mix(lit, vec3(weighed(lit)), 0.35 * uMute * uDark) * (1.0 - 0.2 * uMute * uDark);
-  if (uTrails > 0.0 && uDark > 0.0) {
+  // No line is ever further than the wave from ground that has a colour: the black far from every light is left at once.
+  if (uTrails > 0.0 && uDark > 0.25 && readAt(uNear, at, aspect).a > 1e-5) {
     vec2 wave = vec2(noise(at * 9.0 + vec2(uTime * 0.11, uSeed)) - 0.5, noise(at * 9.0 + vec2(7.7, uSeed - uTime * 0.13)) - 0.5);
     wave += 0.45 * vec2(noise(at * 21.0 + vec2(uSeed, uTime * 0.2)) - 0.5, noise(at * 21.0 + vec2(3.1 - uTime * 0.2, uSeed)) - 0.5);
-    vec4 ground = groundAt(at + 0.065 * wave, aspect);
+    float slope;
+    vec4 ground = groundAt(at + 0.065 * wave, aspect, slope);
     const float SPACE = 0.027;
     float f = abs(fract(ground.a / SPACE - uTime * 0.012 / SPACE + 0.31 * uSeed) - 0.5) * SPACE;
     // A line is a wisp: here thin and bright, there wide and faint, and there gone.
     float wisp = noise(at * 7.0 + vec2(uTime * 0.17 + 4.0, 11.0 + uSeed)), wide = mix(0.0065, 0.0022, wisp);
     float line = exp(-f * f / (wide * wide)) * smoothstep(0.25, 0.8, wisp);
     // Where the lines of two lights meet the ground is level, and a line there would be a blot: both fade.
-    line *= smoothstep(0.15, 0.5, length(vec2(dFdx(ground.a), dFdy(ground.a))) * uSize.y);
+    line *= smoothstep(0.15, 0.5, slope);
     lit += ground.rgb * (0.42 * line * (1.0 - smoothstep(0.1, 0.6, k)) + 0.012 * (1.0 - k)) * uTrails * smoothstep(0.25, 0.9, uDark);
   }
   float dither = (hash(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;
@@ -293,33 +319,39 @@ export default {
     { name: 'mute', low: 0, high: 1, default: 1, does: 'How far the lights lose their colour and their strength.' },
   ],
   create(gpu, { seed = 0 } = {}) {
-    const programs = Object.entries({ small: SMALL, cells: CELLS, level: LEVEL, lights: LIGHTS, blur: BLUR4, seen: SEEN, large: LARGE, stays: STAYS, ground: GROUND, draw: FRAGMENT });
-    const { small, cells, level, lights, blur, seen, large, stays, ground, draw } = Object.fromEntries(programs.map(([name, code]) => [name, gpu.program(`hanging-lights/${name}`, code)]));
+    const programs = Object.entries({ linear: TO_LINEAR, small: SMALL, cells: CELLS, level: LEVEL, lights: LIGHTS, fewer: FEWER, blur: BLUR4, seen: SEEN, large: LARGE, stays: STAYS, ground: GROUND, draw: FRAGMENT });
+    const { linear, small, cells, level, lights, fewer, blur, seen, large, stays, ground, draw } = Object.fromEntries(programs.map(([name, code]) => [name, gpu.program(`hanging-lights/${name}`, code)]));
     const own = (seed % 9973) / 9973 * 2 * Math.PI;
     return {
       apply({ input, output, values, info, width, height }) {
         const step = Math.max(1, Math.round(height / ROWS)), seconds = info?.seconds ?? 0;
         const taken = [];
-        const take = (w, h) => { taken.push(gpu.acquire(w, h, 'rgba32f')); return taken.at(-1); };
-        const plane = () => take(Math.ceil(width / step), Math.ceil(height / step));
-        const [scene, spare, a, b, c, d] = Array.from({ length: 6 }, plane);
+        const take = (w, h, as = 'rgba32f') => { taken.push(gpu.acquire(w, h, as)); return taken.at(-1); };
+        const planes = (n, every) => Array.from({ length: n }, () => take(Math.ceil(width / (step * every)), Math.ceil(height / (step * every))));
+        const [scene, spare, a, b] = planes(4, 1), [spare2, c, glow, lie] = planes(4, 2), [spare4, e] = planes(2, 4);
+        const full = take(width, height, 'rgba16f');
         const [grid, one] = [take(ACROSS, DOWN), take(1, 1)];
-        const soften = (from, to, wide) => {
-          const { sigma, radius, norm } = kernelOf((wide * height) / step);
+        const soften = (from, to, by, wide, every = 1) => {
+          const { sigma, radius, norm } = kernelOf((wide * height) / (step * every));
           const shared = { uSigma: sigma, uRadius: radius, uNorm: norm };
-          gpu.pass({ program: blur, inputs: { uImage: from }, uniforms: { ...shared, uStep: [1, 0] }, target: spare });
-          gpu.pass({ program: blur, inputs: { uImage: spare }, uniforms: { ...shared, uStep: [0, 1] }, target: to });
+          gpu.pass({ program: blur, inputs: { uImage: from }, uniforms: { ...shared, uStep: [1, 0] }, target: by });
+          gpu.pass({ program: blur, inputs: { uImage: by }, uniforms: { ...shared, uStep: [0, 1] }, target: to });
         };
-        gpu.pass({ program: small, inputs: { uImage: input }, uniforms: { uStep: step }, target: scene });
+        const fewerOf = (from, to) => gpu.pass({ program: fewer, inputs: { uImage: from }, uniforms: { uEvery: 2 }, target: to });
+        gpu.pass({ program: linear, inputs: { uImage: input }, target: full });
+        gpu.pass({ program: small, inputs: { uImage: full }, uniforms: { uStep: step }, target: scene });
         gpu.pass({ program: cells, inputs: { uSmall: scene }, target: grid });
         gpu.pass({ program: level, inputs: { uCells: grid }, uniforms: { uKeep: values.lights }, target: one });
-        gpu.pass({ program: lights, inputs: { uSmall: scene, uLevel: one }, target: a });
-        soften(a, b, EDGE);
+        gpu.pass({ program: lights, inputs: { uSmall: scene, uLevel: one }, target: b });
+        soften(b, b, spare, EDGE);
         gpu.pass({ program: seen, inputs: { uSoft: b }, target: a }); // a: what is seen of the lights
-        soften(a, b, NEAR); // b: the glow round them
-        gpu.pass({ program: large, inputs: { uGlow: b }, target: c });
-        soften(c, d, FAR);
-        gpu.pass({ program: stays, inputs: { uSeen: a, uGlow: b, uLarge: d, uLevel: one }, target: c });
+        fewerOf(a, c);
+        soften(c, glow, spare2, NEAR, 2); // the glow round them
+        gpu.pass({ program: large, inputs: { uGlow: glow }, target: c });
+        fewerOf(c, e);
+        soften(e, e, spare4, FAR, 4); // e: how large they are, carried outward
+        gpu.pass({ program: stays, inputs: { uSmall: scene, uSeen: a, uGlow: glow, uLarge: e, uLevel: one }, target: b }); // b: what stays
+        gpu.pass({ program: ground, inputs: { uGlow: glow, uStays: b }, uniforms: { uMute: values.mute }, target: lie });
         // The three pictures turn slowly about one another.
         const turn = 0.2 + 0.35 * Math.sin(2 * Math.PI * (seconds / 17) + own), { split, solid } = values;
         const pictures = {
@@ -327,10 +359,9 @@ export default {
           uThird: [-0.85 * split * Math.cos(turn + 0.5), -0.85 * split * Math.sin(turn + 0.5)],
           uSolid: split > 0 ? [solid, 0.75 * solid * eased((solid - 0.25) / 0.35)] : [0, 0],
         };
-        gpu.pass({ program: ground, inputs: { uGlow: b, uStays: c }, uniforms: { uMute: values.mute }, target: d });
         gpu.pass({
           program: draw,
-          inputs: { uImage: input, uSmall: scene, uStays: c, uGround: d },
+          inputs: { uImage: full, uSmall: scene, uStays: b, uGround: lie, uNear: glow },
           uniforms: {
             ...pictures,
             uSize: [width, height],
