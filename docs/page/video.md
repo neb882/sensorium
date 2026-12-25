@@ -47,7 +47,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   gives Auto (the default), Full (the video's own size), 1280 or 640. The three fixed choices are never changed by the page. The frame is made smaller by the browser's own scaling as it is read through the 2D
   canvas (`Clip.limit`, `lib/video.js`), so the effects, the flash count and "Save picture" all work at the drawn size. A new
   size makes a new session, as a clip of another size does. A video already within the cap is drawn at its own size, and the
-  test video (512 by 288) has no choice. "Save video" draws at the video's own size, whatever is chosen here, or at the size chosen in the Save panel. In the tests' Chromium,
+  opening video and the other scenes (640 by 360) have no choice. "Save video" draws at the video's own size, whatever is chosen here, or at the size chosen in the Save panel. In the tests' Chromium,
   which draws WebGL in software, lsd-draft at 1 on a 1920 by 1080 clip drew 0.12 new frames a second before the cap and 0.52
   at 1280 by 720 (`web/tests/measure_live_play.mjs`, since removed, on a machine other work shared, 2026-12-03; `docs/reports/WB-29.md`).
 - **Auto** (WB-51, `lib/keepup.js`; every figure guessed). Auto starts at a cap of 1280 and steps down when the play falls
@@ -82,6 +82,9 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   the effects, waited for by a read of one pixel of the result), to follow (the session's one follow: its small picture and
   its read-back, WB-52; 0 with no effect that follows, and not in the draw's figure), to count (the block means and their read-back) and to read back
   whole (0 in live play), with the new frames drawn a second and the size drawn at. It is for reading on one's own device.
+- **A video that waits for Play is drawn changed (PF-05).** A chosen video waits on its first frame, and that frame shows the substance at the
+  intensity set: its course stands just past the come-up ([course.md](course.md), "Where it starts (PF-05)"). Until then it was drawn at 0, so it looked
+  unchanged. Play goes on from there.
 - **A picture the visitor chooses is a clip too** (WB-66, `StillClip`, `lib/still-clip.js`), so that what moves with time in a
   profile moves over a photo. It plays at once, or once the flash notice is answered; where the device asks for reduced motion
   it waits at second 0, drawn, for a press of Play. After the camera is stopped it comes back from second 0.

@@ -2512,7 +2512,7 @@ function show(image, clip, test) {
   $('save-video-note').hidden = !hasLength();
   $('save-video').hidden = !hasLength(); // nor is a chosen picture (WB-66)
   $('save-picture-status').hidden = !still; // its place under the button is kept, so that nothing moves as the words come (WB-70)
-  $('draw-size').hidden = !clip || test; // the test video is 512 by 288, within every cap
+  $('draw-size').hidden = !clip || test; // the test video is 640 by 360, within every cap
   $('draw-size-group').hidden = $('draw-size').hidden;
   $('draw-size').setAttribute('aria-label', `The size the ${still ? 'photo' : 'video'} is drawn at`);
   $('play').hidden = live; // the camera cannot be paused or moved

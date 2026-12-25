@@ -32,8 +32,8 @@ import { sceneSound } from '../lib/sound/scenes.js';
 const LIGHT = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const TITLES = { psilocybin: 'Psilocybin, a draft.', lsd: 'LSD, a draft.', dmt: 'DMT, a draft.', ketamine: 'Ketamine, a draft.', deliriants: 'Deliriants, a draft.' };
 const guessed = { standing: 'guessed', source: 'Chosen for a test.' };
-// The picture goes grey and then black in a blink from second 1 to 5 of the video, and from 11 on again.
-const BLINKING = { ...LIGHT, effects: [...LIGHT.effects, { effect: 'blinks', ...guessed, params: { closed: [[0, 0], [0.1, 1]], every: [[0, 10]], uneven: [[0, 0]], close: [[0, 0.3]], shut: [[0, 3.5]], first: [[0, 1]], lids: [[0, 1]] } }] };
+// The view is shut by a blink from second 1 to 7 of the video.
+const BLINKING = { ...LIGHT, effects: [...LIGHT.effects, { effect: 'blinks', ...guessed, params: { closed: [[0, 0], [0.1, 1]], every: [[0, 10]], uneven: [[0, 0]], close: [[0, 0.3]], shut: [[0, 5.5]], first: [[0, 1]], lids: [[0, 1]] } }] };
 const OPEN = structuredClone(BLINKING);
 OPEN.effects[1].params.closed = [[0, 0]];
 const SOUNDING = { ...LIGHT, sound: [{ effect: 'pulse', ...guessed, params: { pulse: [[0, 0], [1, 0.5]] } }] };
@@ -155,8 +155,9 @@ test('a substance pressed at seconds 2, 8, 15, 22 and 28 of the course shows on 
       const again = frames.findIndex((f, i) => i > 0 && f.at < frames[i - 1].at - 15);
       assert.ok(again > 0, 'the course started again');
       assert.ok(frames.slice(0, again).every((f) => f.rise === 3) && frames.slice(again).every((f) => f.rise === 10), 'its come-up changes as it starts again, and at no other place');
-      const middle = frames.slice(again).filter((f) => f.at > 4.5 && f.at < 5.5);
-      assert.ok(middle.length && middle.every((f) => f.now > 0.4 * 0.5 && f.now < 0.6 * 0.5), `half way up at 5 s: ${middle.map((f) => f.now)}`);
+      const up = frames.slice(again).filter((f) => f.at < 10);
+      const wanted = (at) => 0.5 * (at / 10) ** 2 * (3 - (2 * at) / 10);
+      assert.ok(up.length > 2 && up.every((f) => Math.abs(f.now - wanted(f.at)) < 1e-9), 'each frame of the climb is where the slow one has it');
       assert.ok(frames.at(-1).now === 0.5, 'and whole after it');
     }
   });
@@ -205,7 +206,7 @@ test('a press while the video plays, inside one of the profile\'s blinks, shows 
     await trace(page);
     await page.waitForFunction(() => { const c = window.sensorium.courseState(); return c.lap === 0 && c.seconds > 1.4 && c.seconds < 2; }, null, { polling: 'raf' });
     await press(page, 'lsd');
-    await page.waitForFunction(() => window.sensorium.courseState().at > 4.4);
+    await page.waitForFunction(() => window.sensorium.courseState().at > 4.9);
     const frames = (await page.evaluate(() => window.__frames)).filter((f) => f.on === TITLES.lsd);
     const within = frames.filter((f) => f.at < 3.9);
     const darkest = Math.min(...within.map((f) => f.light));
