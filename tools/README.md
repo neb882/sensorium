@@ -144,11 +144,12 @@ tests: `tests/test_ci_passed.py`, `tests/test_ci_shards.py`. Both need only Pyth
   which files are the rating page's own.
 - `ci_shards.py`: which browser test files a job runs. A shard is made from the seconds each file took before, in
   `ci_seconds.json`. A file that judges the page against a clock goes on the list `ALONE` there and runs with nothing beside
-  it. `python3 tools/ci_shards.py show browser 6` prints the shards.
+  it. `python3 tools/ci_shards.py show browser 8` prints the shards.
 - `ci_seconds.mjs`: the reporter that writes each file's seconds into the log of a run.
 
 To write the seconds again, when the shards of a run end far apart: `gh run view RUN --log > out/ci.log`, then
-`python3 tools/ci_shards.py record out/ci.log`. A run that skipped its tests has none to read. The first record was worked
+`python3 tools/ci_shards.py record out/ci.log`. Given the logs of three or four runs, it keeps the middle time of each file: GitHub's
+machines differ by twice. A run that skipped its tests has none to read. The first record was worked
 out from run 51158556301 (2026-12-22), whose log gave each test's time and not its file, so a file's figure there may be off
 by a neighbour's.
 

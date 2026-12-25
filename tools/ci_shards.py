@@ -13,7 +13,8 @@ file with no seconds on record counts as the median of those that have them.
 
     ci_shards.py run GROUP N/COUNT        run a shard (what whole.yml's jobs do)
     ci_shards.py show GROUP COUNT         print each shard, its files and the seconds it should take
-    ci_shards.py record LOG [LOG ...]     read the `seconds` lines of a run's logs into tools/ci_seconds.json
+    ci_shards.py record LOG [LOG ...]     read the `seconds` lines of the logs into tools/ci_seconds.json, the middle time of
+                                          a file that is in several: the logs of three or four runs are better than one's
 
 A run's logs are to be had with `gh run view RUN --log > out/ci.log`. Only the standard library is used.
 """
@@ -104,10 +105,12 @@ def read_seconds(text):
 
 
 def record(texts, old, there):
-    """The record after a run: its seconds over the old ones, without the files that are gone."""
+    """The record after one run or more: each file's seconds over the old ones, without the files that are gone. Of a file that
+    is in several logs the middle time counts: one machine of GitHub's can take twice as long as another over the same file."""
     new = dict(old)
-    for text in texts:
-        new.update(read_seconds(text))
+    found = [read_seconds(text) for text in texts]
+    for path in set().union(*found):
+        new[path] = round(statistics.median(seconds[path] for seconds in found if path in seconds), 1)
     return {path: new[path] for path in sorted(new) if path in there}
 
 

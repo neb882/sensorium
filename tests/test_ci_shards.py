@@ -2,6 +2,7 @@
 writes them into a run's log."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -21,7 +22,7 @@ def test_every_browser_test_file_is_in_one_group_and_in_one_shard_of_it():
     grouped = [path for group in (*LANES, "rate-count") for path in files_of(group)]
     assert sorted(grouped) == sorted(FILES) and len(FILES) > 100
     for group, lanes in LANES.items():
-        for count in (1, 2, 3, 6):
+        for count in (1, 2, 3, 6, 8):
             shards, _ = split(files_of(group), ci_shards.recorded(), count, lanes)
             assert sorted(path for shard in shards for path in shard) == files_of(group)
 
@@ -77,6 +78,23 @@ def test_a_record_is_read_from_a_log_with_or_without_the_jobs_name_and_time():
     assert record([log], old, there) == {"web/tests/a.test.mjs": 12.3, "web/tests/b.test.mjs": 5.5, "web/tests/kept.test.mjs": 2.0}
 
 
+def test_of_several_runs_the_middle_time_of_a_file_is_kept():
+    """A slow machine took 1010 seconds over a file that three others did in 586 to 843 (run 51753106088)."""
+    logs = [f"seconds web/tests/a.test.mjs {taken}\n" for taken in (1010, 616, 586)] + ["seconds web/tests/b.test.mjs 7\n"]
+    there = {"web/tests/a.test.mjs", "web/tests/b.test.mjs"}
+    assert record(logs, {"web/tests/a.test.mjs": 395.2}, there) == {"web/tests/a.test.mjs": 616.0, "web/tests/b.test.mjs": 7.0}
+
+
+def test_no_shard_of_the_browser_files_is_near_the_limit_of_its_job():
+    """Three quarters more than the record says, as a slow machine took, still ends inside the job's 35 minutes."""
+    text = (ROOT / ".github/workflows/whole.yml").read_text(encoding="utf8")
+    count = int(re.search(r"run browser \$\{\{ matrix\.shard \}\}/(\d+)", text).group(1))
+    assert f"shard: {list(range(1, count + 1))}" in text, "the jobs of the matrix are not the shards of the command"
+    shards, seconds = split(files_of("browser"), ci_shards.recorded(), count, ci_shards.LANES["browser"])
+    longest = max(ci_shards.ends_after(files, seconds, ci_shards.LANES["browser"]) for files in shards)
+    assert 1.75 * longest < 35 * 60, f"{longest:.0f} seconds on record: add a shard in whole.yml"
+
+
 def test_the_record_names_files_that_are_there_and_was_written_by_the_tool():
     text = (ROOT / "tools/ci_seconds.json").read_text(encoding="utf8")
     seconds = json.loads(text)["seconds"]
@@ -93,7 +111,7 @@ def test_a_log_with_no_seconds_leaves_the_record_alone(tmp_path):
     assert run.returncode != 0 and (ROOT / "tools/ci_seconds.json").read_bytes() == before
 
 
-@pytest.mark.parametrize("arguments", [["run", "browser", "7/6"], ["run", "browser", "0/6"], ["run", "rate-count", "1/2"], ["run", "browser", "1"], []])
+@pytest.mark.parametrize("arguments", [["run", "browser", "9/8"], ["run", "browser", "0/8"], ["run", "rate-count", "1/2"], ["run", "browser", "1"], []])
 def test_a_shard_that_is_not_one_ends_with_a_failure(arguments):
     run = subprocess.run([sys.executable, str(ROOT / "tools/ci_shards.py"), *arguments], capture_output=True, text=True)
     assert run.returncode != 0
