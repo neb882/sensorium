@@ -1,6 +1,6 @@
 # FX-98: no place of one colour at the top of DMT
 
-> **Status 2026-12-24:** read against the code and mended from what the reader measured. With a builder on `fx-98` since 19:36.
+> **Status 2026-12-24:** merged into the session branch after two rounds.
 
 **Branch:** `fx-98`, from `ccr-3336c323-o8d9o0` once FX-97 is in it. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** three hours.
 

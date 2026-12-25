@@ -1,6 +1,6 @@
 # FX-93: ordinary people, lit by the room they stand in
 
-> **Status 2026-12-24:** read against the code and mended from what the reader measured. Started. Steps 1 to 3 need nothing of FX-91; before step 4, merge the session branch with FX-91 in it, or `fx-91` itself where it is not in yet.
+> **Status 2026-12-24:** on `main` since 23:35. With its builder for a ninth round: a video saved within a minute of one failed fetch, and three tests.
 
 **Branch:** `fx-93`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** five hours, the
 first of them step 1. Stop and report when the look is reached or the time is out.

@@ -307,7 +307,7 @@ pageTest('on a paused photo a sheet that comes draws the picture again only wher
 const noteWho = (page) => page.evaluate(async () => {
   const [{ seen: open }, { seen: closed }] = await Promise.all([import('./effects/apparitions.js'), import('./effects/internal-hallucination.js')]);
   window.met = [];
-  open.people = []; // those of an earlier draw
+  open.people = []; closed.person = null; // those of an earlier draw, and of a blink before it
   let last = '';
   new MutationObserver(() => {
     for (const p of open.people) window.met.push([p.key, Boolean(p.sheet), p.share]);

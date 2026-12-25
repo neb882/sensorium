@@ -18,7 +18,7 @@ const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web')
 const FRAMES = {
   'psilocybin-draft': [1, 5, [0.3, 0.3, 0.42]],
   'lsd-draft': [1, 5, [0.3, 0.3, 0.42]],
-  'dmt-draft': [1, 6, [0, 0, 1], 1],
+  'dmt-draft': [1, 6, [0, 0, 1], 5],
   'deliriants-draft': [1, 16],
   'ketamine-draft': [0.85, 5],
 };

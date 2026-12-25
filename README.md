@@ -16,17 +16,17 @@ reports, and nobody has rated it. The project gives no information on taking any
 
 ## Five substances, one slider each
 
-![A grid of one frame of a burnt hillside, five rows of five. Each row is a draft, from the plain frame on the left to intensity 1 on the right. Psilocybin and LSD break the ground into coiling ridges in its own colours. DMT ends in a jewelled vault. Deliriants grow dark. Ketamine draws the scene away down a dark hall.](docs/images/profiles.jpg)
+![A grid of one frame of a burnt hillside, five rows of five. Each row is a draft, from the plain frame on the left to intensity 1 on the right. Psilocybin breaks the ground into coiling ridges and LSD into fine, straight ones, both in its own colours. DMT scatters small cells of every colour over it and ends in a jewelled vault. With deliriants a woman who was not there stands on the hillside. Ketamine draws the scene away down a dark hall.](docs/images/profiles.jpg)
 
 One frame of the flight through each draft, unaltered and then at intensity 0.25, 0.5, 0.75 and 1.
 
 | Draft | What it does as the slider climbs |
 |---|---|
 | Psilocybin | Surfaces breathe, break into rounded ridges that coil and creep, and glow in their own colours. |
-| LSD | Everything sharpens. Fine ridges run with the grain of each surface, edges fringe with colour, and moving things leave trails. |
-| DMT | Surfaces break up in many colours, a way in opens, and the view flies through a vast jewelled space that differs with each version. It comes down by way of black. |
+| LSD | Everything sharpens. Fine, straight ridges run over each surface, edges fringe with colour, and moving things leave trails. |
+| DMT | Surfaces break up in many colours, small cells of every colour take them over, a way in opens, and the view flies through a vast jewelled space that differs with each version. It comes down by way of black. |
 | Ketamine | The world draws away until it is the only light left, down a dark hall or, in about half of the versions, adrift in an endless dark, and slides apart in slices. |
-| Deliriants | The room keeps its light and colours, and sight goes soft. Writing comes on the walls, figures stand near or walk by, and a thing is found moved after a blink. |
+| Deliriants | The room keeps its light and colours, and sight goes soft. Writing comes on the walls, people who were not there stand near or walk by, and a thing is found moved after a blink. |
 
 They are called drafts because that is what they are. Every figure in them is a guess, made from written reports and from
 artists' replications, and nobody has rated them.
