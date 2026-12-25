@@ -632,7 +632,7 @@ Gems gemmed(vec2 w, float fine) {
       float at = fract(turn), odd = mod(floor(turn), 2.0);
       float here = seen * smoothstep(0.2, 0.13, rr), fits = 1.0 - smoothstep(0.12, 0.4, size * fine * uGems.w / (0.69 * sqrt(rr)));
       // Its depth is nowhere level, so that a band of colour runs through it and never covers a whole one at once.
-      inner = mix(inner, mix(vec4(0.12, 0.32, 0.5, 0.2 + 0.5 * rr), vec4(0.5 * min(at, 1.0 - at), 0.12 + 0.4 * odd, 0.5, 0.13 + 0.24 * odd + 0.2 * min(at, 1.0 - at)), fits), here);
+      inner = mix(inner, mix(vec4(0.12, 0.32, 0.5, 0.15 + 0.5 * rr), vec4(0.5 * min(at, 1.0 - at), 0.12 + 0.4 * odd, 0.5, 0.1 + 0.26 * odd + 0.2 * min(at, 1.0 - at)), fits), here);
       filled = max(filled, here);
       fits *= here;
       g.small = max(g.small, fits * odd);
