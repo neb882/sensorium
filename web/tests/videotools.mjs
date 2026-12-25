@@ -2,6 +2,7 @@
 // browser, by recording a small drawn canvas with the browser's own recorder as WebM. No ffmpeg is used and no
 // clip is committed.
 import { rgbaToRgb } from './pagetools.mjs';
+import { ONE_STEP } from './support.mjs';
 
 /**
  * Records a canvas of `width` by `height` for `seconds`, as WebM, and returns the file's bytes. A square moves
@@ -79,10 +80,10 @@ export async function loadClip(page, buffer, name) {
   });
   await chooseClip(page, buffer, name);
   await page.locator('#transport').waitFor({ state: 'visible' });
-  await page.evaluate(() => Promise.race([
+  await page.evaluate((most) => Promise.race([
     window.__clipDrawn,
-    new Promise((resolve, reject) => { setTimeout(() => reject(new Error('no frame of the chosen video was drawn within 20 seconds')), 20000); }),
-  ]));
+    new Promise((resolve, reject) => { setTimeout(() => reject(new Error(`no frame of the chosen video was drawn within ${most / 1000} seconds`)), most); }),
+  ]), ONE_STEP);
 }
 
 /** The page's visible canvas as {width, height, rgba} (base64 decoded) and a short hash of its pixels. */

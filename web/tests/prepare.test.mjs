@@ -116,7 +116,12 @@ test('behind the notice the opening profile is made ready and then the others, o
   });
 });
 
-const readyTo = (page, count) => page.waitForFunction((n) => Number(document.getElementById('picture').dataset.prepared || 0) >= n, count);
+/** Waits until `count` effects are made ready. Each next one has a step's time, not all of them together: how long the whole list takes is the machine's affair. */
+async function readyTo(page, count) {
+  for (let have = await prepared(page); have < count; have = await prepared(page)) {
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.prepared || 0) > n, have);
+  }
+}
 
 test('an effect made ready has been drawn: with the opening profile ready, its video plays at the top of the slider and then with the eyes closed, and draws with no new program', async () => {
   await firstVisit(async (page) => {

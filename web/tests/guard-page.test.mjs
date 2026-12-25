@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, WEB, ROOT } from './support.mjs';
-import { openAndWait, chooseProfile, choosePicture, setSlider, drawnAfter, draws } from './uitools.mjs';
+import { openAndWait, chooseProfile, choosePicture, setSlider, drawnAfter, draws, pauseDrawn } from './uitools.mjs';
 import { loadClip, notePresented } from './videotools.mjs';
 import { registerSquare, squareProfile, greyClip, exactFlashingClip, traceDraws, traceFigures, traced, throttle } from './guardtools.mjs';
 
@@ -104,10 +104,6 @@ async function waitFor(page, fn, arg, timeout = 30000) {
     throw error;
   }
 }
-const pause = async (page) => {
-  if ((await page.locator('#play').textContent()) === 'Pause') await page.locator('#play').click();
-  await page.waitForTimeout(400); // the redraw that a pause asks for has been made
-};
 
 /** The input's grey as the page draws it, from a trace: the brightest centre pixel (the bright phase of the wave is the input). */
 const greyOf = (trace) => Math.max(...trace.map((r) => r.centre[0]));
@@ -142,7 +138,7 @@ async function playUntilSoftened(page, needed = 100) {
     const played = (performance.now() - window.__playedAt) / 1000 >= length;
     return noted.length >= n || (played && noted.some((r) => r.damp === 0));
   }, needed);
-  await pause(page);
+  await pauseDrawn(page);
 }
 
 pageTest('a single effect chosen with no profile is softened: the drawn frames move toward the input, by the d they carry', async (page) => {
@@ -195,7 +191,7 @@ pageTest('it stays down: three acts in a minute of drawn time keep d at 0, the p
   await waitFor(page, (n) => window.__trace.length > n + 20, before);
   trace = await traced(page);
   assert.ok(trace.slice(before).every((r) => r.damp === 0 && r.retry), 'after the jump back d is still 0 and the button still shows');
-  await pause(page);
+  await pauseDrawn(page);
 });
 
 pageTest('"Try the effects again" lets d climb from the next new frames, and the acts are counted afresh', async (page) => {
@@ -232,14 +228,14 @@ pageTest('"Try the effects again" lets d climb from the next new frames, and the
     const moved = climb[k].damp - climb[k - 1].damp;
     assert.ok(Math.abs(moved - step / 2) < 1e-9 && moved <= 0.25, `draw ${k} of the climb: d moved ${moved} for a step of ${step} seconds (${JSON.stringify(climb)})`);
   }
-  await pause(page);
+  await pauseDrawn(page);
 }, { init: notePresented });
 
 pageTest('loading a new video after it has stayed down starts the guard afresh: d is 1 again and the button is gone', async (page) => {
   await withClip(page);
   await pickSquare(page);
   await playUntilStay(page);
-  await pause(page);
+  await pauseDrawn(page);
   const before = (await traced(page)).length;
   await loadClip(page, grey, 'second.webm');
   const after = (await traced(page)).slice(before);
@@ -266,9 +262,9 @@ for (const [name, load] of Object.entries(LOADS)) {
     assert.equal(await page.locator('#guard-note').isVisible(), true);
     const before = (await traced(page)).length;
     await load(page);
-    await page.waitForTimeout(400);
+    await waitFor(page, (n) => window.__trace.length > n, before);
+    await draws(page);
     const after = (await traced(page)).slice(before);
-    assert.ok(after.length >= 1, 'something was drawn after the load');
     assert.equal(after[0].damp, 1, `${name}: the first draw after it has d 1`);
     assert.ok(!after[0].note, 'and no words');
     assert.equal(await page.locator('#guard-note').isVisible(), false);
@@ -317,7 +313,7 @@ pageTest('paused with d part-way up a climb, the effect\'s strength slider moved
   const at = (await traced(page)).length;
   await play(page);
   await waitFor(page, ([n, held]) => window.__trace.slice(n).some((r) => r.damp < held - 0.05), [at, held], 15000);
-  await pause(page);
+  await pauseDrawn(page);
 });
 
 pageTest('a jump forward of the position slider keeps d: the first frame drawn after it has the d that the one before it had, not a step of the seconds jumped', async (page) => {
@@ -342,7 +338,7 @@ pageTest('a jump forward of the position slider keeps d: the first frame drawn a
   // would otherwise give (0.25 of d).
   assert.ok(Math.abs(after[0].damp - last) < 1e-9, `d was ${last} before the jump and ${after[0].damp} on the first frame after it`);
   assert.ok(last > 0.3 && last < 1, `d was climbing when the slider moved (${last})`);
-  await pause(page);
+  await pauseDrawn(page);
 });
 
 for (const [name, step] of [['forward', 0.45], ['back and forth', null]]) {
@@ -367,7 +363,7 @@ for (const [name, step] of [['forward', 0.45], ['back and forth', null]]) {
     assert.ok(k >= 1, 'the slider was moved');
     const trace = await traced(page);
     assert.ok(trace.some((r) => r.damp < 1));
-    await pause(page);
+    await pauseDrawn(page);
   });
 }
 
@@ -521,7 +517,7 @@ pageTest('the page\'s video: a clip through the flashing effect, set to flash on
   await play(page);
   await waitFor(page, () => window.__trace.some((r) => r.note) && window.__trace.some((r, i, all) => !r.note && all.slice(0, i).some((q) => q.note)), null, 30000);
   await page.waitForTimeout(700);
-  await pause(page);
+  await pauseDrawn(page);
   const trace = await traced(page);
   const shown = trace.findIndex((r) => r.note);
   const gone = trace.findIndex((r, i) => i > shown && !r.note);
