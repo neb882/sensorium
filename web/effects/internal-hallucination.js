@@ -785,11 +785,13 @@ export default {
       };
     };
 
-    /** Asks for the pictures of whoever is in this stretch and the next, and of the next spell's first two: their sheets, the soonest first. */
-    const wantPeople = (spell, shutFor) => {
+    /** Asks for the pictures of whoever is in this stretch and the next, and of the next spell's first two: their sheets, the soonest first. Before them those `on` who came with
+     *  another stretch: carried over from two before, or still there because a photograph came late. */
+    const wantPeople = (spell, shutFor, on) => {
       const n = stretchAt(seed, spell, shutFor);
       const people = [[spell, n], [spell, Math.max(n - 1, 0)], [spell, n + 1], [spell + 1, 0], [spell + 1, 1]].map(([k, m]) => personOf(seed, k, m)).filter(Boolean);
-      want([...new Set(people.map(sheetOf))], performance.now(), gpu);
+      const names = new Set(people.map(sheetOf));
+      want([...new Set([...on.map(sheetOf).filter((name) => !names.has(name)), ...names])], performance.now(), gpu);
     };
 
     /** What the person's shader is told, `spot` from `stands`. */
@@ -815,10 +817,7 @@ export default {
         const spell = info?.spell ?? 0;
         const shutFor = Math.max(info?.shutFor ?? info?.seconds ?? 0, 0);
         const scene = info?.scene ?? input;
-        if (info?.scene) {
-          readyPlaces();
-          wantPeople(spell, shutFor);
-        }
+        if (info?.scene) readyPlaces();
         if (info?.repeat !== undefined && !warm) {
           warm = true;
           crowd.warmUp(input, output);
@@ -826,6 +825,7 @@ export default {
         const look = lookBy(spell, shutFor, info?.waited === true);
 
         const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, look.has, info?.eyeLine);
+        if (info?.scene) wantPeople(spell, shutFor, [who, whoLast].filter(Boolean).map(({ person }) => person));
 
         let home = null;
         const sourceOf = (i) => (i >= 0 ? photograph(i) : (home ??= readied(scene, width, height, take)));

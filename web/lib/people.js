@@ -100,6 +100,7 @@ const queue = [];
 const shown = new Map(); // a gpu -> the names asked for by the frame on show and by the one being drawn: [{ frame, names, lacks }], by the card's own numbers, `lacks` those not wholly there for want of their sheet
 let running = null;
 let holds = 0; // the renders that are not live and wait for no sheet
+const relied = new Set(); // the sheets those have waited for, there or failed
 
 /** The milliseconds a sheet is kept after it was last asked for, and those it has to come in. */
 export const KEPT_FOR = 60000;
@@ -133,6 +134,7 @@ async function unpack(name, blob) {
   const [W, H] = [w * columns, h * rows];
   const colour = new Uint8Array(4 * W * H);
   const ways = new Uint8Array(W * H);
+  let [began, away] = [performance.now(), 0]; // when this turn began, and how long the page was away before it
   for (let k = 0; k < frames; k++) {
     const [x0, y0] = [(k % columns) * w, Math.floor(k / columns) * h];
     const own = read(x0, y0, w, h);
@@ -152,7 +154,13 @@ async function unpack(name, blob) {
       ways[to + 2] = moves[i];
       ways[to + 3] = moves[i + 1];
     }
-    await new Promise((next) => { setTimeout(next, 0); }); // a frame of the page may be drawn between two cells
+    // A frame of the page may be drawn between two cells. Where its frames take long, more cells are done in a turn, for up to half as long as the page was away: one frame a cell
+    // took a slow device ten seconds a sheet, and whoever it was for had gone.
+    const now = performance.now();
+    if (now - began < Math.min(away / 2, 200)) continue;
+    await new Promise((next) => { setTimeout(next, 0); });
+    began = performance.now();
+    away = began - now;
   }
   bitmap.close();
   return { colour, ways };
@@ -206,6 +214,9 @@ let timer = null;
 /** Whether the frame on a canvas was drawn with this sheet: a paused picture is not drawn again until something changes, and must not lose anybody meanwhile. */
 const onShow = (name) => [...shown].some(([gpu, frames]) => frames.some(({ frame, names }) => frame === gpu.shown && names.has(name)));
 
+/** Whether the frame on a canvas was drawn without somebody for want of this sheet. */
+const lacking = (name) => [...shown].some(([gpu, frames]) => frames.some(({ frame, lacks }) => frame === gpu.shown && lacks.has(name)));
+
 /** Lets go of what nobody has asked for in KEPT_FOR, and looks again for as long as anything is kept. */
 function tidyLater() {
   if (timer !== null) return;
@@ -217,16 +228,19 @@ function tidyLater() {
       else if (holds === 0 && sheet.colour && now - sheet.asked >= KEPT_FOR) kept.delete(name);
     }
     for (const tidy of cards) tidy();
-    if ([...kept.values()].some((sheet) => sheet.colour || !sheet.done)) tidyLater();
+    // A picture that stands still asks for nothing: whoever it lacks for a sheet that has failed once is asked for here, a minute later as well.
+    const missed = [...kept].filter(([name, sheet]) => sheet.failed && sheet.tries < 2 && lacking(name)).map(([name]) => name);
+    if (missed.length) want(missed);
+    if (missed.length || [...kept.values()].some((sheet) => sheet.colour || !sheet.done)) tidyLater();
   }, KEPT_FOR / 4);
 }
 
-/** A sheet put on the list, or null where it is there, on its way, or has failed twice or less than KEPT_FOR ago. */
-function listed(name, now) {
+/** A sheet put on the list, or null where it is there, on its way, or has failed twice or less than KEPT_FOR ago; with `again` however often and whenever it failed. */
+function listed(name, now, again = false) {
   const sheet = kept.get(name);
   if (sheet) {
     sheet.asked = now;
-    if (!sheet.failed || sheet.tries > 1 || now - sheet.failed < KEPT_FOR) return null;
+    if (!sheet.failed || (!again && (sheet.tries > 1 || now - sheet.failed < KEPT_FOR))) return null;
   }
   const made = { colour: null, ways: null, done: false, coming: null, asked: now, failed: null, tries: (sheet?.tries ?? 0) + 1 };
   kept.set(name, made);
@@ -303,7 +317,11 @@ export const owed = (gpu) => (shown.get(gpu) ?? []).some(({ frame, lacks }) => f
 export function ready(kinds = ['walk', 'stand', 'sit']) {
   holds += 1;
   const names = Object.keys(SHEETS).filter((name) => kinds.includes(name.split('-').at(-1)));
-  for (const name of names) listed(name, performance.now());
+  // One that has failed is asked for once more, unless a render that is running has gone on without it: who is drawn there would change in the middle.
+  for (const name of names) {
+    listed(name, performance.now(), !relied.has(name));
+    relied.add(name);
+  }
   tidyLater();
   return Promise.all(names.map((name) => load(name))).then(() => undefined);
 }
@@ -311,6 +329,7 @@ export function ready(kinds = ['walk', 'stand', 'sit']) {
 /** The end of a render that asked for `ready`: the sheets are kept as those of a live one are. */
 export function letGo() {
   holds = Math.max(holds - 1, 0); // the timer runs for as long as anything is kept
+  if (holds === 0) relied.clear();
 }
 
 // ---- the shaders ----

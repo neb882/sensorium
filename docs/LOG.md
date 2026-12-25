@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-25 (the main session)
 
+- 01:00 FX-93 round 9 merged, five faults with the deliriants' people. A video saved within a minute of a failed fetch no longer has the drawn hooded kind on its frames. A paused picture gets whoever it lacks after a failed fetch without being touched. Eyes shut in the middle of a blink go on with that blink's scene when the device takes the graphics away or the size is changed. The picture of whoever is on behind closed eyes is no longer let go of. On a slow device a person's picture is ready sooner: it took about 10 seconds, and whoever it was for had gone.
 - 00:33 Two browser tests wait for what they judge. The test of the keys read the slider before the fifth profile's file had been read. The test of a recorded file counted draws, of which a busy machine kept 4 of 49. Both failed in CI tonight, and both fail again here when the machine is made slow, in their old form only. The page was right in both.
 - 00:01 The pictures on the page's buttons, the picture a shared link shows and the README's three pictures are drawn again from the drafts as they are now. DMT's button shows one of its new places in plum, orange and turquoise. In the shared picture the deliriants' slice has a man in ordinary light who was not there; it had nobody and looked like the plain photograph. The README's words for LSD, DMT and the deliriants follow what the drafts draw now.
 
