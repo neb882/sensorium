@@ -37,7 +37,7 @@ function pageTest(name, body, options) {
 }
 
 /** Waits up to 100 seconds until the picture has been drawn more times than `before`: after a loss every shader of a substance is made anew, which has
- *  taken a busy machine more than the 20 seconds that uitools.mjs gives a draw. */
+ *  taken a busy machine more than 20 seconds. */
 const drawnAfter = (page, before) => page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before, { timeout: 100000 });
 
 /** The page's clock stands still from 20 seconds on: a slow machine's page was past a moment one or two seconds ahead before it could be stopped there. */
@@ -50,7 +50,7 @@ async function somebodyPaused(page) {
   await choosePicture(page, path.join(ROOT, 'web/scenes/room.jpg'));
   await page.waitForFunction(() => document.getElementById('play').offsetParent !== null);
   // One size, chosen by hand: Auto would draw the paused photo again, larger (WB-70).
-  // Before the draft is on: its first frames at Auto's size held a slow machine's page past the 15 seconds a step has.
+  // Before the draft is on: its first frames at Auto's size held a slow machine's page for more than 15 seconds.
   await page.locator('#draw-size').evaluate((select) => { select.value = '640'; select.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.locator('#profile-list').selectOption('deliriants-draft');
   await page.locator('#intensity').waitFor({ state: 'visible' });

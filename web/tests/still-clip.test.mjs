@@ -93,7 +93,7 @@ async function choose(page, file, count = 1) {
   await page.evaluate(() => { window.__before = window.__stills.at(-1) ?? null; });
   const drawn = await draws(page);
   await choosePicture(page, file);
-  await page.waitForFunction(() => window.__stills.length && window.__stills.at(-1) !== window.__before, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__stills.length && window.__stills.at(-1) !== window.__before);
   await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n, drawn + count, { timeout: 60000 });
 }
 
@@ -138,18 +138,27 @@ pageTest('with a first visit\'s settings a chosen photo moves with no press, at 
   await playsPast(page, from + 2);
   const later = await canvasPixels(page);
   assert.notEqual(later.hash, first.hash, 'the canvas has changed over two seconds');
-  assert.equal(await playWords(page), 'Pause');
-  assert.equal(await page.locator('#play').isVisible(), true);
-  const course = await page.evaluate(() => window.sensorium.courseState());
-  assert.equal(course.now, 1, 'drawn at the intensity set from its first second');
-  assert.deepEqual([course.span, course.loops], [{ rise: 0, fall: 0, length: 0 }, 1]);
-  for (const id of ['rise-group', 'fall-group', 'intensity-now', 'position', 'time', 'save-video', 'save-video-note', 'preview-note', 'test-video-note', 'video-flash-note']) {
-    assert.equal(await page.locator(`#${id}`).isVisible(), false, `#${id} is hidden`);
-  }
-  assert.equal(await page.locator('#draw-size').isVisible(), true, '"Drawn at" is offered, as for a chosen video');
-  assert.equal(await page.locator('#draw-size').getAttribute('aria-label'), 'The size the photo is drawn at');
-  assert.doesNotMatch(await page.locator('#output').innerText(), /video/i, 'no line at the picture calls it a video');
-  assert.equal((await page.evaluate(() => window.sensorium.soundState())).state, 'none', 'and it has no sound');
+  // Read in one turn of the page, since each question waits for a drawing of the draft at 1. Asked one by one, they brought the test to
+  // 109 of its 180 seconds on CI's slowest machine.
+  const hidden = ['rise-group', 'fall-group', 'intensity-now', 'position', 'time', 'save-video', 'save-video-note', 'preview-note', 'test-video-note', 'video-flash-note'];
+  const now = await page.evaluate((ids) => {
+    const seen = (id) => { const element = document.getElementById(id); const box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility === 'visible'; };
+    return {
+      play: document.querySelector('#play .words').textContent,
+      shown: ['play', 'draw-size', ...ids].filter(seen),
+      course: window.sensorium.courseState(),
+      size: document.getElementById('draw-size').getAttribute('aria-label'),
+      output: document.getElementById('output').innerText,
+      sound: window.sensorium.soundState().state,
+    };
+  }, hidden);
+  assert.equal(now.play, 'Pause');
+  assert.deepEqual(now.shown, ['play', 'draw-size'], 'Play and "Drawn at" are offered, as for a chosen video, and nothing of a course, a position, a time or a saved video');
+  assert.equal(now.course.now, 1, 'drawn at the intensity set from its first second');
+  assert.deepEqual([now.course.span, now.course.loops], [{ rise: 0, fall: 0, length: 0 }, 1]);
+  assert.equal(now.size, 'The size the photo is drawn at');
+  assert.doesNotMatch(now.output, /video/i, 'no line at the picture calls it a video');
+  assert.equal(now.sound, 'none', 'and it has no sound');
   // A scene's button opens the scene as it does after a picture: paused. At intensity 0, where a frame costs little: with the draft at 1
   // drawn in software the press waited past its 15 seconds on CI's runner (run 51485184782, 2026-12-24).
   await setSlider(page, '#intensity', 0);
@@ -336,6 +345,7 @@ pageTest('the clip makes the photo smaller once for a size, and counts the frame
     const calls = [];
     const stop = clip.watch((count) => calls.push({ count, time: clip.frameTime, at: performance.now() }));
     const until = (test) => new Promise((resolve) => { const look = () => (test() ? resolve() : setTimeout(look, 5)); look(); });
+    await until(() => calls.length); // the first frame is told before the clock runs: told 42 ms into the play it would be frame 1
     await clip.play();
     await until(() => clip.time >= 0.5);
     const before = calls.at(-1);

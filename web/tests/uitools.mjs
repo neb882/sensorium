@@ -1,6 +1,6 @@
 // Helpers for tests that drive the page's own controls.
 import { ready, rgbaToRgb } from './pagetools.mjs';
-import { useOwn } from './support.mjs';
+import { ONE_STEP, useOwn } from './support.mjs';
 
 /** How many times the picture on the page has been drawn. */
 export const draws = (page) => page.evaluate(() => new Promise((resolve) => {
@@ -12,8 +12,23 @@ export const draws = (page) => page.evaluate(() => new Promise((resolve) => {
 
 /** Waits until the picture has been drawn more times than `before`. */
 export async function drawnAfter(page, before) {
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before, { timeout: 20000 });
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before, { timeout: ONE_STEP });
   return draws(page);
+}
+
+/**
+ * Pauses what plays, if anything does, and waits for the redraw that a pause asks for. A test that counts or records the draws after a
+ * pause takes that redraw for a later one if it reads too soon, and no fixed sleep is long enough for every machine.
+ */
+export async function pauseDrawn(page) {
+  const before = await page.evaluate(() => {
+    const play = document.getElementById('play');
+    if (play.dataset.playing !== 'true') return null;
+    play.click();
+    return Number(document.getElementById('picture').dataset.draws || 0);
+  });
+  if (before !== null) await drawnAfter(page, before);
+  await draws(page); // where a last frame of the play came first, the pause's own redraw is the next
 }
 
 /** Opens the page's state to the point where the sample picture is on the canvas. */
@@ -24,7 +39,7 @@ export async function openAndWait(browser, site, openPage, options) {
   if (options?.flashing !== null && await opened.page.locator('#flash-notice').isVisible()) {
     await opened.page.locator(options?.flashing === 'made' ? '#flash-made' : '#flash-reduce').click();
   }
-  await opened.page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  await opened.page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: ONE_STEP });
   return opened;
 }
 
@@ -65,7 +80,7 @@ export async function loadTestVideo(page) {
   });
   await useOwn(page, '#test-video');
   await page.locator('#transport').waitFor({ state: 'visible' });
-  await page.waitForFunction(() => window.__sceneDrawn, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__sceneDrawn, null, { timeout: ONE_STEP });
 }
 
 /** Sets a range input the way a visitor's drag does, and says so to the page. */

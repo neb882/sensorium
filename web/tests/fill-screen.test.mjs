@@ -58,7 +58,6 @@ function phoneTest(name, { width = 390, height = 844, touch = true, full = 'none
     };
     const opened = await openPage(phone, site, { width, height, tune: false, start: null, init });
     const { page } = opened;
-    page.setDefaultTimeout(45000);
     try {
       await ready(page);
       await page.waitForFunction(() => document.getElementById('play').dataset.playing === 'true');
@@ -527,9 +526,9 @@ phoneTest('the screen\'s lock is asked for once while the scene plays in the vie
     await page.waitForFunction((want) => window.__lock.asked === want[0] && window.__lock.let === want[1], [asked, letGo]).catch(() => {});
     assert.deepEqual(await page.evaluate(() => window.__lock), { asked, let: letGo }, what);
   };
-  const frames = async (n) => {
-    const from = await page.evaluate(() => Number(document.getElementById('picture').dataset.draws));
-    await page.waitForFunction((want) => Number(document.getElementById('picture').dataset.draws) >= want, from + n);
+  const frames = async (n) => { // `|| 0`: there is no count before the first draw, which a slow machine has not made yet
+    const from = await page.evaluate(() => Number(document.getElementById('picture').dataset.draws || 0));
+    await page.waitForFunction((want) => Number(document.getElementById('picture').dataset.draws || 0) >= want, from + n);
   };
   await frames(2);
   await lock(0, 0, 'playing on the page');
@@ -554,8 +553,8 @@ phoneTest('a lock that is refused is asked for once, and nothing is said', { pla
   Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get: () => ({ request: () => { window.__asked += 1; return Promise.reject(new DOMException('no', 'NotAllowedError')); } }) });
 } }, async (page) => {
   await enter(page);
-  const from = await page.evaluate(() => Number(document.getElementById('picture').dataset.draws));
-  await page.waitForFunction((want) => Number(document.getElementById('picture').dataset.draws) >= want, from + 3);
+  const from = await page.evaluate(() => Number(document.getElementById('picture').dataset.draws || 0));
+  await page.waitForFunction((want) => Number(document.getElementById('picture').dataset.draws || 0) >= want, from + 3);
   assert.equal(await page.evaluate(() => window.__asked), 1);
   await pressOut(page);
 });
