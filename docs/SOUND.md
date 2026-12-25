@@ -213,9 +213,9 @@ on the slider, in a band under 1600 Hz (AU-29). A first version reached 1 at 0.7
 
 ### The top of the DMT draft
 
-Set by AU-29 in `web/profiles/dmt-draft.json`. Every value is guessed, and nobody has listened to it. Before it the made sounds stood 14 to
-15 dB under the scene at 0.95. They now stand 2.4 to 5.4 dB over what is left of it (measured on the page's three scenes in three versions,
-`docs/reports/AU-29.md`).
+Set by AU-29 in `web/profiles/dmt-draft.json`. Every value is guessed. The owner heard the listening file on 2026-12-25 and
+prefers the new top. Before it the made sounds stood 14 to 15 dB under the scene at 0.95. They now stand 2.4 to 5.4 dB over what is left
+of it (measured on the page's three scenes in three versions, `docs/reports/AU-29.md`).
 
 | What | What it is built to | How |
 |---|---|---|
