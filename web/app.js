@@ -3049,8 +3049,7 @@ function photoSize(clip) {
 function saveSource(clip) {
   if (clip.still) {
     const { width, height } = photoSize(clip);
-    // As `photoFrame`: what is behind the eyelids on show goes on in the file.
-    return { image: clip.at(width, height), from: clip.frameTime, look: structuredClone(state.session?.session.look ?? null) };
+    return { image: clip.at(width, height), from: clip.frameTime };
   }
   if (clip.file) return { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration };
   return { photo: clip.maker.photo, lights: clip.maker.lights, place: clip.place };

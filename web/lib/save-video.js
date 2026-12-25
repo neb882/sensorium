@@ -1318,10 +1318,9 @@ export const PHOTO_SECONDS = 10; // how long a chosen photo's video is, as long 
 
 /** The frames of a chosen photo's video (WB-72): the same picture each time, 24 a second, as the page plays a photo (lib/still-clip.js). */
 class PhotoFrames {
-  constructor({ image, from = 0, look = null }, duration, tab) {
+  constructor({ image, from = 0 }, duration, tab) {
     this.image = image;
     this.from = from; // the second of the photo's own time that the video starts at: the effects go on from what is on show
-    this.look = look; // what is behind the eyelids of the frame on show, which goes on too (`Session.look`)
     this.count = Math.round(duration * TEST_FPS);
     this.index = 0;
     this.tab = tab;
@@ -1497,7 +1496,6 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
   const codedWidth = beside ? width * 2 : width;
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
   session.waited = true;
-  if (frames.look) session.look = frames.look;
   // A view that builds at rest (FX-51, the profile's `settle`): made here, since a retry calls this again with a new session.
   // A saved video has no button, so only the profile's blinks open its eyes.
   const calm = profile.settle ? { rest: createSettle(profile.settle, version), eyes: createEyes() } : null;
@@ -1576,7 +1574,7 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
 
 /**
  * Saves a video. `source` is { file, width, height, duration } for a chosen video, { photo, lights, place } for a scene of the page's
- * own (the "test video" below; `place` names its sound, and with none it has no sound), or { image, from, look } for a chosen photo as a
+ * own (the "test video" below; `place` names its sound, and with none it has no sound), or { image, from } for a chosen photo as a
  * video of PHOTO_SECONDS (WB-72): `image` an ImageData of even sides, `from` the second of the photo's own time the effects go on from.
  * `format` is 'webm' or 'mp4' (WB-72). An MP4 is made only where the browser encodes H.264 at this size and, where there is sound to
  * write, AAC (or no sound at all); otherwise the file is a WebM, and the result's `format` says which was made.
