@@ -170,11 +170,11 @@ void main() {
   float beside = smoothstep(0.0, 0.48, spread.b);
   // What is nearly as bright as the light goes with it further out, or a darker cloud would be a hole in the sky.
   // The light is a mean of the nine points round it, so that the edge this draws has no stairs.
-  vec3 level = texelFetch(uLevel, ivec2(0), 0).rgb, round = vec3(0.0);
+  vec3 level = texelFetch(uLevel, ivec2(0), 0).rgb, near = vec3(0.0);
   for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) {
-    round += float((2 - abs(x)) * (2 - abs(y))) / 16.0 * texelFetch(uSmall, clamp(here + ivec2(x, y), ivec2(0), size - 1), 0).rgb;
+    near += float((2 - abs(x)) * (2 - abs(y))) / 16.0 * texelFetch(uSmall, clamp(here + ivec2(x, y), ivec2(0), size - 1), 0).rgb;
   }
-  float nearly = smoothstep(0.03, 0.2, spread.b) * smoothstep(0.35, 0.95, strongest(round) / max(level.r, 1e-4));
+  float nearly = smoothstep(0.03, 0.2, spread.b) * smoothstep(0.35, 0.95, strongest(near) / max(level.r, 1e-4));
   float kept = mix(texelFetch(uSeen, here, 0).a, max(beside * beside, nearly), large);
   // The inside of a large light, gone before its edge: the second and the third picture of it are drawn only there, and so dissolve.
   float inside = smoothstep(0.45, 0.95, glow.a);
