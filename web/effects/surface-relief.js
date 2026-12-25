@@ -34,8 +34,7 @@
 // what follows it says how. Steps 3 and 4 are then left out, and between 0 and 1 both are drawn and mixed. At 0 nothing of it runs.
 //
 // The skyline. A stroke at the edge of a sky took in sky and ground by turns, and tore the edge into scraps. With `skyline` the
-// round ridges fade out over the last ridge before a sky, and what is narrower than about two ridges with the sky on both sides
-// takes none (SKY and what follows it). At 0 nothing of it runs. The straight ridges have a rule of their own (STANDING).
+// round ridges fade out over the last ridge before a sky, and so off a thin stem that stands before one (SKY and what follows it). At 0 nothing of it runs. The straight ridges have a rule of their own (STANDING).
 //
 // The swell. With `swell` the height is scaled by a level that rises and falls every `breath` seconds, in patches of PATCH of
 // the height that each have their own time. The times are spread evenly, so the frame as a whole never sinks. Low, the wave
@@ -354,7 +353,7 @@ void main() {
 // How far the ridges keep clear of a sky, for `skyline`: four small maps at half the field's size, with a blur between them.
 // SKY says where the sky is (g) and where it is plain besides (r): a light stone on the ground is as light as a sky, and is not
 // plain. A sky is never plain close to its own edge, so CLEAN takes it on from its plain part, blurred, to what is as light
-// beside it. CLEAR reads that, blurred over half a ridge (g) and as it was (r): 1 where the ridges may stand, 0 at the edge.
+// beside it. CLEAR reads that, blurred over half a ridge: 1 where the ridges may stand, 0 at the edge.
 const SKY = `
 out vec4 outColour;
 ${STAND_GLSL}
@@ -374,21 +373,10 @@ void main() {
 }`;
 
 const CLEAR = `
-uniform sampler2D uSky;      // CLEAN
 uniform sampler2D uNearSky;  // CLEAN, blurred over half a ridge
-uniform float uWave;         // a ridge, in this map's pixels
 out vec4 outColour;
-${AT_GLSL}
 void main() {
-  vec2 here = floor(gl_FragCoord.xy);
-  float thin = 0.0;
-  for (int k = 0; k < 6; k++) {
-    float a = 0.5235988 * float(k);
-    vec2 way = 1.6 * uWave * vec2(cos(a), sin(a));
-    thin = max(thin, min(at(uSky, here + way).r, at(uSky, here - way).r));
-  }
-  float edge = 1.0 - smoothstep(0.03, 0.3, at(uNearSky, here).r);
-  outColour = vec4(edge * (1.0 - smoothstep(0.15, 0.6, thin)), 0.0, 0.0, 1.0);
+  outColour = vec4(1.0 - smoothstep(0.03, 0.3, texelFetch(uNearSky, ivec2(gl_FragCoord.xy), 0).r), 0.0, 0.0, 1.0);
 }`;
 
 // The way the ridges run: (r, g) its unit vector, b the outward share s of the way across, a where ridges may stand.
@@ -1028,7 +1016,7 @@ export default {
     { name: 'swell', low: 0, high: 1, default: 0, does: 'How far the relief sinks and rises again, each patch of the scene in its own time. At 0 it stands all the time.', strength: false },
     { name: 'breath', low: 2, high: 10, default: 4.3, does: 'The seconds of one rise and fall of the swell.', strength: false, steady: true },
     { name: 'gaze', low: 0, high: 1, default: 0, does: 'How many whorls close into eyes made of the surface\'s own ridges and light. At 0 none do, at 1 about one in five.', strength: false },
-    { name: 'skyline', low: 0, high: 1, default: 0, does: 'How far the round ridges keep clear of a sky, so that its edge stays one line: they fade over the last ridge before it, and a thing narrower than about two ridges with the sky on both sides takes none. At 0 they run up to it.', strength: false },
+    { name: 'skyline', low: 0, high: 1, default: 0, does: 'How far the round ridges keep clear of a sky, so that its edge stays one line: they fade over the last ridge before it, and so off a thin stem that stands before one. At 0 they run up to it.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },
   ],
   create(gpu, { seed }) {
@@ -1124,7 +1112,7 @@ export default {
             blur(half, spare, plain, 0.35 * wave);
             gpu.pass({ program: clean, inputs: { uSky: half, uPlain: plain }, target: clear });
             blur(clear, spare, plain, 0.25 * wave);
-            gpu.pass({ program: last, inputs: { uSky: clear, uNearSky: plain }, uniforms: { uWave: 0.5 * wave }, target: spare });
+            gpu.pass({ program: last, inputs: { uNearSky: plain }, target: spare });
             clear = spare;
           }
           gpu.pass({

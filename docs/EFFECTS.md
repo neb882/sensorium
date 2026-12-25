@@ -453,8 +453,8 @@ straight lids, and one line of cyan, magenta, violet or gold on each crest (desc
 lets each patch of the scene sink to nearly plain and rise again in its own time, one rise and fall every `breath`
 seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
 paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. `skyline`
-keeps the round ridges clear of a sky: they fade over the last ridge before it, and a thing narrower than about two ridges
-with the sky on both sides, such as a bare stem, takes none, so that the skyline stays one line. A plain sky
+keeps the round ridges clear of a sky: they fade over the last ridge before it, and so off a bare stem that stands before
+one, so that the skyline stays one line. A plain sky
 takes no ridges, in any light, between trees, and over snow or pale ground. Where a wall and a sky cannot be told apart the
 place is left clean, since a sky full of coils is seen at once. So a pale plain wall much lighter than its floor stays clean
 unless the frame shows a room by four things together: the wall runs down past the middle, the floor is smooth, the top is

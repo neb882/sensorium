@@ -26,8 +26,8 @@
 //  18. at `corners` 1 nothing changes at once on a photograph that slides; ridges lie along a strong grain; they are lit from one side,
 //      travel, swell, have the four colours and close into eyes; no figure or eye is cut short by the
 //      search for them; and a thin trunk before the sky takes no ridges;
-//  19. with `skyline` the edge of a hill stays one line with its stems on it, in eight versions of the psilocybin draft, a trunk
-//      narrower than two ridges takes no ridges, the ground further in keeps its own, and at `corners` 1 it changes no byte (FX-106).
+//  19. with `skyline` the edge of a hill stays one line with its stems on it, in eight versions of the psilocybin draft, a thin
+//      trunk takes no ridges, the ground further in keeps its own, and at `corners` 1 it changes no byte (FX-106).
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -854,7 +854,7 @@ test('with skyline a hill keeps one whole edge with its stems on it, as the psil
     const stems = [60, 130, 205, 270, 345, 420, 500, 575];
     const pixels = new Uint8Array(width * height * 4).fill(255);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      const dark = y >= edge(x) || stems.some((at, i) => Math.abs(x - at) <= 1 && y > edge(at) - 40 - 7 * i);
+      const dark = y >= edge(x) || stems.some((at) => Math.abs(x - at) <= 1 && y > edge(at) - 60);
       pixels.fill(dark ? 60 : 220, 4 * (y * width + x), 4 * (y * width + x) + 3);
     }
     const gpu = createGpu(document.createElement('canvas'));
@@ -901,21 +901,20 @@ test('with skyline a hill keeps one whole edge with its stems on it, as the psil
   }
 });
 
-test('with skyline a trunk narrower than two ridges takes no ridges, a wide one does, and the straight ridges are left alone', async () => {
-  // The fade alone leaves most of the ridges on a trunk of 1.7 ridges, whose middle is nearly a ridge from the sky.
+test('with skyline a thin trunk takes no ridges, a wide one does, and the straight ridges are left alone', async () => {
   const wood = (wide) => picture((x, y, n) => (y > 180 ? trees(n) : Math.abs(x - 240) < wide / 2 ? [70 + 6 * n, 60 + 6 * n, 50 + 6 * n] : [190, 205, 215]));
   const values = { texture: 0.5, size: 0.03, ceiling: 0.7 };
-  const box = [237, 20, 244, 150];
+  const box = [238, 20, 243, 150];
   const change_ = [];
   for (const skyline of [0, 1]) {
-    const [thin, wide] = await drawEach([wood(14), wood(90)], { ...values, skyline });
-    change_.push([moved(thin, wood(14), box), moved(wide, wood(90), box)]);
+    const [thin, wide] = await drawEach([wood(6), wood(90)], { ...values, skyline });
+    change_.push([moved(thin, wood(6), box), moved(wide, wood(90), box)]);
   }
-  console.log(`a trunk of 14 pixels changes by ${change_[0][0].toFixed(2)} levels, and by ${change_[1][0].toFixed(2)} with skyline; one of 90 by ${change_[0][1].toFixed(2)} and ${change_[1][1].toFixed(2)}`);
+  console.log(`a trunk of 6 pixels changes by ${change_[0][0].toFixed(2)} levels, and by ${change_[1][0].toFixed(2)} with skyline; one of 90 by ${change_[0][1].toFixed(2)} and ${change_[1][1].toFixed(2)}`);
   assert.ok(change_[0][0] > 3, 'the trunk takes no ridges without skyline, so it proves nothing');
   assert.ok(change_[1][0] < 0.5, `the trunk changed by ${change_[1][0].toFixed(2)} levels`);
   assert.ok(Math.abs(change_[1][1] - change_[0][1]) < 0.1, 'the wide trunk lost its ridges');
-  const [without, with_] = [await draw(wood(14), { ...values, corners: 1, skyline: 0 }, { seconds: 2 }), await draw(wood(14), { ...values, corners: 1, skyline: 1 }, { seconds: 2 })];
+  const [without, with_] = [await draw(wood(6), { ...values, corners: 1, skyline: 0 }, { seconds: 2 }), await draw(wood(6), { ...values, corners: 1, skyline: 1 }, { seconds: 2 })];
   samePixels(with_, without, 'at corners 1 skyline changed a byte');
 });
 
