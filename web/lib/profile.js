@@ -353,7 +353,7 @@ function checkBody(data, { catalogue, inPage, fileName, soundCatalogue }, proble
     sound = checkEntries(data.sound, 'sound', new Map(soundCatalogue.map((entry) => [entry.name, entry])), 'sound', 'sound effect', problems, () => true, SOUND_PARAMS_LACKING);
   }
   const comedown = 'comedown' in data ? checkComedown(data.comedown, problems) : null;
-  const closed = 'closed' in data ? checkClosed(data.closed, byName, inPage, problems) : null;
+  const closed = 'closed' in data ? checkClosed(data.closed, byName, inPage, problems, soundCatalogue) : null;
   const comeup = 'comeup' in data ? checkComeup(data.comeup, problems) : null;
   const settle = 'settle' in data ? checkSettle(data.settle, problems) : null;
   const opens = 'opens' in data ? checkOpens(data.opens, problems) : OPENS;
@@ -603,21 +603,27 @@ export const CLOSED_LINGER_RANGE = [0, 5];
 export const CLOSED_LINGER = 0;
 
 /**
- * `_closed` of the Python (FX-47): the profile's `closed`, checked, as `{ effects, light, arrive, linger }`, or null. `effects` is
- * a list in the shape of the profile's own, `light` a number or a curve over intensity from 0 to 0.25 (a curve as `[[x, y], ...]`),
+ * `_closed` of the Python (FX-47): the profile's `closed`, checked, as `{ effects, sound, light, arrive, linger }`, or null.
+ * `effects` is a list in the shape of the profile's own, `sound` (AU-28) one in the shape of its `sound`, with no spread in it, `light` a number or a curve over intensity from 0 to 0.25 (a curve as `[[x, y], ...]`),
  * and `arrive` and `linger` (WB-50) numbers of seconds from 0 to 5. The same refusals in the same words, none repeating a value
  * given.
  */
-function checkClosed(raw, byName, inPage, problems) {
+function checkClosed(raw, byName, inPage, problems, soundCatalogue = null) {
   if (!isObject(raw)) {
-    problems.push('closed: must be an object with "effects", and optionally "light", "arrive" and "linger"');
+    problems.push('closed: must be an object with "effects", and optionally "sound", "light", "arrive" and "linger"');
     return null;
   }
-  for (const key of Object.keys(raw).filter((k) => !['effects', 'light', 'arrive', 'linger'].includes(k)).sort()) problems.push(`closed: unknown key ${quote(key)}`);
+  for (const key of Object.keys(raw).filter((k) => !['effects', 'sound', 'light', 'arrive', 'linger'].includes(k)).sort()) problems.push(`closed: unknown key ${quote(key)}`);
   let effects = [];
   if (!('effects' in raw)) problems.push("closed: missing key 'effects'");
   else if (!Array.isArray(raw.effects)) problems.push('closed.effects: must be a list');
   else effects = checkEntries(raw.effects, 'closed.effects', byName, 'picture', 'effect', problems, inPage);
+  let sound = [];
+  if ('sound' in raw && !Array.isArray(raw.sound)) problems.push('closed.sound: must be a list');
+  else if (Array.isArray(raw.sound) && soundCatalogue !== null) {
+    sound = checkEntries(raw.sound, 'closed.sound', new Map(soundCatalogue.map((entry) => [entry.name, entry])), 'sound', 'sound effect', problems, () => true, SOUND_PARAMS_LACKING);
+    checkNoSpread(raw.sound, 'closed.sound', problems);
+  }
   const [low, high] = CLOSED_LIGHT_RANGE;
   let light = CLOSED_LIGHT;
   if ('light' in raw) {
@@ -644,7 +650,17 @@ function checkClosed(raw, byName, inPage, problems) {
     if (!(isNumber(raw.linger) && raw.linger >= shortest && raw.linger <= longest)) problems.push(`closed.linger: must be a number of seconds from ${shortest} to ${longest}`);
     else linger = raw.linger;
   }
-  return { effects, light, arrive, linger };
+  return { effects, sound, light, arrive, linger };
+}
+
+/** `_no_spread` of the Python (AU-28): a spread in a list that no version reaches is refused, since it would do nothing and say nothing. */
+function checkNoSpread(rawList, label, problems) {
+  rawList.forEach((raw, position) => {
+    if (!isObject(raw) || !isObject(raw.params)) return;
+    for (const [key, value] of Object.entries(raw.params)) {
+      if (isObject(value) && 'spread' in value) problems.push(`${label}[${position}] (${raw.effect}).${key}.spread: the versions do not reach this list, so a spread here does nothing`);
+    }
+  });
 }
 
 /** The field's grey behind the eyelids at this intensity (FX-47): the profile's `closed.light`, a number or a curve, or 0.03. */

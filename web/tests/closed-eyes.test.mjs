@@ -671,6 +671,9 @@ test('WB-50: over a still the page keeps drawing through the button\'s linger, a
   }
 });
 
+const soundCatalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/sound-effects.json'), 'utf8'));
+const hum = (params, effect = 'static') => ({ effect, standing: 'guessed', source: 'x', params });
+
 test('the loaders refuse a closed with an unknown key, an effect that does not exist, light out of range, arrive out of range and linger out of range or not a number (WB-50 check 6), each naming the place; a profile with the key loads and check names closed eyes as page only', () => {
   const cases = [
     [{ ...CLOSED, colour: 1 }, /closed: unknown key 'colour'/],
@@ -682,7 +685,14 @@ test('the loaders refuse a closed with an unknown key, an effect that does not e
     [{ ...CLOSED, linger: -0.1 }, /closed\.linger: must be a number of seconds from 0 to 5/],
     [{ ...CLOSED, linger: 5.5 }, /closed\.linger: must be a number of seconds from 0 to 5/],
     [{ ...CLOSED, linger: '1' }, /closed\.linger: must be a number of seconds from 0 to 5/],
-    [[1], /closed: must be an object with "effects", and optionally "light", "arrive" and "linger"/],
+    [[1], /closed: must be an object with "effects", and optionally "sound", "light", "arrive" and "linger"/],
+    // AU-28: the sound of the closed eyes, by the rules of `sound`, and with no spread.
+    [{ ...CLOSED, sound: {} }, /closed\.sound: must be a list/],
+    [{ ...CLOSED, sound: [hum({}, 'no-such-effect')] }, /closed\.sound\[0\]: no sound effect named 'no-such-effect'/],
+    [{ ...CLOSED, sound: [hum({ amount: [[0, 0.1], [1, 0.5]] })] }, /closed\.sound\[0\] \(static\)\.amount: a strength parameter/],
+    [{ ...CLOSED, sound: [hum({ volume: [[0, 0]] })] }, /closed\.sound\[0\] \(static\): no parameter named 'volume'/],
+    [{ ...CLOSED, sound: [{ ...hum({}), standing: 'sure' }] }, /closed\.sound\[0\] \(static\): standing must be one of/],
+    [{ ...CLOSED, sound: [hum({ amount: { curve: [[0, 0], [1, 0.5]], spread: 0.2 } })] }, /closed\.sound\[0\] \(static\)\.amount\.spread: the versions do not reach this list, so a spread here does nothing/],
   ];
   const files = cases.map(([closed], n) => {
     const file = path.join(folder, `bad-${n}.json`);
@@ -690,7 +700,7 @@ test('the loaders refuse a closed with an unknown key, an effect that does not e
     return file;
   });
   cases.forEach(([closed, pattern], n) => {
-    assert.throws(() => parseProfile(base(`bad-${n}`, [BLINKS], { closed }), catalogue), pattern, `the page, case ${n}`);
+    assert.throws(() => parseProfile(base(`bad-${n}`, [BLINKS], { closed }), catalogue, () => true, null, soundCatalogue), pattern, `the page, case ${n}`);
     const said = uv(['python', '-c', [
       'import sys',
       'from sensorium.profile import load_profile, ProfileError',
@@ -709,6 +719,9 @@ test('the loaders refuse a closed with an unknown key, an effect that does not e
   assert.equal(good.closed.linger, 0, 'linger left out is 0');
   assert.equal(parseProfile(withLinger(TEST, 1.5), catalogue).closed.linger, 1.5);
   assert.equal(parseProfile(PLAIN, catalogue).closed, null);
+  assert.deepEqual(good.closed.sound, [], 'sound left out is none');
+  const heard = base('heard', [BLINKS], { closed: { ...CLOSED, sound: [hum({ amount: [[0, 0], [1, 0.5]] })] } });
+  assert.equal(parseProfile(heard, catalogue, () => true, null, soundCatalogue).closed.sound[0].effect.name, 'static');
   const file = path.join(folder, 'closed-test.json');
   fs.writeFileSync(file, JSON.stringify(TEST));
   assert.match(uv(['sensorium', 'check', file]), /page only: closed eyes/);

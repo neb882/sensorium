@@ -1321,7 +1321,7 @@ export function soundToWrite(buffer, length, change, recordings = null) {
   const levelled = (change?.level ?? true) ? level(cut.map((x) => Float64Array.from(x)), buffer.sampleRate) : { samples: null, gain: 1 };
   const down = (samples) => samples.map((x) => Float32Array.from(x, (v) => v * LOSSY_MARGIN));
   const plain = levelled.gain > 1 ? { planes: down(levelled.samples), changed: 'levelled', gain: levelled.gain } : { planes: cut, changed: false, gain: 1 };
-  if (!change?.on || !change.profile?.sound?.length) return plain;
+  if (!change?.on || !(change.profile?.sound?.length || change.profile?.closed?.sound?.length)) return plain;
   const start = levelled.samples ?? cut.map((x) => Float64Array.from(x));
   const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [], version: change.version ?? 0, recordings, settle: change.profile.settle ?? null });
   if (!result.changed) return plain;
