@@ -349,10 +349,13 @@ profile's `blinks` shut the view fully, one who stands comes and goes while the 
 otherwise within a third of a second. The eyes of all who stand or walk in one version are on about one line, and they stand where
 the head is told from what is behind it. That both kinds are seen, and that people are gone on a second look, is described
 (`docs/research/people-who-are-not-there.md`); their height on show is described by a second model; how many of each, how they are
-lit, their clothes, times and places are guessed.
+lit, their clothes, times and places are guessed. With `things` (FX-99) an ordinary chair that nobody put there stands to one side,
+near and cut off by the lower edge, in the light of the room and behind the people. It comes and goes only while the lids are fully shut,
+after about a third of the blinks at 1 (guessed), and where the blinks do not shut the view there is none. That such things are told as
+solid, of natural size and simply there is described (`docs/research/things-that-are-not-there.md`).
 Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `ordinary`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
-`against`. Missing: faces, somebody the viewer knows, people who talk or do something, following a camera that walks forward,
-and people who stand behind the furniture.
+`against`, `things`. Missing: faces, somebody the viewer knows, people who talk or do something, following a camera that walks forward,
+people who stand behind the furniture, and a thing whose feet are seen with the eyes open: the page does not know where a floor is.
 
 ### `internal-hallucination`
 
@@ -363,7 +366,10 @@ right: the place is the other way round, a thing in it is there twice beside its
 other side. The first time the eyes close it is the viewer's own scene. After 2 to 3 seconds it becomes another place over 2
 seconds, first at the sides and where the two are alike in brightness. The other places are eight photographs of ordinary
 places. A page may hang in one, with marks that only look like writing. Two times in three the person is an everyday man or woman in the
-light of the place, standing, walking or, in the living room, seated (FX-93, guessed), and otherwise somebody in deep shade. Parameters: `amount`. Missing: faces, people who
+light of the place, standing, walking or, in the living room, seated (FX-93, guessed), and otherwise somebody in deep shade. With `things` (FX-99) that share
+of the places that show a floor have an ordinary thing in them that does not belong there, a chair, rubber boots, a potted plant or a rat, one at a
+time, on the floor with its shadow and clear of the person (guessed). Parameters: `amount`, `things`. Missing: a thing in the kitchen, the waiting
+room, the shop or the viewer's own scene, faces, people who
 do something, people behind the furniture, a place that is not one of the eight, and a view that walks.
 
 ### `corridor`
