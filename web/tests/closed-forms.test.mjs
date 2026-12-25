@@ -7,7 +7,8 @@
 // starts again only after its own whole round, the three layers go at three speeds, cells are measured by the short side, each
 // pass has its own scene's figures, and no texture is kept. By picture: the fine detail, the front layer and the walls and ribs
 // each add at least a measured floor, and the next scene grows from the place it is told. The LSD draft's colours behind closed
-// eyes stay rich and short of neon. No module of the page squares by
+// eyes stay rich and short of neon. In the soft look a cell, the ring in it, a tile's opening and the hollow between three tiles
+// are round (FX-106). No module of the page squares by
 // `pow`. Nothing here is shown to a person.
 //
 // Broken to prove it (FX-85): 25 ways, each noticed. docs/reports/FX-85.md has the table.
@@ -189,6 +190,51 @@ test('a portrait frame and a frame of one pixel are drawn, in every arrangement'
     assert.deepEqual(got.map((g) => g.length), [90 * 160 * 4, 4]);
     for (const { top, solid } of got) { assert.ok(top > GREY); assert.equal(solid, 255); }
   }
+});
+
+// How far each round thing of the soft look is from a circle: the largest distance of its radius from the mean of it, over that mean.
+test('the soft look has round cells and round openings: no radius is over 0.03 from its mean', async () => {
+  const off = await session.page.evaluate(() => {
+    const [width, height] = [480, 360], RED = [1, 0, 0], NONE = [0, 0, 0];
+    // One cell or tile about the middle of the frame, flat and still, with none of the layers, the seeds or the clouds over it.
+    const PLAIN = [
+      ['float detail = smoothstep(0.4, 1.05, a);', 'float detail = 0.0;'], ['float front = smoothstep(0.6, 1.0, a);', 'float front = 0.0;'],
+      ['vec2 b = p + (uSoft ? 0.018 : 0.004) * vec2(sin(7.0 * p.y + 0.6 * uSeconds), sin(6.0 * p.x - 0.5 * uSeconds));', 'vec2 b = p;'],
+      ['p += 0.07 * vec2(sin(3.1 * p.y + 0.23 * uSeconds), sin(2.7 * p.x - 0.19 * uSeconds));', ''],
+      ['made + (uSoft ? 0.2 : 0.08) * col', 'made'],
+    ];
+    // Of the five colours only those named are lit, and red alone, so that what is looked for is all there is to see.
+    const draw = (kind, folds, lit, edits = []) => window.drawForms({ seed: 1, amount: 1, round: 1, times: [0], width, height, edits: [...PLAIN, ...edits],
+      given: { uKind: kind, uMotif: 1, uFolds: folds, uRows: 1e6, uCentre: [0, 0], uTurn: 0, uFlow: [0, 0, 0], uHue: 0, ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`uP${i}`, lit.includes(i) ? RED : NONE])) } })[0];
+    const red = (data, x, y) => {
+      const [i, j] = [Math.floor(x), Math.floor(y)], [f, g] = [x - i, y - j], at = (a, b) => data[4 * (b * width + a)];
+      return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
+    };
+    // On each of 120 rays from `centre` (parts of the height, up is up) the first radius past `from` where the red has come half way from
+    // what it is at `from` to what it is at `to`. `tall` is how much taller than wide the plane stands on the screen.
+    const off = (data, centre, from, to, tall = 1) => {
+      const radii = [];
+      for (let k = 0; k < 120; k++) {
+        const a = (k * Math.PI) / 60, read = (r) => red(data, width / 2 - 0.5 + height * (centre[0] + r * Math.cos(a)), height / 2 - 0.5 - height * (centre[1] + tall * r * Math.sin(a)));
+        const [low, high] = [read(from), read(to)];
+        if (Math.abs(high - low) < 25) return `on ray ${k} the red goes from ${low} to ${high}: there is no edge to measure`;
+        let r = from;
+        while (r < to && (read(r) - low) / (high - low) < 0.5) r += 0.0002;
+        radii.push(r);
+      }
+      const mean = radii.reduce((sum, r) => sum + r) / radii.length;
+      return Math.max(...radii.map((r) => Math.abs(r - mean))) / mean;
+    };
+    const cell = draw(5, 1.5, [2]), tile = draw(1, 12, [0, 1, 2, 3, 4], [['made = framed(made,', 'made = framed(vec3(0.0),'], ['made = middle(m.d, made, m.core);', '']]), corner = draw(1, 12, [2, 3], [['made = framed(made,', 'made = framed(vec3(0.0),'], ['made = middle(m.d, made, m.core);', '']]);
+    return {
+      cell: off(cell, [0, 0], 0.35 / 1.5, 0.4 / 1.5, 1 / 0.866),
+      ring: off(cell, [0, 0], 0.23 / 1.5, 0.33 / 1.5, 1 / 0.866),
+      opening: off(tile, [0, 0], 0.2, 0.235),
+      hollow: off(corner, [0, 0.5773503 * 0.52], 0.005, 0.045),
+    };
+  });
+  console.log(`from round: ${Object.entries(off).map(([name, v]) => `${name} ${typeof v === 'number' ? v.toFixed(3) : v}`).join(', ')}`);
+  for (const [name, v] of Object.entries(off)) assert.ok(v < 0.03, `the ${name}: ${v}`);
 });
 
 // ---- what the module hands its shader, read with no browser ----

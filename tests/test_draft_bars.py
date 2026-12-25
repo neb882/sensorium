@@ -16,6 +16,8 @@ Psilocybin and LSD: with the eyes open nothing in either draft turns a hue, in a
 2026-12-06, "psychedelics don't really "change" colors in my experience, they make them pop a lot more"). A red armchair had
 come out purple in one version and brown in another.
 
+Psilocybin: the ridges on surfaces are of three widths, by the version, and never finer than in the first.
+
 Every draft: colours are parted after the ridges are drawn, never before. A ridge smooths and stretches what is under it, so a
 thin fringe of colour drawn first became the colour of the whole thing: dark tree trunks came out blue, red and purple.
 """
@@ -90,6 +92,19 @@ def test_colours_are_parted_after_the_ridges(name):
         assert order.index("chromatic-aberration") > order.index("surface-relief"), "a ridge spreads a fringe over a thin thing"
     else:
         assert name in ("ketamine", "deliriants"), "the other three have both"
+
+
+def test_psilocybins_ridges_are_of_three_widths_and_none_is_finer_than_the_first():
+    # Under 0.02396 of the height the relief works on a larger copy, and the draft costs up to a fifth more (FX-106).
+    draft = json.loads((PROFILES / "psilocybin-draft.json").read_text(encoding="utf-8"))
+    [written] = [use["params"]["size"] for use in draft["effects"] if use["effect"] == "surface-relief"]
+    [options] = [choice["options"] for choice in draft["choices"] if choice["name"] == "the ridges"]
+    sizes = [written] + [one["value"] for option in options[1:] for one in option["set"] if one["param"] == "size"]
+    ends = []
+    for size in sizes:
+        curve, spread = (size["curve"], size["spread"]) if isinstance(size, dict) else (size, 0)
+        ends += [curve[0][1] * (1 - spread), curve[0][1] * (1 + spread)]
+    assert len(sizes) == 3 and ends[0] == 0.024 and ends == sorted(ends), "each option's ridges are wider than the one's before"
 
 
 def test_neither_is_there_at_zero():

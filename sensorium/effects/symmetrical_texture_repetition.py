@@ -14,6 +14,11 @@ the line between two cells, so no seam shows. It is then multiplied by a gate th
 (a measure of how much the light varies over a few pixels) and by a weight that grows from the middle of the frame
 toward its edges, and `solidity` says how much of the mirrored picture replaces the picture.
 
+With `alike` above 0 the weight also falls where the light round the pixel and the light round the point it reads
+differ, so that a piece of pale wall is not laid on a dark thing beside it. The light round a point is the mean, over a
+box a quarter of a cell wide, of the logarithm the gate uses. One pixel's own light would hold back a rough wall as
+well, and a box twice as wide cannot tell a thin trunk from the sky beside it.
+
 What it leaves out. Nothing here depends on time: a profile's waves bring the rosettes and take them away. A rosette is
 not held to a surface while the camera moves: the cells sit still on the screen. The cells are all one size and shape.
 """
@@ -41,6 +46,10 @@ FINE, COARSE = 0.004, 0.03
 GATE_LOW, GATE_WIDTH = 0.03, 0.07
 # Added to the luminance before its logarithm, so that black is not at minus infinity. Guessed.
 LUMINANCE_FLOOR = 0.02
+# `alike`: the light round a point is averaged over this part of a cell to either side, and at 1 nothing is mirrored
+# where two such averages differ by this factor. Guessed.
+ROUND = 0.125
+UNLIKE = 2.0
 
 
 def smoothstep(q) -> np.ndarray:
@@ -148,6 +157,17 @@ def texture_gate(luminance: np.ndarray, height: int) -> np.ndarray:
     return smoothstep((t - GATE_LOW) / GATE_WIDTH)
 
 
+def light_round(luminance: np.ndarray, scale: float) -> np.ndarray:
+    """The mean of `log(L + 0.02)` over the box round each pixel that reaches an eighth of a cell, and at least one
+    pixel, to either side. `scale` is the cell in pixels."""
+    return box(np.log(luminance + LUMINANCE_FLOOR), max(1, int(round(ROUND * scale))))
+
+
+def likeness(apart: np.ndarray, alike: float) -> np.ndarray:
+    """1 where the light round two points is the same, falling to 0 where its logarithms differ by `log(2) / alike`."""
+    return 1.0 - smoothstep(alike * np.abs(apart) / math.log(UNLIKE))
+
+
 def fold_count(folds: float) -> int:
     """The nearest whole number of folds (a half rounds up)."""
     return int(math.floor(folds + 0.5))
@@ -230,6 +250,14 @@ class SymmetricalTextureRepetition(Effect):
             "How far the effect keeps away from the middle of the frame. At 0 it is everywhere. At 1 there is "
             "none at the centre and all of it at the edges.",
         ),
+        Param(
+            "alike",
+            0.0,
+            1.0,
+            0.0,
+            "How far a cell keeps from mirroring light things onto dark ones and dark onto light. At 0 it mirrors "
+            "whatever is there. At 1 nothing is mirrored between places whose light differs by a factor of two.",
+        ),
     )
 
     def __init__(self, context):
@@ -242,6 +270,7 @@ class SymmetricalTextureRepetition(Effect):
             return frame
         height, width = frame.shape[:2]
         cell, texture, outward = values["cell"], values["texture"], values["outward"]
+        alike = values["alike"]
         n = fold_count(values["folds"])
         x, y = grid(height, width)
         scale = cell * height
@@ -267,6 +296,10 @@ class SymmetricalTextureRepetition(Effect):
         sy = (cv[moving] + fv) * scale + (height - 1) / 2.0
         mirrored = sample(linear, sx, sy, edge="mirror")
         m = mix[moving][:, None]
+        if alike > 0.0:
+            around = light_round(linear @ LUMINANCE, scale)
+            there = sample(around[:, :, None], sx, sy, edge="mirror")[:, 0]
+            m = m * likeness(around[moving] - there, alike)[:, None]
         out = frame.copy()
         out[moving] = np.clip(linear_to_srgb((1.0 - m) * linear[moving] + m * mirrored), 0.0, 1.0)
         return out

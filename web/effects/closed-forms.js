@@ -195,9 +195,17 @@ vec3 palette(float x, float edge) {
 
 vec3 pal(float x) { return palette(x, uSoft ? 0.1 : 0.35); }
 
+// How far a point of a six-sided cell, its sides 0.5 from its middle, is from the nearest of its corners, where three cells meet.
+float toCorner(vec2 d) { vec2 e = abs(d); return min(length(e - vec2(0.0, 0.5773503)), length(e - vec2(0.5, 0.2886751))); }
+
 // Where a pixel is in the arrangement's plane. s is how many cells one short side of the frame spans there; core is 1 in the
 // middle, where the cells grow too small to draw; seam is how near a tile's edge is, 0 on it.
-struct Map { vec2 q; float s; float core; float seam; vec2 d; float floor_; float deep; };
+struct Map { vec2 q; float s; float core; float seam; vec2 d; float floor_; float deep; float corner; float side; };
+
+// The soft look has no corner anywhere: what is six-sided in the crisp one is round in it (FX-106).
+// The larger of two, with the crease between them rounded over ROUNDED.
+const float ROUNDED = 0.22;
+float softMost(float a, float b) { float h = max(ROUNDED - abs(a - b), 0.0) / ROUNDED; return max(a, b) + 0.25 * ROUNDED * h * h; }
 
 Map mapOf(vec2 p) {
   Map m;
@@ -205,6 +213,8 @@ Map mapOf(vec2 p) {
   m.seam = 1.0;
   m.floor_ = 0.0;
   m.deep = 1.0;
+  m.corner = 1.0;
+  m.side = 1.0;
   float k = uFolds / TAU;
   if (uKind == 1) { // tiles, each a small mandala
     p = turned(uTurn) * p + uCentre;
@@ -216,7 +226,11 @@ Map mapOf(vec2 p) {
     vec2 d = dot(a, a) < dot(b, b) ? a : b;
     vec2 e = abs(d);
     float hexed = max(e.x, dot(e, vec2(0.5, 0.8660254)));
-    float r = max(mix(length(d), hexed, 0.6), 1e-4);
+    float r = max(mix(length(d), hexed, uSoft ? 0.0 : 0.6), 1e-4);
+    // The soft look's walls swell where three meet, so that the opening between them is round.
+    if (uSoft) hexed = softMost(softMost(e.x, dot(e, vec2(0.5, 0.8660254))), dot(e, vec2(-0.5, 0.8660254)));
+    m.corner = toCorner(d);
+    m.side = min(length(e - vec2(0.5, 0.0)), length(e - vec2(0.25, 0.4330127)));
     m.seam = 1.0 - 2.0 * hexed;
     m.q = vec2(atan(d.x, d.y) * k, log(r) * k);
     m.s = k / (r * size);
@@ -350,26 +364,34 @@ vec4 softPetals(vec2 q, float rows, float e, float detail) {
   return vec4(col * mix(1.0, o.under, 0.75), 1.0);
 }
 
-// Cells with thick rounded walls, lit from inside, with small rings in them and beads along the walls.
+// One ring of 'count' round seeds, at 'at' from the middle and 'size' in radius: 1 on a seed.
+float seed(float r, float turn, float at, float count, float size, float aa) {
+  float along = (fract(turn * count / TAU) - 0.5) * TAU / count * at;
+  return smoothstep(size + aa, size - aa, length(vec2(along, r - at)));
+}
+
+// Round cells with thick soft walls, lit from inside, as a seed head has them: two rings of seeds about a dark middle, and a bead
+// where three walls meet.
 vec4 softComb(vec2 q, float rows, float e, float detail) {
   Cell c = cellOf(q);
   float ph = uHue + c.row / rows;
   float fine = 1.0 - smoothstep(0.02, 0.08, e);
-  float r = mix(length(c.d), c.hexed, 0.45);
+  float r = length(c.d);
   float aa = 1.5 * e + 0.012;
   float wall = smoothstep(0.375 - aa, 0.375 + aa, r);
   float turn = atan(c.d.x, c.d.y);
-  float lobes = r * (1.0 + 0.16 * cos(6.0 * turn));
-  vec3 inside = mix(pal(ph + 0.8) * 1.3, pal(ph + 0.4), smoothstep(0.04, 0.24, lobes));
-  inside = mix(inside, pal(ph + 0.2) * 0.75, smoothstep(0.22, 0.36, lobes));
-  inside *= 1.0 + 0.5 * detail * fine * cos(TAU * 17.0 * lobes);
-  inside = mix(inside, pal(ph + 0.6) * 0.15, detail * smoothstep(0.075 + aa, 0.075 - aa, lobes));
+  vec3 inside = mix(pal(ph + 0.8) * 1.3, pal(ph + 0.4), smoothstep(0.04, 0.24, r));
+  inside = mix(inside, pal(ph + 0.2) * 0.75, smoothstep(0.22, 0.36, r));
+  // They stand further apart than they are wide, or the gaps between them would read as the points of a star.
+  float seeds = max(seed(r, turn, 0.19, 9.0, 0.03, aa), seed(r, turn + 0.2, 0.29, 14.0, 0.027, aa));
+  inside = mix(inside, pal(ph + 0.6) * 1.15, 0.85 * detail * fine * seeds);
+  inside = mix(inside, pal(ph + 0.6) * 0.15, detail * smoothstep(0.075 + aa, 0.075 - aa, r));
   inside *= 0.25 + 0.95 * smoothstep(0.4, 0.2, r);
   // The walls' colour runs smoothly over the rows, so that two cells share the wall between them.
   float walls = uHue + 0.1 + q.y / rows;
   float ridge = clamp((r - 0.36) / 0.13, 0.0, 1.0);
   vec3 stuff = pal(walls) * (0.15 + 0.95 * ridge * (2.0 - ridge)) + pal(walls + 0.2) * 0.45 * exp(-squared((r - 0.4) / 0.018));
-  stuff += pal(walls + 0.4) * detail * fine * 0.6 * smoothstep(0.6, 0.9, cos(18.0 * turn)) * smoothstep(0.42, 0.47, r);
+  stuff += pal(walls + 0.4) * detail * fine * 0.6 * smoothstep(0.07 + aa, 0.07 - aa, toCorner(c.d));
   return vec4(mix(mix(inside, stuff, wall), 0.5 * pal(ph + 0.4), smoothstep(0.2, 0.6, e)), 1.0);
 }
 
@@ -493,9 +515,8 @@ vec3 middle(vec2 d, vec3 col, float core) {
   float r = length(d);
   float turn = abs(mod(atan(d.x, d.y), TAU / 8.0) - TAU / 16.0);
   if (uSoft) {
-    float f = r * (1.0 + 0.5 * sin(turn));
-    vec3 c = mix(pal(uHue + 0.8) * 1.4, pal(uHue + 0.4), smoothstep(0.1, 0.5, f));
-    c = mix(c, pal(uHue) * 0.6, smoothstep(0.45, 0.9, f));
+    vec3 c = mix(pal(uHue + 0.8) * 1.4, pal(uHue + 0.4), smoothstep(0.09, 0.46, r));
+    c = mix(c, pal(uHue) * 0.6, smoothstep(0.41, 0.82, r));
     return mix(col, c, core);
   }
   float star = r * (cos(turn) + 1.2 * sin(turn));
@@ -508,11 +529,13 @@ vec3 middle(vec2 d, vec3 col, float core) {
 vec3 framed(vec3 col, Map m, vec2 q, float e, float detail) {
   if (uKind == 1) {
     if (uSoft) {
-      float d = m.seam / 0.13;
+      float d = max(m.seam, 0.0) / 0.13;
+      // Where three walls meet they are one broad ridge, with a soft round hollow of another colour in it.
+      float hollow = smoothstep(0.125, 0.03, m.corner);
       float ridge = sqrt(clamp(1.0 - d * d, 0.0, 1.0));
-      float along = m.q.x * 0.5;
-      vec3 stuff = mix(pal(uHue + 0.1), pal(uHue + 0.5), 0.5 + 0.5 * cos(TAU * along)) * (0.12 + 0.75 * ridge);
-      stuff += pal(uHue + 0.7) * (0.5 * pow(ridge, 12.0) + 0.5 * detail * smoothstep(0.35, 0.1, length(vec2(fract(m.q.x * 2.0) - 0.5, d))));
+      vec3 stuff = mix(pal(uHue + 0.1), pal(uHue + 0.5), hollow) * (0.12 + 0.75 * ridge) * (1.0 - 0.45 * hollow);
+      stuff += pal(uHue + 0.7) * 0.4 * exp(-squared((m.corner - 0.115) / 0.02)) * ridge;
+      stuff += pal(uHue + 0.7) * detail * smoothstep(0.05, 0.02, m.side);
       col *= 1.0 - 0.7 * exp(-4.0 * max(d - 1.0, 0.0));
       return mix(col, stuff, smoothstep(1.03, 0.94, d));
     }
@@ -564,7 +587,7 @@ vec3 scene(vec2 p) {
         // A far larger flower of light passing over, and thin tendrils before it.
         Petal o = petalOf(near, 2.0, 2.3, 1.03);
         float ph = uHue + o.row / (0.5 * uRows);
-        if (o.there) made = made * (0.72 + 0.28 * smoothstep(0.0, 0.5, o.edge)) + front * (pal(ph + 0.8) * 0.45 * exp(-squared((o.edge - 0.05) / 0.035)) + pal(ph + 0.4) * 0.22 * exp(-o.edge * 5.0));
+        if (o.there) made = made * mix(1.0, 0.72 + 0.28 * smoothstep(0.0, 0.5, o.edge), front) + front * (pal(ph + 0.8) * 0.45 * exp(-squared((o.edge - 0.05) / 0.035)) + pal(ph + 0.4) * 0.22 * exp(-o.edge * 5.0));
         made = lay(made, softVines(1.5 * near + vec2(0.25, 0.0), 0.75 * uRows, 0.75 * e, detail, 0.03), front * 0.85);
       }
     } else {

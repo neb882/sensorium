@@ -503,6 +503,9 @@ The ketamine draft has one choice, `place` (FX-96, 2026-12-24; shares 0.5 and 0.
 `receding`) and `adrift` (no hall: the scene hangs in an endless dark, drawn by `adrift`). The spread of `receding`'s
 `distance` acts in the hall only.
 
+The psilocybin draft has one choice, `the ridges` (FX-106, 2026-12-25; shares 0.34, 0.33 and 0.33, guessed): the width of a ridge
+on surfaces is `fine` (the draft as written, 0.024 of the height), `middling` (0.029, with a spread of 0.05) or `broad` (0.036).
+
 Each of the five drafts has spreads (guessed; as the drafts are since 2026-12-23): 8 to 10 figures a draft, each of a parameter whose curve is 0 at
 intensity 0 or of an effect whose strength is 0 there, so that intensity 0 stays the input in every version. A spread is held
 under the top of its parameter's range, so that it scales the figure both ways.
