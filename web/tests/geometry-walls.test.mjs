@@ -103,7 +103,13 @@ const measured = (file, what, painted, places = PLACES) => session.page.evaluate
   };
   return places.map((place) => {
     if (what === 'hues') return hues(drawn(colour, place, 'vec3(0.5)'));
-    if (what === 'reach') return Array.from(drawn(where, place, 'vec3(0.5)')).filter((_, i) => i % 4 === 3);
+    if (what === 'reach') {
+      // How far each ray went, bit for bit, as two sums of 32 bits, and how many went a way of their own: the numbers themselves are too many to send.
+      const far = new Uint32Array(drawn(where, place, 'vec3(0.5)').filter((_, i) => i % 4 === 3).buffer);
+      let [a, b] = [2166136261, 5381];
+      for (const bits of far) { a = Math.imul(a ^ bits, 16777619) >>> 0; b = (Math.imul(b, 33) + (bits ^ (bits >>> 15))) >>> 0; }
+      return { sum: `${a} ${b}`, rays: far.length, kinds: new Set(far).size };
+    }
     if (what === 'ending') return ending(drawn(where, place, 'vec3(0.5)'), drawn(colour, place, 'vec3(p, 0.3)'), module.spaceOf(place).uFar);
     return what === 'flat' ? flat(drawn(colour, place, 'vec3(p, 0.3)')) : cut(drawn(where, place, 'vec3(0.5)'), drawn(colour, place, 'vec3(p, 0.5)'));
   });
@@ -113,8 +119,9 @@ const said = (list) => FAMILIES.map(({ name }, f) => `${name} ${mean(list.slice(
 
 test('1. the forms have not moved', async () => {
   const [now, then] = [await measured(NOW, 'reach', 0), await measured(THEN, 'reach', 0)];
-  now.forEach((frame, i) => assert.ok(frame.every((v, k) => v === then[i][k]), `place ${i} has moved`));
-  assert.ok(new Set(now[0]).size > 1000, 'every ray went as far: this check met nothing');
+  now.forEach((frame, i) => assert.equal(frame.sum, then[i].sum, `place ${i} has moved`));
+  console.log(`${now.reduce((all, { rays }) => all + rays, 0)} rays`);
+  assert.ok(now.every(({ kinds }) => kinds > 1000), 'every ray went as far: this check met nothing');
 });
 
 test('2. few blocks of a picture are without detail', async () => {
