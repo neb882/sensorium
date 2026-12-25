@@ -617,8 +617,10 @@ for (const kind of ['a photo', 'a video']) {
             last = data;
             out.push({ spell, shutFor, apart, held: pressed !== null && let_go === null, after: let_go !== null });
           }
-          if (pressed === null && out.length > 2) { pressed = now; button.click(); } else if (pressed !== null && let_go === null && now - pressed > 1200) { let_go = now; button.click(); }
-          if (let_go !== null && now - let_go > 1200) resolve(out);
+          // Held, and let go, for 1.2 seconds each and until four frames of it were seen: a slow machine draws three in that time.
+          const seen = (part) => out.filter((s) => s[part]).length > 3;
+          if (pressed === null && out.length > 2) { pressed = now; button.click(); } else if (pressed !== null && let_go === null && now - pressed > 1200 && seen('held')) { let_go = now; button.click(); }
+          if (let_go !== null && now - let_go > 1200 && seen('after')) resolve(out);
           else requestAnimationFrame(look);
         };
         look();
