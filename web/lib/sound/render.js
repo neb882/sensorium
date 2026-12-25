@@ -185,21 +185,35 @@ function isOffAt(effect, values) {
 function interpolateSamples(points, times, start, stop, rate) {
   const out = new Float64Array(stop - start);
   const last = times.length - 1;
-  for (let n = start, i = 0; n < stop; n++, i++) {
+  // A stretch between two points at a time (AU-28): its line is the same for every sample in it, and a level one is filled at once.
+  for (let n = start; n < stop;) {
     const x = n / rate;
-    if (x > times[last]) {
-      out[i] = points[last];
-      continue;
-    }
     if (x < times[0]) {
-      out[i] = points[0];
+      out[n++ - start] = points[0];
       continue;
     }
     let j = Math.min(last, Math.floor(x * 100));
     while (j < last && times[j + 1] <= x) j += 1;
     while (j > 0 && times[j] > x) j -= 1;
-    if (j === last || x === times[j]) out[i] = points[j];
-    else out[i] = ((points[j + 1] - points[j]) / (times[j + 1] - times[j])) * (x - times[j]) + points[j];
+    const here = points[j];
+    let ends = j;
+    while (ends < last && points[ends + 1] === here) ends += 1;
+    if (ends === last) return out.fill(here, n - start);
+    if (ends > j) {
+      // Level from here to the point `ends`: up to the last sample before it.
+      const to = Math.max(n + 1, Math.min(stop, Math.floor(times[ends] * rate)));
+      out.fill(here, n - start, to - start);
+      n = to;
+      continue;
+    }
+    const from = times[j];
+    const until = times[j + 1];
+    const slope = (points[j + 1] - here) / (until - from);
+    for (let at = x; at < until; at = n / rate) {
+      out[n - start] = at === from ? here : slope * (at - from) + here;
+      n += 1;
+      if (n === stop) break;
+    }
   }
   return out;
 }

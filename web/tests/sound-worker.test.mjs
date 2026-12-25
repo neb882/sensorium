@@ -13,7 +13,7 @@
 //   - The button that shuts the eyes brings in the closed sound with a crossfade of 0.6 seconds and the open track again over the
 //     linger, under the caps; the last press wins; a change while it is held brings in that change's closed sound; compare, the
 //     unticked box and a profile with no `closed.sound` change nothing; the open list is not run again for a press, except for a
-//     track of over 60 seconds; and what is made in the spare time is dropped for a change.
+//     track of over 60 seconds; and what is made in the spare time is put off or dropped for a change.
 // Nobody listens to anything here.
 //
 // Broken to prove it (docs/reports/AU-24.md has each line): the look at the messages between two entries taken out, a drop that
@@ -154,7 +154,7 @@ test('a render that fails says why, and the next is made', async () => {
 // ---- AU-28: the page's player over the worker, with a clock that the test moves ----
 
 const { SoundPlayer } = await import('../lib/sound/player.js');
-const { caps, channelLevels, windowLevels } = await import('../lib/sound/guard.js');
+const { caps, channelLevels, toneLevels, windowLevels } = await import('../lib/sound/guard.js');
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 /** The player on a clip of `sound` that loops, over the worker above, with `nodes`, every buffer node it started. */
@@ -162,7 +162,7 @@ async function playerOn(sound, { rate = RATE, delay = null } = {}) {
   const nodes = [];
   const timers = [];
   let now = 0;
-  const real = { setTimeout: globalThis.setTimeout, setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval, Worker: globalThis.Worker, performance: Object.getOwnPropertyDescriptor(globalThis, 'performance') };
+  const real = { setTimeout: globalThis.setTimeout, setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval, clearTimeout: globalThis.clearTimeout, Worker: globalThis.Worker, performance: Object.getOwnPropertyDescriptor(globalThis, 'performance') };
   const context = {
     sampleRate: rate,
     destination: {},
@@ -182,7 +182,13 @@ async function playerOn(sound, { rate = RATE, delay = null } = {}) {
     },
   };
   // The worker's timers of 0 stay the machine's; the player's waits go by the test's clock.
-  globalThis.setTimeout = (run, ms = 0) => (ms > 0 ? timers.push({ at: now + ms / 1000, run }) : real.setTimeout(run, 0));
+  globalThis.setTimeout = (run, ms = 0) => {
+    if (!(ms > 0)) return real.setTimeout(run, 0);
+    const timer = { at: now + ms / 1000, run };
+    timers.push(timer);
+    return timer;
+  };
+  globalThis.clearTimeout = (timer) => { if (timer?.run) globalThis.clearInterval(timer); else real.clearTimeout(timer); };
   globalThis.setInterval = (run, ms) => { const timer = { at: now + ms / 1000, run, every: ms / 1000 }; timers.push(timer); return timer; };
   globalThis.clearInterval = (timer) => { const k = timers.indexOf(timer); if (k >= 0) timers.splice(k, 1); };
   Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => now * 1000 } });
@@ -235,6 +241,13 @@ async function playerOn(sound, { rate = RATE, delay = null } = {}) {
         await rest();
       }
     },
+    /** A page that stands still for `seconds`: the clock goes on, and then an answer held back is seen before the look at the drift. */
+    async stall(seconds) {
+      now += seconds;
+      if (!clip.paused) clip.seconds = (clip.seconds + seconds * out.rateOf) % length;
+      for (const timer of timers.filter((t) => !t.every && t.at <= now)) { timers.splice(timers.indexOf(timer), 1); timer.run(); }
+      await rest();
+    },
     /** New settings, and the clock moved on for `seconds`. */
     async change(settings, seconds = 0) {
       const done = player.set(settings);
@@ -262,7 +275,7 @@ async function playerOn(sound, { rate = RATE, delay = null } = {}) {
     },
     close() {
       player.detach();
-      Object.assign(globalThis, { setTimeout: real.setTimeout, setInterval: real.setInterval, clearInterval: real.clearInterval, Worker: real.Worker });
+      Object.assign(globalThis, { setTimeout: real.setTimeout, setInterval: real.setInterval, clearInterval: real.clearInterval, clearTimeout: real.clearTimeout, Worker: real.Worker });
       Object.defineProperty(globalThis, 'performance', real.performance);
     },
   };
@@ -506,8 +519,8 @@ async function nextRoundNear(run, track, what) {
   const apart = mostApart(run.heard(from, from + LONG), track);
   assert.ok(apart < 1e-6, `${what}: ${apart} apart`);
 }
-function underCaps(heard, what) {
-  const limits = caps(f64(bed), RATE);
+function underCaps(heard, what, sound = bed) {
+  const limits = caps(f64(sound), RATE);
   const slack = 1 + 1e-6;
   assert.ok(Math.max(...windowLevels(heard, RATE)) <= limits.cap * slack, `${what}: the loudest 0.4 seconds`);
   for (const one of channelLevels(heard, RATE)) assert.ok(Math.max(...one) <= limits.channelCap * slack, `${what}: one ear`);
@@ -601,7 +614,7 @@ test('AU-28: the closed sound made in the spare time is dropped for a change, an
   const closed = await ask({ type: 'closed' }).answer;
   assert.deepEqual([closed.type, closed.dropped, closed.finished], ['closed', true, 1]);
   assert.equal((await next.answer).serial, made.serial + 1);
-  const short = room(RATE, 2.5, 2); // less than LEAD, 0.6 seconds, `AFTER` and half a second
+  const short = room(RATE, 2.2, 2); // less than LEAD, 0.6 seconds and `AFTER`
   const run = await playerOn(short);
   try {
     await run.change(settings(1, { profile: eyed }));
@@ -636,4 +649,105 @@ test('AU-28: the closed sound of a track of over 60 seconds is made at each pres
   await ask({ type: 'switch', at: 0, whole: true, eyes: true }).answer;
   await ask({ type: 'commit' }).answer;
   await assert.rejects(ask({ type: 'switch', at: 0, whole: true, eyes: true }).answer, /has not been made/, 'it is not kept past its press');
+});
+
+/** Runs `body` with two modules put in the place of the closed sound's and the open one's, so that each gives the track named. */
+async function standingIn(open, closed, body) {
+  const kept = ['pulse', 'auditory-suppression'].map((name) => [name, MODULES.get(name)]);
+  const mean = (sound, track) => (sound[0].length === track[0].length ? track : sound);
+  MODULES.set('pulse', { ...kept[0][1], apply: (sound) => mean(sound, open) });
+  MODULES.set('auditory-suppression', { ...kept[1][1], apply: (sound) => mean(sound, closed) });
+  try {
+    await body(parseProfile({ ...DATA, sound: [entry('pulse', { pulse: [[0, 0], [1, 0.5]] })], closed: { linger: 1.5, effects: [], sound: [entry('auditory-suppression', { muffling: [[0, 0], [1, 0.8]] })] } }, EFFECTS, () => true, null, SOUND_EFFECTS));
+  } finally { for (const [name, module] of kept) MODULES.set(name, module); }
+}
+
+test('AU-28: a press between two loud tracks whose loud parts meet at the change is under the caps, which it would be over by itself', async () => {
+  // Loud noise and a high tone: 4 seconds of the clip, the same of the open track up to the press, and of the closed one from it.
+  const noise = (() => { let s = 12345; return Float64Array.from({ length: LONG * RATE }, () => { s = (s * 16807) % 2147483647; return s / 2147483647 - 0.5; }); })();
+  const loud = (from, to) => [0, 1].map((c) => Float64Array.from({ length: LONG * RATE }, (_, n) => (n >= from * RATE && n < to * RATE ? 0.5 * noise[(n + 7919 * c) % noise.length] + 0.2 * Math.sin((2 * Math.PI * 3000 * n) / RATE) : 0.02 * noise[n])));
+  const clip = loud(0, 4);
+  await standingIn(loud(1, 5.05), loud(5.3, 9.3), async (standIn) => {
+    const run = await playerOn(clip);
+    try {
+      await run.change(settings(1, { profile: standIn }));
+      run.clip.seconds = 0.9;
+      run.play();
+      await run.go(3.35);
+      const from = run.now - 3.2;
+      run.player.shut(true);
+      await run.go(6.5);
+      const { at, eyes } = run.player.heard;
+      assert.ok(eyes && at > 4.9 && at < 5.1, `the press came in at ${at}`);
+      const heard = run.heard(from, run.now - 0.1);
+      underCaps(heard, 'the press', clip);
+      const { toneCap, heldCap } = caps(f64(clip), RATE);
+      const { short, held } = toneLevels(heard, RATE);
+      assert.ok(short <= toneCap * (1 + 1e-6) && held <= heldCap * (1 + 1e-6), `the high band: ${short / toneCap} and ${held / heldCap} of its caps`);
+    } finally { run.close(); }
+  });
+});
+
+test('AU-28: let go near the end of a round, the open track comes in over what is left of it; only with less than 0.3 seconds left does it wait for the next', async () => {
+  for (const [at, waits] of [[9.2, false], [9.8, false], [10.1, true]]) {
+    const run = await playing(0.5, 1);
+    try {
+      await run.change(settings(1, { profile: eyed }), 3);
+      run.player.shut(true);
+      await run.go(3);
+      assert.equal(run.player.heard.eyes, true);
+      await run.go(at - run.player.position());
+      const pressed = run.player.position();
+      const before = run.told.filter((m) => m.type === 'switch').length;
+      run.player.shut(false);
+      await run.go(3.2);
+      const { heard } = run.player;
+      assert.equal(heard.eyes, false, `let go at ${at}`);
+      const { fade } = run.told.filter((m) => m.type === 'switch')[before];
+      if (waits) assert.ok(heard.at < 2 && fade === 1.5 * RATE, `let go at ${pressed}: it came in at ${heard.at}, over ${fade / RATE} seconds`);
+      else {
+        assert.ok(heard.at - pressed < 0.8, `let go at ${pressed}, it came in at ${heard.at}`);
+        assert.ok(fade >= 0.3 * RATE - 1 && fade < 1.5 * RATE && heard.at + fade / RATE + 1 <= LONG + 1e-3, `a crossfade of ${fade / RATE} seconds at ${heard.at}`);
+      }
+      await nextRoundIs(run, wanted(1), 'the open track');
+    } finally { run.close(); }
+  }
+});
+
+test('AU-28: the closed sound is made ahead once 2 seconds have gone by with nothing asked for, and a change puts it off', async () => {
+  const run = await playing(0.5, 1);
+  const closed = () => run.told.filter((m) => m.type === 'closed').length;
+  try {
+    await run.change(settings(1, { profile: eyed }), 1.5);
+    assert.equal(closed(), 0, 'not yet');
+    await run.change(settings(0.8, { profile: eyed }), 1.5);
+    assert.equal(closed(), 0, 'put off by the change');
+    await run.go(1.5);
+    assert.equal(closed(), 1, 'made ahead');
+    run.player.shut(true);
+    await run.go(2);
+    assert.equal(run.player.heard.eyes, true);
+    assert.equal(closed(), 1, 'and not again for the press');
+  } finally { run.close(); }
+});
+
+test('AU-28: where the whole track comes only after the round has gone by, on a page that stood still, it is played at the next look', async () => {
+  let late = false;
+  const run = await playing(0.5, 8, { delay: (message) => (late && message.type === 'whole' ? 2 : 0) });
+  try {
+    late = true;
+    const done = run.player.set(settings(1));
+    await run.rest();
+    await run.go(1.2);
+    assert.equal(run.player.heard.serial, run.player.made.serial);
+    assert.equal(run.player.joint.whole, null, 'the whole track is not here yet');
+    await run.stall(LONG - run.player.position() + 0.3);
+    late = false;
+    await done;
+    await run.go(0.2);
+    const since = run.context.currentTime;
+    const at = Math.round(run.player.position() * RATE);
+    await run.go(1.5);
+    assert.equal(mostApart(run.heard(since, since + 1.4), wanted(1).map((x) => x.subarray(at, at + 1.4 * RATE))), 0, 'the new track, from the start of the round');
+  } finally { run.close(); }
 });

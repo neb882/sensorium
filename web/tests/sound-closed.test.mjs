@@ -21,9 +21,9 @@ import { cells, difference } from '../../tools/scene_sounds.mjs';
 import { courseDark, valuesOf } from '../lib/profile.js';
 import { versionSeed } from '../lib/seed.js';
 import { caps, channelLevels, guard, toneLevels, windowLevels } from '../lib/sound/guard.js';
-import { blinkSpans, closedSteps, renderSound, renderSteps } from '../lib/sound/render.js';
+import { MODULES, blinkSpans, closedSteps, renderSound, renderSteps } from '../lib/sound/render.js';
 import { usesRecorded } from '../lib/sound/voices.js';
-import { crossfade } from '../lib/sound/compose.js';
+import { crossfade, joined } from '../lib/sound/compose.js';
 import { soundToWrite } from '../lib/save-video.js';
 import blinks, { Schedule, firstStart, floorGap, smooth } from '../effects/blinks.js';
 
@@ -161,6 +161,78 @@ if (!isMainThread) {
       for (const [which, levels] of Object.entries(one.worst)) {
         for (const [cap, over] of Object.entries(levels)) assert.ok(over <= 1 + 1e-9, `${one.draft} on ${one.scene}, ${which}: ${over} times the ${cap} cap`);
       }
+    }
+  });
+
+  test('a change of 0.3, 0.6 or 1.5 seconds between two guarded tracks whose loud parts lie either side of it is under the five caps, which it would be over by itself', () => {
+    const seconds = 24;
+    const at = 10;
+    const draw = (seed) => { let s = seed; return Float64Array.from({ length: seconds * RATE }, () => { s = (s * 16807) % 2147483647; return s / 2147483647 - 0.5; }); };
+    const noise = [draw(12345), draw(54321)];
+    const tone = (n) => Math.sin((2 * Math.PI * 6000 * n) / RATE);
+    const sound = (level) => noise.map((x) => x.map((v, n) => level(n / RATE, v, tone(n))));
+    // The input is loud for 4 seconds, noise and a high tone, so that its cap over 8 seconds is lower than what 4 may hold.
+    const full = (v, h) => 0.5 * v + 0.2 * h;
+    const input = sound((t, v, h) => (t < 4 ? full(v, h) : 0.02 * v));
+    for (const x of input) x[RATE] = 0.95; // one click, so that a burst is held by its level and not by its peak
+    const limits = caps(input, RATE);
+    const under = (samples, what) => { for (const [cap, over] of Object.entries(overCaps(samples, limits))) assert.ok(over <= 1 + 1e-9, `${what}: ${over} times the ${cap} cap`); };
+    for (const fade of [0.3, 0.6, 1.5]) {
+      const size = Math.round(fade * RATE);
+      // A burst round the start of the change and one a little after it, inside one window of 0.4 seconds; and the input's own noise and tone for 4 seconds on each side.
+      const pairs = {
+        burst: [sound((t, v) => (t >= at - 0.03 && t < at + 0.05 ? 2 : 0.02) * v), sound((t, v) => (t >= at + 0.29 && t < at + 0.37 ? 2 : 0.02) * v)],
+        tone: [sound((t, v, h) => 0.02 * v + (t >= at - 4 && t < at ? full(v, h) : 0)), sound((t, v, h) => 0.02 * v + (t >= at + fade && t < at + fade + 3.5 ? full(v, h) : 0))],
+      };
+      const worst = { level: 0, channel: 0, peak: 0, tone: 0, held: 0 };
+      for (const [which, pair] of Object.entries(pairs)) {
+        const [old, next] = pair.map((one) => guard(one, RATE, { limits }).samples);
+        const bare = overCaps(joined(old, next, at * RATE, size), limits);
+        for (const cap of Object.keys(worst)) worst[cap] = Math.max(worst[cap], bare[cap]);
+        under(crossfade(old, next, at * RATE, RATE, limits, size).samples, `the ${which} over ${fade} s`);
+      }
+      console.log(`# over ${fade} s, with neither guard nor hold: ${Object.entries(worst).map(([cap, over]) => `${cap} ${over.toFixed(2)}`).join(', ')} of the caps`);
+      assert.ok(worst.held > 1.1, `over ${fade} s the two tones alone are ${worst.held} of the held cap`);
+      if (fade < 1) for (const cap of ['level', 'channel', 'tone']) assert.ok(worst[cap] > 1.03, `over ${fade} s the two bursts alone are ${worst[cap]} of the ${cap} cap`);
+    }
+  });
+
+  test('a closed entry is worked half a second before its blink, on the open sound, with the input as its source and a seed of its own for each version', () => {
+    const rate = 16000;
+    const seconds = 6;
+    const input = scene('moss').map((x) => x.subarray(0, seconds * rate));
+    const use = (effect, params) => ({ effect, standing: 'guessed', source: 'test', params });
+    const raw = {
+      format: 1, name: 'closed-list-test', class: 'test', about: 'A profile for the tests. It stands for no substance.',
+      effects: [use('blinks', { closed: [[0, 0], [1, 1]], every: [[0, 20]], uneven: [[0, 0]], close: [[0, 0.4]], shut: [[0, 1.5]], first: [[0, 2]] })],
+      // The open list turns the sound down, so that a source read from it would make the band quieter.
+      sound: [use('auditory-suppression', { quieting: [[0, 0], [1, 0.9]] })],
+      closed: { arrive: 0.5, linger: 1, effects: [], sound: [use('auditory-distortion', { room: [[0, 0], [1, 1]], decay: [[0, 3]], damping: [[0, 0.4]], keep: [[0, 1]] }), use('static', { amount: [[0, 0], [1, 0.6]], low: [[0, 200]], high: [[0, 900]], every: [[0, 0]], width: [[0, 1]] })] },
+    };
+    const profile = parsed(raw);
+    const limits = caps(input, rate);
+    // The entries worked here, from what the order says of them: their curves hold one value, so each is a constant.
+    const work = (sound, source, version) => profile.closed.sound.reduce((heard, one, i) => {
+      const held = valuesOf(one, 1, {}, 0, 1);
+      const values = {
+        one: (name, from, to) => new Float64Array(to - from).fill(held[name]),
+        at: (name) => held[name],
+        chunk: (from, to) => Object.fromEntries(Object.entries(held).map(([name, v]) => [name, new Float64Array(to - from).fill(v)])),
+      };
+      const { name } = one.effect;
+      return MODULES.get(name).apply(heard, values, { rate, channels: heard.length, seed: versionSeed(version, i, `closed ${name}`), caps: limits, source, recordings: null, view: null });
+    }, sound);
+    for (const version of [0, 3]) {
+      const got = renderSound(input, rate, profile, 1, { version });
+      const [first, last] = [(2 - 0.5) * rate, (2 + 0.4 + 1.5 + 1) * rate];
+      const cut = (sound) => sound.map((x) => x.subarray(first, last));
+      const closed = work(cut(got.open), cut(input), version);
+      const want = got.open.map((x) => Float64Array.from(x));
+      const [span] = blinkSpans(profile, 1, input[0].length, rate, { version });
+      assert.deepEqual([span.first, span.last], [first, last], 'half a second before the blink to the end of its linger');
+      closed.forEach((y, c) => y.forEach((v, n) => { const w = span.weight[n]; if (w > 0) want[c][first + n] = (1 - w) * want[c][first + n] + w * v; }));
+      assert.ok(alike(got.samples, guard(want, rate, { limits }).samples), `version ${version}: the blink`);
+      assert.ok(alike(run(closedSteps(got.open, input, rate, profile, 1, { version })).value.samples, guard(work(got.open, input, version), rate, { limits }).samples), `version ${version}: the button`);
     }
   });
 

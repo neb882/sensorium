@@ -34,7 +34,8 @@
 //
 // The closed eyes (AU-28). While the visitor's button holds the eyes shut (`shut`), the track heard is the closed sound of the
 // settings (`closed.sound` of the profile, from end to end), and letting go brings the open track back, both by the same
-// change with a longer crossfade. The worker makes the closed track in its spare time once the open one has come in.
+// change with a longer crossfade. The worker makes the closed track in its spare time, once `QUIET` seconds have gone by
+// with nothing asked for: an entry of it cannot be broken off, and the next press would wait for one.
 //
 // What the track follows is a timeline: any <video> element (`videoTimeline`), the page's own or another that plays in its
 // place (`follow`), or the test video (`clipTimeline`), whose sound is its place's, made in code, and which loops. A chosen
@@ -65,8 +66,11 @@ const STAYS = 0.25;
 // AU-28: the crossfade as the button shuts the eyes, and as it opens them for a profile with no `closed.linger`, in seconds. Guessed.
 export const SHUT_FADE = 0.6;
 export const OPEN_FADE = 0.3;
-// What a round must have left beside a longer crossfade, in seconds, so that a wait for the round that ends late does not miss it. Guessed.
+// The shortest a longer crossfade is made where the round has little left, and what a short round keeps beside one, in seconds, so that a wait for the round that ends late does not miss it. Guessed.
+const LEAST_FADE = 0.3;
 const ROOM = 0.5;
+// How long nothing has been asked for before the closed sound is made ahead, in seconds. Guessed.
+export const QUIET = 2;
 // How often the drift is looked at while the video plays, in milliseconds.
 const LOOK = 100;
 
@@ -152,6 +156,7 @@ export class SoundPlayer {
     this.madeFor = null;
     this.on = null; // the track that came in last: {serial, eyes}, `eyes` true for its closed sound (AU-28)
     this.closing = null; // the closed sound asked for: {serial, answer}, `answer` a promise, or null (AU-28)
+    this.spare = null; // the timer that waits for a quiet `QUIET` seconds to make the closed sound ahead (AU-28)
     this.busy = null; // a promise while the worker makes a track or a change
     this.again = false; // the settings changed while the worker was busy
     this.rendering = null; // the `id` of the render the worker is asked for and has not answered, or null (AU-24)
@@ -272,6 +277,7 @@ export class SoundPlayer {
   /** Lets go of the clip: its listeners, the track playing, and the element's own sound is heard again. */
   detach() {
     this.dropRender(); // nobody will hear it
+    clearTimeout(this.spare);
     this.whole = false;
     this.unlisten();
     this.stop();
@@ -380,6 +386,7 @@ export class SoundPlayer {
   async set(settings) {
     this.settings = settings;
     this.asked += 1;
+    clearTimeout(this.spare);
     if (this.busy) this.again = true;
     this.dropRender(); // a track under way, or a closed one made in the worker's spare time
     if (!this.active) {
@@ -393,6 +400,7 @@ export class SoundPlayer {
 
   /** Runs `remake`, or gives the one that runs, which looks again. */
   async work() {
+    clearTimeout(this.spare);
     if (this.busy) return this.busy;
     this.busy = this.remake();
     try { await this.busy; } finally { this.busy = null; }
@@ -452,8 +460,11 @@ export class SoundPlayer {
       if (!(await this.bringWanted())) continue;
       this.onChange();
     } while (this.again && this.active);
-    // In the worker's spare time: whatever is asked for next drops it.
-    if (this.clip === clip && this.active && this.madeFor === this.asked && this.made?.spare) this.makeClosed().catch(() => {});
+    // In the worker's spare time: whatever is asked for next puts it off, or drops it.
+    if (this.clip === clip && this.active && this.madeFor === this.asked && this.made?.spare) {
+      clearTimeout(this.spare);
+      this.spare = setTimeout(() => { if (this.clip === clip && !this.busy) this.makeClosed().catch(() => {}); }, QUIET * 1000);
+    }
   }
 
   /** What `remake` does about the track of the settings now: true once it is made, false where it is to look again. */
@@ -555,7 +566,9 @@ export class SoundPlayer {
    * is held nothing of the old track is heard, so the new one is kept whole for the release (AU-28).
    *
    * With `eyes` what comes in is the closed sound of the track made last (AU-28). `fade` is the crossfade's length in seconds. A
-   * short round has no room for a long one: it is shortened to what the round has room for, and never below `FADE`.
+   * longer one than `FADE` is shortened to what is left of the round, so that a release near the end is heard at once, and only
+   * where less than `LEAST_FADE` is left does it wait for the next round. A round with no room for that takes what it has room
+   * for, and never less than `FADE`.
    */
   async bringIn(whole = false, { eyes = false, fade = FADE } = {}) {
     const clip = this.clip;
@@ -577,10 +590,11 @@ export class SoundPlayer {
       const end = this.trackLength / this.rate;
       const { lead, capped } = this.lead(timeline, end);
       const seconds = this.timeOn() + (paused ? 0 : lead);
-      const mixed = timeline.loop ? Math.max(FADE, Math.min(fade, end - lead - AFTER - ROOM)) : fade;
+      const least = Math.min(fade, Math.max(FADE, Math.min(LEAST_FADE, end - lead - AFTER - ROOM)));
+      const mixed = timeline.loop ? Math.max(least, Math.min(fade, end - seconds - AFTER)) : fade;
       // A clip that loops: a change too near the end, where the stretch the guard needs would pass it, waits for the loop
       // (for a course over several loops, WB-38, the end of the course).
-      if (timeline.loop && !paused && seconds + mixed + AFTER > end) {
+      if (timeline.loop && !paused && seconds + mixed + AFTER > end + 1e-6) {
         await wait((end - this.timeOn()) / timeline.rate + 0.05);
         if (this.clip !== clip) return;
         continue;
