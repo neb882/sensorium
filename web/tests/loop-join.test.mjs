@@ -3,12 +3,12 @@
 // for as long as the drafts' own blinks say, inside the stretches the closed sound is heard in; and at second 10 the picture changes
 // no more than it does from any frame to the next, for ketamine, the deliriants and DMT behind the lids and for LSD with "Close
 // your eyes" pressed. What a visitor does still begins a new session, at the right second of the course: a move of the position, another
-// version, a Compare let go over the loop; and a pause does not.
+// version, a Compare let go over the loop; and a pause does not. The flash guard and the settle go by the same clock.
 //
 // The page is driven as a visitor opens it, with a clock of the test's own (`ownClock`): the page's time stands until the test moves
 // it, so that a slow machine draws every frame it is asked for. Before each frame that is drawn the test waits until nothing the
 // page has asked for is still on its way. Where only the seconds and the values are what is asked, the frames are written down and
-// not drawn (`drawing` false). Nothing here is shown to a person.
+// not drawn (`drawing` false), and so are the first 7 seconds before the loops that are looked at. Nothing here is shown to a person.
 //
 // Broken to prove it (docs/reports/FX-100.md): with `renderClipFrame` told the video's own second, as before, every test here fails.
 import { test, before, after } from 'node:test';
@@ -29,7 +29,7 @@ after(async () => { await browser?.close(); await site?.close(); });
 
 /** An init script: the page's clock stands and its animation frames wait, once `held`, until the test moves them on. */
 function ownClock() {
-  const real = { ask: window.requestAnimationFrame.bind(window), cancel: window.cancelAnimationFrame.bind(window), fetch: window.fetch.bind(window), bitmap: window.createImageBitmap.bind(window), send: XMLHttpRequest.prototype.send };
+  const real = { ask: window.requestAnimationFrame.bind(window), cancel: window.cancelAnimationFrame.bind(window), fetch: window.fetch.bind(window), bitmap: window.createImageBitmap.bind(window), send: XMLHttpRequest.prototype.send, later: window.setTimeout.bind(window) };
   const clock = { now: 1000, held: false, waiting: [], id: 0, coming: 0, at: 0, base: 0 };
   window.testClock = clock;
   performance.now = () => clock.now;
@@ -40,8 +40,14 @@ function ownClock() {
     return clock.id;
   };
   window.cancelAnimationFrame = (id) => { if (id < 0) clock.waiting = clock.waiting.filter(([n]) => n !== id); else real.cancel(id); };
-  // What the page has asked for and has not got: files, and pictures being decoded.
-  const came = () => setTimeout(() => { clock.coming -= 1; }, 0);
+  // What the page has asked for and has not got: files, pictures being decoded, and work it does a turn at a time (`setTimeout` of 0,
+  // by which `lib/people.js` makes a person's sheet ready).
+  const came = () => real.later(() => { clock.coming -= 1; }, 0);
+  window.setTimeout = (call, wait, ...given) => {
+    if (wait > 0 || typeof call !== 'function') return real.later(call, wait, ...given);
+    clock.coming += 1;
+    return real.later(() => { came(); call(...given); }, 0);
+  };
   const counted = async (work) => { clock.coming += 1; try { return await work(); } finally { came(); } };
   window.fetch = (...asked) => counted(async () => {
     const answer = await real.fetch(...asked);
@@ -57,7 +63,7 @@ function ownClock() {
   /** Resolves once nothing has been on its way for five looks in a row. */
   clock.quiet = async () => {
     for (let calm = 0; calm < 5;) {
-      await new Promise((next) => { setTimeout(next, 2); });
+      await new Promise((next) => { real.later(next, 2); });
       calm = clock.coming ? 0 : calm + 1;
     }
   };
@@ -83,19 +89,20 @@ async function opening(draft, version = 0, { drawing = true } = {}) {
   // Every frame handed to a session, as the page hands it: `window.told`.
   await page.evaluate(async (drawing) => {
     const { Session } = await import(new URL('./lib/render.js', location.href));
-    if (!drawing) { // nor is the scene's own picture made for each frame: the one it opened on stands for all
-      const { FrameMaker } = await import(new URL('./lib/test-clip.js', location.href));
-      FrameMaker.prototype.bytes = function bytes() { return this.kept.data; };
-    }
+    // Nor is the scene's own picture made for a frame that is not drawn: the last one made stands for it.
+    const { FrameMaker } = await import(new URL('./lib/test-clip.js', location.href));
+    const { bytes } = FrameMaker.prototype;
+    FrameMaker.prototype.bytes = function made(i) { return window.drawing ? bytes.call(this, i) : this.kept.data; };
     const { frame } = Session.prototype;
     const seen = new WeakSet();
     window.told = [];
+    window.drawing = drawing;
     Session.prototype.frame = function told(image, values, info, options) {
       const place = this.effects.findIndex((effect) => effect.name === 'blinks');
       const { shut } = this.instances[place].shutOf(values[place], info);
-      const nothing = () => ({ w: 0, moved: { x: 0, y: 0, speed: 0, cut: false }, blocks: { input: new Float64Array(576), output: new Float64Array(576) } });
-      const out = drawing ? frame.call(this, image, values, info, options) : nothing();
-      window.told.push({ at: window.testClock.at, index: info.index, seconds: info.seconds, repeat: info.repeat, shut, w: out.w, made: !seen.has(this) });
+      const nothing = () => ({ w: 0, moved: { x: 0, y: 0, speed: 0, cut: window.cutAt === window.testClock.at }, blocks: { input: new Float64Array(576), output: new Float64Array(576) } });
+      const out = window.drawing ? frame.call(this, image, values, info, options) : nothing();
+      window.told.push({ at: window.testClock.at, index: info.index, seconds: info.seconds, repeat: info.repeat, shut, w: out.w, made: !seen.has(this), values: values.map((value) => ({ ...value })) });
       seen.add(this);
       return out;
     };
@@ -103,7 +110,8 @@ async function opening(draft, version = 0, { drawing = true } = {}) {
   const chip = page.locator(`#substances [data-profile="${draft}-draft"]`);
   await chip.click();
   await page.waitForFunction((name) => document.querySelector(`#substances [data-profile="${name}-draft"]`).getAttribute('aria-pressed') === 'true' && document.getElementById('profile-list').value === `${name}-draft`, draft);
-  assert.equal(await page.locator('#intensity').inputValue(), String(INTENSITY[draft]), `${draft} opens at its own intensity`);
+  await page.evaluate(() => window.testClock.quiet()); // the draft's file is fetched at the press
+  await page.waitForFunction((value) => document.getElementById('intensity').value === value, String(INTENSITY[draft])); // its own, once it is read
   await page.evaluate(async () => {
     const clock = window.testClock;
     await clock.quiet();
@@ -137,6 +145,12 @@ const go = (page, to, { stride = 1, change = false, wait = true } = {}) => page.
   }
   return rows;
 }, { to, stride, change, wait });
+
+/** Goes on to second 7 with nothing drawn, and draws from there: the loop is at 10, and a frame of DMT takes seconds in software. */
+async function near(page) {
+  await go(page, 7 * FPS, { stride: 5, wait: false });
+  await page.evaluate(() => { window.drawing = true; });
+}
 
 const told = (page) => page.evaluate(() => window.told);
 const press = (page, id) => page.evaluate((name) => document.getElementById(name).click(), id);
@@ -201,12 +215,16 @@ async function join(page, what) {
 
 for (const draft of ['ketamine', 'deliriants', 'dmt']) {
   test(`${draft}: behind the lids the picture goes on over the loop at second 10`, { timeout: 400000 }, async () => {
-    await withDraft(draft, 0, {}, (page) => join(page, draft));
+    await withDraft(draft, 0, { drawing: false }, async (page) => {
+      await near(page);
+      await join(page, draft);
+    });
   });
 }
 
 test('LSD with "Close your eyes" pressed at second 8.5: the picture goes on over the loop', { timeout: 300000 }, async () => {
-  await withDraft('lsd', 0, {}, async (page) => {
+  await withDraft('lsd', 0, { drawing: false }, async (page) => {
+    await near(page);
     await go(page, 8.5 * FPS, { stride: 5 });
     await press(page, 'closed-eyes');
     await join(page, 'LSD, the button');
@@ -258,16 +276,44 @@ test('in the second loop a move of the position, another version and a Compare l
     assert.ok(Math.abs(other.seconds - on.seconds - 1 / FPS) < 1e-9, `at the second the course was at: ${other.seconds}`);
   });
   await withDraft('deliriants', 0, { drawing: false }, async (page) => {
-    // Held from second 9.5 to 10.5, over the loop.
+    // Held from second 9.5 to 19.5: over a loop, to the very frame of the video it was pressed at.
     await go(page, 9.5 * FPS, { stride: 5, wait: false });
     const before = (await told(page)).length;
     const compare = (kind) => page.evaluate((type) => document.getElementById('compare').dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1 })), kind);
     await compare('pointerdown');
-    await go(page, 10.5 * FPS, { stride: 1, wait: false });
+    await go(page, 19.5 * FPS, { stride: 5, wait: false });
     assert.equal((await told(page)).length, before, 'while Compare is held nothing is drawn through the effects');
     await compare('pointerup');
     const after = (await told(page)).slice(before);
     assert.equal(after.length, 1);
-    assert.ok(after[0].made && Math.abs(after[0].seconds - 10.5) < 1e-9, `let go it is a new session at second 10.5 of the course: ${JSON.stringify(after[0])}`);
+    assert.ok(after[0].made && Math.abs(after[0].seconds - 19.5) < 1e-9, `let go it is a new session at second 19.5 of the course: ${JSON.stringify(after[0])}`);
+  });
+});
+
+test('the flash guard and the settle of a view at rest go by the course too: neither stands still after a loop', { timeout: 300000 }, async () => {
+  await withDraft('psilocybin', 0, { drawing: false }, async (page) => {
+    // A cut that the follow is said to have seen in the second loop knocks the view back: the frame after it is drawn weaker.
+    const cut = LOOP + 5;
+    await page.evaluate(async (at) => {
+      window.cutAt = at;
+      const { Guard } = await import(new URL('./lib/guard.js', location.href));
+      window.clocks = [];
+      for (const name of ['begin', 'finish']) {
+        const own = Guard.prototype[name];
+        Guard.prototype[name] = function guarded(...given) {
+          window.clocks.push([name, given[name === 'begin' ? 0 : 1]]);
+          return own.apply(this, given);
+        };
+      }
+    }, cut);
+    await go(page, LOOP + 10, { wait: false });
+    const all = (await told(page)).filter((frame) => frame.at > 0);
+    const clocks = await page.evaluate(() => window.clocks);
+    for (const name of ['begin', 'finish']) assert.deepEqual(clocks.filter(([which]) => which === name).map(([, at]) => at), all.map((frame) => frame.seconds), `the guard's ${name} is given each frame's second in the course`);
+    // Of the open list's values, those that held still over the frame before: how far the one that falls most does.
+    const at = (n) => all.find((frame) => frame.at === n).values;
+    const [before, here, next] = [at(cut - 1), at(cut), at(cut + 1)];
+    const falls = here.flatMap((value, i) => Object.keys(value).filter((key) => value[key] > 1e-3 && Math.abs(value[key] / before[i][key] - 1) < 0.02).map((key) => 1 - next[i][key] / value[key]));
+    assert.ok(Math.max(...falls) > 0.1, `the view is knocked back by a cut in the second loop (${Math.max(...falls)})`);
   });
 });
