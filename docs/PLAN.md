@@ -44,7 +44,7 @@ Noted when they were found and not all seen again since.
 |---|---|
 | Deliriant draft's people | In the page's own room, which is photographed from above, heads stand level with the top of the armchair, so somebody near reads as a little short (seen on 2026-12-24). On the hillside they do not |
 | Deliriant draft | The rim round a dark thing reads as a glowing outline over a dark scene (DR-11). It was not seen in the room clip of 2026-12-22. It waits on the owner's eye |
-| Deliriant draft's sound | `knocks` and `heartbeat` take their size from the sound after the muffling, not before it as the voices do (AU-19) |
+| The sound of a short clip that loops | Its end against its start is not guarded together: with loud stand-ins up to 1.14 of the level cap and 1.45 of the tone's, for less than half a second at the join (AU-28's review). Older than AU-28 |
 | Things put on a wall | They drift a few percent of the frame's width on a hand-held clip. At a cut they keep their place on the screen |
 | `tracers` | Nothing is drawn between two frames, so a fast object leaves separate copies and not a streak |
 | `dark-edge` | Measured from pixel coordinates, so two picture sizes differ by up to 4.5 levels at its steepest (FX-07) |
