@@ -1,0 +1,74 @@
+--- a/web/app.js
++++ b/web/app.js
+@@ -3095,6 +3095,7 @@
+   try {
+     const result = await saveVideo({
+       source: saveSource(clip),
++      held: clip.still && clip.fresh && rise === 0 ? 0.001 : 0,
+       renderer,
+       profile,
+       intensity: state.profile ? state.intensity : 0,
+@@ -3624,7 +3625,10 @@
+     const { saved } = state;
+     shareFile(saved?.file, (words) => { if (state.saved === saved) $('save-video-status').textContent = words; });
+   });
+-  $('save-share').addEventListener('click', () => shareFile(state.savedPicture, (words) => showMessage(words, 'save')));
++  $('save-share').addEventListener('click', () => {
++    if (messageFrom === 'save') showMessage('');
++    shareFile(state.savedPicture, (words) => { showMessage(words, 'save'); $('message').scrollIntoView({ block: 'nearest' }); });
++  });
+   $('save-video-stop').addEventListener('click', () => state.saving?.abort());
+   $('reset').addEventListener('click', () => {
+     state.overrides = {};
+@@ -3664,6 +3668,12 @@
+   $('save-size').addEventListener('change', () => { state.saveSize = Number($('save-size').value); showSaveSizes(saveHeight()); });
+   $('save-beside').addEventListener('change', () => showSaveSizes(saveHeight()));
+   $('save').addEventListener('click', savePicture);
++  const staleShare = (event) => {
++    if (!event.target.matches('#intensity, #save-size, #save-file, #save-beside, #effect-controls input, #effect-controls select, #tune input[type=range]')) return;
++    state.choice += 1;
++    forgetPicture();
++  };
++  for (const type of ['input', 'change']) document.addEventListener(type, staleShare);
+ 
+   try {
+     const names = await (await asked['profiles/index.json']).json();
+--- a/web/lib/save-video.js
++++ b/web/lib/save-video.js
+@@ -1491,7 +1491,7 @@
+   } finally { picturesDone(profile, renderer.moduleFor); } // also where the video does not open: what is held is never let go of by itself
+ }
+ 
+-async function drawEach({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0 }) {
++async function drawEach({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0, held: passBefore = 0 }) {
+   await frames.open();
+   const codedWidth = beside ? width * 2 : width;
+   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
+@@ -1536,7 +1536,8 @@
+       const open = calm ? now * calm.rest.factor(second) : now;
+       // The profile is handed to `heardAt`, so that an entry that shapes its feature (FX-56) finds its shaped series.
+       const heard = heardAt(features, seconds, profile);
+-      const values = settledValues(profile, now, open, overrides, second, intensity, heard);
++      let values = settledValues(profile, now, open, overrides, second, intensity, heard);
++      if (passBefore) values = values.map((own, i) => (profile.effects[i].effect.name === 'blinks' ? { ...own, held: passBefore } : own));
+       const info = { index, seconds: second, repeat: false, ...courseInfo(span, seconds) };
+       // Closed eyes (FX-47): the profile's own spells behind its blinks, with the `closed` list's values beside the main list's.
+       const closing = profile.closed ? { closedValues: closedValues(profile, now, second, intensity, heard), light: closedLight(profile, now) } : {};
+@@ -1601,7 +1602,7 @@
+  * where the file cannot be decoded); the result's `reader` says which made the file: 'decoded', 'played' (also where a decoder
+  * failed and the save started again played), 'test' (the test video) or 'photo' (a chosen photo). A decoded save never waits and never calls `onWait`.
+  */
+-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS, reader = 'auto', format = 'webm' }) {
++export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS, reader = 'auto', format = 'webm', held = 0 }) {
+   if (!['webm', 'mp4'].includes(format)) throw new Error(`no such kind of file: ${format}`);
+   if (!['auto', 'played', 'decoded'].includes(reader)) throw new Error(`no such reader: ${reader}`);
+   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
+@@ -1649,7 +1650,7 @@
+         : used === 'decoded' ? new DecodedFrames(source.file, decoded, width, height, signal)
+           : new VideoFrames(source.file, width, height, rate, tab, { ...WAITS, ...waits }, moves);
+       try {
+-        drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside, version });
++        drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside, version, held });
+         break;
+       } catch (error) {
+         if (signal?.aborted) throw new Stopped();
