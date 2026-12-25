@@ -317,7 +317,12 @@ pageTest('after two substances are pressed one after the other, the round that f
   await useOwn(page, '#test-video');
   await page.locator('#test-video-note').waitFor({ state: 'visible' });
   let mark = await soundMark(page);
-  await page.locator('#profile-list').selectOption('psilocybin-draft');
+  // The drafts' own sounds with nothing drawn: a machine that draws in software would spend the test on their pictures.
+  const press = (name) => {
+    const { sound } = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles', `${name}-draft.json`), 'utf8'));
+    return chooseProfile(page, { ...SOUND_PROFILE, name: `${name}-sound-test`, sound }, `${name}-sound-test.json`);
+  };
+  await press('psilocybin');
   await soundSettled(page, mark);
   for (const end of ['#rise', '#fall']) {
     if (await page.locator(end).inputValue() === 'none') continue;
@@ -327,11 +332,11 @@ pageTest('after two substances are pressed one after the other, the round that f
   }
   if (!(await soundState(page)).playing) await page.locator('#play').click();
   await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
-  for (const name of ['lsd-draft', 'ketamine-draft']) {
+  for (const name of ['lsd', 'ketamine']) {
     // Pressed part of the way through a round, so that there is an old part to come back.
     await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.videoTime > 2 && s.videoTime < 7; }, null, { timeout: 30000, polling: 50 });
     mark = await soundMark(page);
-    await page.locator('#profile-list').selectOption(name);
+    await press(name);
     await soundSettled(page, mark);
   }
   const right = async (what) => {

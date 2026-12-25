@@ -22,6 +22,7 @@ import { courseDark, valuesOf } from '../lib/profile.js';
 import { versionSeed } from '../lib/seed.js';
 import { caps, channelLevels, guard, toneLevels, windowLevels } from '../lib/sound/guard.js';
 import { blinkSpans, closedSteps, renderSound, renderSteps } from '../lib/sound/render.js';
+import { usesRecorded } from '../lib/sound/voices.js';
 import { crossfade } from '../lib/sound/compose.js';
 import { soundToWrite } from '../lib/save-video.js';
 import blinks, { Schedule, firstStart, floorGap, smooth } from '../effects/blinks.js';
@@ -37,6 +38,8 @@ const run = (steps) => {
   while (!step.done) step = steps.next();
   return { value: step.value, ms: performance.now() - started };
 };
+/** Sample for sample. [An assertion that shows two sounds side by side as it fails runs a machine out of memory.] */
+const alike = (a, b) => a.length === b.length && a.every((x, c) => x.length === b[c].length && x.every((v, n) => v === b[c][n]));
 const plain = (raw) => { const out = structuredClone(raw); delete out.closed.sound; return out; };
 const course = (place) => scene(place).map((x) => { const out = new Float64Array(x.length * LAPS); for (let k = 0; k < LAPS; k++) out.set(x, k * x.length); return out; });
 
@@ -186,17 +189,17 @@ if (!isMainThread) {
     const sound = scene('room').map((x) => x.subarray(0, 8 * RATE));
     for (const draft of Object.keys(OPENS)) {
       const profile = parsed(rawDraft(draft));
-      assert.equal(renderSound(sound, RATE, profile, 0).samples, sound, `${draft}: the very input`);
-      assert.equal(run(closedSteps(sound, sound, RATE, profile, 0)).value, null, `${draft}: the button changes nothing of it`);
+      assert.ok(renderSound(sound, RATE, profile, 0).samples === sound, `${draft}: the very input`);
+      assert.ok(run(closedSteps(sound, sound, RATE, profile, 0)).value === null, `${draft}: the button changes nothing of it`);
     }
     const raw = rawDraft('deliriants');
     const without = renderSound(sound, RATE, parsed(plain(raw)), 0.7, { recordings });
     const off = structuredClone(raw);
     for (const entry of off.closed.sound) for (const name of Object.keys(entry.params)) if (['muffling', 'quieting', 'amount'].includes(name)) entry.params[name] = [[0, 0]];
-    assert.deepEqual(renderSound(sound, RATE, parsed(off), 0.7, { recordings }).samples, without.samples);
+    assert.ok(alike(renderSound(sound, RATE, parsed(off), 0.7, { recordings }).samples, without.samples), 'with every entry off');
     const withIt = renderSound(sound, RATE, parsed(raw), 0.7, { recordings });
-    assert.deepEqual(guard(withIt.open, RATE, { limits: caps(sound, RATE) }).samples, without.samples, 'what the button starts from is the open list\'s, before the guard');
-    assert.notDeepEqual(withIt.samples, without.samples);
+    assert.ok(alike(guard(withIt.open, RATE, { limits: caps(sound, RATE) }).samples, without.samples), 'what the button starts from is the open list\'s, before the guard');
+    assert.ok(!alike(withIt.samples, without.samples), 'and the list is heard');
   });
 
   test('the closed list is heard with no open list', () => {
@@ -204,8 +207,10 @@ if (!isMainThread) {
     const raw = { ...rawDraft('deliriants'), sound: [] };
     const got = renderSound(sound, RATE, parsed(raw), 0.7, { recordings });
     assert.equal(got.changed, true);
+    assert.equal(usesRecorded(parsed(raw)), true, 'and the readings its voices are cut from are read for it');
+    assert.equal(usesRecorded(parsed(plain(raw))), false);
     const cut = (channels, from, to) => channels.map((x) => x.subarray(from * RATE, to * RATE));
-    assert.deepEqual(cut(got.samples, 0, 5), cut(sound, 0, 5), 'before the blink it is the input');
+    assert.ok(alike(cut(got.samples, 0, 5), cut(sound, 0, 5)), 'before the blink it is the input');
     assert.ok(difference(cells(cut(sound, 8, 10)), cells(cut(got.samples, 8, 10))) > 3, 'and in it the closed sound');
   });
 
