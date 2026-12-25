@@ -174,6 +174,7 @@ export function createGpu(canvas) {
       case gl.FLOAT: gl.uniform1f(found.location, v[0]); break;
       case gl.FLOAT_VEC2: gl.uniform2f(found.location, v[0], v[1]); break;
       case gl.FLOAT_VEC3: gl.uniform3f(found.location, v[0], v[1], v[2]); break;
+      case gl.FLOAT_VEC4: gl.uniform4f(found.location, v[0], v[1], v[2], v[3]); break;
       case gl.INT:
       case gl.SAMPLER_2D: gl.uniform1i(found.location, v[0]); break;
       case gl.INT_VEC2: gl.uniform2i(found.location, v[0], v[1]); break;
