@@ -226,6 +226,12 @@ listened to any of it.
 | ketamine | far off, at the end of a great dark space, with a low rush |
 | deliriants | the world outside dulled as through a wall, and two people talking in the room, as people do |
 
+The list is worked on the open sound with everything under 30 Hz taken off (AU-29; guessed, 45 Hz gave the same figures): a
+high-pass of four poles, which starts as if the first sample had always been there, so that it makes no thump. The closed rooms and
+combs lift what lies that low by up to 39 dB (measured). Nobody can hear it, but the guard counts it, and turned everything else
+down: with the DMT draft a song with a bass drum fell by up to 7.5 dB over 100 Hz as the eyes shut, and is now 4.5 dB over the open
+sound there (`docs/reports/AU-29.md`). With the eyes open nothing is taken off.
+
 Measured on the page's three scenes, it is 3.2 to 14.4 dB from the open sound (a mean over thirds of an octave and tenths of a second)
 and within 3.2 dB of its level (`docs/reports/AU-28.md`).
 

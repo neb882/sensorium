@@ -119,6 +119,7 @@
   "web/tests/sound-recorded.test.mjs": 26.0,
   "web/tests/sound-scenes.test.mjs": 22.3,
   "web/tests/sound-session.test.mjs": 13.3,
+  "web/tests/sound-songs.test.mjs": 60.0,
   "web/tests/sound-told-apart.test.mjs": 25.6,
   "web/tests/sound-worker.test.mjs": 26.5,
   "web/tests/sound.test.mjs": 174.2,

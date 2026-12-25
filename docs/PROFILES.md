@@ -421,7 +421,7 @@ picture for it.
 | Key | What it holds |
 |---|---|
 | `effects` | A list in the shape of the profile's `effects` (curves, waves, `hears`), drawn in order over the field. Needed, and may be empty. A page-only effect in it makes the profile page only, as in `effects`. Its values are made as the main list's are, from the same intensity, time and sound; the sliders do not move them. |
-| `sound` | What the closed eyes sound like (AU-28): a list in the shape of the profile's `sound`, checked by the same rules, except that a `spread` in it is refused: the versions do not reach this list. Left out or empty, the sound does not notice the eyes. No slider moves it. |
+| `sound` | What the closed eyes sound like (AU-28): a list in the shape of the profile's `sound`, checked by the same rules, except that a `spread` in it is refused: the versions do not reach this list. It is worked on what the open `sound` list gives with everything under 30 Hz taken off (AU-29). Left out or empty, the sound does not notice the eyes. No slider moves it. |
 | `light` | The field behind the eyelids: one flat grey, sRGB-encoded, from 0 to 0.25, a number or a curve over intensity. Left out, 0.03. The page draws it as a flat 8-bit picture, the grey to the nearest level. |
 | `arrive` | Seconds from the moment the view is fully shut until what is behind the eyelids is fully there, from 0 to 5. Left out, 0.6. At 0 it is there at once. |
 | `linger` | Seconds the closed picture stays in the dark parts of the scene once the eyes open, from 0 to 5 (WB-50). Left out, 0: it leaves as the lids open. |

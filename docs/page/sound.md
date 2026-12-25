@@ -173,7 +173,7 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   round, and intensity 0 was not the input there.] `tests/sound-worker.test.mjs` plays the player's nodes sample by sample in
   node, and `tests/sound-page.test.mjs` reads the nodes that the browser was given.
 - **Closed eyes** (AU-28). A profile's `closed.sound` (`docs/PROFILES.md`, "Closed eyes") is mixed into the track over the picture's own
-  blinks (`blinkSpans` in `lib/sound/render.js`), so it is in the track that goes round and in a saved video. The visitor's button
+  blinks (`blinkSpans` in `lib/sound/render.js`), so it is in the track that goes round and in a saved video. It is worked on the open sound with everything under 30 Hz taken off (`lowCut`, AU-29), so that a song's bass drum does not make the guard turn the closed sound down. The visitor's button
   plays the closed sound from end to end ([closed-eyes.md](closed-eyes.md), "Closed eyes"). For that the worker keeps two more tracks in 32-bit
   numbers for a track of 60 seconds or less: what the open list gave before the guard, and the closed sound (`closedSteps`), which it makes from the first in its spare time once the
   open track has come in and 2 seconds have gone by with nothing asked for (guessed; `QUIET` in `lib/sound/player.js`), one entry at a time, and drops as soon as other settings are asked for. The closed sound goes through the

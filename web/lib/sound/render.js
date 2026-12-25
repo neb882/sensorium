@@ -271,6 +271,36 @@ function blinksOf(effects, intensity, size, rate, { seed = null, rise = 0, fall 
 // The seconds before a blink from which its closed sound is worked, so that a room and an echo have filled (AU-28). Guessed.
 const BEFORE_BLINK = 0.5;
 
+// What the closed list is worked on has nothing under this, in Hz (AU-29). [Its rooms and combs lift what lies lower, which nobody
+// hears, by up to 39 dB, and the guard then turns the rest down.] Guessed; 45 gave the same figures.
+const LOWEST_CLOSED = 30;
+
+/**
+ * AU-29: `sound` with what lies under `LOWEST_CLOSED` taken off, as new channels: a Butterworth high-pass of four poles, two
+ * sections one after the other. Each starts as if its first sample had stood there for ever, so that the start makes no thump.
+ */
+function lowCut(sound, rate) {
+  const w = (2 * Math.PI * LOWEST_CLOSED) / rate;
+  const cos = Math.cos(w);
+  return sound.map((x) => [0.5412, 1.3066].reduce((heard, q) => {
+    const alpha = Math.sin(w) / (2 * q);
+    const b = (1 + cos) / 2 / (1 + alpha);
+    const a1 = (-2 * cos) / (1 + alpha);
+    const a2 = (1 - alpha) / (1 + alpha);
+    const out = new Float64Array(heard.length);
+    let [x1, x2, y1, y2] = [heard[0], heard[0], 0, 0];
+    for (let n = 0; n < heard.length; n++) {
+      const y = b * (heard[n] - 2 * x1 + x2) - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = heard[n];
+      y2 = y1;
+      y1 = y;
+      out[n] = y;
+    }
+    return out;
+  }, x));
+}
+
 /**
  * AU-28: where the closed sound is heard for the picture's blinks, and how much of it: a list of `{ first, last, weight }`, the
  * samples from `BEFORE_BLINK` seconds before a blink to its end or the end of its linger, and the weight at each. The weight
@@ -492,8 +522,8 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, 
  * The Python ignores the key, so a profile with a `settle` whose `swell` is above 0 sounds otherwise there.
  *
  * `profile.closed.sound` (AU-28) is what the closed eyes sound like: a list worked on what the `sound` list gives, before the
- * guard, and mixed with it by the weight of the closed picture in the picture's own blinks (`blinkSpans`). Only those
- * stretches are worked. The guard then holds the whole, once. An entry's seed is `versionSeed(version, i, 'closed ' + name)`.
+ * guard and with nothing under 30 Hz (`lowCut`, AU-29), and mixed with it by the weight of the closed picture in the picture's
+ * own blinks (`blinkSpans`). Only those stretches are worked, and outside them the open sound is not cut. The guard then holds the whole, once. An entry's seed is `versionSeed(version, i, 'closed ' + name)`.
  * With no such list, with every entry of it off, or with no blink that shuts the view, no sample is touched. The Python
  * ignores the key.
  */
@@ -543,7 +573,8 @@ export function* renderSteps(sound, rate, profile, intensity, { seed = 0, rise =
   const open = result;
   for (const { first, last, weight } of spans) {
     const cut = (channels) => channels.map((x) => x.subarray(first, last));
-    let part = cut(open);
+    if (behind.every(({ use, points }) => new SpanValues(use, points, times, rate, last - first, first).off())) continue; // nothing to hear in it
+    let part = lowCut(cut(open), rate);
     const source = cut(sound);
     for (const { use, points, seed: own } of behind) {
       const values = new SpanValues(use, points, times, rate, last - first, first);
@@ -591,7 +622,8 @@ function closedEntries(profile, intensity, size, rate, course) {
 
 /**
  * AU-28: the closed sound from end to end, as the visitor's button plays it, one entry at a time as `renderSteps` gives it:
- * the profile's `closed.sound` over `open` (the `open` of `renderSteps`, or the input where the `sound` list changes nothing),
+ * the profile's `closed.sound` over `open` (the `open` of `renderSteps`, or the input where the `sound` list changes nothing) with
+ * nothing under 30 Hz (`lowCut`),
  * under the guard with the caps of `source`, the input. A blink adds nothing: the eyes are shut already. Returns what the
  * guard returns with `changed`, true, or null where every entry is off: the sound is then what it is with the eyes open.
  */
@@ -602,7 +634,7 @@ export function* closedSteps(open, source, rate, profile, intensity, { rise = 0,
   if (!behind.length) return null;
   const limits = caps(source, rate);
   const times = controlTimes(size / rate);
-  let result = open;
+  let result = lowCut(open, rate);
   let finished = 0;
   for (const { use, points, seed } of behind) {
     result = moduleOf(use).apply(result, new SampleValues(use, points, times, rate, size), { rate, channels: result.length, seed, caps: limits, source, recordings, view: null });

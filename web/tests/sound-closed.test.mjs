@@ -197,7 +197,7 @@ if (!isMainThread) {
     }
   });
 
-  test('a closed entry is worked half a second before its blink, on the open sound, with the input as its source and a seed of its own for each version', () => {
+  test('a closed entry is worked half a second before its blink, on the open sound with nothing under 30 Hz, with the input as its source and a seed of its own for each version', () => {
     const rate = 16000;
     const seconds = 6;
     const input = scene('moss').map((x) => x.subarray(0, seconds * rate));
@@ -211,6 +211,18 @@ if (!isMainThread) {
     };
     const profile = parsed(raw);
     const limits = caps(input, rate);
+    // The open sound with nothing under 30 Hz (AU-29), worked here: two high-pass sections by the cookbook's formulas, each as if its
+    // first sample had always been there.
+    const W = (2 * Math.PI * 30) / rate;
+    const highPass = (x, q) => {
+      const alpha = Math.sin(W) / (2 * q);
+      const y = new Float64Array(x.length);
+      const [inAt, outAt] = [(n) => x[Math.max(0, n)], (n) => (n < 0 ? 0 : y[n])];
+      const [gain, one, two] = [(1 + Math.cos(W)) / 2 / (1 + alpha), (-2 * Math.cos(W)) / (1 + alpha), (1 - alpha) / (1 + alpha)];
+      for (let n = 0; n < x.length; n++) y[n] = gain * (inAt(n) - 2 * inAt(n - 1) + inAt(n - 2)) - one * outAt(n - 1) - two * outAt(n - 2);
+      return y;
+    };
+    const noLow = (sound) => sound.map((x) => highPass(highPass(x, 0.5412), 1.3066));
     // The entries worked here, from what the order says of them: their curves hold one value, so each is a constant.
     const work = (sound, source, version) => profile.closed.sound.reduce((heard, one, i) => {
       const held = valuesOf(one, 1, {}, 0, 1);
@@ -221,7 +233,7 @@ if (!isMainThread) {
       };
       const { name } = one.effect;
       return MODULES.get(name).apply(heard, values, { rate, channels: heard.length, seed: versionSeed(version, i, `closed ${name}`), caps: limits, source, recordings: null, view: null });
-    }, sound);
+    }, noLow(sound));
     for (const version of [0, 3]) {
       const got = renderSound(input, rate, profile, 1, { version });
       const [first, last] = [(2 - 0.5) * rate, (2 + 0.4 + 1.5 + 1) * rate];
