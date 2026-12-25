@@ -286,6 +286,24 @@ if (!isMainThread) {
     assert.ok(!alike(withIt.samples, without.samples), 'and the list is heard');
   });
 
+  test('a blink in which every closed entry is still off changes no sample, and does not take the low part off either', () => {
+    const seconds = 30;
+    const tones = Float64Array.from({ length: seconds * RATE }, (_, n) => 0.1 * Math.sin((2 * Math.PI * 25 * n) / RATE) + 0.1 * Math.sin((2 * Math.PI * 300 * n) / RATE));
+    const sound = [tones, Float64Array.from(tones)];
+    const raw = { ...rawDraft('ketamine'), sound: [] };
+    raw.closed.sound = [{ effect: 'auditory-suppression', standing: 'guessed', source: 'test', params: { quieting: [[0, 0], [0.66, 0], [0.7, 0.3]] } }];
+    const profile = parsed(raw);
+    const slow = { rise: 18, fall: 4 };
+    // The first blink comes on the way up, under 0.66, and the second at the top.
+    const spans = blinkSpans(profile, 0.7, sound[0].length, RATE, slow);
+    assert.equal(spans.length, 2);
+    const got = renderSound(sound, RATE, profile, 0.7, slow);
+    assert.deepEqual([got.levelGain, got.peakGain, got.toneGain], [1, 1, 1], 'the guard takes nothing off, so that only the list can change a sample');
+    const changed = ({ first, last }) => { let count = 0; for (let n = first; n < last; n++) if (got.samples[0][n] !== sound[0][n]) count += 1; return count; };
+    assert.equal(changed(spans[0]), 0, 'samples changed in the first blink');
+    assert.ok(changed(spans[1]) > RATE, 'and the second is heard');
+  });
+
   test('the closed list is heard with no open list', () => {
     const sound = scene('hillside');
     const raw = { ...rawDraft('deliriants'), sound: [] };
