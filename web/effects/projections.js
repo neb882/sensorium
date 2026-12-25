@@ -54,6 +54,8 @@
 //   page of a cross-fade by its own cover, in an ink chosen by the place's mean light (DARK_GROUND). Outside the marks the
 //   scene is unchanged, so the page has no outline. Places are found on the frame before the effects (`source`). Every
 //   figure is guessed.
+// - On rough ground nothing (FX-105). A panel or the drawing whose place is rougher than MOST_ROUGH, as open ground, a road and a curtain are, is not
+//   drawn: a page stands on a wall or is not there. The marks alone are left for even ground that is light or crossed by a seam.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
@@ -99,18 +101,22 @@ export function contentAt(seed, item, seconds) {
 
 // --- where things go ------------------------------------------------------------------------------------------------
 
+/** What a cell as light as the frame's lightest costs for its light. */
+const LIGHT_COSTS = 0.35;
+/** The mean light of the lightest cell, and never 0. */
+const lightest = (mean) => mean.reduce((a, b) => Math.max(a, b), 1e-4);
+
 /** The cost of each cell (row 0 the top), from the cells' mean linear luminance and mean of its square. */
 export function cellCosts(floats, gw, gh) {
   const mean = new Float64Array(gw * gh);
   const spread = new Float64Array(gw * gh);
-  let top = 1e-4;
   let total = 0;
   for (let i = 0; i < gw * gh; i++) {
     mean[i] = floats[4 * i];
     spread[i] = Math.sqrt(Math.max(floats[4 * i + 1] - mean[i] * mean[i], 0));
-    top = Math.max(top, mean[i]);
     total += mean[i];
   }
+  const top = lightest(mean);
   const cost = new Float64Array(gw * gh);
   for (let y = 0; y < gh; y++) {
     for (let x = 0; x < gw; x++) {
@@ -125,7 +131,7 @@ export function cellCosts(floats, gw, gh) {
         n += 1;
       }
       const texture = (spread[i] + step / Math.max(n, 1)) / (mean[i] + 0.02);
-      cost[i] = 0.35 * (mean[i] / top) + Math.min(texture, 1.5);
+      cost[i] = LIGHT_COSTS * (mean[i] / top) + Math.min(texture, 1.5);
     }
   }
   return { cost, mean, meanLight: total / (gw * gh) };
@@ -179,6 +185,10 @@ export const BUSY_HIGH = 0.35;
  *  forest windows of the follow tests and the 0.61 of the burnt hillside of docs/images/forest.png). */
 export const NO_WALL_COST = 0.56;
 
+/** How rough a place may be and still be a wall (FX-105, guessed): the mean of its cells' texture, which is their cost without its share for light.
+ *  Nothing is drawn on a rougher one. The walls of a room are 0.02 to 0.18, a hillside, a street and moss 0.47 or more. */
+export const MOST_ROUGH = 0.3;
+
 /** Where a page has no wall, its marks are the dark ink of a pale page where the mean linear light of its place is this
  *  or more, and the pale ink of a dark page under it (FX-71, guessed). */
 export const DARK_GROUND = 0.03;
@@ -216,7 +226,7 @@ export function leanOf(rect, lean, width) {
 
 /** The sums over rectangles of the wall map's costs, lights and squares of lights. */
 export function mapsOf(cost, mean, gw, gh) {
-  return { costs: summed(cost, gw, gh), lights: summed(mean, gw, gh), squares: summed(mean.map((v) => v * v), gw, gh) };
+  return { costs: summed(cost, gw, gh), lights: summed(mean, gw, gh), squares: summed(mean.map((v) => v * v), gw, gh), top: lightest(mean) };
 }
 
 /** Where item `item` goes (0 to 2 a panel, 7 the drawing, 8 the row of frames), in pixels (y down from the top), on the
@@ -272,9 +282,12 @@ export function placeItem(seed, item, maps, gw, gh, cell, width, height, taken =
   // its page is then its marks alone. The drawing is lines only already, and keeps `wall` true.
   const cost = meanOf(maps.costs, gw, found.x0, found.y0, found.x1, found.y1);
   const wall = item === 7 || !(found.open || cost >= NO_WALL_COST);
+  // FX-105: how rough it is, by which it is drawn or left out (MOST_ROUGH). It keeps its place either way, so that no other item takes it and it is
+  // placed again once the camera has carried it off the frame, perhaps on a wall by then.
+  const rough = cost - LIGHT_COSTS * (meanOf(maps.lights, gw, found.x0, found.y0, found.x1, found.y1) / maps.top);
   const seam = seamOf(maps.lights, gw, found.x0, found.y0, found.x1, found.y1);
   const at = { x0: found.x0, y0: found.y0, x1: found.x1, y1: found.y1, c: found.c };
-  return { place: { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, item, 1, 6), wall, cost, seam }, cells: at };
+  return { place: { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, item, 1, 6), wall, cost, rough, seam }, cells: at };
 }
 
 /** Where the panels, the drawing and the frames go, in pixels (y down from the top), for a frame of `width` by `height`
@@ -946,7 +959,7 @@ export default {
         for (const w of wanted) {
           const rect = drawnRect(w.item);
           const box = rect && boxOfPlace(rect, leanAt(w.item, rect, values), width);
-          if (!rect || !(box.x1 > 0 && box.x0 < width && box.y1 > 0 && box.y0 < height)) continue;
+          if (!rect || rect.rough > MOST_ROUGH || !(box.x1 > 0 && box.x0 < width && box.y1 > 0 && box.y0 < height)) continue;
           const k = kept.get(w.item);
           // An item placed again comes in over FADE_IN seconds from the frame it was placed in (a clip sought back to
           // before that starts it again there). A redraw has the same seconds, so it does not start it again.

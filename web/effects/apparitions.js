@@ -1836,8 +1836,56 @@ function strideThrough(e, crossing, { stride, feet, head, still, frames }) {
 }
 const SLOWEST = 1.7;
 
-/** How solid a person is as `people` rises: half see-through where they begin, and wholly solid at the top (guessed, FX-93). */
-export const bodyOf = (weight) => (0.5 + 0.5 * weight) * smooth(weight / 0.1);
+/** How solid a person is by their weight (`weightOf` of `people`): wholly, wherever it is above 0 (FX-105, the owner's word that these look like
+ *  reality; half see-through where they began until then). So `people` says how many are there, and never how solid they are. */
+export const bodyOf = (weight) => (weight > 0 ? 1 : 0);
+
+/**
+ * How far each person is there as `people` moves (FX-105): whoever's weight leaves or reaches 0 comes or goes in QUICK from then, or at once where
+ * the lids are fully shut. It remembers the frame before, drawn or watched (`see`), and who was on the way. A frame that does not go on from that
+ * one (the first, one after a jump in time, a lone still) and a paused one drawn again have everybody at the end of their way, so that at a level
+ * held still a frame reached directly is the frame reached in order.
+ */
+export class Levels {
+  constructor() {
+    this.last = null; // the frame before: its seconds and its `people`
+    this.under = new Map(); // a person's key -> how far they are there, for those on the way at that frame
+    this.were = this.under;
+  }
+
+  /** Takes in a new frame, before `of` is asked about it. */
+  begin(info, seconds, strength) {
+    const { last } = this;
+    const gone = last && info?.repeat === false ? seconds - last.seconds : -1;
+    this.step = gone >= 0 && gone <= GOES_ON && !(info.shut >= SHUT) ? gone / QUICK : null;
+    this.before = last?.strength ?? 0;
+    this.last = { seconds, strength };
+    this.were = this.step === null ? new Map() : this.under;
+    this.under = new Map();
+  }
+
+  /** Whether anybody can be there at this frame. */
+  get some() {
+    return this.last.strength > 0 || (this.step !== null && (this.before > 0 || this.were.size > 0));
+  }
+
+  /** How far person `e` is there, 0 to 1. */
+  of(e, key) {
+    const to = bodyOf(weightOf(this.last.strength, e.p));
+    if (this.step === null) return to;
+    const from = this.were.get(key) ?? bodyOf(weightOf(this.before, e.p));
+    const now = from < to ? Math.min(from + this.step, to) : Math.max(from - this.step, to);
+    if (now !== to) this.under.set(key, now);
+    return smooth(now);
+  }
+
+  /** A frame the effect is off for: nobody is there, and nobody is on the way. */
+  see(info, seconds) {
+    if (info?.repeat === undefined) return;
+    this.last = { seconds, strength: 0 };
+    this.under.clear();
+  }
+}
 
 /** A standing person goes back into the haze once the scene's zoom has made them this many times the size they came with, or
  *  once the top of their head has been carried over the frame's upper edge, and is gone GOES_IN seconds later (guessed). */
@@ -1851,10 +1899,10 @@ export const GOES_IN = 1;
  * `stands` also keeps `leaves`, the time of the first frame drawn on which they had grown by GROWN or their head was over the upper
  * edge: from then they go, whatever the camera does next. Like the place, it depends on the frames drawn before, as the follow
  * does: a saved video and a played one agree to within a frame, and a frame reached directly after a zoom does not know of it.
+ * Who comes or goes as `people` moves is in `levels` (FX-105), so somebody may still be going where it is 0.
  */
-function peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places, shuts = null, gpu, still = false }) {
-  const strength = values.people ?? 0;
-  if (!(strength > 0)) return [];
+function peopleNow({ people, stands, levels, seed, seconds, values, moved, width, height, light, places, shuts = null, gpu, still = false }) {
+  if (!levels.some) return [];
   const narrow = width < height;
   // With `shuts` a person may be there up to NEAR before or after their time by the schedule.
   const stays = new Map();
@@ -1884,8 +1932,8 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
   };
   const found = [];
   for (const e of on) {
-    const weight = weightOf(strength, e.p);
-    if (!(weight > 0)) continue;
+    const body = levels.of(e, `${e.s} ${e.n}`);
+    if (!(body > 0)) continue;
     const kept = placeFor(e);
     const crossing = kept.walks ? crossingOf(e, seconds - e.start, width, buildOf(e, width, height).size) : null;
     if (kept.walks && !(crossing?.share > 0)) continue;
@@ -1923,7 +1971,7 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const sheet = has(name) ? name : null;
     found.push({
       e, key: `${e.s} ${e.n}`, x: at.x, y: at.y, top, size, turn, slim: built.slim, come, lum: kept.place.light, lit: kept.place.lit,
-      share: (crossing ? crossing.share : hazeShare(come)) * there * here * (sheet ? bodyOf(weight) : weight * e.solid),
+      share: (crossing ? crossing.share : hazeShare(come)) * there * here * (sheet ? body : body * e.solid),
       absent: here === 0,
       sheet,
       loop: !sheet ? 0 : crossing ? strideThrough(e, crossing, SHEETS[sheet]) : t / SHEETS[sheet].seconds + e.smoke[1],
@@ -2335,6 +2383,7 @@ export default {
     const foreseen = new People(seed); // the people of a whole stretch, some still to come, so that `people` is not laid ahead
     const seats = new Map(); // when a chair came -> { x, y, at }: its place and the follow's answer then
     const stands = new Map(); // a person's `n` and stream -> { end, place, at, kept }, as `places` (FX-90)
+    const levels = new Levels();
     const shapes = new Map(); // a build and its view -> its texture (`shapeTexels`)
     const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
     let moved = { x: 0, y: 0, turn: 0, zoom: 1 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
@@ -2445,6 +2494,7 @@ export default {
         moved = movedOf(info);
         if (info?.repeat === false) ahead(info.seconds, values ?? {}, width < height);
         if (info?.repeat !== undefined) stretches.at(info, info.seconds, values?.things ?? 0);
+        levels.see(info, info?.seconds);
       },
       apply({ input, source, output, values, info, width, height }) {
         moved = movedOf(info);
@@ -2467,7 +2517,8 @@ export default {
         const drawn = [];
         const laid = []; // the things drawn, and the figures whose place a person takes: these keep their places too, so that for people nothing else comes or goes at another time; other things do keep clear of a person
         seen.placed = [];
-        const all = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null, gpu, still: info?.repeat === true });
+        levels.begin(info, seconds, values.people ?? 0);
+        const all = peopleNow({ people, stands, levels, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null, gpu, still: info?.repeat === true });
         const near = all.filter((d) => !d.absent);
         seen.people = near;
         // Whoever is still to come keeps their place, so that nothing else stands in it by then.

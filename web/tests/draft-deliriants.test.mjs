@@ -3,8 +3,9 @@
 // nothing here holds its picture to the Python's.
 //   - drafttools.mjs's tests: it can be chosen and is drawn at intensity 1 with no console error.
 //   - Intensity 0 is the test video's frame as it is, through a clip of the page.
-//   - The slider is the come-up: at 0.2 neither prototype draws anything, and at 1 every kind of thing it uses and every
-//     projection is on, read from the profile's own curves.
+//   - The slider is the come-up: at 0.2 neither prototype draws anything, and at 1 every kind of thing it uses and the pages
+//     are on, read from the profile's own curves. The drawn face and the misreading at the edge are 0 at every intensity (FX-105).
+//   - Intensity 0 is the input in versions 0 to 7 (FX-105).
 //   - The sound: through the page it is the Python's render_sound within 1e-6 and under the caps, the input itself at 0,
 //     and the static, `tinnitus`'s crackle and the effect of that name, is 0 at every intensity: the track is the same to
 //     the bit with the two entries taken out. (Until DR-18 this held that a burst came round 16 seconds and not between.)
@@ -51,14 +52,19 @@ function curveAt(written, x) {
 }
 const entry = (name) => data.effects.find((e) => e.effect === name);
 // 2026-12-08: the row of wire frames (projections' `frames`) was taken out of the draft; it read as shopping carts.
-// 2026-12-08: things misread at the edge of sight (FX-61) and things moved while the eyes are shut (FX-62) joined it.
+// 2026-12-08: things misread at the edge of sight (FX-61, out again with FX-105) and things moved while the eyes are shut (FX-62) joined it.
 const STRENGTHS = {
-  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['people'], insects: ['amount'], projections: ['panels', 'drawing'],
-  'object-alteration': ['amount'], 'peripheral-information-misinterpretation': ['amount'],
+  'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['people'], insects: ['amount'], projections: ['panels'],
+  'object-alteration': ['amount'],
 };
 
-test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 the people, the insects, the pages and the drawing, the twitches and the long shadows are on, and no row of frames, no drawn figure and no far walker', () => {
+test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 the people, the insects, the pages, the twitches and the long shadows are on, and no row of frames, no drawn face, no drawn figure, no far walker and nothing misread', () => {
   assert.equal(curveAt(entry('projections').params.frames, 1), 0, 'no row of wire frames at 1');
+  // FX-105: the face in chalk lines and the flat head and shoulders read as drawings beside people who look real.
+  for (const [name, key] of [['projections', 'drawing'], ['peripheral-information-misinterpretation', 'amount']]) {
+    const written = entry(name).params[key];
+    for (const [x, y] of written.curve ?? written) assert.equal(y, 0, `${name} ${key} at ${x}`);
+  }
   for (const [name, keys] of Object.entries(STRENGTHS)) {
     const use = entry(name);
     assert.ok(use, `the draft has ${name}`);
@@ -125,6 +131,22 @@ test('intensity 0 is the test video as it is, frame by frame, through a clip of 
   }, data);
   assert.equal(changed, 0);
   assert.deepEqual(session.problems, []);
+});
+
+test('intensity 0 is the input in versions 0 to 7, also a frame after intensity 1 (FX-105)', async () => {
+  const changed = await session.page.evaluate(async (profile) => {
+    const image = new ImageData(new Uint8ClampedArray(4 * 160 * 90).map((_, k) => (k % 4 === 3 ? 255 : (k * 7919) % 251)), 160, 90);
+    const all = [];
+    for (let version = 0; version < 8; version++) {
+      const clip = window.sensorium.clip(profile, { allowFlicker: true, version });
+      await clip.ready();
+      const differs = (level, seconds) => clip.frame(image, level, {}, { seconds }).data.reduce((n, v, k) => n + (v !== image.data[k] ? 1 : 0), 0);
+      all.push([differs(0, 4), differs(1, 4.1) > 1000, differs(0, 4.2)]);
+      clip.dispose();
+    }
+    return all;
+  }, data);
+  assert.deepEqual(changed, Array.from({ length: 8 }, () => [0, true, 0]));
 });
 
 test('a waking dream: on the room and the hillside at 1 the picture keeps 0.6 to 0.85 of the light, and without its things still differs from the input by 12 levels (DR-18)', async () => {
