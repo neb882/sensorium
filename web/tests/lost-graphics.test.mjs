@@ -206,6 +206,21 @@ async function somebodyPaused(page) {
 }
 /** Five times 16 seconds of a faked clock: its timers run as they would. */
 const wait80 = async (page) => { for (let i = 0; i < 5; i++) await page.clock.fastForward(16000); };
+/** Until no sheet is on its way: one asked for while the draft was on may come seconds later on a slow machine, and `bytesKept` does not count it before. */
+const nothingComing = (page) => page.evaluate(async () => { await (await import('./lib/people.js')).want([]); });
+
+/** Another substance for longer than the sheets are kept: none is there then, none is on its way and none has been asked for since. */
+async function letAllGo(page) {
+  const n = await draws(page);
+  await page.locator('#profile-list').selectOption('lsd-draft');
+  await setSlider(page, '#intensity', 1);
+  await drawnAfter(page, n);
+  await nothingComing(page);
+  const state = () => page.evaluate(async () => { const people = await import('./lib/people.js'); return { bytes: people.bytesKept(), asked: people.asked.length }; });
+  const { asked } = await state();
+  for (let i = 0; i < 2; i++) await wait80(page);
+  assert.deepEqual(await state(), { bytes: 0, asked }, 'they were let go of');
+}
 
 pageTest('a paused photo keeps its people however long it is left, for the next draw and for "Save picture", and a profile with nobody lets them go (FX-93)', async (page) => {
   await page.clock.install();
@@ -226,6 +241,7 @@ pageTest('a paused photo keeps its people however long it is left, for the next 
   assert.equal(await saved(), before.saved, 'the saved picture');
   await chooseProfile(page, example, 'example.json');
   while ((await canvasPixels(page)).hash === before.drawn) await page.waitForTimeout(100); // until it is the one on show
+  await nothingComing(page);
   await wait80(page);
   assert.deepEqual(await page.evaluate(async () => { const people = await import('./lib/people.js'); return [people.heldBy(), Object.keys(people.SHEETS).filter(people.has)]; }), [0, []], 'a profile with nobody in it');
 }, { flashing: 'made' });
@@ -333,10 +349,7 @@ const noteWho = (page) => page.evaluate(async () => {
 for (const [name, size, shut] of [['at a size chosen by hand', '640', false], ['under Auto', 'auto', false], ['with the eyes held shut', '640', true]]) pageTest(`another substance for longer than the sheets are kept and back, on a paused photo, ${name}: nobody is on without their sheet, and once it has come the picture on show has who the saved one has (FX-93)`, async (page) => {
   await page.clock.install();
   await somebodyPaused(page);
-  await page.locator('#profile-list').selectOption('lsd-draft');
-  await setSlider(page, '#intensity', 1);
-  for (let i = 0; i < 2; i++) await wait80(page);
-  assert.equal(await page.evaluate(async () => (await import('./lib/people.js')).bytesKept()), 0, 'they were let go of');
+  await letAllGo(page);
   let go;
   const held = new Promise((done) => { go = done; });
   await page.route('**/scenes/people/**', async (route) => { await held; await route.continue(); });
@@ -382,8 +395,7 @@ test('on a paused photo whose sheets fail for minutes they are asked for again b
   const { page } = await openAndWait(browser, site, openPage, { flashing: 'made' }); // the failed requests are the test's own
   await page.clock.install();
   await somebodyPaused(page);
-  await page.locator('#profile-list').selectOption('lsd-draft');
-  for (let i = 0; i < 2; i++) await wait80(page);
+  await letAllGo(page);
   let fails = true;
   await page.route('**/scenes/people/**', (route) => (fails ? route.abort() : route.continue()));
   await noteWho(page);
