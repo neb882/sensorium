@@ -3,7 +3,8 @@
 //   1. in 600 to 760 of 1,000 versions of the draft somebody is there at half presence, and in 400 to 510 for 1.5 seconds or more while
 //      the lids are open, by the blinks' own schedule; version 0 has somebody in its second stay;
 //   2. its first eyes are open and on the viewer for 1.5 seconds or more in the mean of the stays that have one;
-//   3. nobody is there before a stay is whole on show nor at its end, and nobody comes before the flight is level and upright whole;
+//   3. nobody is there before a stay is whole on show nor at its end, and nobody comes before the flight is level and upright whole
+//      and a place round the middle, of any number of parts, stands so that left and right match;
 //   4. no dome moves or swells more than 0.2 between two frames at 24 a second, over versions 0 to 31, and none comes within 0.5 of
 //      the view;
 //   5. the share that makes the flight level never cuts: over a whole visit, and over the slider at any moment of it, the way, the roll
@@ -112,6 +113,12 @@ test('3. nobody is there before a stay is on show nor at its end, and nobody com
     const whole = spaceIn(visit, visit.length / 2);
     assert.equal(Math.abs(whole.uBend) + Math.hypot(...whole.uLean) + Math.abs(whole.uBank) + Math.abs(whole.uSway[0]), 0);
     assert.ok(Math.abs(Math.sin(whole.uRoll)) < 1e-9 && Math.cos(whole.uRoll) > 0, 'upright');
+    // A place round the middle is mirrored about each of its parts' middles: whatever their number, one of those stands upright.
+    for (const folds of [10, 12, 14]) {
+      const round = spaceIn(visit, visit.length / 2, { folds });
+      const parts = ((2 * round.uTurned + Math.PI) * round.uAround) / (2 * Math.PI);
+      if (round.uMirror === 0) assert.ok(Math.abs(parts - Math.round(parts)) < 1e-9, `version ${visit.version}: ${round.uAround} parts are not the same left and right`);
+    }
   }
 });
 

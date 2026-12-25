@@ -37,6 +37,7 @@
   "web/tests/flash-notice.test.mjs": 220.2,
   "web/tests/follow.test.mjs": 28.8,
   "web/tests/frame-seek.test.mjs": 51.2,
+  "web/tests/geometry-being.test.mjs": 25.0,
   "web/tests/geometry-forms.test.mjs": 22.4,
   "web/tests/geometry-rooms-colours.test.mjs": 391.0,
   "web/tests/geometry-rooms-walk.test.mjs": 261.6,
