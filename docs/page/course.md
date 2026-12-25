@@ -52,8 +52,10 @@ of the video it runs over, and that a saved video is one pass. It is the command
     `open` of `Session.frame` alone takes away the closed picture and not the lids, which the `blinks` effect draws itself.] Outside a blink
     nothing is held, since who stands in a scene goes by when the lids shut. The visitor's "Close your eyes" is heeded.
   - Where a choice moves the start under the frame on show, back or forward, the session is given up, as at a move of the position.
-  - A move of the position is no choice. One to before the place of the press is a move to the course's end, as on the plain course
-    a move goes to where the course is there.
+  - A move of the position back over where the round began, or, in the first round after a choice, over the place of the choice, begins the course
+    again at the place moved to, as a choice there would (`moveCourse`): just past the come-up while paused, a second in while playing. It
+    would else be at the end of the course, or low on the climb, and a paused picture would go plain. Any other move leaves the course as it is.
+  - Where the visitor's own come-up is no longer than the short one, and no blink that would be seen is passed by, one sound serves every round (`oneSound`).
   - The camera, a picture and a saved video have no start of their own.
 - **The picture.** Each frame is drawn at the intensity of its own time in the course, with the waves read at the time in the
   course too, as the sound's are, and at that intensity: a wave runs on from loop to loop and does not start again

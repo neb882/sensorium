@@ -89,6 +89,16 @@ async function visit(body, { profiles = {}, drafts = false, flashing = 'made', r
   }
 }
 
+/** An init script: `window.__asked` keeps each sound the page asks its worker for, and the course's second then. */
+function spyOnAsks() {
+  window.__asked = [];
+  const post = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (message, ...rest) {
+    if (message.type === 'render') window.__asked.push({ rise: message.rise, start: message.start, at: window.sensorium.courseState().at });
+    return post.call(this, message, ...rest);
+  };
+}
+
 const course = (page) => page.evaluate(() => window.sensorium.courseState());
 const playing = (page, on) => page.waitForFunction((want) => document.getElementById('play').dataset.playing === want, String(on));
 const pressPlay = async (page, on) => { await page.evaluate(() => document.getElementById('play').click()); await playing(page, on); };
@@ -249,6 +259,85 @@ test('a chosen video that was never played is drawn at the intensity set, and go
   }, { reduced: true });
 });
 
+/** A video of the visitor's own, `seconds` long and small, paused on its first frame. */
+async function ownVideo(page, seconds) {
+  await pressPlay(page, false);
+  await loadClip(page, await encodedClip(page, { width: 64, height: 36, seconds, fps: 6 }), 'mine.webm');
+}
+
+test('a move back over the place of a press begins the course again there, paused and playing; any other move leaves it as it is', { timeout: 120000 }, async () => {
+  await visit(async (page) => {
+    await ownVideo(page, 60);
+    await drawnSince(page, () => moveTo(page, 30));
+    await drawnSince(page, () => press(page, 'lsd'));
+    const { from } = await course(page);
+    assert.ok(Math.abs(from - 26.95) < 0.2, `the course starts before the press: ${from}`);
+    for (const to of [28, 26.5, 26, 9]) { // each a move back, by more and by less than the climb
+      await drawnSince(page, () => moveTo(page, to));
+      const { now, at, seconds, from: begins } = await course(page);
+      assert.equal(now, 0.5, `a paused picture moved to ${to} is at the intensity set, not at ${now}`);
+      assert.ok(Math.abs(at - 3.05) < 1e-6 && Math.abs(begins - seconds + 3.05) < 1e-6, `just past the climb: ${at}, from ${begins}`);
+    }
+    const begins = (await course(page)).from;
+    for (const to of [20, 12, 9.5, 50]) {
+      await drawnSince(page, () => moveTo(page, to));
+      assert.equal((await course(page)).from, begins, `a move to ${to} does not go over it`);
+    }
+    // Playing, it comes in a second up the climb.
+    await pressPlay(page, true);
+    await moveTo(page, 5);
+    await page.waitForFunction(() => { const c = window.sensorium.courseState(); return c.seconds >= 5 && c.seconds < 8; });
+    const playing = await course(page);
+    assert.ok(Math.abs(playing.from - 4) < 1e-6 && playing.at >= 1 && playing.quick, `from ${playing.from}, at ${playing.at}`);
+    assert.ok(playing.now >= 0.2 * 0.5);
+  });
+  // On the opening scene, which has a sound: it is made for the course that begins there.
+  await visit(async (page) => {
+    await pressPlay(page, false);
+    await drawnSince(page, () => moveTo(page, 8));
+    await drawnSince(page, () => press(page, 'lsd'));
+    for (const to of [6, 3]) {
+      await drawnSince(page, () => moveTo(page, to));
+      await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.state === 'ready' && s.done >= s.asked && !s.busy; });
+      const { from, now } = await course(page);
+      assert.ok(now === 0.5 && Math.abs(from - to + 3.05) < 1e-6, `moved to ${to}: ${now}, from ${from}`);
+      assert.equal(await page.evaluate(() => window.__asked.at(-1).start), from);
+    }
+  }, { profiles: { lsd: SOUNDING }, init: spyOnAsks });
+});
+
+test('a move far back inside the first round, not over its start, leaves its come-up the short one', { timeout: 60000 }, async () => {
+  await visit(async (page) => {
+    await ownVideo(page, 60);
+    await drawnSince(page, () => moveTo(page, 2));
+    await drawnSince(page, () => press(page, 'lsd'));
+    const { from } = await course(page);
+    await drawnSince(page, () => moveTo(page, 45));
+    await drawnSince(page, () => moveTo(page, 4)); // over half the course back, which going round to its start would be too
+    const { rise, quick, from: still } = await course(page);
+    assert.deepEqual([rise, quick, still], [3, true, from]);
+  });
+});
+
+test('where the visitor\'s own come-up is shorter than the short one it is theirs, and one sound is made for every round', { timeout: 60000 }, async () => {
+  await visit(async (page) => {
+    await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.state === 'ready' && s.done >= s.asked && !s.busy; });
+    await page.evaluate(() => { window.__asked.length = 0; });
+    await press(page, 'lsd');
+    const { rise, span } = await course(page);
+    assert.deepEqual([rise, span.length], [2, 10]);
+    await page.waitForFunction(() => !window.sensorium.courseState().quick, null, { timeout: 30000 });
+    await page.waitForFunction(() => window.sensorium.courseState().at > 3); // well after the turn, where the other sound would be asked for
+    assert.deepEqual((await page.evaluate(() => window.__asked)).map((ask) => ask.rise), [2], 'the sound was asked for once, and not again as the next round began');
+  }, { profiles: { lsd: SOUNDING }, init: spyOnAsks, memory: { profile: 'psilocybin-draft', intensity: 0.5, byHand: true, rise: 'fifth', fall: 'none', course: 2 } });
+  await visit(async (page) => { // and over a video of six seconds
+    await ownVideo(page, 6);
+    await press(page, 'lsd');
+    const { rise, span } = await course(page);
+    assert.deepEqual([rise, span.length], [2, 6]);
+  }, { memory: { profile: 'psilocybin-draft', intensity: 0.5, byHand: true, rise: 'third', fall: 'none', course: 2 } });
+});
+
 test('"Come down" puts the plain course back, from the video\'s start', { timeout: 60000 }, async () => {
   await visit(async (page) => {
     await pressPlay(page, false);
@@ -285,14 +374,6 @@ test('at intensity 0 the picture after a press on LSD, DMT and the deliriants is
 });
 
 test('the page asks for the sound of the short come-up at the press, and for that of the slow one once the two are the same, and no sooner; a sound that follows the picture\'s places waits for the come-down', { timeout: 120000 }, async () => {
-  const spy = () => {
-    window.__asked = [];
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (message, ...rest) {
-      if (message.type === 'render') window.__asked.push({ rise: message.rise, start: message.start, at: window.sensorium.courseState().at });
-      return post.call(this, message, ...rest);
-    };
-  };
   const following = structuredClone(SOUNDING);
   following.sound[0].params.pulse = { curve: [[0, 0], [1, 0.5]], places: { hall: 1.5 } };
   await visit(async (page) => {
@@ -334,7 +415,7 @@ test('the page asks for the sound of the short come-up at the press, and for tha
     await moveTo(page, start - (await course(page)).lap * 10 + 9.9);
     await page.waitForFunction(() => window.sensorium.courseState().at > 11.5);
     assert.equal(await page.evaluate(() => window.__asked.length), 1);
-  }, { profiles: { lsd: SOUNDING, dmt: following }, init: spy });
+  }, { profiles: { lsd: SOUNDING, dmt: following }, init: spyOnAsks });
 });
 
 // ---- the sound worker, in node ----
@@ -389,6 +470,22 @@ test('the worker\'s track of a course that starts at 0, 7.25 seconds in or 4 sec
   }
   console.log(`# the highest figure of the caps is ${highest.toFixed(4)} of the input's`);
   assert.ok(highest <= 1 + 1e-9, `${highest} of the input's`);
+});
+
+test('a track that nothing changes is the input at every sample, whatever second the course starts at: at intensity 0, and with the box unticked', { timeout: 60000 }, async () => {
+  const scene = sceneSound('hillside', RATE, 10, 2);
+  await ask({ type: 'load', channels: scene.map((x) => x.slice()), rate: RATE });
+  const input = f32(laid(scene.map((x) => Float64Array.from(x))));
+  for (const start of [0, 7.25, -4]) {
+    for (const [what, intensity, on] of [['intensity 0', 0, true], ['the box unticked', 0.5, false]]) {
+      const told = await ask({ type: 'render', profile: parsed(rawDraft('lsd')), intensity, fixed: [], rise: 3, fall: 10, start, held: 4, loops: 3, on });
+      assert.equal(told.used, false);
+      for (const which of ['made', 'input']) {
+        const { samples } = await ask({ type: 'track', which });
+        assert.ok(alike(samples, which === 'made' ? input : f32(scene)) || (which === 'input' && alike(samples, input)), `${what} from ${start} s: ${which}`);
+      }
+    }
+  }
 });
 
 test('a sound that is loud at both its ends and quiet between passes no cap of its own, whatever second the course starts at, with the eyes open and shut', { timeout: 60000 }, async () => {

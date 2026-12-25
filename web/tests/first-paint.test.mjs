@@ -4,6 +4,8 @@
 //   - An answer given then is kept: the notice goes, the plain picture stands, a line says what is awaited, and the page plays as soon as it
 //     can, with no other press, as a first visit. A later visit sees no notice.
 //   - Where the page cannot draw, all but its top is hidden again and the line says why.
+//   - Where `app.js` or one module of it does not come the line says so too, and so it does in a browser that knows no modules or runs no script.
+//   - The pictures on the substances' buttons are asked for once the page can act and not before; the lists and the drafts are asked for ahead.
 //   - `first.jpg` is the hillside's first frame, and `first.js` asks for the modules `app.js` imports, no more and no less.
 // Every draft is answered with a light profile: nothing here judges one. Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
@@ -171,6 +173,92 @@ test('where the page cannot draw, everything but its top goes and the line says 
     assert.deepEqual([await page.locator('#app').isVisible(), await page.locator('#status').isVisible()], [false, true]);
     assert.match(await page.locator('#status').innerText(), /This browser cannot draw this page/);
   }, { init: () => { HTMLCanvasElement.prototype.getContext = () => null; } });
+});
+
+for (const file of ['app.js', 'effects/geometry.js']) {
+  test(`where ${file} does not come, everything but the top goes and the line says so, an answer to the notice given or not`, { timeout: 60000 }, async () => {
+    for (const early of [true, false]) {
+      let refuse;
+      const waits = new Promise((resolve) => { refuse = resolve; });
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      try {
+        await page.route(`**/${file}`, async (route) => { await waits; await route.fulfill({ status: 404, body: 'not found' }); });
+        await page.goto(site.url, { waitUntil: 'commit' });
+        await page.locator('#flash-made').waitFor({ state: 'visible' });
+        if (early) await page.locator('#flash-made').click();
+        assert.equal(await page.locator('#app').isVisible(), true, 'while it is on its way the page stands');
+        refuse();
+        await page.waitForSelector('#status[data-state="failed"]', { timeout: 15000 });
+        assert.deepEqual([await page.locator('#app').isVisible(), await page.locator('#status').isVisible()], [false, true]);
+        assert.match(await page.locator('#status').innerText(), /could not start: a part of it could not be read/);
+      } finally {
+        refuse();
+        await page.close();
+      }
+    }
+  });
+}
+
+test('a file asked for ahead that does not come, and a picture that does not, are no reason to stop', { timeout: 60000 }, async () => {
+  const page = await browser.newPage();
+  try {
+    await page.route('**/profiles/previews/*.jpg', (route) => route.fulfill({ status: 404, body: 'not found' }));
+    await page.route('**/profiles/dmt-draft.json', (route) => route.fulfill({ status: 404, body: 'not found' }));
+    await page.goto(site.url);
+    await ready(page);
+    await opened(page);
+    assert.deepEqual([await page.locator('#app').isVisible(), await page.locator('#flash-notice').isVisible()], [true, true]);
+  } finally {
+    await page.close();
+  }
+});
+
+test('a browser that knows no modules is told so, and one that runs no script', { timeout: 60000 }, async () => {
+  const old = await browser.newPage();
+  try {
+    await old.route('**/app.js', () => {}); // it never comes, as to a browser that does not ask for it
+    await old.goto(site.url, { waitUntil: 'commit' });
+    await old.locator('#flash-made').waitFor({ state: 'visible' });
+    assert.equal(await old.evaluate(() => document.querySelector('script[nomodule]').getAttribute('src')), 'no-modules.js');
+    await old.evaluate(() => { const script = document.createElement('script'); script.src = 'no-modules.js'; document.body.append(script); }); // which this browser passes over in the markup
+    await old.waitForSelector('#status[data-state="failed"]');
+    assert.deepEqual([await old.locator('#app').isVisible(), await old.locator('#status').isVisible()], [false, true]);
+    assert.match(await old.locator('#status').innerText(), /too old for this page/);
+    assert.doesNotMatch(fs.readFileSync(path.join(WEB, 'no-modules.js'), 'utf8').replace(/\/\/.*/g, ''), /=>|\b(const|let|class)\b|`|\?\./, 'in words an old browser reads');
+  } finally {
+    await old.close();
+  }
+  const off = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await off.newPage();
+    await page.goto(site.url);
+    assert.deepEqual([await page.locator('#app').isVisible(), await page.locator('#no-script').isVisible()], [false, true]);
+    assert.match(await page.locator('#no-script').innerText(), /JavaScript, which is turned off/);
+  } finally {
+    await off.close();
+  }
+});
+
+test('the pictures on the buttons are asked for once the page can act; the lists and the drafts are asked for ahead, and not again as the page starts; what cannot be used yet is dim', { timeout: 60000 }, async () => {
+  await held(async (page, arrive, { requests }) => {
+    const names = () => requests.map((url) => new URL(url).pathname);
+    const early = names();
+    const shade = () => page.evaluate(() => ['.substance', '#controls', '#frame', '#flash-notice', '#status'].map((part) => Number(getComputedStyle(document.querySelector(part)).opacity)));
+    assert.equal(early.filter((name) => name.includes('/previews/')).length, 0, 'no picture of a button has the line before the modules');
+    const lists = ['effects.json', 'sound-effects.json', 'profiles/index.json'];
+    const drafts = ['psilocybin', 'lsd', 'dmt', 'deliriants', 'ketamine'].map((name) => `profiles/${name}-draft.json`);
+    const times = (files) => files.map((file) => names().filter((name) => name === `/${file}`).length);
+    assert.deepEqual(times([...lists, ...drafts]), [1, 1, 1, 1, 1, 1, 1, 1], 'the lists and the drafts are on their way before app.js is');
+    assert.deepEqual(await shade(), [0.45, 0.45, 1, 1, 1]);
+    arrive();
+    await ready(page);
+    await opened(page);
+    assert.deepEqual(await shade(), [1, 1, 1, 1, 1]);
+    await page.waitForFunction(() => [...document.querySelectorAll('#substances img')].every((look) => look.complete && look.naturalWidth > 0));
+    assert.deepEqual(times(lists), [1, 1, 1], 'the page takes what was asked for ahead');
+    // A draft is read as the page starts, and once more where its effects are made ready before a press (`prepareAhead`).
+    assert.ok(times(drafts).every((n) => n <= 2), `each draft: ${times(drafts)}`);
+  });
 });
 
 test('first.jpg is the first frame of the hillside\'s video, and small', { timeout: 60000 }, async () => {

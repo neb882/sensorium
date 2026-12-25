@@ -4,9 +4,12 @@
 // - It asks for every module the page will need at once. The browser finds a module's own imports only once it has read it, so a deep
 //   chain of them came one round trip after another. The links are put in from here and not from the markup: there they shared the
 //   line with the style sheet, and the first paint waited for them. They go in once the first picture is there, for the same reason,
-//   and so do the pictures on the substances' buttons.
+//   and with them the lists and the drafts `app.js` reads as it starts. The pictures on the substances' buttons are asked for by `app.js`, once
+//   the page can act: asked for here they had the line before the modules, and the page could act half a second later.
 // - A visitor whose answer to the flash notice is not kept meets the notice at once, with the focus and the Escape key `app.js` gives it. An
 //   answer given before the page can act is kept in `data-answer`, and the page plays as soon as it can, with no second press.
+// - Where `app.js` or a module of it does not come, or stops before it answers the presses, the page would stand there and answer nothing. It says
+//   so instead, as `stop()` of `app.js` does. (A browser that knows no modules is told by `no-modules.js`.)
 // - A later visit that opens with "None", or with Tune open, has that layout from the first paint.
 //
 // The list is written by `node tools/first_visit.mjs --modules`: run it after a module is added or taken away.
@@ -124,15 +127,27 @@
     'lib/warp-glsl.js',
     'lib/webm.js',
   ];
+  const READ = ['effects.json', 'sound-effects.json', 'profiles/index.json', ...['psilocybin', 'lsd', 'dmt', 'deliriants', 'ketamine'].map((name) => `profiles/${name}-draft.json`)];
   const $ = (id) => document.getElementById(id);
+  // The page cannot start: all but its top goes, and the line under that says why. `error` does not bubble, so it is caught on its way in:
+  // the script's own, for a file of it that did not come, and the window's, for one that could not be run.
+  const here = new URL('.', location.href).href;
+  const failed = (event) => {
+    if ($('flash-notice').dataset.live) { window.removeEventListener('error', failed, true); return; } // app.js answers now, and says what fails itself
+    const script = event.target instanceof HTMLScriptElement && event.target.type === 'module';
+    if (!script && !(event.target === window && event.filename?.startsWith(here))) return; // a picture, a file asked for ahead, or a script that is not the page's
+    window.removeEventListener('error', failed, true);
+    $('app').hidden = true;
+    document.querySelector('.top').after($('status'));
+    $('status').textContent = 'This page could not start: a part of it could not be read. Load the page again, or try later.';
+    $('status').dataset.state = 'failed';
+  };
+  window.addEventListener('error', failed, true);
+
+  const link = (given) => document.head.append(Object.assign(document.createElement('link'), given));
   const ask = () => {
-    for (const look of document.querySelectorAll('#substances [data-src]')) look.src = look.dataset.src;
-    for (const file of MODULES) {
-      const link = document.createElement('link');
-      link.rel = 'modulepreload';
-      link.href = file;
-      document.head.append(link);
-    }
+    for (const href of MODULES) link({ rel: 'modulepreload', href });
+    for (const href of READ) link({ rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href }); // as `fetch` asks for them, so that they are asked for once
   };
   const first = $('first');
   if (first.complete) ask(); else for (const end of ['load', 'error']) first.addEventListener(end, ask, { once: true });

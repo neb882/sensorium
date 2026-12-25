@@ -7,7 +7,7 @@ import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
 import { openTestClip, readPhoto, OPENING } from './lib/test-clip.js';
 import { StillClip } from './lib/still-clip.js';
 import { openCamera, cameraWords, askCamera, otherWish, videoInputs, facingOf, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
-import { Schedule, firstStart, floorGap } from './effects/blinks.js';
+import { Schedule, closedness, firstStart, floorGap } from './effects/blinks.js';
 import { versionSeed } from './lib/seed.js';
 import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
@@ -272,14 +272,30 @@ let openingClip = null;
  * about to play; a second in for a press while the video plays, so that the first frame shows the substance; and just past the
  * come-up for what is paused, so that a paused frame shows it at the intensity set. Play moves nothing. With no course nothing starts.
  */
-function beginCourse() {
+function beginCourse(seconds = state.clip?.frameTime ?? 0) {
   plainCourse();
   if (!hasLength() || !state.profile || !(state.rise > 0 || state.fall > 0)) return;
   state.quick = true;
   const { rise } = courseSpan();
   const at = openingClip === state.clip ? 0 : playing() ? Math.min(PRESSED_AT, rise) : rise + PAST_RISE;
   state.held = at + HOLD_OPEN;
-  state.from = loopSeconds(state.clip.frameTime) - at;
+  state.from = loopSeconds(seconds) - at;
+}
+
+/**
+ * The visitor moves the video to `target` seconds. Back over where the round they are in began, or, in the round of a choice, over the place
+ * of the choice, the course begins again there, as a choice there would begin it: it would else be at the end of the course, or low on the
+ * climb, and a paused picture would go plain. Any other move leaves the course as it is. Called before the move is noted.
+ */
+function moveCourse(target) {
+  if (!hasLength() || !state.profile) return;
+  const place = loopSeconds(state.lapTarget ?? state.clip.frameTime); // a move that has not landed yet is where the visitor is
+  const began = place - courseSeconds(state.lapTarget ?? state.clip.frameTime) + (state.quick ? state.held - HOLD_OPEN : 0);
+  const to = (state.lap % courseLoopCount()) * state.clip.duration + target; // it stays in its loop
+  if (to >= began - 1e-6) return;
+  state.lapLast = null;
+  beginCourse(target);
+  updateSound();
 }
 
 /** The course as the two lists give it, from the video's start. */
@@ -299,16 +315,27 @@ function seeCourse(seconds) {
   const again = state.courseAt !== null && at < state.courseAt - length / 2;
   state.courseAt = at;
   if (again) {
-    const asked = state.slowSound;
+    const wanted = !state.slowSound && !oneSound();
     Object.assign(state, { quick: false, held: 0, slowSound: false });
-    if (!asked) updateSound();
+    if (wanted) updateSound();
     return;
   }
-  if (!playing()) return;
+  if (!playing() || oneSound()) return;
   const same = at >= slowSoundFrom(length) && !passedBy(blinkAt(at)); // the slow one's sound goes behind the lids in every blink
   if (state.slowSound === same || (same && soundBusy())) return;
   state.slowSound = same; // false again where the visitor went back to before it
   updateSound();
+}
+
+/**
+ * Whether the sound of this round is that of every round, so that no other is to be asked for: the visitor's own come-up is no longer than
+ * the short one, and no blink that would be seen is passed by.
+ */
+function oneSound() {
+  const { rise, length } = courseSpan();
+  if (state.rise * length > rise) return false;
+  for (let at = 0; at < state.held + 0.05; at += 0.05) if (passedBy(blinkAt(at)) && closedAt(at) > 0) return false;
+  return true;
 }
 
 /**
@@ -336,6 +363,17 @@ function blinkAt(at) {
   const [, start] = new Schedule(versionSeed(version, place, 'blinks')).event(at, every, uneven, floorGap(close, shut), firstStart(close, shut, first));
   const end = start + close + shut + Math.max(close, profile.closed?.linger ?? 0);
   return at >= start && at < end ? { start, end } : null;
+}
+
+/** How far the profile's blinks shut the view at `at` seconds of the course, 0 to 1, passed by or not. */
+function closedAt(at) {
+  const { profile } = state;
+  const place = profile.effects.findIndex((use) => use.effect.name === 'blinks');
+  const blink = blinkAt(at);
+  if (!blink) return 0;
+  const { intensity } = courseDark(state.intensity, at, courseSpan(), profile.comedown ?? null, profile.comeup ?? null);
+  const { close, shut, closed } = valuesOf(profile.effects[place], intensity, state.overrides[place] ?? {}, at, state.intensity);
+  return closed * closedness(at - blink.start, close, shut);
 }
 
 /** Whether a blink that is under way is passed by, whole, since it began before the first seconds after a choice were over (PF-05, FX-100). The sound passes it by too. */
@@ -822,6 +860,7 @@ function resetGuard() {
  */
 function startJump(target) {
   if (!state.clip) return;
+  moveCourse(target);
   state.lapLast = null; // a move stays in the loop of the course the video is in (WB-38)
   state.lapTarget = target; // and a frame from before it is not counted (HK-26)
   state.courseAt = null; // the course going back by a move is not the course starting again (PF-05)
@@ -3576,6 +3615,7 @@ async function start() {
   if (linked !== 'applied' && (nothing || (firstVisit && !memory.profile))) await chooseFirstProfile();
   starting = false;
   delete $('app').dataset.starting;
+  for (const look of document.querySelectorAll('#substances [data-src]')) look.src = look.dataset.src; // after the modules, which they would hold up (PF-05)
   if (!state.profile) buildControls(); // "None", which the markup does not show
   // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`).
   await loadOpening();

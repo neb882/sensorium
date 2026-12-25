@@ -554,7 +554,7 @@ test('the page\'s files carry the rules: the policy, no inline script or style, 
   assert.equal(/<script(?![^>]*\bsrc=)/.test(html), false, 'no inline script');
   assert.equal(/\sstyle\s*=/.test(html), false, 'no style attribute');
   assert.equal(/<style/.test(html), false, 'no style element');
-  assert.deepEqual([...html.matchAll(/<script[^>]*>/g)].map((m) => m[0]), ['<script src="first.js">', '<script type="module" src="app.js">']);
+  assert.deepEqual([...html.matchAll(/<script[^>]*>/g)].map((m) => m[0]), ['<script src="first.js">', '<script nomodule src="no-modules.js">', '<script type="module" src="app.js">']);
   assert.equal(/\b(?:src|href)="(?:https?:)?\/\//.test(html), false, 'no address of another site');
   const sources = [];
   const walk = (directory) => {

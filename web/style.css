@@ -36,7 +36,7 @@ h2, h3 { margin: 0; }
    moves nothing (PF-05). A page that cannot start hides #app and puts the line under the top. */
 #status { flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.3; color: #ddd; }
 #status[data-state="ready"] { display: none; }
-#status[data-state="cannot-draw"], #status[data-state="failed"] { margin: 0 var(--s4) var(--s3); font-size: inherit; font-weight: 600; color: var(--fault); }
+#no-script, #status[data-state="cannot-draw"], #status[data-state="failed"] { margin: 0 var(--s4) var(--s3); font-size: inherit; font-weight: 600; color: var(--fault); }
 
 /* The picture. On a phone it is as wide as the screen and held at the top while the rest scrolls under it. */
 #app { display: block; }
@@ -45,6 +45,8 @@ h2, h3 { margin: 0; }
 :is(#picture, #first) { display: block; width: 100%; height: auto; max-height: 45vh; object-fit: contain; background: #000; }
 #first { position: absolute; top: 0; left: 0; } /* the opening video's first frame, over the canvas until something is drawn on it (PF-05) */
 #app[data-starting] .wide { visibility: hidden; } /* its words are the profile's, which is not read yet */
+#app[data-starting] :is(.substance, #controls) { opacity: 0.45; } /* they cannot be used yet, and light up as they can */
+noscript:has(#no-script) ~ #app { display: none; } /* with no script nothing in it would answer, and the line under the top says why; with script a noscript holds no elements */
 body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px; }
 
 /* The bar on the picture: play, the position, the time, compare, the changed sound and full screen. */
@@ -270,7 +272,7 @@ kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--
    is a column beside the picture. */
 @media (min-width: 900px) {
   .top { max-width: 1560px; margin: 0 auto; padding: var(--s3) var(--s6); }
-  #status[data-state="cannot-draw"], #status[data-state="failed"] { margin: 0 var(--s6) var(--s3); }
+  #no-script, #status[data-state="cannot-draw"], #status[data-state="failed"] { margin: 0 var(--s6) var(--s3); }
   /* The picture with the substances beside it, then the slider and the buttons under it. The strip is as tall as the picture. */
   .shell { max-width: 1560px; margin: 0 auto; padding: 0 var(--s6) var(--s6); }
   #app { display: grid; grid-template-columns: minmax(0, 1fr) max(clamp(128px, 12.4vw, 196px), 5.6em + 12px); gap: 0 var(--s3); align-items: start; }

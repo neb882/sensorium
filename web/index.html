@@ -30,6 +30,7 @@
   </div>
   <button type="button" id="about-open" class="link" inert aria-expanded="false" aria-controls="about-panel">About</button>
 </header>
+<noscript><p id="no-script">This page draws in the browser, with JavaScript, which is turned off here. Turn it on and load the page again.</p></noscript>
 
 <!-- The page as a first visit has it, there from the first paint (PF-05). What cannot be used yet is inert: app.js takes that away. -->
 <main id="app" class="shell" data-starting="true" data-tune="closed">
@@ -272,6 +273,7 @@
 </main>
 
 <script src="first.js"></script>
+<script nomodule src="no-modules.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
