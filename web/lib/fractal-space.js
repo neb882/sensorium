@@ -567,7 +567,7 @@ uniform float uWheel;       // FX-103: 0 in the gold world, whose largest rings 
 uniform vec3 uSecond, uThird, uLead, uDeepest;
 vec2 pods;
 // What turns gold to garnet, for the walls and the plain panes of a world whose accents are small (uAccent.x 0).
-const float GEM_PX = 60.0, FAR_PX = 90.0, GEM_FROM = 0.012, GEM_TO = 0.04, GEM_RELIEF = 0.28, GEM_SCENE = 0.2, GEM_RICH = 1.5, EDGE_PX = 5.0, EDGE_KEPT = 26.0;
+const float GEM_PX = 70.0, FAR_PX = 90.0, GEM_FROM = 0.012, GEM_TO = 0.04, GEM_RELIEF = 0.28, GEM_SCENE = 0.2, GEM_RICH = 1.5, EDGE_PX = 5.0, EDGE_KEPT = 26.0;
 const vec3 GARNET = vec3(1.0, 0.1, 0.12);
 
 vec3 richer(vec3 c, float k) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return max(vec3(0.0), l + (c - l) * k); }
