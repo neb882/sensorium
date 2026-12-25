@@ -1,0 +1,226 @@
+// AU-28: what the closed eyes sound like, in node, with no browser: each of the five drafts over a 30-second course (10 seconds up,
+// 10 down) of each of the page's three scenes, levelled as the page levels them, at 44,100 a second, version 0 and the
+// draft's opening intensity. A blink's place is worked out here from the picture's own schedule (`Schedule` of effects/blinks.js).
+//   - From the moment the closed picture has wholly arrived to the moment the lids start to open, the closed sound differs from
+//     the open one by 3 dB or more (`difference` of tools/scene_sounds.mjs) and is within 5.5 dB of its level; more than 0.7
+//     seconds from a blink every sample is the open sound's.
+//   - The button's sound, from end to end, and every change to it and back, is under the five caps of the input.
+//   - The weight is the closed picture's own; intensity 0 is the input; with no `closed.sound` the samples are what they were; a
+//     saved video has the closed sound in its blink.
+// It prints the figures of the table in docs/reports/AU-28.md. The bounds are guessed: nobody listens to anything here.
+//
+// Broken to prove it (docs/reports/AU-28.md has each line): the guard taken off the closed sound, the weight left at 0, the
+// linger left out.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import os from 'node:os';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { uv } from './support.mjs';
+import { RATE, dB, parsed, rawDraft, rms, scene } from './scenetools.mjs';
+import { cells, difference } from '../../tools/scene_sounds.mjs';
+import { courseDark, valuesOf } from '../lib/profile.js';
+import { versionSeed } from '../lib/seed.js';
+import { caps, channelLevels, guard, toneLevels, windowLevels } from '../lib/sound/guard.js';
+import { blinkSpans, closedSteps, renderSound, renderSteps } from '../lib/sound/render.js';
+import { crossfade } from '../lib/sound/compose.js';
+import { soundToWrite } from '../lib/save-video.js';
+import blinks, { Schedule, firstStart, floorGap, smooth } from '../effects/blinks.js';
+
+const PLACES = ['hillside', 'moss', 'room'];
+const OPENS = { psilocybin: 0.5, lsd: 0.5, dmt: 0.95, ketamine: 0.7, deliriants: 0.7 };
+const COURSE = { rise: 10, fall: 10 };
+const LAPS = 3;
+
+const run = (steps) => {
+  const started = performance.now();
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return { value: step.value, ms: performance.now() - started };
+};
+const plain = (raw) => { const out = structuredClone(raw); delete out.closed.sound; return out; };
+const course = (place) => scene(place).map((x) => { const out = new Float64Array(x.length * LAPS); for (let k = 0; k < LAPS; k++) out.set(x, k * x.length); return out; });
+
+/** The picture's blinks in `seconds` of a clip: `{ start, close, shut }`, from the schedule the picture lays. */
+function blinksIn(profile, intensity, seconds) {
+  const place = profile.effects.findIndex((use) => use.effect.name === 'blinks');
+  const values = valuesOf(profile.effects[place], intensity, {}, 0, intensity);
+  const { close, shut } = values;
+  const schedule = new Schedule(versionSeed(0, place, 'blinks'));
+  schedule.event(seconds, values.every, values.uneven, floorGap(close, shut), firstStart(close, shut, values.first));
+  return { place, values, blinks: schedule.starts.filter((start) => start < seconds).map((start) => ({ start, close, shut })) };
+}
+
+/** How far a sound is over each of the five caps of `input`, at the worst: over 1 is louder than it may be. */
+function overCaps(sound, limits) {
+  const tone = toneLevels(sound, RATE);
+  const most = (lists) => Math.max(...lists.map((list) => list.reduce((a, v) => Math.max(a, v), 0)));
+  return {
+    level: most([windowLevels(sound, RATE)]) / limits.cap,
+    channel: most(channelLevels(sound, RATE)) / limits.channelCap,
+    peak: most(sound.map((x) => x.map(Math.abs))) / limits.ceiling,
+    tone: tone.short / limits.toneCap,
+    held: tone.held / limits.heldCap,
+  };
+}
+
+/** All that is measured of one draft on one scene. */
+function measure({ draft, scene: on, recordings }) {
+  const intensity = OPENS[draft];
+  const profile = parsed(rawDraft(draft));
+  const input = course(on);
+  const limits = caps(input, RATE);
+  const options = { ...COURSE, recordings };
+  const both = run(renderSteps(input, RATE, profile, intensity, options));
+  const open = guard(both.value.open, RATE, { limits }); // the open track: the list with the key left out gives it (held below)
+  const spare = run(closedSteps(both.value.open, input, RATE, profile, intensity, options));
+  const seconds = input[0].length / RATE;
+  const { arrive, linger } = profile.closed;
+  const found = [];
+  const near = [];
+  const { place, blinks: laid } = blinksIn(profile, intensity, seconds);
+  for (const { start, close, shut } of laid) {
+    near.push([start - 0.7, start + close + shut + Math.max(close, linger) + 0.7]);
+    // At 0, as the course climbs and comes down, a blink does not shut the view.
+    const { intensity: now } = courseDark(intensity, start + close + arrive, { ...COURSE, length: seconds }, profile.comedown, profile.comeup);
+    if (start < 0 || !(valuesOf(profile.effects[place], now, {}, start, intensity).closed >= 0.5)) continue;
+    const cut = (sound) => sound.map((x) => x.subarray(Math.round((start + close + arrive) * RATE), Math.round(Math.min(seconds, start + close + shut) * RATE)));
+    const [a, b] = [cut(open.samples), cut(both.value.samples)];
+    found.push({ from: start + close, to: start + close + shut, open: dB(rms(a)), closed: dB(rms(b)), apart: difference(cells(a), cells(b)) });
+  }
+  let outside = 0;
+  both.value.samples.forEach((x, c) => {
+    const y = open.samples[c] ?? open.samples[0];
+    for (let n = 0; n < x.length; n++) if (x[n] !== y[n] && !near.some(([from, to]) => n >= from * RATE && n <= to * RATE)) outside += 1;
+  });
+  // The button: the closed sound from end to end, a press at 12 seconds and the releases.
+  const shut = spare.value.samples;
+  const worst = { blink: overCaps(both.value.samples, limits), button: overCaps(shut, limits) };
+  if (on === 'hillside') {
+    const change = (one, other, fade) => overCaps(crossfade(one, other, 12 * RATE, RATE, limits, Math.round(fade * RATE)).samples, limits);
+    worst['a press'] = change(both.value.samples, shut, 0.6);
+    worst['a release over 0.3 s'] = change(shut, both.value.samples, 0.3);
+    worst['a release over 1.5 s'] = change(shut, both.value.samples, 1.5);
+  }
+  const gains = ({ levelGain, peakGain, toneGain }) => [levelGain, peakGain, toneGain];
+  return { draft, scene: on, found, outside, worst, gains: { open: gains(open), blink: gains(both.value), button: gains(spare.value) }, ms: { both: both.ms, spare: spare.ms } };
+}
+
+if (!isMainThread) {
+  parentPort.postMessage(measure(workerData));
+} else {
+  /** The four readings the deliriant draft's voices are cut from, as the Python reads them. */
+  const recordings = (() => {
+    const got = uv(['python', 'web/tests/sound_values.py', 'recordings'], { encoding: 'buffer' });
+    const end = got.indexOf(10);
+    const { lengths } = JSON.parse(got.subarray(0, end).toString('utf8'));
+    const all = new Float64Array(got.buffer.slice(got.byteOffset + end + 1, got.byteOffset + got.length));
+    let at = 0;
+    return lengths.map((n) => all.slice(at, (at += n)));
+  })();
+
+  let measured = null;
+  /** Every draft on every scene, measured once, a worker thread each and as many at once as there are cores. */
+  const all = () => {
+    measured ??= (async () => {
+      const jobs = Object.keys(OPENS).flatMap((draft) => PLACES.map((on) => ({ draft, scene: on })));
+      const out = [];
+      const next = async () => {
+        for (let job = jobs.shift(); job; job = jobs.shift()) {
+          out.push(await new Promise((resolve, reject) => {
+            const worker = new Worker(new URL(import.meta.url), { workerData: { ...job, recordings } });
+            worker.once('message', resolve);
+            worker.once('error', reject);
+          }));
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, next));
+      return out.sort((a, b) => Object.keys(OPENS).indexOf(a.draft) - Object.keys(OPENS).indexOf(b.draft) || PLACES.indexOf(a.scene) - PLACES.indexOf(b.scene));
+    })();
+    return measured;
+  };
+
+  test('behind the lids each draft is 3 dB or more from its open sound and within 5.5 dB of its level, and nothing changes more than 0.7 seconds from a blink', async () => {
+    const gains = (list) => list.map((g) => g.toFixed(2)).join(' ');
+    for (const one of await all()) {
+      const what = `${one.draft} on ${one.scene}`;
+      assert.equal(one.found.length, one.draft === 'ketamine' ? 2 : 1, `${what}: the blinks in the course`);
+      for (const { from, to, open, closed, apart } of one.found) {
+        console.log(`# | ${one.draft} | ${one.scene} | ${from.toFixed(1)} to ${to.toFixed(1)} | ${open.toFixed(1)} | ${closed.toFixed(1)} | ${apart.toFixed(2)} | ${gains(one.gains.open)} | ${gains(one.gains.blink)} | ${gains(one.gains.button)} | ${one.ms.both.toFixed(0)} | ${one.ms.spare.toFixed(0)} |`);
+        assert.ok(apart >= 3, `${what}: ${apart.toFixed(2)} dB from the open sound`);
+        assert.ok(Math.abs(closed - open) <= 5.5, `${what}: ${(closed - open).toFixed(2)} dB louder than the open sound`);
+      }
+      assert.equal(one.outside, 0, `${what}: samples changed away from a blink`);
+    }
+  });
+
+  test('the sound with its blinks, the button\'s sound, and on the hillside every change to that and back, are under the five caps of the input', async () => {
+    for (const one of await all()) {
+      for (const [which, levels] of Object.entries(one.worst)) {
+        for (const [cap, over] of Object.entries(levels)) assert.ok(over <= 1 + 1e-9, `${one.draft} on ${one.scene}, ${which}: ${over} times the ${cap} cap`);
+      }
+    }
+  });
+
+  test('the weight is the closed picture\'s own while the eyes are shut, and as they open the larger of the lids and the linger, times what it was', () => {
+    for (const draft of Object.keys(OPENS)) {
+      const profile = parsed(rawDraft(draft));
+      const { arrive, linger } = profile.closed;
+      const seconds = 30;
+      const { place, values } = blinksIn(profile, 1, seconds);
+      const picture = blinks.create({ program: () => null }, { seed: versionSeed(0, place, 'blinks') });
+      const rate = 1000;
+      const spans = blinkSpans(profile, 1, seconds * rate, rate, {});
+      assert.ok(spans.length >= 1);
+      for (let n = 0; n < seconds * rate; n += 7) {
+        const { c, e, a, c0, e0 } = picture.view(values, { seconds: n / rate, repeat: false }, linger);
+        let want = c * (arrive > 0 ? smooth(e / arrive) : 1);
+        // While they open, `c` is the lids' part of the blink's own strength.
+        if (c0 !== undefined) want = Math.max(c, c0 * (1 - smooth(a / linger))) * smooth(e0 / arrive);
+        const span = spans.find(({ first, last }) => n >= first && n < last);
+        assert.ok(Math.abs((span ? span.weight[n - span.first] : 0) - want) < 1e-9, `${draft} at ${n / rate} s: ${span?.weight[n - span.first]}, not ${want}`);
+      }
+    }
+  });
+
+  test('intensity 0 is the input, and without `closed.sound`, or with it all off, the samples are those of the open list', () => {
+    const sound = scene('room').map((x) => x.subarray(0, 8 * RATE));
+    for (const draft of Object.keys(OPENS)) {
+      const profile = parsed(rawDraft(draft));
+      assert.equal(renderSound(sound, RATE, profile, 0).samples, sound, `${draft}: the very input`);
+      assert.equal(run(closedSteps(sound, sound, RATE, profile, 0)).value, null, `${draft}: the button changes nothing of it`);
+    }
+    const raw = rawDraft('deliriants');
+    const without = renderSound(sound, RATE, parsed(plain(raw)), 0.7, { recordings });
+    const off = structuredClone(raw);
+    for (const entry of off.closed.sound) for (const name of Object.keys(entry.params)) if (['muffling', 'quieting', 'amount'].includes(name)) entry.params[name] = [[0, 0]];
+    assert.deepEqual(renderSound(sound, RATE, parsed(off), 0.7, { recordings }).samples, without.samples);
+    const withIt = renderSound(sound, RATE, parsed(raw), 0.7, { recordings });
+    assert.deepEqual(guard(withIt.open, RATE, { limits: caps(sound, RATE) }).samples, without.samples, 'what the button starts from is the open list\'s, before the guard');
+    assert.notDeepEqual(withIt.samples, without.samples);
+  });
+
+  test('the closed list is heard with no open list', () => {
+    const sound = scene('hillside');
+    const raw = { ...rawDraft('deliriants'), sound: [] };
+    const got = renderSound(sound, RATE, parsed(raw), 0.7, { recordings });
+    assert.equal(got.changed, true);
+    const cut = (channels, from, to) => channels.map((x) => x.subarray(from * RATE, to * RATE));
+    assert.deepEqual(cut(got.samples, 0, 5), cut(sound, 0, 5), 'before the blink it is the input');
+    assert.ok(difference(cells(cut(sound, 8, 10)), cells(cut(got.samples, 8, 10))) > 3, 'and in it the closed sound');
+  });
+
+  test('a saved video has the closed sound in its blink and nowhere else', () => {
+    const seconds = 20;
+    const rate = RATE;
+    const sound = course('hillside').map((x) => Float32Array.from(x.subarray(0, seconds * rate)));
+    const buffer = { sampleRate: rate, numberOfChannels: 2, getChannelData: (c) => sound[c] };
+    const write = (raw) => soundToWrite(buffer, seconds * rate, { on: true, level: false, profile: parsed(raw), intensity: 0.7 }, recordings);
+    const raw = rawDraft('deliriants');
+    const [saved, before] = [write(raw), write(plain(raw))];
+    assert.equal(saved.changed, 'changed');
+    const same = (from, to) => saved.planes.every((x, c) => { for (let n = from * rate; n < to * rate; n++) if (x[n] !== before.planes[c][n]) return false; return true; });
+    assert.ok(same(0, 5) && same(14, seconds), 'away from the blink');
+    assert.ok(!same(8, 11), 'in it');
+    assert.equal(write({ ...raw, sound: [] }).changed, 'changed', 'and with no open list');
+  });
+}

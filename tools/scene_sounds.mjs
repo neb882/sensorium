@@ -43,14 +43,14 @@ const THIRDS = Array.from({ length: 24 }, (_, k) => 50 * 2 ** (k / 3)).filter((h
 const read = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, 'web', file), 'utf8'));
 const input = (scene) => level((scene === 'old room' ? room(RATE, SECONDS, 2) : sceneSound(scene, RATE, SECONDS, 2)).map((x) => Float64Array.from(x)), RATE).samples;
 
-/** The level in dB of each cell: channel, then 0.1 second, then third. The whole is first set to an RMS of 1. */
+/** The level in dB of each cell: channel, then 0.1 second, then third, over the whole tenths of a second the sound lasts. The whole is first set to an RMS of 1. */
 export function cells(sound) {
   let energy = 0;
   for (const x of sound) for (const v of x) energy += v * v;
   const scale = 1 / Math.sqrt(energy / (sound.length * sound[0].length));
   const out = [];
   for (const x of sound) {
-    for (let k = 0; k < SECONDS * 10; k++) {
+    for (let k = 0; k < Math.floor((x.length / RATE) * 10 + 1e-6); k++) {
       const first = Math.round((k + 0.5) * 0.1 * RATE) - SIZE / 2;
       const cut = Float64Array.from({ length: SIZE }, (_, n) => (x[first + n] ?? 0) * scale * (0.5 - 0.5 * Math.cos((2 * Math.PI * (n + 0.5)) / SIZE)));
       const { re, im } = rfft(cut, SIZE);

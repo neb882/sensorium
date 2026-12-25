@@ -1370,6 +1370,100 @@
           ]
         }
       }
+    ],
+    "sound": [
+      {
+        "effect": "auditory-suppression",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the world outside dulled as through a wall, and two people talking in the room, as people do: vivid and ordinary, with nothing of a horror film. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "muffling": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "cutoff": [
+            [
+              0,
+              350
+            ]
+          ],
+          "quieting": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.45
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "auditory-hallucination",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the world outside dulled as through a wall, and two people talking in the room, as people do: vivid and ordinary, with nothing of a horror film. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.5
+            ]
+          ],
+          "voices": [
+            [
+              0,
+              2
+            ]
+          ],
+          "whisper": [
+            [
+              0,
+              0
+            ]
+          ],
+          "talk": [
+            [
+              0,
+              1
+            ]
+          ],
+          "near": [
+            [
+              0,
+              0.6
+            ]
+          ],
+          "spread": [
+            [
+              0,
+              0.4
+            ]
+          ],
+          "vary": [
+            [
+              0,
+              0.6
+            ]
+          ],
+          "deep": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      }
     ]
   }
 }

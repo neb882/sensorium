@@ -11,7 +11,10 @@ import { uv } from './support.mjs';
 import { caps, channelLevels, windowLevels } from '../lib/sound/guard.js';
 import { rfft } from '../lib/sound/fft.js';
 import { cells, difference } from '../../tools/scene_sounds.mjs';
-import { RATE, SECONDS, copyAfter, dB, holding, lostInMono, loudestTenth, minus, rawDraft, renderAt, rms, scene, steadyNoise, swellOf } from './scenetools.mjs';
+import { RATE, SECONDS, copyAfter, dB, holding, lostInMono, loudestTenth, minus, rawDraft as draft, renderAt, rms, scene, steadyNoise, swellOf } from './scenetools.mjs';
+
+/** A draft without its sound for the closed eyes (AU-28): this file is about the open sound, and a blink falls in its ten seconds. */
+const rawDraft = (name) => { const raw = draft(name); delete raw.closed.sound; return raw; };
 
 const PLACES = ['hillside', 'moss', 'room'];
 // The level of each draft at 1 on each scene before AU-26, in dB of full scale, measured at commit d0ca59d.
