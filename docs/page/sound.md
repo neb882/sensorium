@@ -49,9 +49,9 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   (`tests/sound-page.test.mjs`). Measured on 2026-12-24 (AU-24) in the tests' Chromium on a cloud machine of
   four cores (Intel Xeon at 2.80 GHz), at 44,100 a second: 2.3 seconds for a 60-second stereo clip through the suppression
   and the comb (2.8 from choosing the profile to the track in place), and 2.5 seconds through the suppression and the
-  voices of the deliriants-8 draft at 1 (3.2). In node on the same machine 30 seconds of the test video's room at 1 take
-  3.2 seconds for the LSD draft, 4.3 for psilocybin, 3.0 for ketamine, 4.6 for DMT and 4.2 for the deliriant draft
-  (`docs/reports/AU-24.md`). The old track plays meanwhile.
+  voices of the deliriants-8 draft at 1 (3.2). In node on a machine of four cores 30 seconds of the test video's room at 1, the closed eyes' sound in the
+  blinks included, take 3.2 seconds for the LSD draft, 3.7 for psilocybin, 3.2 for ketamine, 3.9 for DMT and 3.2 for the deliriant
+  draft (2026-12-25, `docs/reports/AU-28.md`). The old track plays meanwhile.
 - **A track that is out of date is dropped** (AU-24). The worker works through a render one entry of the sound list at a time
   and takes its messages in between two entries (`renderSteps` in `lib/sound/render.js`, which `renderSound` runs straight
   through). When the settings change while a track is being made, the page names that render to the worker (`drop`), so that a
@@ -119,8 +119,8 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   player makes its buffer with the track's channels, not the video's; a crossfade between a one-channel track and a
   two-channel one copies the one channel to both ears first (`compose.js`, `widened`), as a browser plays one channel to two
   speakers; and a saved video encodes as many channels as the sound it writes has (`save-video.js`). The caps stay those of
-  the one channel, so each ear is held to the level the clip had (`tests/sound-orbit-page.test.mjs`). No page profile uses
-  any of the three yet (DR-06 is to). Nobody has listened to them, and every figure is guessed.
+  the one channel, so each ear is held to the level the clip had (`tests/sound-orbit-page.test.mjs`). The DMT and LSD drafts
+  use all three, psilocybin two (no `orbit`) and ketamine one (`pulse`). Nobody has listened to them, and every figure is guessed.
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
@@ -160,6 +160,26 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   the hold for a tone of 4 seconds on each side of the change, for an old tone held right up to the change that is under the
   cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
   intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
+- **What goes round after a change** (AU-28). The sound of the change, which is the old track up to its place and the new one
+  after it, is played once. One second after the crossfade the whole new track takes over, guarded by itself: the two are the
+  same samples from there on, so nothing is heard at the join (`over` in `lib/sound/compose.js`). Where the hold of the 8-second windows has
+  lowered the new track, it takes over when the hold ends or as the track goes round, whichever comes first. It is a second
+  node, started at that sample by the sound's own clock and not by a timer (`arrange` in `lib/sound/player.js`). The page asks
+  the worker for it (`whole`) as the change is committed, so the switch waits for nothing more. After a move of the position, or
+  a release of "Hold to compare", or a fallback, the whole new track plays at once. A pause and a play in the same place, or
+  another playback rate, goes on with the change. The next change is worked from what was heard before it: the change itself
+  in the same round, and the whole track once that has gone round or the position has moved (the page says so to the worker,
+  `taken`). [Until AU-28 the change went round, so the old substance was heard again up to the place of the press on every
+  round, and intensity 0 was not the input there.] `tests/sound-worker.test.mjs` plays the player's nodes sample by sample in
+  node, and `tests/sound-page.test.mjs` reads the nodes that the browser was given.
+- **Closed eyes** (AU-28). A profile's `closed.sound` (`docs/PROFILES.md`, "Closed eyes") is mixed into the track over the picture's own
+  blinks (`blinkSpans` in `lib/sound/render.js`), so it is in the track that goes round and in a saved video. The visitor's button
+  plays the closed sound from end to end ([closed-eyes.md](closed-eyes.md), "Closed eyes"). For that the worker keeps two more tracks in 32-bit
+  numbers for a track of 60 seconds or less: what the open list gave before the guard, and the closed sound (`closedSteps`), which it makes from the first in its spare time once the
+  open track has come in and 2 seconds have gone by with nothing asked for (guessed; `QUIET` in `lib/sound/player.js`), one entry at a time, and drops as soon as other settings are asked for. The closed sound goes through the
+  guard with the caps of the input, as every track does, and is turned down by 2 parts in ten million, so that rounding to 32
+  bits puts no window over a cap. [An entry cannot be broken off, and some take over a second: made at once, it held up a press that came
+  soon after a track by about 0.6 seconds.]
 - **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or a scene's) has been read. It is
   ticked by default and remembered with the page's other settings (WB-31, [settings.md](settings.md), "Compare, keys and what the page remembers"; a browser that
   keeps nothing gets it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in

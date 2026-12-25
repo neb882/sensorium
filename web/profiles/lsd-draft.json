@@ -1212,6 +1212,123 @@
           ]
         }
       }
+    ],
+    "sound": [
+      {
+        "effect": "auditory-distortion",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the scene turning round the head, with a slow metallic sweep. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "mix": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.7
+            ]
+          ],
+          "feedback": [
+            [
+              0,
+              0.8
+            ]
+          ],
+          "delay": [
+            [
+              0,
+              8
+            ]
+          ],
+          "sweep": [
+            [
+              0,
+              0.8
+            ]
+          ],
+          "rate": [
+            [
+              0,
+              0.15
+            ]
+          ],
+          "room": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.85
+            ]
+          ],
+          "decay": [
+            [
+              0,
+              5
+            ]
+          ],
+          "damping": [
+            [
+              0,
+              0.4
+            ]
+          ],
+          "keep": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "orbit",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the scene turning round the head, with a slow metallic sweep. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "orbit": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.9
+            ]
+          ],
+          "turns": [
+            [
+              0,
+              0.2
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "auditory-suppression",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the scene turning round the head, with a slow metallic sweep. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "muffling": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.35
+            ]
+          ],
+          "cutoff": [
+            [
+              0,
+              1600
+            ]
+          ]
+        }
+      }
     ]
   },
   "settle": {

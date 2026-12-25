@@ -33,6 +33,8 @@ const CATALOGUE = [...EFFECTS, ...prototypeEntries(modules, EFFECTS)];
 const inPage = (name) => modules.some((m) => m.name === name);
 const parse = (data) => parseProfile(data, CATALOGUE, inPage, null, SOUND_EFFECTS);
 const draft = (name) => JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}.json`), 'utf8'));
+/** A draft without its sound for the closed eyes (AU-28), which came after the digests below: they are of the open sound. */
+const open = (name) => { const data = draft(name); delete data.closed.sound; return data; };
 const digest = (samples) => {
   const hash = crypto.createHash('sha256');
   for (const channel of samples) hash.update(Buffer.from(channel.buffer, channel.byteOffset, channel.byteLength));
@@ -169,7 +171,7 @@ test('renderSound follows the geometry\'s seed: its default is the page Session\
 
 /** The DMT draft as it was before AU-23: every `places` taken out and its two old curves put back. */
 function dmtBefore() {
-  const data = draft('dmt-draft');
+  const data = open('dmt-draft');
   for (const entry of data.sound) {
     for (const [name, value] of Object.entries(entry.params)) {
       if (value && typeof value === 'object' && !Array.isArray(value) && 'places' in value) {
@@ -213,7 +215,7 @@ test('nothing moves without places: the other drafts and the DMT draft as it was
   const rate = 48000;
   const input = room(rate, 10, 2).map((x) => Float64Array.from(x));
   for (const name of ['psilocybin-draft', 'lsd-draft', 'dmt-draft', 'deliriants-draft', 'ketamine-draft']) {
-    const data = name === 'dmt-draft' ? dmtBefore() : draft(name);
+    const data = name === 'dmt-draft' ? dmtBefore() : open(name);
     if (name === 'psilocybin-draft') data.sound.find((entry) => entry.effect === 'pulse').params.pace = [[0, 0.3]];
     for (const intensity of [0.5, 1]) {
       assert.equal(digest(renderSound(input, rate, parse(data), intensity).samples), BEFORE[`${name} ${intensity}`], `${name} at ${intensity}`);
@@ -224,7 +226,7 @@ test('nothing moves without places: the other drafts and the DMT draft as it was
 test('the DMT draft as changed gives the old draft\'s samples to the bit at 0.75, below the top, and others at 1', () => {
   const rate = 48000;
   const input = room(rate, 10, 2).map((x) => Float64Array.from(x));
-  const now = parse(draft('dmt-draft'));
+  const now = parse(open('dmt-draft'));
   const old = parse(dmtBefore());
   assert.equal(digest(renderSound(input, rate, now, 0.75).samples), digest(renderSound(input, rate, old, 0.75).samples));
   assert.notEqual(digest(renderSound(input, rate, now, 1).samples), BEFORE['dmt-draft 1'], 'at the top the places are heard');

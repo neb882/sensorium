@@ -71,8 +71,24 @@ Python does not (a prototype by HK-02's rule).
   a paused video by the wall clock; and letting go while a blink still holds the lids shut changes nothing, whether the press began in
   it or before it. What was on show is over once the lids are open. "Save picture" hands the
   session it draws with the same `look`, so that the file is the canvas. With every effect off, at intensity 0 or with no profile, the button still takes the picture to the field. A profile
-  without `closed` shows the field at 0.03. The button changes no sound.
+  without `closed` shows the field at 0.03.
+- **What the button does to the sound** (AU-28). For a profile with `closed.sound`, the track heard while the button is held is the
+  closed sound from end to end, and a blink adds nothing to it. It comes in as any change of the sound does ([sound.md](sound.md), "When the
+  settings change"), about 0.75 seconds after the press, with a crossfade of 0.6 seconds. Letting go brings the open track back over
+  the profile's `closed.linger`, or 0.3 seconds where it has none (all guessed). Near the end of a round the
+  crossfade is as long as what is left of it, and only with less than 0.3 seconds left does it wait for the next round, at most about 2 seconds. A round
+  with no room for 0.3 seconds takes a shorter one, never under 0.05. The last press wins, and a change of the profile, the slider or the version while the
+  button is held brings in the closed sound of that change. With "Change the sound" unticked, with "Hold to compare" held, or for a profile with no
+  `closed.sound`, the button changes no sound. It never moves a saved video's sound.
+  - The closed sound of the blinks follows the clock of the course, as the rest of the track does. On a clip that loops under a course,
+    such as the 10-second scenes, the picture lays its blinks on the clip's own seconds, which start again at each loop, so there
+    the two do not meet (the picture on the course's clock: not built yet).
+  - The worker makes the closed sound ahead, once the open track has come in and nothing has been asked for in 2 seconds. A press before it is ready is heard when it is.
+  - For a track of over 60 seconds (guessed) nothing is made ahead or kept. Each press runs the open list again and then the
+    closed one, so it is heard later: by about the time a change of the slider takes, and the closed list's time more.
+  - The camera's live sounds (`lib/sound/stream.js`) do not follow the eyes: not built yet.
 - **Where it is drawn.** The live video (`renderClipFrame` of `app.js`), a still (`api.renderParsed`, with `eyes` while the button
   is down), `clip` of `lib/api.js` (and so the rating page) and Save video (`drawAll` of `lib/save-video.js`) all build their
   sessions with `closed`, so a profile's own spells are drawn alike. Only the live page passes the button.
-- Held by `tests/closed-eyes.test.mjs`.
+- Held by `tests/closed-eyes.test.mjs`, and the sound by `tests/sound-closed.test.mjs`, `tests/sound-worker.test.mjs` and
+  `tests/sound-closed-page.test.mjs`.

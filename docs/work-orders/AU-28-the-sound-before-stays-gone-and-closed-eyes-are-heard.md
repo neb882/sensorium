@@ -1,6 +1,7 @@
 # AU-28: the old substance's sound stays gone, and the sound changes when the eyes close
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-25:** built in two rounds, reviewed and merged into the session branch.
+> **2026-12-25, round 2** changed two points. The table of blinks below is on the course's clock, which the picture does not follow on a clip that loops under a course (FX-100 is to mend the picture). Near the end of a round a press or a release takes a shorter crossfade, and does not wait for the next round.
 
 **Branch:** `au-28`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours, no download, no renders to keep.
 
