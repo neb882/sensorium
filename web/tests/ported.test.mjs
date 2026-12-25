@@ -1,4 +1,4 @@
-// The seven effects ported in WB-03, each held to the Python renderer: the pictures through their test profiles,
+// The seven effects ported in WB-03, each held to the Python renderer, and drifting on an upright picture (FX-108): the pictures through their test profiles,
 // every parameter the test profiles leave alone, time, pictures of odd shapes and the mirrored edge. The bound is
 // the same as everywhere: 2 levels at most in any channel of any pixel, and under 0.5 on average.
 import { test, before, after } from 'node:test';
@@ -87,6 +87,11 @@ const PARAMETERS = [
   ['brightness-alteration', 'warmth 0.8 (dimmed)', { warmth: [[0, 0], [1, 0.8]] }],
   ['brightness-alteration', 'warmth -0.7, stops +1', { stops: [[0, 0], [1, 1]], warmth: [[0, 0], [1, -0.7]] }],
   ['brightness-alteration', 'warmth 1 alone', { stops: undefined, warmth: [[0, 0], [1, 1]] }],
+  // FX-108: the bright places spared a brightening.
+  ['brightness-alteration', 'spare 0.5, stops +0.5', { stops: [[0, 0], [1, 0.5]], spare: [[0, 0.5]] }],
+  ['brightness-alteration', 'spare 1, stops +0.5', { stops: [[0, 0], [1, 0.5]], spare: [[0, 1]] }],
+  ['brightness-alteration', 'spare 0.5, stops +2', { stops: [[0, 0], [1, 2]], spare: [[0, 0.5]] }],
+  ['brightness-alteration', 'spare 1, stops +2', { stops: [[0, 0], [1, 2]], spare: [[0, 1]] }],
   ['double-vision', 'angle 35', { angle: [[0, 35]] }],
   ['double-vision', 'angle -70', { angle: [[0, -70]] }],
   ['double-vision', 'balance 0.2', { balance: [[0, 0.2]] }],
@@ -198,6 +203,25 @@ for (const effect of EFFECTS) {
   }
 }
 
+// A picture taken upright (FX-108): the lengths of these two are parts of its shorter side, on the page as in the Python.
+for (const [effect, label, params] of [
+  ['chromatic-aberration', 'even', { spread: [[0, 0], [1, 0.03]], outward: [[0, 0]], angle: [[0, 30]] }],
+  ['chromatic-aberration', 'outward with a clear middle', { spread: [[0, 0], [1, 0.03]], outward: [[0, 1]], clear: [[0, 0.33]] }],
+  ['drifting', 'carried', { amount: [[0, 0], [1, 0.03]], size: [[0, 0.2]], reach: [[0, 0.5]] }],
+  ['drifting', 'carried and smeared', { amount: [[0, 0], [1, 0.03]], smear: [[0, 0], [1, 0.02]], size: [[0, 0.2]], reach: [[0, 0.6]], breathe: [[0, 0.5]] }],
+]) {
+  test(`an upright picture matches the reference: ${effect}, ${label}`, async () => {
+    const picture = noisyPicture(folder, 'upright', 135, 240);
+    const data = profileOf(effect, params);
+    const name = `upright-${effect}-${label.replaceAll(' ', '-')}`;
+    const file = writeProfile(folder, data, name);
+    const wanted = referenceRender(picture.file, file, 1, folder, `${name}-ref`);
+    const got = await pageRender(session.page, picture, data, 1, undefined, effect === 'drifting' ? { seeds: pythonSeeds(file) } : {});
+    holdsBound(assert, name, got, wanted);
+    assert.ok(compare(got, picture).max > 20, 'the effect changed the picture');
+  });
+}
+
 // A one-pixel-wide and a one-pixel-tall picture have a mirror of no length. The Python reads the one pixel there.
 for (const effect of ['double-vision', 'chromatic-aberration', 'dark-edge']) {
   for (const [width, height] of [[1, 9], [9, 1], [1, 1]]) {
@@ -219,7 +243,7 @@ for (const [effect, params, width, height, changes] of [
   ['double-vision', { separation: [[0, 0], [1, 0.15]], angle: [[0, 0]] }, 3, 80, false],
   ['double-vision', { separation: [[0, 0], [1, 0.15]], angle: [[0, 90]], balance: [[0, 0.3]] }, 80, 3, true],
   ['double-vision', { separation: [[0, 0], [1, 0.15]], angle: [[0, 20]] }, 5, 120, false],
-  ['chromatic-aberration', { spread: [[0, 0], [1, 0.05]], outward: [[0, 0]], angle: [[0, 0]] }, 3, 120, false],
+  ['chromatic-aberration', { spread: [[0, 0], [1, 0.05]], outward: [[0, 0]], angle: [[0, 0]] }, 3, 120, true], // the shift is a part of the shorter side since FX-108: 0.15 of a pixel
   ['chromatic-aberration', { spread: [[0, 0], [1, 0.05]], outward: [[0, 0.5]], angle: [[0, -60]] }, 4, 140, true],
 ]) {
   test(`a shift of several picture widths matches the reference: ${effect}, ${width} by ${height}`, async () => {

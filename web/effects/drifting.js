@@ -1,8 +1,9 @@
 // Drifting, the flowing kind, as sensorium/effects/drifting.py does it: small slow eddies carry the picture along and
 // smear it into short strokes. The flow is the turn of the slope of a smooth random surface made on the lattice of
 // sensorium/lattice.py (lib/hash-glsl.js and lib/lattice-glsl.js), in two sizes of eddy. A pixel is carried by
-// `amount` of the height where the flow is strongest, and smeared along the flow into a stroke of `smear` of the
-// height. The flow fades inward from the frame's edges (`reach`); a pixel it does not reach keeps the input's own
+// `amount` of the picture's shorter side where the flow is strongest, and smeared along the flow into a stroke of `smear` of
+// the shorter side; the eddies' `size` and the edge's `reach` are parts of it too (FX-108). In a picture no higher than wide
+// that is its height. The flow fades inward from the frame's edges (`reach`); a pixel it does not reach keeps the input's own
 // numbers. The picture is read in linear light and mirrored at the frame's edges (lib/warp-glsl.js).
 // `breathe` turns every flow vector by `breathe` times 90 degrees and keeps its length: at 0 the picture swirls, at 1
 // the flow is the surface's own slope and the picture swells and pinches in place. The script works the turn's
@@ -56,7 +57,7 @@ const BLOCK = 16;
 export const FLOW_GLSL = `
 uniform ivec2 uSize;
 uniform int uSeed;
-uniform float uHeight;
+uniform float uSide;         // the picture's shorter side, in pixels
 uniform float uAmountPx;
 uniform float uSmearPx;
 uniform float uReachRange;   // min(reach, 0.5)
@@ -79,7 +80,7 @@ const float FLOW_SCALE = ${glslFloat(FLOW_SCALE)};
 // edge_weight in the Python: 1 at the frame's edge, falling to 0 at the reach in from the nearest edge.
 float edgeWeight(vec2 point) {
   vec2 last = vec2(uSize - 1);
-  float d = min(min(point.x, last.x - point.x), min(point.y, last.y - point.y)) / uHeight;
+  float d = min(min(point.x, last.x - point.x), min(point.y, last.y - point.y)) / uSide;
   float s = clamp(1.0 - d / uReachRange, 0.0, 1.0);
   float weight = s * s * (3.0 - 2.0 * s);
   return weight + (1.0 - weight) * uReachExtra;
@@ -294,13 +295,14 @@ export default {
           gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
           return;
         }
-        const octaves = OCTAVES.map(([rel, gain]) => ({ cell: values.size * rel * height, gain, ...stepOf(info.seconds, values.speed, rel) }));
+        const side = Math.min(height, width);
+        const octaves = OCTAVES.map(([rel, gain]) => ({ cell: values.size * rel * side, gain, ...stepOf(info.seconds, values.speed, rel) }));
         const uniforms = {
           uSize: [width, height],
           uSeed: seed,
-          uHeight: height,
-          uAmountPx: values.amount * height,
-          uSmearPx: values.smear * height,
+          uSide: side,
+          uAmountPx: values.amount * side,
+          uSmearPx: values.smear * side,
           uReachRange: Math.min(values.reach, 0.5),
           uReachExtra: values.reach > 0.5 ? (values.reach - 0.5) / 0.5 : 0.0,
           uOffset1: [OFFSET_U, OFFSET_V],
