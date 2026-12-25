@@ -253,6 +253,7 @@ Map mapOf(vec2 p) {
     float power = uSoft ? 2.0 : 1.55;
     float r, along;
     if (d.y > 0.0) { r = pow(pow(x, power) + pow(d.y, power), 1.0 / power); along = atan(x, d.y); }
+    else if (uSoft) { r = length(vec2(x, d.y / FLOOR)); along = 0.5 * PI + (FLOOR + 1.0) * atan(-d.y / FLOOR, x) / (0.5 * PI); }   // no floor: it closes round
     else if (-d.y < FLOOR * x) { r = x; along = 0.5 * PI - d.y / max(x, 1e-4); }
     else { r = -d.y / FLOOR; along = 0.5 * PI + FLOOR + 1.0 - x / max(r, 1e-4); }
     r = max(r, 1e-4);
@@ -261,7 +262,7 @@ Map mapOf(vec2 p) {
     m.s = cells / r;
     m.core = 1.0 - smoothstep(0.03, 0.06, r);
     m.d = d / 0.06;
-    m.floor_ = smoothstep(-0.004, 0.004, -d.y - FLOOR * x);
+    m.floor_ = uSoft ? smoothstep(0.2, 0.95, -d.y / (FLOOR * r)) : smoothstep(-0.004, 0.004, -d.y - FLOOR * x);
     m.deep = smoothstep(-0.5, 0.5, r);
     return m;
   }
