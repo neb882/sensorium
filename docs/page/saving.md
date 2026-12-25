@@ -6,9 +6,10 @@ of the repository.
 
 ## Saving a video
 
-"Save video" (`#save-video`, beside "Save picture" in the Save panel of the main row) shows while a video or the test video is loaded (WB-27). It makes a WebM
+"Save video" (`#save-video`, beside "Save picture" in the Save panel of the main row) shows while a video, a scene of the page's own or a chosen photo is on show (WB-27, WB-72). It makes a
 file of the video drawn through what the page draws now: the profile or the single effect, the intensity and the sliders as
-they are when the button is pressed. It is in `lib/save-video.js`, with the file written by `lib/webm.js`.
+they are when the button is pressed. It is in `lib/save-video.js`. The file is an MP4, written by `lib/mp4.js`, or a WebM, written by
+`lib/webm.js`: "The kind of file" below says which.
 
 A line under the picture (`#preview-note`, 2026-12-08, at the owner's report that the preview falls far behind on their
 device) says so to a visitor while a video or the test video is loaded: a playing video is drawn as fast as the device can
@@ -112,8 +113,8 @@ and `camera.test.mjs` check where it shows.
   `seconds`, `index` counting from 0 and `repeat` false, so an effect with memory (tracers) carries it from frame to frame as
   `clip` does. It is drawn off-screen (`Session.frame(..., { show: false })`): the canvas is not touched, and the video on show
   is paused while the save runs.
-- **Encoded.** WebCodecs' `VideoEncoder` at the video's size, a key frame every 2 seconds, with the first codec of three
-  that the browser can encode at that size (`VIDEO_CODECS`, WB-37): AV1 held at quantizer 12, else VP9 held at quantizer 16
+- **Encoded.** WebCodecs' `VideoEncoder` at the video's size, a key frame every 2 seconds. An MP4 is H.264 ("The kind of file" below). A WebM
+  has the first codec of three that the browser can encode at that size (`VIDEO_CODECS`, WB-37): AV1 held at quantizer 12, else VP9 held at quantizer 16
   (both with `bitrateMode: 'quantizer'`), else VP8 with a bit rate of half a bit for each pixel of each frame at 30 a second
   (at least 2 and at most 40 million a second), as before WB-37. Each frame keeps its own time. The page turns each frame into
   YUV itself (`toI420`): BT.601's matrix at limited range, which is what a player assumes of a video that says nothing, and
@@ -127,14 +128,15 @@ and `camera.test.mjs` check where it shows.
   range, which ffmpeg read as limited, 14 levels dark.] The file's frame rate is the frames over the time they span, taken as
   23.976, 24, 25, 29.97, 30, 48, 50, 59.94 or 60 when it is within 0.2 percent of one.
 - **The sound.** The chosen file is read again with `decodeAudioData` at 48,000 a second, cut to the picture's length (the
-  last frame's time plus one frame) and encoded as Opus with `AudioEncoder`, at most two channels; the encoder's own
+  last frame's time plus one frame) and encoded as Opus, or as AAC for an MP4, with `AudioEncoder`, at most two channels; the encoder's own
   `OpusHead` goes into the file. It is in time with the picture. Where the profile changes the sound and its tick box is on
   ([sound.md](sound.md), "Sound"), it is the changed sound: the cut sound through the same modules as the sound that is heard, at 48,000 a
-  second, written 0.25 dB down as the command line writes Opus (`LOSSY_MARGIN`), and the words when it is ready say so.
+  second, written 0.25 dB down as the command line writes Opus (`LOSSY_MARGIN`), and the words when it is ready say so. A scene of the
+  page's own has the sound of its place (`sceneSound`), which takes the same path (WB-72); its last 20 milliseconds fade to nothing.
   Otherwise it is the video's own sound, unchanged. Where the file has no sound the browser can read, or the browser
-  cannot encode Opus, the file has none and the words when it is ready say which. A sound that starts later than the picture
+  cannot encode sound, the file has none and the words when it is ready say which. A sound that starts later than the picture
   is not kept in its place: `decodeAudioData` gives it from 0 (not handled yet).
-- **The file.** `lib/webm.js` writes it in memory: the EBML header, then a Segment of a SeekHead, Info (milliseconds), Tracks
+- **The file.** A WebM is written in memory by `lib/webm.js` (an MP4: "The kind of file" below): the EBML header, then a Segment of a SeekHead, Info (milliseconds), Tracks
   (AV1, VP9 or VP8 with its size and colour, Opus with its pre-skip as `CodecDelay`), Clusters that start at each key frame and at least
   every 5 seconds, and Cues for the key frames. An AV1 track has the `av1C` record as its CodecPrivate, made from the
   sequence header of the first key frame, and its blocks lose their temporal delimiters, as Matroska's mapping of AV1 asks.
@@ -150,7 +152,7 @@ and `camera.test.mjs` check where it shows.
   "Save video" and above the choices and notes, so that they are on a phone's screen (WB-71). The download stands there too. "Stop" ends it: nothing is
   offered and the page goes on as before. A new video, picture, profile or effect stops a save under way and lets go of a file
   made before.
-- **What it needs.** WebCodecs' `VideoEncoder` able to encode AV1, VP9 or VP8 at the video's size, and `AudioEncoder` with Opus for the
+- **What it needs.** WebCodecs' `VideoEncoder` able to encode H.264, AV1, VP9 or VP8 at the video's size, and `AudioEncoder` with AAC or Opus for the
   sound. Where the first is missing, pressing the button says the browser cannot save a video. Only the tests' Chromium has
   been tried; other browsers are not verified.
 - **How long it takes.** In the tests' Chromium, which draws WebGL in software, a frame of 1280 by 720 took 0.15 seconds
@@ -165,6 +167,64 @@ and `camera.test.mjs` check where it shows.
   DR-05's measure; 0.025 measured, and 0.43 with VP8 before WB-37), is AV1 tagged BT.601 at limited range, and plays in the
   page. With AV1 refused the wall is saved as VP9 (0.15 flat), with VP9 refused too the disc is saved as VP8. These tests
   need an ffmpeg that decodes AV1: Playwright's own does not.
+
+## The kind of file
+
+A list in the Save panel, "Video" (`#save-format`), offers "MP4, for phones and chats", chosen at first, and "WebM" (WB-72). Many phones, chats
+and older players do not show a WebM (read, not tried on one).
+
+- **An MP4 is made only where the browser can make the whole of it.** It must encode H.264 at the size asked. Where there is sound to write
+  it must encode AAC too, or be a browser that encodes no sound at all, whose file has none either way and says so. Otherwise the file is
+  the WebM, and the words when it is ready end with why. The sound is read before the frames are drawn, since the choice hangs on it.
+- **What each browser makes** was read in their documents and sources on 2026-12-25, and only Chromium on Linux was tried: Chrome, Edge and
+  Samsung Internet, and Safari from 26, an MP4; Safari 16.4 to 18 an MP4 without sound; Firefox, and Chromium on Linux, an MP4 where there
+  is no sound and a WebM where there is.
+- **Opus is not put in an MP4.** The players that refuse a WebM are the likeliest to refuse that too, and the file would play without a sound.
+- **H.264** (`H264` of `lib/save-video.js`): High, then Main, then Baseline, at 0.3 bits for each pixel of each frame at 30 a second, at least 2
+  and at most 40 million a second (guessed), 0.4 of that for "Smaller file". It takes even sizes only, so a chosen video of an odd size is
+  made one pixel smaller, for an MP4 alone. **AAC** is asked for at 192,000 bits a second, 128,000 for one channel.
+- **What it costs.** The browser tried holds H.264 at a bit rate and not at a quality. On the dim wall of WB-37 about a third of the blocks come
+  out flat, where the WebM leaves 0.02 (`docs/reports/WB-72.md`), and more bits did not help. The squares can just be seen on a dark screen.
+  So the WebM stays one choice away, and a line in the panel says what each is for.
+- **The writer** (`lib/mp4.js`) is the page's own. The index stands before the frames and the file is not fragmented, so a player starts
+  before it has read the whole file. Each picture keeps its own time, but the first, which is on show from 0. A chosen video's first
+  frame often stands a few milliseconds in, and a gap there would need an edit that players may refuse. Pictures stored in another order
+  than they are shown in are written so. An AAC encoder puts some samples before the sound and does not say how many: the file leaves
+  out 2,048 (guessed), so the sound may stand up to 21 milliseconds early or 1 late.
+- **Two things browsers give wrongly are not used.** Firefox writes a malformed `avcC` (bugzilla.mozilla.org 2031056) and Safari 26 to 27.0.1 a
+  whole `esds` in place of two bytes (bugs.webkit.org 302253). Both records are made by the writer.
+
+`mp4.test.mjs` holds the writer to ffmpeg's own files of the same streams, and `save-share.test.mjs` the choice, the words and the files the page
+makes. The test browser has no AAC encoder: the tests put ffmpeg's in its place, so no browser's own AAC has been heard or measured.
+
+## Sharing
+
+"Share the video" (`#save-video-share`) stands before "Download the video" once a file is ready, and "Share the picture" (`#save-share`) beside
+"Save picture" once a picture has been saved, one from the camera too (WB-72). Each opens the device's own list of where to send a file.
+
+- It shows only where `navigator.canShare` takes the file. Elsewhere nothing is said.
+- It is a press of its own: a browser opens the list only within a few seconds of a press, and a save takes longer.
+- It hands over the file alone, with no title and no text, since some systems refuse a file that comes with one. The page sends nothing itself.
+- A closed list says nothing. A refusal is told in a line, which for a file over 50 MB says that this browser shares at most 50. [Chrome's
+  `canShare` says yes to a larger file, and its `share` then refuses it.]
+- It goes when the download goes: with a new choice, and for a file that "Reduce flashing" does not offer. The warning on flashing stands
+  beside both.
+
+`save-share.test.mjs` holds it with a stand-in, since the test browser has no such list. No phone was tried.
+
+## Saving a chosen photo as a video
+
+For a chosen photo the button reads "Save a 10-second video" (WB-72): 240 frames at 24 a second, as long as the page's own scenes (guessed).
+
+- **It comes up from the plain photo and goes back to it,** a third of the time each (guessed), so it goes round without a jump. A tick box
+  (`#save-climb`), ticked at first, says so. Unticked, the intensity is steady and the first frame is the one on show, but for its trails. The box
+  is not there with no profile, since an effect alone has no course.
+- **The effects go on from the second on show.** The course counts from the video's own start. All the frames go through one `Session`, so
+  trails build up as they do on the page.
+- **The size** is the Save panel's, within 1,920 by 1,080 either way up, each side to the nearest even number: a photo of 391 by 521 comes out
+  at 392 by 522, and one of 3024 by 4032 at 1080 by 1440. The words when it is ready give it.
+- **It has no sound, and says so.** Everything else is a video's save: the progress, "Stop", the count of flashes, the original beside it and
+  the name. The photo on show stands still meanwhile and after.
 
 ## Saving a chosen picture
 
@@ -190,4 +250,4 @@ and the flash box as they are. It is drawn off the screen, so the canvas stays a
   choose a smaller size. Bringing the graphics back is not built yet.
 - **What it takes.** A photo of 4032 by 3024 takes 377 to 845 MB of textures at the size the list opens on, 1440 high, and 1.7 to
   3.6 GB at full size, by the draft (`docs/reports/WB-66.md`).
-- "Save video" for a chosen picture, and sound for it, are not built yet.
+- Sound for a chosen picture is not built yet.
