@@ -1690,16 +1690,17 @@ const OLD_LEVEL_KEY = 'sensorium.level-sound';
 function applyRememberedBoxes(memory) {
   if (memory && typeof memory.drawSize === 'string' && [...$('draw-size').options].some((o) => o.value === memory.drawSize)) $('draw-size').value = memory.drawSize;
   let level = typeof memory?.level === 'boolean' ? memory.level : null;
-  let moved = false;
   try {
     const old = localStorage.getItem(OLD_LEVEL_KEY);
     if (old !== null) {
-      if (level === null) { level = old !== 'off'; moved = true; }
+      if (level === null) {
+        level = old !== 'off';
+        localStorage.setItem(MEMORY, JSON.stringify({ ...memory, level })); // the level alone: no profile is chosen yet, and "None" would be remembered
+      }
       localStorage.removeItem(OLD_LEVEL_KEY);
     }
   } catch { /* nothing to read, nothing to drop */ }
   if (level !== null) $('sound-level').checked = level;
-  if (moved) remember();
 }
 
 /**
@@ -1734,12 +1735,154 @@ async function applyRemembered(memory) {
 const typingIn = (element) => element instanceof HTMLElement && (element.isContentEditable
   || element.matches('textarea, select, input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"])'));
 
+// ---- the full view (WB-71) ----
+
+const FULL_STAY = 2500; // milliseconds the controls of the full view stay after the last touch
+const view = {
+  from: 0, // where the page was scrolled to before the view
+  focus: null, // what had the focus then
+  step: false, // the view has a step in the history, which going back leaves by
+  back: false, // that step is being taken back, and the history has not answered yet
+  timer: null,
+  waking: false, // a press that began while the controls were gone, and does nothing but bring them back
+};
+const isFull = () => $('app').dataset.full === 'true';
+
+/** On a touch screen held upright a picture wider than it is high is turned a quarter to the right, with everything on it. */
+function turnFull() {
+  const turned = isFull() && matchMedia('(pointer: coarse)').matches && window.innerHeight > window.innerWidth && canvas.width > canvas.height;
+  $('app').dataset.turned = String(turned);
+}
+
+/** Shows the controls of the full view for a while. `live` is false during a press that only brings them back: they are seen and take no press yet. */
+function wakeFull(live = true) {
+  const { dataset } = $('app');
+  dataset.active = 'true';
+  if (live) { dataset.live = 'true'; view.waking = false; }
+  clearTimeout(view.timer);
+  view.timer = setTimeout(function rest() {
+    if (sliding.size) { view.timer = setTimeout(rest, FULL_STAY); return; } // a finger rests on a slider
+    dataset.active = 'false';
+    dataset.live = 'false';
+  }, FULL_STAY);
+}
+
+/** Lays the page's own `#app` over the window (style.css), or puts it back with the page where it was. */
+function setFull(on) {
+  if (on === isFull()) return;
+  if (on) { view.from = window.scrollY; view.focus = document.activeElement; }
+  $('app').dataset.full = String(on);
+  document.querySelector('.top').inert = on;
+  const words = on ? 'Leave full screen' : 'Full screen';
+  const button = $('full-screen');
+  button.querySelector('.words').textContent = words;
+  button.setAttribute('aria-label', words);
+  button.title = words;
+  turnFull();
+  measureHeld();
+  keepLit();
+  if (on) { wakeFull(); return; }
+  clearTimeout(view.timer);
+  view.waking = false;
+  window.scrollTo(0, view.from);
+  if (document.activeElement === document.body) view.focus?.focus({ preventScroll: true }); // the view hid what had it
+}
+
+/** The view with a step in the history, for a browser with no full screen of its own: going back leaves the view and not the page. */
+function fillWithStep() {
+  // The step comes before the view, so that the browser keeps the place the page was scrolled to with it.
+  history.pushState({ full: true }, '');
+  view.step = true;
+  setFull(true);
+}
+
+/**
+ * The full view, on and off. The window is filled by the page itself, and the browser's full screen is asked for besides where
+ * there is one (an iPhone has none but for a video). Where it is refused the window is filled all the same, and nothing is said.
+ */
 async function toggleFullScreen() {
+  if (isFull()) {
+    if (document.fullscreenElement) { await document.exitFullscreen().catch(() => setFull(false)); return; } // `fullscreenchange` ends the view
+    setFull(false);
+    if (view.step) { view.step = false; view.back = true; history.back(); }
+    return;
+  }
+  if (view.back) { window.addEventListener('popstate', () => toggleFullScreen(), { once: true }); return; } // the step before is still being taken back
+  if (!document.fullscreenEnabled) { fillWithStep(); return; }
+  const asked = document.documentElement.requestFullscreen(); // inside the press, which the browser wants
+  setFull(true);
   try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await $('stage').requestFullscreen();
+    await asked;
+    if (!isFull() && document.fullscreenElement) await document.exitFullscreen(); // left before the browser had answered
   } catch {
-    showMessage('This browser would not show the picture full screen.');
+    if (isFull() && !view.step) { setFull(false); fillWithStep(); } // in one go, so that nothing is seen of it; once, where two requests are refused late
+  }
+}
+
+/**
+ * A browser's own slider goes by the screen's directions, so a finger does not move one that is turned (Chromium). While the view
+ * is turned the page moves the slider from the finger's place. `thumb` is the knob's width.
+ */
+function slideTurned(slider, thumb) {
+  const turned = () => $('app').dataset.turned === 'true';
+  let finger = null;
+  const slide = (event) => {
+    const box = slider.getBoundingClientRect(); // turned to the right: the slider's start is at its top
+    const share = Math.min(1, Math.max(0, (event.clientY - box.top - thumb / 2) / (box.height - thumb)));
+    slider.value = String(Number(slider.min) + (Number(slider.max) - Number(slider.min)) * share); // the browser rounds it to the slider's step
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  slider.addEventListener('pointerdown', (event) => {
+    if (!turned() || slider.disabled || event.button !== 0) return;
+    finger = event.pointerId;
+    slider.setPointerCapture(finger);
+    slide(event);
+  });
+  slider.addEventListener('pointermove', (event) => { if (event.pointerId === finger) slide(event); });
+  for (const end of ['pointerup', 'pointercancel']) slider.addEventListener(end, (event) => { if (event.pointerId === finger) finger = null; });
+}
+
+function setUpFull() {
+  const app = $('app');
+  $('full-screen').addEventListener('click', toggleFullScreen);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !view.step) setFull(false); });
+  window.addEventListener('popstate', () => {
+    view.back = false;
+    if (view.step) { view.step = false; setFull(false); }
+  });
+  window.addEventListener('resize', turnFull);
+  // The picture's shape, on whichever canvas holds it (one that lost its graphics is replaced, WB-68).
+  new MutationObserver(turnFull).observe($('frame'), { subtree: true, childList: true, attributes: true, attributeFilter: ['width', 'height'] });
+  slideTurned($('intensity'), 24);
+  slideTurned($('position'), 12);
+  // While the controls are gone a press only brings them back. They take presses again once that press is over: at its click, which
+  // the browser aims when the finger lifts, or a moment after a press that ends in none (a drag, a long press).
+  app.addEventListener('pointerdown', () => {
+    if (!isFull()) return;
+    view.waking = app.dataset.live !== 'true';
+    wakeFull(!view.waking);
+  }, true);
+  app.addEventListener('pointermove', (event) => { if (isFull() && (event.pointerType !== 'touch' || app.dataset.live === 'true')) wakeFull(); });
+  app.addEventListener('click', (event) => {
+    if (!isFull()) return;
+    wakeFull();
+    // A press by mouse or finger leaves no focus behind: the next key would show it as the keyboard's, and the controls would stay.
+    if (event.detail > 0 && app.contains(document.activeElement)) document.activeElement.blur();
+  });
+  for (const end of ['pointerup', 'pointercancel']) app.addEventListener(end, () => { if (view.waking) setTimeout(() => { if (view.waking && isFull()) wakeFull(); }, 400); });
+  if (history.state?.full) { view.back = true; history.back(); } // the page was loaded again in the view: its step is taken back, or the first press of back would do nothing
+}
+
+// The screen stays lit while anything plays in the full view, where the browser can keep it so. A refusal changes nothing.
+let lit = null; // the asking for the lock, a promise of it (or of null where it was refused); null while none is wanted
+function keepLit() {
+  const wanted = isFull() && playing() && !document.hidden;
+  if (wanted === Boolean(lit)) return;
+  if (wanted) {
+    lit = Promise.resolve(navigator.wakeLock?.request('screen')).catch(() => null);
+  } else {
+    lit.then((lock) => lock?.release()).catch(() => {});
+    lit = null;
   }
 }
 
@@ -1760,6 +1903,7 @@ function onKey(event) {
     if (event.key === 'Escape' && reducedMotion()) { event.preventDefault(); setFlashMode('reduce'); }
     return;
   }
+  if (event.key === 'Escape' && isFull()) { event.preventDefault(); toggleFullScreen(); return; }
   const target = event.target;
   if (typingIn(target)) return;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -1927,6 +2071,8 @@ const SAVING_KEY = 'sensorium.saving'; // in this tab's sessionStorage, as Tune'
 
 /** Opens or closes the three choices of "Use your own". */
 function showOwn(open) {
+  if (open) document.querySelector('.actions').after($('own')); // the panel opened last stands next to the row
+  else if ($('own').contains(document.activeElement)) $('own-open').focus({ preventScroll: true }); // it is not lost with the panel
   $('own').hidden = !open;
   $('own-open').setAttribute('aria-expanded', String(open));
 }
@@ -1989,6 +2135,7 @@ const saveHeight = () => (state.clip ? (state.clip.live ? 0 : state.clip.height 
  * save ends (`saveBox`).
  */
 function showSaving(open) {
+  if (open && $('saving').hidden) document.querySelector('.actions').after($('saving')); // as "Use your own"
   $('saving').hidden = !open;
   $('save-open').setAttribute('aria-expanded', String(open));
   try { if (open) sessionStorage.setItem(SAVING_KEY, 'open'); else sessionStorage.removeItem(SAVING_KEY); } catch { /* not kept */ }
@@ -2002,7 +2149,8 @@ function showTune(open, { focus = false } = {}) {
   try { if (open) sessionStorage.setItem(TUNE_KEY, 'open'); else sessionStorage.removeItem(TUNE_KEY); } catch { /* not kept */ }
   if (open && focus) {
     $('tune-title').setAttribute('tabindex', '-1');
-    $('tune').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // On a phone it comes up under the held picture (style.css, `--held`). On a desktop it is a column beside the picture.
+    $('tune').scrollIntoView({ block: matchMedia('(min-width: 900px)').matches ? 'nearest' : 'start', behavior: 'smooth' });
     $('tune-title').focus({ preventScroll: true });
   }
   if (!open && focus) $('tune-open').focus();
@@ -2021,9 +2169,38 @@ function showAboutPanel(open, opener = null) {
   }
 }
 
+/**
+ * Tells the style how much of the window's top the held picture covers (`--held`, 0 where it is not held), so that what is brought
+ * into view stops under it, and how high the substances stand in the full view (`--strip`), so that the notes stand under them.
+ */
+function measureHeld() {
+  const height = (element) => `${Math.ceil(element.getBoundingClientRect().height)}px`;
+  const { style } = document.documentElement;
+  style.setProperty('--held', getComputedStyle($('output')).position === 'sticky' ? height($('output')) : '0px');
+  if (isFull()) style.setProperty('--strip', `${document.querySelector('.substance').offsetHeight}px`); // its height as laid out, which a turn does not change
+}
+
 function setUpPanels() {
-  $('own-open').addEventListener('click', () => showOwn($('own').hidden));
-  $('save-open').addEventListener('click', () => showSaving($('saving').hidden));
+  // A panel is brought into view as far as it needs, clear of the held picture, and a little further where that would leave the
+  // intensity cut in half by the picture's edge: it is then hidden whole.
+  const bring = (id) => {
+    if ($(id).hidden) return;
+    const edge = getComputedStyle($('output')).position === 'sticky' ? $('output').getBoundingClientRect().height : 0;
+    const gap = 8;
+    const panel = $(id).getBoundingClientRect();
+    const slider = $('intensity-group').getBoundingClientRect();
+    let by = 0;
+    if (panel.top < edge + gap) by = panel.top - edge - gap;
+    else if (panel.bottom > window.innerHeight - gap) by = Math.min(panel.bottom - window.innerHeight + gap, panel.top - edge - gap);
+    if (slider.top - by < edge && slider.bottom - by > edge) by = slider.bottom - edge;
+    window.scrollBy({ top: by, behavior: 'smooth' });
+  };
+  $('own-open').addEventListener('click', () => { showOwn($('own').hidden); bring('own'); });
+  $('save-open').addEventListener('click', () => { showSaving($('saving').hidden); bring('saving'); });
+  const sizes = new ResizeObserver(measureHeld);
+  sizes.observe($('output'));
+  sizes.observe(document.querySelector('.substance'));
+  window.addEventListener('resize', measureHeld); // a turn of the phone changes whether it is held
   $('tune-open').addEventListener('click', () => showTune($('tune').hidden, { focus: true }));
   $('tune-close').addEventListener('click', () => showTune(false, { focus: true }));
   let opener = null;
@@ -2233,6 +2410,7 @@ function show(image, clip, test) {
     showFlip();
   }
   $('stage').dataset.playing = String(playing());
+  keepLit();
   $('test-video-note').hidden = !test;
   if (test) $('test-video-note').textContent = PLACE_CREDITS[clip.place];
   for (const button of document.querySelectorAll('#places [data-place]')) button.setAttribute('aria-pressed', String(test && button.dataset.place === clip.place));
@@ -2241,6 +2419,7 @@ function show(image, clip, test) {
   $('preview-note').hidden = !hasLength();
   $('preview-size').hidden = !hasLength() || test;
   showPreviewSize();
+  if (clip && !live && !test) showOwn(false); // what was chosen is on show. The page's scenes are tried one after another, and the camera's boxes are in the panel
   if (['picture', 'save'].includes(messageFrom)) showMessage('');
   scheduleDraw();
 }
@@ -2694,6 +2873,7 @@ function releaseClip() {
 function showPosition() {
   const clip = state.clip;
   $('stage').dataset.playing = String(playing()); // the buttons on the picture fade on a phone while it plays (WB-33)
+  keepLit();
   if (!clip) return;
   if (!state.scrubbing) $('position').value = String(clip.time);
   $('time').textContent = `${clock(clip.time)} / ${clock(clip.duration)}`;
@@ -3127,10 +3307,7 @@ async function start() {
   document.addEventListener('keyup', (event) => { if (event.key === 'c' || event.key === 'C') endCompare(); });
   window.addEventListener('blur', endCompare);
   document.addEventListener('visibilitychange', () => { if (document.hidden) endCompare(); });
-  // Full screen (WB-31): the stage alone. Its buttons and transport come up while the pointer moves, and go after a moment.
-  const full = $('full-screen');
-  full.hidden = !document.fullscreenEnabled;
-  full.addEventListener('click', toggleFullScreen);
+  // On the page the bar on the picture comes back on a touch, and fades again after a moment (WB-33).
   let fade = null;
   const wake = () => {
     $('stage').dataset.active = 'true';
@@ -3139,14 +3316,8 @@ async function start() {
   };
   $('stage').addEventListener('pointermove', wake);
   $('stage').addEventListener('pointerdown', wake);
-  document.addEventListener('fullscreenchange', () => {
-    const on = document.fullscreenElement === $('stage');
-    const words = on ? 'Leave full screen' : 'Full screen';
-    full.querySelector('.words').textContent = words;
-    full.setAttribute('aria-label', words);
-    full.title = words;
-    if (on) wake(); else { clearTimeout(fade); $('stage').dataset.active = 'false'; }
-  });
+  setUpFull();
+  document.addEventListener('visibilitychange', keepLit); // the browser lets the lock go with the tab: it is asked for again when the tab is back
   $('save-video').addEventListener('click', () => startSave());
   $('save-video-stop').addEventListener('click', () => state.saving?.abort());
   $('reset').addEventListener('click', () => {
@@ -3219,9 +3390,11 @@ async function start() {
   showVersion();
   const linked = await applyLink(location.hash);
   $('app').dataset.memory = linked !== 'applied' && memory ? await applyRemembered(memory) : 'none';
-  // The first visit (WB-36, step 4) starts with the first profile, where it opens. A link or what was remembered
-  // wins over it.
-  if (firstVisit && linked !== 'applied' && !(memory && memory.profile)) await chooseFirstProfile();
+  // A visit with nothing remembered starts with the first profile, where it opens, the first (WB-36, step 4) and any later one
+  // (WB-71). A link or what was remembered wins over it: a visitor who chose "None" has a memory, whose profile is empty.
+  // One that holds the levelling box alone was made by the page, from the key AU-16 kept (`applyRememberedBoxes`).
+  const nothing = !memory || Object.keys(memory).every((key) => key === 'level');
+  if (linked !== 'applied' && (nothing || (firstVisit && !memory.profile))) await chooseFirstProfile();
   // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`).
   await loadOpening();
   if (startsStill()) return;

@@ -1,6 +1,6 @@
 # WB-71: the picture fills a phone, a second visit opens with a substance, and a panel opens where it can be read
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-25:** built in two rounds, reviewed, and merged into the session branch. The report is `docs/reports/WB-71.md`.
 
 **Branch:** `wb-71`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours, about half of them step 2 (guessed).
 

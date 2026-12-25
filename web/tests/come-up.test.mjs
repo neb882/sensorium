@@ -402,8 +402,8 @@ pageTest('Save video writes the course over one pass of the video: the saved fil
 });
 
 pageTest('Tune\'s names mark the part in view when the visitor scrolls, at a phone\'s width', async (page) => {
-  // At a phone's width the row of names scrolls away with the page, and the visitor scrolls back up to it: the mark stayed on the
-  // name last pressed (the owner's phone, 2026-12-04). A profile with a sound list makes Sound tall enough to reach the top.
+  // At a phone's width the mark stayed on the name last pressed as the visitor scrolled (the owner's phone, 2026-12-04). Since
+  // WB-71 the row of names stays under the held picture, and a part that is scrolled to stops under the two. A profile with a sound list makes Sound tall enough to reach the top.
   // The screen is 560 high: since "Save picture" and "Save video" left Tune for the main row, the parts under Sound fit on a
   // screen of 844, where bringing Sound to the top is the end of the page and the last part takes the mark.
   await page.setViewportSize({ width: 390, height: 560 });
@@ -417,8 +417,11 @@ pageTest('Tune\'s names mark the part in view when the visitor scrolls, at a pho
   };
   assert.deepEqual(await marked(), ['tune-effects']);
   await scrollTo('tune-sound');
-  const top = await page.evaluate(() => Math.round(document.getElementById('tune-sound').getBoundingClientRect().top));
-  assert.ok(top < 80, `Sound reached the top of the screen (${top}), so the check below means something`);
+  const { top, row, held } = await page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    return { top: box('#tune-sound').top, row: box('#tune .tabs'), held: box('#output').bottom };
+  });
+  assert.ok(Math.abs(row.top - held) < 2 && top >= row.bottom - 1 && top < row.bottom + 10, `Sound stopped under the row of names (${top}), and the row under the held picture (${row.top} to ${row.bottom}, ${held}), so the check below means something`);
   assert.deepEqual(await marked(), ['tune-sound'], 'a scroll to Sound marks Sound');
   await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
   await page.waitForTimeout(300);

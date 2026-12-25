@@ -2,6 +2,7 @@
 // the picture held in view while the controls scroll, two columns at 1280, enough contrast in light and in
 // dark, and "Reset" only where there is something to go back to. The name on each small picture is whole at eight widths,
 // with Tune open and closed, in two fonts and with the text twice as large. On a screen wide and low the play button is in view.
+// WB-71: Tune, its parts, About, "Use your own" and "Save" open where they can be read, and a phone held sideways has a larger picture.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -344,6 +345,95 @@ for (const [width, height] of [[945, 396], [900, 375]]) {
     }
   }, { width, height });
 }
+
+// ---- what a press opens is seen (WB-71) ----
+
+/** Waits until nothing on the page has scrolled for half a second. */
+const settled = (page) => page.evaluate(() => new Promise((resolve) => {
+  let at = scrollY;
+  let since = performance.now();
+  const look = () => {
+    if (scrollY !== at) { at = scrollY; since = performance.now(); }
+    if (performance.now() - since > 500) resolve(); else requestAnimationFrame(look);
+  };
+  look();
+}));
+
+/** What is at the middle of each of these on the screen that is not the thing itself, as a list of words. `#notice` is judged by its first line. */
+const unseen = (page, ...selectors) => page.evaluate((all) => all.flatMap((selector) => {
+  const element = document.querySelector(selector);
+  const box = element.getBoundingClientRect();
+  const y = selector === '#notice' ? box.top + 10 : box.top + box.height / 2;
+  const hit = document.elementFromPoint(box.left + box.width / 2, y);
+  return hit && element.contains(hit) ? [] : [`${selector} at ${Math.round(y)} of ${innerHeight}: ${hit ? hit.id || hit.className || hit.tagName : 'off the screen'}`];
+}), selectors);
+
+const reload = async (page) => { // the page as a visitor finds it: scrolled to its top, with every panel closed
+  await page.evaluate(() => { for (const id of ['tune', 'about-panel', 'own', 'saving']) if (!document.getElementById(id).hidden) document.querySelector(`[aria-controls="${id}"]`).click(); });
+  await settled(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+};
+
+for (const [width, height] of [[390, 844], [844, 390], [768, 1024], [1440, 900]]) {
+  pageTest(`WB-71: at ${width} by ${height} Tune, About, "Use your own" and "Save" each open where their first words and buttons are seen`, async (page) => {
+    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await reload(page);
+    await page.locator('#tune-open').click();
+    await settled(page);
+    assert.deepEqual(await unseen(page, '#tune-title', '#tune-close', '#profile-list'), [], 'after "Tune"');
+    if (width < 900) {
+      for (const part of ['tune-sound', 'tune-effects']) {
+        await page.locator(`#tune .tabs button[data-part="${part}"]`).click();
+        await settled(page);
+        assert.deepEqual(await unseen(page, '#tune .tabs'), [], `the row of names stays in view at ${part}`);
+        const { top, row } = await page.evaluate((id) => ({ top: document.getElementById(id).getBoundingClientRect().top, row: document.querySelector('#tune .tabs').getBoundingClientRect().bottom }), part);
+        assert.ok(top >= row - 1, `${part} starts at ${top}, and the row ends at ${row}`);
+      }
+    }
+    await reload(page);
+    await page.locator('#about-open').click();
+    await settled(page);
+    assert.deepEqual(await unseen(page, '#about-title', '#about-close', '#notice'), [], 'after "About"');
+    await reload(page);
+    await page.locator('#own-open').click();
+    await settled(page);
+    assert.deepEqual(await unseen(page, 'label[for="picture-file"]'), [], 'after "Use your own"');
+    await page.locator('#save-open').click();
+    await settled(page);
+    assert.deepEqual(await unseen(page, '#save-video'), [], 'after "Save", with "Use your own" open');
+    assert.equal(await page.locator('#own').isVisible(), true, 'which stays open');
+    await assertNoSideways(page, 'with both open');
+  }, { width, height, start: null });
+}
+
+pageTest('WB-71: on a phone "Use your own" closes once a photo is on show and "Save picture" is then seen after "Save"; it stays for the page\'s scenes', async (page) => {
+  await reload(page);
+  await page.locator('#own-open').click();
+  await page.locator('#places [data-place="room"]').click();
+  await page.waitForFunction(() => document.querySelector('#places [data-place="room"]').getAttribute('aria-pressed') === 'true');
+  assert.equal(await page.locator('#own').isVisible(), true, 'a scene leaves it open');
+  await page.locator('#picture-file').focus();
+  await choosePicture(page, path.join(WEB, 'sample.png'));
+  await page.locator('#own').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'own-open', 'the focus of the chooser goes to its button and is not lost');
+  assert.equal(await page.locator('#own-open').getAttribute('aria-expanded'), 'false');
+  await page.locator('#save-open').click();
+  await settled(page);
+  assert.deepEqual(await unseen(page, '#save'), []);
+}, { width: 390, height: 844, start: null });
+
+pageTest('WB-71: on a phone held sideways, 844 by 390, the picture has three quarters of the height, 520 by 293, and scrolls away with the page', async (page) => {
+  const picture = () => page.evaluate(() => {
+    const canvas = document.getElementById('picture');
+    const box = canvas.getBoundingClientRect();
+    const scale = Math.min(box.width / canvas.width, box.height / canvas.height);
+    return { width: canvas.width * scale, height: canvas.height * scale, bottom: box.bottom };
+  });
+  const got = await picture();
+  assert.ok(Math.abs(got.width - 520) <= 1 && Math.abs(got.height - 293) <= 1, `${got.width} by ${got.height}`);
+  await page.evaluate(() => window.scrollTo(0, 600));
+  assert.ok((await picture()).bottom < 0, 'it is not held');
+}, { width: 844, height: 390, start: null });
 
 // ---- contrast ----
 

@@ -316,3 +316,29 @@ pageTest('WB-66: a large picture opens the list on a smaller size and a line say
   await choose(2400, 1600);
   assert.equal(await size.inputValue(), '1080', 'and is chosen again where it is');
 });
+
+test('WB-71: on a phone a save of the opening scene is seen as it runs: its words and "Stop" are on the screen, straight under the two save buttons', { timeout: 240000 }, async () => {
+  const opened = await openPage(browser, site, { width: 390, height: 844, tune: false, start: null });
+  const { page } = opened;
+  page.setDefaultTimeout(45000);
+  try {
+    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await page.locator('#own-open').click(); // open as well, the harder case
+    await page.locator('#save-open').click();
+    await page.locator('#save-video').click();
+    await page.waitForFunction(() => /^Saving: frame/.test(document.getElementById('save-video-status').textContent));
+    const seen = () => page.evaluate(() => ['save-video-status', 'save-video-stop'].map((id) => {
+      const box = document.getElementById(id).getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return hit?.id === id && box.bottom <= innerHeight;
+    }));
+    await page.waitForFunction(() => { const box = document.getElementById('save-video-stop').getBoundingClientRect(); return box.bottom <= innerHeight; }).catch(() => {}); // the panel's scroll
+    assert.deepEqual(await seen(), [true, true]);
+    assert.equal(await page.evaluate(() => document.getElementById('save-video').nextElementSibling.id), 'save-video-box');
+    await page.locator('#save-video-stop').click();
+    await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state === 'stopped');
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});

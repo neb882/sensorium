@@ -50,7 +50,7 @@
             <button type="button" id="closed-eyes" class="ib" aria-pressed="false" aria-label="Close your eyes" title="Close your eyes: the scene goes to the dark behind the eyelids, and what the profile shows there comes up. Press again to open them. The E key does the same."><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 11c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5"/><path d="M6 15.5l-1.5 2M12 16.5v2.5M18 15.5l1.5 2"/></svg><span class="words">Close your eyes</span></button>
             <button type="button" id="another" class="ib" aria-label="Another version" title="Another version: the same settings with other chances for every effect that draws any, so that the grain, the blinks and the rest fall elsewhere. The V key does the same." disabled><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 8h11l-3-3M20 16H9l3 3"/><circle cx="12" cy="12" r="1.2"/></svg><span class="words">Another version</span></button>
             <button type="button" id="sound-toggle" class="ib" aria-pressed="true" aria-label="The changed sound" title="The changed sound on or off. The M key does the same." hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="i-waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="i-off" d="M16 9l5 6M21 9l-5 6"/></svg><span class="words">Sound</span></button>
-            <button type="button" id="full-screen" class="ib" aria-label="Full screen" title="Full screen" hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="words">Full screen</span></button>
+            <button type="button" id="full-screen" class="ib" aria-label="Full screen" title="Full screen"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="words">Full screen</span></button>
           </div>
         </div>
         <div id="flash-notice" role="dialog" aria-labelledby="flash-notice-title" aria-describedby="flash-notice-words" hidden>
@@ -64,15 +64,17 @@
           </div>
         </div>
       </div>
-      <div id="guard-note" role="status" hidden>
-        <p id="guard-words"></p>
-        <button type="button" id="guard-retry" class="btn" hidden>Try the effects again</button>
+      <div id="notes">
+        <div id="guard-note" role="status" hidden>
+          <p id="guard-words"></p>
+          <button type="button" id="guard-retry" class="btn" hidden>Try the effects again</button>
+        </div>
+        <div id="graphics-note" role="status" hidden>
+          <p>This device took the graphics back, so the picture has stopped. The page is waiting to get them again.</p>
+          <button type="button" id="graphics-again" class="btn" hidden>Start again</button>
+        </div>
+        <p id="video-flash-note" role="status" hidden></p>
       </div>
-      <div id="graphics-note" role="status" hidden>
-        <p>This device took the graphics back, so the picture has stopped. The page is waiting to get them again.</p>
-        <button type="button" id="graphics-again" class="btn" hidden>Start again</button>
-      </div>
-      <p id="video-flash-note" role="status" hidden></p>
       <p id="timing" hidden></p>
       <p id="preview-note" hidden>A live preview: a slower device skips frames. "Save video" draws every one.<span id="preview-size"> A smaller size under Tune, "Drawn at", plays more smoothly.</span></p>
       <p id="test-video-note" hidden>Picture: a frame of a drone flight over a burnt hillside, from archive.org, CC0 1.0.</p>
@@ -117,6 +119,13 @@
     <div id="saving" class="own" hidden>
       <button type="button" id="save" class="btn" disabled>Save picture</button>
       <button type="button" id="save-video" class="btn" hidden>Save video</button>
+      <div id="save-video-box" class="group" hidden>
+        <progress id="save-video-progress" max="1" value="0"></progress>
+        <span id="save-video-status" role="status"></span>
+        <button type="button" id="save-video-stop" class="btn">Stop</button>
+        <a id="save-video-link" class="btn" download="sensorium.webm" hidden>Download the video</a>
+        <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
+      </div>
       <span id="save-picture-status" role="status" hidden></span>
       <div class="group save-choices">
         <label for="save-size" id="save-size-label" hidden>Size</label>
@@ -130,13 +139,6 @@
       <p id="save-note" class="note" hidden></p>
       <p id="save-video-note" class="note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box under Tune, Sound is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered. A video saves behind other windows where this browser can decode it without playing it; where it cannot, the save waits while this tab is in the background.</p>
       <p id="save-choices-note" class="note">"Smaller file" saves a picture as a JPEG and a video with coarser detail. <span id="save-size-sentence">A smaller size, where one is offered, is quicker to save.</span></p>
-      <div id="save-video-box" class="group" hidden>
-        <progress id="save-video-progress" max="1" value="0"></progress>
-        <span id="save-video-status" role="status"></span>
-        <button type="button" id="save-video-stop" class="btn">Stop</button>
-        <a id="save-video-link" class="btn" download="sensorium.webm" hidden>Download the video</a>
-        <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
-      </div>
     </div>
 
     <p id="message" role="alert" hidden></p>
@@ -256,6 +258,7 @@
     <div class="hd"><h2 id="about-title">About</h2><button type="button" id="about-close" class="link">Close</button></div>
     <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. Every figure in a profile is a guess unless the profile says otherwise. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded. The camera, if you turn it on, is drawn on your device and its picture never leaves it.</p>
     <p id="sources">The effects take their names from the Effect Index (effectindex.com), and the profiles say in each effect's row where its figures come from. The scenes the page offers are moved in this page from one picture each. The hillside is a frame of a drone flight, CC0 1.0, <span class="address">archive.org/<wbr>details/<wbr>postfire15years</span>. The moss path is a photograph, "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span>. The bedroom is a frame of a National Park Service video in the public domain, <span class="address">archive.org/<wbr>details/<wbr>nps-video-<wbr>eise-red-<wbr>guest-room</span>. If you know one of these states, <a class="link" href="rate.html">the rating page</a> asks you to compare the drafts blind.</p>
+    <p id="credits">The people who are not there are drawn from rendered figures of the Microsoft Rocketbox avatar library, copyright 2020 Microsoft, under <a class="link" href="scenes/people/LICENSE.txt">the MIT licence</a>, <span class="address">github.com/<wbr>microsoft/<wbr>Microsoft-Rocketbox</span>. None is a real person. The places the deliriants draft shows behind closed eyes are eight photographs, cropped, some with words painted out: five from <span class="address">stocksnap.io</span>, CC0, by Travel Adventures, Jay Mantri (two), Christian Vasile and Bruce Mars; two from <span class="address">flickr.com</span>, public domain, by maggie jones. and Kim Siever; and one from <span class="address">commons.wikimedia.org</span>, CC0 1.0, by Kurt Kaiser. The chair, the rubber boots, the potted plant and the rat that are not there are drawn from models of <span class="address">polyhaven.com</span>, CC0, by James Ray Cock (the chair and the plant), L (the boots) and Sean Buckley (the rat). The murmurs are made from readings by volunteers of LibriVox, public domain, <span class="address">librivox.org</span>.</p>
     <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>E</kbd> closes your eyes, and opens them again. <kbd>V</kbd> shows another version. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box, the size the video is drawn at and your answer about flashing on this device only, and never the box that lets a flashing effect be drawn.</p>
   </section>
 </main>
