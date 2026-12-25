@@ -69,6 +69,7 @@
     'effects/visual-noise.js',
     'lib/adapt.js',
     'lib/api.js',
+    'lib/being.js',
     'lib/blocks-glsl.js',
     'lib/camera.js',
     'lib/cells-glsl.js',
