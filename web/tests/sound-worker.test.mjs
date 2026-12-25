@@ -18,7 +18,7 @@
 //
 // Broken to prove it (docs/reports/AU-24.md has each line): the look at the messages between two entries taken out, a drop that
 // does not look at which render it names, `load` and `level` without `giveUp`.
-import { test, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -65,7 +65,6 @@ const whole = new Map(MODULES);
 for (const [name, module] of whole) {
   MODULES.set(name, { ...module, name, apply: (...args) => { const out = module.apply(...args); worked.push(name); const count = worked.length; setTimeout(() => ended(count), 0); return out; } });
 }
-after(() => { for (const [name, module] of whole) MODULES.set(name, module); });
 /** Runs `then` once, as entry number `at` counted from now ends. */
 function afterEntry(at, then) {
   worked = [];

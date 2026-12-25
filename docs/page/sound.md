@@ -49,9 +49,9 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   (`tests/sound-page.test.mjs`). Measured on 2026-12-24 (AU-24) in the tests' Chromium on a cloud machine of
   four cores (Intel Xeon at 2.80 GHz), at 44,100 a second: 2.3 seconds for a 60-second stereo clip through the suppression
   and the comb (2.8 from choosing the profile to the track in place), and 2.5 seconds through the suppression and the
-  voices of the deliriants-8 draft at 1 (3.2). In node on the same machine 30 seconds of the test video's room at 1 take
-  3.2 seconds for the LSD draft, 4.3 for psilocybin, 3.0 for ketamine, 4.6 for DMT and 4.2 for the deliriant draft
-  (`docs/reports/AU-24.md`). The old track plays meanwhile.
+  voices of the deliriants-8 draft at 1 (3.2). In node on a machine of four cores 30 seconds of the test video's room at 1, the closed eyes' sound in the
+  blinks included, take 3.2 seconds for the LSD draft, 3.7 for psilocybin, 3.2 for ketamine, 3.9 for DMT and 3.2 for the deliriant
+  draft (2026-12-25, `docs/reports/AU-28.md`). The old track plays meanwhile.
 - **A track that is out of date is dropped** (AU-24). The worker works through a render one entry of the sound list at a time
   and takes its messages in between two entries (`renderSteps` in `lib/sound/render.js`, which `renderSound` runs straight
   through). When the settings change while a track is being made, the page names that render to the worker (`drop`), so that a
@@ -176,9 +176,10 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   blinks (`blinkSpans` in `lib/sound/render.js`), so it is in the track that goes round and in a saved video. The visitor's button
   plays the closed sound from end to end ([closed-eyes.md](closed-eyes.md), "Closed eyes"). For that the worker keeps two more tracks in 32-bit
   numbers for a track of 60 seconds or less: what the open list gave before the guard, and the closed sound (`closedSteps`), which it makes from the first in its spare time once the
-  open track has come in, one entry at a time, and drops as soon as other settings are asked for. The closed sound goes through the
+  open track has come in and 2 seconds have gone by with nothing asked for (guessed; `QUIET` in `lib/sound/player.js`), one entry at a time, and drops as soon as other settings are asked for. The closed sound goes through the
   guard with the caps of the input, as every track does, and is turned down by 2 parts in ten million, so that rounding to 32
-  bits puts no window over a cap.
+  bits puts no window over a cap. [An entry cannot be broken off, and some take over a second: made at once, it held up a press that came
+  soon after a track by about 0.6 seconds.]
 - **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or a scene's) has been read. It is
   ticked by default and remembered with the page's other settings (WB-31, [settings.md](settings.md), "Compare, keys and what the page remembers"; a browser that
   keeps nothing gets it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in
