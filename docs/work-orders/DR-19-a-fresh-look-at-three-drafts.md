@@ -1,6 +1,6 @@
 # DR-19: a fresh look at psilocybin, LSD and the deliriants
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-25:** done: three reports in `docs/reports/DR-19/`, five findings each. FX-105 to FX-108 mend them.
 
 **Branches:** `dr-19-psilocybin`, `dr-19-lsd` and `dr-19-deliriants`, each from `ccr-3336c323-o8d9o0`. **For:** three builders, one a draft, each in a cloud session of its own, on Opus 5.6. **Budget:** three hours each.
 
