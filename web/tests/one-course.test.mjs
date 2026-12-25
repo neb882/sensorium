@@ -22,7 +22,7 @@ const SHUT = {
   psilocybin: [3.0, 3.0, 0.0],
   lsd: [2.2, 5.3, 2.8],
   dmt: [5.9, 4.7, 5.9],
-  ketamine: [9.2, 5.7, 4.6],
+  ketamine: [5.3, 6.5, 5.3],
   deliriants: [5.1, 5.1, 5.1],
 };
 

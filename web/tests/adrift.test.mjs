@@ -367,7 +367,7 @@ test('9. the ketamine draft is the hall in version 0 and adrift in about half of
   const place = (v) => version(v).taken.find((t) => t.choice === 'place').option;
   assert.equal(place(0), 'hall');
   const share = range(1000, (i) => place(i + 1)).filter((p) => p === 'adrift').length / 1000;
-  assert.ok(Math.abs(share - 0.5) < 0.05, `${share} of the versions are adrift`);
+  assert.ok(Math.abs(share - 0.33) < 0.05, `${share} of the versions are adrift`);
   const names = DRAFT.effects.map((use) => use.effect);
   assert.equal(names.indexOf('adrift'), names.indexOf('receding') + 1);
   const curve = (profile, name) => { const { distance } = profile.effects.find((use) => use.effect === name).params; return distance.curve ?? distance; };

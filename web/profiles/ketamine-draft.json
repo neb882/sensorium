@@ -936,6 +936,55 @@
       }
     },
     {
+      "effect": "hanging-lights",
+      "standing": "guessed",
+      "source": "A second model's description of a replication of the edge of the hole (docs/exchange/047, part D). Every figure is guessed.",
+      "params": {
+        "split": [
+          [
+            0,
+            0
+          ]
+        ],
+        "solid": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "dark": [
+          [
+            0,
+            0
+          ]
+        ],
+        "lights": [
+          [
+            0,
+            0.1
+          ]
+        ],
+        "trails": [
+          [
+            0,
+            1
+          ]
+        ],
+        "float": [
+          [
+            0,
+            1
+          ]
+        ],
+        "mute": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
       "effect": "blinks",
       "standing": "guessed",
       "source": "A guess: long spells of closed eyes in the top half of the slider (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'). No rating. FX-91 (2026-12-24): `first` 5, so that a clip and a saved video open on their scene and the first blink comes about 5 seconds in; `spread` moves it by version. Guessed; nobody has rated it.",
@@ -1500,11 +1549,272 @@
       "options": [
         {
           "name": "hall",
-          "share": 0.5
+          "share": 0.33
+        },
+        {
+          "name": "lights",
+          "share": 0.34,
+          "set": [
+            {
+              "effect": "receding",
+              "param": "distance",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "scenery-slicing",
+              "param": "shift",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "stepped-copies",
+              "param": "reach",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "stepped-copies",
+              "param": "solidity",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "hanging-lights",
+              "param": "split",
+              "value": {
+                "curve": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0.12,
+                    0
+                  ],
+                  [
+                    0.3,
+                    0.045
+                  ],
+                  [
+                    0.5,
+                    0.08
+                  ],
+                  [
+                    1,
+                    0.12
+                  ]
+                ],
+                "waves": [
+                  {
+                    "period": 14,
+                    "depth": [
+                      [
+                        0,
+                        0
+                      ],
+                      [
+                        0.12,
+                        0
+                      ],
+                      [
+                        0.3,
+                        0.012
+                      ],
+                      [
+                        0.5,
+                        0.018
+                      ],
+                      [
+                        1,
+                        0.025
+                      ]
+                    ],
+                    "phase": 0.1
+                  }
+                ]
+              }
+            },
+            {
+              "effect": "hanging-lights",
+              "param": "solid",
+              "value": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.12,
+                  0
+                ],
+                [
+                  0.3,
+                  0.4
+                ],
+                [
+                  0.5,
+                  0.6
+                ],
+                [
+                  1,
+                  0.7
+                ]
+              ]
+            },
+            {
+              "effect": "hanging-lights",
+              "param": "dark",
+              "value": {
+                "curve": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0.4,
+                    0
+                  ],
+                  [
+                    0.5,
+                    0.15
+                  ],
+                  [
+                    0.6,
+                    0.5
+                  ],
+                  [
+                    0.7,
+                    0.8
+                  ],
+                  [
+                    0.85,
+                    0.92
+                  ],
+                  [
+                    1,
+                    1
+                  ]
+                ],
+                "waves": [
+                  {
+                    "period": 14,
+                    "depth": [
+                      [
+                        0,
+                        0
+                      ],
+                      [
+                        0.45,
+                        0
+                      ],
+                      [
+                        0.7,
+                        0.1
+                      ],
+                      [
+                        1,
+                        0
+                      ]
+                    ],
+                    "phase": 0.5
+                  }
+                ]
+              }
+            },
+            {
+              "effect": "colour-suppression",
+              "param": "greyness",
+              "value": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.05,
+                  0.05
+                ],
+                [
+                  0.15,
+                  0.2
+                ],
+                [
+                  0.3,
+                  0.28
+                ],
+                [
+                  0.5,
+                  0.32
+                ],
+                [
+                  1,
+                  0.35
+                ]
+              ]
+            },
+            {
+              "effect": "colour-suppression",
+              "param": "darkening",
+              "value": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.05,
+                  0.05
+                ],
+                [
+                  0.15,
+                  0.22
+                ],
+                [
+                  0.3,
+                  0.3
+                ],
+                [
+                  0.5,
+                  0.3
+                ],
+                [
+                  1,
+                  0.32
+                ]
+              ]
+            },
+            {
+              "effect": "blinks",
+              "param": "first",
+              "value": {
+                "curve": [
+                  [
+                    0,
+                    12
+                  ]
+                ],
+                "spread": 0.15
+              }
+            }
+          ]
         },
         {
           "name": "adrift",
-          "share": 0.5,
+          "share": 0.33,
           "set": [
             {
               "effect": "receding",

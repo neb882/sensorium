@@ -36,6 +36,7 @@
     'effects/external-hallucination.js',
     'effects/frame-rate-suppression.js',
     'effects/geometry.js',
+    'effects/hanging-lights.js',
     'effects/index.js',
     'effects/insects.js',
     'effects/internal-hallucination.js',
