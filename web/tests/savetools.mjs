@@ -277,12 +277,13 @@ function aacPackets(ffmpeg, samples, channels, bitrate) {
 /**
  * Gives an open page an `AudioEncoder` that takes AAC (`mp4a.40.2`), which the test browser does not: its packets are ffmpeg's, of the
  * very samples it was given. They are not a browser's own. Any other sound goes to the browser's encoder. `description` is what it says
- * the sound is with its first packet: 'two', the two bytes WebCodecs asks for, or 'esds', a whole `esds` as Safari 26 gives.
+ * the sound is with its first packet: 'two', the two bytes WebCodecs asks for, or 'esds', a whole `esds` as Safari 26 gives. `fails` has it
+ * say that it can and then fail: 'always', or 'late', on more than a tenth of a second of sound.
  */
-export async function standInAac(page, { description = 'two' } = {}) {
+export async function standInAac(page, { description = 'two', fails = null } = {}) {
   const ffmpeg = findFfmpeg();
   await page.exposeFunction('__aacPackets', (text, channels, bitrate) => aacPackets(ffmpeg, Buffer.from(text, 'base64'), channels, bitrate).map((data) => data.toString('base64')));
-  await page.evaluate((kind) => {
+  await page.evaluate(({ kind, fails }) => {
     const Own = window.AudioEncoder;
     const own = Own.isConfigSupported.bind(Own);
     const isAac = (config) => config.codec === 'mp4a.40.2';
@@ -310,6 +311,12 @@ export async function standInAac(page, { description = 'two' } = {}) {
       async flush() {
         const { numberOfChannels: channels, bitrate, sampleRate } = this.config;
         const bytes = new Uint8Array(await new Blob(this.parts.splice(0)).arrayBuffer());
+        if (fails === 'always' || (fails === 'late' && bytes.length > 4800 * 4 * channels)) {
+          const error = new DOMException('Encoding error.', 'EncodingError');
+          this.state = 'closed';
+          this.calls.error(error);
+          throw error;
+        }
         const config = [0x11, channels << 3 | 0x80]; // AAC-LC at 48,000 a second
         const esds = [0, 0, 0, 0, 3, 25, 0, 0, 0, 4, 17, 0x40, 0x15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 2, ...config, 6, 1, 2];
         (await window.__aacPackets(text(bytes), channels, bitrate)).forEach((packet, i) => {
@@ -320,7 +327,7 @@ export async function standInAac(page, { description = 'two' } = {}) {
       }
       close() { this.state = 'closed'; }
     };
-  }, description);
+  }, { kind: description, fails });
 }
 
 /**

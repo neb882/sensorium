@@ -78,7 +78,7 @@ const state = {
   profileSeq: 0,
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
   saveSize: null, // the height the visitor chose in the Save panel's list, 0 for "Full size", or null while they have chosen none (WB-66)
-  choice: 0, // how often `forgetSave` has let go of what was saved: a picture made across one is not offered to share (WB-72)
+  choice: 0, // how often `stalePicture` has let go of the picture saved: a picture made across one is not offered to share (WB-72)
   savedPicture: null, // the file "Share the picture" hands over (WB-72), or null
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
   savingPhoto: false, // "Save picture" is at work on a chosen photo (WB-70): the button stays off until it is done
@@ -1180,6 +1180,7 @@ function setFlashMode(mode) {
   $('flash-mode-group').hidden = false;
   $('app').dataset.flashMode = mode;
   showGuard();
+  stalePicture();
   offerSaved(); // a saved video that flashes is offered in "Show as made"
   scheduleDraw();
   if (first) { onAnswered(); playStill(); }
@@ -1599,6 +1600,7 @@ function buildControls() {
     for (const param of use.effect.params) {
       body.append(sliderRow(param, place, 'picture', (value) => {
         (state.overrides[place] ??= {})[param.name] = value;
+        stalePicture();
         scheduleDraw();
         if (use.effect.name === 'blinks') updateSound(); // the sound follows the picture's blinks (AU-13)
       }));
@@ -1823,6 +1825,7 @@ function adopt(profile, name, raw = null, rawName = null, taken = []) {
 /** Puts the slider, its number and its words at an intensity. It draws nothing and keeps nothing. */
 function placeIntensity(value) {
   state.intensity = value;
+  stalePicture();
   $('intensity').value = String(value);
   $('intensity-value').textContent = value.toFixed(2);
   fillOf($('intensity'));
@@ -2346,6 +2349,7 @@ const saveHeight = () => (state.clip ? (state.clip.live ? 0 : state.clip.height 
 function showSaving(open) {
   if (open && $('saving').hidden) document.querySelector('.actions').after($('saving')); // as "Use your own"
   $('saving').hidden = !open;
+  $('share-sentence').hidden = !['mp4', 'png'].some((kind) => canShare(new File(['-'], `sensorium.${kind}`, { type: kind === 'mp4' ? 'video/mp4' : 'image/png' })));
   $('save-open').setAttribute('aria-expanded', String(open));
   try { if (open) sessionStorage.setItem(SAVING_KEY, 'open'); else sessionStorage.removeItem(SAVING_KEY); } catch { /* not kept */ }
 }
@@ -2949,17 +2953,18 @@ const SHARE_BYTES = 50 * 2 ** 20; // the most Chrome shares: its `canShare` says
 
 /**
  * Hands `file` to the device's own share sheet, alone: some systems refuse a file that comes with a title or a text. It is called by a
- * press of its own, since a browser opens the sheet only within a few seconds of one and a save takes longer. `say` tells a refusal.
+ * press of its own, since a browser opens the sheet only within a few seconds of one and a save takes longer. `say` tells a refusal,
+ * which ends with `instead`: what can be done.
  */
-async function shareFile(file, say) {
+async function shareFile(file, say, instead = null) {
   if (!file) return;
   try {
     await navigator.share({ files: [file] });
   } catch (error) {
     if (error.name === 'AbortError' || error.name === 'InvalidStateError') return; // the visitor closed the sheet, or it is open already
     say(file.size > SHARE_BYTES
-      ? `This file is ${Math.ceil(file.size / 2 ** 20)} MB, and this browser shares at most 50. Save it smaller, or download it.`
-      : 'This device did not take the file to share. It can still be downloaded.');
+      ? `This file is ${Math.ceil(file.size / 2 ** 20)} MB, and this browser shares at most 50. ${instead ?? 'Save it smaller, or download it.'}`
+      : `This device did not take the file to share. ${instead ?? 'It can still be downloaded.'}`);
   }
 }
 
@@ -2970,6 +2975,7 @@ const SOUND_WORDS = {
   levelled: (own) => `With ${own} own sound, levelled.`,
   none: () => 'Without sound: no sound could be read from this video.',
   cannot: () => 'Without sound: this browser cannot encode sound.',
+  lost: () => 'Without sound: this browser could not put the sound into the MP4. Saved as a WebM, the file keeps it.',
   photo: () => 'Without sound: a photo has none.',
 };
 
@@ -2997,10 +3003,15 @@ function forgetPicture() {
   $('save-share').hidden = true;
 }
 
-/** Stops a save under way and lets go of the files made before: a new video, picture, profile or effect does this. */
-function forgetSave() {
+/** Something the picture on show is drawn or saved by has changed: a picture saved before, or still being made, is no longer the one to share. */
+function stalePicture() {
   state.choice += 1;
   forgetPicture();
+}
+
+/** Stops a save under way and lets go of the files made before: a new video, picture, profile or effect does this. */
+function forgetSave() {
+  stalePicture();
   if (state.saving) state.saving.abort();
   state.saving = null;
   if (state.saved) URL.revokeObjectURL(state.saved.url);
@@ -3034,7 +3045,7 @@ function offerSaved() {
   const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${sound}${saved.asked === 'mp4' && saved.format === 'webm' ? WEBM_INSTEAD : ''}`;
   if (!over) saveBox('done', `The video is ready: ${made}`);
   else if (allowed) saveBox('offered', `The video is ready, and it flashes: ${made}`);
-  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second, more than the video itself does, so the page does not offer it while flashing is reduced. To save it all the same, choose "Show as made" under "Flashing", which shows the file with a warning.`);
+  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second${saved.photo ? '' : ', more than the video itself does'}, so the page does not offer it while flashing is reduced. To save it all the same, choose "Show as made" under "Flashing", which shows the file with a warning.`);
 }
 
 /** The size a photo's video is drawn at (WB-72): the Save panel's, within 1,920 by 1,080 either way up as a phone's own video is, in even numbers. */
@@ -3095,6 +3106,7 @@ async function startSave() {
   try {
     const result = await saveVideo({
       source: saveSource(clip),
+      passBefore: clip.still && clip.fresh && !(rise > 0) ? 0.001 : 0, // a photo never played is on show with its eyes open, though a blink can begin at 0
       renderer,
       profile,
       intensity: state.profile ? state.intensity : 0,
@@ -3624,11 +3636,15 @@ async function start() {
     const { saved } = state;
     shareFile(saved?.file, (words) => { if (state.saved === saved) $('save-video-status').textContent = words; });
   });
-  $('save-share').addEventListener('click', () => shareFile(state.savedPicture, (words) => showMessage(words, 'save')));
+  $('save-share').addEventListener('click', () => {
+    if (messageFrom === 'save') showMessage(''); // the refusal of a press before this one
+    shareFile(state.savedPicture, (words) => { showMessage(words, 'save'); $('message').scrollIntoView({ block: 'nearest' }); }, 'It was saved, and is with your downloads.');
+  });
   $('save-video-stop').addEventListener('click', () => state.saving?.abort());
   $('reset').addEventListener('click', () => {
     state.overrides = {};
     state.soundOverrides = {};
+    stalePicture();
     updateSliders();
     updateSound();
     scheduleDraw();
@@ -3661,8 +3677,9 @@ async function start() {
     scheduleDraw();
     remember();
   });
-  $('save-size').addEventListener('change', () => { state.saveSize = Number($('save-size').value); showSaveSizes(saveHeight()); });
-  $('save-beside').addEventListener('change', () => showSaveSizes(saveHeight()));
+  $('save-size').addEventListener('change', () => { state.saveSize = Number($('save-size').value); stalePicture(); showSaveSizes(saveHeight()); });
+  $('save-file').addEventListener('change', stalePicture);
+  $('save-beside').addEventListener('change', () => { stalePicture(); showSaveSizes(saveHeight()); });
   $('save').addEventListener('click', savePicture);
 
   try {

@@ -80,11 +80,35 @@ async function write(name, frames, packets, seconds, delay = FFMPEG_DELAY) {
   return file;
 }
 
-/** Every frame ffmpeg decodes: its time in seconds and a sum of its pixels. */
+/**
+ * Every frame ffmpeg decodes: its time in seconds and a sum of its pixels, read from its output, where nothing else is written. One thread:
+ * [with more, the decoder of a file cut off dropped whole pictures before the cut in some runs on a loaded machine (round 2 of WB-72).]
+ */
 function decoded(file) {
-  const said = spawnSync('ffmpeg', ['-hide_banner', '-nostdin', '-i', file, '-map', '0:v', '-fps_mode', 'passthrough', '-vf', 'showinfo', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stderr;
-  return [...said.matchAll(/pts_time:\s*(-?[\d.]+).*? checksum:(\w+)/g)].map((m) => ({ time: Number(m[1]), sum: m[2] }));
+  const said = spawnSync('ffmpeg', ['-v', 'quiet', '-nostdin', '-threads', '1', '-i', file, '-map', '0:v', '-fps_mode', 'passthrough', '-enc_time_base', '-1', '-f', 'framemd5', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout;
+  const [, over, under] = said.match(/^#tb 0: (\d+)\/(\d+)$/m);
+  return said.split('\n').filter((line) => /^0,/.test(line)).map((line) => {
+    const [, , pts, , , sum] = line.split(',').map((part) => part.trim());
+    return { time: (Number(pts) * Number(over)) / Number(under), sum };
+  });
 }
+
+/** The box at `path` (names from the outermost in, a number for which of that name among its brothers), as { start, end } of what it holds. */
+function find(bytes, ...path) {
+  let [start, end] = [0, bytes.length];
+  for (const step of path) {
+    const [name, which = 0] = [].concat(step);
+    let left = which;
+    let at = start;
+    for (;; at += bytes.readUInt32BE(at)) {
+      assert.ok(at < end, `no box ${name}`);
+      if (bytes.toString('latin1', at + 4, at + 8) === name && left-- === 0) break;
+    }
+    [start, end] = [at + 8, at + bytes.readUInt32BE(at)];
+  }
+  return { start, end };
+}
+const STBL = ['mdia', 'minf', 'stbl'];
 
 /** What ffprobe and ffmpeg warn of in a file, read whole: nothing, for a file that is right. */
 function warnings(file) {
@@ -223,6 +247,45 @@ test('parameter sets and delimiters are taken out of the frames, a set that diff
   assert.deepEqual(Buffer.from(await make().arrayBuffer()), bytes);
   assert.deepEqual([...aacConfig(48000, 2)], [0x11, 0x90]);
   assert.deepEqual([...aacConfig(48000, 1)], [0x11, 0x88]);
+});
+
+test('the bytes of the index: the sound at full volume, `mdat` as long as it says, the two tracks in turns of half a second, each edit no longer than the movie', async () => {
+  const theirs = own('index', { rate: 24, seconds: 6, x264: ['-bf', '0'] });
+  const file = await write('index', pictures(theirs), packetsOf(theirs, 'a'), 5); // the sound goes on past the end of the movie
+  const bytes = fs.readFileSync(file);
+  const volume = (which) => bytes.readUInt16BE(find(bytes, 'moov', ['trak', which], 'tkhd').start + 36);
+  assert.deepEqual([volume(0), volume(1)], [0, 0x100], 'the picture has no volume and the sound a whole one');
+  const all = boxes(bytes);
+  assert.equal(all.reduce((sum, [, size]) => sum + size, 0), bytes.length, 'the boxes fill the file');
+  const places = (which) => {
+    const { start } = find(bytes, 'moov', ['trak', which], ...STBL, 'stco');
+    return Array.from({ length: bytes.readUInt32BE(start + 4) }, (_, i) => bytes.readUInt32BE(start + 8 + 4 * i));
+  };
+  const [picture, sound] = [places(0), places(1)];
+  assert.ok(picture.length >= 9 && sound.length >= 9, `${picture.length} and ${sound.length} runs`);
+  const { start: from } = find(bytes, 'mdat');
+  assert.equal(Math.min(...picture, ...sound), from, 'the frames begin where `mdat` does');
+  const order = [...picture.map((at) => ({ at, track: 0 })), ...sound.map((at) => ({ at, track: 1 }))].sort((a, b) => a.at - b.at).map(({ track }) => track);
+  order.slice(2).forEach((track, i) => assert.ok(!(track === order[i] && track === order[i + 1]), `three runs of one track together: ${order.join('')}`));
+  const movie = bytes.readUInt32BE(find(bytes, 'moov', 'mvhd').start + 16);
+  assert.equal(movie, 5 * 90000);
+  for (const which of [0, 1]) assert.ok(bytes.readUInt32BE(find(bytes, 'moov', ['trak', which], 'edts', 'elst').start + 8) <= movie, `the edit of track ${which} ends with the movie`);
+});
+
+test('`avcC` holds every parameter set of the first key frame, each once, and the four bytes a High profile adds; a Baseline one has none', async () => {
+  const record = async (...sets) => {
+    const writer = new Mp4Writer({ video: { width: 160, height: 120, colour: COLOUR } });
+    writer.addVideo(Uint8Array.from([...sets, [0x65, 0x88, 0x80]].flatMap((unit) => [0, 0, 1, ...unit])), 0, true);
+    const bytes = Buffer.from(await writer.finish(1 / 24).arrayBuffer());
+    const at = bytes.indexOf('avcC');
+    const body = bytes.subarray(bytes.indexOf('mdat') + 4);
+    assert.deepEqual([...body], [0, 0, 0, 3, 0x65, 0x88, 0x80], 'and none of them stays in the frame');
+    return [...bytes.subarray(at + 4, at - 4 + bytes.readUInt32BE(at - 4))];
+  };
+  const [sps, second, pps, other] = [[0x67, 0x64, 0x00, 0x2a, 0xac], [0x67, 0x64, 0x00, 0x2a, 0xad], [0x68, 0xee, 0x3c], [0x68, 0xee, 0x3d]];
+  assert.deepEqual(await record(sps, second, pps, other, sps, pps), [1, 0x64, 0, 0x2a, 0xff, 0xe2, 0, 5, ...sps, 0, 5, ...second, 2, 0, 3, ...pps, 0, 3, ...other, 0xfd, 0xf8, 0xf8, 0]);
+  const base = [0x67, 0x42, 0xe0, 0x2a, 0xac];
+  assert.deepEqual(await record(base, pps), [1, 0x42, 0xe0, 0x2a, 0xff, 0xe1, 0, 5, ...base, 1, 0, 3, ...pps]);
 });
 
 test('what cannot be written is refused in words: a first picture with no parameter sets, no picture at all, and a file over 4 GB', () => {

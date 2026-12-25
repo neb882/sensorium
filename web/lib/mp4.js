@@ -63,10 +63,12 @@ const DELIMITER = 9; // and the mark that begins a picture
 const kind = (unit) => unit[0] & 0x1f;
 const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-/** The `avcC` of a track from its first key frame's parameter sets. The page's pictures are 4:2:0 at 8 bits. */
+/** The `avcC` of a track from its first key frame's parameter sets, two lists of units. The page's pictures are 4:2:0 at 8 bits. */
 export function avcRecord(sps, pps) {
-  const high = ![66, 77, 88].includes(sps[1]);
-  return box('avcC', u8(1, sps[1], sps[2], sps[3], 0xff, 0xe1), u16(sps.length), sps, u8(1), u16(pps.length), pps, high ? u8(0xfd, 0xf8, 0xf8, 0) : []);
+  const [first] = sps;
+  const sized = (unit) => [u16(unit.length), unit];
+  const high = ![66, 77, 88].includes(first[1]);
+  return box('avcC', u8(1, first[1], first[2], first[3], 0xff, 0xe0 | sps.length), sps.map(sized), u8(pps.length), pps.map(sized), high ? u8(0xfd, 0xf8, 0xf8, 0) : []);
 }
 
 /** What an AAC-LC track is, in two bytes (AudioSpecificConfig): the kind, the rate's place in the list, and the channels. */
@@ -95,20 +97,23 @@ export class Mp4Writer {
     this.audio = audio;
     this.pictures = []; // { data (parts), size, time, key }
     this.packets = []; // the same, of the sound
-    this.sps = null;
-    this.pps = null;
+    this.sps = []; // the parameter sets of the first key frame, each once
+    this.pps = [];
   }
 
   /** A picture chunk with start codes: its bytes, its time in microseconds and whether it is a key frame. In the encoder's order. */
   addVideo(data, microseconds, key) {
     const units = nalUnits(data);
-    if (!this.sps) {
-      this.sps = units.find((u) => kind(u) === SPS)?.slice() ?? null;
-      this.pps = units.find((u) => kind(u) === PPS)?.slice() ?? null;
-      if (!this.sps || !this.pps) throw new Error('the first H.264 picture has no parameter sets');
+    const known = (u) => [...this.sps, ...this.pps].some((set) => equal(u, set));
+    if (!this.pictures.length) {
+      for (const u of units) {
+        const sets = { [SPS]: this.sps, [PPS]: this.pps }[kind(u)];
+        if (sets && !known(u)) sets.push(u.slice());
+      }
+      if (!this.sps.length || !this.pps.length) throw new Error('the first H.264 picture has no parameter sets');
     }
     // The parameter sets stand in `avcC`. A copy of them in a picture is left out, and a set that differs stays.
-    const kept = units.filter((u) => !(kind(u) === DELIMITER || (kind(u) === SPS && equal(u, this.sps)) || (kind(u) === PPS && equal(u, this.pps))));
+    const kept = units.filter((u) => kind(u) !== DELIMITER && !known(u));
     const parts = kept.map((u) => [u32(u.length), u]);
     this.pictures.push({ data: parts, size: lengthOf(parts), time: Math.round((microseconds * SCALE) / 1e6), key: Boolean(key) });
   }

@@ -264,7 +264,13 @@ for (const width of [900, 390, 320]) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.equal(await page.locator('#save-video').textContent(), 'Save a 10-second video');
     assert.equal(await page.locator('#save-video-note').isVisible(), false);
-    assert.match(await page.locator('#save-format-note').textContent(), /^An MP4 opens on most phones and in most chats\. .*nothing is sent until you choose there\.$/);
+    // The note speaks of sharing only where the page can share.
+    const note = () => page.locator('#save-format-note').innerText();
+    assert.equal(await note(), 'An MP4 opens on most phones and in most chats. A WebM keeps dim, smooth pictures finer.');
+    await standInShare(page);
+    await page.locator('#save-open').click();
+    await page.locator('#save-open').click();
+    assert.equal(await note(), 'An MP4 opens on most phones and in most chats. A WebM keeps dim, smooth pictures finer. "Share" opens your device\'s own list of where to send the file, and nothing is sent until you choose there.');
   }, { width, height: 844 });
 }
 
@@ -316,7 +322,7 @@ pageTest('"Share the video" and "Share the picture" each hand over one file of t
   await page.evaluate(() => { window.__shareAnswer = 'refused'; });
   await page.locator('#save-share').click();
   await page.waitForFunction(() => /did not take the file/.test(document.getElementById('message').textContent));
-  assert.match(await messageOf(page), /did not take the file/);
+  assert.equal(await messageOf(page), 'This device did not take the file to share. It was saved, and is with your downloads.');
 
   await chooseProfile(page, moving, 'moving.json');
   await page.locator('#save-share').waitFor({ state: 'hidden' });
@@ -490,6 +496,7 @@ pageTest('a photo through an effect that flashes: in "Reduce flashing" neither t
   assert.equal(ended.state, 'flashing', ended.words);
   const seen = () => page.evaluate(() => ['save-video-share', 'save-video-link', 'save-video-warning'].map((id) => document.getElementById(id).checkVisibility()));
   assert.deepEqual(await seen(), [false, false, false]);
+  assert.match(ended.words, /more than three times in a second, so the page does not offer it/, 'a photo does not flash by itself, so nothing is said of it');
   await page.locator('#tune .tabs button[data-part="tune-playback"]').click();
   await page.locator('#flash-mode').selectOption('made');
   assert.deepEqual(await seen(), [true, true, true]);
@@ -502,4 +509,174 @@ pageTest('the page says that nothing leaves the device unless it is shared: unde
   const about = await page.locator('#notice').textContent();
   assert.match(about, /Your picture stays on your device unless you share it: nothing is uploaded\./);
   assert.match(about, /never leaves it unless you share it\./);
+});
+
+// ---- round 2: what two reviewers found (docs/reports/WB-72.md) ----
+
+/** A small photo, quick to save. */
+const smallPhoto = () => makePhoto('small', 96, 64);
+const ended = (page) => page.waitForFunction(() => ['done', 'offered'].includes(document.getElementById('save-video-box').dataset.state), null, { timeout: 500000 });
+
+/** Chooses the small photo and waits until it is the one on show. */
+async function chooseSmall(page) {
+  await choosePicture(page, smallPhoto());
+  await page.waitForFunction(() => /10-second/.test(document.getElementById('save-video').textContent));
+}
+
+/** Presses "Save picture" and waits for "Share the picture". */
+async function pictureSaved(page) {
+  await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
+  await page.locator('#save-share').waitFor({ state: 'visible' });
+}
+
+/** Has the share sheet end with `name`. `window.__answered` is true once the page has had its answer. */
+const sheetEnds = (page, name) => page.evaluate((kind) => {
+  window.__answered = false;
+  Object.defineProperty(navigator, 'share', { configurable: true, value: async () => { setTimeout(() => { window.__answered = true; }); throw new DOMException('no', kind); } });
+}, name);
+
+pageTest('a photo that plays when "Save a 10-second video" is pressed is paused, and stays so when the save has ended', async (page) => {
+  await profiled(page, example, 0.4);
+  await chooseSmall(page);
+  await page.waitForFunction(() => document.querySelector('#play .words').textContent === 'Pause');
+  await page.locator('#save-video').click();
+  assert.equal(await playing(page), false, 'while it is saved');
+  const at = await seconds(page);
+  await ended(page);
+  assert.equal(await playing(page), false, 'and after');
+  assert.equal(await seconds(page), at);
+});
+
+pageTest('a second press while the share sheet is open says nothing', async (page) => {
+  await standInShare(page);
+  await profiled(page, example, 0.4);
+  await chooseSmall(page);
+  await pictureSaved(page);
+  await sheetEnds(page, 'InvalidStateError');
+  await page.locator('#save-share').click();
+  await page.waitForFunction(() => window.__answered);
+  assert.equal(await messageOf(page), '');
+});
+
+for (const [width, height] of [[390, 844], [844, 390]]) {
+  pageTest(`at ${width} by ${height} a refusal of "Share the picture" is on the screen, and goes at the next press`, async (page) => {
+    await standInShare(page);
+    await profiled(page, example, 0.4);
+    await chooseSmall(page);
+    await pictureSaved(page);
+    await sheetEnds(page, 'NotAllowedError');
+    await page.locator('#save-share').click();
+    await page.waitForFunction(() => window.__answered);
+    const [message] = await onScreen(page, ['message']);
+    assert.equal(message.seen, true, `the line stands from ${message.top} to ${message.bottom}`);
+    await standInShare(page);
+    await page.locator('#save-share').click();
+    await page.waitForFunction(() => window.__shares.length === 1);
+    assert.equal(await messageOf(page), '');
+  }, { width, height });
+}
+
+pageTest('"Share the picture" goes when the picture it would hand over is no longer the one on show: at a change of the intensity, a slider, the size, the kind of file, the original beside it, Reset and the flashing choice', async (page) => {
+  await standInShare(page);
+  await profiled(page, example, 0.4);
+  await choosePicture(page, makePhoto('sizes', 300, 400));
+  await page.waitForFunction(() => document.getElementById('save-size').checkVisibility());
+  await page.locator('#tune-open').click();
+  await page.evaluate(() => { for (const row of document.querySelectorAll('#tune details')) row.open = true; });
+  const changes = {
+    'the intensity': () => setSlider(page, '#intensity', 0.7),
+    'the intensity by a key': async () => { await page.locator('#save-share').evaluate((b) => b.blur()); await page.keyboard.press('ArrowUp'); },
+    'an effect\'s slider': () => setSlider(page, '#param-0-vividness', 1),
+    Reset: () => page.evaluate(() => document.getElementById('reset').click()),
+    'the size': () => page.locator('#save-size').selectOption('360'),
+    'the kind of file': () => page.locator('#save-file').selectOption('smaller'),
+    'the original beside it': () => page.locator('#save-beside').check(),
+    'the flashing choice': () => page.evaluate(() => { const list = document.getElementById('flash-mode'); list.value = 'made'; list.dispatchEvent(new Event('change', { bubbles: true })); }),
+  };
+  for (const [name, change] of Object.entries(changes)) {
+    await pictureSaved(page);
+    await change();
+    assert.equal(await page.locator('#save-share').isVisible(), false, name);
+  }
+});
+
+for (const [name, change] of [
+  ['another version', () => document.getElementById('another').click()],
+  ['another intensity', () => { const slider = document.getElementById('intensity'); slider.value = '0.9'; slider.dispatchEvent(new Event('input', { bubbles: true })); }],
+]) {
+  pageTest(`${name} chosen while a picture is made: the picture is saved and not offered to share`, async (page) => {
+    await standInShare(page);
+    await profiled(page, example, 0.4);
+    await chooseSmall(page);
+    const download = page.waitForEvent('download');
+    await page.evaluate(`{ document.getElementById('save').click(); (${change})(); }`);
+    await download;
+    await page.waitForFunction(() => !document.getElementById('save').disabled && !document.getElementById('save-picture-status').textContent); // `savePicture` is over
+    assert.equal(await page.locator('#save-share').isVisible(), false);
+  });
+}
+
+pageTest('a photo of 2000 by 500 comes out 1920 wide, the longer side a phone\'s own video has', async (page) => {
+  await profiled(page, example, 0.4);
+  await page.evaluate(() => {
+    const { configure } = VideoEncoder.prototype;
+    VideoEncoder.prototype.configure = function (config) { window.__config = config; return configure.call(this, config); };
+  });
+  await choosePicture(page, makePhoto('wide', 2000, 500));
+  await page.waitForFunction(() => /10-second/.test(document.getElementById('save-video').textContent));
+  await page.locator('#save-video').click();
+  await page.waitForFunction(() => window.__config, null, { timeout: 120000 });
+  await page.locator('#save-video-stop').click();
+  assert.deepEqual(await page.evaluate(() => [window.__config.width, window.__config.height]), [1920, 480]);
+});
+
+pageTest('a new "Save picture" takes the button of the one before away at once', async (page) => {
+  await standInShare(page);
+  await profiled(page, example, 0.4);
+  await chooseSmall(page);
+  await pictureSaved(page);
+  const download = page.waitForEvent('download');
+  assert.equal(await page.evaluate(() => { document.getElementById('save').click(); return document.getElementById('save-share').hidden; }), true);
+  await download;
+});
+
+pageTest('a refusal that comes late is not written over the words of another save', async (page) => {
+  await standInShare(page);
+  await profiled(page, example, 0.4);
+  await chooseSmall(page);
+  await page.locator('#save-video').click();
+  await ended(page);
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: () => new Promise((resolve, reject) => { window.__refuse = () => reject(new DOMException('no', 'NotAllowedError')); }) }));
+  await page.locator('#save-video-share').click();
+  await page.locator('#save-video').click();
+  await ended(page);
+  const before = await words(page);
+  await page.evaluate(() => new Promise((resolve) => { window.__refuse(); setTimeout(resolve); })); // the page has had its answer by then
+  assert.equal(await words(page), before);
+});
+
+/** Blinks that can begin at second 0, as the drafts' do: nothing says when the first comes. */
+const blinking = {
+  format: 1, name: 'blinking', class: 'test', about: 'A made-up profile for a test.',
+  effects: [example.effects[0], { effect: 'blinks', standing: 'guessed', source: 'For a test.', params: { closed: [[0, 0], [1, 1]], every: [[0, 3]], uneven: [[0, 0]], close: [[0, 0.1]], shut: [[0, 0.4]] } }],
+};
+
+pageTest('a photo never played, where reduced motion is asked for, with the box unticked: its video opens on the picture on show, and its later blinks are there', async (page) => {
+  await profiled(page, blinking, 1);
+  await chooseSmall(page);
+  assert.equal(await playing(page), false);
+  assert.equal(await seconds(page), 0);
+  await page.waitForTimeout(800); // a paused photo that was drawn small is drawn sharp half a second later (WB-70)
+  const shown = await shownPicture(page);
+  await page.locator('#save-climb').uncheck();
+  const made = await saveFile(page, 'never-played');
+  const far = made.saved.rgb.slice(0, 15).map((rgb) => meanLevels(rgb, shown.rgb));
+  console.log(`# the first frames are at most ${Math.max(...far).toFixed(1)} levels from the picture on show`);
+  assert.ok(Math.max(...far) < 6, `${far.map((v) => v.toFixed(0)).join(' ')} levels from the picture on show`);
+  assert.ok(Math.max(...made.saved.rgb.map((rgb) => meanLevels(rgb, shown.rgb))) > 40, 'a later blink shuts the view');
+}, {
+  init: () => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query) => (/prefers-reduced-motion/.test(query) ? { matches: true, addEventListener() {}, removeEventListener() {} } : real(query));
+  },
 });
