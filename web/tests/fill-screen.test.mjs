@@ -444,6 +444,50 @@ phoneTest('left and entered again at once, before the history has answered, the 
   await page.waitForFunction(() => document.getElementById('app').dataset.full === 'false');
 });
 
+phoneTest('a page pinched in can be moved with one finger in the view, as far as its button, which is pressed there', {}, async (page) => {
+  const hand = await fingers(page);
+  const at = (gap) => [{ x: 195, y: 420 - gap }, { x: 195, y: 420 + gap }];
+  await hand.put(...at(60));
+  for (let i = 1; i <= 10; i++) await hand.move(...at(60 + 8 * i));
+  await hand.lift();
+  await page.waitForFunction(() => window.visualViewport.scale > 1.3);
+  await enter(page);
+  await live(page, 'false'); // no slider is under the finger
+  const { scale } = await pinched(page, '#full-screen');
+  for (let i = 0; i < 8 && !(await pinched(page, '#full-screen')).seen; i++) { // the button is at the screen's lower left
+    await hand.put({ x: 150, y: 600 });
+    for (let k = 1; k <= 8; k++) await hand.move({ x: 150 + 20 * k, y: 600 - 50 * k });
+    await hand.lift();
+    await live(page, 'false');
+  }
+  const got = await pinched(page, '#full-screen');
+  assert.ok(got.seen && Math.abs(got.scale - scale) < 0.01, `the button is reached with the page still pinched in: ${JSON.stringify(got)}`);
+  const place = await page.locator('#full-screen').evaluate((button) => {
+    const { offsetLeft, offsetTop } = window.visualViewport;
+    const r = button.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - offsetLeft, y: r.top + r.height / 2 - offsetTop }; // touches are given in the page's own pixels, pinched in or not
+  });
+  await wake(page);
+  await page.touchscreen.tap(place.x, place.y);
+  await page.waitForFunction(() => document.getElementById('app').dataset.full === 'false');
+});
+
+phoneTest('in, out and in again before late refusals come: the view stays, with one step in the history', { full: 'has', init: () => {
+  window.__refuse = [];
+  Element.prototype.requestFullscreen = () => new Promise((_, no) => { window.__refuse.push(() => no(new TypeError('refused, for a test'))); });
+} }, async (page) => {
+  await enter(page);
+  await pressOut(page);
+  await enter(page);
+  const at = () => page.evaluate(() => navigation.currentEntry.index);
+  const before = await at();
+  await page.evaluate(async () => { for (const no of window.__refuse) { no(); await new Promise((done) => { setTimeout(done, 50); }); } });
+  assert.equal(await isFull(page), true);
+  assert.deepEqual([await page.evaluate(() => window.__refuse.length), await at()], [2, before + 1]);
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => document.getElementById('app').dataset.full === 'false' && history.state === null);
+});
+
 phoneTest('F pressed twice before the browser has answered leaves its full screen too', { full: 'has', init: () => {
   const ask = Element.prototype.requestFullscreen;
   Element.prototype.requestFullscreen = async function () { // the browser takes its time

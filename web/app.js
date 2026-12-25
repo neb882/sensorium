@@ -1815,7 +1815,8 @@ async function toggleFullScreen() {
     await asked;
     if (!isFull() && document.fullscreenElement) await document.exitFullscreen(); // left before the browser had answered
   } catch {
-    if (isFull()) { setFull(false); fillWithStep(); } // in one go, so that nothing is seen of it
+    // In one go, so that nothing is seen of it, and once: a press out and in again meanwhile has asked, and is refused, twice.
+    if (isFull() && !view.step) { setFull(false); fillWithStep(); }
   }
 }
 

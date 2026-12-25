@@ -156,8 +156,8 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
     on it (`data-turned`), so that it fills a phone whose rotation is locked: 693 by 390 on a screen of 390 by 844, where it was 390 by
     219. A tall picture is not turned, and the turn goes when the phone is held sideways. A finger does not move a browser's own slider
     once it is turned, so the page moves the intensity and the position from the finger's place (`slideTurned`).
-  - **Pinching.** The view opens at the scale the page was pinched to. Two fingers pinch and pan in it (`touch-action: pinch-zoom`), so that its
-    controls can be reached; on the two sliders alone they do nothing.
+  - **Pinching.** The view opens at the scale the page was pinched to. In it two fingers pinch, and one moves what is pinched in
+    (`touch-action: manipulation`), so that its controls can be reached. On the two sliders a finger only moves the slider.
   - **Ways out.** The button, `F`, Escape, the browser's own way out and, where the browser has no full screen or refused it, going back:
     going in adds a step to the history. The page is then scrolled where it was. A page loaded again in the view opens
     without it and takes the step back. The step is added before the view changes.

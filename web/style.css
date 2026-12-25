@@ -316,10 +316,10 @@ kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--
 
 /* The full view (WB-71): the page's own #app laid over the whole window, the picture on black with the substances along the top and
    the intensity and the bar along the bottom. The page sets data-full; data-turned, for a wide picture on a phone held upright;
-   data-active while the controls are seen, and data-live while they take presses. Keyboard focus in them keeps them. One finger
-   scrolls nothing here. Two still pinch and pan, or a visitor who had pinched in on the page could not reach the controls. */
-html:has(#app[data-full="true"]) { overflow: hidden; }
-#app[data-full="true"] { position: fixed; inset: 0; z-index: 20; display: block; max-width: none; margin: 0; padding: 0; background: #000; overflow: hidden; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+   data-active while the controls are seen, and data-live while they take presses. Keyboard focus in them keeps them. Fingers
+   still pinch, and move a page that is pinched in, or a visitor who had pinched in could not reach the controls. */
+html:has(#app[data-full="true"]) { overflow: hidden; overscroll-behavior: none; }
+#app[data-full="true"] { position: fixed; inset: 0; z-index: 20; display: block; max-width: none; margin: 0; padding: 0; background: #000; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 #app[data-full="true"][data-turned="true"] { inset: 0 auto auto 100vw; width: 100vh; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; }
 #app[data-full="true"] > :not(#output, .substance, #controls), #app[data-full="true"] #controls > :not(#intensity-group, #message), #app[data-full="true"] :is(#test-video-note, #timing, #preview-note) { display: none; }
 /* No z-index of its own: the notes in it are to stand over the controls outside it. */
