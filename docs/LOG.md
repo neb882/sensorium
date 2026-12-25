@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-25 (the main session)
 
+- 00:33 Two browser tests wait for what they judge. The test of the keys read the slider before the fifth profile's file had been read. The test of a recorded file counted draws, of which a busy machine kept 4 of 49. Both failed in CI tonight, and both fail again here when the machine is made slow, in their old form only. The page was right in both.
 - 00:01 The pictures on the page's buttons, the picture a shared link shows and the README's three pictures are drawn again from the drafts as they are now. DMT's button shows one of its new places in plum, orange and turquoise. In the shared picture the deliriants' slice has a man in ordinary light who was not there; it had nobody and looked like the plain photograph. The README's words for LSD, DMT and the deliriants follow what the drafts draw now.
 
 ## 2026-12-24 (the main session)
