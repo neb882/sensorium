@@ -296,9 +296,9 @@ pageTest('each key does its action, and none does while a field is typed in', as
   assert.equal(await page.locator('#sound-level').isChecked(), true, 'M leaves the levelling box alone');
   assert.equal(await page.locator('#sound-on').isChecked(), true);
 
-  // F: full screen on the stage, and out again.
+  // F: the full view, with the browser's full screen, and out again (WB-71).
   await page.keyboard.press('f');
-  await page.waitForFunction(() => document.fullscreenElement?.id === 'stage', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement, null, { timeout: 5000 });
   // The label follows the `fullscreenchange` event, which comes after `fullscreenElement` is set: on a slow runner the label
   // was read in between (deploy run 47246686044 read 'Full screen'). Wait for it, then say what it is.
   await page.waitForFunction(() => document.getElementById('full-screen').textContent === 'Leave full screen', null, { timeout: 5000 }).catch(() => {});
@@ -474,14 +474,14 @@ pageTest('where storage is blocked the page still works, and nothing is thrown',
 
 // ---- full screen ----
 
-pageTest('the full-screen button puts the stage alone on screen and its bar comes up with the pointer', async (page) => {
+pageTest('the full-screen button fills the screen with the picture and its bar comes up with the pointer', async (page) => {
   await loadClip(page, sound, 'sound.webm');
   assert.equal(await page.locator('#full-screen').isVisible(), true);
   const box = await page.locator('#full-screen').boundingBox();
   assert.ok(box.height >= 40, `the full-screen button is ${box.height} pixels high`);
   await page.locator('#full-screen').click();
-  await page.waitForFunction(() => document.fullscreenElement?.id === 'stage', null, { timeout: 5000 });
-  await page.mouse.move(5, 5); // off the bar, which stays while the pointer is on it
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement, null, { timeout: 5000 });
+  await page.mouse.move(5, 5);
   await page.waitForTimeout(2800); // the bar goes after a moment
   const opacity = (id) => page.locator(`#${id}`).evaluate((bar) => Number(getComputedStyle(bar).opacity));
   await page.waitForFunction(() => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 0), null, { timeout: 5000 });

@@ -182,6 +182,25 @@ test('a second visit puts back the listed profile that was chosen on the first',
   });
 });
 
+test('WB-71: a second visit of a visitor who only answered the notice opens on the first profile at 0.50 as the first did, with nothing written; one who chose "None" finds "None"', async () => {
+  await fresh(async (page) => {
+    const again = async () => {
+      await page.reload();
+      await ready(page);
+      await page.locator('#test-video-note').waitFor({ state: 'visible' });
+      await holdStill(page); // it plays, as on any later visit
+      return page.evaluate(() => ({ title: document.getElementById('profile-title').textContent, slider: document.getElementById('intensity').offsetWidth > 0, intensity: document.getElementById('intensity-value').textContent, kept: localStorage.getItem('sensorium.settings') }));
+    };
+    await page.locator('#flash-reduce').click();
+    await page.waitForFunction(() => localStorage.getItem('sensorium.flashing') !== null);
+    assert.deepEqual(await again(), { title: 'Psilocybin, a draft.', slider: true, intensity: '0.50', kept: null });
+    await page.locator('#substances .chip[data-profile=""]').click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('sensorium.settings') || '{}').profile === '');
+    const none = await again();
+    assert.deepEqual([none.title, none.slider], ['No profile.', false]);
+  }, { course: null });
+});
+
 /**
  * Pauses the first visit's test video, which plays once the notice is answered. A test that does not need it playing pauses it,
  * so that the drawing of each frame in software (the psilocybin draft, on CI's shared runner) does not hold up the presses that

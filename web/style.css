@@ -69,8 +69,8 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #time { flex: none; font-size: 12px; color: #ddd; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* While a video or the camera plays the bar fades, and comes back on a touch (the page sets data-active for a moment), a pointer
    over the picture, or keyboard focus in it (WB-33's rule, kept). */
-#stage:not(:fullscreen)[data-playing="true"]:not([data-active="true"]) #stage-bar:not(:hover):not(:has(:focus-visible)) :is(#transport, #stage-tools) { opacity: 0.3; }
-#stage:not(:fullscreen) #frame:hover :is(#transport, #stage-tools) { opacity: 1; }
+#app:not([data-full="true"]) #stage[data-playing="true"]:not([data-active="true"]) #stage-bar:not(:hover):not(:has(:focus-visible)) :is(#transport, #stage-tools) { opacity: 0.3; }
+#app:not([data-full="true"]) #frame:hover :is(#transport, #stage-tools) { opacity: 1; }
 @media (max-width: 479.98px) {
   #time { display: none; }
   #stage-bar { padding: var(--s4) var(--s2) var(--s2); gap: var(--s1); }
@@ -93,7 +93,7 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #guard-note p, #graphics-note p { margin: 0 0 var(--s1); }
 #guard-note .btn, #graphics-note .btn { height: var(--hit); }
 #test-video-note, #timing, #preview-note { margin: var(--s1) 0 0; padding: 0 var(--s4); color: var(--faint); font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-#sources .address { overflow-wrap: anywhere; }
+:is(#sources, #credits) .address { overflow-wrap: anywhere; }
 
 /* The two controls always in view, and the rest of the band under the picture. */
 #controls { padding: var(--s4); display: grid; gap: var(--s5); }
@@ -201,7 +201,7 @@ select { min-height: var(--hit); padding: 0 var(--s3); border: 1px solid var(--l
 .tabs { display: flex; gap: var(--s4); padding: 0 var(--s4); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; background: var(--panel); }
 .tabs button { flex: none; min-height: var(--hit); padding: 0 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 14px; }
 .tabs button[aria-current="true"] { color: var(--text); border-bottom-color: var(--accent); }
-.part { padding: var(--s4); border-bottom: 1px solid var(--line); scroll-margin-top: 48px; }
+.part { padding: var(--s4); border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--held, 0px) + 48px); }
 .part:last-child { border-bottom: 0; }
 .part > h3.label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 
@@ -232,6 +232,19 @@ select { min-height: var(--hit); padding: 0 var(--s3); border: 1px solid var(--l
 .fx input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
 .fx input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: #cfcdc6; }
 .fx input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; }
+
+/* What is scrolled to stops under the held picture: the page sets --held, the height it covers, 0 where it is not held. On a phone
+   Tune's row of names stays in view under it. */
+#own, #saving { scroll-margin: calc(var(--held, 0px) + var(--s2)) 0 var(--s2); }
+#tune, #about-panel { scroll-margin-top: var(--held, 0px); }
+@media (max-width: 899.98px) {
+  #tune .tabs { position: sticky; top: var(--held, 0px); z-index: 1; }
+}
+/* A phone held sideways: the picture scrolls away with the page, and has three quarters of the height. */
+@media (max-width: 899.98px) and (max-height: 500px) and (orientation: landscape) {
+  #output { position: static; }
+  #picture { max-height: 75vh; max-height: 75svh; }
+}
 
 /* About. */
 #about-panel p { margin: 0 var(--s4) var(--s3); color: var(--muted); font-size: 14px; max-width: 70ch; }
@@ -302,16 +315,45 @@ kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--
   #app[data-tune="open"] #picture { max-height: 70vh; }
 }
 
-/* Full screen: the picture alone on black. The bar comes up while the pointer moves over the picture or a control has keyboard
-   focus, and goes again after a moment (the page sets data-active). The guard's words stay, as they are a warning. */
-#stage:fullscreen { display: flex; flex-direction: column; justify-content: center; width: 100vw; height: 100vh; margin: 0; background: #000; }
-#stage:fullscreen #frame { flex: 1 1 auto; width: 100%; min-height: 0; border-radius: 0; }
-#stage:fullscreen #picture { width: 100%; height: 100%; max-height: none; }
-#stage:fullscreen #guard-note, #stage:fullscreen #graphics-note, #stage:fullscreen #video-flash-note { position: absolute; top: var(--s2); left: var(--s2); right: var(--s2); margin: 0; z-index: 5; }
-#stage:fullscreen #test-video-note, #stage:fullscreen #timing, #stage:fullscreen #preview-note { display: none; }
-#stage:fullscreen #stage-bar { padding: 40px var(--s4) var(--s4); }
-#stage:fullscreen :is(#stage-bar, #stage-tools) { opacity: 0; transition: opacity 0.2s; }
-#stage:fullscreen[data-active="true"] :is(#stage-bar, #stage-tools), #stage:fullscreen #stage-bar:hover :is(#stage-tools), #stage:fullscreen #stage-bar:hover, #stage:fullscreen #stage-bar:has(:focus-visible), #stage:fullscreen #stage-bar:has(:focus-visible) #stage-tools { opacity: 1; }
+/* The full view (WB-71): the page's own #app laid over the whole window, the picture on black with the substances along the top and
+   the intensity and the bar along the bottom. The page sets data-full; data-turned, for a wide picture on a phone held upright;
+   data-active while the controls are seen, and data-live while they take presses. Keyboard focus in them keeps them. No finger
+   scrolls or zooms here: the page moves the sliders of a turned view itself. */
+html:has(#app[data-full="true"]) { overflow: hidden; }
+#app[data-full="true"] { position: fixed; inset: 0; z-index: 20; display: block; max-width: none; margin: 0; padding: 0; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+#app[data-full="true"][data-turned="true"] { inset: 0 auto auto 100vw; width: 100vh; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; }
+#app[data-full="true"] > :not(#output, .substance, #controls), #app[data-full="true"] #controls > :not(#intensity-group, #message), #app[data-full="true"] :is(#test-video-note, #timing, #preview-note) { display: none; }
+/* No z-index of its own: the notes in it are to stand over the controls outside it. */
+#app[data-full="true"] #output { position: absolute; inset: 0; z-index: auto; background: #000; }
+#app[data-full="true"] :is(#stage, #frame) { height: 100%; }
+#app[data-full="true"] #frame { border-radius: 0; }
+#app[data-full="true"] #picture { width: 100%; height: 100%; max-height: none; }
+#app[data-full="true"] .substance { position: absolute; z-index: 5; inset: 0 0 auto; padding: var(--s2) var(--s3) var(--s4); font-size: 12px; background: linear-gradient(rgba(0, 0, 0, 0.72), transparent); }
+#app[data-full="true"] .chips { grid-template-columns: var(--across); gap: var(--s2); max-width: 1000px; margin: 0 auto; }
+#app[data-full="true"] .chips .chip { min-height: 48px; aspect-ratio: auto; }
+@container (min-width: 530px) {
+  #app[data-full="true"] .chips { grid-template-columns: repeat(auto-fit, minmax(calc(var(--text) + 12px), 1fr)); }
+}
+#app[data-full="true"] #controls { position: absolute; z-index: 5; inset: auto 0 56px; display: flex; flex-direction: column-reverse; gap: var(--s2); padding: 0 var(--s4); pointer-events: none; }
+#app[data-full="true"] #controls > * { pointer-events: auto; }
+#app[data-full="true"] #intensity-group { display: flex; align-items: center; gap: var(--s3); }
+#app[data-full="true"] #intensity-group .head { display: contents; color: #ddd; }
+#app[data-full="true"] #intensity { flex: 1; min-width: 0; order: 1; }
+#app[data-full="true"] #intensity::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--accent) var(--fill), rgba(255, 255, 255, 0.28) var(--fill)); }
+#app[data-full="true"] #intensity::-moz-range-track { background: rgba(255, 255, 255, 0.28); }
+#app[data-full="true"] #intensity-group .now { order: 2; min-width: 5.5em; text-align: right; font-size: 13px; }
+#app[data-full="true"] #intensity-now { color: #ddd; }
+#app[data-full="true"] #stage-bar { padding: 72px var(--s4) var(--s2); }
+#app[data-full="true"][data-turned="true"] #time { display: block; }
+/* The words that warn stay when the controls go. They stand under the substances, and what the page says over the intensity. */
+#app[data-full="true"] #notes { position: absolute; z-index: 6; inset: var(--strip, 0px) var(--s3) auto; display: grid; gap: var(--s1); }
+#app[data-full="true"] :is(#guard-note, #graphics-note) { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+#app[data-full="true"] :is(#guard-note, #graphics-note, #video-flash-note) { margin: 0; }
+#app[data-full="true"] :is(#guard-note, #graphics-note) p { margin: 0; }
+#app[data-full="true"] :is(#guard-note, #graphics-note) .btn { flex: none; }
+#app[data-full="true"] :is(#stage-bar, #stage-tools, .substance, #intensity-group) { transition: opacity 0.2s; }
+#app[data-full="true"]:not([data-active="true"], :has(:is(#stage-bar, .substance, #intensity-group) :focus-visible)) :is(#stage-bar, #stage-tools, .substance, #intensity-group) { opacity: 0; }
+#app[data-full="true"]:not([data-live="true"], :has(:is(#stage-bar, .substance, #intensity-group) :focus-visible)) :is(#stage-bar, .substance, #intensity-group), #app[data-full="true"]:not([data-live="true"], :has(:is(#stage-bar, .substance, #intensity-group) :focus-visible)) :is(#stage-bar, .substance, #intensity-group) * { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
