@@ -8,11 +8,13 @@
 //   { type: 'level', on }                                      level the video's sound (guard.js, `level`) or not: the sound
 //                                                               the effects start from and the caps are made again from it,
 //                                                               and the last track made is that sound (AU-16)
-//   { type: 'render', profile, intensity, fixed, rise, fall, loops, on, pictureFixed }
+//   { type: 'render', profile, intensity, fixed, rise, fall, start, loops, on, pictureFixed }
 //                                                               make the track these settings give over `loops` loops of the
 //                                                               clip (a course, WB-38: the sound the effects start from laid
 //                                                               end to end that many times, with the rise and the fall in
-//                                                               seconds of the whole; 1 for none) (the sound the effects
+//                                                               seconds of the whole; 1 for none; `start` is the second of it
+//                                                               the course starts at, which can be under 0, PF-05: `turned`)
+//                                                               (the sound the effects
 //                                                               start from when `on` is false or the profile leaves it as it is);
 //                                                               `profile` has its `sound` list and its picture's `effects`, whose
 //                                                               `blinks` the sound follows (AU-13), with the picture's hand-set
@@ -57,7 +59,7 @@
 //                                                               sound the effects start from, levelled where levelling is on)
 //                                                               or 'own' (the video's own sound as decoded)
 
-import { caps, level, levelGain } from './guard.js';
+import { caps, guard, level, levelGain } from './guard.js';
 import { closedSteps, renderSteps, useRecordings } from './render.js';
 import { crossfade } from './compose.js';
 import { FEATURES, hearing } from './features.js';
@@ -78,7 +80,7 @@ let arrived = null; // the whole track of the change committed last: what goes r
 let proposed = null; // the change asked for last: { samples, whole }, `playing` and `arrived` once it is committed
 let serial = 0; // how many tracks have been made: the newest made track's number, so that the page can tell which one it plays
 let under = null; // the render or the closed sound under way, { id, type, finished }, or null (AU-24)
-let opened = null; // what the closed sound of `made` is made from (AU-28): { data, source, open }, or null where there is none
+let opened = null; // what the closed sound of `made` is made from (AU-28): { data, source, open, by, plain }, or null where there is none; `source` and `open` are turned by `by` samples, and `plain` is the source as it is (PF-05)
 let shut = null; // the closed sound of `made`, a list of Float32Array (or `made` itself where it is the same), or null until it is made
 
 const float32 = (channels) => channels.map((x) => Float32Array.from(x));
@@ -93,6 +95,32 @@ function tiled(channels, loops) {
   });
 }
 const buffers = (channels) => channels.map((x) => x.buffer);
+
+/**
+ * The sound turned by `by` samples, 0 to its length (PF-05): it begins at that sample and comes round to it. A course that starts at a
+ * press in the middle of the video is a course over the sound turned to the press, and what is made of it is turned back.
+ */
+function turned(channels, by) {
+  if (!by) return channels;
+  return channels.map((x) => {
+    const out = new x.constructor(x.length);
+    out.set(x.subarray(by));
+    out.set(x.subarray(0, by), x.length - by);
+    return out;
+  });
+}
+
+/** The samples the sound of `size` samples is turned by for a course that starts at `start` seconds of it, never under 0. */
+const turnOf = (start, size) => (size ? ((Math.round(start * rate) % size) + size) % size : 0);
+
+/**
+ * What was made of the turned sound, turned back and held once more to the caps of the sound as it is. [Turning joins the sound's end to
+ * its beginning: where both are loud, the turned sound's own caps are up to 3 dB over the real one's.]
+ */
+function turnedBack(samples, by, plain) {
+  if (!by) return { samples, levelGain: 1, peakGain: 1 };
+  return guard(turned(samples, samples[0].length - by), rate, { limits: caps(plain, rate) });
+}
 
 /** Gives up the render under way, if there is one: it is answered here, and `make` stops when it next looks (AU-24). */
 function giveUp() {
@@ -127,18 +155,22 @@ async function make(data) {
   under = mine;
   try {
     const start = performance.now();
-    const source = tiled(input, data.loops ?? 1);
+    const plain = tiled(input, data.loops ?? 1);
+    const by = turnOf(data.start ?? 0, plain[0].length);
+    const source = turned(plain, by);
     const result = await through(renderSteps(source, rate, data.profile, data.intensity, optionsOf(data)), mine);
     if (!result) return;
+    const used = Boolean(data.on && result.changed);
+    const back = used ? turnedBack(result.samples, by, plain) : null;
     under = null;
-    made = data.on && result.changed ? result.samples : source;
+    made = used ? back.samples : plain;
     serial += 1;
     // What the button's closed sound starts from (AU-28): kept for a track that is not long, and worked again for one that is.
     const keep = source[0].length <= KEEP * rate;
     const has = Boolean(data.on && data.profile.closed?.sound?.length);
-    opened = has ? { data, source, open: !result.changed || result.open === source ? source : keep ? float32(result.open) : null } : null;
+    opened = has ? { data, source, by, plain, open: !result.changed || result.open === source ? source : keep ? float32(result.open) : null } : null;
     shut = null;
-    self.postMessage({ id, type, serial, changed: result.changed, used: made !== source, length: made[0].length, spare: has && keep, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
+    self.postMessage({ id, type, serial, changed: result.changed, used, length: made[0].length, spare: has && keep, levelGain: result.levelGain * (back?.levelGain ?? 1), peakGain: result.peakGain * (back?.peakGain ?? 1), took: performance.now() - start });
   } catch (error) {
     if (under === mine) under = null;
     self.postMessage({ id, type, error: error.message });
@@ -168,7 +200,7 @@ async function close({ id, type }) {
       } else if (open !== source) open = open.map((x) => Float64Array.from(x));
       const result = await through(closedSteps(open, source, rate, data.profile, data.intensity, options), mine);
       if (result === undefined) return;
-      shut = result ? result.samples.map((x) => Float32Array.from(x, (v) => v * ROUNDING)) : made;
+      shut = result ? turnedBack(result.samples, from.by, from.plain).samples.map((x) => Float32Array.from(x, (v) => v * ROUNDING)) : made;
     }
     under = null;
     self.postMessage({ id, type, serial, kept, took: performance.now() - start });

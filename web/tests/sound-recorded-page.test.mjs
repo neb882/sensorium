@@ -2,8 +2,8 @@
 // can play a voice (since AU-18 every phrase is cut from them, and none is made in code), decodes them with the browser at 24000 a second, and hands them to the sound worker. These
 // tests hold what the browser decodes to what the Python reads, sample for sample, the track the page makes with them to
 // the page's own sound code run in node on the Python's readings with the seed the page uses (sound-recorded.test.mjs holds
-// that code to the Python's `render_sound`), and the page's words and track when the readings cannot be read. Nobody
-// listens to anything here.
+// that code to the Python's `render_sound`), and the page's words and track when the readings cannot be read. Since PF-05 no sound
+// waits for the readings: the track comes without voices, and is made again once they are there. Nobody listens to anything here.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -210,6 +210,45 @@ pageTest('a profile whose voices can be heard makes the page read the four readi
   for (const name of ['vary', 'deep']) assert.equal(await page.locator(`#sound-0-${name}`).count(), 1, `a slider for ${name}`);
   assert.equal(await page.locator('#sound-0-recorded').count(), 0, 'no slider for recorded');
   assert.equal(await page.locator('#sound-note').textContent().then((t) => t.includes('could not be read')), false, 'no complaint');
+});
+
+pageTest('PF-05: while the readings are on their way the track comes without voices, and so does the sound of a profile pressed next; once they are there the voices come, if the profile on show still has them', async (page, { requests }) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route('**/sounds/voices/*.flac', async (route) => { await held; await route.continue(); });
+  await ready(page);
+  const input = f64((await pageTrack(page, 'input')).channels);
+  const rate = (await pageTrack(page, 'input')).rate;
+  const wanted = (data, recordings) => renderSound(input, rate, parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS), 1, { recordings }).samples;
+  /** Waits until the newest track asked for has come in, with the readings still on their way or not. */
+  const heard = async (mark) => {
+    await page.waitForFunction((before) => { const s = window.sensorium.soundState(); return s.asked > before && s.done >= s.asked && s.heard?.serial === s.made?.serial; }, mark, { timeout: 30000, polling: 50 });
+    return page.evaluate(() => window.sensorium.soundState());
+  };
+  const both = structuredClone(RECORDED);
+  both.sound.push(QUIET.sound[1]); // muffled, so that a track is made without voices too
+  let mark = await soundMark(page);
+  await chooseProfile(page, both, 'recorded-voices.json');
+  const first = await heard(mark);
+  assert.equal(first.busy, true, 'the readings are on their way, and the sound is not done');
+  assert.ok(asked(requests).length >= 1, 'they were asked for once that track was in place');
+  assert.ok(largestDifference((await pageTrack(page, 'made')).channels, wanted(both, null)) <= 1e-5, 'the track is the one without voices');
+  mark = await soundMark(page);
+  await chooseProfile(page, QUIET, 'quiet-voices.json');
+  const next = await heard(mark);
+  assert.equal(next.busy, true);
+  assert.ok(largestDifference((await pageTrack(page, 'made')).channels, wanted(QUIET, null)) <= 1e-5, 'another profile\'s sound does not wait for them');
+  mark = await soundMark(page);
+  await chooseProfile(page, both, 'recorded-voices.json');
+  const { made: before } = await heard(mark);
+  release();
+  await page.waitForFunction(() => !window.sensorium.soundState().busy, null, { timeout: 30000, polling: 50 });
+  const after = await page.evaluate(() => window.sensorium.soundState());
+  assert.ok(after.made.serial > before.serial && after.heard.serial === after.made.serial, 'the track was made again, and is the one heard');
+  const readings = pythonReadings().each;
+  assert.ok(largestDifference((await pageTrack(page, 'made')).channels, wanted(both, readings)) <= 1e-5, 'with the voices');
+  assert.ok(largestDifference(wanted(both, readings), wanted(both, null)) > 1e-3, 'which can be heard in it');
+  assert.equal(asked(requests).length, 4, 'each reading was read once');
 });
 
 pageTest('a visitor who moves the voices\' `amount` slider above 0 on a profile that holds it at 0 gets the readings read and a track that differs', async (page, { requests }) => {
