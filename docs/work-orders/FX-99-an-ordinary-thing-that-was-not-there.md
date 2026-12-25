@@ -1,6 +1,6 @@
 # FX-99: an ordinary thing that was not there
 
-> **Status 2026-12-25:** written and read against the code, not yet sent.
+> **Status 2026-12-25:** with its builder.
 
 **Branch:** `fx-99`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours, the first of them step 1.
 

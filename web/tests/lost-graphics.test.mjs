@@ -169,6 +169,9 @@ pageTest('over a chosen photo, which moves on', async (page, t) => {
   await page.waitForFunction((s) => window.sensorium.shownSeconds() > s, at, { timeout: 30000 });
 });
 
+/** The page's clock stands still from 20 seconds on: a slow machine's page was past a moment one or two seconds ahead before it could be stopped there. */
+const standStill = async (page) => page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 20000));
+
 /** The page's photograph of a room, chosen as a visitor chooses a photo, with the deliriant draft at 1, played until everybody on is wholly there, and paused (FX-93). */
 async function somebodyPaused(page) {
   page.setDefaultTimeout(60000); // the heaviest draft: a click can wait for its first frames
@@ -350,9 +353,10 @@ for (const [name, size, shut] of [['at a size chosen by hand', '640', false], ['
   const whole = () => window.met.some(([, , share]) => share > 0.8);
   if (shut) {
     // The eyes' own seconds by steps of a frame each: by the wall clock a slow machine's people had gone before their sheets were there.
-    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
-    for (let i = 0; i < 400 && !(await page.evaluate(whole)); i++) await page.clock.fastForward(100);
-    assert.ok(await page.evaluate(whole), 'somebody has come');
+    await standStill(page);
+    for (let i = 0; i < 200 && !(await page.evaluate(whole)); i++) await page.clock.fastForward(250);
+    const met = await page.evaluate(() => [...new Set(window.met.map(([key, sheet, share]) => `${key}${sheet ? '' : ', the dark kind'}, ${share.toFixed(1)} there`))]);
+    assert.ok(await page.evaluate(whole), `nobody wholly there in 200 frames of a quarter of a second; met: ${met.join('; ') || 'nobody'}`);
   } else await page.waitForFunction(whole, null, { timeout: 100000 });
   if (!shut) {
     await page.waitForTimeout(1500); // under Auto the sharper picture has come by then
@@ -410,7 +414,7 @@ pageTest('eyes shut in the middle of a blink go on with what the blink showed, t
   const { spell } = await behind();
   assert.ok(spell < 1000000, 'a blink of the photo\'s own');
   await page.locator('#closed-eyes').click();
-  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2000));
+  await standStill(page);
   // On past the blink's own length, until somebody of a later stretch is there.
   const there = async () => { const now = await behind(); return now.stretch > 0 && now.whole && now.sheet; };
   for (let i = 0; i < 200 && !(await there()); i++) await page.clock.fastForward(500);
@@ -438,7 +442,7 @@ for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eye
     await page.evaluate(async () => { await (await import('./lib/people.js')).ready(); });
     await page.locator('#closed-eyes').click();
     // The eyes' own seconds stand still, so that two frames can be held against each other, and go on by steps until somebody is there from their sheet, in a photograph, which is a texture that goes with the loss too.
-    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2000));
+    await standStill(page);
     const there = () => page.evaluate(async () => { const { seen: now } = await import('./effects/internal-hallucination.js'); return Boolean(now.person?.sheet) && now.place !== 'own' && now.change === 1; });
     // One frame a step (`runFor` draws every one, which took a slow machine the test's four minutes).
     for (let i = 0; i < 200 && !(await there()); i++) await page.clock.fastForward(500);

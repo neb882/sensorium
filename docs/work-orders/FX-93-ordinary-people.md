@@ -1,6 +1,6 @@
 # FX-93: ordinary people, lit by the room they stand in
 
-> **Status 2026-12-24:** on `main` since 23:35. With its builder for a ninth round: a video saved within a minute of one failed fetch, and three tests.
+> **Status 2026-12-25:** eight rounds on `main` since 2026-12-24 23:35; the ninth, on slow devices, saved videos and lost graphics, is on the session branch.
 
 **Branch:** `fx-93`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** five hours, the
 first of them step 1. Stop and report when the look is reached or the time is out.
