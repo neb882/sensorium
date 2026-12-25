@@ -102,29 +102,24 @@ export function presenceOf({ into, length, places = 1 }) {
   return ease(2 * places - 1) * Math.min(1, Math.max(0, Math.min((into - levels) / comes, (length - 0.05 - into) / goes)));
 }
 
-/** How far a neighbour stands before the eye of dome `i`, 0 to 1. Such an eye shuts, so that none is seen in part. */
-function coveredOf(domes, i) {
-  const front = (at, lid, x, y) => {
-    const inside = 1 - ((x - at[0]) / (1.06 * at[3])) ** 2 - ((y - at[1]) / (0.9 * at[3])) ** 2;
-    return [Math.max(0, inside), at[2] - lid[3] * at[3] * Math.sqrt(Math.max(0, inside))];
-  };
-  const [own, lid] = [domes[`uDome${i}`], domes[`uLid${i}`]];
-  if (!(own[3] > 0) || !(lid[0] > 0)) return 0;
-  let most = 0;
-  for (const along of [-0.8, 0, 0.8]) {
-    const [x, y] = [own[0] + along * lid[0] * own[3] * Math.cos(lid[2]), own[1] + along * lid[0] * own[3] * Math.sin(lid[2])];
-    const mine = front(own, lid, x, y)[1];
-    for (let j = 0; j < DOMES; j++) {
-      const other = domes[`uDome${j}`];
-      if (!(other[3] > 0)) continue;
-      for (const side of [1, -1]) {
-        if (j === i && (side > 0 || own[0] < 1e-3)) continue;
-        const [inside, its] = front([side * other[0], ...other.slice(1)], domes[`uLid${j}`], x, y);
-        most = Math.max(most, ease(inside / 0.2) * ease((mine - its) / 0.06 + 0.5));
-      }
+/** How large the eye of dome `i` may be, in the being's units, for no neighbour to stand before a part of it: a share of the way from
+ *  its middle to the nearest of them. */
+function roomFor(domes, i) {
+  const [x, y, z, r] = domes[`uDome${i}`];
+  const front = z - domes[`uLid${i}`][3] * r;
+  let least = Infinity;
+  for (let j = 0; j < DOMES; j++) {
+    const [ox, oy, oz, or] = domes[`uDome${j}`];
+    if (!(or > 0)) continue;
+    for (const side of [1, -1]) {
+      if (j === i && (side > 0 || x < 1e-3)) continue;
+      const radii = [1.06 * or, 0.9 * or, domes[`uLid${j}`][3] * or];
+      const by = [x - side * ox, y - oy, front - oz];
+      const a = Math.hypot(...by.map((v, k) => v / radii[k])), b = Math.hypot(...by.map((v, k) => v / radii[k] ** 2));
+      least = Math.min(least, (a * (a - 1)) / Math.max(b, 1e-4));
     }
   }
-  return most;
+  return 0.6 * Math.max(0, least);
 }
 
 /**
@@ -173,7 +168,14 @@ export function beingOf({ seed, number, into, length, places = 1, aspect = 16 / 
     const shut = i === 0 ? blink : Math.max(0, 1 - Math.min(1, Math.abs(into - blinkAt(2) + 0.6 * u(30 + i)) / 0.2));
     domes[`uLid${i}`] = [lid[0], Math.max(0.02, lid[1] * own.open * awake * (1 - shut) * (1 + 0.12 * sway(0.4, 21 + i))), lid[2] + pair * ((i === 0 ? own.slant : 0) + 0.08 * sway(0.17, 28 + i)), lid[3]];
   }
-  for (let i = 1; i < DOMES; i++) domes[`uLid${i}`][1] = Math.max(0.02, domes[`uLid${i}`][1] * (1 - coveredOf(domes, i)));
+  // An eye beside a neighbour is as small as it must be to be seen whole, and shuts where that leaves it next to nothing.
+  for (let i = 1; i < DOMES; i++) {
+    const lid = domes[`uLid${i}`], wanted = lid[0] * domes[`uDome${i}`][3];
+    if (!(wanted > 0)) continue;
+    const share = Math.min(1, roomFor(domes, i) / wanted);
+    lid[0] *= Math.max(0.25, share);
+    lid[1] = Math.max(0.02, lid[1] * ease((share - 0.25) / 0.25));
+  }
   return {
     ...domes,
     // It comes nearer as it comes out. The last figure is its size.
