@@ -30,7 +30,7 @@
 //   - A first visit fetches nothing under scenes/people/ on any of the other four drafts, the making ready behind the notice included,
 //     which draws the deliriant draft too; and on the deliriant draft it does.
 //   - A walker who stops stays side-on with the legs still. Behind closed eyes a walker goes one stride's length for each stride.
-//   - Nobody is seated in the waiting room. Every sheet of the table is there, under 400,000 bytes, and all under 2,500,000.
+//   - Nobody is seated in the waiting room. Every sheet of the table is there, under 400,000 bytes, and all under 3,000,000.
 //
 // Broken to prove it: the table in docs/reports/FX-93.md.
 import { test, describe, before, after } from 'node:test';
@@ -1013,7 +1013,7 @@ test('a sheet nobody has asked for in a minute is let go of, but not while a ren
   });
   assert.equal(got.half, got.all);
   assert.deepEqual(got.one.has, [true, false, false]);
-  assert.ok(got.one.bytes < 0.45 * got.all && got.one.bytes < 12e6, `${got.one.bytes} of ${got.all}`);
+  assert.ok(got.one.bytes < 0.45 * got.all && got.one.bytes < 20e6, `${got.one.bytes} of ${got.all}`); // 12e6 until FX-105, which gave a walk 24 pictures and so twice the bytes
   assert.deepEqual(got.again, [true, true, true]);
   assert.ok(got.held >= 6);
   assert.equal(got.left, 0);
@@ -1781,8 +1781,8 @@ test('every sheet of the table is there and small enough, and nothing else is', 
   const files = fs.readdirSync(folder).filter((name) => name !== 'LICENSE.txt').sort();
   assert.deepEqual(files, Object.keys(SHEETS).map((name) => `${name}.webp`).sort());
   const sizes = files.map((name) => fs.statSync(path.join(folder, name)).size);
-  assert.ok(Math.max(...sizes) < 400000 && sizes.reduce((a, b) => a + b, 0) < 2500000, `${sizes}`);
-  for (const who of WHO) assert.ok(SHEETS[`${who}-walk`].frames === 12 && SHEETS[`${who}-stand`].frames === 8);
+  assert.ok(Math.max(...sizes) < 400000 && sizes.reduce((a, b) => a + b, 0) < 3000000, `${sizes}`); // 2,500,000 until FX-105, whose walks have twice the pictures
+  for (const who of WHO) assert.ok(SHEETS[`${who}-walk`].frames === 24 && SHEETS[`${who}-stand`].frames === 8);
   assert.deepEqual(SEATED.map((i) => SHEETS[`${WHO[i]}-sit`].frames), [8, 8]);
 });
 

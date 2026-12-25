@@ -48,7 +48,7 @@ const FACE = [[0.33, 0.25, 0.67, 0.65], [0, 0.505, 0.1, 0.55], [0.9, 0.505, 1, 0
 
 /** Each kind: its frames, the columns of its grid, the height of a cell in pixels, and WebP's quality. */
 const KINDS = {
-  walk: { frames: 12, columns: 6, high: 512, quality: 0.75 },
+  walk: { frames: 24, columns: 8, high: 512, quality: 0.75 }, // 24 and not 12 since FX-105; in 8 columns no side of a sheet passes 4096 pixels
   stand: { frames: 8, columns: 4, high: 704, quality: 0.75 },
   sit: { frames: 8, columns: 4, high: 512, quality: 0.75 },
 };

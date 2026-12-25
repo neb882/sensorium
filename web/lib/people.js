@@ -7,9 +7,10 @@
 //   gives up once no byte of any has come for WAIT, so that a slow connection gets them all and one that hangs is waited for WAIT. One that has failed is asked for once more, a minute later. One that nobody has asked for in a minute is let go of (`KEPT_FOR`), by a timer,
 //   so also where nothing draws people any more, and sooner where more than MANY are kept, but not while the frame on show was drawn with it (`onShow`), however long that stays, nor while a render that is not live
 //   holds them (`ready` until `letGo`), and comes from the browser's own store the next time. Nothing is fetched while the page only makes its shaders ready (`info.preparing`, lib/prepare.js).
-// - Between two frames of a sheet every point is moved along its own way (`uReach` and the sheet's last part), so that a slow
-//   walk does not go by jerks. Where the two frames do not agree on where a point goes, as at a fast hand or a thin edge, only the
-//   nearer of them is drawn, so that no hand is seen twice.
+// - One who walks is drawn from the nearest frame of the sheet as it is, 24 a stride and so 19 to 22 a second, near the rate of film (FX-105). Until then
+//   there were 12, and the moments between were made of two: where an arm or a leg passes the body the two do not agree on where a point goes, and the
+//   hand and the trouser leg came apart. One who stands or sits has a frame for half a second. There every point is moved from the one to the other along
+//   its own way (`uReach` and the sheet's last part), and where the two do not agree the one goes over into the other.
 // - The light (`lightOf`) is the picture itself, 64 by 36 texels of it in linear light, spread over about a third of the frame's height and more
 //   to each side, so that a dark thing right behind somebody does not darken them and the light changes slowly along a walk. What is
 //   bright counts for more in it than what is dark: it is things that are dark and not the light. A person's colour is multiplied by
@@ -66,19 +67,19 @@ export function lightRound(at) {
  * length of a stride, in parts of the cell; how much their dark parts are lifted; and the frame of a walk in which the legs pass.
  */
 export const SHEETS = {
-  'man-jumper-walk': {"cell":[298,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.969,"head":0.0131,"middle":0.4601,"reach":0.1649,"tone":3.5,"stride":0.7874,"still":6},
+  'man-jumper-walk': {"cell":[306,512],"columns":8,"frames":24,"seconds":1.0667,"feet":0.9686,"head":0.0131,"middle":0.4681,"reach":0.0835,"tone":3.5,"stride":0.7872,"still":12},
   'man-jumper-stand': {"cell":[250,704],"columns":4,"frames":8,"seconds":5,"feet":0.974,"head":0.0133,"middle":0.495,"reach":0.0191,"tone":3.5},
   'man-jumper-sit': {"cell":[310,512],"columns":4,"frames":8,"seconds":5,"feet":0.9866,"head":0.0162,"middle":0.292,"reach":0.0877,"tone":3.5},
-  'man-shirt-walk': {"cell":[312,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.9662,"head":0.0138,"middle":0.4571,"reach":0.18,"tone":3.5,"stride":0.77,"still":6},
+  'man-shirt-walk': {"cell":[318,512],"columns":8,"frames":24,"seconds":1.0667,"feet":0.966,"head":0.0138,"middle":0.4483,"reach":0.0943,"tone":3.5,"stride":0.7698,"still":13},
   'man-shirt-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.962,"head":0.0123,"middle":0.5202,"reach":0.01,"tone":3.3},
-  'man-denim-walk': {"cell":[290,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9616,"head":0.0125,"middle":0.4424,"reach":0.1721,"tone":1.75,"stride":0.6386,"still":0},
+  'man-denim-walk': {"cell":[290,512],"columns":8,"frames":24,"seconds":1.2,"feet":0.9614,"head":0.0125,"middle":0.4425,"reach":0.0885,"tone":1.75,"stride":0.6386,"still":0},
   'man-denim-stand': {"cell":[244,704],"columns":4,"frames":8,"seconds":5,"feet":0.9711,"head":0.0137,"middle":0.4608,"reach":0.0123,"tone":1.8},
-  'woman-shirt-walk': {"cell":[320,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9711,"head":0.0142,"middle":0.4647,"reach":0.2161,"tone":2.7,"stride":0.7988,"still":0},
+  'woman-shirt-walk': {"cell":[320,512],"columns":8,"frames":24,"seconds":1.2,"feet":0.9699,"head":0.0142,"middle":0.4639,"reach":0.1088,"tone":2.7,"stride":0.7976,"still":0},
   'woman-shirt-stand': {"cell":[208,704],"columns":4,"frames":8,"seconds":5,"feet":0.9712,"head":0.0147,"middle":0.4566,"reach":0.0373,"tone":2.4},
-  'woman-cardigan-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9718,"head":0.013,"middle":0.4865,"reach":0.2015,"tone":2.95,"stride":0.8776,"still":0},
+  'woman-cardigan-walk': {"cell":[322,512],"columns":8,"frames":24,"seconds":1.2333,"feet":0.971,"head":0.0136,"middle":0.4869,"reach":0.105,"tone":2.95,"stride":0.8745,"still":0},
   'woman-cardigan-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9722,"head":0.0148,"middle":0.48,"reach":0.016,"tone":2.85},
   'woman-cardigan-sit': {"cell":[260,512],"columns":4,"frames":8,"seconds":5,"feet":1.0239,"head":0.0174,"middle":0.3981,"reach":0.0205,"tone":2.9},
-  'woman-tee-walk': {"cell":[314,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9765,"head":0.0131,"middle":0.4993,"reach":0.1939,"tone":0,"stride":0.8942,"still":6},
+  'woman-tee-walk': {"cell":[318,512],"columns":8,"frames":24,"seconds":1.2333,"feet":0.9769,"head":0.0131,"middle":0.4921,"reach":0.0982,"tone":0,"stride":0.8925,"still":12},
   'woman-tee-stand': {"cell":[220,704],"columns":4,"frames":8,"seconds":5,"feet":0.9598,"head":0.0195,"middle":0.5528,"reach":0.0545,"tone":0},
 };
 
@@ -108,7 +109,7 @@ const relied = new Set(); // the sheets those have waited for, there or failed
 
 /** The milliseconds a sheet is kept after it was last asked for, and those it has to come in. */
 export const KEPT_FOR = 60000;
-/** How many sheets are kept beside those asked for now: one is about 10 MB unpacked. */
+/** How many sheets are kept beside those asked for now: one is about 10 MB unpacked, a walk's 20. */
 export const MANY = 5;
 const WAIT = 20000;
 /** How often a picture that stands still asks again by itself for a sheet that failed. */
@@ -413,8 +414,8 @@ uniform float uHaze;          // 1 as they begin to come, 0 once they are whole
 uniform float uSoft;          // how much softer than the picture they are, pixels
 uniform vec2 uCell;           // a cell, pixels
 uniform vec2 uGrid;           // columns and rows
-uniform vec2 uFrames;         // the frame before and the one after
-uniform float uBetween;       // how far from the one to the other
+uniform vec2 uFrames;         // the frame before and the one after; for one who walks the nearest, twice
+uniform float uBetween;       // how far from the one to the other, 0 for one who walks
 uniform float uTone;          // how much dark clothes and hair are lifted
 uniform float uReach;         // the most a point moves between two, in cell heights
 uniform vec3 uFit;            // the crown, the feet and the hips in the cell
@@ -478,28 +479,33 @@ void main() {
   float wide = body / size * (texelFetch(uFine, ivec2(0), 0).r + uSoft);
   float edge = wide + (uSeat > 0.0 ? 0.14 * uCell.y : 0.0);
   if (p.x < -edge || p.y < -edge || p.x > uCell.x + edge || p.y > uCell.y + edge) return;
-  // Each of the two frames with its points moved on, or back, to this moment.
+  // One who walks: the frame as it is. One who stands or sits: each of the two frames with its points moved on, or back, to this moment.
   vec2 a = p, b = p;
-  for (int i = 0; i < 3; i++) {
-    a = p - uBetween * gone(a, uFrames.x);
-    b = p + (1.0 - uBetween) * gone(b, uFrames.y);
+  float between = 0.0;
+  vec4 cloth;
+  if (!uSlow) cloth = area(p, uFrames.x, wide);
+  else {
+    for (int i = 0; i < 3; i++) {
+      a = p - uBetween * gone(a, uFrames.x);
+      b = p + (1.0 - uBetween) * gone(b, uFrames.y);
+    }
+    vec4 one = area(a, uFrames.x, wide), two = area(b, uFrames.y, wide);
+    // A place whose own way does not lead here is what a hand has just left or will come to: it counts for nothing. Where the two do not agree,
+    // the one goes over into the other, so that nothing jumps.
+    vec2 onA = gone(a, uFrames.x), onB = gone(b, uFrames.y);
+    float wa = (1.0 - uBetween) * (1.02 - smoothstep(0.003, 0.009, length(a + uBetween * onA - p) / uCell.y));
+    float wb = uBetween * (1.02 - smoothstep(0.003, 0.009, length(b - (1.0 - uBetween) * onB - p) / uCell.y));
+    float apart = length(a + onA - b) + length(b - onB - a) + 0.05 * uCell.y * abs(one.a - two.a);
+    between = wb / max(wa + wb, 1e-5);
+    between = mix(between, smoothstep(0.1, 0.9, between), smoothstep(0.006, 0.016, apart / uCell.y));
+    cloth = mix(one, two, between);
   }
-  vec4 one = area(a, uFrames.x, wide), two = area(b, uFrames.y, wide);
-  // A place whose own way does not lead here is what a hand has just left or will come to: it counts for nothing. Where the two do not agree,
-  // the nearer frame alone; but one who stands or sits has a frame for half a second, and there the one goes over into the other, so that nothing jumps.
-  vec2 onA = gone(a, uFrames.x), onB = gone(b, uFrames.y);
-  float wa = (1.0 - uBetween) * (1.02 - smoothstep(0.003, 0.009, length(a + uBetween * onA - p) / uCell.y));
-  float wb = uBetween * (1.02 - smoothstep(0.003, 0.009, length(b - (1.0 - uBetween) * onB - p) / uCell.y));
-  float apart = length(a + onA - b) + length(b - onB - a) + 0.05 * uCell.y * abs(one.a - two.a);
-  float between = wb / max(wa + wb, 1e-5);
-  between = mix(between, uSlow ? smoothstep(0.1, 0.9, between) : step(0.5, between), smoothstep(0.006, 0.016, apart / uCell.y));
-  vec4 cloth = mix(one, two, between);
   float cover = cloth.a;
   // Hair is cut from sheets with holes, and so hard: its edge is a pixel and a half of a frame 720 high softer than the body's.
   float hair = smoothstep(0.835, 0.87, q.y);
   if (hair > 0.0) {
     float loose = wide + 1.8 * body / size * float(textureSize(uImage, 0).y) / 720.0;
-    vec4 round = uSlow ? mix(area(a, uFrames.x, loose), area(b, uFrames.y, loose), between) : between < 0.5 ? area(a, uFrames.x, loose) : area(b, uFrames.y, loose);
+    vec4 round = uSlow ? mix(area(a, uFrames.x, loose), area(b, uFrames.y, loose), between) : area(p, uFrames.x, loose);
     float soft = mix(cover, round.a, hair);
     if (cloth.a < 0.02) cloth = round;
     cover = cloth.a > 0.0 ? soft : 0.0;
@@ -514,7 +520,7 @@ void main() {
   // Where a limb passes the body a point can be led off it: what is body in both frames as they are is body between them. Not the hair, whose edge this would cut hard again.
   vec4 before = texture(uColour, sheetAt(p, uFrames.x, 0.5)), after = texture(uColour, sheetAt(p, uFrames.y, 0.5));
   float within = smoothstep(0.5, 0.86, min(before.a, after.a)) * (1.0 - hair);
-  if (within > cover) {
+  if (uSlow && within > cover) {
     cloth += (within - cover) * vec4(srgbToLinear(mix(before.rgb, after.rgb, between)), 1.0);
     cover = within;
   }
@@ -671,14 +677,15 @@ export function createPeople(gpu) {
       const { cell, columns, frames, seconds, head, feet, middle, reach, tone } = SHEETS[name];
       const { colour, ways } = texturesOf(name);
       const at = (((loop % 1) + 1) % 1) * frames;
-      const k = Math.min(Math.floor(at), frames - 1);
+      const slow = seconds / frames > 0.25;
+      const k = slow ? Math.min(Math.floor(at), frames - 1) : Math.round(at) % frames;
       gpu.pass({
         program: lay,
         inputs: { uImage: image, uGround: ground, uColour: colour, uWays: ways, uLight: lit.light, uFine: lit.detail },
         uniforms: {
           uAnchor: [x, y, size], uTurn: turn, uFacing: facing, uSlim: slim, uLonger: longer, uMove: move, uShare: share, uHaze: haze, uSoft: soft,
-          uCell: cell, uGrid: [columns, Math.ceil(frames / columns)], uFrames: [k, (k + 1) % frames], uBetween: at - k, uReach: reach, uTone: tone,
-          uFit: [head, feet, middle], uShade: shade, uSlow: seconds / frames > 0.25, uSeat: seated ? SEAT : 0, uSmoke: smoke, uTime: time,
+          uCell: cell, uGrid: [columns, Math.ceil(frames / columns)], uFrames: [k, slow ? (k + 1) % frames : k], uBetween: slow ? at - k : 0, uReach: reach, uTone: tone,
+          uFit: [head, feet, middle], uShade: shade, uSlow: slow, uSeat: seated ? SEAT : 0, uSmoke: smoke, uTime: time,
         },
         target,
       });
