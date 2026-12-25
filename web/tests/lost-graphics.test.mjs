@@ -171,6 +171,7 @@ pageTest('over a chosen photo, which moves on', async (page, t) => {
 
 /** The page's photograph of a room, chosen as a visitor chooses a photo, with the deliriant draft at 1, played until everybody on is wholly there, and paused (FX-93). */
 async function somebodyPaused(page) {
+  page.setDefaultTimeout(60000); // the heaviest draft: a click can wait for its first frames
   await page.evaluate(async () => { const people = await import('./lib/people.js'); await people.ready(); people.letGo(); });
   await choosePicture(page, path.join(ROOT, 'web/scenes/room.jpg'));
   await page.waitForFunction(() => document.getElementById('play').offsetParent !== null);
@@ -252,8 +253,8 @@ pageTest('the same under Auto, which draws a paused photo once more, larger: who
   assert.ok(await page.evaluate(async () => (await import('./effects/apparitions.js')).seen.people.every((p) => p.sheet)), 'nobody is the drawn stand-in');
 }, { flashing: 'made' });
 
-pageTest('a photo paused in the middle of a blink with somebody in it has them still when it is drawn again minutes later (FX-93)', async (page) => {
-  await page.clock.install();
+/** The same photo played on and paused again in the middle of a blink with somebody in it. */
+async function pausedInBlink(page) {
   await somebodyPaused(page);
   await page.evaluate(async () => { await (await import('./lib/people.js')).ready(); });
   await page.evaluate(async () => {
@@ -274,6 +275,11 @@ pageTest('a photo paused in the middle of a blink with somebody in it has them s
     (await import('./lib/people.js')).letGo();
   });
   await page.waitForTimeout(800);
+}
+
+pageTest('a photo paused in the middle of a blink with somebody in it has them still when it is drawn again minutes later (FX-93)', async (page) => {
+  await page.clock.install();
+  await pausedInBlink(page);
   const again = async () => {
     const n = await draws(page);
     await setSlider(page, '#intensity', 1);
@@ -341,7 +347,13 @@ for (const [name, size, shut] of [['at a size chosen by hand', '640', false], ['
     return closed ? seen.person && [[String(seen.person.from), seen.person.sheet, seen.person.here]] : seen.people.map((p) => [p.key, p.sheet, p.share]);
   }, shut);
   // Nothing is touched: the sheet's coming draws the picture once more.
-  await page.waitForFunction(() => window.met.some(([, , share]) => share > 0.8), null, { timeout: 100000 });
+  const whole = () => window.met.some(([, , share]) => share > 0.8);
+  if (shut) {
+    // The eyes' own seconds by steps of a frame each: by the wall clock a slow machine's people had gone before their sheets were there.
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+    for (let i = 0; i < 400 && !(await page.evaluate(whole)); i++) await page.clock.fastForward(100);
+    assert.ok(await page.evaluate(whole), 'somebody has come');
+  } else await page.waitForFunction(whole, null, { timeout: 100000 });
   if (!shut) {
     await page.waitForTimeout(1500); // under Auto the sharper picture has come by then
     const on = [await who(), (await canvasPixels(page)).hash];
@@ -378,6 +390,42 @@ test('on a paused photo whose sheets have failed once they are asked for again b
   await page.close();
 });
 
+/** Lost and given back at once, with no timer of the page's, since the clock may stand still. */
+async function loseAndGiveBack(page) {
+  await page.evaluate(() => new Promise((resolve) => {
+    const canvas = document.getElementById('picture');
+    const ext = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+    const next = (go) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = go; port2.postMessage(0); };
+    canvas.addEventListener('webglcontextrestored', () => next(resolve), { once: true });
+    canvas.addEventListener('webglcontextlost', () => next(() => ext.restoreContext()), { once: true });
+    ext.loseContext();
+  }));
+}
+
+pageTest('eyes shut in the middle of a blink go on with what the blink showed, through a loss of the graphics and another size (FX-93)', async (page) => {
+  await page.clock.install();
+  await pausedInBlink(page);
+  await page.evaluate(async () => { await (await import('./lib/people.js')).ready(); });
+  const behind = () => page.evaluate(async () => { const { seen } = await import('./effects/internal-hallucination.js'); return { spell: seen.spell, shutFor: seen.shutFor, stretch: seen.stretch, sheet: seen.person?.sheet, whole: seen.change === 1 }; });
+  const { spell } = await behind();
+  assert.ok(spell < 1000000, 'a blink of the photo\'s own');
+  await page.locator('#closed-eyes').click();
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2000));
+  // On past the blink's own length, until somebody of a later stretch is there.
+  const there = async () => { const now = await behind(); return now.stretch > 0 && now.whole && now.sheet; };
+  for (let i = 0; i < 200 && !(await there()); i++) await page.clock.fastForward(500);
+  const drawn = () => page.locator('#picture').getAttribute('data-draws');
+  for (const from = await drawn(); await drawn() === from;) await page.clock.runFor(1);
+  const before = { ...await behind(), hash: (await canvasPixels(page)).hash };
+  assert.ok(before.spell === spell && before.sheet, JSON.stringify(before));
+  await loseAndGiveBack(page);
+  assert.deepEqual({ ...await behind(), hash: (await canvasPixels(page)).hash }, before);
+  await page.locator('#draw-size').evaluate((select) => { select.value = '0'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  for (const from = await drawn(); await drawn() === from;) await page.clock.runFor(1);
+  const after = await behind();
+  assert.ok(after.spell === spell && after.shutFor >= before.shutFor && after.shutFor < before.shutFor + 1, JSON.stringify(after));
+}, { flashing: 'made' });
+
 for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eyes ${shut ? 'held shut' : 'open'}: the first frame after the loss has them as before (FX-93)`, async (page) => {
   await page.clock.install();
   await somebodyPaused(page);
@@ -409,15 +457,7 @@ for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eye
   const before = { hash: (await canvasPixels(page)).hash, sheet: await seen() };
   assert.ok(before.sheet, 'somebody is on, from their sheet');
   const count = Number(await page.locator('#picture').getAttribute('data-draws'));
-  // With no timer of the page's, since the clock may stand still.
-  await page.evaluate(() => new Promise((resolve) => {
-    const canvas = document.getElementById('picture');
-    const ext = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
-    const next = (go) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = go; port2.postMessage(0); };
-    canvas.addEventListener('webglcontextrestored', () => next(resolve), { once: true });
-    canvas.addEventListener('webglcontextlost', () => next(() => ext.restoreContext()), { once: true });
-    ext.loseContext();
-  }));
+  await loseAndGiveBack(page);
   assert.ok(Number(await page.locator('#picture').getAttribute('data-draws')) > count, 'it is drawn as the graphics come back');
   assert.deepEqual({ hash: (await canvasPixels(page)).hash, sheet: await seen() }, before);
   assert.equal(await page.evaluate(() => document.getElementById('picture').getContext('webgl2').getError()), 0);

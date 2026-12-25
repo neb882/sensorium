@@ -134,6 +134,7 @@ async function unpack(name, blob) {
   const [W, H] = [w * columns, h * rows];
   const colour = new Uint8Array(4 * W * H);
   const ways = new Uint8Array(W * H);
+  let [began, away] = [performance.now(), 0]; // when this turn began, and how long the page was away before it
   for (let k = 0; k < frames; k++) {
     const [x0, y0] = [(k % columns) * w, Math.floor(k / columns) * h];
     const own = read(x0, y0, w, h);
@@ -153,7 +154,13 @@ async function unpack(name, blob) {
       ways[to + 2] = moves[i];
       ways[to + 3] = moves[i + 1];
     }
-    await new Promise((next) => { setTimeout(next, 0); }); // a frame of the page may be drawn between two cells
+    // A frame of the page may be drawn between two cells. Where its frames take long, more cells are done in a turn, for up to half as long as the page was away: one frame a cell
+    // took a slow device ten seconds a sheet, and whoever it was for had gone.
+    const now = performance.now();
+    if (now - began < Math.min(away / 2, 200)) continue;
+    await new Promise((next) => { setTimeout(next, 0); });
+    began = performance.now();
+    away = began - now;
   }
   bitmap.close();
   return { colour, ways };

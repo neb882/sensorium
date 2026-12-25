@@ -1449,6 +1449,59 @@ test('a render asks once more for a sheet that has just failed, the seated ones 
   await page.close();
 });
 
+test('behind closed eyes the sheets of whoever is on are kept, of one carried over from two stretches before as well, and where a photograph came late', async () => {
+  // Version 14 of the second press: somebody of stretch 0 stays through stretch 1, and goes with the change to 2, in the street, or stays on where that has no photograph.
+  for (const [shutFor, late] of [[10.21, false], [12.71, true]]) {
+    const { page } = await openPage(browser, site);
+    await page.clock.install();
+    if (late) await page.route('**/scenes/dream/street*', (route) => route.abort());
+    await ready(page);
+    const drawn = () => page.evaluate(async (at) => {
+      const closed = await import('./effects/internal-hallucination.js');
+      const people = await import('./lib/people.js');
+      const { createGpu } = await import('./lib/gpu.js');
+      if (!window.one) {
+        await closed.ready();
+        people.letGo();
+        const gpu = createGpu(document.createElement('canvas'));
+        const [input, output] = [0, 1].map(() => gpu.create(480, 270, 'rgba8'));
+        gpu.upload(input, 480, 270, new Uint8Array(4 * 480 * 270).fill(200));
+        const effect = closed.default.create(gpu, { seed: 14 });
+        window.one = () => { gpu.begin(); effect.apply({ input, output, values: { amount: 1 }, info: { seconds: at, repeat: false, spell: 1000001, shutFor: at, scene: input }, width: 480, height: 270 }); };
+        return null;
+      }
+      window.one();
+      return { sheet: people.has('man-shirt-stand'), stretch: closed.seen.stretch, on: closed.seen.person?.sheet, leaving: closed.seen.leaving };
+    }, shutFor);
+    await drawn();
+    await page.clock.fastForward(3000);
+    const got = await drawn();
+    assert.equal(got.stretch, late ? 1 : 2, JSON.stringify(got));
+    assert.ok(late ? got.on === 'man-shirt-stand' : got.leaving !== null, JSON.stringify(got));
+    assert.equal(got.sheet, true, JSON.stringify(got));
+    await page.close();
+  }
+});
+
+test('on a page whose frames take long a sheet is ready within a few of them, and not after one for each of its cells', async () => {
+  const { page } = await openPage(browser, site);
+  await ready(page);
+  const got = await page.evaluate(async () => {
+    const people = await import('./lib/people.js');
+    const name = 'man-shirt-walk';
+    await fetch(`./scenes/people/${name}.webp`).then((r) => r.blob());
+    let turns = 0;
+    let on = true;
+    const hold = () => { if (!on) return; turns += 1; const until = performance.now() + 400; while (performance.now() < until); setTimeout(hold, 0); };
+    hold();
+    await people.want([name]);
+    on = false;
+    return { turns, cells: people.SHEETS[name].frames, there: people.has(name) };
+  });
+  assert.ok(got.there && got.turns < got.cells, JSON.stringify(got));
+  await page.close();
+});
+
 test('live, a sheet that has failed once has nobody in its place, and one that has failed twice the dark kind', async () => {
   const { page } = await openPage(browser, site);
   await page.route('**/scenes/people/**', (route) => route.abort());
