@@ -5,6 +5,8 @@
 //     top for more than a second, the sound over 100 Hz is 0 to 6 dB over the same seconds of the open sound, and the guard takes no
 //     more than 3.5 dB off the track.
 //   - The DMT draft's button (`closedSteps`), seconds 10.6 to 15: the same 0 to 6 dB.
+//   - At DMT's top the scene drowns, and a song with it, but not wholly: at 0.95 with no course and no closed eyes, `band` laid over
+//     itself beat by beat, in 24 parts, still moves its level by 2 dB or more.
 // It prints the figures of docs/reports/AU-29.md. The bounds are guessed: nobody listens to anything here.
 //
 // Broken to prove it: the cut (`lowCut` of lib/sound/render.js) taken out fails both; the report has each line.
@@ -94,8 +96,24 @@ function shutFor(profile, intensity, size) {
   return out;
 }
 
+/** How far the level moves within a beat, in dB: seconds 6 to 30 of `sound` laid over one another beat by beat, each beat in 24 parts. */
+function moves(sound) {
+  const parts = new Float64Array(24);
+  for (const x of sound) for (let n = 6 * RATE; n < 30 * RATE; n++) parts[Math.floor(((n / RATE / 0.6) % 1) * 24)] += x[n] * x[n];
+  return 10 * Math.log10(Math.max(...parts) / Math.min(...parts));
+}
+
+/** What is left of the beat of `band` at DMT's top, and in the song itself. */
+function beatLeft() {
+  const input = level(song('band'), RATE).samples;
+  const raw = rawDraft('dmt');
+  delete raw.closed.sound;
+  return { itself: moves(input), top: moves(run(renderSteps(input, RATE, parsed(raw), 0.95)).samples) };
+}
+
 /** All that is measured of one draft on one song. */
 function measure({ draft, kind, recordings }) {
+  if (draft === 'the beat') return beatLeft();
   const intensity = OPENS[draft];
   const profile = parsed(rawDraft(draft));
   const input = level(song(kind), RATE).samples;
@@ -128,6 +146,12 @@ if (!isMainThread) {
     return lengths.map((n) => all.slice(at, (at += n)));
   };
 
+  const measuring = (job) => new Promise((resolve, reject) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: job });
+    worker.once('message', resolve);
+    worker.once('error', reject);
+  });
+
   let measured = null;
   /** Every draft on both songs, measured once, a worker thread each and as many at once as there are cores. */
   const all = () => {
@@ -139,11 +163,7 @@ if (!isMainThread) {
       const next = async () => {
         while (at < jobs.length) {
           const i = at++;
-          out[i] = await new Promise((resolve, reject) => {
-            const worker = new Worker(new URL(import.meta.url), { workerData: { ...jobs[i], recordings } });
-            worker.once('message', resolve);
-            worker.once('error', reject);
-          });
+          out[i] = await measuring({ ...jobs[i], recordings });
         }
       };
       await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, next));
@@ -176,5 +196,11 @@ if (!isMainThread) {
       if (!(button.over >= 0 && button.over <= 6)) wrong.push(`${kind}: ${button.over.toFixed(1)} dB over the open sound`);
     }
     assert.deepEqual(wrong, []);
+  });
+
+  test("at DMT's top a song's beat is still heard: its level moves by 2 dB or more within a beat", async () => {
+    const { itself, top } = await measuring({ draft: 'the beat' });
+    console.log(`# within a beat band moves by ${itself.toFixed(1)} dB, and by ${top.toFixed(1)} in DMT at 0.95`);
+    assert.ok(top >= 2, `it moves by ${top.toFixed(1)} dB`);
   });
 }
