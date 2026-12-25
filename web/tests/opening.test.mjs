@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { serve, launch, openPage, useOwn, BROWSER_FLAGS, WEB } from './support.mjs';
-import { ready } from './pagetools.mjs';
+import { ready, openingVideo, sceneShown } from './pagetools.mjs';
 import { makeClip, chooseClip } from './videotools.mjs';
 
 let site, browser;
@@ -42,7 +42,7 @@ async function later(body, { reduced = false, init = null, course = 'none' } = {
       await page.reload();
     }
     await ready(page);
-    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
+    await openingVideo(page);
     await body(page, opened);
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
   } finally {
@@ -101,7 +101,7 @@ test('a first visit by a link that cannot be used opens as a first visit does, w
   const { page } = opened;
   try {
     await ready(page);
-    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
+    await openingVideo(page);
     assert.equal(await page.locator('#app').getAttribute('data-link'), 'ignored');
     assert.equal(await page.locator('#profile-list').inputValue(), 'psilocybin-draft', 'the first profile was chosen for the visitor');
     assert.match(await page.locator('#message').textContent(), /^The settings in this page's address were not used: /);
@@ -164,11 +164,12 @@ test('a choice made while the sample picture is still being fetched is kept: the
  * gives a visit with the answer to the notice and a profile kept, and a first visit otherwise. The profile is kept at 0, where
  * nothing is drawn over the picture: these tests ask what is on show, and a frame of the profile from a live camera, drawn in
  * software on a slow runner, kept a press on "Stop the camera" waiting past its 15 seconds (CI, 2026-12-23). With `early` the profile that the
- * visit opens with is held back too, so that the page has not asked for the photograph yet. `body` is given the page, once
+ * visit opens with is held back too, so that the page has not come to its opening video yet. (It has asked for the photograph: since PF-05 it does so
+ * as it starts.) `body` is given the page, once
  * its buttons are there, and `arrive()`, which lets what was held come and waits for what the page does with it. At the end the
  * line on show is `said`, or there is none, and the hillside is on show only with `scene`.
  */
-async function slowVisit(body, { on = browser, later = false, broken = false, early = false, init = null, said = null, scene = false } = {}) {
+async function slowVisit(body, { on = browser, later = false, broken = false, early = false, slow = false, init = null, said = null, scene = false } = {}) {
   const memory = () => { try { localStorage.setItem('sensorium.settings', JSON.stringify({ profile: 'psilocybin-draft', intensity: 0, course: 2 })); } catch { /* blocked */ } };
   const opened = await openPage(on, site, { start: null, tune: false, course: null, flashing: later ? 'reduce' : null, init: later ? memory : null });
   const { page } = opened;
@@ -178,29 +179,34 @@ async function slowVisit(body, { on = browser, later = false, broken = false, ea
     let release;
     const held = new Promise((resolve) => { release = resolve; });
     let asked = 0;
+    let counting = false; // from the visit itself on
     await page.route('**/scenes/hillside.jpg', async (route) => { asked += 1; await held; if (broken) await route.fulfill({ status: 503, body: 'no' }); else await route.continue(); });
     const profiles = [];
+    let readAgain;
+    const secondRead = new Promise((resolve) => { readAgain = resolve; });
+    if (slow) await page.route('**/profiles/*-draft.json', async (route) => { await new Promise((next) => { setTimeout(next, 1500); }); await route.continue(); });
     if (early) {
       await page.route('**/profiles/*-draft.json', async (route) => { // each is read once for the list, and one a second time to open with
         const again = profiles.includes(route.request().url());
         profiles.push(route.request().url());
-        if (again) await held;
+        if (again) { if (counting) readAgain(); await held; }
         await route.continue();
       });
     }
     await page.goto('about:blank');
     opened.problems.length = 0; // a request of the first load ended by leaving it
     profiles.length = 0;
+    counting = true;
     await page.goto(site.url);
     await ready(page);
     assert.equal(await page.locator('#flash-notice').isVisible(), !later);
     await body(page, async () => {
-      if (early) assert.equal(asked, 0, 'the photograph had not been asked for');
-      else while (!asked) await page.waitForTimeout(50);
-      const answered = early ? null : page.waitForResponse((response) => response.url().endsWith('/scenes/hillside.jpg'));
+      while (!asked) await page.waitForTimeout(50);
+      if (early) await secondRead; // the profile the visit opens with is asked for, however late the first reading of the list came, and still on its way
+      const answered = page.waitForResponse((response) => response.url().endsWith('/scenes/hillside.jpg'));
       release();
-      await (await answered)?.finished();
-      await page.waitForTimeout(early ? 2000 : 1200); // time for the photograph to be asked for, decoded and shown, were it still to be
+      await (await answered).finished();
+      await page.waitForTimeout(early ? 2000 : 1200); // time for the photograph to be decoded and shown, were it still to be
     });
     assert.deepEqual([await page.locator('#status').getAttribute('data-state'), await page.locator('#status').isVisible()], ['ready', false], await page.locator('#status').textContent());
     const line = page.locator('#message');
@@ -289,7 +295,7 @@ for (const later of [false, true]) {
         await arrive();
         assert.equal(await page.locator('#camera').getAttribute('aria-pressed'), 'true', 'the photograph did not take its place');
         await useOwn(page, '#camera');
-        await page.locator('#test-video-note').waitFor({ state: 'visible' });
+        await sceneShown(page, 'hillside');
         await showsSomething(page);
       }, { on, later, init: question, scene: true });
     });
@@ -304,7 +310,7 @@ for (const later of [false, true]) {
         await showsSomething(page);
         if (!broken && later) await playing(page);
         else if (!broken) assert.equal(await page.locator('#play').textContent(), 'Play', 'it waits for the answer to the notice');
-      }, { later, broken, said: 'This file could not be read as a picture.', scene: !broken });
+      }, { later, broken, said: 'This file could not be read as a picture.', scene: !broken, slow: true }); // the profile the visit opens with comes after the line, and does not take it away
     }
   });
 
@@ -322,7 +328,7 @@ for (const later of [false, true]) {
     }
   });
 
-  test(`${visit}: a picture or the camera chosen before the page asks for the opening photograph is kept, and nothing is said`, async () => {
+  test(`${visit}: a picture or the camera chosen before the page comes to its opening video is kept, and nothing is said`, async () => {
     await slowVisit(async (page, arrive) => {
       await page.locator('#picture-file').setInputFiles(path.join(WEB, 'tests/rate-set-24/parity.png'));
       await showsSomething(page);

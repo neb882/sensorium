@@ -32,7 +32,7 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is its
 - **How it is loaded.** As a chosen video is: the newest choice wins (a second press, or a file chosen while the photograph
   is read, leaves one clip), what was on show before is let go of, the guard and the counts start afresh, the transport and
   the note about saving a video show, and the clip starts paused at frame 0. Choosing a file afterwards lets it go. The
-  photograph is read once, on the first press, not when the page starts.
+  photograph is read once: the hillside's as the page starts, beside its lists (PF-05), and another's on its first press.
 - **The words.** While it is loaded, and only then (not beside a visitor's video), `#test-video-note` beside the picture
   gives the photograph's title, its author and CC0 1.0, in the page's small text, or for another scene what its picture is a
   frame of and its licence (`PLACE_CREDITS` in `app.js`); About gives each with its address (WB-58). It is kept that short so that on a phone of 320 by 568, with
@@ -46,9 +46,10 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is its
   video's is. A seek goes to frame `floor(seconds * 24 + 1e-9)`, held to 0 to 239, exactly: the position slider lands on the
   frame it names. `grab()` hands out a copy of the kept frame, and the last frame made is kept, so a redraw does not make it
   again.
-- **The loop.** After frame 239 comes frame 0, and the second goes back. The page takes a second that goes back as playing
-  on from the end of a video (`renderClipFrame` in `app.js`): the session is given up, so tracers' memory starts again at
-  frame 0, as at a chosen video's own loop.
+- **The loop.** After frame 239 comes frame 0, and the clip's second goes back. Under a course of several loops, which is the
+  default, the second in the course goes on and so does the session, with its trails (FX-100, [course.md](course.md), "The course"). Where there is no such
+  course, and where the course starts again, the time goes back (`renderClipFrame` in `app.js`): the session is given up, so
+  tracers' memory starts again at frame 0. A chosen video does the same at its own loop.
 - **Flashing.** The clip's own flashing, counted by `sensorium flash` over its 240 frames at 24 a second, is 1.5 flashes of
   the worst block in a second (in the second from 2.46 seconds), with no block over the limit and the same over two loops
   back to back. The hillside's, which has no lights, is 0.5, in the second from 0.46 seconds (2026-12-22). The effects' frames are counted by the guard as a video's are.

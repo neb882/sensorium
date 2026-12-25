@@ -1,7 +1,7 @@
 // Helpers for tests that compare the page with the Python reference.
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { uv, readPng, rgbToRgba } from './support.mjs';
+import { ONE_STEP, uv, readPng, rgbToRgba } from './support.mjs';
 
 /** The reference's render of a picture file: `uv run sensorium render`, read back as raw RGB. */
 export function referenceRender(inputPng, profilePath, intensity, folder, label) {
@@ -87,3 +87,14 @@ export async function ready(page) {
   const state = await page.locator('#status').getAttribute('data-state');
   if (state !== 'ready') throw new Error(`the page cannot draw: ${await page.locator('#status').innerText()}`);
 }
+
+/**
+ * Waits until the opening video itself is on show: the page has chosen what the visit opens with, the video is the page's own and a frame of it
+ * has been drawn, through the effects or as it is. Its note alone says nothing: it is in the markup from the first paint (PF-05).
+ */
+export const openingVideo = (page) => page.waitForFunction(() => !document.getElementById('app').dataset.starting && !document.getElementById('first')
+  && !document.getElementById('test-video-note').hidden && !document.getElementById('transport').hidden, null, { timeout: ONE_STEP });
+
+/** Waits until the scene of `place` is on show, after a press on its button or where the page goes back to it: its button is marked and its note is there. */
+export const sceneShown = (page, place = 'moss') => page.waitForFunction((name) => !document.getElementById('test-video-note').hidden && !document.getElementById('transport').hidden
+  && document.querySelector(`#places [data-place="${name}"]`).getAttribute('aria-pressed') === 'true', place, { timeout: ONE_STEP });

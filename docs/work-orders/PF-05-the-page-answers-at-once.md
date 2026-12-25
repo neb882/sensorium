@@ -1,6 +1,6 @@
 # PF-05: the page answers at once
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-25:** built, its mends made on FX-100's branch, and merged with it (docs/reports/PF-05.md).
 
 **Branch:** `pf-05`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Steps 1 and 2 are the larger part of it.
 

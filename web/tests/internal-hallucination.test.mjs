@@ -542,11 +542,12 @@ test('two presses of the page\'s own button in a row are another place or anothe
   const opened = await openAndWait(browser, site, openPage);
   const { page } = opened;
   try {
-    const before = site.requests.filter((name) => name.startsWith('/scenes/dream/')).length;
-    await page.evaluate(async () => { window.record = (await import('./effects/internal-hallucination.js')).seen; });
+    const fetched = () => site.requests.filter((name) => name.startsWith('/scenes/dream/')).length;
+    const before = fetched();
+    await page.evaluate(async () => { window.dream = await import('./effects/internal-hallucination.js'); window.record = window.dream.seen; });
     await chooseDraft(page);
     await page.waitForTimeout(1500);
-    assert.equal(site.requests.filter((name) => name.startsWith('/scenes/dream/')).length, before, 'choosing the draft fetches none');
+    assert.equal(fetched(), before, 'choosing the draft fetches none');
     const press = () => page.evaluate(() => document.getElementById('closed-eyes').click());
     const looks = [];
     let last = null;
@@ -556,6 +557,12 @@ test('two presses of the page\'s own button in a row are another place or anothe
       const now = await page.evaluate(() => structuredClone(window.record));
       last = now.spell;
       looks.push(now);
+      if (i === 0) {
+        // The press itself asks for the photographs. Until they have come a press can only go on in the viewer's own scene, so the next waits for them.
+        for (let wait = 0; wait < 400 && fetched() === before; wait++) await page.waitForTimeout(50);
+        assert.ok(fetched() > before, 'the first press asks for the photographs');
+        await page.evaluate(() => window.dream.ready());
+      }
       await press();
       await page.waitForTimeout(700);
     }
@@ -566,7 +573,7 @@ test('two presses of the page\'s own button in a row are another place or anothe
       assert.ok(!same, `press ${i + 1} shows ${JSON.stringify(now)} after ${JSON.stringify(was)}`);
     });
     assert.equal(looks[0].place, 'own', 'the first goes on in the viewer\'s own scene');
-    assert.equal(site.requests.filter((name) => name.startsWith('/scenes/dream/')).length - before, PLACES.length, 'each photograph is fetched once');
+    assert.equal(fetched() - before, PLACES.length, 'each photograph is fetched once');
     assert.deepEqual(opened.problems, []);
   } finally {
     await page.close();
@@ -617,8 +624,10 @@ for (const kind of ['a photo', 'a video']) {
             last = data;
             out.push({ spell, shutFor, apart, held: pressed !== null && let_go === null, after: let_go !== null });
           }
-          if (pressed === null && out.length > 2) { pressed = now; button.click(); } else if (pressed !== null && let_go === null && now - pressed > 1200) { let_go = now; button.click(); }
-          if (let_go !== null && now - let_go > 1200) resolve(out);
+          // Held, and let go, for 1.2 seconds each and until four frames of it were seen: a slow machine draws three in that time.
+          const seen = (part) => out.filter((s) => s[part]).length > 3;
+          if (pressed === null && out.length > 2) { pressed = now; button.click(); } else if (pressed !== null && let_go === null && now - pressed > 1200 && seen('held')) { let_go = now; button.click(); }
+          if (let_go !== null && now - let_go > 1200 && seen('after')) resolve(out);
           else requestAnimationFrame(look);
         };
         look();

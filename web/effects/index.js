@@ -36,6 +36,7 @@ import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
 import adrift from './adrift.js';
+import afterImages from './after-images.js';
 import apparitions from './apparitions.js';
 import climbingFigures from './climbing-figures.js';
 import closedForms from './closed-forms.js';
@@ -88,6 +89,7 @@ export default [
   scenerySlicing,
   visualDisconnection,
   adrift,
+  afterImages,
   apparitions,
   climbingFigures,
   closedForms,

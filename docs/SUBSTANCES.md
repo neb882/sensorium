@@ -170,7 +170,7 @@ holds no name, such as a paper's PMC number, stays so that a reader can find the
 | Drifting | listed. One single-deliriant page calls it "very faint", jittery and flexible; another calls it jittery, slow and rigid | `drifting`, the flowing kind only |
 | Object alteration | listed: transparent whirling lines and swirls just above walls and surfaces, at changing speeds | not built yet |
 | Vibrating vision | listed | not built yet |
-| After images | not listed on the class page. One page on a single deliriant lists it | not built yet |
+| After images | not listed on the class page. One page on a single deliriant lists it | `after-images`, for closed eyes only, and left out of the deliriant draft: it made the scene blood red (`docs/reports/FX-101.md`) |
 | Pattern recognition suppression | listed | not built yet |
 | Peripheral information misinterpretation | not listed on the class page. Both single-deliriant pages list it | not built yet |
 | Shadow people | listed | not built yet |

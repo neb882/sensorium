@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { WEB } from './support.mjs';
-import { parseProfile } from '../lib/profile.js';
+import { parseProfile, versioned } from '../lib/profile.js';
 import { prototypeEntries } from '../lib/prototypes.js';
 import modules from '../effects/index.js';
 import { level } from '../lib/sound/guard.js';
@@ -21,6 +21,9 @@ const CATALOGUE = [...EFFECTS, ...prototypeEntries(modules, EFFECTS)];
 /** A draft as its file holds it, from `folder` (the page's own unless given). */
 export const rawDraft = (name, folder = path.join(WEB, 'profiles')) => JSON.parse(fs.readFileSync(path.join(folder, `${name}-draft.json`), 'utf8'));
 export const parsed = (raw) => parseProfile(raw, CATALOGUE, (name) => modules.some((m) => m.name === name), null, read('sound-effects.json'));
+
+/** A draft at a version, as the page has it: the version's own choices and spreads (PF-02), and then parsed. */
+export const draftAt = (name, version = 0) => parsed(versioned(rawDraft(name), version, CATALOGUE, (effect) => modules.some((m) => m.name === effect), null, read('sound-effects.json')));
 
 /** `raw` with `held`, a list of `[effect, parameter, value]`, each held at that value at every intensity. No entry is taken out, so no seed moves. */
 export function holding(raw, held) {

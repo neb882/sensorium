@@ -365,8 +365,9 @@ the view moves or the eyes open after a blink, and swell and fade together every
   named `blinks` is read at `now`, so the blinks are as they are without the key. The steady parameters are still read at the
   intensity set. The `closed` list, its grey, the darkness of a come-down by black, the sliders and "What am I seeing" keep
   `now`.
-- `rest` runs from 0 to 1 (`web/lib/settle.js`). It starts at 1, and at 1 again after a move of the video's position, a loop,
-  another profile or another version. A clip that opens from closed, as the drafts' blinks open every clip, counts that
+- `rest` runs from 0 to 1 (`web/lib/settle.js`). It starts at 1, and at 1 again after a move of the video's position, where the
+  course starts again (at each loop of the video where it has no course over several loops; under one it goes on over them, FX-100),
+  at another profile or another version. A clip that opens from closed, as the drafts' blinks open every clip, counts that
   opening as a blink: `rest` falls to 0.4 about 0.2 seconds in and builds back to 1 over about 2 seconds (guessed). The move
   of each new frame is the scene's speed, in frame heights a second, from the session's follow (FX-55, `web/lib/follow.js`):
   the distance the follow's shift of the whole picture has carried the scene over about the last half second, over those
@@ -421,7 +422,7 @@ picture for it.
 | Key | What it holds |
 |---|---|
 | `effects` | A list in the shape of the profile's `effects` (curves, waves, `hears`), drawn in order over the field. Needed, and may be empty. A page-only effect in it makes the profile page only, as in `effects`. Its values are made as the main list's are, from the same intensity, time and sound; the sliders do not move them. |
-| `sound` | What the closed eyes sound like (AU-28): a list in the shape of the profile's `sound`, checked by the same rules, except that a `spread` in it is refused: the versions do not reach this list. Left out or empty, the sound does not notice the eyes. No slider moves it. |
+| `sound` | What the closed eyes sound like (AU-28): a list in the shape of the profile's `sound`, checked by the same rules, except that a `spread` in it is refused: the versions do not reach this list. It is worked on what the open `sound` list gives with everything under 30 Hz taken off (AU-29). Left out or empty, the sound does not notice the eyes. No slider moves it. |
 | `light` | The field behind the eyelids: one flat grey, sRGB-encoded, from 0 to 0.25, a number or a curve over intensity. Left out, 0.03. The page draws it as a flat 8-bit picture, the grey to the nearest level. |
 | `arrive` | Seconds from the moment the view is fully shut until what is behind the eyelids is fully there, from 0 to 5. Left out, 0.6. At 0 it is there at once. |
 | `linger` | Seconds the closed picture stays in the dark parts of the scene once the eyes open, from 0 to 5 (WB-50). Left out, 0: it leaves as the lids open. |
@@ -440,6 +441,11 @@ Every figure is guessed. What the page does with it:
   `s(x) = x * x * (3 - 2 * x)` held to 0 to 1, and 1 where `arrive` is 0. The frame is the open frame mixed with the closed
   picture by `w`, on the sRGB-encoded numbers. So a blink goes black as before, the closed picture comes up out of the black
   over `arrive` seconds, and it leaves as the lids open.
+- **The view that stays** (FX-101). With `after-images` as the last entry of `effects`, a blink does not go black. The view that was
+  on show stays behind the lids, in dark turned colours, and each part of the closed picture waits for it to leave: the parts
+  that were dark come first. Nothing comes earlier than by `arrive`, and from the entry's `stays` seconds after the eyes are
+  shut (or `arrive`, where that is longer) every frame is as it is without the entry. It is drawn under the closed picture and
+  not as a layer of it, so put it last: then it moves no other entry's seed. All its figures are guessed.
 - **The linger** (WB-50). With `linger` above 0 the closed picture does not leave with the lids: it fades out of the dark parts
   of the scene over `linger` seconds from the moment the lids begin to open. The share that lingers, `L`, starts at the weight
   the closed picture had at that moment, `closed * s(shut / arrive)`, and falls as `1 - s(a / linger)`, where `a` is the

@@ -46,6 +46,32 @@ Python does not (a prototype by HK-02's rule).
   after the effects and before the guard's blend, the darkness of a come-down by way of black, the count and the read-back. It
   mixes on the sRGB-encoded numbers, each picture held to 0 to 1 first, the space the guard's blend mixes in. With `p` and `w`
   both 0 neither the closed picture nor the pass is drawn.
+- **The view that stays** (FX-101, `after-images` in the `closed` list, `effects/after-images.js`). What a visitor sees, in order: the
+  lids or the button uncover the after-image as they come down; once they meet it is there alone, over the dim light through
+  the lids; from then the closed picture comes, in the dark parts of the view first; that light is gone in the second half
+  of `stays`, the bright parts leave last, and at `stays` nothing is left. The module says `under: true`, so the closed session passes
+  it by (`passes`), and `Session.frame` calls it in place of the pass `closed-eyes`.
+  - The view is taken once, in the first frame with the lids or the button on the way down: what the first active `blinks` is given,
+    or the last output of the list where there is none. So it has every effect and no lids. Three small copies, each more blurred than the last, and one
+    texel of its brightest light are kept until the eyes are open (`underOf`), or the session is given up. A video goes on
+    behind the lids and changes nothing of it.
+  - Nothing is laid on what a lid does not cover yet: the strip still seen as they come down is the open picture's own.
+  - It is taken anew only for a new closing of the eyes. A blink and a press that overlap are one, whichever began first. With the button
+    held, a move in the video, another version or another substance takes the view of the new place: the eyes are shut on that.
+  - Another drawing size (Auto's too) and a loss of the graphics are no new place, and no view the visitor did not see is taken for them. At another
+    size the held view is handed to the next session (`Session.leave` and `goOn`). After a loss it is gone, so the plain closed picture
+    shows until the eyes shut again.
+  - "Save picture" draws with a session of its own, so the file has the
+    after-image of the view as it stands, without the few pixels of drift since the lids came down. A session made when it is over takes nothing.
+  - Each pixel waits by its own number of seconds, at most `stays - arrive`, and its weight is never above `w`. As the eyes open the wait goes
+    with them, so that the linger is what it is without the effect.
+  - Under a course that runs over several loops of a video a spell goes on over the loop, and so does the view that is held (FX-100). Where no
+    such course runs, the video going round gives up the session, and the view with it: a spell cut there takes the view of its new
+    first frame. With the button held past `stays` nothing of it comes back, since the button's own seconds go on.
+  - A pause inside a blink opens the eyes and drops the view, and Play then takes a new one with the lids shut already.
+  - Not drawn: at intensity 0, with the eyes open, and in the camera's warm-up. In an open list, and as the page makes ready, the effect draws
+    the after-image of its own input. The closed sound does not wait, so it leads the forms by up to about a second in bright parts.
+  - Held by `tests/after-images.test.mjs`.
 - **The linger** (WB-50, the profile's `closed.linger`, 0 when left out). A third number, `L`, keeps the closed picture drawn
   after the eyes open, and the same pass then takes each pixel to `mix(out, max(out, closed), L * (1 - lum(open)))`, `lum` the
   Rec. 709 weights on the open scene's sRGB-encoded numbers. From a blink, `blinks`' `view(values, info, linger)` hands out `a`,
@@ -80,9 +106,9 @@ Python does not (a prototype by HK-02's rule).
   with no room for 0.3 seconds takes a shorter one, never under 0.05. The last press wins, and a change of the profile, the slider or the version while the
   button is held brings in the closed sound of that change. With "Change the sound" unticked, with "Hold to compare" held, or for a profile with no
   `closed.sound`, the button changes no sound. It never moves a saved video's sound.
-  - The closed sound of the blinks follows the clock of the course, as the rest of the track does. On a clip that loops under a course,
-    such as the 10-second scenes, the picture lays its blinks on the clip's own seconds, which start again at each loop, so there
-    the two do not meet (the picture on the course's clock: not built yet).
+  - The blinks go by the clock of the course, in the picture as in the sound. On a clip that loops under a course, such as the 10-second
+    scenes, a spell runs on over the loop, and its closed sound is heard while the lids are shut (FX-100, `tests/loop-join.test.mjs`). After a press the
+    course starts there, and both start with it (`tests/press-lids.test.mjs`).
   - The worker makes the closed sound ahead, once the open track has come in and nothing has been asked for in 2 seconds. A press before it is ready is heard when it is.
   - For a track of over 60 seconds (guessed) nothing is made ahead or kept. Each press runs the open list again and then the
     closed one, so it is heard later: by about the time a change of the slider takes, and the closed list's time more.

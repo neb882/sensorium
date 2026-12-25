@@ -1,6 +1,7 @@
 // WB-53: a chosen video loops, as the test video does, until the visitor pauses it, and its course runs through all its loops
-// and starts again with no press: an 8-second clip's course over 4 loops goes 0, 1, 2, 3 and back to 0, near 0 in the last
-// half second of loop 3; a 30-second clip's course over one pass comes down near 0 and starts again; a clip the visitor paused,
+// and starts again with no press: an 8-second clip's course over 4 loops goes 0, 1, 2, 3 and back to 0, near 0 in the course's last
+// half second (since PF-05 the course starts 3 seconds before a chosen video's start, so its end is in loop 3 and not at that loop's end);
+// a 30-second clip's course over one pass comes down near 0 and starts again; a clip the visitor paused,
 // part-way or dragged to its end, does not start by itself, and at its end is drawn with its length as its time; and the
 // sound goes round with the video, in step after the wrap and started no more than once across it. The clips are made in the
 // test browser (`encodedClip`, `soundClip`) and never committed. Nothing here is shown to a person.
@@ -8,7 +9,7 @@
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): With the default
 // course and one press of Play, an 8-second clip's course over 4 loops goes 0, 1, 2, 3 and back to 0, traced on
 // every animation frame (each loop jumped to 2 seconds before its end, each wrap played through), below 0.01 of the
-// intensity set in the last half second of loop 3 and climbing again in loop 0; with `video.loop` left unset it
+// intensity set in the last half second of the course and climbing again after it; with `video.loop` left unset it
 // stays in loop 0. Over a wrap of a clip with sound the track plays after it within 0.05 seconds of the video, and
 // `AudioBufferSourceNode.start` is called at most once across it (three times without the player's in-step check).
 import { test, before, after } from 'node:test';
@@ -69,7 +70,7 @@ const traceCourse = (page) => page.evaluate(() => {
   window.__course = [];
   const step = () => {
     const s = window.sensorium.courseState();
-    window.__course.push({ lap: s.lap, seconds: s.seconds, now: s.now, paused: window.sensorium.videoElement()?.paused ?? null });
+    window.__course.push({ lap: s.lap, seconds: s.seconds, at: s.at, rise: s.rise, now: s.now, paused: window.sensorium.videoElement()?.paused ?? null });
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -97,7 +98,7 @@ async function withCourse(page, bytes, name) {
   assert.equal(await page.locator('#fall').inputValue(), 'third');
 }
 
-pageTest('a chosen 8-second clip loops with no press: its course over 4 loops goes 0, 1, 2, 3 and back to 0, comes down near 0 in the last half second of loop 3 and climbs again in loop 0', async (page) => {
+pageTest('a chosen 8-second clip loops with no press: its course over 4 loops goes 0, 1, 2, 3 and back to 0, comes down near 0 in the last half second of the course and climbs again after it', async (page) => {
   await withCourse(page, short, 'short.webm');
   const length = (await videoOf(page)).duration;
   assert.ok(Math.abs(length - 8) < 0.1, `the clip is 8 seconds: ${length}`);
@@ -109,6 +110,14 @@ pageTest('a chosen 8-second clip loops with no press: its course over 4 loops go
   // Each loop is jumped to 2 seconds before its end (a jump stays in its loop), and the wrap itself is played through.
   for (const lap of [0, 1, 2, 3]) {
     await page.waitForFunction((n) => window.sensorium.courseState().lap === n, lap, { timeout: 20000 });
+    if (lap === 3) {
+      // The course ends in this loop, as many seconds in as it had when the clip was chosen: played through from 2 seconds before.
+      const { from, span } = await page.evaluate(() => window.sensorium.courseState());
+      const end = from + span.length - 3 * length;
+      assert.ok(end > 2 && end < length - 2.5, `the course ends ${end} seconds into loop 3`);
+      await moveTo(page, end - 2);
+      await page.waitForFunction((to) => { const s = window.sensorium.courseState(); return s.lap === 3 && s.at < 5 && s.seconds > to; }, end + 1, { timeout: 20000 });
+    }
     await moveTo(page, length - 2);
     await page.waitForFunction(({ n, at }) => { const s = window.sensorium.courseState(); return s.lap === n && s.seconds >= at; }, { n: lap, at: length - 1.9 }, { timeout: 20000 });
     await page.waitForFunction((n) => window.sensorium.courseState().lap === (n + 1) % 4, lap, { timeout: 20000 });
@@ -120,15 +129,15 @@ pageTest('a chosen 8-second clip loops with no press: its course over 4 loops go
   assert.ok(played.every((r) => r.paused === false), 'it was never paused after the press: nothing stopped it');
   const laps = lapsOf(played);
   assert.deepEqual(laps, [0, 1, 2, 3, 0], 'the course went through its four loops and started again');
-  const end = trace.filter((r) => r.lap === 3 && r.seconds >= length - 0.5);
-  assert.ok(end.length > 0, 'frames of the last half second of loop 3 were shown');
+  const end = trace.filter((r) => r.lap === 3 && r.at >= 4 * length - 0.5);
+  assert.ok(end.length > 0, 'frames of the last half second of the course were shown');
   const worst = Math.max(...end.map((r) => r.now));
-  console.log(`# the last half second of loop 3: ${end.length} records, the largest intensity ${worst.toFixed(4)} of ${INTENSITY}`);
+  console.log(`# the last half second of the course: ${end.length} records, the largest intensity ${worst.toFixed(4)} of ${INTENSITY}`);
   assert.ok(worst < 0.01 * INTENSITY, `the come-down is near 0 at the end of the course: ${worst}`);
-  const lastLap3 = trace.findLastIndex((r) => r.lap === 3);
-  const again = trace.slice(lastLap3 + 1).filter((r) => r.lap === 0);
-  assert.ok(again.length > 2, 'loop 0 was played again');
-  assert.ok(again.at(-1).now > again[0].now && again.at(-1).now > 0.01 * INTENSITY, `in loop 0 it climbs again: ${again[0].now} to ${again.at(-1).now}`);
+  const again = trace.slice(trace.findLastIndex((r) => r.at >= 4 * length - 0.5) + 1);
+  assert.ok(again.length > 2 && again.at(-1).lap === 0, 'the course was played again, into loop 0');
+  assert.ok(again.at(-1).now > again[0].now && again.at(-1).now > 0.01 * INTENSITY, `after it, it climbs again: ${again[0].now} to ${again.at(-1).now}`);
+  assert.ok(again.every((r) => Math.abs(r.rise - (4 * length) / 3) < 1e-6), 'over a third of the course, as the list says');
 }, { course: null });
 
 pageTest('a chosen 30-second clip loops with no press: its course over one pass comes down near 0 in its last half second and starts again from its start', async (page) => {
@@ -140,20 +149,25 @@ pageTest('a chosen 30-second clip loops with no press: its course over one pass 
   const started = Date.now();
   await page.locator('#play').click();
   await page.waitForFunction(() => window.sensorium.courseState().seconds > 0.1, null, { timeout: 20000 });
-  await moveTo(page, length - 2.5);
-  await page.waitForFunction((at) => window.sensorium.courseState().seconds >= at, length - 2.4, { timeout: 20000 });
-  await page.waitForFunction(() => window.sensorium.courseState().seconds < 2, null, { timeout: 20000 }); // the wrap, played through
-  await page.waitForTimeout(1500);
+  const { from } = await page.evaluate(() => window.sensorium.courseState());
+  const over = from + length; // the second of the clip at which its course ends (PF-05)
+  await moveTo(page, over - 2.5);
+  await page.waitForFunction((at) => window.sensorium.courseState().seconds >= at, over - 2.4, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.courseState().at < 2, null, { timeout: 20000 }); // the end of the course, played through
+  await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.sensorium.courseState().seconds < 2, null, { timeout: 20000 }); // and the wrap of the clip
+  await page.waitForTimeout(500);
   const trace = await page.evaluate(() => window.__course.slice());
   console.log(`# the 30-second clip's last seconds and its wrap took ${((Date.now() - started) / 1000).toFixed(1)} s, ${trace.length} records`);
-  const lastEnd = trace.findLastIndex((r) => r.seconds >= length - 0.5);
+  const lastEnd = trace.findLastIndex((r) => r.at >= length - 0.5);
   assert.ok(lastEnd >= 0, 'frames of the last half second were shown');
-  const end = trace.filter((r) => r.seconds >= length - 0.5);
+  const end = trace.filter((r) => r.at >= length - 0.5);
   const worst = Math.max(...end.map((r) => r.now));
   console.log(`# the last half second: ${end.length} records, the largest intensity ${worst.toFixed(4)} of ${INTENSITY}`);
   assert.ok(worst < 0.01 * INTENSITY, `the come-down is near 0 at the end of the course: ${worst}`);
   const again = trace.slice(lastEnd + 1);
-  assert.ok(again.length > 2 && again.every((r) => r.seconds < 2 && r.paused === false && r.lap === 0), 'it played on from its start in loop 0, with no press');
+  assert.ok(again.length > 2 && again.every((r) => r.at < 6 && r.paused === false && r.lap === 0), 'it played on from the start of its course, with no press');
+  assert.ok(again.at(-1).seconds < 2, 'and round the clip');
   assert.ok(again.at(-1).now > again[0].now, `and it climbs again: ${again[0].now} to ${again.at(-1).now}`);
 }, { course: null });
 

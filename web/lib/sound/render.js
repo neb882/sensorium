@@ -243,9 +243,10 @@ export function viewClosed(effects, intensity, size, rate, options = {}) {
 
 /**
  * The picture's blinks over a clip, as `viewClosed` and `blinkSpans` read them, or null with none: `{ starts, close, shut,
- * closed }`, `starts` the seconds each begins (the last is past the clip) and `closed(first, last)` its `closed` at those samples.
+ * closed }`, `starts` the seconds each begins (the last is past the clip) and `closed(first, last)` its `closed` at those samples. A blink that
+ * begins before `held` seconds has a `closed` of 0: the page passes it by in the first seconds after a press (`heldOpen` of app.js).
  */
-function blinksOf(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null, comeup = null, version = 0 } = {}) {
+function blinksOf(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null, comeup = null, version = 0, held = 0 } = {}) {
   const place = (effects ?? []).findIndex((use) => use.effect.name === 'blinks');
   if (place < 0) return null;
   const use = effects[place];
@@ -259,17 +260,51 @@ function blinksOf(effects, intensity, size, rate, { seed = null, rise = 0, fall 
   const count = Math.ceil(lastSeconds * 100) + 1;
   const times = new Float64Array(count);
   const closed = new Float64Array(count);
+  let j = 0;
   for (let k = 0; k < count; k++) {
     const t = k / 100.0;
     times[k] = t;
     const now = courseDark(intensity, t, { rise, fall, length: size / rate }, comedown, comeup).intensity; // the picture's (WB-40)
     closed[k] = valuesOf(use, now, fixed, t, intensity).closed;
+    // FX-100: a blink that began before `held` is passed by, eyes open; with a `held` of 0 none is, the one a clip opens in included.
+    while (j + 1 < starts.length && starts[j + 1] <= t + ALLOWANCE) j += 1;
+    if (held > 0 && starts[j] < held) closed[k] = 0;
   }
   return { starts, close, shut, closed: (first, last) => interpolateSamples(closed, times, first, last, rate) };
 }
 
 // The seconds before a blink from which its closed sound is worked, so that a room and an echo have filled (AU-28). Guessed.
 const BEFORE_BLINK = 0.5;
+
+// What the closed list is worked on has nothing under this, in Hz (AU-29). [Its rooms and combs lift what lies lower, which nobody
+// hears, by up to 39 dB, and the guard then turns the rest down.] Guessed; 45 gave the same figures.
+const LOWEST_CLOSED = 30;
+
+/**
+ * AU-29: `sound` with what lies under `LOWEST_CLOSED` taken off, as new channels: a Butterworth high-pass of four poles, two
+ * sections one after the other. Each starts as if its first sample had stood there for ever, so that the start makes no thump.
+ */
+function lowCut(sound, rate) {
+  const w = (2 * Math.PI * LOWEST_CLOSED) / rate;
+  const cos = Math.cos(w);
+  return sound.map((x) => [0.5412, 1.3066].reduce((heard, q) => {
+    const alpha = Math.sin(w) / (2 * q);
+    const b = (1 + cos) / 2 / (1 + alpha);
+    const a1 = (-2 * cos) / (1 + alpha);
+    const a2 = (1 - alpha) / (1 + alpha);
+    const out = new Float64Array(heard.length);
+    let [x1, x2, y1, y2] = [heard[0], heard[0], 0, 0];
+    for (let n = 0; n < heard.length; n++) {
+      const y = b * (heard[n] - 2 * x1 + x2) - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = heard[n];
+      y2 = y1;
+      y1 = y;
+      out[n] = y;
+    }
+    return out;
+  }, x));
+}
 
 /**
  * AU-28: where the closed sound is heard for the picture's blinks, and how much of it: a list of `{ first, last, weight }`, the
@@ -492,8 +527,8 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, 
  * The Python ignores the key, so a profile with a `settle` whose `swell` is above 0 sounds otherwise there.
  *
  * `profile.closed.sound` (AU-28) is what the closed eyes sound like: a list worked on what the `sound` list gives, before the
- * guard, and mixed with it by the weight of the closed picture in the picture's own blinks (`blinkSpans`). Only those
- * stretches are worked. The guard then holds the whole, once. An entry's seed is `versionSeed(version, i, 'closed ' + name)`.
+ * guard and with nothing under 30 Hz (`lowCut`, AU-29), and mixed with it by the weight of the closed picture in the picture's
+ * own blinks (`blinkSpans`). Only those stretches are worked, and outside them the open sound is not cut. The guard then holds the whole, once. An entry's seed is `versionSeed(version, i, 'closed ' + name)`.
  * With no such list, with every entry of it off, or with no blink that shuts the view, no sample is touched. The Python
  * ignores the key.
  */
@@ -512,14 +547,14 @@ export function renderSound(sound, rate, profile, intensity, options = {}) {
  * the result also has `open`, what the `sound` list gave before the closed sound and the guard: `closedSteps` starts from it,
  * and it is not to be played.
  */
-export function* renderSteps(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null, geometrySeed = null } = {}) {
+export function* renderSteps(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null, geometrySeed = null, held = 0 } = {}) {
   checkArguments(sound, rate, intensity, rise, fall);
   const size = sound[0].length;
   const limits = caps(sound, rate);
   const course = { rise, fall, pictureFixed, version, settle, geometrySeed };
   const { times, entries } = entriesOf(profile, profile.sound ?? [], intensity, size, rate, { ...course, fixed });
   const place = (profile.effects ?? []).findIndex((use) => use.effect.name === 'blinks');
-  const blinks = { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, version };
+  const blinks = { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, version, held };
   const behind = closedEntries(profile, intensity, size, rate, course);
   const spans = behind.length ? blinkSpans(profile, intensity, size, rate, blinks) : [];
   if (!spans.length && !entries.some(isOn)) {
@@ -543,7 +578,8 @@ export function* renderSteps(sound, rate, profile, intensity, { seed = 0, rise =
   const open = result;
   for (const { first, last, weight } of spans) {
     const cut = (channels) => channels.map((x) => x.subarray(first, last));
-    let part = cut(open);
+    if (behind.every(({ use, points }) => new SpanValues(use, points, times, rate, last - first, first).off())) continue; // nothing to hear in it
+    let part = lowCut(cut(open), rate);
     const source = cut(sound);
     for (const { use, points, seed: own } of behind) {
       const values = new SpanValues(use, points, times, rate, last - first, first);
@@ -591,7 +627,8 @@ function closedEntries(profile, intensity, size, rate, course) {
 
 /**
  * AU-28: the closed sound from end to end, as the visitor's button plays it, one entry at a time as `renderSteps` gives it:
- * the profile's `closed.sound` over `open` (the `open` of `renderSteps`, or the input where the `sound` list changes nothing),
+ * the profile's `closed.sound` over `open` (the `open` of `renderSteps`, or the input where the `sound` list changes nothing) with
+ * nothing under 30 Hz (`lowCut`),
  * under the guard with the caps of `source`, the input. A blink adds nothing: the eyes are shut already. Returns what the
  * guard returns with `changed`, true, or null where every entry is off: the sound is then what it is with the eyes open.
  */
@@ -602,7 +639,7 @@ export function* closedSteps(open, source, rate, profile, intensity, { rise = 0,
   if (!behind.length) return null;
   const limits = caps(source, rate);
   const times = controlTimes(size / rate);
-  let result = open;
+  let result = lowCut(open, rate);
   let finished = 0;
   for (const { use, points, seed } of behind) {
     result = moduleOf(use).apply(result, new SampleValues(use, points, times, rate, size), { rate, channels: result.length, seed, caps: limits, source, recordings, view: null });

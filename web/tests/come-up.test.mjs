@@ -294,7 +294,7 @@ pageTest('the course runs over three loops of the test video: late in loop 1 it 
   state = await courseState(page);
   assert.equal(state.lap, 1, 'a move stays in the loop the video is in');
   assert.equal(state.now, 1);
-  const held2 = compare(rgbOf(await canvasPixels(page)), pythonAt(120, 0, 0));
+  const held2 = compare(rgbOf(await canvasPixels(page)), pythonAt(120, 0, 0, COURSE, 10 + 120 / FPS)); // at 15 s of the course: the effects go by its clock (FX-100)
   assert.ok(held2.max <= MAX_LEVELS && held2.mean < MEAN_LEVELS, `loop 2 is at the intensity set: ${held2.max}, mean ${held2.mean}`);
   label = await intensityLabel(page);
   assert.equal(label.seen, '1.00', 'while the course holds, the one number');

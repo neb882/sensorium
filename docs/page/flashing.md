@@ -158,6 +158,12 @@ the focus and Escape leaves the notice up. The answer is kept in this browser's 
 or `reduce`), beside what WB-31 keeps, and the notice is not shown again; where storage is blocked it is asked each visit. A list,
 "Flashing" (`#flash-mode`), shows the answer once it is given and changes it. `#app` carries `data-flash-mode`.
 
+**When the notice shows (PF-05).** It is up from the first paint, over the opening video's first frame, before the page's modules have come:
+`first.js` shows it, with the focus and the Escape key it has always had. An answer given before the page can act is kept. The notice goes, the plain
+picture stands, the line "Getting the effects ready." shows in the bar on the picture, and the video plays as soon as the page can play it, with no second
+press. Where `app.js` or a module of it does not come, all but the page's top goes and a line says that the page could not start, whether the notice was
+answered or not. What cannot be used yet is dim and lights up as it can. `web/tests/first-paint.test.mjs` holds this.
+
 - **"Reduce flashing"** is the guard of this section, as it was before FL-07.
 - **"Show as made"** draws the profile as it is tuned: the guard (`Guard.setOff(true)`) draws every frame with `d` 1, decides
   nothing and shows none of its words or its button. The counter goes on counting, and the note that the video itself flashes

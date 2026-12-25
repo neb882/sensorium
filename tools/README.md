@@ -117,7 +117,14 @@ and `uv sync --locked`.
 
 `page_previews.mjs` draws the small pictures on the page's substance buttons (`web/profiles/previews/`), over the hillside the page opens on: run it as
 `node tools/page_previews.mjs`, or with the names of the drafts to draw again, after a change to a draft that a person would
-see at that size, and look at them. It needs `npm ci`. `tests/test_web_manifest.py` holds that each listed draft has one.
+see at that size, and look at them. `first` draws `web/first.jpg`, the picture on show until the page draws its own. It needs `npm ci`. `tests/test_web_manifest.py` holds that each listed draft has one.
+
+## A first visit
+
+`first_visit.mjs` does two things. `node tools/first_visit.mjs --modules` writes the list of modules in `web/first.js`, which a browser asks
+for at once: run it after a module is added or taken away. `tests/first-paint.test.mjs` fails until then. Without `--modules` it measures how long a first
+visit waits for the flash notice and for a picture, on a line of 1.6 Mbit a second and 150 ms, over HTTP/2 with gzip. `--web FOLDER` measures another copy
+of `web/`, and `--shots FOLDER` saves the page as it is first seen and once it can act. It needs `npm ci` and `openssl`.
 
 ## The page's icon
 

@@ -28,23 +28,25 @@
     <h1 class="mark"><img src="icon.svg" width="22" height="22" alt="">sensorium</h1>
     <p id="tagline">What hallucinogens are reported to look and sound like, drawn over any picture or video.</p>
   </div>
-  <button type="button" id="about-open" class="link" aria-expanded="false" aria-controls="about-panel">About</button>
+  <button type="button" id="about-open" class="link" inert aria-expanded="false" aria-controls="about-panel">About</button>
 </header>
+<noscript><p id="no-script">This page draws in the browser, with JavaScript, which is turned off here. Turn it on and load the page again.</p></noscript>
 
-<p id="status" role="status">Starting.</p>
-
-<main id="app" class="shell" hidden>
+<!-- The page as a first visit has it, there from the first paint (PF-05). What cannot be used yet is inert: app.js takes that away. -->
+<main id="app" class="shell" data-starting="true" data-tune="closed">
   <section id="output" aria-label="The picture">
     <div id="stage">
       <div id="frame">
-        <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+        <canvas id="picture" width="640" height="360" aria-label="The picture, with the profile applied"></canvas>
+        <img id="first" src="first.jpg" width="640" height="360" alt="" fetchpriority="high">
         <div id="stage-bar">
+          <p id="status" role="status">Starting.</p>
           <div id="transport" hidden>
             <button type="button" id="play" class="ib" aria-label="Play"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path class="i-play" d="M8 5.5v13l11-6.5z"/><g class="i-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g></svg><span class="words">Play</span></button>
             <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
             <output id="time" for="position">0:00 / 0:00</output>
           </div>
-          <div id="stage-tools">
+          <div id="stage-tools" inert>
             <button type="button" id="compare" class="ib" aria-pressed="false" aria-label="Hold to compare with the original" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same."><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 3v18"/></svg><span class="words">Hold to compare</span></button>
             <button type="button" id="flip-camera" class="ib" aria-label="Flip camera" title="Flip camera: change to the camera that faces the other way." hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5-2.2M15 13a3 3 0 0 1-5 2.2M14 9.5v1.5h-1.5M10 16.5V15h1.5"/></svg><span class="words">Flip camera</span></button>
             <button type="button" id="closed-eyes" class="ib" aria-pressed="false" aria-label="Close your eyes" title="Close your eyes: the scene goes to the dark behind the eyelids, and what the profile shows there comes up. Press again to open them. The E key does the same."><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 11c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5"/><path d="M6 15.5l-1.5 2M12 16.5v2.5M18 15.5l1.5 2"/></svg><span class="words">Close your eyes</span></button>
@@ -76,18 +78,25 @@
         <p id="video-flash-note" role="status" hidden></p>
       </div>
       <p id="timing" hidden></p>
-      <p id="preview-note" hidden>A live preview: a slower device skips frames. "Save video" draws every one.<span id="preview-size"> A smaller size under Tune, "Drawn at", plays more smoothly.</span></p>
-      <p id="test-video-note" hidden>Picture: a frame of a drone flight over a burnt hillside, from archive.org, CC0 1.0.</p>
+      <p id="preview-note">A live preview: a slower device skips frames. "Save video" draws every one.<span id="preview-size" hidden> A smaller size under Tune, "Drawn at", plays more smoothly.</span></p>
+      <p id="test-video-note">Picture: a frame of a drone flight over a burnt hillside, from archive.org, CC0 1.0.</p>
     </div>
   </section>
 
-  <section class="substance" aria-labelledby="substance-label">
+  <section class="substance" inert aria-labelledby="substance-label">
     <h2 class="visually-hidden" id="substance-label">Substance</h2>
-    <div id="substances" class="chips" role="group" aria-labelledby="substance-label"></div>
+    <div id="substances" class="chips" role="group" aria-labelledby="substance-label">
+      <button type="button" class="chip" data-profile="psilocybin-draft" aria-pressed="true"><img data-src="profiles/previews/psilocybin-draft.jpg" alt="" decoding="async">Psilocybin</button>
+      <button type="button" class="chip" data-profile="lsd-draft" aria-pressed="false"><img data-src="profiles/previews/lsd-draft.jpg" alt="" decoding="async">LSD</button>
+      <button type="button" class="chip" data-profile="dmt-draft" aria-pressed="false"><img data-src="profiles/previews/dmt-draft.jpg" alt="" decoding="async">DMT</button>
+      <button type="button" class="chip" data-profile="deliriants-draft" aria-pressed="false"><img data-src="profiles/previews/deliriants-draft.jpg" alt="" decoding="async">Deliriants</button>
+      <button type="button" class="chip" data-profile="ketamine-draft" aria-pressed="false"><img data-src="profiles/previews/ketamine-draft.jpg" alt="" decoding="async">Ketamine</button>
+      <button type="button" class="chip" data-profile="" aria-pressed="false"><img data-src="profiles/previews/none.jpg" alt="" decoding="async">None</button>
+    </div>
   </section>
 
-  <section id="controls" aria-label="Controls">
-    <div id="intensity-group" class="intensity" hidden>
+  <section id="controls" inert aria-label="Controls">
+    <div id="intensity-group" class="intensity">
       <div class="label head"><label for="intensity">Intensity</label><span class="now"><span id="intensity-now" aria-hidden="true" hidden></span><output id="intensity-value" for="intensity">0.50</output></span></div>
       <input type="range" id="intensity" min="0" max="1" step="0.01" value="0.5">
       <div id="intensity-steps" class="steps" hidden></div>
@@ -263,6 +272,8 @@
   </section>
 </main>
 
+<script src="first.js"></script>
+<script nomodule src="no-modules.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

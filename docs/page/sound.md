@@ -22,8 +22,9 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   `lib/sound/tinnitus.js`), `knocks` and `heartbeat` (AU-10, below), `auditory-misinterpretation` (AU-14, below), `auditory-enhancement`, `orbit` and `pulse` (AU-17, below), and `static` (AU-22, `lib/sound/static.js`: a band of noise, held or in bursts, which the DMT draft uses (the deliriant draft has it at 0); held within 1e-6 of the Python in `tests/sound.test.mjs`, measured at most 1.32e-14 on the lane's clips, 4.9e-16 over two clips of 30 seconds that hold bursts, and 9.9e-15 with a rise, the band moving within the clip). Each is the Python module's arithmetic, line for line, and each has its box. `static`'s band runs here one sample at a time; the Python works the same recurrence a block at a time.
   `auditory-suppression`'s `blinks` and `dip` (AU-13) dull and dip the sound while the picture's blinks close the view: the worker
   is handed the profile's picture effects and the picture's hand-set values, finds the `blinks` effect and lays its blinks from the
-  seed the page gives the picture's blinks (`defaultSeed` of its place), so the sound closes with the picture (`viewClosed` in
-  `lib/sound/render.js`). Moving a slider of the picture's blinks makes the track again. Every draft in
+  seed the page gives the picture's blinks (`versionSeed` of its place), at the seconds of the course, which starts at the press (`start`,
+  below), as the picture's do. It passes by the blinks the picture passes by (`held`). So the sound closes with the picture (`viewClosed` in
+  `lib/sound/render.js`), over a video of any length (`tests/press-lids.test.mjs`). Moving a slider of the picture's blinks makes the track again. Every draft in
   `docs/drafts/` plays, its voices too, and none names `recorded`, which AU-18 removed. Measured largest difference from the Python's
   `render_sound` in `tests/sound.test.mjs`: 8e-15 for `tests/profiles/distortion.json`, 1e-16 for
   `tests/profiles/tinnitus.json`, 2e-14 for the psilocybin-20 draft and 6e-15 for dmt-21.
@@ -173,7 +174,7 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   round, and intensity 0 was not the input there.] `tests/sound-worker.test.mjs` plays the player's nodes sample by sample in
   node, and `tests/sound-page.test.mjs` reads the nodes that the browser was given.
 - **Closed eyes** (AU-28). A profile's `closed.sound` (`docs/PROFILES.md`, "Closed eyes") is mixed into the track over the picture's own
-  blinks (`blinkSpans` in `lib/sound/render.js`), so it is in the track that goes round and in a saved video. The visitor's button
+  blinks (`blinkSpans` in `lib/sound/render.js`), so it is in the track that goes round and in a saved video. It is worked on the open sound with everything under 30 Hz taken off (`lowCut`, AU-29), so that a song's bass drum does not make the guard turn the closed sound down. The visitor's button
   plays the closed sound from end to end ([closed-eyes.md](closed-eyes.md), "Closed eyes"). For that the worker keeps two more tracks in 32-bit
   numbers for a track of 60 seconds or less: what the open list gave before the guard, and the closed sound (`closedSteps`), which it makes from the first in its spare time once the
   open track has come in and 2 seconds have gone by with nothing asked for (guessed; `QUIET` in `lib/sound/player.js`), one entry at a time, and drops as soon as other settings are asked for. The closed sound goes through the
@@ -249,6 +250,14 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
   Chromium; a 60-second stereo clip through deliriants-14's sound at 1 took the worker 4.6 seconds (measured, not held; the
   suppression and the voices of deliriants-8 took 2.7). The sentence is put there by `SoundPlayer.onChange` (`lib/sound/player.js`),
   which appends `voicesNote` to `#sound-note` after the page writes the line.
+- **No sound waits for the readings (PF-05).** The four readings are 2.75 MB, about 14 seconds on a slow line. The first track is made without
+  the voices and comes in; then the readings are asked for (`SoundPlayer.readVoices`). Once they are there the track is made again and comes
+  in by the usual crossfade under the guard, if the profile on show still wants them. The sound of a substance pressed meanwhile waits
+  for nothing. `soundState().busy` is true until then.
+- **A course that starts at a press (PF-05).** The worker's `start` is the second of the track at which the course begins (`docs/page/course.md`,
+  "Where it starts"); it can be under 0. The worker turns its input so that it begins there (`turned`), renders it, and turns the result back. Turning
+  joins the input's end to its beginning, so an input that is loud at both has caps up to 3 dB over the real one's: where the start is not 0 the
+  result goes through the guard once more, with the caps of the input as it is (`turnedBack`). The closed eyes' sound is made in the same way.
 - **What is left alone.** A picture, a video with no sound the browser can read, and a profile without a
   `sound` list (while no changed track has been heard for this video): the element plays its own sound, as before, and the
   tick box does not show. A sound of more than two channels is not changed (the Python refuses it too).

@@ -20,15 +20,19 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   trails build from there. No draw is made from that moment until the move has finished (`seeked`) and the browser has
   presented a frame, so that a draw that was already asked for (a slider, the pause's redraw) does not take the frame
   from before the jump into the new session. If no new frame comes, because the move landed on the frame on show, that
-  frame is drawn 300 ms after `seeked`. Playing on from the end, which starts the video again from 0, is a jump too: it
-  is told by a new frame whose time is before the one drawn last, and that frame is the first of the new session. (The
+  frame is drawn 300 ms after `seeked`. A course that starts again is a jump too, and so is a video with no
+  course over several loops that plays on from its end: it is told by a new frame whose time in the course is before the one drawn last, and
+  that frame is the first of the new session. Under a course of several loops the video going round is no jump, and the
+  session goes on (FX-100, [course.md](course.md), "The course"). (The
   video's own `seeking` event is not used: it can come after the first frame of the new place has been presented.)
 - What an effect is handed for a frame, `info = { index, seconds, repeat }`:
-  - A new frame is one the browser has presented that is not the frame drawn last. Its `seconds` is that frame's own
-    presented time (`mediaTime`, from `requestVideoFrameCallback`), never the video element's `currentTime`, which
+  - A new frame is one the browser has presented that is not the frame drawn last. Its `seconds` is the frame's second in the
+    course (FX-100): that frame's own presented time (`mediaTime`, from `requestVideoFrameCallback`) and, under a course of several
+    loops, the loops before it, counted from where the course starts. It is never taken from the video element's `currentTime`, which
     can lie behind or ahead of the frame on show. Its `index` is 0 for the first frame of a session and one more than
     the last new frame after that. `repeat` is `false`. The times of new frames only rise while the video plays
-    forward or is moved forward. A jump back with the position slider is the one way a time goes back.
+    forward or is moved forward. A jump back with the position slider, the course starting again and a
+    change of "Come down" are the ways a time goes back, and each begins a new session.
   - A redraw of the frame already on show (a slider or the flash box moved while paused, or the pause itself) is
     handed the same `index` and `seconds` as before and `repeat: true`. An effect with memory takes a frame in
     when `repeat` is `false` and, when it is `true`, draws from what it remembers without taking the frame in again.
@@ -47,7 +51,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   gives Auto (the default), Full (the video's own size), 1280 or 640. The three fixed choices are never changed by the page. The frame is made smaller by the browser's own scaling as it is read through the 2D
   canvas (`Clip.limit`, `lib/video.js`), so the effects, the flash count and "Save picture" all work at the drawn size. A new
   size makes a new session, as a clip of another size does. A video already within the cap is drawn at its own size, and the
-  test video (512 by 288) has no choice. "Save video" draws at the video's own size, whatever is chosen here, or at the size chosen in the Save panel. In the tests' Chromium,
+  opening video and the other scenes (640 by 360) have no choice. "Save video" draws at the video's own size, whatever is chosen here, or at the size chosen in the Save panel. In the tests' Chromium,
   which draws WebGL in software, lsd-draft at 1 on a 1920 by 1080 clip drew 0.12 new frames a second before the cap and 0.52
   at 1280 by 720 (`web/tests/measure_live_play.mjs`, since removed, on a machine other work shared, 2026-12-03; `docs/reports/WB-29.md`).
 - **Auto** (WB-51, `lib/keepup.js`; every figure guessed). Auto starts at a cap of 1280 and steps down when the play falls
@@ -82,6 +86,9 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   the effects, waited for by a read of one pixel of the result), to follow (the session's one follow: its small picture and
   its read-back, WB-52; 0 with no effect that follows, and not in the draw's figure), to count (the block means and their read-back) and to read back
   whole (0 in live play), with the new frames drawn a second and the size drawn at. It is for reading on one's own device.
+- **A video that waits for Play is drawn changed (PF-05).** A chosen video waits on its first frame, and that frame shows the substance at the
+  intensity set: its course stands just past the come-up ([course.md](course.md), "Where it starts (PF-05)"). Until then it was drawn at 0, so it looked
+  unchanged. Play goes on from there.
 - **A picture the visitor chooses is a clip too** (WB-66, `StillClip`, `lib/still-clip.js`), so that what moves with time in a
   profile moves over a photo. It plays at once, or once the flash notice is answered; where the device asks for reduced motion
   it waits at second 0, drawn, for a press of Play. After the camera is stopped it comes back from second 0.

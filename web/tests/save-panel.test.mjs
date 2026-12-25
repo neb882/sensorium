@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT } from './support.mjs';
+import { openingVideo } from './pagetools.mjs';
 import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
 import { makeClip, loadClip } from './videotools.mjs';
 import { findFfmpeg, decodeWebm, saveAndWait, download, frameTimes, missingFrames } from './savetools.mjs';
@@ -321,7 +322,7 @@ test('WB-71: on a phone a save of the opening scene is seen as it runs: its word
   const opened = await openPage(browser, site, { width: 390, height: 844, tune: false, start: null });
   const { page } = opened;
   try {
-    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await openingVideo(page);
     await page.locator('#own-open').click(); // open as well, the harder case
     await page.locator('#save-open').click();
     await page.locator('#save-video').click();

@@ -4,9 +4,11 @@ import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
-import { openTestClip, OPENING } from './lib/test-clip.js';
+import { openTestClip, readPhoto, OPENING } from './lib/test-clip.js';
 import { StillClip } from './lib/still-clip.js';
 import { openCamera, cameraWords, askCamera, otherWish, videoInputs, facingOf, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
+import { Schedule, closedness, firstStart, floorGap } from './effects/blinks.js';
+import { versionSeed } from './lib/seed.js';
 import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
@@ -37,7 +39,7 @@ const state = {
   clip: null, // the video, as a Clip (lib/video.js) the test video, a TestClip (lib/test-clip.js), a chosen picture, a StillClip (lib/still-clip.js, WB-66), or null
   stopWatching: null, // ends the call for each new frame of the video
   listeners: null, // an AbortController for the listeners on the video element
-  last: null, // {index, seconds} of the frame last drawn through the session, to tell a redraw of it from a new frame
+  last: null, // {index, seconds, running, from} of the frame last drawn through the session (`running` its second in the course, `from` where that started), to tell a redraw of it from a new frame
   jump: null, // set from the moment the video is moved to another time until the frame there is drawn: {stale, landed, expired}
   scrubbing: false, // the position slider is being dragged
   session: null, // {key, session}: one Session for as long as the video, its size and the profile stay the same
@@ -57,6 +59,12 @@ const state = {
   lap: 0, // the loop of the video's course that the frame on show is in, from 0 (WB-38)
   lapLast: null, // the time of the last frame seen, from which a loop is counted when the time goes back; null after a move
   lapTarget: null, // the time a move went to, while no frame since it has been counted (HK-26); null otherwise
+  from: 0, // where the course starts (PF-05), in seconds of the video's loops from the first loop's start: 0 for the plain course; it can be under 0
+  quick: false, // the first round after a choice (PF-05): its come-up is short, until the course starts again
+  held: 0, // in that round a blink that begins before this second of the course is passed by, eyes open, by the picture and the sound (PF-05, FX-100); 0 for none
+  placed: 0, // the second of the course at which that round began, where the choice was made
+  slowSound: false, // in that round the sound of the slow come-up has been asked for already (`seeCourse`)
+  courseAt: null, // the second of the course of the last frame seen; null after a move or a new start
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
@@ -162,7 +170,7 @@ function riseVideoWords(duration) {
   const over = loops > 1
     ? `over ${loops} loops of this video (${Math.round(loops * duration)} seconds), the fewest that last ${LEAST_COURSE} seconds,`
     : 'over one pass of this video';
-  return `The course: the effects climb from nothing to the intensity set, hold it, and come down to nothing again, ${over} and then it starts again. The lists give the shares of the course. With no come-down the climb is over each pass of the video. A saved video is one pass of the video, so its course runs over the video's own length once.`;
+  return `The course: the effects climb from nothing to the intensity set, hold it, and come down to nothing again, ${over} and then it starts again. The first climb after you choose something is over in ${QUICK_RISE} seconds. The lists give the shares of the course. With no come-down the climb is over each pass of the video. A saved video is one pass of the video, so its course runs over the video's own length once.`;
 }
 
 /** The words under the two lists for the clip (WB-38), with a sentence more where the profile comes down by way of black (WB-40). */
@@ -190,7 +198,8 @@ function courseSpan() {
   if (!state.clip || state.clip.still || !state.profile) return { rise: 0, fall: 0, length: 0 };
   if (state.clip.live) return { rise: state.rise * CAMERA_SPAN, fall: 0, length: 0 };
   const length = courseLoopCount() * state.clip.duration;
-  return { rise: state.rise * length, fall: state.fall * length, length };
+  const rise = state.rise * length;
+  return { rise: state.quick ? Math.min(QUICK_RISE, rise) : rise, fall: state.fall * length, length };
 }
 
 /** The course of one pass of the video, which a saved video is (WB-38): the same shares of the video's own length. */
@@ -234,10 +243,158 @@ function seeLap(seconds) {
   }
   state.lap = lapAt(seconds);
   state.lapLast = seconds;
+  seeCourse(seconds);
 }
 
-/** The time in the course of the frame at `seconds` of the video: the loops before the one it is in, and its own time. */
-const courseSeconds = (seconds) => (hasLength() ? lapAt(seconds) * state.clip.duration + seconds : seconds);
+/** The time of the frame at `seconds` of the video from the start of the video's first loop: the loops before the one it is in, and its own time. */
+const loopSeconds = (seconds) => (hasLength() ? lapAt(seconds) * state.clip.duration + seconds : seconds);
+
+/** The time in the course of the frame at `seconds` of the video: counted from where the course starts (`state.from`), round its length. */
+function courseSeconds(seconds) {
+  const at = loopSeconds(seconds);
+  const { length } = courseSpan();
+  if (state.from === 0 || !(length > 0)) return at;
+  return (((at - state.from) % length) + length) % length;
+}
+
+// ---- where the course starts (PF-05) ----
+
+const QUICK_RISE = 3; // seconds of play that the first come-up after a choice lasts, or the visitor's own where that is shorter. Guessed
+const PRESSED_AT = 1; // the second of that come-up at which a substance pressed over a playing video comes in. Guessed
+const PAST_RISE = 0.05; // how far past the come-up a paused video stands, in seconds
+const HOLD_OPEN = 3; // seconds after a press over a playing video in which no blink of the profile's shuts the view; one that begins in them is passed by whole. Guessed
+
+/** The opening video while it is paused only because it is about to play (`onAnswered`), or null: its course starts at 0. */
+let openingClip = null;
+
+/**
+ * The course starts where the video stands, since the visitor has chosen something, and its first come-up is short: so a press
+ * shows, whatever second of the video it came at. It is at `at` seconds of the course there: at 0 for the opening video, which is
+ * about to play; a second in for a press while the video plays, so that the first frame shows the substance; and just past the
+ * come-up for what is paused, so that a paused frame shows it at the intensity set. Play moves nothing. With no course nothing starts.
+ */
+function beginCourse(seconds = state.clip?.frameTime ?? 0) {
+  plainCourse();
+  if (!hasLength() || !state.profile || !(state.rise > 0 || state.fall > 0)) return;
+  state.quick = true;
+  const { rise } = courseSpan();
+  const at = openingClip === state.clip ? 0 : playing() ? Math.min(PRESSED_AT, rise) : rise + PAST_RISE;
+  state.placed = at;
+  // The same second for a paused picture, which stands later in the course: held on from there, the first spell of most versions would be passed by. With no
+  // come-up nothing is held, in the picture or the sound.
+  state.held = rise > 0 ? (openingClip === state.clip ? 0 : PRESSED_AT) + HOLD_OPEN : 0;
+  state.from = loopSeconds(seconds) - at;
+}
+
+/**
+ * The visitor moves the video to `target` seconds. Back over where the round they are in began, or, in the round of a choice, over the place
+ * of the choice, the course begins again there, as a choice there would begin it: it would else be at the end of the course, or low on the
+ * climb, and a paused picture would go plain. Any other move leaves the course as it is. Called before the move is noted.
+ */
+function moveCourse(target) {
+  if (!hasLength() || !state.profile) return;
+  const place = loopSeconds(state.lapTarget ?? state.clip.frameTime); // a move that has not landed yet is where the visitor is
+  const began = place - courseSeconds(state.lapTarget ?? state.clip.frameTime) + (state.quick ? state.placed : 0);
+  const to = (state.lap % courseLoopCount()) * state.clip.duration + target; // it stays in its loop
+  if (to >= began - 1e-6) return;
+  state.lapLast = null;
+  beginCourse(target);
+  updateSound();
+}
+
+/** The course as the two lists give it, from the video's start. */
+function plainCourse() {
+  Object.assign(state, { from: 0, quick: false, held: 0, slowSound: false, courseAt: null });
+}
+
+/**
+ * A frame of the course is on show. Where the course has started again, its come-up is the slow one from here on: at no other
+ * moment, since what happens at the top is timed from the come-up's end (`sinceTop`), and would jump. The sound of the slow one is
+ * asked for before that, once the two are the same from there on and nothing is being made, so that it is in place for the next round.
+ */
+function seeCourse(seconds) {
+  if (!state.quick) return;
+  const { length } = courseSpan();
+  const at = courseSeconds(seconds);
+  const again = state.courseAt !== null && at < state.courseAt - length / 2;
+  state.courseAt = at;
+  if (again) {
+    const wanted = !state.slowSound && !oneSound();
+    Object.assign(state, { quick: false, held: 0, slowSound: false });
+    if (wanted) updateSound();
+    return;
+  }
+  if (!playing() || oneSound()) return;
+  const same = at >= slowSoundFrom(length) && !passedBy(blinkAt(at)); // the slow one's sound goes behind the lids in every blink
+  if (state.slowSound === same || (same && soundBusy())) return;
+  state.slowSound = same; // false again where the visitor went back to before it
+  updateSound();
+}
+
+/**
+ * Whether the sound of this round is that of every round, so that no other is to be asked for: the visitor's own come-up is no longer than
+ * the short one, and no blink that would be seen is passed by.
+ */
+function oneSound() {
+  const { rise, length } = courseSpan();
+  if (state.rise * length > rise) return false;
+  for (let at = 0; at < state.held + 0.05; at += 0.05) if (passedBy(blinkAt(at)) && closedAt(at) > 0) return false;
+  return true;
+}
+
+/**
+ * The second of the course from which the sound of the slow come-up is that of the short one: the end of the slow one. A sound
+ * that follows the picture's places (AU-23) differs all through the top, as its places are timed from the come-up's end: the come-down's start.
+ */
+function slowSoundFrom(length) {
+  const { sound: list = [], closed } = state.profile ?? {};
+  const follows = [...list, ...(closed?.sound ?? [])].some((use) => Object.keys(use.places ?? {}).length);
+  return follows ? length - state.fall * length : state.rise * length;
+}
+
+/** Whether a sound is being asked for or made, or the readings the voices are cut from are on their way. */
+const soundBusy = () => Boolean(sound.busy) || soundTimer !== null || sound.voices === 'reading';
+
+/**
+ * The profile's blink that is under way at `at` seconds of the course, `{ start, end }`, its end that of its linger, or null: the one the
+ * session's `blinks` draws and the sound goes behind (`blinksOf` in lib/sound/render.js), by the same schedule.
+ */
+function blinkAt(at) {
+  const { profile, version } = state;
+  const place = profile.effects.findIndex((use) => use.effect.name === 'blinks');
+  if (place < 0) return null;
+  const { close, shut, every, uneven, first } = valuesOf(profile.effects[place], state.intensity, state.overrides[place] ?? {}, 0, state.intensity);
+  const [, start] = new Schedule(versionSeed(version, place, 'blinks')).event(at, every, uneven, floorGap(close, shut), firstStart(close, shut, first));
+  const end = start + close + shut + Math.max(close, profile.closed?.linger ?? 0);
+  return at >= start && at < end ? { start, end } : null;
+}
+
+/** How far the profile's blinks shut the view at `at` seconds of the course, 0 to 1, passed by or not. */
+function closedAt(at) {
+  const { profile } = state;
+  const place = profile.effects.findIndex((use) => use.effect.name === 'blinks');
+  const blink = blinkAt(at);
+  if (!blink) return 0;
+  const { intensity } = courseDark(state.intensity, at, courseSpan(), profile.comedown ?? null, profile.comeup ?? null);
+  const { close, shut, closed } = valuesOf(profile.effects[place], intensity, state.overrides[place] ?? {}, at, state.intensity);
+  return closed * closedness(at - blink.start, close, shut);
+}
+
+/** Whether a blink that is under way is passed by, whole, since it began before the first seconds after a choice were over (`state.held`). The sound passes it by too. */
+const passedBy = (blink) => state.held > 0 && blink !== null && blink.start < state.held;
+
+/**
+ * The values with what holds the profile's blinks open at the frame at `seconds`: those that are passed by, for which the effect is told
+ * `held` and leaves them out of all it says of the lids, before, during and after them; and one that is under way on a paused frame, in a course with a come-up.
+ * [Outside a blink a pause changes nothing, since who stands in a scene goes by when the lids shut (`shutsOf`).] The visitor's own
+ * "Close your eyes" is not in them, and is heeded.
+ */
+function heldOpen(profile, values, seconds) {
+  if (!hasLength() || !state.profile) return values;
+  const paused = state.clip.paused && courseSpan().rise > 0 && blinkAt(courseSeconds(seconds)) !== null;
+  if (!paused && !(state.held > 0)) return values;
+  return values.map((own, i) => (profile.effects[i].effect.name === 'blinks' ? { ...own, held: state.held, ...(paused ? { closed: 0 } : {}) } : own));
+}
 
 /**
  * The intensity the frame at `seconds` is drawn at and its darkness, as `{ intensity, dark }`: the one set, or, in a course, the
@@ -415,9 +572,13 @@ function holdBack(text) {
 
 /**
  * The frame on show, drawn through one Session for as long as the video, its size and the profile stay the same.
- * `seconds` is the frame's own presented time. A frame whose time is the one drawn last is a redraw of it (the
- * settings moved, or the video was paused): it is handed the same index and time as before and `repeat: true`, so
- * that an effect with memory can draw from what it remembers and not take the frame in again.
+ * `seconds` is the frame's own presented time. The picture goes by the course's clock (FX-100): every effect, the follow, the
+ * settle and the guard are told `running`, the frame's second in the course (`courseSeconds`), which runs on through the loops
+ * of the video, so that a loop is no break. It is the frame's own time only where the course starts at the video's start (`state.from` 0) and the
+ * video does not loop under it. Only what is meant for
+ * the video itself reads `seconds`: the features of its sound and the camera's warm-up. A frame whose second in the course is
+ * the one drawn last is a redraw of it (the settings moved, or the video was paused): it is handed the same index and time as
+ * before and `repeat: true`, so that an effect with memory can draw from what it remembers and not take the frame in again.
  */
 function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // A second line of defence behind the gate in `draw`: the video path calls the session directly, and so skips
@@ -426,56 +587,64 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   if (flash.length && !allowFlicker) throw new Error(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
   const limit = api.gpu.limit();
   if (image.width > limit || image.height > limit) throw new Error(`the ${state.clip.still ? 'photo' : 'video'} is larger than this browser's graphics limit of ${limit} pixels on a side`);
-  // Time only goes back when the video was moved back or started again. The move's own event may come after the
-  // first frame of the new place has been presented (playing on from the end does), so a frame whose time is
-  // before the one drawn last is a jump too: the session is given up and this frame is the new one's first.
-  if (state.last !== null && seconds < state.last.seconds) dropSession();
+  const running = courseSeconds(seconds);
+  // The course's time only goes back when the course starts again, the video was moved back, or "Come down" was changed to a
+  // course of fewer loops. The move's own event may come after the first frame of the new place has been presented, so a frame
+  // whose time is before the one drawn last is a jump too: the session is given up and this frame is the new one's first. The
+  // video going round under a course of several loops takes nothing back, and the session goes on (FX-100).
+  if (state.last !== null && running < state.last.running) dropSession();
+  // A choice moves the course's start under the frame on show (`beginCourse`, `plainCourse`), forward too: that is a move as well.
+  if (state.last !== null && state.last.from !== state.from) {
+    state.guard.jump();
+    dropSession();
+  }
   const key = `${state.profile ? `p${state.token}` : `e${state.single}`}|${image.width}x${image.height}|v${state.version}`;
   if (state.session?.key !== key) {
     dropSession(true); // it goes on after a loss (`graphicsBack`) and at another size, and in no other substance or version
     api.gpu.trim();
     state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, state.version) };
-    if (state.look?.of === sizeless(key)) state.session.session.look = state.look.look;
+    if (state.look?.of === sizeless(key)) state.session.session.goOn(state.look.left);
+    else state.look?.left.letGo();
     state.look = null;
     state.calm = profile.settle ? { rest: createSettle(profile.settle, state.version), eyes: createEyes() } : null;
   }
-  const repeat = state.last !== null && state.last.seconds === seconds;
+  const repeat = state.last !== null && state.last.running === running;
   const index = repeat ? state.last.index : state.frames++;
   // In a course the waves are read at the time in the course and the intensity is the course's at that time, with the steady
   // parameters at the intensity set, as the Python's `--rise` and `--fall` do (WB-38: the time in the course counts the loops
   // before this one).
   // A parameter that hears the sound (FX-35) reads its features at this frame's time.
   // A come-down by way of black (WB-40) gives the frame a darkness too, and the effects' info says where the top of the course is.
-  const { intensity: now, dark } = courseDark(intensity, courseSeconds(seconds), courseSpan(), profile.comedown ?? null, profile.comeup ?? null);
+  const { intensity: now, dark } = courseDark(intensity, running, courseSpan(), profile.comedown ?? null, profile.comeup ?? null);
   showFrameIntensity(now);
   // A view that builds at rest (FX-51, the profile's `settle`): every effect but `blinks` is read at `now` times the settle's
   // factor, which the new frames before this one set, and the swell at the time in the course. The closed list, its grey, the
   // darkness, the sliders and "What am I seeing" keep `now`.
-  const open = state.calm ? now * state.calm.rest.factor(courseSeconds(seconds)) : now;
+  const open = state.calm ? now * state.calm.rest.factor(running) : now;
   // A swell (a wave of the profile) runs on through the loops of a course, as the sound's does, so that the two keep step and
   // the breathing does not start again at each loop.
-  const running = courseSeconds(seconds);
-  const values = settledValues(profile, now, open, state.overrides, running, intensity, heardNow(seconds));
+  const worked = settledValues(profile, now, open, state.overrides, running, intensity, heardNow(seconds));
+  const values = heldOpen(profile, worked, seconds);
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
   const warming = Boolean(state.clip?.live) && seconds < state.warmFrom + WARM;
-  const guardD = state.guard.begin(seconds, repeat);
+  const guardD = state.guard.begin(running, repeat);
   const damp = warming ? 0 : guardD;
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
   const timing = timings ? {} : null;
-  const info = { index, seconds, repeat, ...courseInfo(courseSpan(), courseSeconds(seconds)) };
+  const info = { index, seconds: running, repeat, ...courseInfo(courseSpan(), running) };
   // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button. While the
   // camera warms the eyes are held open (`open`), so that its frames are shown as they are whatever the profile's blinks say.
   const closing = profile.closed ? { closedValues: closedValues(profile, now, running, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
   // With a `settle` the session keeps the follow of the run (FX-55), whose speed and cuts the settle reads.
   const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming, intensity: now, follow: Boolean(state.calm) });
-  const figures = state.guard.finish(out.blocks, seconds, repeat);
+  const figures = state.guard.finish(out.blocks, running, repeat);
   // The frame's eye weight `w` holds the profile's blinks and the visitor's button; the first new frame with the eyes open again
   // after they were shut sets `rest` to 0.
-  if (state.calm && !repeat) state.calm.rest.step({ seconds, speed: out.moved.speed, cut: out.moved.cut, opened: state.calm.eyes.see(out.w) });
+  if (state.calm && !repeat) state.calm.rest.step({ seconds: running, speed: out.moved.speed, cut: out.moved.cut, opened: state.calm.eyes.see(out.w) });
   if (state.clip?.live) noteWarm(warming, figures);
-  state.last = { index, seconds };
+  state.last = { index, seconds, running, from: state.from }; // the video's own second too: `watchClip` asks it whether a paused frame is the one drawn
   canvas.dataset.damp = String(damp);
   showGuard();
   if (timing) noteTiming(timing, repeat);
@@ -697,8 +866,10 @@ function resetGuard() {
  */
 function startJump(target) {
   if (!state.clip) return;
+  moveCourse(target);
   state.lapLast = null; // a move stays in the loop of the course the video is in (WB-38)
   state.lapTarget = target; // and a frame from before it is not counted (HK-26)
+  state.courseAt = null; // the course going back by a move is not the course starting again (PF-05)
   state.guard.jump(); // the next new frame has a step of 0; `d`, the stay and the counter's window stay (the counter runs on the guard's clock)
   dropSession();
   if (state.jump) {
@@ -747,11 +918,13 @@ const sizeless = (key) => key.replace(/\|\d+x\d+\|/, '|');
 
 /**
  * Gives up the session, and with it the numbering: a new session starts again at frame 0. With `goesOn`, after a loss of the graphics or for
- * another size, what is behind the eyelids goes on in the next one: a press during a blink carries on that blink's scene, which no clock tells (FX-93).
+ * another size, what is behind the eyelids goes on in the next one: a press during a blink carries on that blink's scene, which no clock tells (FX-93),
+ * and so does the view that stays behind the lids (FX-101).
  */
 function dropSession(goesOn = false) {
+  if (!goesOn || state.session) state.look?.left.letGo();
   if (!goesOn) state.look = null;
-  else if (state.session) state.look = { of: sizeless(state.session.key), look: state.session.session.look };
+  else if (state.session) state.look = { of: sizeless(state.session.key), left: state.session.session.leave() };
   state.session?.session.dispose();
   state.session = null;
   state.calm?.rest.reset();
@@ -759,6 +932,9 @@ function dropSession(goesOn = false) {
   state.frames = 0;
   state.last = null;
 }
+
+/** Something is on the canvas: the opening video's first frame, which lay over it from the first paint, goes (PF-05). */
+const uncover = () => { $('first')?.remove(); };
 
 /** Draws what is on show: the picture, or the video's frame on show, which it reads and draws under its own time. */
 function draw(fromFrame = false) {
@@ -793,6 +969,7 @@ function draw(fromFrame = false) {
     state.shownVersion = state.version;
     state.shownFrom = source; // the very frame that was drawn from, set in the same step as `shown`
     if (alone) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
+    uncover();
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = state.savingPhoto;
     $('save-note').hidden = true;
@@ -934,6 +1111,7 @@ function drawInput() {
     const source = state.clip ? state.clip.grab() : state.image;
     if (!source) return;
     renderer.showInput(source);
+    uncover();
     canvas.dataset.compareDraws = String(Number(canvas.dataset.compareDraws || 0) + 1);
   } catch (error) {
     if (error instanceof GraphicsLost) return;
@@ -947,6 +1125,7 @@ function drawUnanswered() {
     const source = state.clip ? state.clip.grab() : state.image;
     if (!source) return;
     renderer.showInput(source);
+    uncover();
     canvas.dataset.unanswered = String(Number(canvas.dataset.unanswered || 0) + 1);
   } catch (error) {
     if (error instanceof GraphicsLost) return;
@@ -969,8 +1148,9 @@ function readFlashMode() {
   }
 }
 
-/** Shows the notice over the picture. With reduced motion asked for, "Reduce flashing" has the focus. */
+/** Shows the notice over the picture. With reduced motion asked for, "Reduce flashing" has the focus. `first.js` has shown it already, focus and all, on most visits (PF-05). */
 function openNotice() {
+  if (!$('flash-notice').hidden) return;
   $('flash-notice').hidden = false;
   $('flash-mode-group').hidden = true;
   $('stage').dataset.notice = 'open';
@@ -1010,7 +1190,12 @@ function setFlashMode(mode) {
 function onAnswered() {
   if (state.saving || !opening || !state.flashMode || !state.before?.test || !state.clip || state.clip.live || !state.clip.paused) return;
   opening = false;
-  if (!reducedMotion()) togglePlay();
+  if (reducedMotion()) return; // it stands drawn at the intensity set (`beginCourse`)
+  const { from } = state;
+  openingClip = state.clip;
+  beginCourse(); // at 0, wherever it stands
+  if (state.from !== from) updateSound();
+  togglePlay();
 }
 
 const PREPARE_AT_MOST = 1500; // milliseconds: how long a later visit's video waits on its first frame for the effects
@@ -1063,6 +1248,9 @@ function playStill() {
 
 /** True for a visit that found no answer to the flash notice kept: the page opens with the first profile (WB-36). */
 let firstVisit = false;
+
+/** True until the profile a visit opens with is chosen (PF-05): what the markup shows of the page stands until then. */
+let starting = true;
 
 /** True until the test video the page opened on has been started (`onAnswered`). */
 let opening = true;
@@ -1233,8 +1421,10 @@ function eyesLoop() {
   if (eyesFrame) return;
   const step = () => {
     eyesFrame = 0;
+    // Looked at before the draw: a slow one can outlast the last of the ramp, and the picture would then stay a little dark (PF-05).
+    const more = eyesShowing(eyesState());
     if (!playing() && api) draw();
-    if (eyes.held || eyesShowing(eyesState())) eyesFrame = requestAnimationFrame(step);
+    if (eyes.held || more) eyesFrame = requestAnimationFrame(step);
   };
   eyesFrame = requestAnimationFrame(step);
 }
@@ -1258,7 +1448,7 @@ function endCompare() {
   sound.compare(false);
   // A video that played on while the original was shown has moved on without the guard or the effects seeing its frames:
   // the frame now is drawn as the first after a move, as a jump is, and the guard's `d`, stay and count stay as they were.
-  if (state.clip && state.last !== null && state.last.seconds !== state.clip.frameTime) {
+  if (state.clip && state.last !== null && state.last.running !== courseSeconds(state.clip.frameTime)) {
     state.guard.jump();
     dropSession();
   }
@@ -1343,7 +1533,7 @@ function buildControls() {
   const holder = $('effect-controls');
   holder.replaceChildren();
   $('sound-controls').replaceChildren();
-  $('intensity-group').hidden = !state.profile;
+  if (state.profile || !starting) $('intensity-group').hidden = !state.profile;
   showRise();
   $('single').hidden = Boolean(state.profile);
   $('reset-group').hidden = !state.profile; // with no profile there is nothing to go back to
@@ -1452,44 +1642,55 @@ const labelOf = (name) => LABELS[name] ?? name;
  * stays the page's record of what is chosen, for the keys, a link and a file, and holds the profiles that have no button (none
  * today: the first ketamine version left the list, HK-07). A press chooses the entry, as choosing it in the list does.
  */
+const wired = new WeakSet(); // the buttons that answer a press already
 function buildChips() {
   const row = $('substances');
-  row.replaceChildren();
+  const have = new Map([...row.children].map((chip) => [chip.dataset.profile, chip])); // those of the markup are kept, pictures and all (PF-05)
+  const chips = [];
   // A button for each draft (the page's substances), a profile from a file, and "None". The list under Tune has every entry.
   const options = [...$('profile-list').options];
   const entries = [...options.filter((o) => /-draft$/.test(o.value) || o.value === '#file'), options.find((o) => o.value === '')];
   for (const option of entries) {
     if (!option) continue;
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'chip';
-    chip.dataset.profile = option.value;
-    chip.textContent = option.value === '' ? 'None' : option.value === '#file' ? option.textContent : labelOf(option.value);
+    const words = option.value === '' ? 'None' : option.value === '#file' ? option.textContent : labelOf(option.value);
+    const old = have.get(option.value);
+    const chip = old?.textContent === words ? old : document.createElement('button');
+    chips.push(chip);
+    if (chip.title !== option.title) chip.title = option.title;
+    chip.disabled = option.disabled;
+    if (chip !== old) {
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.dataset.profile = option.value;
+      chip.textContent = words;
+    }
     // A small picture of the profile's own look (WB-59), drawn by tools/page_previews.mjs. A profile from a file has none.
-    if (option.value in LABELS || option.value === '') {
+    if (chip !== old && (option.value in LABELS || option.value === '')) {
       const look = document.createElement('img');
       look.src = `profiles/previews/${option.value || 'none'}.jpg`;
       look.alt = '';
       look.decoding = 'async';
       chip.prepend(look);
     }
-    if (option.title) chip.title = option.title;
-    chip.disabled = option.disabled;
+    if (wired.has(chip)) continue;
+    wired.add(chip);
     chip.addEventListener('click', () => {
       const list = $('profile-list');
-      if (list.value === option.value || option.value === '#file') return;
-      list.value = option.value;
+      const { profile } = chip.dataset;
+      if (list.value === profile || profile === '#file') return;
+      list.value = profile;
       list.dispatchEvent(new Event('change', { bubbles: true }));
       syncChips();
     });
-    row.append(chip);
   }
+  row.replaceChildren(...chips);
   syncChips();
 }
 
 /** Marks the button of the entry in use. */
 function syncChips() {
-  const value = $('profile-list').value;
+  const { value } = $('profile-list');
+  if (starting && !value) return; // nothing is chosen yet
   for (const chip of document.querySelectorAll('#substances .chip')) chip.setAttribute('aria-pressed', String(chip.dataset.profile === value));
 }
 
@@ -1524,8 +1725,10 @@ function soundSettings() {
     profile: state.profile,
     intensity: state.profile ? state.intensity : 0,
     fixed: uses.map((_, place) => ({ ...(state.soundOverrides[place] ?? {}) })),
-    rise: courseSpan().rise, // the come-up and the come-down, in seconds of the course (WB-30, WB-38)
+    rise: state.slowSound ? state.rise * courseSpan().length : courseSpan().rise, // the come-up and the come-down, in seconds of the course (WB-30, WB-38)
     fall: courseSpan().fall,
+    start: state.from, // where on the track the course starts, in seconds (PF-05)
+    held: state.slowSound ? 0 : state.held, // as in the picture; the slow come-up's sound is for the next rounds, which pass none by
     loops: courseLoopCount(), // the loops of the video the course runs over: the sound's track is that many loops long
     on: $('sound-on').checked,
     level: $('sound-level').checked, // "Level the sound" (AU-16)
@@ -1608,6 +1811,7 @@ function adopt(profile, name, raw = null, rawName = null, taken = []) {
   $('flash-gate').hidden = !needsFlashBox(current());
   resetGuard();
   resetAuto(); // another profile puts Auto's cap back (WB-51)
+  beginCourse(); // the press shows (PF-05)
   buildControls();
   scheduleDraw();
   updateSound();
@@ -1896,7 +2100,7 @@ function pickProfile(n) {
 }
 
 function onKey(event) {
-  if (event.ctrlKey || event.metaKey || event.altKey || !api) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || status.dataset.state !== 'ready') return;
   if (!state.flashMode) {
     // The flash notice is up (FL-07): Escape answers "Reduce flashing" where the device asks for reduced motion, and leaves the
     // notice up otherwise. No other key of the page's acts behind it.
@@ -2052,6 +2256,7 @@ async function readAndApply(hash, remembered = false) {
   placeIntensity(state.hand ? read.intensity : parsed.opens);
   adopt(parsed, read.profile, data, read.profile, taken);
   setCourse(read.rise, read.fall);
+  beginCourse(); // over the link's course
   $('sound-on').checked = read.soundOn;
   state.overrides = overrides;
   state.soundOverrides = soundOverrides;
@@ -2338,6 +2543,7 @@ async function loadOpening() {
   const empty = () => !state.image && !state.clip;
   const put = (image, clip) => {
     if (!empty()) { clip?.dispose(); return; }
+    if (!reducedMotion()) openingClip = clip;
     const said = messageFrom === 'picture' ? $('message').textContent : '';
     show(image, clip, Boolean(clip));
     if (said) showMessage(said, 'picture');
@@ -2372,6 +2578,7 @@ function show(image, clip, test) {
   state.lap = 0; // a new video starts its course from the start (WB-38)
   state.lapLast = null;
   state.lapTarget = null;
+  beginCourse();
   // A chosen video is drawn at the size "Drawn at" gives (WB-29). Auto starts each video at its first rung and judges the play
   // of a chosen video only: the camera stays at that rung, and the test video is within every one (WB-51).
   state.autoCap = RUNGS[0];
@@ -2388,7 +2595,7 @@ function show(image, clip, test) {
   $('save-video-note').hidden = !hasLength();
   $('save-video').hidden = !hasLength(); // nor is a chosen picture (WB-66)
   $('save-picture-status').hidden = !still; // its place under the button is kept, so that nothing moves as the words come (WB-70)
-  $('draw-size').hidden = !clip || test; // the test video is 512 by 288, within every cap
+  $('draw-size').hidden = !clip || test; // the test video is 640 by 360, within every cap
   $('draw-size-group').hidden = $('draw-size').hidden;
   $('draw-size').setAttribute('aria-label', `The size the ${still ? 'photo' : 'video'} is drawn at`);
   $('play').hidden = live; // the camera cannot be paused or moved
@@ -2790,6 +2997,12 @@ async function startSave() {
   }
   forgetSave();
   clip.pause();
+  if (openingClip === clip) { // it is not about to play any more
+    openingClip = null;
+    beginCourse();
+    updateSound();
+    scheduleDraw();
+  }
   const version = state.version; // taken at the press of Save, and kept with the file (WB-48)
   const controller = new AbortController();
   state.saving = controller;
@@ -2812,7 +3025,7 @@ async function startSave() {
       // over the file's own length, which is the video's.
       rise: passSpan().rise,
       fall: passSpan().fall,
-      sound: { ...soundSettings(), rise: passSpan().rise, fall: passSpan().fall, loops: 1, fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
+      sound: { ...soundSettings(), rise: passSpan().rise, fall: passSpan().fall, start: 0, held: 0, loops: 1, fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
       version, // the version when the button was pressed (WB-48), for the frames and the sound
       overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
       features: state.clip ? sound.features : null, // what the picture hears (FX-35), as on the screen
@@ -2919,8 +3132,8 @@ function watchClip(clip) {
   events.addEventListener('pause', settle, { signal });
   events.addEventListener('ended', settle, { signal }); // neither the test video nor a chosen one ends: both loop (WB-53)
   events.addEventListener('seeking', () => keep?.seek(at()), { signal });
-  // A move by the position slider is a jump (`startJump`, from the slider's own event). Playing on from the end is
-  // one too, and is told by its first frame's time going back (`renderClipFrame`).
+  // A move by the position slider is a jump (`startJump`, from the slider's own event). So is the course starting
+  // again, or the video where it has no course over several loops: its first frame's time goes back (`renderClipFrame`).
   events.addEventListener('seeked', () => { showPosition(); landJump(); keep?.seek(at()); }, { signal }); // the frame it lands on is drawn when the browser presents it
   document.addEventListener('visibilitychange', () => { if (document.hidden) keep?.hide(at()); else keep?.show(at()); }, { signal });
   showPosition();
@@ -2930,6 +3143,7 @@ function watchClip(clip) {
 async function togglePlay() {
   if (!state.clip || state.clip.live || !state.flashMode) return; // nothing plays behind the flash notice (FL-07)
   sound.resume(); // the visitor's own press lets the browser start the sound
+  openingClip = null;
   if (resumeClip === state.clip) { // "Pause": it does not play on once the graphics are back (WB-68)
     resumeClip = null;
     sharpenSoon(); // they may be back, and the photo drawn, already
@@ -2961,7 +3175,7 @@ function refuse(text) {
  * Loads a profile. `read` gives its text. `fileName` is the file's name without its ending, which the profile's
  * name must match. `entry` is the profile list's entry for it, or '#file' for a file from the device.
  */
-async function loadProfile(read, fileName, label, entry) {
+async function loadProfile(read, fileName, label, entry, chosen = true) {
   const mine = ++state.profileSeq;
   let text;
   try {
@@ -2991,7 +3205,7 @@ async function loadProfile(read, fileName, label, entry) {
   $('profile-list').value = entry;
   if (!state.hand) placeIntensity(parsed.opens); // before adopt(), so that nothing is drawn or heard at the old level (WB-69)
   adopt(parsed, label, data, fileName, taken);
-  showMessage('');
+  if (chosen) showMessage(''); // a profile the visitor did not choose takes no line away, whenever its file comes
 }
 
 /** The list shows a profile loaded from a file as an entry of its own, so that it does not say "No profile". */
@@ -3048,7 +3262,10 @@ function fillEffectList() {
   state.single = list.value || null;
 }
 
+/** The page cannot go on: everything but its top is hidden, and the line under that says why. */
 function stop(kind, text) {
+  $('app').hidden = true;
+  document.querySelector('.top').after(status); // it stood in the bar on the picture
   status.textContent = text;
   status.dataset.state = kind;
 }
@@ -3062,9 +3279,13 @@ async function start() {
     stop('cannot-draw', `This browser cannot draw this page: ${why}. The page needs WebGL 2 with drawing into floating-point textures.`);
     return;
   }
+  // What the start reads is asked for side by side (PF-05), the opening photograph too, unless the tab opens on the still picture.
+  const asked = Object.fromEntries(['effects.json', 'sound-effects.json', 'profiles/index.json'].map((file) => [file, fetch(file)]));
+  for (const answer of Object.values(asked)) answer.catch(() => {}); // each is looked at where it is used
+  if (!startsStill()) readPhoto(OPENING).catch(() => {});
   let effects;
   try {
-    const response = await fetch('effects.json');
+    const response = await asked['effects.json'];
     if (!response.ok) throw new Error(`the answer was ${response.status}`);
     effects = await response.json();
     if (!Array.isArray(effects)) throw new Error('it is not a list');
@@ -3075,7 +3296,7 @@ async function start() {
   // The sound effects' list (WB-28). Without it a profile's `sound` list is taken and not applied, as before.
   let soundEffects = null;
   try {
-    const response = await fetch('sound-effects.json');
+    const response = await asked['sound-effects.json'];
     if (response.ok) soundEffects = await response.json();
   } catch {
     soundEffects = null;
@@ -3095,7 +3316,7 @@ async function start() {
     state: sound.state,
     why: sound.why,
     mode: sound.mode,
-    busy: Boolean(sound.busy) || soundTimer !== null,
+    busy: soundBusy(),
     asked: soundAsked, // the sound asked for so many times
     done: soundDone, // and the newest of those asks has come in
     made: sound.made,
@@ -3118,8 +3339,9 @@ async function start() {
   // them out; and the time of the frame on show, at which the sliders read them.
   window.sensorium.soundFeatures = () => sound.features && Object.fromEntries(Object.entries(sound.features).map(([k, v]) => [k, typeof v === 'number' ? v : v && Array.from(v)]));
   window.sensorium.shownSeconds = () => shownSeconds();
-  // The course (WB-38), for the tests: the loop the frame on show is in, the loops, the course in seconds, and the frame's intensity.
-  window.sensorium.courseState = () => ({ lap: lapAt(shownSeconds()), loops: courseLoopCount(), span: courseSpan(), seconds: shownSeconds(), now: frameIntensity(shownSeconds()), dark: frameCourse(shownSeconds()).dark });
+  // The course (WB-38), for the tests: the loop the frame on show is in, the loops, the course in seconds as the lists give it, and the frame's
+  // intensity; and (PF-05) the frame's second of the course, where that starts, the come-up it has in this round, the second before which a blink is passed by, and whether the slow one's sound was asked for.
+  window.sensorium.courseState = () => ({ lap: lapAt(shownSeconds()), loops: courseLoopCount(), span: { ...courseSpan(), rise: hasLength() ? state.rise * courseSpan().length : courseSpan().rise }, seconds: shownSeconds(), now: frameIntensity(shownSeconds()), dark: frameCourse(shownSeconds()).dark, at: courseSeconds(shownSeconds()), from: state.from, rise: courseSpan().rise, quick: state.quick, held: state.held, slowSound: state.slowSound });
   // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
   window.sensorium.soundFollow = (video) => sound.follow(video);
   window.sensorium.videoElement = () => state.clip?.video ?? null; // the page's own <video>, which is not in the document
@@ -3225,6 +3447,7 @@ async function start() {
   for (const id of ['rise', 'fall']) {
     $(id).addEventListener('change', () => {
       setCourse($('rise').value, $('fall').value);
+      plainCourse(); // the visitor asked for this one (PF-05)
       scheduleDraw();
       updateSound();
       remember();
@@ -3247,9 +3470,7 @@ async function start() {
       if (state.clip && (current()?.effects.some(hearing) || current()?.closed?.effects.some(hearing))) draw();
     }
   };
-  // The flash notice and the control that changes its answer (FL-07).
-  $('flash-made').addEventListener('click', () => setFlashMode('made'));
-  $('flash-reduce').addEventListener('click', () => setFlashMode('reduce'));
+  // The control that changes the answer to the flash notice (FL-07).
   $('flash-mode').addEventListener('change', (event) => setFlashMode(event.target.value));
   $('guard-retry').addEventListener('click', () => {
     state.guard.retry(); // `d` climbs from the next new frame of the video
@@ -3360,7 +3581,7 @@ async function start() {
   $('save').addEventListener('click', savePicture);
 
   try {
-    const names = await (await fetch('profiles/index.json')).json();
+    const names = await (await asked['profiles/index.json']).json();
     for (const name of names) {
       const option = document.createElement('option');
       option.value = name;
@@ -3374,14 +3595,19 @@ async function start() {
   }
 
   status.dataset.state = 'ready';
-  $('app').hidden = false;
+  for (const part of [$('about-open'), $('stage-tools'), document.querySelector('.substance'), $('controls'), $('tune')]) part.inert = false;
   buildControls();
   startSoundOnPress();
   // A link's settings are applied before the test video or the sample picture is loaded, so that its first draw is drawn with
   // them. Where there is none, what the page remembered is put back (WB-31); a link wins where the two disagree.
+  // A press on the notice before now was kept by first.js (PF-05): the visit is a first one all the same.
   const answer = readFlashMode();
+  const { answer: early } = $('flash-notice').dataset;
   firstVisit = !answer;
-  if (answer) setFlashMode(answer); else openNotice();
+  $('flash-notice').dataset.live = 'true'; // from here on the presses are answered here
+  $('flash-made').addEventListener('click', () => setFlashMode('made'));
+  $('flash-reduce').addEventListener('click', () => setFlashMode('reduce'));
+  if (answer ?? early) setFlashMode(answer ?? early); else openNotice();
   const memory = readMemory();
   applyRememberedBoxes(memory);
   // Every visit is a version of its own (WB-65, the owner's word of 2026-12-23), drawn before anything is. A link that is
@@ -3395,6 +3621,10 @@ async function start() {
   // One that holds the levelling box alone was made by the page, from the key AU-16 kept (`applyRememberedBoxes`).
   const nothing = !memory || Object.keys(memory).every((key) => key === 'level');
   if (linked !== 'applied' && (nothing || (firstVisit && !memory.profile))) await chooseFirstProfile();
+  starting = false;
+  delete $('app').dataset.starting;
+  for (const look of document.querySelectorAll('#substances [data-src]')) look.src = look.dataset.src; // after the modules, which they would hold up (PF-05)
+  if (!state.profile) buildControls(); // "None", which the markup does not show
   // Every visit opens on the test video (WB-39), of the hillside (`OPENING`), which plays once the flash notice is answered (`onAnswered`).
   await loadOpening();
   if (startsStill()) return;
@@ -3411,13 +3641,11 @@ async function chooseFirstProfile() {
   const option = [...$('profile-list').options].find((o) => o.value && o.value !== '#file' && !o.disabled);
   if (!option) return;
   const name = option.value;
-  const said = $('message').textContent; // why a link was not used, which a profile the visitor did not choose must not take away
   await loadProfile(async () => {
     const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
     if (!response.ok) throw new Error(`the page has no profile named ${name}`);
     return response.text();
-  }, name, name, name);
-  if (said && !$('message').textContent) showMessage(said);
+  }, name, name, name, false);
 }
 
 start().catch((error) => stop('failed', `This page stopped: ${error.message}`));

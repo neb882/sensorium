@@ -197,7 +197,7 @@ if (!isMainThread) {
     }
   });
 
-  test('a closed entry is worked half a second before its blink, on the open sound, with the input as its source and a seed of its own for each version', () => {
+  test('a closed entry is worked half a second before its blink, on the open sound with nothing under 30 Hz, with the input as its source and a seed of its own for each version', () => {
     const rate = 16000;
     const seconds = 6;
     const input = scene('moss').map((x) => x.subarray(0, seconds * rate));
@@ -211,6 +211,18 @@ if (!isMainThread) {
     };
     const profile = parsed(raw);
     const limits = caps(input, rate);
+    // The open sound with nothing under 30 Hz (AU-29), worked here: two high-pass sections by the cookbook's formulas, each as if its
+    // first sample had always been there.
+    const W = (2 * Math.PI * 30) / rate;
+    const highPass = (x, q) => {
+      const alpha = Math.sin(W) / (2 * q);
+      const y = new Float64Array(x.length);
+      const [inAt, outAt] = [(n) => x[Math.max(0, n)], (n) => (n < 0 ? 0 : y[n])];
+      const [gain, one, two] = [(1 + Math.cos(W)) / 2 / (1 + alpha), (-2 * Math.cos(W)) / (1 + alpha), (1 - alpha) / (1 + alpha)];
+      for (let n = 0; n < x.length; n++) y[n] = gain * (inAt(n) - 2 * inAt(n - 1) + inAt(n - 2)) - one * outAt(n - 1) - two * outAt(n - 2);
+      return y;
+    };
+    const noLow = (sound) => sound.map((x) => highPass(highPass(x, 0.5412), 1.3066));
     // The entries worked here, from what the order says of them: their curves hold one value, so each is a constant.
     const work = (sound, source, version) => profile.closed.sound.reduce((heard, one, i) => {
       const held = valuesOf(one, 1, {}, 0, 1);
@@ -221,7 +233,7 @@ if (!isMainThread) {
       };
       const { name } = one.effect;
       return MODULES.get(name).apply(heard, values, { rate, channels: heard.length, seed: versionSeed(version, i, `closed ${name}`), caps: limits, source, recordings: null, view: null });
-    }, sound);
+    }, noLow(sound));
     for (const version of [0, 3]) {
       const got = renderSound(input, rate, profile, 1, { version });
       const [first, last] = [(2 - 0.5) * rate, (2 + 0.4 + 1.5 + 1) * rate];
@@ -272,6 +284,24 @@ if (!isMainThread) {
     const withIt = renderSound(sound, RATE, parsed(raw), 0.7, { recordings });
     assert.ok(alike(guard(withIt.open, RATE, { limits: caps(sound, RATE) }).samples, without.samples), 'what the button starts from is the open list\'s, before the guard');
     assert.ok(!alike(withIt.samples, without.samples), 'and the list is heard');
+  });
+
+  test('a blink in which every closed entry is still off changes no sample, and does not take the low part off either', () => {
+    const seconds = 30;
+    const tones = Float64Array.from({ length: seconds * RATE }, (_, n) => 0.1 * Math.sin((2 * Math.PI * 25 * n) / RATE) + 0.1 * Math.sin((2 * Math.PI * 300 * n) / RATE));
+    const sound = [tones, Float64Array.from(tones)];
+    const raw = { ...rawDraft('ketamine'), sound: [] };
+    raw.closed.sound = [{ effect: 'auditory-suppression', standing: 'guessed', source: 'test', params: { quieting: [[0, 0], [0.66, 0], [0.7, 0.3]] } }];
+    const profile = parsed(raw);
+    const slow = { rise: 18, fall: 4 };
+    // The first blink comes on the way up, under 0.66, and the second at the top.
+    const spans = blinkSpans(profile, 0.7, sound[0].length, RATE, slow);
+    assert.equal(spans.length, 2);
+    const got = renderSound(sound, RATE, profile, 0.7, slow);
+    assert.deepEqual([got.levelGain, got.peakGain, got.toneGain], [1, 1, 1], 'the guard takes nothing off, so that only the list can change a sample');
+    const changed = ({ first, last }) => { let count = 0; for (let n = first; n < last; n++) if (got.samples[0][n] !== sound[0][n]) count += 1; return count; };
+    assert.equal(changed(spans[0]), 0, 'samples changed in the first blink');
+    assert.ok(changed(spans[1]) > RATE, 'and the second is heard');
   });
 
   test('the closed list is heard with no open list', () => {

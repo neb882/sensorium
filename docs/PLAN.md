@@ -31,7 +31,7 @@ How a profile is judged against it:
 | What | Standing |
 |---|---|
 | The room's own sound changed and played back in headphones, with the camera (AU-21b) | No order written. The page's added sounds play there today (AU-21) |
-| An afterimage of the scene as the eyes shut, and a red cast from light through the lids | No order written |
+| What stays of the scene as the eyes shut (FX-101): the deliriants and DMT are without it, and with the eyes open no afterimage is drawn | Built for psilocybin, LSD and ketamine, 2026-12-25. For the deliriants it needs a colour that is not red on a dark scene |
 | An offline page | It was to wait for depth, which is no longer planned. A kept page must not serve an old version after a fix |
 | Named dose ranges marked along the slider | Waits on sources that say what each range brings |
 | A headset view | Not planned. A warping world that moves with the head invites sickness, and nothing here can test it |
