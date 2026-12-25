@@ -17,7 +17,7 @@
 //  15. a shape's unlit side keeps at least three tenths of the light of the clouds behind it, and a slab's corners are rounded;
 //  10. to 13. each part of the picture is seen in it: the torn opening and its width, the clouds' banks, fields and hues, the
 //      scene's blurred edge, its light on the mist, its averaging and the dither, the shapes before and behind it, a tall frame;
-//   9. the ketamine draft takes the hall in version 0 and this place in about half of the versions, and draws the one it took;
+//   9. the ketamine draft takes the hall in version 0 and this place in about a third of the versions, and draws the one it took;
 //      at intensity 0 both are the input.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -361,7 +361,7 @@ test('8. any shape of frame draws, down to one pixel', async () => {
   }
 });
 
-test('9. the ketamine draft is the hall in version 0 and adrift in about half of the versions, and draws what it took', async () => {
+test('9. the ketamine draft is the hall in version 0 and adrift in about a third of the versions, and draws what it took', async () => {
   const sound = JSON.parse(fs.readFileSync(path.join(WEB, 'sound-effects.json'), 'utf8'));
   const version = (v) => versionedWith(DRAFT, v, entries, () => true, null, sound);
   const place = (v) => version(v).taken.find((t) => t.choice === 'place').option;

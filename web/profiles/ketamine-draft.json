@@ -3,7 +3,7 @@
   "name": "ketamine-draft",
   "opens": 0.7,
   "class": "dissociative",
-  "about": "The world draws away until it is the only light left. In some versions it is the far end of a dark hall, and in others it hangs in an endless dark. On the way the room stretches and sways, soft copies of it swell and clear, and whatever moves leaves a trail. Colour drains, the picture softens and dims, and frames stick. Near the top it slips a little sideways in level slices. In the hall, rows of columns slide past as if you were sinking backward. In the endless dark you float, and dim clouds and great blurred shapes go slowly by. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and partly fitted to measurements of one of them. Every figure is a guess that nobody has rated: an approximation.",
+  "about": "The world goes until only light is left of it, in one of three ways. In some versions it draws away to the far end of a dark hall, in some it hangs in an endless dark, and in some it stays where it is, doubles and sinks into black, and only its lamps, its window or its sky are left hanging there, with thin lines of their own colour round the small ones. On the way the room stretches and sways, copies of it swell and clear, and whatever moves leaves a trail. Colour drains, the picture softens and dims, and frames stick. In the hall and the endless dark it slips a little sideways in level slices near the top. In the hall, rows of columns slide past as if you were sinking backward. In the endless dark you float, and dim clouds and great blurred shapes go slowly by. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and partly fitted to measurements of one of them. Every figure is a guess that nobody has rated: an approximation.",
   "effects": [
     {
       "effect": "perspective-distortion",
@@ -938,7 +938,7 @@
     {
       "effect": "hanging-lights",
       "standing": "guessed",
-      "source": "A second model's description of a replication of the edge of the hole (docs/exchange/047, part D). Every figure is guessed.",
+      "source": "Three replications by one maker as a second model described them (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D): the room sinks into black and only its lights hang there, seen two or three times, with wavy lines of their own colour (described); and the Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection), whose high levels end in a dark void (described). FX-104 (2026-12-25): a third place beside the hall and the endless dark, taken by about a third of the versions through the choice `place`; `dark` and `split` are 0 in the draft as written, which is the hall. Every figure is guessed; nobody has rated them.",
       "params": {
         "split": [
           [

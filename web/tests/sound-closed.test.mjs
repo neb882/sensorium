@@ -292,6 +292,7 @@ if (!isMainThread) {
     const sound = [tones, Float64Array.from(tones)];
     const raw = { ...rawDraft('ketamine'), sound: [] };
     raw.closed.sound = [{ effect: 'auditory-suppression', standing: 'guessed', source: 'test', params: { quieting: [[0, 0], [0.66, 0], [0.7, 0.3]] } }];
+    raw.effects.find((entry) => entry.effect === 'blinks').params.uneven = [[0, 0]]; // two blinks in the 30 seconds, whatever the seed
     const profile = parsed(raw);
     const slow = { rise: 18, fall: 4 };
     // The first blink comes on the way up, under 0.66, and the second at the top.
