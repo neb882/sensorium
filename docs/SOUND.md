@@ -209,6 +209,26 @@ taken from a closed form that is never under the digital filter's and over it by
 rate, so the noise is never louder than stated (held by `tests/test_static.py`). The guard takes back part of it,
 most on quiet or smooth sound, so drafts use at most 0.5.
 
+### The sound of closed eyes
+
+The page only (AU-28, `closed.sound`, `docs/PROFILES.md`, "Closed eyes"). While the picture's blinks or the visitor's button hold the
+eyes shut, a second list is heard over what the first gives, under the same guard. It is built from effects above and adds none.
+Two references show closed eyes with sound, and a second model's description of them does not agree
+(`docs/exchange/048-other-makers-beside-the-drafts.reply.md`, part B.2): in one the sound turns to a deep, echoing, low wash and comes
+back over about 2 seconds, and in the other it goes on as it was. The drafts take the first. Every figure is guessed, and nobody has
+listened to any of it.
+
+| Draft | What its closed eyes are built to sound like |
+|---|---|
+| psilocybin | warm and soft, breathing, in a wide room |
+| LSD | the scene turning round the head, with a slow metallic sweep |
+| DMT | the scene nearly gone in a vast hall, with a low rush under it |
+| ketamine | far off, at the end of a great dark space, with a low rush |
+| deliriants | the world outside dulled as through a wall, and two people talking in the room, as people do |
+
+Measured on the page's three scenes, it is 3.2 to 14.4 dB from the open sound (a mean over thirds of an octave and tenths of a second)
+and within 3.2 dB of its level (`docs/reports/AU-28.md`).
+
 ### The made sounds for the room, in headphones
 
 The page only (`web/lib/sound/stream.js`, AU-21, `docs/page/camera.md`, "The camera"). In camera mode, a box plays in

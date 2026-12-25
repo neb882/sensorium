@@ -16,15 +16,16 @@ const READERS = new Set(['auditory-hallucination', 'auditory-misinterpretation']
  * True when the sound entries of `profile` can play a phrase cut from the readings: an `auditory-hallucination` or
  * `auditory-misinterpretation` entry whose `amount` is above 0 at some point of its curve or of a wave's depth, or that a
  * slider has set above 0 (`fixed` is one object of hand-set values for each entry). Every phrase of both is cut from the
- * readings (AU-18; until then a parameter, `recorded`, chose between them and phrases made in code, and this read it).
+ * readings (AU-18; until then a parameter, `recorded`, chose between them and phrases made in code, and this read it). The
+ * profile's `closed.sound` (AU-28) is looked at too: no slider moves it.
  */
 export function usesRecorded(profile, fixed = []) {
-  return (profile?.sound ?? []).some((use, place) => {
+  const plays = (use, held) => {
     if (!READERS.has(use.effect.name)) return false;
-    const held = fixed[place]?.amount;
     if (held !== undefined) return held > 0;
     return Boolean(use.curves.amount?.some(([, y]) => y > 0) || use.waves?.amount?.some((wave) => wave.depth.some(([, y]) => y > 0)));
-  });
+  };
+  return (profile?.sound ?? []).some((use, place) => plays(use, fixed[place]?.amount)) || (profile?.closed?.sound ?? []).some((use) => plays(use));
 }
 
 /**

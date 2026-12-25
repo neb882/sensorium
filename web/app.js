@@ -1220,6 +1220,7 @@ function setEyes(shut) {
   button.setAttribute('aria-label', words);
   button.querySelector('.words').textContent = words;
   canvas.dataset.eyes = shut ? 'closed' : 'open';
+  sound.shut(shut).catch(() => {}); // the closed eyes are heard too (AU-28)
   eyesLoop();
 }
 
@@ -2918,7 +2919,9 @@ async function start() {
     asked: soundAsked, // the sound asked for so many times
     done: soundDone, // and the newest of those asks has come in
     made: sound.made,
-    heard: sound.heard, // the track that came in last: {serial, at}; its serial is `made.serial` when the newest track is the one heard
+    eyes: sound.eyes, // the button holds the eyes shut (AU-28); `heard.eyes` is true once their sound has come in
+    closed: Boolean(sound.closing) && sound.rendering === null, // the closed sound of the track made last is ready
+    heard: sound.heard, // the track that came in last: {serial, at, eyes}; its serial is `made.serial` when the newest track is the one heard
     position: sound.position(),
     videoTime: sound.timeline ? sound.timeline.time : null, // what the track follows: the video's time, or the test video's
     muted: state.clip?.video ? state.clip.video.muted : null,

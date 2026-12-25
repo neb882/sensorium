@@ -212,8 +212,9 @@ export function widened(sound, channels) {
 /**
  * The guarded sound heard when `next` comes in after `previous` at the sample `at` (see the top of this file), held to
  * `limits`, the caps of the input. Where one has one channel and the other two, the one is copied to both first
- * (`widened`), and the result has two. Returns `{ samples, from, to, levelGain, peakGain, heldGain }`: `samples` equals
- * `previous` before `from`, sample for sample, and `next` from `to` on where the hold did not lower it (`heldGain` is 1).
+ * (`widened`), and the result has two. Returns `{ samples, from, to, over, levelGain, peakGain, heldGain }`: `samples` equals
+ * `previous` before `from`, sample for sample, and `next` from `over` on: `to` where the hold lowered nothing (`heldGain` is
+ * 1), and otherwise the first sample after the last one it lowered, which can be the end of the sound (AU-28).
  */
 export function crossfade(previous, next, at, rate, limits, fade = Math.round(FADE * rate)) {
   const channels = Math.max(previous.length, next.length);
@@ -235,5 +236,10 @@ export function crossfade(previous, next, at, rate, limits, fade = Math.round(FA
     return out;
   });
   const heldGain = holdAfter(samples, from, rate, limits, { to });
-  return { samples, from, to, levelGain: held.levelGain, peakGain: held.peakGain, heldGain };
+  let over = to;
+  if (heldGain < 1) {
+    over = size;
+    while (over > to && samples.every((x, c) => x[over - 1] === next[c][over - 1])) over -= 1;
+  }
+  return { samples, from, to, over, levelGain: held.levelGain, peakGain: held.peakGain, heldGain };
 }

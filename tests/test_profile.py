@@ -388,6 +388,9 @@ def test_a_profile_with_closed_loads_and_one_without_has_none(tmp_path):
     assert (left_out.effects, left_out.light, left_out.arrive, left_out.linger) == ((), 0.03, 0.6, 0.0)
     assert parse_profile(with_closed({**CLOSED, "linger": 1.5})).closed.linger == 1.5
     assert parse_profile(profile_data(use("blinks"))).closed is None
+    assert left_out.sound == ()
+    heard = parse_profile(with_closed({**CLOSED, "sound": [use("static", amount=[[0, 0], [1, 0.5]])]})).closed
+    assert [one.effect.name for one in heard.sound] == ["static"]
 
 
 @pytest.mark.parametrize(
@@ -405,6 +408,16 @@ def test_a_profile_with_closed_loads_and_one_without_has_none(tmp_path):
         ({"linger": 5.5}, "closed.linger: must be a number of seconds from 0 to 5"),
         ({"linger": "1"}, "closed.linger: must be a number of seconds from 0 to 5"),
         ({"linger": True}, "closed.linger: must be a number of seconds from 0 to 5"),
+        # AU-28: the sound of the closed eyes, by the rules of `sound`, and with no spread. The page's words are the same.
+        ({"sound": {}}, "closed.sound: must be a list"),
+        ({"sound": [use("no-such-effect")]}, "closed.sound[0]: no sound effect named 'no-such-effect'"),
+        ({"sound": [use("static", amount=[[0, 0.1], [1, 0.5]])]}, "closed.sound[0] (static).amount: a strength parameter"),
+        ({"sound": [use("static", volume=[[0, 0]])]}, "closed.sound[0] (static): no parameter named 'volume'"),
+        ({"sound": [dict(use("static"), standing="sure")]}, "closed.sound[0] (static): standing must be one of"),
+        (
+            {"sound": [use("static", amount={"curve": [[0, 0], [1, 0.5]], "spread": 0.2})]},
+            "closed.sound[0] (static).amount.spread: the versions do not reach this list, so a spread here does nothing",
+        ),
     ],
 )
 def test_closed_is_refused_where_it_is_wrong_with_a_message_that_names_the_place(tmp_path, change, words):
@@ -418,7 +431,7 @@ def test_closed_is_refused_where_it_is_wrong_with_a_message_that_names_the_place
 def test_closed_without_effects_or_not_an_object_is_refused():
     with pytest.raises(ProfileError, match="closed: missing key 'effects'"):
         parse_profile(with_closed({"light": 0.05}))
-    with pytest.raises(ProfileError, match='closed: must be an object with "effects", and optionally "light", "arrive" and "linger"'):
+    with pytest.raises(ProfileError, match='closed: must be an object with "effects", and optionally "sound", "light", "arrive" and "linger"'):
         parse_profile(with_closed([1]))
 
 
