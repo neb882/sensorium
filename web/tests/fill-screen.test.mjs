@@ -11,7 +11,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, tempFolder, uv, WEB } from './support.mjs';
+import { serve, launch, openPage, tempFolder, uv, ROOT, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { choosePicture } from './uitools.mjs';
 
@@ -32,7 +32,10 @@ after(async () => {
 });
 
 const LOOK = { profile: 'psilocybin-draft', intensity: 0.5, byHand: true, rise: 'none', fall: 'none', course: 2 };
-const PLAIN = { ...LOOK, profile: '' }; // no profile: a frame is quick to draw, for the tests that play
+const PLAIN = { ...LOOK, profile: '' }; // no profile, for the tests that count what a playing scene asks for
+// No test here judges a draft. Each draft is answered with one light effect under its own name: on CI's machine the psilocybin draft took
+// about 50 seconds a test in software, and the file 1064 (run 51741539790, which ran out of its time).
+const LIGHT = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
 /**
  * A later visit on a touch screen, opened on the page's own scene. `full` is what the browser says to a request for full screen:
@@ -43,6 +46,7 @@ function phoneTest(name, { width = 390, height = 844, touch = true, full = 'none
     const phone = {
       async newPage(options) {
         const page = await browser.newPage({ ...options, hasTouch: touch, isMobile: touch });
+        await page.route('**/profiles/*-draft.json', (route) => route.fulfill({ json: { ...LIGHT, name: path.basename(new URL(route.request().url()).pathname, '.json') } }));
         await page.addInitScript(([how, kept]) => {
           if (how === 'none') Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false, configurable: true });
           if (how === 'refuses') Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('refused, for a test'));
@@ -53,7 +57,7 @@ function phoneTest(name, { width = 390, height = 844, touch = true, full = 'none
     };
     const opened = await openPage(phone, site, { width, height, tune: false, start: null, init });
     const { page } = opened;
-    page.setDefaultTimeout(45000); // a scene drawn in software holds the page for a large part of a second a frame
+    page.setDefaultTimeout(45000);
     try {
       await ready(page);
       await page.waitForFunction(() => document.getElementById('play').dataset.playing === 'true');
@@ -124,8 +128,9 @@ for (const [width, height, full, wide, high] of [[390, 844, 'none', 693, 390], [
     const got = await pictureOf(page);
     assert.ok(got.turned && got.inside, JSON.stringify(got));
     assert.ok(Math.abs(got.width - wide) <= 1 && Math.abs(got.height - high) <= 1, `${got.width} by ${got.height}`);
-    // Nothing else of the page is on the screen, and nothing in the view is past its edge.
+    // Nothing else of the page is on the screen, and nothing in the view is past its edge, with every button a scene can have.
     const rest = await page.evaluate(() => {
+      document.getElementById('sound-toggle').hidden = false;
       const wrong = [];
       for (const id of ['own-open', 'save-open', 'tune-open', 'about-link', 'caution', 'test-video-note', 'preview-note']) if (document.getElementById(id).getClientRects().length) wrong.push(`#${id} is shown`);
       const { left, top, right, bottom } = document.getElementById('app').getBoundingClientRect();
@@ -184,7 +189,6 @@ phoneTest('turned, a finger along the intensity from 0.5 to 0.9 sets it', {}, as
 
 phoneTest('turned, a finger along the position to its middle moves the paused scene to half its length', {}, async (page) => {
   await enter(page);
-  await page.locator('#sound-toggle').waitFor({ state: 'visible' }); // it comes when the scene's sound is made, and the slider is shorter for it
   await drag(page, '#position', 12, 0.1, 0.5);
   await page.waitForFunction(() => { const length = Number(document.getElementById('position').max); return Math.abs(window.sensorium.shownSeconds() / length - 0.5) <= 0.05; }).catch(() => {});
   const { at, length, words } = await page.evaluate(() => ({ at: window.sensorium.shownSeconds(), length: Number(document.getElementById('position').max), words: document.getElementById('time').textContent }));
@@ -278,7 +282,7 @@ phoneTest('the controls stay while one of them has the keyboard\'s focus, and go
 /** Tune opened and the page scrolled to 657, where the view is entered; `leave` ends it, and the page is where it was. */
 async function backWhereItWas(page, leave) {
   await page.locator('#tune-open').click();
-  await page.waitForFunction(() => document.getElementById('tune').offsetHeight > 900);
+  await page.waitForFunction(() => document.documentElement.scrollHeight - innerHeight > 700);
   await settled(page);
   await page.evaluate(() => window.scrollTo(0, 657));
   assert.equal(await page.evaluate(() => scrollY), 657);
