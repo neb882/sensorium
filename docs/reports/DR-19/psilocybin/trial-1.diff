@@ -1,0 +1,27 @@
+diff --git a/web/profiles/psilocybin-draft.json b/web/profiles/psilocybin-draft.json
+index eb0ecaf..cbcfe30 100644
+--- a/web/profiles/psilocybin-draft.json
++++ b/web/profiles/psilocybin-draft.json
+@@ -638,11 +638,11 @@
+           ],
+           [
+             0.5,
+-            0.22
++            0.15
+           ],
+           [
+             1,
+-            0.45
++            0.2
+           ]
+         ],
+         "fade": [
+@@ -666,7 +666,7 @@
+         "clear": [
+           [
+             0,
+-            0.12
++            0.33
+           ]
+         ]
+       }
