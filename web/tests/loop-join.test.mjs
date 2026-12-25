@@ -8,7 +8,7 @@
 // The page is driven as a visitor opens it, with a clock of the test's own (`ownClock`): the page's time stands until the test moves
 // it, so that a slow machine draws every frame it is asked for. Before each frame that is drawn the test waits until nothing the
 // page has asked for is still on its way. Where only the seconds and the values are what is asked, the frames are written down and
-// not drawn (`drawing` false), and so are the first 7 seconds before the loops that are looked at. Nothing here is shown to a person.
+// not drawn (`drawing` false), and so are the first 9 seconds before the loops that are looked at. Nothing here is shown to a person.
 //
 // Broken to prove it (docs/reports/FX-100.md): with `renderClipFrame` told the video's own second, as before, every test here fails.
 import { test, before, after } from 'node:test';
@@ -112,6 +112,10 @@ async function opening(draft, version = 0, { drawing = true } = {}) {
   await page.waitForFunction((name) => document.querySelector(`#substances [data-profile="${name}-draft"]`).getAttribute('aria-pressed') === 'true' && document.getElementById('profile-list').value === `${name}-draft`, draft);
   await page.evaluate(() => window.testClock.quiet()); // the draft's file is fetched at the press
   await page.waitForFunction((value) => document.getElementById('intensity').value === value, String(INTENSITY[draft])); // its own, once it is read
+  // The course as the two lists give it, a third up and a third down from the scene's start: what a choice in "Come up" gives.
+  await page.evaluate(() => { document.getElementById('rise').dispatchEvent(new Event('change', { bubbles: true })); });
+  const { span, lap } = await page.evaluate(() => window.sensorium.courseState());
+  assert.deepEqual([span.rise, span.fall, span.length, lap], [10, 10, 30, 0]);
   await page.evaluate(async () => {
     const clock = window.testClock;
     await clock.quiet();
@@ -146,9 +150,9 @@ const go = (page, to, { stride = 1, change = false, wait = true } = {}) => page.
   return rows;
 }, { to, stride, change, wait });
 
-/** Goes on to second 7 with nothing drawn, and draws from there: the loop is at 10, and a frame of DMT takes seconds in software. */
+/** Goes on to second 9 with nothing drawn, and draws from there: the loop is at second 10, and a frame of a draft takes seconds on a slow machine. */
 async function near(page) {
-  await go(page, 7 * FPS, { stride: 5, wait: false });
+  await go(page, 9 * FPS, { stride: 5, wait: false });
   await page.evaluate(() => { window.drawing = true; });
 }
 
@@ -224,9 +228,9 @@ for (const draft of ['ketamine', 'deliriants', 'dmt']) {
 
 test('LSD with "Close your eyes" pressed at second 8.5: the picture goes on over the loop', { timeout: 300000 }, async () => {
   await withDraft('lsd', 0, { drawing: false }, async (page) => {
-    await near(page);
-    await go(page, 8.5 * FPS, { stride: 5 });
+    await go(page, 8.5 * FPS, { stride: 5, wait: false });
     await press(page, 'closed-eyes');
+    await near(page);
     await join(page, 'LSD, the button');
   });
 });
@@ -309,7 +313,11 @@ test('the flash guard and the settle of a view at rest go by the course too: nei
     await go(page, LOOP + 10, { wait: false });
     const all = (await told(page)).filter((frame) => frame.at > 0);
     const clocks = await page.evaluate(() => window.clocks);
-    for (const name of ['begin', 'finish']) assert.deepEqual(clocks.filter(([which]) => which === name).map(([, at]) => at), all.map((frame) => frame.seconds), `the guard's ${name} is given each frame's second in the course`);
+    for (const name of ['begin', 'finish']) {
+      const given = clocks.filter(([which]) => which === name).map(([, seconds]) => seconds);
+      assert.equal(given.length, all.length);
+      all.forEach((frame, k) => assert.ok(Math.abs(given[k] - frame.at / FPS) < 1e-9, `the guard's ${name} is given second ${given[k]} at second ${frame.at / FPS} of the course`));
+    }
     // Of the open list's values, those that held still over the frame before: how far the one that falls most does.
     const at = (n) => all.find((frame) => frame.at === n).values;
     const [before, here, next] = [at(cut - 1), at(cut), at(cut + 1)];

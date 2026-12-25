@@ -60,6 +60,7 @@
   "web/tests/live-sound.test.mjs": 79.7,
   "web/tests/live.test.mjs": 0.9,
   "web/tests/long-shadows.test.mjs": 8.5,
+  "web/tests/loop-join.test.mjs": 300.0,
   "web/tests/lost-graphics.test.mjs": 260.0,
   "web/tests/magnification.test.mjs": 10.2,
   "web/tests/melting.test.mjs": 50.2,
