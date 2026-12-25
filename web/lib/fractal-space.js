@@ -565,7 +565,7 @@ uniform vec4 uGems;
 uniform vec3 uSecond, uThird, uLead, uDeepest;
 vec2 pods;
 // What turns gold to garnet, for the walls and the plain panes of a world whose accents are small (uAccent.x 0).
-const float GEM_PX = 90.0, GEM_FROM = 0.012, GEM_TO = 0.04, GEM_RELIEF = 0.28, GEM_SCENE = 0.2, GEM_RICH = 1.5, EDGE_PX = 5.0;
+const float GEM_PX = 60.0, FAR_PX = 90.0, GEM_FROM = 0.012, GEM_TO = 0.04, GEM_RELIEF = 0.28, GEM_SCENE = 0.2, GEM_RICH = 1.5, EDGE_PX = 5.0, EDGE_KEPT = 26.0;
 const vec3 GARNET = vec3(1.0, 0.1, 0.12);
 
 vec3 richer(vec3 c, float k) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return max(vec3(0.0), l + (c - l) * k); }
@@ -598,6 +598,7 @@ vec3 accented(vec3 c, float depth) {
 // FX-102: with `being` the program that has somebody in it, without it the place alone, to the letter as it was.
 const fragmentOf = (being) => `
 uniform sampler2D uScene;
+uniform sampler2D uSoft;     // FX-103: the scene in soft light, no part of it finer than about a twelfth of its height
 ${distanceOf(being)}
 ${SPACE_ACCENTS}
 out vec4 outColour;
@@ -610,13 +611,13 @@ float lined;     // how near the nearest line of the folds is, as an edge is mea
 float walled;    // how much of such a wall this is
 float wallScale; // how much finer the fourth fold is here than the place
 float slant = 1.0; // how squarely the wall faces the view: 1 where it does, less at a flat angle
-struct Gems { vec4 trap; vec2 pods; float high; float small; };
+struct Gems { vec4 trap; vec2 pods; float high; float small; float turn; };
 Gems wall;       // the pattern here
 vec4 tiled;      // where in the scene's copies this is, by the two sizes of tile, and
 float finerBy;   // how far the finer is in
 // One size of it: w is a place in tiles 2 wide, of whose units a pixel is fine.
 Gems gemmed(vec2 w, float fine) {
-  Gems g = Gems(vec4(1.0), vec2(0.0), 0.0, 0.0);
+  Gems g = Gems(vec4(1.0), vec2(0.0), 0.0, 0.0, 0.0);
   float size = 1.0, swells = uGems.x + 0.08 * sin(uPulse), filled = 0.0;
   vec4 inner = vec4(1.0);
   for (int i = 0; i < 5; i++) {
@@ -624,6 +625,7 @@ Gems gemmed(vec2 w, float fine) {
     float rr = max(dot(w, w), 1e-5), rim = abs(sqrt(rr) - 0.8), seen = 1.0 - smoothstep(0.06, 0.3, size * fine);
     if (seen <= 0.0) break;
     g.trap = mix(g.trap, min(g.trap, vec4(0.6 * rim, 0.7 * rr, 0.12 + 0.6 * min(abs(w.x), abs(w.y)), 0.08 + 1.1 * rr)), seen);
+    g.turn += seen * smoothstep(0.66, 0.62, rr) * (i == 1 ? 0.37 : 0.23); // each ring a hue of its own
     g.high += seen * (exp(-80.0 * rim * rim) + 0.5 * exp(-6.0 * rr)) / size;
     // In the middle of the largest the next rings are finer than a pixel: smaller ones with petals stand there, and where those are too fine, their mean.
     if (i < 3 && rr < 0.2) {
@@ -647,12 +649,12 @@ Gems gemmed(vec2 w, float fine) {
   g.trap = mix(g.trap, inner, filled);
   return g;
 }
-// The pattern at w, a place in a cell of the fourth fold, of whose units a pixel is fine. Its tiles are GEM_PX to twice that wide (of 450 rows):
+// The pattern at w, a place in a cell of the fourth fold, of whose units a pixel is fine. Its tiles are px to twice that wide (of 450 rows):
 // as a wall comes nearer, smaller ones come in on it.
-Gems gemsAt(vec2 w, float fine, vec2 slide) {
+Gems gemsAt(vec2 w, float fine, vec2 slide, float px) {
   // At a flat angle a pixel is a long strip of the wall: the tiles are larger there, and what is finer than the strip is left out sooner.
   fine /= sqrt(slant);
-  float want = max(log2(900.0 / (fine * uSize.y * GEM_PX)), 0.0), octave = floor(want), by = exp2(octave);
+  float want = max(log2(900.0 / (fine * uSize.y * px)), 0.0), octave = floor(want), by = exp2(octave);
   finerBy = smoothstep(0.65, 1.0, want - octave);
   fine /= sqrt(sqrt(slant));
   tiled = vec4(by * w + slide, 2.0 * by * w + slide);
@@ -664,6 +666,7 @@ Gems gemsAt(vec2 w, float fine, vec2 slide) {
     g.pods = mix(g.pods, h.pods, finerBy);
     g.high = mix(g.high, 0.5 * h.high / by, finerBy);
     g.small = mix(g.small, h.small, finerBy);
+    g.turn = mix(g.turn, h.turn, finerBy);
   }
   return g;
 }
@@ -679,7 +682,7 @@ float highAt(vec3 at, float pixel) {
     finer *= k;
     if (i == 0 && uSkin > 1.5) p.z = abs(p.z) - OPEN;
   }
-  return gemsAt(acrossOf(p), finer * pixel, slid()).high / finer;
+  return gemsAt(acrossOf(p), finer * pixel, slid(), GEM_PX).high / finer;
 }
 
 // What the surface at a point is painted by. FX-86: a fold whose cells are finer than a pixel, whose width there is given, is left
@@ -706,10 +709,12 @@ ${being ? `  if (onBeing) {
     p = 2.0 * fract(0.5 * p + 0.5) - 1.0;
     float rr = max(dot(p, p), 1e-6);
     trap = mix(min(trap, vec4(abs(p), rr)), trap, i == 0 ? 0.0 : smoothstep(0.12, 0.5, scale * pixel));
-    // A fold's lines are no wider than EDGE_PX, so that a near wall is not all line.
+    // A fold's edge that would be wider than EDGE_KEPT is EDGE_PX wide, so that a near wall is not all line. A bead's or a rope's is under it.
     vec3 ap = abs(p);
-    float line = (uSkin < 0.5 ? min(ap.x, ap.z) : uSkin < 1.5 ? min(ap.y, ap.z) : min(ap.x, ap.y)) / clamp(EDGE_PX * scale * pixel * uSize.y / 450.0 / 0.075, 0.02, 1.0);
-    lined = mix(min(lined, line), lined, i == 0 ? 0.0 : smoothstep(0.12, 0.5, scale * pixel));
+    float line = uSkin < 0.5 ? min(ap.x, ap.z) : uSkin < 1.5 ? min(ap.y, ap.z) : min(ap.x, ap.y), seen = i == 0 ? 0.0 : smoothstep(0.12, 0.5, scale * pixel);
+    float wide = 0.075 * 450.0 / (scale * pixel * uSize.y); // how wide the edge was made, in pixels of 450 rows
+    line /= mix(1.0, min(EDGE_PX / wide, 1.0), smoothstep(EDGE_KEPT, 1.2 * EDGE_KEPT, wide));
+    lined = mix(min(lined, line), lined, seen);
     if (i == 3) { local = p; wallScale = scale; }
     // FX-98: the pods of the third and the fourth fold. One finer than about 6 pixels of 360 rows is none, and keeps the colour round it.
     if (i == 2 || i == 3) pods[i - 2] = smoothstep(0.2, 0.32, rr) * (1.0 - smoothstep(0.35, 0.9, scale * pixel * uSize.y / 60.0));
@@ -721,7 +726,7 @@ ${being ? `  if (onBeing) {
   walled = 1.0 - smoothstep(GEM_FROM, GEM_TO, scale * pixel * uSize.y / 450.0);
 }
 void ringed(float pixel) {
-  wall = gemsAt(acrossOf(local), wallScale * pixel, slid());
+  wall = gemsAt(acrossOf(local), wallScale * pixel, slid(), GEM_PX);
   wall.high /= wallScale;
   vec4 t = uSkin < 0.5 ? wall.trap : uSkin < 1.5 ? wall.trap.yxzw : wall.trap.xzyw;
   trap = mix(trap, t, walled);
@@ -733,16 +738,17 @@ void ringed(float pixel) {
 vec3 paint(float t) { vec3 c = max(uMid + uSwing * cos(2.0 * PI * (t * uReachOf + uApart)), 0.0); return mix(c * c, c, 0.2); }
 
 // The scene in a mirror-repeated square, read smoothly between its pixels.
-vec3 sceneAt(vec2 q) {
-  ivec2 size = textureSize(uScene, 0);
+vec3 readAt(sampler2D from, vec2 q) {
+  ivec2 size = textureSize(from, 0);
   q = abs(mod(q, 2.0) - 1.0) * vec2(size) - 0.5;
   ivec2 at = ivec2(floor(q));
   vec2 f = fract(q);
   ivec2 top = size - 1;
-  vec3 a = texelFetch(uScene, clamp(at, ivec2(0), top), 0).rgb, b = texelFetch(uScene, clamp(at + ivec2(1, 0), ivec2(0), top), 0).rgb;
-  vec3 c = texelFetch(uScene, clamp(at + ivec2(0, 1), ivec2(0), top), 0).rgb, d = texelFetch(uScene, clamp(at + 1, ivec2(0), top), 0).rgb;
+  vec3 a = texelFetch(from, clamp(at, ivec2(0), top), 0).rgb, b = texelFetch(from, clamp(at + ivec2(1, 0), ivec2(0), top), 0).rgb;
+  vec3 c = texelFetch(from, clamp(at + ivec2(0, 1), ivec2(0), top), 0).rgb, d = texelFetch(from, clamp(at + 1, ivec2(0), top), 0).rgb;
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
+vec3 sceneAt(vec2 q) { return readAt(uScene, q); }
 
 ${being ? BEING_EYE : ''}void main() {
   vec2 uv = 2.0 * (gl_FragCoord.xy - uCentre) / uSize.y;
@@ -785,7 +791,7 @@ ${being ? BEING_EYE : ''}void main() {
     vec2 w = turns * vec2(-log(aside + 0.03), atan(from_.y, from_.x));
     w.x += uPulse / PI;
     float fine = 2.0 * turns / (uSize.y * (aside + 0.03));
-    Gems far = gemsAt(w, fine, vec2(0.0));
+    Gems far = gemsAt(w, fine, vec2(0.0), FAR_PX);
     float thin = clamp(1.5 * fine, 0.018, 0.05), ring = 1.0 - smoothstep(thin, 2.0 * thin, far.trap.x);
     // The haze keeps its own colour, and the smaller rings take another: it is seen through every gap of the place.
     float other = max(far.pods.y, far.small);
@@ -827,7 +833,7 @@ ${being ? `    if (its) h.x *= 2.0;
     hollow *= hollow * (1.0 - 0.55 * min(crowd / CROWDED, 1.0));
     float graze = pow(1.0 - abs(dot(n, along)), 3.0);
     // A slow wave of colour runs down the way toward the view.
-    float hue = uHueAt + 0.8 * tr.x + 0.55 * tr.y - 0.35 * tr.z + 0.08 * sin(PI * p.z + uPulse) + walled * (0.42 * pods.x - 0.24 * pods.y);
+    float hue = uHueAt + 0.8 * tr.x + 0.55 * tr.y - 0.35 * tr.z + 0.08 * sin(PI * p.z + uPulse) + walled * wall.turn;
 ${being ? `    if (its) hue = uHueAt + 0.17 * bead.z + 0.13 * grain.z + 0.08 * bead.w;
 ` : ''}    vec3 base = paint(hue);
     // Bands that follow the forms, softer with distance so that none is finer than a pixel.
@@ -842,8 +848,10 @@ ${being ? `    if (its) { first *= 0.6; second *= 0.25; }
     base *= 1.0 - 0.85 * second * close;
     // The scene is laid on by its own light and colour, so that a bright window or a red cloth is still seen as one.
     vec3 laid = ${being ? 'its ? sceneAt(0.5 * q.xz + 0.5) : ' : ''}sceneAt(acrossOf(q));
-    if (walled > 0.0) laid = mix(laid, mix(sceneAt(GEM_SCENE * copies.xy), sceneAt(GEM_SCENE * copies.zw), copied), walled);
-    base = mix(base, richer(laid, 1.5) * 2.2, uPainted * (1.0 - 0.6 * first * close));
+    if (walled > 0.0) laid = mix(laid, mix(readAt(uSoft, GEM_SCENE * copies.xy), readAt(uSoft, GEM_SCENE * copies.zw), copied), walled);
+    // On a ringed wall it is a tint, and the rings have the colour, but where the walls are to be the scene's own.
+    float painted = uPainted * mix(1.0, 0.4 + 0.6 * uPainted, walled);
+    base = mix(base, richer(laid, 1.5) * 2.2, painted * (1.0 - 0.6 * first * close));
     float edge = 1.0 - smoothstep(0.02, 0.075, ${being ? 'its ? min(tr.x, tr.z) : ' : ''}lined);
     c = base * (0.05 + 1.15 * down) + base * endLight * back * 2.3 + paint(hue + 0.3) * first * close * (1.0 - second) * 0.32;
     c += uEdgeLight * edge * (0.15 + 0.9 * down + 1.2 * back);
@@ -918,6 +926,8 @@ ${being ? `    if (its && eye) c = irisAt(c, eyeOf, dir, n, along, above);
       c = mix(c, richer(uSkin > 0.5 ? c.brg : c.gbr, 1.35), walled * wall.small * (1.0 - uPainted));
       // Bright, it keeps its hue and does not go white.
       c = mix(c, richer(c, GEM_RICH), walled);
+      // A dark line lies beside each bright one.
+      c *= 1.0 - 0.7 * walled * smoothstep(0.05, 0.08, lined) * (1.0 - smoothstep(0.1, 0.2, lined));
       float m = most(c);
       // What is white in a bright one is taken out for the most part, so that a pale look has pale lines and not pale walls.
       c -= 0.3 * walled * smoothstep(0.25, 0.8, m) * min(min(c.r, c.g), c.b);

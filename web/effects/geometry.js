@@ -2190,7 +2190,7 @@ export default {
           const uniforms = spaceOf({ beings: somebody ? values.beings : 0, aspect: width / height, visit: somebody ? visitOf(values, info, placeSeed, number) : null, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: at?.world?.name ?? 'rainbow', seed: placeSeed, seconds, morph, shine: values.shine, restyle: values.restyle ?? 0, look: looksAt(values.restyle ?? 0, seconds, placeSeed) });
           gpu.pass({
             program: uniforms.uBeingAt ? somebody : spaces,
-            inputs: { uScene: scene },
+            inputs: { uScene: scene, uSoft: light },
             uniforms: { ...uniforms, uSize: [size.width, size.height], uCentre: [values.x * size.width, (1 - values.y) * size.height], uPainted: values.painted ?? 0 },
             target,
           });
