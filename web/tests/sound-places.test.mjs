@@ -2,8 +2,9 @@
 // (`placesAt`, `placeFactor` and `wheelFactor` of web/lib/sound/render.js; the loader's `checkPlaces`, web/lib/profile.js).
 // In node, no browser. The test works out the places itself with `placeAt` of web/effects/geometry.js and the geometry's
 // seed from `versionSeed`, and holds the sound's factors to them; it holds the four other drafts, and the DMT draft with its
-// `places` taken out and its two old curves put back, to the samples the page gave before AU-23 (digests taken from the
-// commit before it); and it checks the refusals, the camera's factor and the Matched copy.
+// `places` taken out and what AU-23 and AU-29 changed put back, to the samples the page gave before AU-23 (digests taken from the
+// commit before it); and it checks the refusals, the camera's factor and the Matched copy. Against that old draft the new one's level
+// is held on the page's three scenes in four versions (AU-29), a worker thread each; it prints those figures.
 //
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
 // the factor left at 1 everywhere fails the factor tests ("version 0 at 0 s: the drone is 0.15, not 0.45"); the
@@ -11,13 +12,16 @@
 // the to-the-bit test at 0.75; the version left out of the geometry's default seed fails the factor test at version
 // 3 and the seed test; the dissolve's from and to swapped fails the factor and dissolve tests.
 
-import { test } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import os from 'node:os';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { WEB } from './support.mjs';
-import { parseProfile, PLACE_NAMES, valuesOf } from '../lib/profile.js';
+import { RATE, dB, rms, scene } from './scenetools.mjs';
+import { parseProfile, PLACE_NAMES, valuesOf, versioned } from '../lib/profile.js';
 import { prototypeEntries } from '../lib/prototypes.js';
 import modules from '../effects/index.js';
 import { WHOS, CHANGES, placeAt } from '../effects/geometry.js';
@@ -26,6 +30,9 @@ import { atPoints, controlTimes, placesAt, renderSound } from '../lib/sound/rend
 import { Stream } from '../lib/sound/stream.js';
 import { room } from '../lib/sound/room.js';
 import { matchedProfile } from '../lib/settings.js';
+
+// The worker threads below run this file for its functions alone.
+const test = isMainThread ? nodeTest : () => {};
 
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'sound-effects.json'), 'utf8'));
@@ -169,9 +176,24 @@ test('renderSound follows the geometry\'s seed: its default is the page Session\
   assert.notEqual(digest(own.samples), digest(renderSound(input, rate, plain, 1, { version: 3 }).samples), 'the places change the sound');
 });
 
-/** The DMT draft as it was before AU-23: every `places` taken out and its two old curves put back. */
-function dmtBefore() {
+/** The DMT draft's `sound` as it was before AU-29: the two entries it added taken out, and every value it changed put back. */
+function dmtBeforeSongs() {
   const data = open('dmt-draft');
+  assert.deepEqual(data.sound.splice(8).map((entry) => entry.effect), ['pulse', 'pulse'], 'the entries that AU-29 added, last in the list');
+  const [suppression, tinnitus, room, noise] = [3, 5, 6, 7].map((place) => data.sound[place].params);
+  suppression.quieting = [[0, 0], [0.25, 0], [0.45, 0.22], [0.7, 0.36], [1, 0.42]];
+  tinnitus.drone.curve = [[0, 0], [0.35, 0], [0.52, 0.48], [0.68, 0.95], [1, 1.0]];
+  tinnitus.edge = [[0, 0.58], [0.65, 0.7], [1, 0.75]];
+  tinnitus.beat = [[0, 1.4]];
+  for (const name of ['mix', 'feedback', 'delay', 'sweep', 'rate']) delete room[name];
+  noise.amount = { curve: [[0, 0], [0.5, 0], [0.62, 0.3], [0.76, 0.5], [0.8, 0.15], [0.84, 0.12], [1, 0.12]], places: { ...noise.amount.places, flare: 4, dissolve: 3 } };
+  noise.low = [[0, 300], [0.5, 300], [0.78, 1500], [1, 1500]];
+  noise.high = [[0, 600], [0.5, 600], [0.78, 3000], [1, 3000]];
+  return data;
+}
+
+/** `data` with every `places` taken out of its sound. */
+function withoutPlaces(data) {
   for (const entry of data.sound) {
     for (const [name, value] of Object.entries(entry.params)) {
       if (value && typeof value === 'object' && !Array.isArray(value) && 'places' in value) {
@@ -181,6 +203,12 @@ function dmtBefore() {
       }
     }
   }
+  return data;
+}
+
+/** The DMT draft as it was before AU-23: every `places` taken out and its two old curves put back. */
+function dmtBefore() {
+  const data = withoutPlaces(dmtBeforeSongs());
   const tinnitus = data.sound.find((entry) => entry.effect === 'tinnitus');
   tinnitus.params.crackle = [[0, 0], [0.44, 0], [0.6, 0.28], [0.78, 0.08], [1, 0.0]];
   const noise = data.sound.find((entry) => entry.effect === 'static');
@@ -223,13 +251,72 @@ test('nothing moves without places: the other drafts and the DMT draft as it was
   }
 });
 
-test('the DMT draft as changed gives the old draft\'s samples to the bit at 0.75, below the top, and others at 1', () => {
+test('the DMT draft gives the samples of a copy of itself without `places` to the bit at 0.5 and 0.75, below the top, and others at 1', () => {
   const rate = 48000;
   const input = room(rate, 10, 2).map((x) => Float64Array.from(x));
   const now = parse(open('dmt-draft'));
-  const old = parse(dmtBefore());
-  assert.equal(digest(renderSound(input, rate, now, 0.75).samples), digest(renderSound(input, rate, old, 0.75).samples));
-  assert.notEqual(digest(renderSound(input, rate, now, 1).samples), BEFORE['dmt-draft 1'], 'at the top the places are heard');
+  const none = parse(withoutPlaces(open('dmt-draft')));
+  const both = (intensity) => [now, none].map((profile) => digest(renderSound(input, rate, profile, intensity).samples));
+  for (const intensity of [0.5, 0.75]) {
+    const [one, other] = both(intensity);
+    assert.equal(one, other, `at ${intensity}`);
+  }
+  const [one, other] = both(1);
+  assert.notEqual(one, other, 'at the top the places are heard');
+});
+
+test('at the top of the DMT draft the noise is heard under a flare and a dissolve, and is 0.7 at most (AU-29)', () => {
+  const seconds = 120;
+  const times = controlTimes(seconds);
+  const profile = parse(open('dmt-draft'));
+  const noise = profile.sound.find((use) => use.effect.name === 'static');
+  let most = 0;
+  for (const version of [0, 1, 2, 3]) {
+    for (const intensity of [0.82, 0.85, 0.95, 1]) {
+      const { amount } = atPoints(noise, intensity, times, 0, {}, 0, seconds, null, null, null, version, placesAt(profile.effects, intensity, times, { length: seconds, version }));
+      most = amount.reduce((a, v) => Math.max(a, v), most);
+    }
+  }
+  assert.ok(most > 0.4 && most <= 0.7, `the noise reaches ${most.toFixed(3)}`);
+});
+
+// AU-29: the new draft against the old one, on one scene laid once.
+const LEVELS_AT = [0.4, 0.5, 0.62, 0.75, 0.85, 1];
+if (!isMainThread) {
+  const { on, version } = workerData;
+  const input = scene(on);
+  const [now, before] = [open('dmt-draft'), dmtBefore()].map((data) => parse(versioned(data, version, CATALOGUE, inPage, null, SOUND_EFFECTS)));
+  const heard = (profile, intensity) => renderSound(input, RATE, profile, intensity, { version }).samples;
+  const quarter = heard(before, 0.25);
+  const same = heard(now, 0.25).every((x, c) => x.every((v, n) => v === quarter[c][n]));
+  parentPort.postMessage({ on, version, same, louder: LEVELS_AT.map((intensity) => dB(rms(heard(now, intensity)) / rms(heard(before, intensity)))) });
+}
+
+test('against the DMT draft as it was, the new one is the same at 0.25, never 1.5 dB quieter above it, and 2 dB louder from 0.75 up as written', async () => {
+  const jobs = [0, 1, 2, 3].flatMap((version) => ['hillside', 'moss', 'room'].map((on) => ({ on, version })));
+  const out = new Array(jobs.length);
+  let at = 0;
+  const next = async () => {
+    while (at < jobs.length) {
+      const i = at++;
+      out[i] = await new Promise((resolve, reject) => {
+        const worker = new Worker(new URL(import.meta.url), { workerData: jobs[i] });
+        worker.once('message', resolve);
+        worker.once('error', reject);
+      });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, next));
+  const wrong = [];
+  for (const { on, version, same, louder } of out) {
+    console.log(`# | ${on} | ${version} | ${louder.map((v) => v.toFixed(1)).join(' | ')} |`);
+    if (!same) wrong.push(`${on}, version ${version}: other samples at 0.25`);
+    louder.forEach((v, i) => {
+      const least = version === 0 && LEVELS_AT[i] >= 0.75 ? 2 : -1.5;
+      if (!(v >= least)) wrong.push(`${on}, version ${version} at ${LEVELS_AT[i]}: ${v.toFixed(1)} dB against the old draft`);
+    });
+  }
+  assert.deepEqual(wrong, []);
 });
 
 test('the DMT draft at intensity 0 gives the input, and the same seed, course and version give the same samples twice', () => {
@@ -269,7 +356,7 @@ test('the camera takes the wheel\'s factor at all times, eased in by the geometr
       drone: stream.pointOf(profile.sound[place('tinnitus')], place('tinnitus'), 300).drone,
     };
   };
-  // At the top the new floors (crackle 0.06, static 0.12) are silent: the wheel's factor is 0 for both.
+  // At the top the floors (crackle 0.06, static 0.45) are silent: the wheel's factor is 0 for both.
   assert.deepEqual(at(1), { crackle: 0, noise: 0, drone: 1 });
   // Half way into the places (0.82: the geometry's places is 0.5) half the floor is heard.
   const half = at(0.82);

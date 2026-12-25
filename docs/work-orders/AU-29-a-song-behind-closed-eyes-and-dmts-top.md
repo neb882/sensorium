@@ -1,6 +1,6 @@
 # AU-29: a song keeps its loudness behind closed eyes, and DMT's top is heard
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-25:** built and merged after two rounds (docs/reports/AU-29.md).
 
 **Branch:** `au-29`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours, no download.
 
