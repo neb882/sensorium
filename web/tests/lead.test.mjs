@@ -3,14 +3,19 @@
 // seed the two share changes nothing. Each effect is drawn alone over the same rough grey picture, in four versions. Nothing is shown to a person.
 // No more of the hill is bare above 0.5 than at 0.5, by the LSD draft's own values (step 4).
 // The tiles change by degrees as `lead` rises and leave a narrow seam, a black frame keeps its ridges, and the page hands both effects one field (step 5).
+// Where the tiles lead, those of two patches meet with no bare strip between them (step 6).
 // Broken to prove it (docs/reports/DR-23.md): the ridges' share taken out of STANDING, and the tiles' out of `figure`, and the bare border
-// between the two put back.
+// between the two put back. For step 6: figures held whole at a border as before, and the tiles cut there from `lead` 0 up.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { draftAt } from './scenetools.mjs';
 import { valuesOf } from '../lib/profile.js';
+import { grainHash } from '../lib/hash.js';
+import { versionSeed } from '../lib/seed.js';
+import { CELL } from '../lib/lead.js';
+import { PATCH } from '../effects/surface-geometry.js';
 
 let site, browser, session;
 before(async () => { site = await serve(); browser = await launch(); session = await openPage(browser, site); await ready(session.page); });
@@ -105,22 +110,70 @@ const installTiles = () => session.page.evaluate(() => { window.tilesOn = async 
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) own.fill(stripes ? 120 + 40 * Math.sin((y * Math.cos(0.5) - x * Math.sin(0.5)) / 2.5) : 120, 4 * (y * width + x), 4 * (y * width + x) + 3);
   gpu.upload(input, width, height, own);
   const plain = { ...Object.fromEntries(module.params.map((p) => [p.name, p.default])), amount: 1, size: 0.062, line: 0.0022, depth: 0, texture: 0 };
-  const draw = (values, seconds, seed) => { module.create(gpu, { width, height, seed, shared: 5 }).apply({ input, output, values: { ...plain, ...values }, info: { seconds }, width, height }); return gpu.readback(output).slice(); };
+  const draw = (values, seconds, seed, shared = 5) => { module.create(gpu, { width, height, seed, shared }).apply({ input, output, values: { ...plain, ...values }, info: { seconds }, width, height }); return gpu.readback(output).slice(); };
   return { draw, own, width, height };
 }; });
 
 test('the tiles change by degrees as lead rises from 0 to 1: a patch that lets go of the grain turns while it is gone, and none switches', async () => {
   await installTiles();
-  const { steps, whole } = await session.page.evaluate(async () => {
+  const { steps, whole, most } = await session.page.evaluate(async () => {
     const { draw, own } = await window.tilesOn(true);
     const apart = (a, b) => { let sum = 0; for (let k = 0; k < a.length; k += 4) sum += Math.abs(a[k] - b[k]); return sum / (a.length / 4); };
     const all = Array.from({ length: 21 }, (_, i) => draw({ lead: i / 20 }, 10, 11));
-    return { steps: all.slice(1).map((now, i) => apart(now, all[i])), whole: apart(all[0], own) };
+    // By steps of 0.01, the most that any block of 20 by 20 changes by.
+    const most = [];
+    for (let i = 0, last = null; i <= 100; i++) {
+      const now = draw({ lead: i / 100 }, 10, 11), sums = new Float64Array(18 * 32);
+      if (last) { for (let k = 0; k < now.length; k += 4) sums[(k / 4 / 640 / 20 | 0) * 32 + ((k / 4 % 640) / 20 | 0)] += Math.abs(now[k] - last[k]) / 400; most.push(Math.max(...sums)); }
+      last = now;
+    }
+    return { steps: all.slice(1).map((now, i) => apart(now, all[i])), whole: apart(all[0], own), most };
   });
+  console.log(`# in a step of 0.01 a block changes by ${Math.max(...most).toFixed(1)} levels at most, from ${most.indexOf(Math.max(...most)) / 100}`);
   console.log(`# by step ${steps.map((v) => v.toFixed(2)).join(', ')} levels; the tiles themselves ${whole.toFixed(2)}`);
   // 9.5 levels at most, of 17.3. A patch that turns with no fade gives 19.0, and `lead` rounded to 0 or 1 gives 18.6 at one step and nothing at the others.
   assert.ok(Math.max(...steps) < 0.75 * whole, `a step of ${Math.max(...steps)} levels, of ${whole}`);
   assert.ok(Math.min(...steps) > 0.01 * whole, `a step of ${Math.min(...steps)} levels: nothing changes there`);
+  // Tiles that are cut at a border from `lead` 0 up, and not from where each is gone, switch there: 36.3 levels, for 3.9.
+  assert.ok(Math.max(...most) < 8, `a block changes by ${Math.max(...most)} levels in a step of 0.01`);
+});
+
+test('where the tiles lead, no bare strip stands between two patches of them (step 6)', async () => {
+  await installTiles();
+  // The page's own seeds. By others it is 0.90 in one version, since a front that turns a patch's tiling stands where it stands.
+  const place = draftAt('lsd', 0).effects.findIndex((use) => use.effect.name === 'surface-geometry');
+  const [width, height] = [640, 360], versions = [0, 1, 2, 3, 4, 5].map((version) => ({ seed: versionSeed(version, place, 'surface-geometry'), shared: versionSeed(version, 0, 'surfaces') }));
+  const changed = await session.page.evaluate(async (versions) => {
+    const { draw, own } = await window.tilesOn(false);
+    return versions.map(({ seed, shared }) => { const out = draw({ lead: 1 }, 10, seed, shared); return Array.from({ length: own.length / 4 }, (_, k) => +(Math.abs(out[4 * k] - own[4 * k]) > 3)).join(''); });
+  }, versions);
+  const found = versions.map(({ seed, shared }, i) => {
+    const chance = (x, y, of, k) => grainHash(x, y, 0, of, k) / 4294967296, middles = new Map();
+    const middle = (x, y) => { const key = `${x} ${y}`; if (!middles.has(key)) middles.set(key, [x + 0.5 + 0.5 * (chance(x, y, seed, 0) - 0.5), y + 0.5 + 0.5 * (chance(x, y, seed, 1) - 0.5)]); return middles.get(key); };
+    /** `leadAt` of lib/lead.js. */
+    const lead = (sx, sy) => {
+      const [x, y] = [sx / CELL, sy / CELL].map(Math.floor), [u, v] = [sx / CELL - x, sy / CELL - y].map((f) => f * f * (3 - 2 * f));
+      const at = (i, j) => 0.6 * chance(x + i, y + j, shared, 40) + (((x + i + y + j) & 1) === 0 ? 0.4 : 0);
+      const t = Math.max(0, Math.min(1, ((at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v - 0.32) / 0.36));
+      return t * t * (3 - 2 * t);
+    };
+    const near = [0, 0], far = [0, 0];
+    for (let py = 0; py < height; py += 1) for (let px = 0; px < width; px += 1) {
+      const [sx, sy] = [px / height, py / height];
+      if (lead(sx, sy) < 0.55) continue;
+      const q = [sx / PATCH, sy / PATCH], all = [];
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const m = middle(Math.floor(q[0]) + a, Math.floor(q[1]) + b); all.push({ m, r: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2 }); }
+      all.sort((a, b) => a.r - b.r);
+      // To the nearest border: of the patches round it, the one whose border with its own is least far.
+      const off = PATCH * Math.min(...all.slice(1).map(({ m, r }) => (r - all[0].r) / (2 * Math.hypot(m[0] - all[0].m[0], m[1] - all[0].m[1]))));
+      const into = off < 0.05 ? near : off > 0.1 ? far : null;
+      if (into) { into[0] += Number(changed[i][py * width + px]); into[1] += 1; }
+    }
+    assert.ok(near[1] > 1000 && far[1] > 1000, `version ${i}: ${near[1]} pixels by a border and ${far[1]} away from one`);
+    return near[0] / near[1] / (far[0] / far[1]);
+  });
+  console.log(`# by a border as much is tiled as elsewhere, times ${found.map((v) => v.toFixed(2)).join(', ')}`);
+  for (const [version, share] of found.entries()) assert.ok(share >= 0.9, `version ${version}: ${share}`);
 });
 
 test('where the tiles lead, the seam of a patch that changes its tiling is narrow', async () => {
