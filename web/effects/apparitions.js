@@ -2395,7 +2395,7 @@ export default {
     { name: 'people', low: 0, high: 1, default: 0, does: 'People in clothes who are not there, near and cut off by the lower edge of the frame, in the place of the standing and crossing figures: at 1 only people stand.', strength: true },
     { name: 'ordinary', low: 0, high: 1, default: 0, does: 'The share of those people who are ordinary men and women in the light of the room. The others are in deep shade, without a face. All are seen from the side or from behind.', steady: true },
     { name: 'against', low: 0, high: 1, default: 0, does: 'The share of standing figures that stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off, and not in the darkest place.' },
-    { name: 'things', low: 0, high: 1, default: 0, does: 'How often a chair that nobody put there stands to one side, near and cut off by the lower edge of the frame: at 1 after about a third of the blinks. It comes and goes only while the lids are shut.', strength: true },
+    { name: 'things', low: 0, high: 1, default: 0, does: 'How often a chair that nobody put there stands to one side, near and cut off by the lower edge of the frame: at 1 after about a third of the blinks. It comes and goes only while the lids are shut. A frame narrower than it is high has none.', strength: true },
   ],
   create(gpu, { seed = 0 } = {}) {
     const coarseLight = coarseLightOf(gpu);

@@ -1,6 +1,6 @@
 // Ordinary things that were not there (FX-99): lib/things.js, `things` of apparitions (the chair) and of internal-hallucination.
 //   - With `things` at 0 both effects give the bytes of the modules as they were before, over 40 frames each, blinks included, but for the frames in a change of place,
-//     which is another since DR-25 (dream-change.test.mjs).
+//     which is another since DR-25 (dream-change.test.mjs), and those with somebody who had been carried over one, whom nobody is now.
 //   - Eyes open, over 100 versions of 60 seconds in the room behind the draft's own blinks: at 1 the share of the stretches that begin at a
 //     full shut and have a chair is 0.35 to within a quarter of it. A chair is there on every frame of a stretch or on none, and comes and goes only between two
 //     frames that are both fully shut, also while `things` rises, and while the blinks' own times move. None before the first shut, on a still, or where the view is never fully shut.
@@ -140,7 +140,7 @@ test('with `things` at 0 both effects give the bytes of the modules as they were
   for (const job of jobs) {
     const now = await draw(job);
     const then = await draw({ ...job, module: job.eyes ? './tests/things-before-closed.mjs' : './tests/things-before.mjs' });
-    const still = job.frames.map((f, i) => i).filter((i) => !job.eyes || !changing(job.seed, job.frames[i]));
+    const still = job.frames.map((f, i) => i).filter((i) => !job.eyes || !(changing(job.seed, job.frames[i]) || then[i].person?.carried));
     assert.ok(still.length >= 25, `${still.length} frames outside of a change`);
     assert.deepEqual(still.map((i) => now[i].out), still.map((i) => then[i].out));
     assert.ok(new Set(now.map((f) => f.out)).size > 20);
@@ -326,7 +326,7 @@ test('behind closed eyes, over 100 versions: how often, which, where, wholly in 
         assert.ok(box[0] >= 0 && box[1] >= 0 && box[2] <= width && box[3] <= height, `version ${version}, ${spell} ${n}: ${name} in the ${place.name} at ${box.map(Math.round)} of ${width} by ${height}`);
         if (!who) continue;
         assert.notEqual(who.person.act, 'walks');
-        const at = standsAt(seed, spell, who.home, who.person, t - changeAt(seed, spell, who.home.n), width, height);
+        const at = standsAt(seed, spell, s, who.person, s.t, width, height);
         const reach = reachOf(sheetName(who.person.who, who.person.act === 'sits' ? 'sit' : 'stand')) * at.size;
         assert.ok(box[2] < at.x - reach || box[0] > at.x + reach || box[3] < at.y - at.size || box[1] > at.y, `version ${version}, ${spell} ${n}: ${name} and somebody in the ${place.name}`);
       }

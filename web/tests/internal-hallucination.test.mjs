@@ -3,7 +3,7 @@
 //   - The schedule, from the module's own functions: every place is reached, no stretch has the place of the one before it within
 //     a spell or from one spell to the next, the first change begins 2 to 3 seconds in, the next ones 6 to 9 seconds apart.
 //   - Choosing what is drawn costs the same at an hour and at ten as at 8 seconds, counted in numbers drawn from the hash.
-//   - Somebody stands on a floor of the place, mirrored with it, and is carried over a change only onto another floor; in a frame of 4 to
+//   - Somebody stands on a floor of the place, mirrored with it; in a frame of 4 to
 //     1 nobody loses their head. These hold where a person is and nothing of how they look.
 //   - What is there twice is where it was read to be, and is the same as the first; "mirrored" and "light" move the light of a scene
 //     that is bright at one side; the view wanders; `amount` 0.5 is half and half.
@@ -13,11 +13,11 @@
 //   - No place is folded: at no second drawn, before, in and after a change, for every place with every wrong thing it can have, is the
 //     frame symmetric about a vertical line. The fine detail to the left of each column is held against the detail to its right,
 //     read backwards: 1 is a mirror. Real places come to 0.72 (a corridor's door frames), so the bound is 0.8.
-//   - It moves on without a cut, a change included (what a change is made of: dream-change.test.mjs), in a wide, an upright and a 4 to 1 frame, with somebody carried over a change and with somebody who
+//   - It moves on without a cut, a change included (what a change is made of: dream-change.test.mjs), in a wide, an upright and a 4 to 1 frame, with the button held and with somebody who
 //     walks through the shop: no step between frames 1/24 of a second apart is over 1.6 times the larger of the two beside it, and
 //     outside of a change none is over 4 levels in a wide frame or 6 in an upright one, where a near walker fills most of it. In a
 //     change the view goes past something near (DR-25), and a step is what that takes: at most 30.
-//   - Somebody carried over a change goes out of sight and is there again; in a phone held upright they stand inside the frame.
+//   - In a phone held upright whoever stands is inside the frame.
 //   - The page's own button pressed and let go during a blink carries on what the blink shows, over a photo and a video.
 //   - The same frame, seed, spell and second give the same bytes twice and out of order, and `amount` 0 gives the input back.
 //   - Every photograph failing leaves the viewer's own scene, with no page error and no message.
@@ -42,7 +42,7 @@ import { openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.
 import { encodeClip } from './savetools.mjs';
 import { loadClip } from './videotools.mjs';
 import { versionSeed } from '../lib/seed.js';
-import { PLACES, WRONGS, CHANGE, work, changeAt, changeLasts, pastAt, pastOf, OUTDOORS, WAVE, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame, STAGE } from '../effects/internal-hallucination.js';
+import { PLACES, WRONGS, CHANGE, work, changeAt, changeLasts, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame, STAGE } from '../effects/internal-hallucination.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
 const seedOf = (version) => versionSeed(version, 0, 'closed internal-hallucination');
@@ -220,13 +220,13 @@ function* plans(W, H, times = [0.2, 1.8, 'change', 'after']) {
   }
 }
 
-test('somebody stands on the floor of the place, mirrored with it, and is carried over only onto another floor', () => {
+test('somebody stands on the floor of the place, and mirrored with it', () => {
   const [W, H] = [896, 504];
-  const count = { carried: 0, mirrored: 0 };
+  let mirrored = 0;
   for (const { seed, version, spell, t, plan } of plans(W, H)) {
     const { now, who } = plan;
     if (!who || who.person.act === 'walks') continue;
-    const spot = standsAt(seed, spell, who.home, who.person, t - changeAt(seed, spell, who.home.n), W, H);
+    const spot = standsAt(seed, spell, now, who.person, now.t, W, H);
     const [u, v] = backTo(spot.x, spot.y, now, viewOf(seed, spell, now.n, now.t), W, H);
     if (who.person.act === 'sits') { // FX-93: on the seat, and not on the floor
       const [su, sv] = PLACES[now.i].seat;
@@ -234,14 +234,13 @@ test('somebody stands on the floor of the place, mirrored with it, and is carrie
       continue;
     }
     if (now.i < 0) continue; // FX-93: near, with the feet under the frame (ordinary-people.test.mjs)
-    const slack = who.carried ? 0.09 : 0.001;
+    const slack = 0.001;
     const floors = PLACES[now.i].floor;
     assert.ok(floors.some(([a, b, c, d]) => u > a - slack && u < b + slack && v > c - slack && v < d + slack),
-      `version ${version}, spell ${spell}, ${t.toFixed(1)} s: feet at ${u.toFixed(2)}, ${v.toFixed(2)} of ${now.i < 0 ? 'the scene' : PLACES[now.i].name} (${now.wrong}${who.carried ? ', carried over' : ''}) are on no floor`);
-    if (who.carried) count.carried += 1;
-    if (now.wrong === 'mirrored') count.mirrored += 1;
+      `version ${version}, spell ${spell}, ${t.toFixed(1)} s: feet at ${u.toFixed(2)}, ${v.toFixed(2)} of ${now.i < 0 ? 'the scene' : PLACES[now.i].name} (${now.wrong}) are on no floor`);
+    if (now.wrong === 'mirrored') mirrored += 1;
   }
-  assert.ok(count.carried > 10 && count.mirrored > 50, `${JSON.stringify(count)} were looked at`);
+  assert.ok(mirrored > 50, `${mirrored} were looked at`);
 });
 
 test('in a low frame, 4 to 1, nobody loses their head, and in one of 16 to 9 nothing is cropped', () => {
@@ -249,7 +248,7 @@ test('in a low frame, 4 to 1, nobody loses their head, and in one of 16 to 9 not
   let people = 0;
   for (const { seed, version, spell, t, plan: { now, who } } of plans(W, H, [0.2, 1.8])) {
     if (!who) continue;
-    const spot = standsAt(seed, spell, who.home, who.person, t, W, H);
+    const spot = standsAt(seed, spell, now, who.person, now.t, W, H);
     if (!spot) continue;
     people += 1;
     const head = spot.y - spot.size;
@@ -413,7 +412,7 @@ const WIDE = [448, 252];
 const TALL = [252, 546];
 for (const [scene, version, spell, [W, H], what, change = 1] of [
   ['hillside', 0, 0, WIDE, ''], ['room', 1, 0, WIDE, ''], ['hillside', 2, 1, WIDE, ''], ['room', 5, 0, WIDE, ''], ['room', 7, 1, WIDE, ''], ['room', 4, 2, WIDE, ''], ['room', 2, 3, WIDE, ''], ['room', 5, 1, WIDE, ''], ['room', 8, 2, WIDE, ''],
-  ['room', 27, 1, TALL, 'somebody carried'], ['room', 8, 1, TALL, 'somebody carried'], ['room', 5, 1000003, TALL, 'somebody carried, the button held', 3], ['room', 3, 3, TALL, 'somebody carried'], ['room', 9, 2, TALL, 'somebody carried, in the shade'], ['room', 10, 1000003, WIDE, 'somebody carried, the button held'],
+  ['room', 27, 1, TALL, 'upright'], ['room', 8, 1, TALL, 'upright'], ['room', 5, 1000003, TALL, 'the button held', 3], ['room', 3, 3, TALL, 'upright'], ['room', 9, 2, TALL, 'somebody in the shade'], ['room', 10, 1000003, WIDE, 'the button held'],
   ['room', 4360198, 1000003, WIDE, 'a walker crosses the middle of the shop'], ['room', 96, 0, WIDE, 'a walker crosses the middle of the shop'], ['room', 12, 3, WIDE, 'a walker crosses the middle of the shop'], ['room', 147, 2, WIDE, 'a walker crosses the middle of the shop'],
   ['room', 4, 2, TALL, 'a near walker'], ['room', 4, 2, [800, 200], 'a near walker'],
 ]) {
@@ -421,7 +420,6 @@ for (const [scene, version, spell, [W, H], what, change = 1] of [
     const begins = changeAt(seedOf(version), spell, change);
     const got = await stepsOf({ scene, version, spell, W, H, ...(change === 1 ? { from: 0, to: 7 } : { from: begins - 1, to: begins + 4 }) });
     const plan = planOf(seedOf(version), spell, begins + 1, W, H);
-    if (what.startsWith('somebody carried')) assert.ok(plan.who.carried, 'somebody is carried over the change');
     if (what.includes('walker')) assert.ok([plan.who, plan.whoLast].some((w) => w?.person.act === 'walks'), 'somebody walks');
     const least = { apart: 0, t: 0 };
     const mostOf = (all) => all.reduce((a, b) => (b.apart > a.apart ? b : a), least);
@@ -436,44 +434,13 @@ for (const [scene, version, spell, [W, H], what, change = 1] of [
   });
 }
 
-test('somebody carried over a change goes out of sight with the one place, whole, and stands in the next', async () => {
-  const [W, H] = [448, 252];
-  let [looked, passing] = [0, 0];
-  for (let version = 0; version < 400 && looked < 5; version++) for (let spell = 0; spell < 4 && looked < 5; spell++) {
-    const seed = seedOf(version);
-    const c = changeAt(seed, spell, 1);
-    const { who, last } = planOf(seed, spell, c + 1, W, H);
-    if (!who?.carried) continue;
-    // Where the view has moved each picture to, as far as they are in it and clear of what it goes past.
-    const by = pastOf(seed, spell, 1);
-    const moved = (gone) => { const at = pastAt(by, gone, OUTDOORS.includes(PLACES[last.i].name) ? WAVE : 0); return { ...at, shift: gone < 0.5 ? -at.before : at.after, clear: (p) => p > 0.05 && p < 0.95 && (gone < 0.5 ? p < at.left - at.soft - 0.1 : p > at.right + at.soft + 0.1) }; };
-    const times = [[c - 0.1, 0], ...[0.05, 0.15, 0.25, 0.35, 0.65, 0.75, 0.85, 0.95].map((g) => [c + g * CHANGE, g]), [c + CHANGE + 0.2, 1]];
-    const chests = times.flatMap(([t, gone]) => { const s = standsAt(seed, spell, who.home, who.person, t, W, H); const m = moved(gone); const p = (by.side > 0 ? s.x / W : 1 - s.x / W) + m.shift; if (gone > 0 && gone < 1 && !m.clear(p)) return []; return { t, x: Math.round(W * (by.side > 0 ? p : 1 - p)), y: Math.round(s.y - 0.62 * s.size), aside: Math.round(0.24 * s.size) }; });
-    const got = await session.page.evaluate(async ({ chests, ...job }) => {
-      const out = [];
-      for (const { t, x, y, aside } of chests) {
-        const { bytes } = await window.dream.draw({ ...job, scene: 'room', t, amount: 1 });
-        const light = (at) => { let sum = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) sum += bytes[4 * ((y + j) * job.W + Math.min(Math.max(at + i, 0), job.W - 1)) + 1]; return sum / 49; };
-        out.push({ t, chest: light(x), beside: Math.min(light(x - aside), light(x + aside)) });
-      }
-      return out;
-    }, { chests, version, spell, W, H });
-    const ends = Math.max(got[0].chest, got.at(-1).chest);
-    if (got.some((g) => g.beside < 2.2 * ends)) continue; // only where the place behind them is plainly brighter than they are
-    looked += 1;
-    passing += got.length - 2;
-    for (const g of got) assert.ok(g.chest < 1.5 * ends, `version ${version}, spell ${spell}, ${(g.t - c).toFixed(2)} s into the change: the chest is at ${g.chest.toFixed(0)}, ${ends.toFixed(0)} before and after it`);
-  }
-  assert.ok(looked >= 3 && passing >= 6, `${looked} were looked at, ${passing} times in a change`);
-});
-
 test('in a phone held upright, 390 by 844, somebody who stands is inside the frame', () => {
   const [W, H] = [390, 844];
   let people = 0;
   for (const { seed, version, spell, t, plan: { now, who } } of plans(W, H, [0.2, 1.8, 'after'])) {
     if (!who || who.person.act === 'walks') continue;
     people += 1;
-    const spot = standsAt(seed, spell, who.home, who.person, t - changeAt(seed, spell, who.home.n), W, H);
+    const spot = standsAt(seed, spell, now, who.person, now.t, W, H);
     assert.ok(spot.x > 0.12 * W && spot.x < 0.88 * W && spot.y - spot.size > 0 && spot.y - 0.5 * spot.size < H, `version ${version}, spell ${spell}, ${t.toFixed(1)} s, ${now.i < 0 ? 'own' : PLACES[now.i].name}: they stand at ${(spot.x / W).toFixed(2)} of the width, their head at ${((spot.y - spot.size) / H).toFixed(2)} of the height`);
   }
   assert.ok(people > 300, `${people} were looked at`);

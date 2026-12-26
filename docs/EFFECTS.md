@@ -408,7 +408,7 @@ the head is told from what is behind it. That both kinds are seen, and that peop
 (`docs/research/people-who-are-not-there.md`); their height on show is described by a second model; how many of each, how they are
 lit, their clothes, times and places are guessed. With `things` (FX-99) an ordinary chair that nobody put there stands to one side,
 near and cut off by the lower edge, in the light of the room and behind the people. It comes and goes only while the lids are fully shut,
-after about a third of the blinks at 1 (guessed), and where the blinks do not shut the view there is none. That such things are told as
+after about a third of the blinks at 1 (guessed), and where the blinks do not shut the view there is none, nor in a frame narrower than it is high (DR-25). That such things are told as
 solid, of natural size and simply there is described (`docs/research/things-that-are-not-there.md`).
 Parameters: `figures`, `walkers`, `spiders`, `insects`, `people`, `ordinary`, `busy`, `blur`, `dark`, `stir`, `cross`, `scuttle`,
 `against`, `things`. Missing: faces, somebody the viewer knows, people who talk or do something, following a camera that walks forward,
