@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 09:48 FX-112 merged: DMT between 0.62 and 0.8. The disc in the honeycomb opens sooner, and what is seen through it has the version's own colours from the first, where a held slider showed every version in the rainbow world's. Version 9 is paler there and most versions are a little darker. The top and closed eyes are as they were
 - 09:45 WB-74 written: new rating sets. A rater picks which of five unnamed clips is closest, then at which of three strengths, about two minutes a substance. A trial of all of it lies beside the order. Its checker found that two sets of one substance could be called "told apart", and that a clip drawn as a slide show would have counted: both are mended in the order
 - 09:21 Live on `main` at 31d2850: DMT's way down and its covered changes (FX-111), and the deliriants' paper page and changed things (FX-109). CI passed on 600a3a0, the deploy passed, and the published files equal `main`'s
 - 08:59 The README's pictures drawn again, with every draft as it is now, and two of the substance buttons. The tool holds the eyes open for the page's own picture, which had come out as what is behind closed lids. FX-112 written: DMT's place opens in each version's own colours, and wider sooner
