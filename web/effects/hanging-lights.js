@@ -87,7 +87,7 @@ void main() {
 // alone hanging over flat black. There the ground is measured by its own light, and lines come off the skyline.
 // The sky of each cell: how far it is lit, and how far every cell over it is too, up to the top of the frame.
 const SKY = `
-uniform sampler2D uCells, uLevel;
+uniform sampler2D uCells, uLevel, uSmall;
 out vec4 outColour;
 float litAt(ivec2 i) {
   return smoothstep(0.4, 0.5, texelFetch(uCells, i, 0).r / max(texelFetch(uLevel, ivec2(0), 0).r, 1e-6));
@@ -96,7 +96,17 @@ void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   float sky = 1.0;
   for (int y = 0; y <= here.y; y++) sky *= litAt(ivec2(here.x, y));
-  outColour = vec4(texelFetch(uCells, here, 0).r, litAt(here), sky, 1.0);
+  // How much of the cell is lit, point by point: a thing that moves over it changes this little by little, where the cell's mean
+  // passes from unlit to lit within a tenth of its width.
+  ivec2 size = textureSize(uSmall, 0);
+  vec2 cell = vec2(size) / vec2(${ACROSS}.0, ${DOWN}.0);
+  ivec2 a = ivec2(floor(cell * vec2(here))), b = max(a + 1, ivec2(floor(cell * vec2(here + 1))));
+  float level = max(texelFetch(uLevel, ivec2(0), 0).r, 1e-6), sum = 0.0, n = 0.0;
+  for (int y = a.y; y < min(b.y, size.y); y++) for (int x = a.x; x < min(b.x, size.x); x++) {
+    vec3 c = texelFetch(uSmall, ivec2(x, y), 0).rgb;
+    sum += smoothstep(0.4, 0.5, max(c.r, max(c.g, c.b)) / level); n += 1.0;
+  }
+  outColour = vec4(texelFetch(uCells, here, 0).r, litAt(here), sky, sum / max(n, 1.0));
 }`;
 
 // Whether it is so (red): the top edge is lit, nothing else is, and the sky is no dim wall. And the level of the ground (green).
@@ -107,8 +117,8 @@ out vec4 outColour;
 void main() {
   float top = 0.0, rest = 0.0, ground = 0.0, light = 0.0, low = 0.0, high = 1.0;
   for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) {
-    vec3 c = texelFetch(uSky, ivec2(x, y), 0).rgb;
-    if (y == 0) top += c.b / ${ACROSS}.0;
+    vec4 c = texelFetch(uSky, ivec2(x, y), 0);
+    if (y == 0) top += c.a / ${ACROSS}.0;
     rest += c.g * (1.0 - c.b);
     ground += 1.0 - c.b;
     light += c.r * c.b;
@@ -240,7 +250,7 @@ void main() {
       vec2 cell = floor(p), off = vec2(hash(cell + 11.0), hash(cell + 47.0)) - 0.5;
       float here = 1.0 - smoothstep(0.14, 0.37, length(fract(p) - 0.5 - 0.3 * off) / (0.85 + 0.3 * hash(cell + 29.0)));
       here *= smoothstep(0.11, 0.19, below); // none hangs on the ridge
-      own = mix(own, max(0.6 * judged.g, 0.37 * beside) * mix(5.0, 1.0, here) * (1.0 + 0.08 * sin(uTime * 0.3 + 40.0 * off.x)), ground);
+      own = mix(own, min(1.15 * own, max(0.6 * judged.g, 0.37 * beside) * mix(5.0, 1.0, here) * (1.0 + 0.08 * sin(uTime * 0.3 + 40.0 * off.x))), ground); // what is a light without the rule stays one with it
       near = mix(near, beside, ground);
     }
   }
@@ -559,7 +569,7 @@ export default {
         // Under a large sky (DR-21): whether it is so, the skyline, and the lines that sink from it. All five are small.
         const under = values.under + values.falls > 0, [heavens, judged, columns, edge] = [take(ACROSS, DOWN), take(1, 1), take(scene.width, 1), take(scene.width, 1)], sinking = take(scene.width, FALLING);
         if (under) {
-          gpu.pass({ program: sky, inputs: { uCells: grid, uLevel: one }, target: heavens });
+          gpu.pass({ program: sky, inputs: { uCells: grid, uLevel: one, uSmall: b }, target: heavens });
           gpu.pass({ program: judge, inputs: { uSky: heavens }, uniforms: { uKeep: values.lights }, target: judged });
           gpu.pass({ program: column, inputs: { uSoft: b, uLevel: one, uJudged: judged }, target: columns });
           gpu.pass({ program: skyline, inputs: { uColumn: columns, uJudged: judged }, uniforms: { uSigma: (0.05 * height) / step }, target: edge });

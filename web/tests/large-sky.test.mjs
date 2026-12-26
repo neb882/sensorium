@@ -71,6 +71,11 @@ before(async () => {
       let { width, height } = picture, rgba;
       if (picture.place) rgba = fill((await T.readPhoto(picture.place)).data, 896, 504, width, height).data;
       else rgba = Uint8Array.from(atob(picture.rgba), (c) => c.charCodeAt(0));
+      if (picture.over) { // a grey block laid over it: left, top, width and height in parts of the frame, and its level
+        const [l, t, w, h, level] = picture.over, [x0, x1] = [l, l + w].map((x) => Math.round(Math.min(Math.max(x, 0), 1) * width)), [y0, y1] = [t, t + h].map((y) => Math.round(Math.min(y, 1) * height));
+        for (let y = y0; y < y1; y++) rgba.fill(level, 4 * (y * width + x0), 4 * (y * width + x1));
+        for (let i = 3; i < rgba.length; i += 4) rgba[i] = 255;
+      }
       const module = moduleFor('hanging-lights'), effect = module.create(gpu, { width, height, seed: 1 }), [input, output] = [gpu.acquire(width, height, 'rgba8'), gpu.acquire(width, height, 'rgba8')];
       gpu.upload(input, width, height, rgba);
       const defaults = Object.fromEntries(module.params.map((p) => [p.name, p.default]));
@@ -215,6 +220,9 @@ test('8. a bedroom and a dim room are drawn as without it', async () => {
   const day = made((x, y) => (y < 0.65 ? 0.38 : 0.1)), night = made((x, y) => 0.4 * (y < 0.65 ? 0.38 : 0.1)), both = [{ dark: 1 }, { dark: 1, under: 1, falls: 1 }];
   const differs = async (picture) => { const [a, b] = await alone(picture, both); return a.some((v, i) => v !== b[i]); };
   assert.deepEqual([await differs(day), await differs(night)], [true, false]);
+  // And each of the other two conditions by itself: a sky over 0.6 of the top edge, and a sky over ground of which an eighth is lit.
+  const part = made((x, y) => (y < 0.5 && x < 0.6 ? 0.4 : 0.01)), lit = made((x, y) => (y < 0.4 || (y > 0.7 && y < 0.95 && x > 0.3 && x < 0.6) ? 0.4 : 0.01));
+  assert.deepEqual([await differs(part), await differs(lit)], [false, false]);
 });
 
 test('9. with both at 0 the ground under a sky is black, and so is the darker side of a sky', async () => {
@@ -234,4 +242,22 @@ test('12. behind closed eyes the low end of the slider is dim and not black, and
   black.closed.light = 0;
   const [now, was] = [await shut(0.7), await page.evaluate((job) => window.inCourse(job), { data: black, place: 'hillside', light: 1, picture: null, level: 0.7, second: 18, width: W, height: H, shut: 11 })];
   assert.equal(now, was, 'at 0.7 the light under the closed eyes is gone');
+});
+
+/** The largest mean change of a block, an eighteenth of the height across, between one frame and the next. */
+const jump = (frames, side = H / 18) => Math.max(...frames.slice(1).map((now, n) => Math.max(...range(18 * 32, (k) => {
+  const [x, y] = [side * (k % 32), side * Math.floor(k / 32)];
+  return Math.abs(inBlock([x, x + side, y, y + side], W, (i) => now[i] - frames[n][i]));
+}))));
+test('13. where a thing in view brings the rule in or out the picture does not jump', async () => {
+  const clips = {
+    'a pale car that rolls on by a pixel a frame': (n) => [(212 + n) / W, 0.7, 0.35, 0.2, 225],
+    'a dark pole that grows wider by two pixels a frame': (n) => [0, 0, (108 + 2 * n) / W, 1, 12],
+  };
+  for (const [name, over] of Object.entries(clips)) {
+    const pairs = [];
+    for (const n of range(30)) pairs.push(await alone({ place: 'hillside', width: W, height: H, over: over(n) }, [{ dark: 1 }, { dark: 1, under: 1, falls: 1 }]));
+    const [without, now] = [0, 1].map((k) => jump(pairs.map((p) => p[k])));
+    assert.ok(now <= without + 20, `${name}: a block changes by ${now.toFixed(1)} levels in one frame, and by ${without.toFixed(1)} without the rule`);
+  }
 });
