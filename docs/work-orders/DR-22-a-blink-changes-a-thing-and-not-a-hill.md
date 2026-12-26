@@ -1,6 +1,6 @@
 # DR-22: a blink changes a thing, and does not bend a hill
 
-> **Status 2026-12-26:** written by the main session from a look at the hillside, read twice, rewritten in two steps after the first reading and mended after the second. Its builder is next.
+> **Status 2026-12-26:** step 1 is built, its whole run passed, and it is merged into the session branch. Step 2's trial is drawn (`dr-22`), and the main session chooses next.
 
 **Branch:** `dr-22`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **Step 1 is built to last,** with its test. **Step 2 is a trial:** a way is tried and drawn, and the main session looks at the pictures and chooses.
 
