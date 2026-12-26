@@ -1,6 +1,6 @@
 # WB-76: ten seconds of the camera, to keep and share
 
-> **Status 2026-12-26:** written, tried both ways, read by a second reader and mended. Not started.
+> **Status 2026-12-26:** built on `wb-76` (2ca18f4), whole suite passed, reviewed. Round 2 below is to be built before it is merged.
 
 **Branch:** `wb-76`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. Lines are those of `7b40ee3`.
 
@@ -126,3 +126,45 @@ Not: any effect, profile, golden hash or sound file, `lib/save-video.js`, `lib/d
 
 `docs/reports/WB-76.md`, a page: each check with its figure, what was broken, and what was not tried. Pictures at 390 by 844, each under 400,000 bytes: before the press, while it records, the recording on show, and the last two in the full view.
 Say plainly that no phone, Safari or Firefox was tried. Name what the owner can try in a minute: record, turn the phone, leave the page, save, share. Ask whether the effects are missed while it records.
+
+## Round 2 (2026-12-26, after the review)
+
+A reviewer broke the code and tried sequences the tests do not have. The build stands. These are to be mended on the same branch. Where this section and the order above differ, this one holds.
+
+**A. Take `WB-76/round-2.diff`** (beside this file, made on `2ca18f4`, with two tests that fail without it):
+
+1. "Stop the camera" while the recording waits for a file being read turned the camera off and left the microphone on. Both go at once.
+2. After a recording too short to keep, stopped with the camera, the note and the button went on saying that it records until the earlier picture was read again.
+3. A recorder's 20 seconds to give its file ran on while the page was hidden, so that a page put to sleep could lose the recording. Only shown seconds count. This part has no test yet: write one.
+
+**B. The words.** With the camera on again the first recording is still held, so "goes when you choose something else" is not true. The note's last sentences become: `To keep or share it, press "Save", then "Save video". Only this page holds it, until you close it or open another picture or video.` In the full view: `To keep or share it, leave full screen, press "Save", then "Save video".` and the same end. About, the README and `docs/page/camera.md` say the same: kept in this page until you close it or open another picture or video.
+
+**C. The button can be found.** It faded with the bar, and the builder's own picture shows it hard to see.
+
+- While the camera runs, the part of the bar that holds `#record` does not fade, on the page. In the full view it goes with the other controls as now, and a touch brings it back.
+- Beside the dot stands `10 s` before the press, where "4 of 10" stands after it. It is hidden where it does not fit, as "of 10" is. The button's own name says it to a screen reader, so the text is `aria-hidden`.
+
+**D. Smaller faults the reviewer saw.**
+
+1. The eyes closed by their button while it records did nothing to be seen, and the recording then opened nearly black. The button is hidden while it records, as "Flip camera" is, and its key does nothing then.
+2. While the recording waits for a file that is still being read, the button said "Record 10 seconds" and did nothing. It is hidden then, and the note says `Your recording is made. It opens if the file you chose cannot be shown.`
+3. A page left in the moment the recording opens let it play unseen. It plays once the page is shown, if it is still what is on show.
+4. A recording whose length is not finite gave "1 second" and a save that failed. The page moves such a file to its far end once, so that the browser works its length out, and goes back to 0. If it has none after 5 seconds (guessed), "The camera could not be recorded." This was seen with a made-up length only. Whether Safari gives one is not known.
+5. Without `MediaRecorder.isTypeSupported` the camera came on with an error in the console. There is then no button and no error.
+
+**E. Tests.** The reviewer made 19 breaks that no test noticed. Hold these, each by the cheapest test that fails:
+
+- a least length of 1.9 or of 0.05 seconds in place of 1;
+- either of the two places that let the camera go, taken out;
+- "1 seconds", and a count that runs one second ahead;
+- the picture that "Save picture" keeps beside itself while it records;
+- the way back to the start after the look at the last frame;
+- the guard's jump and the new session as the camera goes on after a recording too short to keep;
+- "Flip camera" shown again by a `devicechange` while it records;
+- the bits a second handed to the recorder;
+- the warm-up's note shown while it records.
+
+The full view's test waits a fixed 3.5 seconds for a fade of 2.5. Wait for the fade itself.
+Keep the file under 200 seconds on a quiet machine. If it grows past that, split it in two and say so in `tools/ci_seconds.json`.
+
+**F. The report** gets a part "Round 2": what each of A to E became, its test, and a new `phone-1-before.jpg`. The rest of the report is made true again.
