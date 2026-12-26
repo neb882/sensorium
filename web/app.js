@@ -68,7 +68,8 @@ const state = {
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
-  version: 0, // the version of the draw (WB-48): `start` draws one for the visit (WB-65); 0 is the profile as written, any other whole number gives other chances to every effect that draws any
+  version: 0, // the version of the draw (WB-48): `start` draws one for the visit (WB-65) and `dealVersion` one for a new picture (WB-75); 0 is the profile as written, any other whole number gives other chances to every effect that draws any
+  versionChosen: false, // whether the visitor chose the version in use (WB-75): by "Another version", by "Back to the one before" or by a link that was applied. One nobody chose goes with the picture (`dealVersion`)
   versionsLeft: [], // the versions left by a press of "Another version", the last left at the end (WB-65)
   shownVersion: 0, // the version the pixels on show were drawn with: between a press of "Another version" and the redraw the canvas still holds the old one
   shownFrom: null, // the frame `shown` was drawn from, kept with it for "With the original beside it" (WB-46)
@@ -971,6 +972,7 @@ function draw(fromFrame = false) {
       ? renderClipFrame(source, profile, intensity, seconds, gate && $('flash-ok').checked)
       : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds, eyes: eyesNow(), version: state.version });
     state.shownVersion = state.version;
+    canvas.dataset.drawnVersion = String(state.version); // the version of the draw that `data-draws` counts next, for the tests (WB-75)
     state.shownFrom = source; // the very frame that was drawn from, set in the same step as `shown`
     if (alone) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
     uncover();
@@ -1365,19 +1367,26 @@ function showVersion() {
 }
 
 /**
- * Changes the version, in this order: the number, the save (a video of the old version is no longer offered), the session
- * (and, for a video, a step of 0 at the next frame, as a move does, without a new guard), the draw and the sound.
+ * Puts another number in place of the version's, and with it the profile's choices and spreads of that version (PF-02), from the
+ * data as it was read. Not through `adopt`: the sliders a visitor moved stay where they are, and hold their parameters in every
+ * version. It draws nothing and makes no sound.
  */
-function setVersion(version) {
+function takeVersion(version) {
   state.version = version;
-  // The profile's choices and spreads of this version (PF-02), from the data as it was read. Not through `adopt`: the sliders a
-  // visitor moved stay where they are, and hold their parameters in every version.
   if (state.profile && state.raw) {
     const next = versionParse(state.raw, version, state.rawName);
     state.profile = next.parsed;
     state.taken = next.taken;
   }
   showVersionLine();
+}
+
+/**
+ * Changes the version, in this order: the number, the save (a video of the old version is no longer offered), the session
+ * (and, for a video, a step of 0 at the next frame, as a move does, without a new guard), the draw and the sound.
+ */
+function setVersion(version) {
+  takeVersion(version);
   forgetSave();
   dropSession();
   if (state.clip) state.guard.jump();
@@ -1386,21 +1395,45 @@ function setVersion(version) {
   updateSound();
 }
 
-/** A whole number by chance, from 0 up to and not including 2 to the 32nd. Chance enters the page here and nowhere else. */
+/**
+ * A whole number by chance, from 0 up to and not including 2 to the 32nd. Chance enters the page here and nowhere else, for three things: the
+ * version a visit opens on, "Another version", and the version something new on show is dealt (`dealVersion`).
+ */
 const chance = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
-/** A press of "Another version": a number from 1 to 2147483647, never 0 and never the one in use. */
-function anotherVersion() {
-  if ($('another').disabled) return;
+/** Another version's number, by chance: from 1 to 2147483647, never 0 and never the one in use. */
+function otherVersion() {
   let version;
   do version = 1 + (chance() % 2147483647); while (version === state.version);
+  return version;
+}
+
+/** A press of "Another version". */
+function anotherVersion() {
+  if ($('another').disabled) return;
+  const version = otherVersion();
   state.versionsLeft.push(state.version);
+  state.versionChosen = true;
   setVersion(version);
 }
 
-/** "Back to the one before": the version the last press of "Another version" left, and so on back to the one the visit opened on. */
+/**
+ * Something new comes on show, in a version of its own (WB-75): a picture or video of the visitor's, another scene of the page, or the
+ * camera. [What a draft shows once the picture is gone depends on the version alone, so two photos gave one film.] A version the
+ * visitor chose stays, and so does 0, the profile as written. `show` calls this before it puts anything on show, so nothing is
+ * drawn here and no sound is made: both follow, once. The version left is not one to go back to, and the line stays hidden, since nothing was pressed.
+ */
+function dealVersion() {
+  if (state.versionChosen || state.version === 0) return;
+  takeVersion(otherVersion());
+  showVersion();
+}
+
+/** "Back to the one before": the version the last press of "Another version" left, and so on back to the one the first of those presses left. */
 function versionBefore() {
-  if (state.versionsLeft.length) setVersion(state.versionsLeft.pop());
+  if (!state.versionsLeft.length) return;
+  state.versionChosen = true;
+  setVersion(state.versionsLeft.pop());
 }
 
 /** The button is pressed (`shut` true) or pressed again: the eyes close, or open. */
@@ -1784,7 +1817,7 @@ function showSoundToggle() {
   button.title = `The changed sound is ${$('sound-on').checked ? 'on' : 'off'}. The M key does the same.`;
 }
 
-let soundTimer = null;
+let soundTimer = null; // `updateSound`'s, while it waits
 // For the tests: how many times the sound has been asked for, and the newest of those asks whose track has come in (or
 // was not needed). A test reads `asked` before what it does and waits for `done` to reach a larger one. [Waiting for
 // "not busy" alone could read the state before the page had asked: a profile file is read before it is used.]
@@ -1801,6 +1834,23 @@ function updateSound() {
     soundTimer = null;
     sound.set(soundSettings()).catch(() => {}).finally(() => { soundDone = Math.max(soundDone, ask); });
   }, 100);
+}
+
+/**
+ * The sound of what has just come on show, made once and with the settings now. The player has them before it reads the clip's sound,
+ * since it makes the track as soon as it has read it. [Until WB-75 it had those of what was on show before, for a tenth of a second:
+ * the track of a short video was made with them, in the version before, and then again.] A chosen video's sound is read, the sound
+ * of the test video's place made; a picture has none.
+ */
+function attachSound(clip) {
+  showSoundGate();
+  updateStream();
+  clearTimeout(soundTimer);
+  soundTimer = null;
+  soundAsked += 1;
+  const ask = soundAsked;
+  sound.set(soundSettings()).catch(() => {}); // nothing is attached yet: they are only kept
+  sound.attach(clip).catch(() => {}).finally(() => { soundDone = Math.max(soundDone, ask); });
 }
 
 function adopt(profile, name, raw = null, rawName = null, taken = []) {
@@ -2241,7 +2291,7 @@ async function readAndApply(hash, remembered = false) {
   const option = [...$('profile-list').options].find((o) => o.value === read.profile && o.value !== '' && o.value !== '#file');
   if (!option) return ignore(`this page has no profile named ${read.profile}`);
   if (option.disabled) return ignore(`this page cannot draw ${read.profile} yet`);
-  const version = remembered ? state.version : read.version; // the memory keeps no version: a visit has its own (WB-65)
+  let version;
   let data;
   let parsed;
   let taken;
@@ -2249,6 +2299,8 @@ async function readAndApply(hash, remembered = false) {
     const response = await fetch(`profiles/${encodeURIComponent(read.profile)}.json`);
     if (!response.ok) throw new Error(`the answer was ${response.status}`);
     data = await response.json();
+    // The memory keeps no version: a visit has its own (WB-65), and a picture put in while the file was read has brought another (WB-75).
+    version = remembered ? state.version : read.version;
     ({ parsed, taken } = versionParse(data, version, read.profile)); // the link's version of it (PF-02)
   } catch (error) {
     return ignore(`the profile ${read.profile} could not be read (${error.message})`);
@@ -2258,7 +2310,10 @@ async function readAndApply(hash, remembered = false) {
   if (left.length) said.push(`The settings in this page's address were used, but the sliders that do not fit this profile as it is now were left out: ${left.map((slider) => sliderWords(slider, parsed)).join(', ')}.`);
   if (read.placed) said.push('This link is from an earlier version of the page: its moved sliders were left out, and the rest of it was used.');
   state.version = version; // before adopt(), which draws and makes the sound again (WB-48)
-  state.versionsLeft = []; // a link is where its visitor starts: there is none before it
+  if (!remembered) {
+    state.versionChosen = true; // by the link, one with no `v` too (WB-75)
+    state.versionsLeft = []; // a link is where its visitor starts: there is none before it
+  }
   state.profileSeq += 1; // a profile still being read from the list is dropped
   state.listValue = read.profile;
   $('profile-list').value = read.profile;
@@ -2496,8 +2551,11 @@ function partInView(tabs) {
 
 const NOT_EITHER = 'This file is not a picture or a video that this browser can read. For a video, try an MP4 with H.264, or a WebM.';
 
-/** Takes a chosen or dropped file, a picture or a video, and shows it. A file that is neither is refused with a message. */
-async function loadPicture(blob) {
+/**
+ * Takes a chosen or dropped file, a picture or a video, and shows it. A file that is neither is refused with a message. `back` is true
+ * where the page itself puts the file back, as the camera goes: that brings no new version (WB-75).
+ */
+async function loadPicture(blob, { back = false } = {}) {
   const mine = ++state.pictureSeq;
   const kind = blob.type.startsWith('video/') ? 'video' : blob.type.startsWith('image/') ? 'picture' : 'unknown';
   let image = null;
@@ -2521,15 +2579,15 @@ async function loadPicture(blob) {
     }
   }
   if (mine !== state.pictureSeq) { clip?.dispose(); return; } // a later file was chosen while this one was being read
-  show(null, clip ?? new StillClip(image, blob), false);
+  show(null, clip ?? new StillClip(image, blob), false, { fresh: !back });
   playStill(); // a picture is a clip of one frame, and moves (WB-66)
 }
 
 /**
  * Loads the test video (lib/test-clip.js) of a place (WB-60), as `loadPicture` loads a video: the newest choice wins, whether it is this or
- * a file chosen while the photograph is read, and what was loaded before is let go of.
+ * a file chosen while the photograph is read, and what was loaded before is let go of. `back` as for `loadPicture`.
  */
-async function loadTestVideo(place) {
+async function loadTestVideo(place, { back = false } = {}) {
   const mine = ++state.pictureSeq;
   let clip;
   try {
@@ -2540,8 +2598,9 @@ async function loadTestVideo(place) {
   }
   if (mine !== state.pictureSeq) { clip.dispose(); return; } // a later choice was made while the photograph was read
   // Another scene goes on playing where a video was playing (WB-60); a press for the one on show starts it over, paused.
-  const going = playing() && hasLength() && state.clip.place !== place;
-  show(null, clip, true);
+  const another = state.clip?.place !== place;
+  const going = another && playing() && hasLength();
+  show(null, clip, true, { fresh: another && !back });
   if (going) togglePlay();
 }
 
@@ -2572,8 +2631,12 @@ async function loadOpening() {
   }
 }
 
-/** Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video. */
-function show(image, clip, test) {
+/**
+ * Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video, and `fresh` where the
+ * visitor put in something new, which brings a new version (`dealVersion`).
+ */
+function show(image, clip, test, { fresh = false } = {}) {
+  if (fresh) dealVersion();
   forgetSave();
   stopHearing(); // the microphone goes with the camera (AU-20)
   releaseClip();
@@ -2598,8 +2661,7 @@ function show(image, clip, test) {
   if (state.keepUp && document.hidden) state.keepUp.hide(performance.now());
   clip?.limit?.(drawCap());
   if (clip) watchClip(clip);
-  sound.attach(still ? null : clip).catch(() => {}); // a chosen video's sound is read, the sound of the test video's place made; a picture has none
-  updateSound();
+  attachSound(still ? null : clip);
   $('transport').hidden = !clip;
   showSaveSizes(saveHeight());
   showRise();
@@ -2661,7 +2723,7 @@ async function startCamera() {
     return;
   }
   if (mine !== state.pictureSeq) { clip.dispose(); return; } // a picture or video chosen while the browser asked
-  show(null, clip, false);
+  show(null, clip, false, { fresh: true });
 }
 
 // ---- flipping the camera (WB-54) ----
@@ -2813,9 +2875,9 @@ async function stopCamera(why = '') {
   if (!state.clip?.live) return;
   const before = state.before;
   if (before?.file) {
-    await loadPicture(before.file);
+    await loadPicture(before.file, { back: true });
   } else if (before?.test) {
-    await loadTestVideo(before.test);
+    await loadTestVideo(before.test, { back: true });
   } else {
     ++state.pictureSeq;
     show(before?.image ?? null, null, false);

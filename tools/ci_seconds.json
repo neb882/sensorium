@@ -75,6 +75,7 @@
   "web/tests/melting.test.mjs": 56.4,
   "web/tests/moved-and-misread.test.mjs": 573.7,
   "web/tests/mp4.test.mjs": 6.2,
+  "web/tests/new-picture.test.mjs": 24.5,
   "web/tests/noise.test.mjs": 4.9,
   "web/tests/nystagmus.test.mjs": 66.7,
   "web/tests/object-alteration.test.mjs": 77.9,
