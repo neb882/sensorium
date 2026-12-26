@@ -8,6 +8,7 @@
 //   - Two people never stand in one place, though the slider is moved down a few seconds before they come: 200 versions, three such moves and none.
 //   - Where `people` falls to 0 from one frame to the next, whoever was on show still takes 0.3 seconds; and after frames for which the effect is off
 //     they begin from nothing, slowly at first.
+//   - Where the page opens the draft, its course has somebody there after the first blink in all but a few versions: 128 of them.
 //   - Each frame of a walk is all but a whole person: over one stride in 64 frames, 459 pixels tall, none of the six has over 40 pixels loose from their body.
 //   - A walk glides: at the pace the page gives, the front of the leg that is planted never goes back by more than 4 pixels from a frame to the next.
 //
@@ -243,6 +244,18 @@ test('where people falls to 0 in a frame whoever is on show still takes 0.3 seco
   }, { versions, frame: FRAME, quick: QUICK });
   assert.deepEqual(got.wrong.slice(0, 5), [], `${got.wrong.length} faults`);
   assert.ok(got.fell >= 30 && got.rose >= 30, JSON.stringify(got));
+});
+
+test('where the page opens the draft somebody is there with the eyes open after the first blink, in all but a few versions', async () => {
+  const versions = Array.from({ length: 128 }, (_, version) => seedsOf(version));
+  const seconds = await session.page.evaluate(({ versions, opens }) => versions.map((seeds) => {
+    // The page's course: 10 seconds up, 10 at the top and 10 down, a fifth of a second a frame. The first blink is over by 12 seconds.
+    const frames = Array.from({ length: 115 }, (_, i) => 0.2 * i).map((t) => [t, opens * Math.min(t / 10, 1, (30 - t) / 10), false, opens]);
+    return window.playPeople({ seeds, frames }).filter(({ shut, people }, i) => frames[i][0] > 11 && shut < 0.5 && people.some((p) => p.share > 0.5)).length / 5;
+  }), { versions, opens: DRAFT.opens });
+  const without = seconds.filter((x) => x < 0.5).length;
+  console.log(`# nobody in ${without} of 128 versions; ${[...seconds].sort((a, b) => a - b)[64].toFixed(1)} seconds with somebody in the middle one`);
+  assert.ok(without <= 5, `nobody is there after the first blink in ${without} of 128 versions`);
 });
 
 test('on the way down the frame at intensity 0 is the input, whoever was there a frame before', async () => {
