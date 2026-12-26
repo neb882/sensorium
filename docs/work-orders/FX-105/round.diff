@@ -1,0 +1,26 @@
+diff --git a/web/lib/people.js b/web/lib/people.js
+index 877f9fc..c9c1822 100644
+--- a/web/lib/people.js
++++ b/web/lib/people.js
+@@ -493,7 +493,21 @@ void main() {
+   float apart = length(a + onA - b) + length(b - onB - a) + 0.05 * uCell.y * abs(one.a - two.a);
+   float between = wb / max(wa + wb, 1e-5);
+   between = mix(between, uSlow ? smoothstep(0.1, 0.9, between) : step(0.5, between), smoothstep(0.006, 0.016, apart / uCell.y));
++  float torn = 0.0;
++  if (!uSlow) {
++    for (int i = 0; i < 12; i++) {
++      float turn = 2.399963 * float(i);
++      vec2 o = p + 0.05 * uCell.y * sqrt((float(i) + 0.5) / 12.0) * vec2(cos(turn), sin(turn));
++      vec2 c = o, d = o;
++      for (int j = 0; j < 2; j++) { c = o - uBetween * gone(c, uFrames.x); d = o + (1.0 - uBetween) * gone(d, uFrames.y); }
++      vec2 gc = gone(c, uFrames.x), gd = gone(d, uFrames.y);
++      float off = length(c + gc - d) + length(d - gd - c);
++      torn = max(torn, off * (1.0 - smoothstep(0.7, 1.0, sqrt((float(i) + 0.5) / 12.0))));
++    }
++    torn = smoothstep(0.006, 0.02, torn / uCell.y);
++  }
+   vec4 cloth = mix(one, two, between);
++  if (torn > 0.0) cloth = mix(cloth, uBetween < 0.5 ? area(p, uFrames.x, wide) : area(p, uFrames.y, wide), step(0.5, torn));
+   float cover = cloth.a;
+   // Hair is cut from sheets with holes, and so hard: its edge is a pixel and a half of a frame 720 high softer than the body's.
+   float hair = smoothstep(0.835, 0.87, q.y);

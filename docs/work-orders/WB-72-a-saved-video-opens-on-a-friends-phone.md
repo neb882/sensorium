@@ -1,6 +1,6 @@
 # WB-72: a saved video opens on a friend's phone, a photo is saved as a video, and a button shares it
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-25:** merged into the session branch after three rounds (`docs/reports/WB-72.md`).
 
 **Branch:** `wb-72`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Commit after each step.
 

@@ -1,0 +1,97 @@
+diff --git a/web/profiles/lsd-draft.json b/web/profiles/lsd-draft.json
+--- a/web/profiles/lsd-draft.json
++++ b/web/profiles/lsd-draft.json
+@@ -85,6 +85,46 @@
+         ]
+       }
+     },
++    {
++      "effect": "chromatic-aberration",
++      "standing": "guessed",
++      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. lsd-8 raises the outer fringes to 0.02 of the height at 1, toward the 0.020 to 0.027 the second model measured at the outer edges of reference video 8 (reply 033, section 1, difference 3), now that the middle third keeps no fringe (clear 0.33, FX-21). Reply 034, section 1, difference 3: outward 0.45 and spread 0.016 at 1, for video 8's mostly sideways parting. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.027 (was 0.016). 0.027 is the outer offset reply 032 measured at video 8's peak (Part B, effect 8.1). Guessed; nobody has rated it. 2026-12-23 (DR-15): thinner fringes, kept to the frame's borders: spread 0.012 at 1 (was 0.027) and 0.008 at 0.5 (was 0.016), outward 0.85 (was 0.45). The wide ones split a trunk or a mirror's frame into thick red, yellow and blue doubles, as a 3-D picture looks without its glasses, and hid the fine ridges. Two readings of reference clips by a second model give 0.0115 at one edge (reply 040) and 0.006 to 0.012 (reply 046). Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it.",
++      "params": {
++        "spread": {
++          "curve": [
++            [
++              0,
++              0
++            ],
++            [
++              0.175,
++              0
++            ],
++            [
++              0.5,
++              0.008
++            ],
++            [
++              1,
++              0.012
++            ]
++          ],
++          "spread": 0.2
++        },
++        "outward": [
++          [
++            0,
++            0.85
++          ]
++        ],
++        "clear": [
++          [
++            0,
++            0.33
++          ]
++        ]
++      }
++    },
+     {
+       "effect": "surface-relief",
+       "standing": "guessed",
+@@ -443,46 +483,6 @@
+         ]
+       }
+     },
+-    {
+-      "effect": "chromatic-aberration",
+-      "standing": "guessed",
+-      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. lsd-8 raises the outer fringes to 0.02 of the height at 1, toward the 0.020 to 0.027 the second model measured at the outer edges of reference video 8 (reply 033, section 1, difference 3), now that the middle third keeps no fringe (clear 0.33, FX-21). Reply 034, section 1, difference 3: outward 0.45 and spread 0.016 at 1, for video 8's mostly sideways parting. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.027 (was 0.016). 0.027 is the outer offset reply 032 measured at video 8's peak (Part B, effect 8.1). Guessed; nobody has rated it. 2026-12-23 (DR-15): thinner fringes, kept to the frame's borders: spread 0.012 at 1 (was 0.027) and 0.008 at 0.5 (was 0.016), outward 0.85 (was 0.45). The wide ones split a trunk or a mirror's frame into thick red, yellow and blue doubles, as a 3-D picture looks without its glasses, and hid the fine ridges. Two readings of reference clips by a second model give 0.0115 at one edge (reply 040) and 0.006 to 0.012 (reply 046). Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it.",
+-      "params": {
+-        "spread": {
+-          "curve": [
+-            [
+-              0,
+-              0
+-            ],
+-            [
+-              0.175,
+-              0
+-            ],
+-            [
+-              0.5,
+-              0.008
+-            ],
+-            [
+-              1,
+-              0.012
+-            ]
+-          ],
+-          "spread": 0.2
+-        },
+-        "outward": [
+-          [
+-            0,
+-            0.85
+-          ]
+-        ],
+-        "clear": [
+-          [
+-            0,
+-            0.33
+-          ]
+-        ]
+-      }
+-    },
+     {
+       "effect": "symmetrical-texture-repetition",
+       "standing": "guessed",

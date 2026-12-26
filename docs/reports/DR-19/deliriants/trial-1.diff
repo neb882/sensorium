@@ -1,0 +1,13 @@
+--- a/web/effects/apparitions.js
++++ b/web/effects/apparitions.js
+@@ -1836,8 +1836,8 @@
+ }
+ const SLOWEST = 1.7;
+ 
+-/** How solid a person is as `people` rises: half see-through where they begin, and wholly solid at the top (guessed, FX-93). */
+-export const bodyOf = (weight) => (0.5 + 0.5 * weight) * smooth(weight / 0.1);
++/** How solid a person is as `people` rises: wholly, so that the strength says how many are there and not how much of each. */
++export const bodyOf = (weight) => smooth(weight / 0.1);
+ 
+ /** A standing person goes back into the haze once the scene's zoom has made them this many times the size they came with, or
+  *  once the top of their head has been carried over the frame's upper edge, and is gone GOES_IN seconds later (guessed). */
