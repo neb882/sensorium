@@ -178,6 +178,19 @@ export function takeOut(data, out) {
 }
 
 /**
+ * A profile whose eyes never close, without its `closed` list and what a choice sets there: a clip with no `blinks` shows none of it,
+ * and the pictures it names would be fetched for nothing (WB-74). The open eyes' picture is the same.
+ */
+export function openEyed(data) {
+  const { closed, ...open } = data;
+  if (!Array.isArray(open.choices)) return open;
+  return { ...open, choices: open.choices.map((choice) => ({ ...choice, options: choice.options.map(({ set, ...rest }) => {
+    const kept = set?.filter((entry) => entry.list !== 'closed');
+    return kept?.length ? { ...rest, set: kept } : rest;
+  }) })) };
+}
+
+/**
  * The side's seeds for the profile `sideProfile` gives with the same `without`: the set holds one entry for each effect of the
  * profile's whole file (WB-44), and the entries of the effects taken out are taken out too. Returns null when the set holds
  * none for the side. A list that is not of the whole profile's length is refused.

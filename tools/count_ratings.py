@@ -42,14 +42,16 @@ Luck is 1 in 4 and not 1 in 5, because a rater asked about a second substance ma
 Where one substance holds more of the questions than that, its share is the luck: a rater who picks the same striking clip
 whatever is asked is right that often. So one substance alone can never be told apart. The verdict is for every rated sitting,
 whatever its `basis`. A second line gives it for "my own memory" alone, and says that it is not to be committed where some basis
-in the group was given by fewer than `SPLIT_FROM` people's files (a file, and not a rated substance, is what is counted there:
-one person's five substances are one person's). Where the files of a substance were drawn by different states of the page's code
-or hold different sets, the output says so and names the files by their place alone.
+was given for a substance of the group in fewer than `SPLIT_FROM` files (a file, and not a rated substance, is what is counted
+there: one person's five substances are one person's). Every verdict says from how many files it is, and under `FILES_FROM` no word
+is given. Where most of the misses said "none", the word says so. Where the files of a substance were drawn by different states of the page's code
+or hold different sets, the output says so and names the files by their place alone. Lines that do are not to be committed.
 """
 
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 from collections import Counter
@@ -57,7 +59,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RATED = ("memory", "read-or-watched", "rather-not-say")
-UNRATED = ("skipped", "not-reached")
+UNRATED = ("skipped", "withdrawn", "not-reached")  # withdrawn: the rater began and found that they do not know it
 SPLIT_FROM = 5  # a split by basis is shown only where every cell of its row holds this many sittings or more
 ALPHA = 0.05
 SITTINGS_NOT_PEOPLE = "Sittings are counted and not people: one rater's two sittings count twice."
@@ -89,6 +91,10 @@ def _choose(n, i):
 PICK_CHANCE = 0.25  # docs/RATING.md: see the head of this file
 PICK_TRUE = 0.6
 SLOW = 0.5  # guessed: a question with a clip drawn at under this share of its frames is counted apart
+FILES_FROM = 3  # under so many files no word is given: one person's picks would make a verdict
+TOO_FEW = "too few files for a word"
+MOSTLY_NONE = "not told apart: most said that none is close"
+NOT_COMMITTED = "[not to be committed]"
 GROUPS = ((True, "raters new to the main page"), (False, "the others"))
 
 
@@ -133,7 +139,16 @@ class Picks:
 
 
 def _is_slow(clips):
-    return any(isinstance(c.get("rate"), bool) or not isinstance(c.get("rate"), (int, float)) or c["rate"] < SLOW for c in clips)
+    """Whether a clip was drawn at under SLOW of its frames, or does not say it was not: a share is a number above 0 and at most 1."""
+    def smooth(rate):
+        return isinstance(rate, (int, float)) and not isinstance(rate, bool) and math.isfinite(rate) and SLOW <= rate <= 1
+
+    return not all(smooth(c.get("rate")) for c in clips)
+
+
+def shown(text):
+    """A name as a rating file has it, where it is one the page could have written: anything else is not printed."""
+    return text if isinstance(text, str) and re.fullmatch(r"[a-z0-9-]+", text) else "(a name that is not printed)"
 
 
 def _picks_of(picks, made):
@@ -179,7 +194,7 @@ def load_sets(folder):
                 comps = Picks(data)
             else:
                 comps = [(str(c["id"]), str(c["a"]), str(c["b"])) for c in data["comparisons"]]
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
             continue
         if isinstance(name, str):
             found[(name, hashlib.sha256(raw).hexdigest())] = comps
@@ -276,7 +291,7 @@ def entries_of(top, sets_index):
             held = sets_index.get(key)
             if isinstance(raw.get("picks"), list):
                 if not isinstance(held, Picks):
-                    raise SetAside("picks of a set whose own file is not on hand, or that asks for none")
+                    raise SetAside("picks of a set whose own file is not on hand: take that set's file from git, as it was then, and give its folder with --sets")
                 entry["picks"] = _picks_of(raw["picks"], held)
                 trials = []
             elif isinstance(held, Picks):
@@ -302,6 +317,8 @@ class Tally:
         self.on_hand = comps is not None
         self.made = comps if isinstance(comps, Picks) else None  # of a set of the drafts together
         self.picks, self.levels, self.slow = Counter(), Counter(), Counter()
+        self.labels = {}  # the file's place in the folder -> its label, only to say that two are alike
+        self.after_slow = 0  # strengths whose first question was counted apart
         self.asked = []  # its first questions, for the bars, which are worked out by substance over every set
         self.pairs = {c: (a, b) for c, a, b in comps} if comps and not self.made else {}
         self.sittings = 0
@@ -334,6 +351,7 @@ class Tally:
                     self.slow["strength"] += 1
                 elif side == "s1":
                     self.levels[level] += 1
+                    self.after_slow += entry["picks"]["which"][1]
         for comp, pair in entry["pairs"].items():
             self.pairs.setdefault(comp, pair)
         for comp, vote in entry["votes"].items():
@@ -350,34 +368,71 @@ class Asked:
     def __init__(self, entry, made, top, place):
         side, self.slow = entry["picks"]["which"]
         self.substance, self.own, self.set, self.basis = made.substance, side == "s1", entry["key"], entry["basis"]
+        self.none = side == "none"
         self.new = top.get("seen_page") == "no"
         code = top.get("code")
-        self.code = code.get("sha256") if isinstance(code, dict) and isinstance(code.get("sha256"), str) else None
+        self.code = code.get("sha256") if isinstance(code, dict) and re.fullmatch(r"[0-9a-f]{64}", str(code.get("sha256"))) else None
         self.place = place  # the file's place in the folder: it names nobody
 
 
 def bars_of(asked):
-    """The verdict of some questions: how many, by substance, how many picked the own draft, the two bars and the word."""
+    """The verdict of some questions: from how many files, how many questions, by substance, how many picked the own draft and how many
+    none, the two bars and the word."""
     counts = Counter(q.substance for q in asked)
-    own = sum(q.own for q in asked)
+    own, none, files = sum(q.own for q in asked), sum(q.none for q in asked), len({q.place for q in asked})
     numbers = list(counts.values())
-    return {"questions": len(asked), "own": own, "by_substance": {name: [sum(q.own for q in asked if q.substance == name), counts[name]] for name in sorted(counts)},
-            "told_apart_from": told_from(numbers), "not_told_apart_to": not_told_to(numbers), "verdict": verdict(own, numbers)}
+    word = verdict(own, numbers)
+    if files < FILES_FROM:
+        word = TOO_FEW
+    elif word == "not told apart" and 2 * none > len(asked) - own:
+        word = MOSTLY_NONE
+    return {"files": files, "questions": len(asked), "own": own, "none": none,
+            "by_substance": {name: [sum(q.own for q in asked if q.substance == name), counts[name]] for name in sorted(counts)},
+            "told_apart_from": told_from(numbers), "not_told_apart_to": not_told_to(numbers), "verdict": word}
+
+
+def may_be_split(asked):
+    """Whether these questions may be told apart by `basis` in what is committed: every basis given was given in SPLIT_FROM files or more."""
+    return all(n >= SPLIT_FROM for n in Counter(basis for basis, _ in {(q.basis, q.place) for q in asked}).values())
 
 
 def groups_of(asked):
-    """The two groups of the questions no clip of which was slow, each with its verdict, that of memory alone, and whether the
-    second may be committed: only where every basis given in the group was given in SPLIT_FROM files or more."""
+    """The two groups of the questions no clip of which was slow, each with its verdict and that of memory alone. The second gives its
+    figures by substance only for those that `may_be_split`, and may be committed only where every substance of the group may: from the
+    figures of the group and of the other substances the last one's could be worked out."""
     out = []
     for new, who in GROUPS:
         mine = [q for q in asked if q.new == new and not q.slow]
         if not mine:
             continue
-        memory = [q for q in mine if q.basis == "memory"]
-        files = {basis: len({q.place for q in mine if q.basis == basis}) for basis in RATED}
-        out.append({"who": who, "all": bars_of(mine), "memory": bars_of(memory) if memory else None,
-                    "commit_memory": all(n >= SPLIT_FROM for n in files.values() if n)})
+        memory = bars_of([q for q in mine if q.basis == "memory"]) if any(q.basis == "memory" for q in mine) else None
+        may = {name: may_be_split([q for q in mine if q.substance == name]) for name in {q.substance for q in mine}}
+        if memory:
+            memory["by_substance"] = {name: figures for name, figures in memory["by_substance"].items() if may[name]}
+        out.append({"who": who, "all": bars_of(mine), "memory": memory, "commit_memory": all(may.values())})
     return out
+
+
+def split_of(tally, asked):
+    """The split of a set's sittings by `basis`, or None. For a set of drafts it is withheld where that of any part of the same substance's
+    files would be: a group's, another set's, or that of the questions counted apart as slow. A small one could be had by subtraction."""
+    if tally.made:
+        parts = {}
+        for q in asked:
+            if q.substance == tally.made.substance:
+                parts.setdefault((q.set, q.new, q.slow), []).append(q)
+        if not all(may_be_split(part) for part in parts.values()) or any(not g["commit_memory"] for g in groups_of(asked) if tally.made.substance in g["all"]["by_substance"]):
+            return None
+    return split_text(tally.basis)
+
+
+def alike_of(tallies):
+    """A line for each label that two files or more have, without the label: one person may have sat twice."""
+    places = {}
+    for tally in tallies.values():
+        for place, label in tally.labels.items():
+            places.setdefault(label, set()).add(place)
+    return [f"files {', '.join(map(str, sorted(found)))} have the same label, so they may be one person's {NOT_COMMITTED}" for found in sorted(places.values(), key=min) if len(found) > 1]
 
 
 def differences_of(asked):
@@ -385,12 +440,12 @@ def differences_of(asked):
     lines = []
     for name in sorted({q.substance for q in asked}):
         mine = [q for q in asked if q.substance == name]
-        for what, of in (("sets", lambda q: f"{q.set[0]} (sha256 {q.set[1][:12]})"), ("states of the page's code", lambda q: (q.code or "not said")[:12])):
+        for what, of in (("sets", lambda q: f"{shown(q.set[0])} (sha256 {q.set[1][:12]})"), ("states of the page's code", lambda q: (q.code or "not said")[:12])):
             found = {}
             for q in mine:
                 found.setdefault(of(q), []).append(q.place)
             if len(found) > 1:
-                lines.append(f"{name}: {len(found)} {what} among its sittings: " + "; ".join(f"{one} in file {', '.join(map(str, sorted(set(places))))}" for one, places in sorted(found.items())))
+                lines.append(f"{name}: {len(found)} {what} among its sittings: " + "; ".join(f"{one} in file {', '.join(map(str, sorted(set(places))))}" for one, places in sorted(found.items())) + f" {NOT_COMMITTED}")
     return lines
 
 
@@ -402,28 +457,45 @@ def split_text(cells):
     return None
 
 
+def _read(path, sets_index):
+    """One file: (its sitting, all it holds, its entries). Raises SetAside."""
+    try:
+        top = json.loads(path.read_bytes())
+    except (ValueError, OSError, RecursionError):
+        raise SetAside("not JSON") from None
+    if not isinstance(top, dict) or top.get("kind") != "sensorium-rating":
+        raise SetAside("not a sensorium rating file")
+    if top.get("format") not in (1, 2, 3):
+        raise SetAside("a format this tool does not know")
+    sitting = top.get("sitting")
+    if not isinstance(sitting, str) or not sitting:
+        raise SetAside("no sitting string")
+    return sitting, top, entries_of(top, sets_index)
+
+
 def count(folder, sets_folder):
     """Reads a folder. Returns (set-aside lines, files total, tallies)."""
     sets_index = load_sets(sets_folder)
     files = sorted(p for p in folder.glob("*.json") if p.is_file())
-    aside, tallies, sittings = [], {}, set()
+    aside, tallies, read, best = [], {}, {}, {}
+    # A sitting saved between two substances and again at its end is two files of one sitting: the fullest is counted.
     for number, path in enumerate(files, 1):
+        try:
+            read[number] = _read(path, sets_index)
+        except SetAside as why:
+            read[number] = why
+            continue
+        sitting, _, entries = read[number]
+        full = (sum(entry["basis"] in RATED for entry in entries), sum(len(entry.get("picks", ())) for entry in entries), -number)
+        best[sitting] = max(best.get(sitting, full), full)
+    for number in range(1, len(files) + 1):
         where = f"file {number} of {len(files)}"
         try:
-            try:
-                top = json.loads(path.read_bytes())
-            except (ValueError, OSError):
-                raise SetAside("not JSON")
-            if not isinstance(top, dict) or top.get("kind") != "sensorium-rating":
-                raise SetAside("not a sensorium rating file")
-            if top.get("format") not in (1, 2, 3):
-                raise SetAside("a format this tool does not know")
-            sitting = top.get("sitting")
-            if not isinstance(sitting, str) or not sitting:
-                raise SetAside("no sitting string")
-            if sitting in sittings:
+            if isinstance(read[number], SetAside):
+                raise read[number]
+            sitting, top, entries = read[number]
+            if -best[sitting][-1] != number:
                 raise SetAside("handed in twice, a sitting already read")
-            entries = entries_of(top, sets_index)
             for entry in entries:
                 tally = tallies.get(entry["key"])
                 if tally and tally.conflicts(entry):
@@ -431,7 +503,7 @@ def count(folder, sets_folder):
         except SetAside as why:
             aside.append(f"{where} set aside: {why}")
             continue
-        sittings.add(sitting)
+        label = top.get("label")
         for entry in entries:
             tally = tallies.get(entry["key"])
             if tally is None:
@@ -439,24 +511,27 @@ def count(folder, sets_folder):
             tally.add(entry)
             if "picks" in entry:
                 tally.asked.append(Asked(entry, tally.made, top, number))
+            if isinstance(label, str) and label.strip():
+                tally.labels[number] = label.strip().casefold()
     return aside, len(files), tallies
 
 
 def render(aside, total, tallies, with_comments=False):
-    lines = list(aside)
+    lines = [f"{line} {NOT_COMMITTED}" for line in aside]
     lines.append(f"files: {total} .json, {total - len(aside)} counted, {len(aside)} set aside")
     for name in sorted({k[0] for k in tallies}):
         n = sum(1 for k in tallies if k[0] == name)
         if n > 1:
-            lines.append(f"set {name} is handed in under {n} different sha256 and each is counted apart")
+            lines.append(f"set {shown(name)} is handed in under {n} different sha256 and each is counted apart")
+    asked = [q for t in tallies.values() for q in t.asked]
     for key in sorted(tallies):
         t = tallies[key]
         lines.append("")
-        lines.append(f"set {key[0]} (sha256 {key[1][:12]})")
+        lines.append(f"set {shown(key[0])} (sha256 {shown(key[1])[:12]})")
         if not t.on_hand:
             lines.append("  the set's own file is not on hand: sides are as the trials have them, the lower number first, unchecked")
         head = f"  sittings: {t.sittings}"
-        split = split_text(t.basis)
+        split = split_of(t, asked)
         if split:
             head += " (" + ", ".join(f"{b} {n}" for b, n in split.items()) + ")"
         lines.append(head)
@@ -466,7 +541,7 @@ def render(aside, total, tallies, with_comments=False):
             others = [s for s in sorted(t.made.sides, key=natural) if s != "s1"]
             lines.append(f"  picked its own draft {t.picks['s1']} of {t.picks.total()}; " + ", ".join(f"{t.made.sides[s]} {t.picks[s]}" for s in others) + f", none of them {t.picks['none']}")
             if t.levels:
-                lines.append("  its own draft is closest at: " + ", ".join(f"{'cannot tell' if v == 'none' else v} {t.levels[v]}" for v in sorted(t.levels, key=str)))
+                lines.append("  its own draft is closest at: " + ", ".join(f"{'cannot tell' if v == 'none' else v} {t.levels[v]}" for v in sorted(t.levels, key=str)) + (f" ({t.after_slow} of them after a first question that was counted apart)" if t.after_slow else ""))
             if t.slow:
                 lines.append(f"  counted apart, with a clip drawn at under half its frames: the first question {t.slow['which']}, the strengths {t.slow['strength']}")
         for comp in sorted(t.pairs, key=natural):
@@ -474,29 +549,32 @@ def render(aside, total, tallies, with_comments=False):
             c = t.counts.get(comp, Counter())
             novote = t.sittings - c["a"] - c["b"] - c["none"]
             parts = []
-            for word, label in (("a", f"chose a ({a})"), ("b", f"chose b ({b})"), ("none", "saw no difference")):
+            for word, label in (("a", f"chose a ({shown(a)})"), ("b", f"chose b ({shown(b)})"), ("none", "saw no difference")):
                 text = f"{label} {c[word]}"
                 s = split_text(t.by_basis.get((comp, word), Counter()))
                 if s:
                     text += " [" + ", ".join(f"{x} {y}" for x, y in s.items()) + "]"
                 parts.append(text)
-            lines.append(f"  {comp}: " + ", ".join(parts) + f", no vote {novote}")
+            lines.append(f"  {shown(comp)}: " + ", ".join(parts) + f", no vote {novote}")
             win = preferred(a, b, c)
             if win:
-                lines.append(f"    preferred: {win[0]}, {win[1]} of {win[2]}, p = {win[3]}")
+                lines.append(f"    preferred: {shown(win[0])}, {win[1]} of {win[2]}, p = {win[3]}")
         if with_comments and t.comments:
             lines.append("  comments (read on your own screen; not to be committed):")
             for text in sorted(t.comments):
                 lines.append("    - " + text.replace("\n", "\n      "))
-    asked = [q for t in tallies.values() for q in t.asked]
-    if asked:
+    alike = alike_of(tallies)
+    if asked or alike:
         lines.append("")
+        lines += alike
+    if asked:
         lines += differences_of(asked)
-        lines.append(f"all substances together: {sum(q.slow for q in asked)} of {len(asked)} first questions had a clip drawn at under half its frames and are in no line below")
+        slow = [q for q in asked if q.slow]
+        lines.append(f"all substances together: {len(slow)} of {len(asked)} first questions, in {len({q.place for q in slow})} files, had a clip drawn at under half its frames and are in no line below")
     for group in groups_of(asked):
         lines.append(f"{group['who']}: {bars_text(group['all'])}")
         if group["memory"]:
-            keep = "" if group["commit_memory"] else f" [for the owner's eyes: not to be committed, since a cell of the split by basis has fewer than {SPLIT_FROM} sittings]"
+            keep = "" if group["commit_memory"] else f" [for the owner's eyes: not to be committed, since some basis was given for a substance in fewer than {SPLIT_FROM} files]"
             lines.append(f"  from their own memory alone: {bars_text(group['memory'])}{keep}")
     lines.append("")
     lines.append(SITTINGS_NOT_PEOPLE)
@@ -507,8 +585,8 @@ def bars_text(bars):
     high, low = bars["told_apart_from"], bars["not_told_apart_to"]
     said = f"told apart from {high}" if high is not None else "no number says told apart"
     said += f", not told apart at {low} or fewer" if low is not None else ", no number says not told apart"
-    each = ", ".join(f"{name} {own} of {n}" for name, (own, n) in bars["by_substance"].items())
-    return f"the draft of the substance asked about was picked {bars['own']} of {bars['questions']} times ({said}): {bars['verdict']} ({each})"
+    each = "; by substance: " + ", ".join(f"{name} {own} of {n}" for name, (own, n) in bars["by_substance"].items()) if bars["by_substance"] else ""
+    return f"the draft of the substance asked about was picked {bars['own']} of {bars['questions']} times, none of them {bars['none']}, from {bars['files']} files ({said}): {bars['verdict']}{each}"
 
 
 def preferred(a, b, c):
@@ -523,27 +601,28 @@ def preferred(a, b, c):
 
 def as_json(aside, total, tallies):
     sets = []
+    asked = [q for t in tallies.values() for q in t.asked]
     for key in sorted(tallies):
         t = tallies[key]
         comps = []
         for comp in sorted(t.pairs, key=natural):
             a, b = t.pairs[comp]
             c = t.counts.get(comp, Counter())
-            row = {"comparison": comp, "a": a, "b": b, "chose_a": c["a"], "chose_b": c["b"], "no_difference": c["none"],
+            row = {"comparison": shown(comp), "a": shown(a), "b": shown(b), "chose_a": c["a"], "chose_b": c["b"], "no_difference": c["none"],
                    "no_vote": t.sittings - c["a"] - c["b"] - c["none"]}
             win = preferred(a, b, c)
-            row["preferred"] = None if not win else {"side": win[0], "k": win[1], "n": win[2], "p": sign_test_p(win[1], win[2])}
+            row["preferred"] = None if not win else {"side": shown(win[0]), "k": win[1], "n": win[2], "p": sign_test_p(win[1], win[2])}
             for word, field in (("a", "chose_a"), ("b", "chose_b"), ("none", "no_difference")):
                 row[field + "_by_basis"] = split_text(t.by_basis.get((comp, word), Counter()))
             comps.append(row)
-        sets.append({"set": key[0], "set_sha256": key[1], "set_file_on_hand": t.on_hand, "sittings": t.sittings,
-                     "sittings_by_basis": split_text(t.basis), "skipped": t.unrated["skipped"],
+        sets.append({"set": shown(key[0]), "set_sha256": shown(key[1]), "set_file_on_hand": t.on_hand, "sittings": t.sittings,
+                     "sittings_by_basis": split_of(t, asked), "skipped": t.unrated["skipped"], "withdrawn": t.unrated["withdrawn"],
                      "not_reached": t.unrated["not-reached"], "comparisons": comps})
         if t.made:
             sets[-1].update(substance=t.made.substance, picked={t.made.sides.get(s, s): t.picks[s] for s in [*sorted(t.made.sides, key=natural), "none"]},
-                            own_draft=t.made.sides["s1"], closest_at={str(v): n for v, n in sorted(t.levels.items(), key=str)}, slow={q: t.slow[q] for q in ("which", "strength")})
+                            own_draft=t.made.sides["s1"], closest_at={str(v): n for v, n in sorted(t.levels.items(), key=str)}, slow={q: t.slow[q] for q in ("which", "strength")}, closest_at_after_slow=t.after_slow)
     # The line for memory alone is left out where it is not to be committed: this file is the one that may be.
-    together = [{"who": g["who"], "all": g["all"], "memory": g["memory"] if g["commit_memory"] else None} for g in groups_of([q for t in tallies.values() for q in t.asked])]
+    together = [{"who": g["who"], "all": g["all"], "memory": g["memory"] if g["commit_memory"] else None} for g in groups_of(asked)]
     return {"files": total, "set_aside": len(aside), "note": SITTINGS_NOT_PEOPLE, "sets": sets, "together": together}
 
 
@@ -560,6 +639,9 @@ def main(argv=None):
         return 2
     aside, total, tallies = count(folder, Path(args.sets))
     print("\n".join(render(aside, total, tallies, args.comments)))
+    others = sum(1 for p in folder.iterdir() if not (p.is_file() and p.suffix == ".json"))
+    if others:
+        print(f"{others} other files passed over")
     if args.json:
         Path(args.json).write_text(json.dumps(as_json(aside, total, tallies), indent=2) + "\n", encoding="utf8")
     return 0

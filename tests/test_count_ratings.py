@@ -443,7 +443,7 @@ def test_the_verdict_is_for_raters_new_to_the_main_page_apart_from_the_others(pi
         write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "s1", 1) for own in DRAFTS[:3]])
     write(picking, fmt=3, seen_page=None, entries=[picked(picking, own, "s2", 1) for own in DRAFTS[:3]])
     out = lines_of(picking, capsys)
-    assert "raters new to the main page: the draft of the substance asked about was picked 9 of 9 times (told apart from 6, not told apart at 2 or fewer): told apart" in out
+    assert "raters new to the main page: the draft of the substance asked about was picked 9 of 9 times, none of them 0, from 3 files (told apart from 6, not told apart at 2 or fewer): told apart; by substance: substance one 3 of 3" in out
     assert "the others: the draft of the substance asked about was picked 0 of 3 times" in out
 
 
@@ -454,7 +454,7 @@ def test_two_sets_of_one_substance_are_one_substance_for_the_bars(picking, capsy
         write(picking, fmt=3, seen_page="no", code={"files": 80, "sha256": "ab" * 32 if n else "cd" * 32},
               entries=[picked(picking, "one", "s1", 1), picked(picking, "one", "s1", 1, name="set-one-again")])
     out = lines_of(picking, capsys)
-    assert "picked 6 of 6 times (no number says told apart, not told apart at 1 or fewer): inconclusive (substance one 6 of 6)" in out
+    assert "picked 6 of 6 times, none of them 0, from 3 files (no number says told apart, not told apart at 1 or fewer): inconclusive; by substance: substance one 6 of 6" in out
     assert ": told apart" not in out
     assert f"substance one: 2 sets among its sittings: set-one (sha256 {picking['pick']['set-one'][:12]}) in file 1, 2, 3; set-one-again" in out
     assert "substance one: 2 states of the page's code among its sittings: abababababab in file 2, 3; cdcdcdcdcdcd in file 1" in out
@@ -466,7 +466,7 @@ def test_a_question_with_a_slow_clip_enters_no_bar_and_is_counted_apart(picking,
     write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "s2", 1, slow=("which",)) for own in DRAFTS[:3]])
     write(picking, fmt=3, seen_page="no", entries=[picked(picking, "four", "s1", 0.5, slow=("strength",))])
     out = lines_of(picking, capsys)
-    assert "3 of 10 first questions had a clip drawn at under half its frames" in out
+    assert "3 of 10 first questions, in 1 files, had a clip drawn at under half its frames" in out
     assert "picked 7 of 7 times" in out
     assert "picked its own draft 2 of 2; two 0" in out
     assert "drawn at under half its frames: the first question 1, the strengths 0" in out
@@ -532,3 +532,122 @@ def test_a_pick_that_does_not_fit_its_set_sets_the_file_aside(picking, change):
 def test_a_file_that_does_not_say_which_code_drew_it_is_still_counted(picking, capsys, code):
     write(picking, fmt=3, entries=[picked(picking, "one", "s1", 1)], code=code)
     assert "picked its own draft 1 of 1" in lines_of(picking, capsys)
+
+
+# ---- round 2: what the count could give away, or say on too little ----
+
+def withheld(picking, capsys, tmp_path):
+    file = tmp_path / "counts.json"
+    out = lines_of(picking, capsys, "--json", str(file))
+    return out, json.loads(file.read_text())
+
+
+def five_and_five(picking, new="no", owns=DRAFTS[:2]):
+    for basis in ("memory", "read-or-watched"):
+        for _ in range(5):
+            write(picking, fmt=3, seen_page=new, entries=[picked(picking, own, "s1", 1, basis=basis) for own in owns])
+
+
+def test_one_person_alone_on_a_substance_beside_five_and_five_is_not_given_away(picking, capsys, tmp_path):
+    five_and_five(picking)
+    out, kept = withheld(picking, capsys, tmp_path)
+    assert "not to be committed" not in out and kept["together"][0]["memory"]["by_substance"] == {"substance one": [5, 5], "substance two": [5, 5]}
+    assert out.count("sittings: 10 (memory 5, read-or-watched 5)") == 2
+    write(picking, fmt=3, seen_page="no", entries=[picked(picking, "three", "s1", 1)])
+    out, kept = withheld(picking, capsys, tmp_path)
+    memory = next(line for line in out.splitlines() if "from their own memory alone" in line)
+    assert "not to be committed" in memory and "substance three" not in memory and "substance one 5 of 5" in memory
+    assert kept["together"][0]["memory"] is None
+    assert "(memory" not in out and all(one["sittings_by_basis"] is None for one in kept["sets"]), "no split of a set gives what the group withholds"
+
+
+@pytest.mark.parametrize("alone", [{"seen_page": "yes"}, {"seen_page": "no", "slow": ("which",)}, {"seen_page": "no", "name": "set-one-again"}])
+def test_a_split_that_would_give_one_person_away_by_subtraction_is_withheld(picking, capsys, tmp_path, alone):
+    # In the other group, among the slow questions, or in another set of the same substance: the set's split less the group's is one person.
+    five_and_five(picking, owns=DRAFTS[:1])
+    add_set(picking, "one", name="set-one-again")
+    top = {"seen_page": alone.pop("seen_page")}
+    write(picking, fmt=3, **top, entries=[picked(picking, "one", "s1", 1, **alone)])
+    out, kept = withheld(picking, capsys, tmp_path)
+    assert "(memory" not in out and all(one["sittings_by_basis"] is None for one in kept["sets"])
+
+
+def test_lines_that_name_files_by_place_say_that_they_are_not_to_be_committed(picking, capsys):
+    (picking["ratings"] / "a-broken.json").write_text("{")
+    for n in range(2):
+        write(picking, fmt=3, label="  A Label ".upper() if n else "a label", code={"files": 9, "sha256": f"{n}" * 64}, entries=[picked(picking, "one", "s1", 1)])
+    out = lines_of(picking, capsys)
+    named = [line for line in out.splitlines() if "file 1" in line or "file 2" in line or "files 2, 3" in line]
+    assert len(named) == 3 and all(line.endswith("[not to be committed]") for line in named), named
+    assert "files 2, 3 have the same label" in out and "a label" not in out.casefold().replace("the same label", "")
+
+
+def test_under_three_files_no_word_is_given(picking, capsys, tmp_path):
+    word = lambda: withheld(picking, capsys, tmp_path)  # noqa: E731
+    for files in (1, 2, 3):
+        write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "s1", 1) for own in DRAFTS])
+        out, kept = word()
+        together = kept["together"][0]["all"]
+        assert f"from {files} files" in out and together["files"] == files
+        assert together["verdict"] == ("told apart" if files == 3 else "too few files for a word")
+        assert (": told apart" in out) == (files == 3)
+
+
+def test_nones_are_told_and_where_most_misses_are_nones_the_word_says_so(picking, capsys, tmp_path):
+    for n in range(3):
+        write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "none") for own in DRAFTS[:3]])
+        write(picking, fmt=3, seen_page="yes", entries=[picked(picking, own, "none" if n == 0 else "s2") for own in DRAFTS[:3]])
+    out, kept = withheld(picking, capsys, tmp_path)
+    assert "picked 0 of 9 times, none of them 9, from 3 files" in out
+    new, others = (group["all"] for group in kept["together"])
+    assert (new["none"], new["verdict"]) == (9, "not told apart: most said that none is close")
+    assert (others["none"], others["verdict"]) == (3, "not told apart"), "3 nones of 9 misses are not most"
+
+
+def test_the_picks_and_the_strengths_are_in_the_json(picking, capsys, tmp_path):
+    write(picking, fmt=3, seen_page="no", entries=[picked(picking, "one", "s1", 0.5, slow=("which",)), picked(picking, "two", "s3", 1)])
+    write(picking, fmt=3, seen_page="no", entries=[picked(picking, "one", "s1", 0.75), {"set": "set-two", "set_sha256": picking["pick"]["set-two"], "basis": "withdrawn"}])
+    out, kept = withheld(picking, capsys, tmp_path)
+    one, two = kept["sets"]
+    assert one["picked"] == {"one": 1, "two": 0, "three": 0, "four": 0, "five": 0, "none": 0} and one["own_draft"] == "one"
+    assert (one["closest_at"], one["closest_at_after_slow"], one["slow"]) == ({"0.5": 1, "0.75": 1}, 1, {"which": 1, "strength": 0})
+    assert "closest at: 0.5 1, 0.75 1 (1 of them after a first question that was counted apart)" in out
+    assert (two["picked"]["three"], two["withdrawn"], two["sittings"]) == (1, 1, 1) and "withdrawn 1" in out
+    assert kept["together"][0]["all"]["questions"] == 2, "a substance withdrawn from and a slow one are in no bar"
+
+
+@pytest.mark.parametrize("rate", ["missing", None, "1", True, 0, -1, 5, float("nan"), float("inf")])
+@pytest.mark.parametrize("place", [0, 2])
+def test_a_rate_that_is_no_share_of_the_frames_does_not_count_as_smooth(picking, capsys, rate, place):
+    made = picked(picking, "one", "s1", 1)
+    clip = made["picks"][0]["clips"][place]
+    clip["rate"] = rate
+    if rate == "missing":
+        del clip["rate"]
+    write(picking, fmt=3, entries=[made])
+    assert "1 of 1 first questions, in 1 files, had a clip" in lines_of(picking, capsys)
+
+
+def test_a_file_that_would_end_the_tool_or_write_into_its_lines_does_not(picking, capsys, tmp_path):
+    (picking["ratings"] / "deep.json").write_text("[" * 200_000)
+    (picking["ratings"] / "note.txt").write_text("a note")
+    write(picking, entries=[{"set": "told apart\nset", "set_sha256": "Someone's name", "basis": "skipped"}])
+    out, kept = withheld(picking, capsys, tmp_path)
+    assert "set aside: not JSON" in out and "1 other files passed over" in out
+    assert "told apart\nset" not in out and "Someone" not in out and "a name that is not printed" in kept["sets"][0]["set"]
+
+
+@pytest.mark.parametrize("order", [("a", "b"), ("b", "a")])
+def test_of_a_sitting_saved_between_two_substances_and_again_at_its_end_the_fuller_file_is_counted(picking, order):
+    waits = {"set": "set-two", "set_sha256": picking["pick"]["set-two"], "basis": "not-reached"}
+    for name, second in zip(order, (waits, picked(picking, "two", "s1", 1)), strict=True):
+        made = {"kind": "sensorium-rating", "format": 3, "sitting": "one", "sets": [picked(picking, "one", "s1", 1), second]}
+        (picking["ratings"] / f"{name}.json").write_text(json.dumps(made))
+    aside, _, tallies = tool.count(picking["ratings"], picking["sets"])
+    assert len(aside) == 1 and "handed in twice" in aside[0]
+    assert sum(t.sittings for t in tallies.values()) == 2
+
+
+def test_a_file_whose_set_is_not_on_hand_is_told_the_way_back(picking):
+    write(picking, fmt=3, entries=[{**picked(picking, "one", "s1", 1), "set_sha256": "0" * 64}])
+    assert "take that set's file from git" in tool.count(picking["ratings"], picking["sets"])[0][0]

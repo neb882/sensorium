@@ -9,13 +9,14 @@
 // Blinding: the page's words, attributes, title and console never name a profile, a draft, an effect, a file, a side
 // or an intensity. The substance's own word is the one name it says. An error is shown in generic words: an error of
 // the api, which names effects, is never passed on.
-import { createCounting, loadSet, countClip, parityOf, sceneFrame, placeFrame, sideProfile, sideSeeds, sideIntensity, onWholeGraphics, sha256Hex, SittingError } from './lib/sitting.js';
+import { createCounting, loadSet, countClip, parityOf, sceneFrame, placeFrame, sideProfile, openEyed, sideSeeds, sideIntensity, onWholeGraphics, sha256Hex, SittingError } from './lib/sitting.js';
 import { FlashCounter } from './lib/flash.js';
 import { GraphicsLost } from './lib/gpu.js';
 
 const SETS = 'rate/sets/index.json'; // the sets the page offers, in order, by name
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const AGAIN = 2; // guessed: how often each clip of a set of format 2 is played before a choice (WB-74)
+const SLOW = 0.5; // guessed: under this share of its frames a clip is too slow for its question to be counted (tools/count_ratings.py)
 const GUESS = 1.5; // guessed (docs/RATING.md): the time of choosing, as a multiple of the clips' own seconds
 const SECOND = 1000;
 const GRAPHICS_WAIT_WORDS = 'This device took the graphics back. The page is waiting for them, and then this starts again from the first frame.';
@@ -47,7 +48,7 @@ const state = {
   input: null, // the input frame on show, for "Hold to see the original"
   next: null, // the stream of numbers of a set of format 2 (WB-74), from its order seed
   turn: null, // the press of a letter under way in a set of format 2: another press, or a stop, puts another or null here
-  shown: 0, // which of a question's clips is on show, in a set of format 2
+  savedText: null, // what the file held when it was saved last
   code: null, // the sha256 of the scripts and lists the page drew with, for the file
 };
 
@@ -57,22 +58,26 @@ function fail(text) {
   $('rate').hidden = true;
 }
 
+const NO_GRAPHICS = 'This device took the graphics back and gives no others, so the sitting ends here. Your answers so far can be saved below.';
+const WENT_WRONG = 'Something went wrong drawing the clips, so the sitting ends here. Your answers so far can be saved below.';
+
 /**
- * The graphics are gone and the browser gives no others (WB-68): the sitting ends here. The answers so far can be saved, those of
- * the substance under way among them. One with no answer yet, and each after it, is `not-reached` in the file (`sittingFile`). False
- * where there is no answer to save.
+ * The clips can no longer be drawn: the graphics are gone and the browser gives no others (WB-68), or anything else went wrong (WB-74).
+ * The sitting ends here, and says why. The answers so far can be saved, those of the substance under way among them. One with no answer
+ * yet, and each after it, is `not-reached` in the file (`sittingFile`). False where there is nothing to save.
  */
-function endWithoutGraphics() {
+function endEarly(error) {
   const { part, trial } = state;
   if (trial && trial.answer !== null) state.records.push(trial);
   state.trial = null;
+  state.turn = null;
   if (state.records.length) {
     Object.assign(part, { orderSeed: state.orderSeed, parity: state.parity, refused: state.refused, differs: state.differs, records: state.records, comment: null, status: 'rated' });
   }
-  if (!state.parts.some((one) => one.status === 'rated')) return false;
-  $('counting').hidden = true;
-  $('trial').hidden = true;
+  if (!state.parts.some((one) => one.status === 'rated' || one.status === 'withdrawn')) return false;
+  for (const id of ['counting', 'trial', 'preparing']) $(id).hidden = true;
   closeQuestion();
+  $('ended-early').textContent = error instanceof GraphicsLost ? NO_GRAPHICS : WENT_WRONG;
   $('ended-early').hidden = false;
   finish();
   return true;
@@ -249,7 +254,7 @@ async function startPlay() {
     // An error of the api names effects, so it is not shown or logged: the trial is marked as not shown whole.
     if (state.trial !== record) return; // the rater went on meanwhile, and that trial has its own play
     stopPlay();
-    if (error instanceof GraphicsLost && endWithoutGraphics()) return;
+    if (endEarly(error)) return;
     fail('Something went wrong drawing the clips, so this sitting cannot go on. Nothing was sent anywhere.');
     return;
   }
@@ -358,17 +363,45 @@ export function secondQuestion(next, set, { place }, { side, version }) {
 }
 
 const WORDS = {
-  which: { ask: (what) => `Which of the five is closest to what you remember or know of ${what}?`, none: 'None of them' },
-  strength: { ask: (what) => `The clip you chose, at three strengths. Which is closest to what you remember or know of ${what}?`, none: 'I cannot tell' },
+  which: { ask: (what) => `Which of the five is closest to what you remember or know of ${what}?`, none: 'None', noneWhole: 'None of them is close', width: '1.3fr' },
+  strength: { ask: (what) => `The clip you chose, at three strengths. Which is closest to what you remember or know of ${what}?`, none: 'Cannot tell', noneWhole: 'I cannot tell which is closest', width: '1.6fr' },
 };
+
+/** One clip of a question, as a session: the side with its eyes open for good, in its version, softened where the rater chose that. */
+function clipOf({ side, version }) {
+  const { set, profiles } = state.loaded;
+  return state.counting.api.clip(openEyed(sideProfile(set, side, profiles)), { version, settle: true, allowFlicker: true, blocks: true, guard: state.flashing === 'reduced' });
+}
+
+/**
+ * Before a substance's first question: each of its clips in turn waits for its pictures, draws one frame that nobody sees, and is let go
+ * of. The files are then in the browser's own store and the shaders made, so that no letter is slower than another for its first time,
+ * which would tell the clips apart. Nothing is held: the sheets of one draft's people take 164 MiB unpacked.
+ */
+async function warmUp({ place, clips }) {
+  const { set, places } = state.loaded;
+  for (const [n, clip] of clips.entries()) {
+    $('preparing').textContent = `Getting the clips ready: ${n + 1} of ${clips.length}.`;
+    await onWholeGraphics(state.counting.gpu, async () => {
+      const made = clipOf(clip);
+      try {
+        await made.ready();
+        made.frame(placeFrame(places[place], set, 0), clip.intensity, {}, { seconds: 0 });
+      } finally {
+        made.dispose();
+      }
+    });
+    await nextFrame(); // the line above is drawn
+  }
+}
 
 /**
  * Plays one clip by the clock: a frame the device is too slow to draw is passed over, as the page's own video passes it. Resolves
  * with `{ rate, damped, counted }` when the clip's time is up, or with null when stopped. `onFirst` is called at its first frame.
  */
 function playOne(record, clip, onFirst) {
-  const { set, places, profiles } = state.loaded;
-  const made = state.counting.api.clip(sideProfile(set, clip.side, profiles), { version: clip.version, settle: true, allowFlicker: true, blocks: true, guard: state.flashing === 'reduced' });
+  const { set, places } = state.loaded;
+  const made = clipOf(clip);
   const counter = new FlashCounter();
   let stopped = false;
   const waiting = new AbortController();
@@ -380,6 +413,8 @@ function playOne(record, clip, onFirst) {
     let began = null;
     try {
       await made.ready({ signal: waiting.signal }); // the pictures the clip shows have come before its first frame
+      // The new letter over a blank picture is on the screen before the first drawing, which can hold the page up for a second.
+      for (let n = 0; n < 2 && !stopped; n++) await nextFrame();
       while (!stopped) {
         const i = began === null ? 0 : Math.floor(((performance.now() - began) / SECOND) * set.fps + 1e-9);
         if (i >= set.frames) break;
@@ -410,6 +445,7 @@ function playOne(record, clip, onFirst) {
 }
 
 const pickButtons = () => [...$('pick-clips').children];
+const answerButtons = () => [...$('pick-answers').children];
 const answersOpen = () => state.trial.clips.every((clip) => clip.plays > 0);
 
 /** What to do now, in one line under the clip. */
@@ -417,12 +453,11 @@ function sayNext(ended = null) {
   const { clips, answer: given } = state.trial;
   const left = clips.findIndex((clip) => !clip.plays);
   const said = ended === null ? '' : `Clip ${LETTERS[ended]} has ended. `;
-  if (left >= 0) $('pick-note').textContent = `${said}Now press ${LETTERS[left]}.`;
-  else if (given === null) $('pick-note').textContent = 'Now choose. A letter plays its clip again.';
-  else $('pick-note').textContent = given === 'none' ? `You chose "${$('pick-none').textContent}".` : `You chose clip ${given}.`;
+  if (left >= 0) $('pick-note').textContent = `${said}Now play ${LETTERS[left]}.`;
+  else $('pick-note').textContent = given === null ? 'Now choose under "Closest".' : 'Press Next, or change your choice.';
 }
 
-const STOPPED = 'The clip stopped. Press its letter to play it again.';
+const STOPPED = 'The clip stopped. Press its letter under "Play" to play it again.';
 
 /** Stops the clip that plays, or waits to: it has not ended, and does not count as seen. */
 function stopPick(words) {
@@ -437,11 +472,10 @@ async function playPick(n) {
   const clip = record.clips[n];
   const turn = {};
   state.turn = turn;
-  state.shown = n;
   const view = $('pick-view');
   view.getContext('2d', { colorSpace: 'srgb' }).clearRect(0, 0, view.width, view.height); // no clip's last frame under another's letter
   $('pick-letter').textContent = `Clip ${LETTERS[n]}`;
-  showPickAnswer();
+  pickButtons().forEach((button, k) => button.setAttribute('aria-pressed', String(k === n)));
   if (document.hidden) { // the clock would run on with nothing drawn, and the clip would count as seen
     stopPick(STOPPED);
     return;
@@ -461,7 +495,7 @@ async function playPick(n) {
     // An error of the api names effects, so it is not shown or logged.
     if (!mine()) return;
     stopPlay();
-    if (error instanceof GraphicsLost && endWithoutGraphics()) return;
+    if (endEarly(error)) return;
     fail('Something went wrong drawing the clips, so this sitting cannot go on. Nothing was sent anywhere.');
     return;
   }
@@ -476,48 +510,51 @@ async function playPick(n) {
   pickButtons()[n].classList.add('played');
   if (!before && answersOpen()) {
     state.firstEnded = performance.now();
-    $('pick-this').disabled = false;
-    $('pick-none').disabled = false;
+    for (const button of answerButtons()) button.disabled = false;
   }
   sayNext(n);
 }
 
-function showPickAnswer() {
-  const { answer: given } = state.trial;
-  const letter = LETTERS[state.shown];
-  pickButtons().forEach((button, n) => button.setAttribute('aria-pressed', String(n === state.shown)));
-  $('pick-this').textContent = `Clip ${letter} is the closest`;
-  $('pick-this').setAttribute('aria-pressed', String(given === letter));
-  $('pick-none').setAttribute('aria-pressed', String(given === 'none'));
-  $('pick-next').disabled = given === null;
-}
-
+/** An answer, by a letter or 'none'. It plays nothing and stops nothing, and stays filled whatever plays after it. */
 function pickAnswer(given) {
   if (!state.trial || !answersOpen()) return;
   state.trial.answer = given;
   state.trial.ms = Math.round(performance.now() - state.firstEnded);
-  showPickAnswer();
-  sayNext();
+  for (const button of answerButtons()) button.setAttribute('aria-pressed', String(button.dataset.answer === given));
+  $('pick-next').disabled = false;
+  if (!state.turn) sayNext();
+}
+
+function letterButton(text, words, press) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = text;
+  button.setAttribute('aria-label', words);
+  button.setAttribute('aria-pressed', 'false');
+  button.addEventListener('click', press);
+  return button;
 }
 
 function showQuestion({ question, place, clips }) {
   const { set } = state.loaded;
+  const words = WORDS[question];
   state.trial = { question, place, clips: clips.map((clip) => ({ ...clip, plays: 0, rate: null, damped: false, counted: null })), answer: null, ms: null };
   $('pick-number').textContent = `Question ${state.records.length + 1} of 2.`;
-  $('pick-question').textContent = WORDS[question].ask(set.substance);
-  $('pick-none').textContent = WORDS[question].none;
-  $('pick-this').disabled = true;
-  $('pick-none').disabled = true;
-  $('pick-clips').replaceChildren(...clips.map((_, n) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = LETTERS[n];
-    button.setAttribute('aria-label', `Play clip ${LETTERS[n]}`);
-    button.addEventListener('click', () => playPick(n));
-    return button;
-  }));
+  $('pick-question').textContent = words.ask(set.substance);
+  $('pick').style.setProperty('--clips', clips.length);
+  $('pick').style.setProperty('--last', words.width);
+  $('pick-clips').replaceChildren(...clips.map((_, n) => letterButton(LETTERS[n], `Play clip ${LETTERS[n]}`, () => playPick(n))));
+  $('pick-answers').replaceChildren(...clips.map((_, n) => [LETTERS[n], LETTERS[n], `Clip ${LETTERS[n]} is the closest`]).concat([['none', words.none, words.noneWhole]])
+    .map(([given, text, whole]) => {
+      const button = letterButton(text, whole, () => pickAnswer(given));
+      button.dataset.answer = given;
+      button.disabled = true;
+      return button;
+    }));
+  $('pick-next').disabled = true;
   [$('pick-view').width, $('pick-view').height] = set.size;
   $('notice').hidden = true; // one line under the answers says it while a question is open, so that the clip stands higher
+  document.body.classList.add('asking');
   $('pick').hidden = false;
   window.scrollTo(0, 0);
   playPick(0);
@@ -526,6 +563,19 @@ function showQuestion({ question, place, clips }) {
 function closeQuestion() {
   $('pick').hidden = true;
   $('notice').hidden = false;
+  document.body.classList.remove('asking');
+}
+
+/** The rater finds that they do not know the substance: it ends here, and the file says `withdrawn` and holds none of its answers. */
+function withdraw() {
+  if (!state.trial) return;
+  stopPlay();
+  state.turn = null;
+  state.trial = null;
+  state.records = [];
+  state.part.status = 'withdrawn';
+  closeQuestion();
+  advance();
 }
 
 function pickNext() {
@@ -558,6 +608,8 @@ function showComment() {
   $('trial').hidden = true;
   $('comment-title').textContent = `Your comments on ${state.loaded.set.substance}`;
   $('comment-text').value = '';
+  const [first] = state.records;
+  $('too-slow').hidden = !(first?.question === 'which' && first.clips.some((clip) => clip.rate < SLOW));
   $('comment').hidden = false;
   $('comment-text').focus();
 }
@@ -595,11 +647,13 @@ function advance() {
 
 function betweenStart() {
   $('between').hidden = true;
+  $('saving').hidden = true;
   startPart(pending()[0]);
 }
 
 function betweenSkip() {
   pending()[0].status = 'skipped';
+  $('saving').hidden = true;
   $('between').hidden = true;
   advance();
 }
@@ -612,7 +666,7 @@ function betweenStop() {
 
 function finish() {
   $('done').hidden = false;
-  $('home').hidden = false;
+  $('saving').hidden = true;
   $('left-out').hidden = !state.parts.some((part) => part.status === 'rated' && part.refused.length > 0);
   $('save').focus();
 }
@@ -680,7 +734,7 @@ function sittingFile() {
     shown_size: state.shownSize,
     sets: state.parts.map((part) => {
       const entry = { set: part.loaded.set.name, set_sha256: part.loaded.sha256 };
-      if (part.status === 'skipped') return { ...entry, basis: 'skipped' };
+      if (part.status === 'skipped' || part.status === 'withdrawn') return { ...entry, basis: part.status };
       if (part.status !== 'rated') return { ...entry, basis: 'not-reached' };
       if (part.loaded.set.format === 2) return { ...entry, basis: part.basis, order_seed: part.orderSeed, parity: part.parity, picks: part.records, comment: part.comment };
       return {
@@ -710,18 +764,67 @@ function sittingFile() {
   };
 }
 
+const fileText = () => `${JSON.stringify(sittingFile(), null, 2)}\n`;
+const fileName = () => `rating-${state.sitting}.json`;
+
+/**
+ * Hands the file to the browser, at the end or between two substances. The page is not told whether the browser kept it: some refuse a
+ * download without a word. So it says where to look, and offers the device's own share sheet, or else the text to copy.
+ */
 function save() {
-  const blob = new Blob([JSON.stringify(sittingFile(), null, 2) + '\n'], { type: 'application/json' });
-  const address = URL.createObjectURL(blob);
+  const text = fileText();
+  const file = new File([text], fileName(), { type: 'application/json' });
+  const address = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = address;
-  link.download = `rating-${state.sitting}.json`;
+  link.download = file.name;
   link.hidden = true;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(address), 60 * SECOND);
-  $('saved').hidden = false;
+  state.savedText = text;
+  const again = $('done').hidden ? 'Save so far' : 'Save';
+  $('saved').textContent = `Your browser was asked to save ${file.name}. Look for it before you close this page. If it is not there, press ${again} again.`;
+  $('share').hidden = !canShare(file);
+  $('copy').hidden = canShare(file);
+  $('copy-text').value = text;
+  $('saving').hidden = false;
+  $('home').hidden = $('done').hidden; // back once the sitting is over and saved
+}
+
+function canShare(file) {
+  try { return typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] }) === true; } catch { return false; }
+}
+
+async function share() {
+  try {
+    await navigator.share({ files: [new File([state.savedText], fileName(), { type: 'application/json' })] });
+  } catch (error) {
+    if (error?.name !== 'AbortError') $('copy').hidden = false; // closed by the rater, or refused: the text can still be copied
+  }
+}
+
+async function copyText() {
+  $('copy-text').select();
+  let done = false;
+  try {
+    await navigator.clipboard.writeText($('copy-text').value);
+    done = true;
+  } catch { /* the text is selected, and the rater can copy it by hand */ }
+  $('copy-go').textContent = done ? 'Copied' : 'Selected: copy it by hand';
+}
+
+/** Whether the page holds answers that no saved file has. */
+function unsaved() {
+  if ((state.trial && state.trial.answer !== null) || (state.records.length && state.part.status === 'pending')) return true;
+  return state.parts.some((part) => part.status === 'rated') && fileText() !== state.savedText;
+}
+
+function askBeforeLeaving(event) {
+  if (!unsaved()) return;
+  event.preventDefault();
+  event.returnValue = ''; // for the browsers that ask only so
 }
 
 // ---- the sitting ----
@@ -742,18 +845,21 @@ async function startPart(part) {
   const { set } = part.loaded;
   for (const word of document.querySelectorAll('.substance')) word.textContent = set.substance;
   if (set.format === 2) {
+    state.next = mulberry32(state.orderSeed);
+    const question = firstQuestion(state.next, set);
+    $('preparing').textContent = 'Getting the clips ready.';
     $('preparing').hidden = false;
     try {
       state.parity = await onWholeGraphics(state.counting.gpu, () => parityOf(state.counting.api, state.loaded));
+      await warmUp(question);
     } catch (error) {
+      if (endEarly(error)) return;
       $('preparing').hidden = true;
-      if (error instanceof GraphicsLost && endWithoutGraphics()) return;
-      fail('The clips could not be drawn in this browser, so none is shown. Nothing was sent anywhere.');
+      fail('The clips could not be drawn in this browser, so none is shown. Nothing was sent anywhere. Try another browser, or a computer.');
       return;
     }
     $('preparing').hidden = true;
-    state.next = mulberry32(state.orderSeed);
-    showQuestion(firstQuestion(state.next, set));
+    showQuestion(question);
     return;
   }
   $('count-progress').value = 0;
@@ -763,8 +869,8 @@ async function startPart(part) {
     await countAll();
     state.parity = await onWholeGraphics(state.counting.gpu, () => parityOf(state.counting.api, state.loaded));
   } catch (error) {
-    if (error instanceof GraphicsLost && endWithoutGraphics()) return;
-    fail('The clips could not be counted in this browser, so none is shown. Nothing was sent anywhere.');
+    if (endEarly(error)) return;
+    fail('The clips could not be counted in this browser, so none is shown. Nothing was sent anywhere. Try another browser, or a computer.');
     return;
   }
   const refused = new Set(state.refused.map((r) => `${r.scene} ${r.side}`));
@@ -806,7 +912,7 @@ function updateBegin() {
 const CHOICES = [
   ['memory', 'My own memory'],
   ['read-or-watched', 'What I have read or watched'],
-  ['rather-not-say', 'Rather not say'],
+  ['rather-not-say', 'Ask me, but I would rather not say from where'],
   ['skipped', 'Skip: I do not know this one'],
 ];
 
@@ -891,7 +997,7 @@ async function start() {
   try {
     state.counting = await createCounting();
   } catch {
-    fail('This browser cannot draw the clips: the page needs WebGL 2 with drawing into floating-point textures.');
+    fail('This browser cannot draw the clips: the page needs WebGL 2 with drawing into floating-point textures. Try another browser, or a computer.');
     return;
   }
   const { api } = state.counting;
@@ -899,7 +1005,7 @@ async function start() {
   try {
     await loadSets();
   } catch (error) {
-    fail(error instanceof SittingError ? `The clips could not be prepared: ${error.message}.` : 'The clips could not be prepared.');
+    fail(error instanceof SittingError ? `The clips could not be prepared: ${error.message}. Reload the page to try again.` : 'The clips could not be prepared. Reload the page to try again.');
     return;
   }
   showRows();
@@ -920,10 +1026,12 @@ async function start() {
     box.addEventListener('change', () => { if (state.trial && box.checked) state.trial.close = Number(box.value); });
   }
   $('next').addEventListener('click', next);
-  $('pick-this').addEventListener('click', () => pickAnswer(LETTERS[state.shown]));
-  $('pick-none').addEventListener('click', () => pickAnswer('none'));
+  $('pick-withdraw').addEventListener('click', withdraw);
   $('pick-next').addEventListener('click', pickNext);
-  $('save').addEventListener('click', save);
+  for (const id of ['save', 'between-save']) $(id).addEventListener('click', save);
+  $('share').addEventListener('click', share);
+  $('copy-go').addEventListener('click', copyText);
+  window.addEventListener('beforeunload', askBeforeLeaving);
   watchHold();
   updateBegin();
   status.textContent = 'Ready.';

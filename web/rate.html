@@ -28,7 +28,7 @@
   <p id="notice">This page shows short clips and asks which is closest to what you remember or know. Every clip is an approximation built from people's reports, and none is right. It gives no information on taking anything.</p>
 </header>
 
-<p id="status" role="status">Starting.</p>
+<p id="status" role="status">Loading the clips. This can take half a minute.</p>
 <p id="preparing" role="status" hidden>Getting the clips ready.</p>
 
 <main id="rate" hidden>
@@ -36,6 +36,7 @@
     <h2 id="intro-title">Which is closest?</h2>
     <p>For each substance you choose below, you will see five clips of 7 seconds, one at a time, without sound. Choose the clip that is closest to what you remember or know of the substance asked about, or none of them. Then you see the clip you chose at three strengths and choose again. Every clip is an approximation, and none is right. The page does not say what any clip is.</p>
     <p>Nothing you choose leaves this device: the page sends nothing anywhere and keeps nothing once it is closed. At the end you can save your choices as a file on this device. The file is yours to keep or to hand on.</p>
+    <p><strong>Do it in one go.</strong> Going back, reloading or closing the page loses your answers.</p>
 
     <fieldset class="gate" id="flashing-choice">
       <legend>How should the clips be shown?</legend>
@@ -51,14 +52,16 @@
       <label class="choice" for="seen-yes"><input type="radio" name="seen-page" value="yes" id="seen-yes" autocomplete="off"> Yes</label>
     </fieldset>
 
+    <p id="rows-ask"><strong>Which of these do you know, and from where?</strong> You are asked only about those you do not skip.</p>
     <p class="small">If you choose "My own memory", the saved file says something about you: that you remember what is asked about. The file stays on this device, and it is yours to keep or to hand on.</p>
     <div id="substances"></div>
     <p id="left-out-sets" class="small" role="status" hidden></p>
 
     <div class="field">
-      <label for="label">A name or label for your file (you may leave this)</label>
+      <label for="label">A label for your file, not your name (you may leave this)</label>
       <input type="text" id="label" maxlength="60" autocomplete="off" spellcheck="false">
       <p class="small">It is written into the saved file only, so that whoever gathers the files can tell them apart. It is never sent.</p>
+      <p class="small" id="file-holds">The file also holds how long you took, how often you played each clip and how well this device drew it. It holds which clips you were shown and in what order, at what size, how often each flashed and whether it was softened, your answers and comments, and what you chose on this screen. It holds which version of the page drew the clips, and a number made at random that tells this sitting from another. It does not hold the time of day, or the name of your browser or device.</p>
     </div>
 
     <p class="credit">The clips are made in this page from a frame of a drone flight over a burnt hillside (CC0 1.0) and a frame of a National Park Service video of a guest room (public domain), both from archive.org. One more picture, never shown, checks how this device draws: "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span></p>
@@ -111,24 +114,31 @@
   </section>
 
   <section id="pick" aria-labelledby="pick-question" hidden>
-    <p id="pick-number" class="small"></p>
-    <h2 id="pick-question"></h2>
+    <div id="pick-ask">
+      <p id="pick-number" class="small"></p>
+      <h2 id="pick-question"></h2>
+      <button type="button" id="pick-withdraw">I do not know this one well enough</button>
+    </div>
     <figure class="clip">
       <div class="frame"><canvas id="pick-view" width="640" height="360" aria-labelledby="pick-letter"></canvas></div>
       <figcaption id="pick-letter"></figcaption>
     </figure>
-    <p id="pick-note" class="small" role="status"></p>
-    <div class="row" role="group" aria-label="Play a clip" id="pick-clips"></div>
-    <div class="row" role="group" aria-label="Your answer">
-      <button type="button" class="answer" id="pick-this" disabled></button>
-      <button type="button" class="answer" id="pick-none" disabled></button>
+    <div id="pick-rows">
+      <p id="pick-note" class="small" role="status"></p>
+      <p class="row-word" id="play-word">Play</p>
+      <div class="letters" role="group" aria-labelledby="play-word" id="pick-clips"></div>
+      <p class="row-word" id="closest-word">Closest</p>
+      <div class="letters" role="group" aria-labelledby="closest-word" id="pick-answers"></div>
+      <div id="pick-end">
+        <p id="pick-about" class="small">Every clip is an approximation, and none is right.</p>
+        <button type="button" id="pick-next" disabled>Next</button>
+      </div>
     </div>
-    <p id="pick-about" class="small">Every clip is an approximation, and none is right.</p>
-    <button type="button" id="pick-next" disabled>Next</button>
   </section>
 
   <section id="comment" aria-labelledby="comment-title" hidden>
     <h2 id="comment-title"></h2>
+    <p id="too-slow" role="status" hidden>This device draws the clips too slowly for these answers to be counted. Another phone or a computer may do better. You can stop here.</p>
     <p class="small">What you write is saved in your file and nowhere else. Write no amounts and nothing that says who you are.</p>
     <div class="field">
       <label for="comment-text">Anything that looked wrong or was missing? (you may leave this)</label>
@@ -139,11 +149,12 @@
 
   <section id="between" aria-labelledby="between-title" hidden>
     <h2 id="between-title"></h2>
-    <p>Next the page asks about another substance. You may start it, skip it, or stop here and save your choices so far.</p>
+    <p>Next the page asks about another substance. You may start it, skip it, or stop here. "Save so far" saves the answers you have given: do it before you leave the page for a while.</p>
     <div class="row">
       <button type="button" id="between-start">Start it</button>
       <button type="button" id="between-skip">Skip it</button>
-      <button type="button" id="between-stop">Stop here and save</button>
+      <button type="button" id="between-stop">Stop here</button>
+      <button type="button" id="between-save">Save so far</button>
     </div>
   </section>
 
@@ -153,7 +164,16 @@
     <p>Thank you. Save the file of your choices: it is made on this device and saved by your browser, and nothing is sent. The file is yours to keep or to hand on.</p>
     <p id="left-out" class="small" hidden>Some clips were left out, because the page's count of their flashing did not match the count on record. The file says which.</p>
     <button type="button" id="save">Save my choices</button>
-    <p id="saved" class="small" role="status" hidden>Saved. You can close this page.</p>
+  </section>
+
+  <section id="saving" hidden>
+    <p id="saved" role="status"></p>
+    <button type="button" id="share" hidden>Share the file</button>
+    <div id="copy" class="field" hidden>
+      <label for="copy-text">Or copy what the file holds, and paste it where you want it</label>
+      <textarea id="copy-text" rows="4" readonly spellcheck="false"></textarea>
+      <button type="button" id="copy-go">Copy the text</button>
+    </div>
   </section>
 </main>
 

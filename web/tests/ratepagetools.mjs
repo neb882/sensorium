@@ -26,6 +26,7 @@ export const FILE_FIELDS = ['kind', 'format', 'sitting', 'label', 'flashing', 's
 export const RATED_FIELDS = ['set', 'set_sha256', 'basis', 'order_seed', 'parity', 'refused', 'differs', 'trials', 'comment'];
 export const LONG = 120000; // a sitting's count and plays in software
 
+export const SHORT_PARITY = fs.readFileSync(SHORT_PARITY_FILE);
 export const shortBytes = fs.readFileSync(SHORT_SET_FILE);
 export const shortSet = readSet(SHORT_SET_FILE);
 export const SECOND_FILE = path.join(WEB, 'tests/rate-set-24b.json');
