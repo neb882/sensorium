@@ -178,7 +178,7 @@ function riseVideoWords(duration) {
 /** The words under the two lists for the clip (WB-38), with a sentence more where the profile comes down by way of black (WB-40). */
 function riseNote() {
   if (state.clip.live) return RISE_CAMERA;
-  const black = state.profile?.comedown && state.fall > 0 ? ' This profile comes down by way of black.' : '';
+  const black = state.profile?.comedown && state.fall > 0 ? ` Set above ${state.profile.comedown.from}, this profile comes down by way of black.` : '';
   return riseVideoWords(state.clip.duration) + black;
 }
 

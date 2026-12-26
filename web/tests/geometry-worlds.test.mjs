@@ -351,6 +351,14 @@ test('FX-111: at the middle of a flare and of a fall to black the drawing is in 
       console.log(`  at ${x} of it ${off.toFixed(2)} levels from the place ${what} alone, under the cover`);
       assert.ok(off < 1, `${kind}: at ${x} the frame is ${off.toFixed(2)} levels from the place ${what} alone`);
     }
+    // Which way it goes: early in the mix the place before is the stronger, late in it the place after.
+    for (const [x, nearer, farther, what] of [[0.36, a, b, 'before'], [0.64, b, a, 'after']]) {
+      const { cover } = placeAt(values, { sinceTop: start + x * ease, topLasts: 84 }, seed);
+      const got = await at(x);
+      const [own, other] = [nearer, farther].map((alone) => meanDifference(got, underCover(alone, kind, cover)));
+      console.log(`  at ${x} of it ${own.toFixed(2)} levels from the place ${what}, ${other.toFixed(2)} from the other`);
+      assert.ok(own < 0.5 * other, `${kind}: at ${x} the frame is ${own.toFixed(2)} levels from the place ${what} and ${other.toFixed(2)} from the other`);
+    }
     const [early, near, past] = [await at(0.496), await at(0.499), await at(0.501)];
     const [step, over] = [meanDifference(early, near), meanDifference(near, past)];
     console.log(`  over the middle ${over.toFixed(2)} levels, just before it ${step.toFixed(2)}`);
@@ -552,13 +560,15 @@ test('FX-57: a redraw of a frame in a dissolve gives the same frame', async () =
   assert.notEqual(got.drawn, -1, 'nothing was drawn at 1');
 });
 
-test('FX-57: geometry with nothing drawn is the input in the middle of a dissolve', async () => {
+test('FX-57: geometry with nothing drawn is the input in the middle of a dissolve, and (FX-111) of a flare', async () => {
   const values = { amount: 0, takeover: 1, wheel: 0, face: 0, visits: 14, places: 1, hall: 1 };
-  let seed = 1;
-  while (!(changeKind(seed, 1, worldOf(seed)) === 'dissolve' && JSON.stringify(placesOf(seed, 1, 2)[0]) !== JSON.stringify(placesOf(seed, 1, 2)[1]))) seed += 1;
-  const sinceTop = 14 + 1.2;
-  assert.ok(placeAt(values, { sinceTop }, seed).other, 'in a dissolve');
-  samePixels(await drawGeometry(values, sinceTop + 4, seed, { sinceTop }), pictures.scene, 'geometry with nothing drawn changed the scene in a dissolve');
+  for (const [kind, sinceTop] of [['dissolve', 14 + 1.2], ['flare', 14.55]]) {
+    let seed = 1;
+    while (!(changeKind(seed, 1, worldOf(seed)) === kind && JSON.stringify(placesOf(seed, 1, 2)[0]) !== JSON.stringify(placesOf(seed, 1, 2)[1]))) seed += 1;
+    const at = placeAt(values, { sinceTop }, seed);
+    assert.ok(at.kind === kind && at.mix > 0 && at.mix < 1, `in a ${kind}`);
+    samePixels(await drawGeometry(values, sinceTop + 4, seed, { sinceTop }), pictures.scene, `geometry with nothing drawn changed the scene in a ${kind}`);
+  }
 });
 
 test('no console errors or failed requests while geometry was drawn', () => {

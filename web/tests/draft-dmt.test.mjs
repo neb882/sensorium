@@ -843,7 +843,7 @@ test('FX-50: a hall stay draws the same pixels twice; with nothing drawn it is t
   samePixels(await pageRender(session.page, pictures.scene, profile, 0, undefined, { seconds: at + 4, sinceTop: at, topLasts: 56, version }), pictures.scene, 'the draft at 0 changed the scene in a hall stay');
 });
 
-test('FX-111: on the way down the eyes are open: after second 20 of the default course at 1 no blink holds them shut for over 0.65 seconds, in versions 0 to 31', () => {
+test('FX-111: on the way down the eyes are open: after second 20 of the default course at 1 no blink holds them shut for over 0.65 seconds, and cells of colour come back with the scene, in versions 0 to 31', () => {
   // No picture: the blinks' own `view`, by the values and the seeds the page gives them. The black that the way down goes by is at 20.6.
   const [effects, sounds] = ['effects.json', 'sound-effects.json'].map((file) => JSON.parse(fs.readFileSync(path.join(ROOT, 'web', file), 'utf8')));
   const catalogue = [...effects, ...prototypeEntries(modules, effects)];
@@ -858,8 +858,15 @@ test('FX-111: on the way down the eyes are open: after second 20 of the default 
     const shut = (seconds) => {
       const now = courseDark(1, seconds, span, parsed.comedown, parsed.comeup).intensity;
       const values = settledValues(parsed, now, now, {}, seconds, 1, null)[place];
-      return own.view(values, { seconds, repeat: false, ...courseInfo(span, seconds) }).c > 0.5;
+      return own.view(values, { seconds, repeat: false, ...courseInfo(span, seconds) }).c > 0.1; // lids a tenth down are counted, so that none stay half shut
     };
+    // The way down begins high enough for the cells: `comedown.from`. At 0.25 their `cover` is 0 all the way.
+    const cells = parsed.effects.findIndex((use) => use.effect.name === 'colour-cells');
+    const covers = [21.2, 21.4, 21.6, 21.8, 22].map((seconds) => {
+      const now = courseDark(1, seconds, span, parsed.comedown, parsed.comeup).intensity;
+      return settledValues(parsed, now, now, {}, seconds, 1, null)[cells].cover;
+    });
+    assert.ok(Math.max(...covers) > 0, `version ${version}: no cells of colour from second 21.2 to 22`);
     for (let k = 10 * 24; k < 20 * 24; k++) if (shut(k / 24)) shutAtTheTop += 1;
     let run = 0;
     for (let k = 20 * 24; k <= 30 * 24; k++) {
