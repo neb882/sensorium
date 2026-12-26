@@ -1,0 +1,76 @@
+# FX-110: ketamine's far world is grey and soft, and its places glide
+
+> **Status 2026-12-26:** written, not started.
+
+**Branch:** `dr-20-ketamine`, on which the look was done: the same session goes on with it, since its trials and its tools are there. **For:** a builder in a cloud session, on Opus 5.6. **Budget:** four hours. Commit after each step.
+
+## Decides
+
+Four of the five findings of `docs/reports/DR-20/ketamine.md`. Read that report and open its pictures first. The main session looked at them and agrees.
+
+| # | What a visitor sees today | After this order |
+|---|---|---|
+| 1 | The hall and the floating dark move in jerks, 5 new pictures a second at 1 | The place glides. The world inside it still sticks, as the sources have it |
+| 2 | The world at the hall's end, and in the endless dark, is a crisp photograph in full colour, stuck on a grey, dim place. It gets sharper as the level rises | It is muted and soft, and more so toward 1. What it is can still be told |
+| 3 | The hall is one picture in every version that has it. Versions 0 and 9 cannot be told apart | Three halls, each version with a sway of its own |
+| 4 | At 0.3 and 0.4 the endless dark begins as a dirty smudge in one corner | A soft dark comes in from all sides at once |
+
+The owner's words that this is for: "Feel free to mess with all profiles as you see fit". They have said nothing on this look. The bar is grey, soft, hazy, slowed, trails, disconnection, slow swings (`docs/PLAN.md`). Every value here is guessed and nobody has rated it.
+
+The place of lights (versions 1 and 3) stays as it is. The finding on it, the empty black outdoors, is not in this order.
+
+## Files
+
+May touch:
+
+- `web/profiles/ketamine-draft.json`: the order of `effects`, the values this order names, `choices`, and the `source` notes and `about` that they make untrue
+- `web/effects/receding.js`, `web/effects/adrift.js`
+- `web/tests/receding.test.mjs`, `web/tests/adrift.test.mjs`; `web/tests/hanging-lights.test.mjs` and the other tests that read the draft (`grep -l ketamine-draft web/tests/*.mjs tests/*.py`), only where they name a value, a place in the list or a version that this order moves. Say in the report which, and why each still proves what it did
+- `docs/EFFECTS.md` (`receding`, `adrift`), `docs/PROFILES.md` (the paragraph on the choices of ketamine, the table of spreads), `README.md`, only what this makes untrue
+- `web/profiles/previews/ketamine-draft.jpg` by `node tools/page_previews.mjs ketamine-draft`, `web/share.jpg` by `node tools/share_card.mjs`
+- `docs/reports/FX-110.md` and its folder
+
+May not touch: `hanging-lights.js`, `visual-acuity-suppression.js`, `colour-suppression.js`, `frame-rate-suppression.js`, `corridor.js`, `web/lib/`, `web/app.js`, the closed list, the sound list, the other drafts, `web/tests/rate-set-*`, `tools/ci_seconds.json`, the Python, `docs/PLAN.md`, `docs/PROGRESS.json`, `docs/LOG.md`. If one of them must change, stop and say which.
+
+## Do
+
+1. **The place glides.** `frame-rate-suppression` moves to just before `receding`, as in `docs/reports/DR-20/ketamine/trial-2.diff`. Its values stay.
+2. **The far world.** `visual-acuity-suppression` moves to just after `adrift`, as in `trial-1.diff`. Trial 1 was not enough: the world was still easily read. So give the hall and the endless dark a wider blur as well as more grey:
+   - The draft's own `greyness` of `colour-suppression` and `blur` of `visual-acuity-suppression` take the new values. Start from trial 1's grey (0.3 at 0.5, 0.45 at 0.7, 0.65 at 1) and from a blur half as wide again as today's from 0.5 up, and turn both until check 2 holds.
+   - The option `lights` of the choice `place` sets `blur` to today's curve. It sets `greyness` already.
+   - The blur now falls on the hall too. If its walls lose their grain, less blur and more grey is the better trade: look at both.
+   - The report tells of an early version that was too grey at 1 (`docs/reports/PR-01.md`). It had no hall. Keep enough colour that the red chair is still told from the curtains by its colour.
+3. **Three halls.** A second choice in the draft, `vault`, with three options of near equal share: `arches` (the hall as it is), `bore` (a bare round tunnel) and `beams` (a flat ceiling on shallow columns). Start from the values under finding 3 of the report. A choice is dealt by its own name, so `place` does not move. It sets `ribs`, `round`, `soft`, `walls` and `pace` of `receding`, and no strength. In both new halls a curved line of the world's reflection stays on the floor, which reads as a drawn ring: mend it or find values without it.
+   Then `receding` takes the seed it is given: the phases of its tilt and its drift hang on it. The periods and the sizes stay. The seed 0 keeps today's phases, so that the effect's own tests stand.
+4. **The first of the dark.** In `adrift`, below `CLOSES` of `distance`, the dark's edge is even at first and torn only as it closes: the tear's part grows with `uGone`. At and above `CLOSES` every pixel is as today. In the draft, the option `adrift` starts `distance` later, at about 0.25 to 0.3, and reaches the same 0.35 at 0.5.
+5. **Draw the two pictures of the draft again** (the button's and the shared card's) and look at them at full size.
+
+Moving entries deals the versions anew: which clouds and shapes a version has. That is allowed. To compare one step with today, draw with `docs/reports/DR-19/lsd/look.mjs --seeds-of` a copy of today's draft.
+
+## Done when
+
+Drawn with `look.mjs` as the report did, blinks off unless said. The figures under "today" are the report's.
+
+1. **The place glides.** Room, 14 to 18 s at 24 a second, 640 wide, version 0: all 96 frames are new, at 0.7 and at 1 (25 and 20 today). A test in `receding.test.mjs` or `adrift.test.mjs`, on the draft's own order: with a still picture at 1, every frame of a second at 24 a second differs from the one before in the hall and in the endless dark. Break: put `frame-rate-suppression` back.
+2. **The far world.** In the world's window of the hall (960 by 540, x 310 to 670, y 190 to 375, version 0, 22 s, level 1):
+
+   | | Colour today | Trial 1 | Hold it to | Step from pixel to pixel today | Trial 1 | Hold it to |
+   |---|---|---|---|---|---|---|
+   | Street | 16.0 | 9.8 | 4 to 8 | 9.0 | 5.9 | under 4.5 |
+   | Living room | 24.8 | 15.2 | 6 to 12 | 4.1 | 3.1 | under 2.6 |
+
+   At 0.7 both fall too, by at least a quarter. From 0.5 to 1 the blur as it lies on the frame does not get narrower in the hall and in the endless dark: work out the report's table again. The bars are guessed. If the world cannot be told at a bar, stop short of it and say where.
+   A stranger could still say what the world is: a street, a sitting room, a bedroom. Say so frame by frame, and show the sheet.
+3. **Three halls.** The mean difference between any two of versions 0, 5, 8, 9 and 11 on the room at 1, 15 s, is over 5 levels of 255 (1.3 today between 0 and 9). Guessed. The sheet shows all five. If two versions still land on one another, say which and by how much. In a test: the same `values`, seconds and picture with two seeds give two pictures; seed 0 gives today's bytes. Break: leave the seed out.
+   Nothing in the hall jumps in the first three minutes in any of the three halls: test 8 of `receding.test.mjs` runs at the draft's values, so run it for all three options.
+4. **The first of the dark.** Room, 15 s, versions 2, 4, 6, 7 and 10, at 0.3, 0.35, 0.4 and 0.45. For each corner's square of 90 pixels take its mean light as a share of the same square's with `distance` of `adrift` at `[[0, 0]]`. The four shares lie within 0.3 of one another in every frame. At 0.3 none is under 0.8. A test in `adrift.test.mjs` on a plain grey picture at `distance` 0.1 and 0.2 over eight seeds holds the same. Break: give the tear its whole part from the start. At `distance` 0.35, 0.72 and 1 the frames are today's to the byte.
+5. **The place of lights is as it was.** Versions 1 and 3 as they are, room and hillside, at 0.5 and 1, seconds 8, 15 and 22, with `--seeds-of` today's draft: the mean difference is under 0.3 of 255 (0.17 in the trials).
+6. **Nothing falls back.** No strength is weaker at any step of 0.05 from 0.5 to 1 in any option of either choice. At intensity 0 versions 0 to 11 give the input itself.
+7. **The time of a frame** at 1, versions 0, 1 and 2, is within a tenth of today's, both measured in the same hour. The flash count of `play:hillside`, versions 0 to 2 at 1, is written down. There is no limit to meet.
+8. **What a visitor sees.** A sheet before and after of the room, the street, the living room and the hillside at 0.5, 0.7, 0.85 and 1, versions 0, 2 and 9. Two short clips of the hall, before and after, 6 seconds at 24 a second on the room at 1, version 0, by `tools/page_clip.mjs` into `out/` (not committed), and rows of pixels over time in the report.
+9. **The tests that read the draft or these two effects pass,** in CI's browser, and the quick Python tests of `CLAUDE.md`. Each new test passes on a machine six times slower and uses a light profile or the effect alone where it can.
+10. **CI on your branch passed,** read by you on your head commit, after merging the session branch.
+
+## Report
+
+As `.claude/agents/sn-builder.md` has it, in `docs/reports/FX-110.md`. Say what got worse, first. Do not say whether anything is like the real thing.
