@@ -362,12 +362,14 @@ the view moves or the eyes open after a blink, and swell and fade together every
 
 - For each new frame the page works out `k = (floor + (1 - floor) * rest) * (1 - swell * (1 - wave(t)))`, `t` being the time
   in the course, and reads every effect of the `effects` list at `now * k` in place of the frame's intensity `now`. An effect
-  named `blinks` is read at `now`, so the blinks are as they are without the key. The steady parameters are still read at the
+  named `blinks` is read at `now`, so the blinks are as they are without the key. So is a parameter whose module says `atNow: true`:
+  `lead` of `surface-relief` and `surface-geometry`, which says where ridges stand and where tiles, and brought the ridges back over the tiles when a
+  moving camera took it down (DR-23). The steady parameters are still read at the
   intensity set. The `closed` list, its grey, the darkness of a come-down by black, the sliders and "What am I seeing" keep
   `now`.
 - `rest` runs from 0 to 1 (`web/lib/settle.js`). It starts at 1, and at 1 again after a move of the video's position, where the
   course starts again (at each loop of the video where it has no course over several loops; under one it goes on over them, FX-100),
-  at another profile or another version. A clip that opens from closed, as the drafts' blinks open every clip, counts that
+  at another profile or another version. A clip that opens from closed, as the DMT draft's does, counts that
   opening as a blink: `rest` falls to 0.4 about 0.2 seconds in and builds back to 1 over about 2 seconds (guessed). The move
   of each new frame is the scene's speed, in frame heights a second, from the session's follow (FX-55, `web/lib/follow.js`):
   the distance the follow's shift of the whole picture has carried the scene over about the last half second, over those
@@ -488,7 +490,9 @@ down). The lists are guessed from a second model's descriptions of eyes-closed c
 (`docs/exchange/041-what-is-behind-closed-eyes.reply.md`, `docs/REFERENCES.md`, "Behind closed eyes"), and nobody has rated
 them. Since FX-91 the deliriant draft's list draws a waking dream
 (`internal-hallucination`), and that draft and the ketamine draft open on their scene: `first` of their `blinks` puts the first
-blink at about 6 and 5 seconds. A clip of any other draft at a steady intensity opens on the closed picture, as said above.
+blink at about 6 and 5 seconds. Since DR-23 (2026-12-26) the LSD and psilocybin drafts do too, with `first` at about 12 seconds, so that a
+course shows its scene first and its closed-eye pattern by second 18. A clip of the DMT draft at a steady intensity opens on the closed
+picture, as said above.
 
 ## Versions: spreads and choices
 
@@ -516,8 +520,8 @@ under the top of its parameter's range, so that it scales the figure both ways.
 
 | Draft | Pictures (`effects`) | Sound |
 | --- | --- | --- |
-| psilocybin | tracers `opacity` 0.2; surface-relief `amount` 0.1; drifting `amount` 0.25 and `size` 0.2; stepped-copies `reach` 0.2; symmetrical-texture-repetition `solidity` 0.2; brightness-alteration `stops` 0.2 | auditory-distortion `mix` 0.2; tinnitus `drone` 0.25 |
-| LSD | tracers `opacity` 0.2; surface-relief `amount` 0.2; drifting `amount` 0.25 and `size` 0.2; chromatic-aberration `spread` 0.2; symmetrical-texture-repetition `solidity` 0.2 | auditory-distortion `mix` 0.2; orbit `orbit` 0.25 |
+| psilocybin | tracers `opacity` 0.2; surface-relief `amount` 0.1; drifting `amount` 0.25 and `size` 0.2; stepped-copies `reach` 0.2; symmetrical-texture-repetition `solidity` 0.2; brightness-alteration `stops` 0.2; blinks `first` 0.15 | auditory-distortion `mix` 0.2; tinnitus `drone` 0.25 |
+| LSD | tracers `opacity` 0.2; surface-relief `amount` 0.2; drifting `amount` 0.25 and `size` 0.2; chromatic-aberration `spread` 0.2; symmetrical-texture-repetition `solidity` 0.2; blinks `first` 0.15 | auditory-distortion `mix` 0.2; orbit `orbit` 0.25 |
 | DMT | surface-relief `amount` 0.15; drifting `amount` 0.25; climbing-figures `amount` 0.15 and `size` 0.25; colour-cells `cover` 0.15 and `size` 0.25; magnification `zoom` 0.25; tracers `opacity` 0.2; chromatic-aberration `spread` 0.2; geometry `turn` 0.25 and `glow` 0.15; tunnel `speed` 0.2 | pulse `pulse` 0.2; tinnitus `whine` 0.1; orbit `orbit` 0.3 |
 | ketamine | perspective-distortion `stretch` 0.15; scenery-slicing `shift` 0.2; tracers `opacity` 0.2; stepped-copies `reach` 0.25; visual-haze `density` 0.2; receding `distance` 0.15; frame-rate-suppression `hold` 0.25; blinks `first` 0.15 | auditory-distortion `mix` 0.2; pulse `pulse` 0.3 |
 | Deliriants | visual-haze `density` 0.2; long-shadows `amount` 0.15; apparitions `cross` 0.4, `stir` 0.3 and `scuttle` 0.3; dark-edge `reach` 0.1; blinks `first` 0.15 | auditory-hallucination `amount` 0.25; knocks `every` 0.3; heartbeat `amount` 0.2 and `rate` 0.07 |

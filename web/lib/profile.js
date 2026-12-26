@@ -907,14 +907,16 @@ export function profileValues(profile, intensity, overrides = {}, seconds = 0, h
 /**
  * The values of a frame drawn with a profile's `settle` (FX-51, lib/settle.js): every effect of the `effects` list read at
  * `open` (the frame's `now` times the settle's factor) in place of `now`, except an effect named `blinks`, which is read at
- * `now`, so that the blinks and the closed eyes are as they are without it. Where `open` is `now` it is `profileValues` at
- * `now`, to the last bit.
+ * `now`, so that the blinks and the closed eyes are as they are without it. So is a parameter that says `atNow: true` in its
+ * module (DR-23): one that says which of two things stands where, and not how strongly, and that must not swing back as the camera
+ * moves. Where `open` is `now` it is `profileValues` at `now`, to the last bit.
  */
 export function settledValues(profile, now, open, overrides = {}, seconds = 0, hold = null, heard = null) {
   const values = profileValues(profile, open, overrides, seconds, hold, heard);
-  if (open === now || !profile.effects.some((use) => use.effect.name === 'blinks')) return values;
+  const kept = profile.effects.map(({ effect }) => effect.params.filter((param) => param.atNow || effect.name === 'blinks').map((param) => param.name));
+  if (open === now || kept.every((names) => !names.length)) return values;
   const atNow = profileValues(profile, now, overrides, seconds, hold, heard);
-  return values.map((value, i) => (profile.effects[i].effect.name === 'blinks' ? atNow[i] : value));
+  return values.map((value, i) => (profile.effects[i].effect.name === 'blinks' ? atNow[i] : { ...value, ...Object.fromEntries(kept[i].map((name) => [name, atNow[i][name]])) }));
 }
 
 /**

@@ -492,21 +492,24 @@ Nearest entry [environmental patterning](https://effectindex.com/effects/environ
 Page only, built, guessed. Rounded ridges run with the grain of each surface, wind into whorls where there is none,
 travel slowly and are lit as a relief in the scene's colours. `dye` turns whole ridges deep colours that cycle, and
 `tint` draws a thin coloured line beside each ridge. `corners` makes the ridges straight runs that keep to six directions and
-turn at sharp corners: nests of hexagons and diamonds where the whorls would be, long lozenges along a grain, eyes with
+turn at sharp corners: nests of hexagons and diamonds, of which the one whose sides lie along a surface's grain takes the place, eyes with
 straight lids, and one line of cyan, magenta, violet or gold on each crest (described of reference video 19). It sticks to the scene and dims a little on a fast move. `swell`
 lets each patch of the scene sink to nearly plain and rise again in its own time, one rise and fall every `breath`
 seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
 paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. `skyline`
-keeps the round ridges clear of a sky: they fade over the last ridge before it, and so off a bare stem that stands before
+keeps the ridges, round or straight, clear of a sky: they fade over the last ridge before it, and so off a bare stem that stands before
 one, so that the skyline stays one line. A sky here is a plain place at least 1.55 times as light as the ground, or 1.15 times
 where it is blue: a pale wall keeps its ridges, and a grey sky over snow or in mist has no fade before it. A plain sky
 takes no ridges, in any light, between trees, and over snow or pale ground. Where a wall and a sky cannot be told apart the
 place is left clean, since a sky full of coils is seen at once. So a pale plain wall much lighter than its floor stays clean
 unless the frame shows a room by four things together: the wall runs down past the middle, the floor is smooth, the top is
 broken by hangings, and the wall's colour differs from side to side. A pale wall over a rough floor of its own light, or a
-grey or white one over any pale floor, stays clean too.
+grey or white one over any pale floor, stays clean too. `lead` keeps the straight ridges to patches of their own and
+leaves the others to the tiles of `surface-geometry`, which has the same parameter: both read one field of patches
+(`web/lib/lead.js`), so that at 1 no place has both. Round ridges do not heed it. No nest of straight
+ridges turns with the grain, so that it holds still as the camera moves. `lead` does not fall back with a move, as what `settle` holds does.
 Parameters: `amount`, `size`, `whorls`, `corners`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`,
-`breath`, `gaze`, `skyline`, `adapt`. Missing: ridges that follow a surface's depth.
+`breath`, `gaze`, `skyline`, `adapt`, `lead`. Missing: ridges that follow a surface's depth.
 
 ### `surface-geometry`
 
@@ -519,8 +522,10 @@ turns from stars to crosses and swells, and now and then a front crosses it, beh
 grows out from its middle as `amount` rises, so that the figures that stand are joined at any `amount`, and all stand at 1.
 Plain places take less than textured ones, green foliage about as much as stone, and a sky none. `tint` lays cyan, magenta,
 violet and gold in the grooves. `lift` carries one large pattern of 6 to 12 folds in from the frame's edges, over the air
-too. It sticks to the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
-`tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns that follow a surface's depth, and a way to tell a
+too. `lead` keeps the tiles to patches of their own and leaves the others to the straight ridges of `surface-relief`. The tiles then keep a turn of
+their own and do not lie along a surface's grain, so that no patch fades and leaves its place bare. It sticks to
+the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
+`tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`, `lead`. Missing: patterns that follow a surface's depth, and a way to tell a
 wall nearly twice as light as the ground from a sky.
 
 ### `climbing-figures`

@@ -45,8 +45,9 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { movedOf } from '../lib/follow.js';
-import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
-import { AT_GLSL, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
+import { meanLightness } from '../lib/adapt.js';
+import { LEAD_GLSL } from '../lib/lead.js';
+import { AT_GLSL, BLUR_PAIRS, EVEN, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -57,37 +58,6 @@ const NEAR = 0.0045;     // the first blur of the lightness, of the height
 const BEND = 0.01;       // the blur of the lightness that shifts the lines
 const GRAIN = 0.05;      // how far slopes are averaged for the grain, of the height
 export const PATCH = 0.75;      // the spacing of the patches' middles, of the height
-
-// The lightness of the picture (a) on a copy of GRAIN_ROWS rows, for the grain, which needs no more. Each pixel takes the picture's over
-// twice its own width, less the further off they are. [FIELD in lib/textured.js holds one or two of the picture's by turns where the
-// copy is two thirds as high, and a grain read off that pulses by several degrees with every pixel that a camera moves.] The squares of
-// the channels stand for their light, which is near enough here.
-const EVEN = `
-uniform sampler2D uImage;
-uniform sampler2D uMean;
-uniform float uAdapt;
-uniform float uScale;
-out vec4 outColour;
-${COLOUR_GLSL}
-${ADAPT_GLSL}
-void main() {
-  ivec2 size = textureSize(uImage, 0);
-  vec2 middle = gl_FragCoord.xy * uScale;
-  ivec2 first = max(ivec2(0), ivec2(ceil(middle - uScale - 0.5))), last = min(size, ivec2(floor(middle + uScale + 0.5)));
-  float sum = 0.0, total = 0.0;
-  for (int y = first.y; y < last.y; y++) {
-    float down = 1.0 - abs(float(y) + 0.5 - middle.y) / uScale;
-    for (int x = first.x; x < last.x; x++) {
-      float w = max(0.0, down * (1.0 - abs(float(x) + 0.5 - middle.x) / uScale));
-      vec3 c = texelFetch(uImage, ivec2(x, y), 0).rgb;
-      sum += w * dot(c * c, LUMINANCE);
-      total += w;
-    }
-  }
-  float lightness = pow(max(sum / max(total, 1e-6), 1e-9), 1.0 / 3.0);
-  if (uAdapt > 0.0) lightness *= adaptGain(texelFetch(uMean, ivec2(0), 0).r, uAdapt);
-  outColour = vec4(0.0, 0.0, 0.0, lightness);
-}`;
 
 const GROUND = `
 uniform sampler2D uNear;
@@ -157,6 +127,7 @@ Tile tileOf(vec2 p, int kind) {
 }`;
 
 const STRETCH = '1.2';   // how far tiles are drawn out along a grain
+const TURNS = '0.15';    // the `lead` at which the tiles let go of the grain
 
 // The middle of a patch, in cells of the lattice.
 const MIDDLE_GLSL = `
@@ -180,6 +151,7 @@ uniform float uHigh;
 uniform float uOff;
 uniform float uShare;      // the rows of the copy the grain is read from, over the field's
 uniform int uSeed;
+uniform float uLead;
 out vec4 outColour;
 ${HASH_GLSL}
 ${SCENE_GLSL}
@@ -218,6 +190,12 @@ void main() {
   if (grained) stands = min(stands, smoothstep(0.01, min(0.045 * wide, 0.3), min(part, 1.0 - part)));
   stands = min(stands, mix(1.0, smoothstep(0.0, 0.14, abs(share - SEEN)), smoothstep(0.0, asked, sure)));
   float way = grained ? min(floor(steps), 5.0) + first : -1.0;
+  // With \`lead\` the ridges give way to the tiles, and a patch that fades for its surface's grain would leave the place bare: there each keeps
+  // a turn of its own. It fades out, turns and comes back while \`lead\` is low and the ridges still stand.
+  if (uLead > 0.0) {
+    if (uLead > ${TURNS}) { way = -1.0; stands = 1.0; }
+    stands *= smoothstep(0.0, ${TURNS}, abs(uLead - ${TURNS}));
+  }
   outColour = vec4(way, stands, at_);
   if (part_ == 0) return;
   int n = part_ < 5 ? part_ - 1 : part_;
@@ -240,6 +218,7 @@ uniform float uSize;
 uniform float uLine;
 uniform float uTime;       // seconds at \`speed\`
 ${HASH_GLSL}
+${LEAD_GLSL}
 ${SCENE_GLSL}
 const float PI = 3.14159265, PATCH = ${PATCH.toFixed(3)};
 const float CROSSING = 12.0, REACH = 0.8;   // seconds, and how far from its middle a patch goes, in heights
@@ -299,7 +278,8 @@ bool bare(Laid l, Tile t) {
 // it is) between a patch's old tiling and its new one.
 float drawnBy(Laid l, Tile t) {
   float past = dot(inScene(l, t.middle) - l.origin, l.front.xy) - l.front.z - t.off * l.tile * l.stretch;
-  return clamp((past - 0.02 * turnOf(2.3 * t.middle + 0.7)) / 0.07, 0.0, 1.0);
+  // With \`lead\` no ridges stand under the front, so it is narrower.
+  return clamp((past - 0.02 * (1.0 - 0.9 * uLead) * turnOf(2.3 * t.middle + 0.7)) / (0.07 - 0.04 * uLead), 0.0, 1.0);
 }
 
 // How far the figure in a tile has been drawn, 0 to 1, less what the surface under it holds back (y). A figure stands only
@@ -319,6 +299,13 @@ vec2 figure(Laid l, Tile t) {
   // By \`amount\`, a figure is there faintly and whole before it is strong: never as a stub.
   float shown = l.strength * smoothstep(0.75 * mine, 0.75 * mine + 0.2, l.share);
   shown *= smoothstep(0.0, 0.008, room);
+  // Where the ridges lead no figure stands: judged at its middle and at six places round it, so that none is cut.
+  if (uLead > 0.0) {
+    float keep = tilesKeep(at_);
+    for (int k = 0; k < 6; k++) keep = min(keep, tilesKeep(inScene(l, t.middle + 0.6 * t.off * vec2(cos(float(k) * PI / 3.0), sin(float(k) * PI / 3.0)))));
+    if (keep <= 0.0) return vec2(0.0);
+    shown *= keep;
+  }
   // The surface under the whole figure: its middle and six places round it.
   float stand = 0.0, clear = 1.0, sum = 0.0, squares = 0.0;
   for (int k = 0; k < 7; k++) {
@@ -641,11 +628,12 @@ export default {
     { name: 'ceiling', low: 0, high: 1, default: 0.85, does: 'The lightness above which the lines on surfaces fade out.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },
     { name: 'lift', low: 0, high: 1, default: 0, does: 'How far the lines leave the surfaces: one large pattern of 6 to 12 folds about the middle, over the air too, coming in from the frame\'s edges.', strength: true },
+    { name: 'lead', low: 0, high: 1, default: 0, does: 'How far the tiles keep to patches of their own and leave the others to the ridges of surface-relief, which has the same parameter. At 0 they stand everywhere.', strength: false, atNow: true },
   ],
-  create(gpu, { seed }) {
+  create(gpu, { seed, shared = 0 }) {
     const programs = {
       field: gpu.program('textured/field', FIELD),
-      even: gpu.program('surface-geometry/even', EVEN),
+      even: gpu.program('textured/even', EVEN),
       blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
       slope: gpu.program('textured/slope', SLOPE),
       textured: gpu.program('textured', TEXTURED),
@@ -692,8 +680,8 @@ export default {
         const off = 0.5 / high - 0.5 / Math.min(height, PLACED);
         const { base, count } = patchesSeen(scene, fw, fh, high, off);
         const patches = gpu.acquire(9 * count[0], count[1], 'rgba32f');   // places, which a half float rounds
-        gpu.pass({ program: programs.patches, inputs: { uSlope: slope }, uniforms: { ...scene, uBase: base, uHigh: high, uOff: off, uShare: share, uSeed: seed }, target: patches });
-        const laid = { ...scene, uBase: base, uSeed: seed, uScale: scale, uHigh: high, uOff: off, uAmount: values.amount, uSize: values.size, uLine: values.line, uTime: values.speed * info.seconds };
+        gpu.pass({ program: programs.patches, inputs: { uSlope: slope }, uniforms: { ...scene, uBase: base, uHigh: high, uOff: off, uShare: share, uSeed: seed, uLead: values.lead ?? 0 }, target: patches });
+        const laid = { ...scene, uBase: base, uSeed: seed, uScale: scale, uHigh: high, uOff: off, uAmount: values.amount, uSize: values.size, uLine: values.line, uTime: values.speed * info.seconds, uLead: values.lead ?? 0, uShared: shared };
         // Half the widest tile, on the screen: no figure that the frame shows has its middle further out.
         const edge = Math.min(96, Math.ceil(1.05 * values.size * high * moved.zoom) + 2);
         const figures = values.amount > 0 ? gpu.acquire(Math.ceil(fw / 2) + edge, Math.ceil(fh / 2) + edge, 'rgba32f') : null;   // places, which a half float rounds

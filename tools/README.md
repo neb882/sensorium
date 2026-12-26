@@ -151,7 +151,7 @@ tests: `tests/test_ci_passed.py`, `tests/test_ci_shards.py`. Both need only Pyth
   which files are the rating page's own.
 - `ci_shards.py`: which browser test files a job runs. A shard is made from the seconds each file took before, in
   `ci_seconds.json`. A file that judges the page against a clock goes on the list `ALONE` there and runs with nothing beside
-  it. `python3 tools/ci_shards.py show browser 8` prints the shards.
+  it. `python3 tools/ci_shards.py show browser 9` prints the shards.
 - `ci_seconds.mjs`: the reporter that writes each file's seconds into the log of a run.
 
 To write the seconds again, when the shards of a run end far apart: `gh run view RUN --log > out/ci.log`, then

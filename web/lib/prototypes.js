@@ -5,6 +5,8 @@
 //   export const prototype = true;                        // web/prototypes.json lists the module's name
 //   export default { name, prototype, title, summary, flicker, built_to, index, params: [{ name, low, high, default, does, strength, steady }], create };
 //
+// A parameter may also say `atNow: true` (`settledValues` of lib/profile.js). It gets no default here.
+//
 // `createApi` calls `prototypeEntries` on the page's modules and adds what it returns to the catalogue, so that a
 // profile that names the prototype is checked and drawn like any other, and the page marks nothing as missing. When the
 // Python effect is built the module drops its flag, web/prototypes.json drops its name and effects.json gains its entry.

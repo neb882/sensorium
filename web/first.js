@@ -88,6 +88,7 @@
     'lib/image.js',
     'lib/keepup.js',
     'lib/lattice-glsl.js',
+    'lib/lead.js',
     'lib/mp4.js',
     'lib/paper-glsl.js',
     'lib/people.js',

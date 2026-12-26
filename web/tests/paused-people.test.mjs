@@ -69,6 +69,10 @@ async function somebodyPaused(page) {
       }).observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
     });
   });
+  // Somebody else may have come on whose sheet is still on its way. [They are not in `seen` before it comes, and the page then draws the
+  // paused photo again with them in it, as it should: on a slow machine that was after a test had counted the draws, 2026-12-26.]
+  await nothingComing(page);
+  await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
   await page.waitForTimeout(800);
 }
 /** Five times 16 seconds of a faked clock: its timers run as they would. */

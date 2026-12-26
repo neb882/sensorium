@@ -16,7 +16,7 @@ export const seedsOf = (place, name) => [...[0, 1, 2, 3, 4, 5].map((version) => 
 /**
  * Puts `window.movedPhotograph(gpu, picture, width, height)` into the page: a function from a move to a texture with the picture
  * so moved. It is read from a copy of twice the size by four readings a pixel. [A canvas's own scaled drawing differs by turns from one
- * small step of a zoom to the next, by more than the effect does.]
+ * small step of a zoom to the next, by more than the effect does.] Its `letGo` gives the textures back.
  */
 export function installMoves(page) {
   return page.evaluate(() => {
@@ -41,36 +41,19 @@ void main() {
     outColour += 0.25 * texture(uImage, 0.5 + d / vec2(textureSize(uImage, 0)));
   }
 }`);
-      return ({ x, y, turn, zoom }) => {
+      const at = ({ x, y, turn, zoom }) => {
         // The picture stands a little off the middle, so that a pan stays on it.
         gpu.pass({ program, inputs: { uImage: big }, uniforms: { uSize: [width, height], uMoved: [x - 24, y - 12], uInverse: [Math.cos(turn) / zoom, Math.sin(turn) / zoom] }, target });
         return target;
       };
+      at.letGo = () => { for (const texture of [flat, big, target]) gpu.release(texture); };
+      return at;
     };
-    window.moveAt = (step, k) => ({ x: step.x * k, y: step.y * k, turn: step.turn * k, zoom: step.zoom ** k });
-  });
-}
-
-/**
- * Moves `picture` (a path in web/) by `move` a frame for `frames` frames, with `info.moved` saying so and the time held, and compares each
- * frame of `effect` with the one before at the same place in the scene. Gives { share, most }: the share of the blocks of 20 by 20
- * whose mean change is over 10 levels, and the largest mean change. `installMoves` first.
- */
-export function slide(page, { effect, values, picture, move = MOVES.slide, seed = 7, frames = 24, width = 640, height = 360 }) {
-  return page.evaluate(async ({ effect, values, picture, move, seed, frames, width, height }) => {
-    const { createGpu } = await import('./lib/gpu.js');
-    const module = (await import(`./effects/${effect}.js`)).default;
-    const gpu = createGpu(document.createElement('canvas'));
-    const at = await window.movedPhotograph(gpu, picture, width, height);
-    const output = gpu.acquire(width, height, 'rgba8');
-    const instance = module.create(gpu, { width, height, seed });
-    let before = null, over = 0, all = 0, most = 0;
-    for (let k = 0; k <= frames; k++) {
-      const [moved, last] = [window.moveAt(move, k), window.moveAt(move, k - 1)];
-      instance.apply({ input: at(moved), output, values, info: { seconds: 14, moved: { ...moved, speed: 0 } }, width, height });
-      const now = gpu.readback(output).slice();
+    // The mean change of each block of 20 by 20 of `now` against `before` at the same place in the scene, by where each says the scene was; blocks that were not all in the frame are left out.
+    window.changedBlocks = (now, before, moved, last, width, height) => {
+      const out = [];
       const [c, s] = [Math.cos(moved.turn - last.turn), Math.sin(moved.turn - last.turn)].map((v) => (v * last.zoom) / moved.zoom);
-      for (let y = 0; before && y + 20 <= height; y += 20) for (let x = 0; x + 20 <= width; x += 20) {
+      for (let y = 0; y + 20 <= height; y += 20) for (let x = 0; x + 20 <= width; x += 20) {
         let sum = 0, inside = true;
         for (let v = y; v < y + 20 && inside; v++) for (let u = x; u < x + 20; u++) {
           // Where this place of the scene was a frame ago.
@@ -82,13 +65,40 @@ export function slide(page, { effect, values, picture, move = MOVES.slide, seed 
           for (let q = 0; q < 3; q++) sum += Math.abs(now[a + q] - ((before[b + q] * (1 - f) + before[b + 4 + q] * f) * (1 - g) + (before[d + q] * (1 - f) + before[d + 4 + q] * f) * g));
         }
         if (!inside) continue;
-        all++;
-        if (sum / 1200 > 10) over++;
-        most = Math.max(most, sum / 1200);
+        out.push(sum / 1200);
       }
+      return out;
+    };
+    window.moveAt = (step, k) => ({ x: step.x * k, y: step.y * k, turn: step.turn * k, zoom: step.zoom ** k });
+  });
+}
+
+/**
+ * Moves `picture` (a path in web/) by `move` a frame for `frames` frames, with `info.moved` saying so and the time held, and compares each
+ * frame of `effect` with the one before at the same place in the scene. Gives { share, most }: the share of the blocks of 20 by 20
+ * whose mean change is over 10 levels, and the largest mean change. `installMoves` first.
+ */
+export function slide(page, { effect, values, picture, move = MOVES.slide, seed = 7, shared = 0, frames = 24, width = 640, height = 360 }) {
+  return page.evaluate(async ({ effect, values, picture, move, seed, shared, frames, width, height }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const module = (await import(`./effects/${effect}.js`)).default;
+    // One card for every slide of a page. [A new one makes every shader anew: a quarter of the time of 54 slides.]
+    const gpu = (window.slideCard ??= createGpu(document.createElement('canvas')));
+    const at = await window.movedPhotograph(gpu, picture, width, height);
+    const output = gpu.acquire(width, height, 'rgba8');
+    const instance = module.create(gpu, { width, height, seed, shared });
+    let before = null, over = 0, all = 0, most = 0;
+    for (let k = 0; k <= frames; k++) {
+      const [moved, last] = [window.moveAt(move, k), window.moveAt(move, k - 1)];
+      instance.apply({ input: at(moved), output, values, info: { seconds: 14, moved: { ...moved, speed: 0 } }, width, height });
+      const now = gpu.readback(output).slice();
+      if (before) for (const change of window.changedBlocks(now, before, moved, last, width, height)) { all++; if (change > 10) over++; most = Math.max(most, change); }
       before = now;
     }
     instance.dispose();
+    at.letGo();
+    gpu.release(output);
+    gpu.trim();
     return { share: over / all, most };
-  }, { effect, values, picture, move, seed, frames, width, height });
+  }, { effect, values, picture, move, seed, shared, frames, width, height });
 }
