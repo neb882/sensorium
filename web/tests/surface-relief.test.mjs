@@ -574,9 +574,10 @@ test('no eye and no figure is cut short by how far it is looked for, zoomed out 
   await draw(wall(), { texture: 0, gaze: 1, swell: 1, size: 0.012 }, { seconds: 7, moved: { x: 0, y: 0, turn: 0, zoom: 0.01, speed: 0 } });
 });
 
-for (const [width, height, frames] of [[640, 360, 8], [1280, 720, 6]]) test(`with corners nothing changes at once on a photograph that slides, at the LSD draft's own values, on ${height} rows`, async () => {
+for (const [width, height, frames] of [[640, 360, 16], [1280, 720, 6]]) test(`with corners nothing changes at once on a photograph that slides, at the LSD draft's own values, on ${height} rows`, async () => {
   // The bars are for 640 by 360 and hold at twice that. Each lay between what the ridges did and what they did with no shrink before a change (0.59, 0.49, 2.53
   // percent). The values are the draft's, read here: a list of them had gone stale, and stronger, wider ridges jumped on 1 to 5 percent (DR-23).
+  // 16 frames on 360 rows, as when the bars were set: over the first 8 the room missed a nest at its border that snapped in the others (0.83 percent).
   // `lead` 0, so that every nest is judged and not those of half the patches.
   for (const level of [0.5, 0.75, 1]) {
     const values = { ...DEFAULTS, ...draftValues('lsd', level), lead: 0 };

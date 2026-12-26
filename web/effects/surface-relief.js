@@ -627,7 +627,8 @@ void main() {
   // Few figures keep to a faint grain and all to a sure one. One that is about to change its mind shrinks out of sight first.
   float asked = mix(1.0, 0.45, uWhorls) * chance(cell, 40) + 0.35 * uWhorls * chance(cell, 41) + 0.08;
   float back = edge > 0.0 ? 1.0 - smoothstep(0.0, 0.12, abs(sure - asked)) : 0.0;
-  if (sure > asked - 0.05) back = max(back, 1.0 - smoothstep(0.0, 0.06, abs(edge)));
+  // By how near it is to going by its grain, and not at once at a point, or one whose grain wavers would snap in and out. One on a plain wall never does.
+  back = max(back, smoothstep(asked - 0.12, asked, sure) * (1.0 - smoothstep(0.0, 0.06, abs(edge))));
   float code;
   if (sure > asked && edge > 0.0) {
     // Across the grain, brought from the screen into the scene, in steps of 30 degrees.

@@ -127,6 +127,7 @@ Tile tileOf(vec2 p, int kind) {
 }`;
 
 const STRETCH = '1.2';   // how far tiles are drawn out along a grain
+const TURNS = '0.15';    // the `lead` at which the tiles let go of the grain
 
 // The middle of a patch, in cells of the lattice.
 const MIDDLE_GLSL = `
@@ -150,6 +151,7 @@ uniform float uHigh;
 uniform float uOff;
 uniform float uShare;      // the rows of the copy the grain is read from, over the field's
 uniform int uSeed;
+uniform float uLead;
 out vec4 outColour;
 ${HASH_GLSL}
 ${SCENE_GLSL}
@@ -188,6 +190,12 @@ void main() {
   if (grained) stands = min(stands, smoothstep(0.01, min(0.045 * wide, 0.3), min(part, 1.0 - part)));
   stands = min(stands, mix(1.0, smoothstep(0.0, 0.14, abs(share - SEEN)), smoothstep(0.0, asked, sure)));
   float way = grained ? min(floor(steps), 5.0) + first : -1.0;
+  // With \`lead\` the ridges give way to the tiles, and a patch that fades for its surface's grain would leave the place bare: there each keeps
+  // a turn of its own. It fades out, turns and comes back while \`lead\` is low and the ridges still stand.
+  if (uLead > 0.0) {
+    if (uLead > ${TURNS}) { way = -1.0; stands = 1.0; }
+    stands *= smoothstep(0.0, ${TURNS}, abs(uLead - ${TURNS}));
+  }
   outColour = vec4(way, stands, at_);
   if (part_ == 0) return;
   int n = part_ < 5 ? part_ - 1 : part_;
@@ -270,7 +278,8 @@ bool bare(Laid l, Tile t) {
 // it is) between a patch's old tiling and its new one.
 float drawnBy(Laid l, Tile t) {
   float past = dot(inScene(l, t.middle) - l.origin, l.front.xy) - l.front.z - t.off * l.tile * l.stretch;
-  return clamp((past - 0.02 * turnOf(2.3 * t.middle + 0.7)) / 0.07, 0.0, 1.0);
+  // With \`lead\` no ridges stand under the front, so it is narrower.
+  return clamp((past - 0.02 * (1.0 - 0.9 * uLead) * turnOf(2.3 * t.middle + 0.7)) / (0.07 - 0.04 * uLead), 0.0, 1.0);
 }
 
 // How far the figure in a tile has been drawn, 0 to 1, less what the surface under it holds back (y). A figure stands only
@@ -671,7 +680,7 @@ export default {
         const off = 0.5 / high - 0.5 / Math.min(height, PLACED);
         const { base, count } = patchesSeen(scene, fw, fh, high, off);
         const patches = gpu.acquire(9 * count[0], count[1], 'rgba32f');   // places, which a half float rounds
-        gpu.pass({ program: programs.patches, inputs: { uSlope: slope }, uniforms: { ...scene, uBase: base, uHigh: high, uOff: off, uShare: share, uSeed: seed }, target: patches });
+        gpu.pass({ program: programs.patches, inputs: { uSlope: slope }, uniforms: { ...scene, uBase: base, uHigh: high, uOff: off, uShare: share, uSeed: seed, uLead: values.lead ?? 0 }, target: patches });
         const laid = { ...scene, uBase: base, uSeed: seed, uScale: scale, uHigh: high, uOff: off, uAmount: values.amount, uSize: values.size, uLine: values.line, uTime: values.speed * info.seconds, uLead: values.lead ?? 0, uShared: shared };
         // Half the widest tile, on the screen: no figure that the frame shows has its middle further out.
         const edge = Math.min(96, Math.ceil(1.05 * values.size * high * moved.zoom) + 2);

@@ -518,7 +518,8 @@ turns from stars to crosses and swells, and now and then a front crosses it, beh
 grows out from its middle as `amount` rises, so that the figures that stand are joined at any `amount`, and all stand at 1.
 Plain places take less than textured ones, green foliage about as much as stone, and a sky none. `tint` lays cyan, magenta,
 violet and gold in the grooves. `lift` carries one large pattern of 6 to 12 folds in from the frame's edges, over the air
-too. `lead` keeps the tiles to patches of their own and leaves the others to the straight ridges of `surface-relief`. It sticks to
+too. `lead` keeps the tiles to patches of their own and leaves the others to the straight ridges of `surface-relief`. The tiles then keep a turn of
+their own and do not lie along a surface's grain, so that no patch fades and leaves its place bare. It sticks to
 the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
 `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`, `lead`. Missing: patterns that follow a surface's depth, and a way to tell a
 wall nearly twice as light as the ground from a sky.

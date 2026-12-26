@@ -1,6 +1,6 @@
 // One field of patches that two effects share, so that in each patch of a surface one pattern leads and the other gives way (DR-23).
-// `surface-relief` draws its ridges where the field is low and `surface-geometry` its tiles where it is high. Between the two lies a soft
-// border in which each has faded before the other comes, so that no place has both.
+// `surface-relief` draws its ridges where the field is low and `surface-geometry` its tiles where it is high. Between the two the ridges fade as
+// the tiles come, so that no strip is bare; a figure is drawn whole or not at all, so the two overlap by about a figure there.
 //
 // The field is smooth noise in the scene, about CELL of the height from one patch to the next. Its seed is the same for every effect of a
 // render: the renderer hands it to each beside the effect's own (`shared` in lib/render.js), made from the version.
@@ -25,6 +25,6 @@ float leadAt(vec2 s) {
   return smoothstep(0.32, 0.68, mix(mix(corner[0], corner[1], f.x), mix(corner[2], corner[3], f.x), f.y));
 }
 // The share each keeps there.
-float ridgesKeep(vec2 s) { return 1.0 - uLead * smoothstep(0.25, 0.5, leadAt(s)); }
-float tilesKeep(vec2 s) { return 1.0 - uLead * (1.0 - smoothstep(0.5, 0.65, leadAt(s))); }
+float ridgesKeep(vec2 s) { return 1.0 - uLead * smoothstep(0.4, 0.6, leadAt(s)); }
+float tilesKeep(vec2 s) { return 1.0 - uLead * (1.0 - smoothstep(0.4, 0.55, leadAt(s))); }
 `;
