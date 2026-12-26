@@ -1,6 +1,6 @@
 # DR-23: LSD and mushrooms show what they are where the page opens
 
-> **Status 2026-12-26:** read and mended, not started.
+> **Status 2026-12-26:** steps 1 and 2 done on `dr-23`; step 3 ordered from the trial.
 
 **Branch:** `dr-23`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **Step 1 is built to last.** **Step 2 is a trial:** drawn and reported, and the main session chooses. Every figure here is guessed.
 
@@ -68,6 +68,25 @@ At 1 the ridges and the tiles stand in the same places at nearly the same scale,
 **Try that one pattern leads in each patch.** In a patch where the tiles stand, the ridges give way, and the other way round, with a soft border between, so that no place has both. The effects are `web/effects/surface-geometry.js` and `web/effects/surface-relief.js`. A second way is larger tiles where the ground is rough. Behind a parameter that is 0 today, and with the default every frame has today's bytes. **The two share nothing today:** the ridges are drawn first, then the tiles, each with patches from its own seed. For this trial you may add a shared module under `web/lib/`, or a value the renderer hands to both, so that they read one field of patches. It takes its chance from the renderer's stream, as every effect does.
 
 Draw `play:hillside`, the moss path and `play:room` at 1 and 0.75, versions 0, 1, 2 and 11, today and tried, each at least 640 wide. Say whether you can pick out a hexagon or a star on the hill from two metres away, and what the room loses. Then stop: the main session looks and answers in the same session.
+
+## Step 3, after the trial: what is built
+
+Added on 2026-12-26 from the report of steps 1 and 2 (`docs/reports/DR-23.md` on the branch) and its sheets, which the main session looked at. Step 1's figures stand. The trial is taken: with `lead` the hill holds stars that can be picked out, and the room's chair, curtain and wall read as inlaid. Three things are built, in this order, and go into one push.
+
+**1. LSD's ridges do not jump.** Nothing of step 1 goes live before this. The report's likely cure first: the grain that straight ridges follow is read off an evenly averaged copy, as `surface-geometry` reads its own (`EVEN`). If that is not enough, straight ridges keep 360 rows at every size as well (today 288 from 0.024 up). Any other cure is yours to choose.
+
+| Check | How it is held |
+|---|---|
+| "With corners nothing changes at once" at LSD's own figures | the test in `surface-relief.test.mjs` takes its values from the draft at 0.5, 0.75 and 1, and not from a list, so that it cannot go stale again. Its three limits stay (0.3, 0.2 and 0.8 percent). At 640 by 360 and at 1280 by 720 |
+| The moving hillside at 0.5, by the report's own measure (blocks of 20 pixels that change by over 12 levels from a frame to the next) | write down the mean and the worst. Aim at 0.5 percent and 2 (today's draft 0.2 and 0.9, step 1 as pushed 4.5 and 11.7). If that is out of reach, say what the least was and what is left of it to the eye, from the frames themselves |
+| Round ridges | psilocybin, DMT and every other draft with `corners` 0: the same bytes as before, over 8 frames each |
+| The cost | `node tools/count_reads.mjs` for LSD before and after; `cost.test.mjs` passes as it is |
+
+**2. No zigzags in the sky.** Straight ridges keep clear of a sky as the round ones do with `skyline` (FX-106), which changes nothing at `corners` 1 today. Set it in LSD's draft. Held by the skyline test's own measure in the versions it draws. A pale wall indoors keeps its ridges. If the ridges' straight lines make this a larger job than an hour's, leave it, and say what you found.
+
+**3. `lead` in LSD's draft.** `lead` in both effects 0 up to 0.5 and 1 from 0.7; the tiles' `tone` 0.45 up to 0.5 and 0.9 from 0.7, their `edge` 1.4 up to 0.5 and 1.7 from 0.7, as tried. The tiles keep their size. Look at 0.6 as well, where both are half there, and at the way up from 0.5 to 1 in motion, 3 seconds at 24 a second: patches must not be seen to switch. If they do, spread the change wider and say how. `sweep.mjs` shows no loss from 0.5 to 1. `docs/EFFECTS.md` has the two parameters, and `web/effects.json` or `web/prototypes.json` whatever a new parameter asks of them.
+
+Draw again with the finished draft, for the owner: LSD at 0.5, 0.75 and 1 on `play:hillside` and `play:room`, versions 0, 1, 2 and 11, today beside new, each at least 640 wide.
 
 ## Report
 
