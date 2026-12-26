@@ -420,8 +420,10 @@ people who stand behind the furniture, and a thing whose feet are seen with the 
 2026-12-24: a waking dream, vivid and like real life, dreamlike and disorienting, and not as a horror film is. It is made for
 a profile's `closed` list. The whole frame is one lit place with somebody in it who is not there and one thing that is not
 right: the place is the other way round, a thing in it is there twice beside itself, one part is far too large, or the light comes from the
-other side. The first time the eyes close it is the viewer's own scene. After 2 to 3 seconds it becomes another place over 2
-seconds, first at the sides and where the two are alike in brightness. The other places are eight photographs of ordinary
+other side. The first time the eyes close it is the viewer's own scene. After 2 to 3 seconds it becomes another place:
+the view goes past something near, dark and out of focus, and the next place is behind it (DR-25, guessed). That is a door frame, or a tree trunk from the street, the
+shop or a scene of the viewer's own that is lit as outdoors. It takes 2 seconds in a blink, so that it is over before the lids open, and 3 where the button shut the eyes. No part
+of the frame is of both places, and nobody is seen through. Its side, width and darkness are the version's own. The other places are eight photographs of ordinary
 places. A page may hang in one, with marks that only look like writing. Two times in three the person is an everyday man or woman in the
 light of the place, standing, walking or, in the living room, seated (FX-93, guessed), and otherwise somebody in deep shade. With `things` (FX-99) that share
 of the places that show a floor have an ordinary thing in them that does not belong there, a chair, rubber boots, a potted plant or a rat, one at a

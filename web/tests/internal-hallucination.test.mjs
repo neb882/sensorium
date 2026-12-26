@@ -13,10 +13,11 @@
 //   - No place is folded: at no second drawn, before, in and after a change, for every place with every wrong thing it can have, is the
 //     frame symmetric about a vertical line. The fine detail to the left of each column is held against the detail to its right,
 //     read backwards: 1 is a mirror. Real places come to 0.72 (a corridor's door frames), so the bound is 0.8.
-//   - It moves on without a cut, in a wide, an upright and a 4 to 1 frame, with somebody carried over a change and with somebody who
+//   - It moves on without a cut, a change included (what a change is made of: dream-change.test.mjs), in a wide, an upright and a 4 to 1 frame, with somebody carried over a change and with somebody who
 //     walks through the shop: no step between frames 1/24 of a second apart is over 1.6 times the larger of the two beside it, and
-//     none is over 4 levels in a wide frame or 6 in an upright one, where a near walker fills most of it.
-//   - Somebody carried over a change is drawn all through it; in a phone held upright they stand inside the frame.
+//     outside of a change none is over 4 levels in a wide frame or 6 in an upright one, where a near walker fills most of it. In a
+//     change the view goes past something near (DR-25), and a step is what that takes: at most 30.
+//   - Somebody carried over a change goes out of sight and is there again; in a phone held upright they stand inside the frame.
 //   - The page's own button pressed and let go during a blink carries on what the blink shows, over a photo and a video.
 //   - The same frame, seed, spell and second give the same bytes twice and out of order, and `amount` 0 gives the input back.
 //   - Every photograph failing leaves the viewer's own scene, with no page error and no message.
@@ -41,7 +42,7 @@ import { openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.
 import { encodeClip } from './savetools.mjs';
 import { loadClip } from './videotools.mjs';
 import { versionSeed } from '../lib/seed.js';
-import { PLACES, WRONGS, CHANGE, work, changeAt, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame, STAGE } from '../effects/internal-hallucination.js';
+import { PLACES, WRONGS, CHANGE, work, changeAt, changeLasts, pastAt, pastOf, OUTDOORS, WAVE, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame, STAGE } from '../effects/internal-hallucination.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
 const seedOf = (version) => versionSeed(version, 0, 'closed internal-hallucination');
@@ -418,29 +419,36 @@ for (const [scene, version, spell, [W, H], what, change = 1] of [
 ]) {
   test(`no cut: spell ${spell} of version ${version} on the ${scene}, ${W} by ${H}${what ? `, ${what}` : ''}`, async () => {
     const begins = changeAt(seedOf(version), spell, change);
-    const got = await stepsOf({ scene, version, spell, W, H, ...(change === 1 ? { from: 0, to: 7 } : { from: begins - 1, to: begins + 3.5 }) });
+    const got = await stepsOf({ scene, version, spell, W, H, ...(change === 1 ? { from: 0, to: 7 } : { from: begins - 1, to: begins + 4 }) });
     const plan = planOf(seedOf(version), spell, begins + 1, W, H);
     if (what.startsWith('somebody carried')) assert.ok(plan.who.carried, 'somebody is carried over the change');
     if (what.includes('walker')) assert.ok([plan.who, plan.whoLast].some((w) => w?.person.act === 'walks'), 'somebody walks');
-    const most = got.reduce((a, b) => (b.apart > a.apart ? b : a));
+    const least = { apart: 0, t: 0 };
+    const mostOf = (all) => all.reduce((a, b) => (b.apart > a.apart ? b : a), least);
+    const moves = ({ t }) => t > begins && t - 1 / 24 < begins + changeLasts(spell);
+    const [most, moving] = [mostOf(got.filter((g) => !moves(g))), mostOf(got.filter(moves))];
     const jump = standsOut(got);
-    console.log(`# steps ${W}x${H}: most ${most.apart.toFixed(2)} at ${most.t.toFixed(2)} s, ${jump.times.toFixed(2)} times its neighbours at ${jump.t.toFixed(2)} s`);
+    console.log(`# steps ${W}x${H}: most ${most.apart.toFixed(2)} at ${most.t.toFixed(2)} s, in the change ${moving.apart.toFixed(2)}, ${jump.times.toFixed(2)} times its neighbours at ${jump.t.toFixed(2)} s`);
     assert.ok(new Set(got.map((g) => g.place)).size === 2, 'the place changes in the spell');
     assert.ok(jump.times <= 1.6, `the step at ${jump.t.toFixed(2)} seconds is ${jump.apart.toFixed(2)} levels, ${jump.times.toFixed(2)} times those beside it`);
     assert.ok(most.apart <= (H > W ? 6 : 4), `${most.apart.toFixed(2)} levels at ${most.t.toFixed(2)} seconds`);
+    assert.ok(moving.apart <= 30, `${moving.apart.toFixed(2)} levels at ${moving.t.toFixed(2)} seconds, in the change`);
   });
 }
 
-test('somebody carried over a change is drawn all through it', async () => {
+test('somebody carried over a change goes out of sight with the one place, whole, and stands in the next', async () => {
   const [W, H] = [448, 252];
-  let looked = 0;
+  let [looked, passing] = [0, 0];
   for (let version = 0; version < 400 && looked < 5; version++) for (let spell = 0; spell < 4 && looked < 5; spell++) {
     const seed = seedOf(version);
     const c = changeAt(seed, spell, 1);
-    const { who } = planOf(seed, spell, c + 1, W, H);
+    const { who, last } = planOf(seed, spell, c + 1, W, H);
     if (!who?.carried) continue;
-    const times = [c - 0.1, ...[0.05, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 1.95].map((d) => c + d), c + 2.2];
-    const chests = times.map((t) => { const s = standsAt(seed, spell, who.home, who.person, t, W, H); return { t, x: Math.round(s.x), y: Math.round(s.y - 0.62 * s.size), aside: Math.round(0.24 * s.size) }; });
+    // Where the view has moved each picture to, as far as they are in it and clear of what it goes past.
+    const by = pastOf(seed, spell, 1);
+    const moved = (gone) => { const at = pastAt(by, gone, OUTDOORS.includes(PLACES[last.i].name) ? WAVE : 0); return { ...at, shift: gone < 0.5 ? -at.before : at.after, clear: (p) => p > 0.05 && p < 0.95 && (gone < 0.5 ? p < at.left - at.soft - 0.1 : p > at.right + at.soft + 0.1) }; };
+    const times = [[c - 0.1, 0], ...[0.05, 0.15, 0.25, 0.35, 0.65, 0.75, 0.85, 0.95].map((g) => [c + g * CHANGE, g]), [c + CHANGE + 0.2, 1]];
+    const chests = times.flatMap(([t, gone]) => { const s = standsAt(seed, spell, who.home, who.person, t, W, H); const m = moved(gone); const p = (by.side > 0 ? s.x / W : 1 - s.x / W) + m.shift; if (gone > 0 && gone < 1 && !m.clear(p)) return []; return { t, x: Math.round(W * (by.side > 0 ? p : 1 - p)), y: Math.round(s.y - 0.62 * s.size), aside: Math.round(0.24 * s.size) }; });
     const got = await session.page.evaluate(async ({ chests, ...job }) => {
       const out = [];
       for (const { t, x, y, aside } of chests) {
@@ -453,9 +461,10 @@ test('somebody carried over a change is drawn all through it', async () => {
     const ends = Math.max(got[0].chest, got.at(-1).chest);
     if (got.some((g) => g.beside < 2.2 * ends)) continue; // only where the place behind them is plainly brighter than they are
     looked += 1;
+    passing += got.length - 2;
     for (const g of got) assert.ok(g.chest < 1.5 * ends, `version ${version}, spell ${spell}, ${(g.t - c).toFixed(2)} s into the change: the chest is at ${g.chest.toFixed(0)}, ${ends.toFixed(0)} before and after it`);
   }
-  assert.ok(looked >= 3, `${looked} were looked at`);
+  assert.ok(looked >= 3 && passing >= 6, `${looked} were looked at, ${passing} times in a change`);
 });
 
 test('in a phone held upright, 390 by 844, somebody who stands is inside the frame', () => {
@@ -628,7 +637,7 @@ for (const kind of ['a photo', 'a video']) {
             let apart = 0;
             if (last) for (let i = 0; i < data.length; i += 4) apart += (Math.abs(data[i] - last[i]) + Math.abs(data[i + 1] - last[i + 1]) + Math.abs(data[i + 2] - last[i + 2])) / 3 / 2304;
             last = data;
-            out.push({ spell, shutFor, apart, held: pressed !== null && let_go === null, after: let_go !== null });
+            out.push({ spell, shutFor, apart, moves: window.record.change < 1, held: pressed !== null && let_go === null, after: let_go !== null });
           }
           // Held, and let go, for 1.2 seconds each and until four frames of it were seen: a slow machine draws three in that time.
           const seen = (part) => out.filter((s) => s[part]).length > 3;
@@ -642,7 +651,8 @@ for (const kind of ['a photo', 'a video']) {
       assert.ok(steps.at(-1).shutFor < 9, 'all of it while the lids were shut');
       assert.deepEqual([...new Set(steps.map((s) => s.spell))], [0], 'the blink\'s spell all along');
       steps.slice(1).forEach((s, i) => assert.ok(s.shutFor > steps[i].shutFor && s.shutFor - steps[i].shutFor < 1.2, `from ${steps[i].shutFor.toFixed(2)} to ${s.shutFor.toFixed(2)} seconds`));
-      const most = Math.max(...steps.map((s) => s.apart));
+      // A change of place moves the whole view (DR-25), and on a slow machine by much from one frame shown to the next: the button is what is looked at here.
+      const most = Math.max(...steps.filter((s, i) => !s.moves && !steps[i - 1]?.moves).map((s) => s.apart));
       console.log(`# button over ${kind}: ${most.toFixed(1)} levels at most, ${steps.length} frames`);
       assert.ok(most < 25, `${most.toFixed(1)} levels between two frames shown`);
       assert.deepEqual(opened.problems, []);

@@ -7,15 +7,15 @@
 // What is drawn, from the frame's info alone (`spell`, the number of this closing of the eyes, `shutFor`, the seconds since
 // they were shut, and `scene`, the frame that came in), so that the same frame gives the same pixels in any order:
 // - A spell is a row of stretches, each in one place (`stretchOf`). Stretch 1 begins 2 to 3 seconds after the eyes shut, and
-//   another every 6 to 9 seconds after it (`changeAt`); a change takes CHANGE seconds.
+//   another every 6 to 9 seconds after it (`changeAt`); a change takes `changeLasts` seconds.
 // - The place of a stretch (`placeOf`) is one of PLACES, photographs in web/scenes/dream/ (web/scenes/SOURCES.md), or the
 //   viewer's own scene: the first stretch of spell 0 and of the button's first press, and now and then of a later spell.
 //   No stretch has the place of the one before it.
 // - Somebody (`personOf` here), seen whole on the floor of the place, standing or walking through, or in the living room seated: a
 //   picture of a three-dimensional figure in the light of the place (lib/people.js, FX-93), two times in three an ordinary man or
-//   woman and otherwise the same in deep shade, with no face. A person may be carried over a change: they stay where they stand
-//   while the place round them changes. Until their picture has come they are not there. Where it has failed for good a drawn dark figure (apparitions.js) stands in, and
-//   for one who would sit nobody does. Carried over a change they are lit by both places, mixed by how far it has gone.
+//   woman and otherwise the same in deep shade, with no face. A person may be carried over a change: they go out of sight with the one place and stand
+//   in the next. Until their picture has come they are not there. Where it has failed for good a drawn dark figure (apparitions.js) stands in, and
+//   for one who would sit nobody does.
 // - One thing not right (`wrongOf`): the place the other way round, a thing in it there twice, one part far too large, or the
 //   light from the other side. At times a page hangs in the place, with writing that is no writing and is new every spell.
 // - Now and then an ordinary thing that does not belong there (FX-99, `things`, `thingOf`): a chair, a pair of rubber boots, a potted plant or a rat, on the
@@ -24,7 +24,8 @@
 // - The view (`viewOf`) wanders closer and to one side, slowly.
 // - The light: each source is brought to a mean of about LIGHT by one factor on its own numbers, so that its colours and its
 //   detail keep their share of the light, with a warmer white, as of a lamp in the evening. Nothing is blurred or greyed.
-// - A change starts at the sides and goes part by part, first where the two places are alike in brightness.
+// - A change (DR-25, `pastOf`, `pastAt`): the view goes past something near, dark and out of focus, and the next place is behind it. Every part of the frame
+//   is of the one place or the other, and everybody goes and comes with their place, whole. What is near is a door frame, or from outdoors a tree trunk.
 //
 // The photographs are fetched at the first frame that has a `scene` and kept in the module. A stretch whose photograph is not
 // there when it would begin stays in the place before it, for all of that stretch, so that nothing is cut in; `ready()`
@@ -48,18 +49,13 @@ const hashOf = (seed, spell, n, f) => {
   return grainHash(spell, n, f, seed, K) / 2 ** 32;
 };
 
-/** The seconds a change of place takes. */
+/** The seconds a change of place takes in a blink's own spell, where it is over before the lids open, and with the button held (DR-25, guessed). */
 export const CHANGE = 2;
-/**
- * Three other ways from one place to the next, on trial (DR-25, guessed), each a parameter that is 0 in every draft, and the seconds each takes: by things
- * (`by_things`, `mapOf`), by the view past something near and dark (`by_view`), and by a bare stretch the two places share (`by_one`). In a blink's own
- * spell the lids are shut too briefly for them: they were drawn with the button held.
- */
-export const WAYS = { by_things: 5, by_view: 3, by_one: 4 };
-/** Which of them the values ask for, or null for the change as it is. */
-export const wayOf = (values) => Object.keys(WAYS).find((way) => values[way] > 0) ?? null;
+export const HELD_CHANGE = 3;
 /** The spells of the visitor's button are numbered from here (lib/render.js, PRESSED), so that none is a blink's. */
 const PRESSED = 1000000;
+/** The seconds a change takes in a spell. One the button carries on from a blink stays the blink's. */
+export const changeLasts = (spell) => (spell >= PRESSED ? HELD_CHANGE : CHANGE);
 /** The mean light a source is brought to, in levels of 255. */
 export const LIGHT = 74;
 
@@ -466,7 +462,7 @@ export function thingOf(seed, spell, s, who, things, width, height) {
  * place `i`, can be drawn: a stretch that has none stays in the one before it, and a first stretch in the viewer's own scene.
  * `line` is the eye line of the people of the open eyes. `thingsOf(n)` is the share of the stretches that have a thing, as stretch `n` takes it: `thing` of `now` and of `last` is theirs (`thingOf`). It costs the same at any second.
  */
-export function planOf(seed, spell, shutFor, width, height, has = () => true, line = eyeLineOf(seed), thingsOf = () => 0, lasts = CHANGE) {
+export function planOf(seed, spell, shutFor, width, height, has = () => true, line = eyeLineOf(seed), thingsOf = () => 0) {
   const drawable = (n) => {
     // Each place comes round within two lengths of its row, so past those only the first two stretches are left to look at.
     for (let k = n; k > 0; k = k > 1 && k <= n - 2 * ALL.length ? 1 : k - 1) if (has(k, placeOf(seed, spell, k))) return k;
@@ -494,7 +490,7 @@ export function planOf(seed, spell, shutFor, width, height, has = () => true, li
   const n = stretchAt(seed, spell, shutFor);
   const at = drawable(n);
   const now = stretchOf(at);
-  const gone = at === n && n > 0 ? clamp((shutFor - changeAt(seed, spell, n)) / lasts, 0, 1) : 1;
+  const gone = at === n && n > 0 ? clamp((shutFor - changeAt(seed, spell, n)) / changeLasts(spell), 0, 1) : 1;
   const last = gone < 1 ? stretchOf(drawable(n - 1)) : null;
   const [who, whoLast] = [whoIn(now), last ? whoIn(last) : null];
   for (const [s, on] of [[now, who], [last, whoLast]]) {
@@ -706,213 +702,111 @@ void main() {
   outColour = vec4(c, 1.0);
 }`;
 
-// The change of place. Each part of the frame has its own moment: the sides before the middle, parts alike in brightness first.
-const TURN = `
+// ---- the change of place (DR-25) ----
+
+/** How far its edges are out of focus, in parts of the frame's width, and how much slower what is far goes by than what is near. */
+const PAST_SOFT = 0.012;
+const FAR = 0.55;
+/** The places outdoors, from which it is a trunk. Whether the viewer's own scene is outdoors goes by its light (`BANDS`). */
+export const OUTDOORS = ['street', 'shop'];
+
+/**
+ * What the view goes past in change `n` of a spell, from the hash alone: the side the next place comes from (1 the right), its width in parts of the
+ * frame's, how much of the light of the two places it has, and the trunk's own number.
+ */
+export function pastOf(seed, spell, n) {
+  const u = (f) => hashOf(seed, spell, n, f);
+  return { side: u(48) < 0.5 ? -1 : 1, wide: 0.2 + 0.2 * u(100), tone: 0.3 + 0.2 * u(101), grain: Math.floor(1000 * u(102)) };
+}
+
+/**
+ * Where it is once the change has gone `gone` of its way, in parts of the frame's width, as it goes from the right to the left (the other way round for side -1):
+ * its `left` and `right` edge, `soft` how far to either side of them they reach, and how far the picture `before` has moved to the left and the one after is still to
+ * the right. Neither picture's own end is ever clear of it.
+ */
+export function pastAt({ wide }, gone, wave = 0) {
+  const soft = PAST_SOFT + wave;
+  const left = 1 + soft - smooth(gone) * (1 + wide + 2 * soft);
+  const right = left + wide;
+  return { left, right, soft, before: FAR * Math.max(1 - soft - left, 0), after: FAR * Math.max(right - soft, 0) };
+}
+/** How far a trunk's edges waver, in parts of the frame's width. */
+export const WAVE = 0.014;
+
+// The light at eight heights of the place before (the first column) and of the next (the second), and how far the one before is outdoors by its light (the
+// third): its upper half is no redder than it is green or blue, as under a sky or trees, and not as a room is in the evening.
+const BANDS = `
 uniform sampler2D uImage;
 uniform sampler2D uNext;
+uniform sampler2D uSource;
+out vec4 outColour;
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  vec3 sum = vec3(0.0);
+  if (here.x == 2) {
+    for (int j = 0; j < 4; j++) for (int i = 0; i < 8; i++) sum += texture(uSource, (vec2(i, j) + 0.5) / 8.0).rgb;
+    outColour = vec4(vec3(smoothstep(0.98, 1.06, max(sum.g, sum.b) / max(sum.r, 1e-3))), 1.0);
+    return;
+  }
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 8; i++) {
+    vec2 at = vec2((float(i) + 0.5) / 8.0, (float(here.y) + (float(j) + 0.5) / 3.0) / 8.0);
+    sum += here.x == 0 ? texture(uImage, at).rgb : texture(uNext, at).rgb;
+  }
+  outColour = vec4(sum / 24.0, 1.0);
+}`;
+
+const PAST = `
+uniform sampler2D uImage;     // the place before with whoever is in it, and the next
+uniform sampler2D uNext;
+uniform sampler2D uBands;
 uniform vec2 uSize;
-uniform float uGone;          // 0 to 1
-uniform int uSeed;
+uniform vec4 uAt;             // its left and right edge, and how far the two pictures are moved
+uniform float uSide;
+uniform float uTone;
+uniform float uTrunk;         // 0 a door frame, 1 a trunk, under 0 by the light of the place before
+uniform int uGrain;
 out vec4 outColour;
 ${HASH_GLSL}
 float noise(vec2 p, int k) {
   vec2 i = floor(p), f = p - i;
   f = f * f * (3.0 - 2.0 * f);
   ivec2 c = ivec2(i);
-  vec4 v = vec4(grainHash(c.x, c.y, k, uSeed, 92), grainHash(c.x + 1, c.y, k, uSeed, 92), grainHash(c.x, c.y + 1, k, uSeed, 92), grainHash(c.x + 1, c.y + 1, k, uSeed, 92)) / 4294967296.0;
+  vec4 v = vec4(grainHash(c.x, c.y, k, uGrain, 93), grainHash(c.x + 1, c.y, k, uGrain, 93), grainHash(c.x, c.y + 1, k, uGrain, 93), grainHash(c.x + 1, c.y + 1, k, uGrain, 93)) / 4294967296.0;
   return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
 }
+vec3 band(float column, float y) { return texture(uBands, vec2((column + 0.5) / 3.0, y)).rgb; }
 void main() {
   vec2 p = gl_FragCoord.xy / uSize;
-  vec3 now = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb;
-  vec3 next = texelFetch(uNext, ivec2(gl_FragCoord.xy), 0).rgb;
-  float a = 0.0, b = 0.0;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec2 at = p + vec2(i, j) * vec2(0.018, 0.032);
-    a += dot(texture(uImage, at).rgb, vec3(0.3333)) / 9.0;
-    b += dot(texture(uNext, at).rgb, vec3(0.3333)) / 9.0;
+  if (uSide < 0.0) p.x = 1.0 - p.x;
+  float reach = ${(PAST_SOFT + WAVE).toFixed(3)};
+  float middle = 0.5 * (uAt.x + uAt.y);
+  float inside = 0.0;
+  float u = 0.0;
+  float trunk = 0.0;
+  if (p.x > uAt.x - reach && p.x < uAt.y + reach) {
+    trunk = uTrunk < 0.0 ? band(2.0, 0.5).r : uTrunk;
+    // A trunk's edges waver, each in its own way.
+    float left = uAt.x + trunk * ${WAVE.toFixed(3)} * (2.0 * noise(vec2(2.4 * p.y, 0.5), 1) - 1.0);
+    float right = uAt.y + trunk * ${WAVE.toFixed(3)} * (2.0 * noise(vec2(2.0 * p.y, 7.5), 2) - 1.0);
+    inside = smoothstep(left - ${PAST_SOFT}, left + ${PAST_SOFT}, p.x) * (1.0 - smoothstep(right - ${PAST_SOFT}, right + ${PAST_SOFT}, p.x));
+    u = clamp((p.x - left) / (right - left), 0.0, 1.0);
   }
-  float away = clamp(length((p - 0.5) * vec2(1.7, 1.3)), 0.0, 1.0);
-  float big = noise(p * vec2(6.0, 4.0), 1) * 0.7 + noise(p * vec2(17.0, 10.0), 2) * 0.3;
-  float when = 0.42 * (1.0 - away) + 0.33 * big + 0.25 * clamp(3.0 * abs(a - b), 0.0, 1.0);
-  // The moments are spread over the whole change, so that as much of the frame turns in one frame as in another, and each part
-  // takes 0.55 of it.
-  float x = clamp((uGone - 0.45 * smoothstep(0.1, 0.72, when)) / 0.55, 0.0, 1.0);
-  float w = mix(x, x * x * (3.0 - 2.0 * x), 0.15);
-  outColour = vec4(mix(now, next, w), 1.0);
-}`;
-
-// ---- three other ways, on trial (DR-25) ----
-
-/** The size of the picture the border of `by_things` is worked out on. */
-const MAP_W = 160;
-const MAP_H = 90;
-
-/** A picture small, each texel the mean of 4 by 4 places in its part of it. */
-const SMALL = `
-uniform sampler2D uImage;
-out vec4 outColour;
-void main() {
-  vec3 sum = vec3(0.0);
-  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) sum += texture(uImage, (floor(gl_FragCoord.xy) + (vec2(i, j) + 0.5) / 4.0) / vec2(${MAP_W}.0, ${MAP_H}.0)).rgb;
-  outColour = vec4(sum / 16.0, 1.0);
-}`;
-
-/**
- * When each part of the frame turns from the place `a` to the place `b` ([r, g, b, 1] floats, MAP_W by MAP_H), 0 to 1. A border sets out from where the two
- * are most alike and goes slowly over an edge of either and over what differs, and quickly over what is plain and alike in both: so at most moments it
- * lies along edges that are in the pictures. The moments are those of its coming, spread so that as much of the frame turns in one second as in another.
- */
-export function mapOf(a, b) {
-  const count = MAP_W * MAP_H;
-  const off = (p, i, q, j) => Math.hypot(p[4 * i] - q[4 * j], p[4 * i + 1] - q[4 * j + 1], p[4 * i + 2] - q[4 * j + 2]);
-  const apart = Float64Array.from({ length: count }, (_, i) => off(a, i, b, i));
-  const come = new Float64Array(count).fill(Infinity);
-  const heap = [];
-  const swap = (i, j) => { [heap[i], heap[j]] = [heap[j], heap[i]]; };
-  const put = (at, i) => { heap.push([at, i]); for (let k = heap.length - 1; k > 0;) { const up = (k - 1) >> 1; if (heap[up][0] <= heap[k][0]) break; swap(up, k); k = up; } };
-  const take = () => {
-    const first = heap[0];
-    const end = heap.pop();
-    if (heap.length) { heap[0] = end; for (let k = 0; ;) { let low = k; for (const c of [2 * k + 1, 2 * k + 2]) if (c < heap.length && heap[c][0] < heap[low][0]) low = c; if (low === k) break; swap(low, k); k = low; } }
-    return first;
-  };
-  // It sets out from the one place in fifty where they are most alike.
-  const like = Float64Array.from(apart).sort()[Math.floor(count / 50)];
-  for (let i = 0; i < count; i++) if (apart[i] <= like) { come[i] = 0; put(0, i); }
-  while (heap.length) {
-    const [at, i] = take();
-    if (at > come[i]) continue;
-    const [x, y] = [i % MAP_W, Math.floor(i / MAP_W)];
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const [u, v] = [x + dx, y + dy];
-      if (u < 0 || v < 0 || u >= MAP_W || v >= MAP_H) continue;
-      const j = v * MAP_W + u;
-      const then = at + 0.004 + off(a, i, a, j) + 0.6 * off(b, i, b, j) + 0.05 * apart[j];
-      if (then < come[j]) { come[j] = then; put(then, j); }
-    }
+  vec3 c = vec3(0.0);
+  if (inside < 1.0) {
+    float x = p.x < middle ? p.x + uAt.z : p.x - uAt.w;
+    if (uSide < 0.0) x = 1.0 - x;
+    c = p.x < middle ? texture(uImage, vec2(x, p.y)).rgb : texture(uNext, vec2(x, p.y)).rgb;
   }
-  const order = Array.from({ length: count }, (_, i) => i).sort((i, j) => come[i] - come[j] || i - j);
-  const when = new Float32Array(count);
-  order.forEach((i, k) => { when[i] = (k + 0.5) / count; });
-  return when;
-}
-
-// Each part of the frame is of the one place or the other. The map is read where the place before was when it was made, and by the colour of that place here, so that its
-// border follows the full picture's edges.
-const BY_THINGS = `
-uniform sampler2D uImage;     // the place before, with nobody in it
-uniform sampler2D uNext;
-uniform sampler2D uMap;       // the colour of the place before, small, and the moment it turns
-uniform vec2 uSize;
-uniform vec3 uView;           // the view now, and when the map was made
-uniform vec3 uThen;
-uniform float uGone;
-out vec4 outColour;
-void main() {
-  ivec2 here = ivec2(gl_FragCoord.xy);
-  vec3 now = texelFetch(uImage, here, 0).rgb;
-  vec2 w = (gl_FragCoord.xy / uSize - 0.5) / uView.z + uView.xy;
-  vec2 at = ((w - uThen.xy) * uThen.z + 0.5) * vec2(${MAP_W}.0, ${MAP_H}.0) - 0.5;
-  ivec2 mid = ivec2(floor(at + 0.5));
-  float sum = 0.0, all = 0.0;
-  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
-    ivec2 k = clamp(mid + ivec2(i, j), ivec2(0), ivec2(${MAP_W - 1}, ${MAP_H - 1}));
-    vec4 m = texelFetch(uMap, k, 0);
-    vec2 d = vec2(mid + ivec2(i, j)) - at;
-    vec3 c = m.rgb - now;
-    float weight = exp(-0.5 * dot(d, d)) * (exp(-dot(c, c) / 0.006) + 0.002);
-    sum += weight * m.a;
-    all += weight;
-  }
-  float when = sum / all;
-  float w1 = clamp(0.5 + (uGone * 1.02 - 0.01 - when) / max(1.5 * fwidth(when), 0.0015), 0.0, 1.0);
-  outColour = vec4(mix(now, texelFetch(uNext, here, 0).rgb, w1), 1.0);
-}`;
-
-// The view goes past something near and out of focus, wide enough to hide where the one picture ends and the other begins, and comes out in the next
-// place. What is near goes by faster than what is far. It never covers more than its own width, and it is dark and not black.
-const PAST = 0.34;
-const BY_VIEW = `
-uniform sampler2D uImage;
-uniform sampler2D uNext;
-uniform vec2 uSize;
-uniform float uGone;
-uniform float uWay;           // 1 to the right, -1 to the left
-out vec4 outColour;
-void main() {
-  vec2 p = gl_FragCoord.xy / uSize;
-  if (uWay < 0.0) p.x = 1.0 - p.x;
-  float soft = 0.012;
-  float left = mix(1.0 + soft, -${PAST.toFixed(2)} - soft, uGone);  // its left edge, and its right
-  float right = left + ${PAST.toFixed(2)};
-  vec2 a = vec2(p.x + 0.55 * (1.0 + soft - left), p.y);
-  vec2 b = vec2(p.x - 0.55 * (right + soft), p.y);
-  if (uWay < 0.0) { a.x = 1.0 - a.x; b.x = 1.0 - b.x; }
-  float inside = smoothstep(left - soft, left + soft, p.x) * (1.0 - smoothstep(right - soft, right + soft, p.x));
-  vec3 c = p.x < 0.5 * (left + right) ? texture(uImage, a).rgb : texture(uNext, b).rgb;
   if (inside > 0.0) {
-    // In what light there is of the two places at its height, each on the side that is turned to it.
-    vec3 one = vec3(0.0), two = vec3(0.0);
-    float all = 0.0;
-    for (int j = 0; j < 8; j++) for (int i = 0; i < 6; i++) {
-      vec2 at = (vec2(i, j) + 0.5) / vec2(6.0, 8.0);
-      float w = exp(-4.0 * (at.y - p.y) * (at.y - p.y));
-      one += w * texture(uImage, at).rgb;
-      two += w * texture(uNext, at).rgb;
-      all += w;
-    }
-    float u = (p.x - left) / ${PAST.toFixed(2)};
-    float face = smoothstep(0.13, 0.16, u) * (1.0 - smoothstep(0.84, 0.87, u)); // a flat front between two sides
-    vec3 lit = mix(one, two, smoothstep(0.0, 1.0, u)) / all;
-    c = mix(c, lit * mix(0.5, 0.31 + 0.05 * cos(6.0 * u), face), inside);
-  }
-  outColour = vec4(c, 1.0);
-}`;
-
-// The view turns along a bare wall that the two places share: it comes in at the side in the light of the one, fills most of the frame, and goes out at the
-// other side in the light of the other.
-const BARE = 0.7;
-const BY_ONE = `
-uniform sampler2D uImage;
-uniform sampler2D uNext;
-uniform vec2 uSize;
-uniform float uGone;
-uniform float uWay;
-out vec4 outColour;
-${HASH_GLSL}
-// The light of a wall at the side of a place: the mean of the upper part there, and how it falls from the ceiling to the floor.
-vec3 wall(sampler2D from, float side, float y) {
-  vec3 sum = vec3(0.0), here = vec3(0.0);
-  float all = 0.0;
-  for (int j = 0; j < 10; j++) for (int i = 0; i < 6; i++) {
-    vec2 at = vec2(abs(side - (float(i) + 0.5) * 0.05), (float(j) + 0.5) * 0.09);
-    float w = exp(-6.0 * (at.y - y) * (at.y - y));
-    vec3 c = texture(from, at).rgb;
-    sum += c / 60.0;
-    here += w * c;
-    all += w;
-  }
-  return mix(sum, here / all, 0.45);
-}
-void main() {
-  vec2 p = gl_FragCoord.xy / uSize;
-  if (uWay < 0.0) p.x = 1.0 - p.x;
-  float soft = 0.003;
-  float left = mix(1.0 + soft, -${BARE.toFixed(2)} - soft, uGone);
-  float right = left + ${BARE.toFixed(2)};
-  vec2 a = vec2(p.x + 0.8 * (1.0 + soft - left), p.y);
-  vec2 b = vec2(p.x - 0.8 * (right + soft), p.y);
-  if (uWay < 0.0) { a.x = 1.0 - a.x; b.x = 1.0 - b.x; }
-  vec3 c = p.x < 0.5 * (left + right) ? texture(uImage, a).rgb : texture(uNext, b).rgb;
-  float inside = smoothstep(left - soft, left + soft, p.x) * (1.0 - smoothstep(right - soft, right + soft, p.x));
-  if (inside > 0.0) {
-    float u = (p.x - left) / ${BARE.toFixed(2)};
-    vec3 lit = mix(wall(uImage, uWay < 0.0 ? 0.0 : 1.0, p.y), wall(uNext, uWay < 0.0 ? 1.0 : 0.0, p.y), smoothstep(0.1, 0.9, u));
-    ivec2 grain = ivec2(floor(vec2(u * ${BARE.toFixed(2)} * uSize.x, gl_FragCoord.y) / 2.0));
-    lit *= 1.0 + 0.05 * (float(grainHash(grain.x, grain.y, 5, 0, 92)) / 4294967296.0 - 0.5);
-    lit *= 1.0 - 0.25 * exp(-u * 30.0) - 0.25 * exp(-(1.0 - u) * 30.0); // darker toward its two corners
-    c = mix(c, lit, inside);
+    vec3 lit = mix(band(0.0, p.y), band(1.0, p.y), smoothstep(0.0, 1.0, u));
+    // A flat front between two sides; or a round one, darkest a little off its middle, with the furrows of its bark along it.
+    float face = smoothstep(0.13, 0.16, u) * (1.0 - smoothstep(0.84, 0.87, u));
+    float post = mix(1.5, 0.94 + 0.12 * cos(6.0 * u), face);
+    float round = 0.75 + 1.0 * pow(abs(2.0 * u - 1.1), 2.0);
+    float bend = 0.4 * noise(vec2(2.0 * p.y, 3.5), 3);
+    float bark = 0.65 * noise(vec2(13.0 * (u + 0.1 * bend), 2.6 * p.y), 4) + 0.35 * noise(vec2(29.0 * (u + 0.1 * bend), 7.0 * p.y), 5);
+    vec3 wood = mix(lit, dot(lit, vec3(0.3333)) * vec3(1.1, 1.0, 0.86), 0.6);
+    c = mix(c, uTone * mix(lit * post, wood * round * (0.65 + 0.7 * bark), trunk), inside);
   }
   outColour = vec4(c, 1.0);
 }`;
@@ -940,16 +834,13 @@ export default {
   index: 'https://effectindex.com/effects/internal-hallucination',
   title: 'Internal hallucination',
   summary:
-    'A waking dream over the whole frame: the viewer\'s own scene in the light of an evening, or an ordinary place that is somewhere else, with somebody in it who is not there and one thing that is not right. After a few seconds the place has become another. Drawn by the page\'s own code from the frame, from photographs that are in the public domain and from pictures of rendered people made from the Microsoft Rocketbox library (MIT licence), and with `things` now and then a chair, boots, a plant or a rat that does not belong there, from models in the public domain (CC0); every figure is guessed.',
+    'A waking dream over the whole frame: the viewer\'s own scene in the light of an evening, or an ordinary place that is somewhere else, with somebody in it who is not there and one thing that is not right. After a few seconds the view goes past something near and dark and the place behind it is another. Drawn by the page\'s own code from the frame, from photographs that are in the public domain and from pictures of rendered people made from the Microsoft Rocketbox library (MIT licence), and with `things` now and then a chair, boots, a plant or a rat that does not belong there, from models in the public domain (CC0); every figure is guessed.',
   flicker: false,
   built_to:
     'the owner\'s word of 2026-12-24, that it feels like dreaming while awake, vivid and like real life, and the descriptions of closed-eye scenes the order FX-91 links',
   params: [
     { name: 'amount', low: 0, high: 1, default: 0, does: 'How much of the frame is the dream: 0 leaves the input, 1 draws the dream alone.', strength: true },
     { name: 'things', low: 0, high: 1, default: 0, does: 'The share of the places, of those that show a floor, with an ordinary thing in them that does not belong there: a chair, rubber boots, a potted plant or a rat.' },
-    { name: 'by_things', low: 0, high: 1, default: 0, does: 'On trial: above 0 the place changes part by part, each part wholly of one place or the other, with the border along edges in the pictures.', steady: true },
-    { name: 'by_view', low: 0, high: 1, default: 0, does: 'On trial: above 0 the view goes past something near and dark and comes out in the next place.', steady: true },
-    { name: 'by_one', low: 0, high: 1, default: 0, does: 'On trial: above 0 the view goes along a bare stretch of wall and floor that the two places share.', steady: true },
   ],
   create(gpu, { seed = 0 } = {}) {
     const copy = gpu.program('internal-hallucination/copy', COPY);
@@ -957,9 +848,9 @@ export default {
     const average = gpu.program('internal-hallucination/mean', MEAN);
     const spread = gpu.program('internal-hallucination/wide', WIDE);
     const stage = gpu.program('internal-hallucination/stage', STAGE);
-    const turn = gpu.program('internal-hallucination/turn', TURN);
+    const past = gpu.program('internal-hallucination/past', PAST);
+    const bands = gpu.program('internal-hallucination/bands', BANDS);
     const lay = gpu.program('internal-hallucination/lay', LAY);
-    let border = null; // for `by_things`: the change its map is of, the map, and the same as a texture
     const drawPerson = gpu.program('apparitions/person', PERSON);
     if (!TABLES.has(gpu)) {
       TABLES.set(gpu, { generation: gpu.generation, places: new Map(), shapes: new Map(), looks: new Map() });
@@ -1090,21 +981,20 @@ export default {
         }
         const look = lookBy(spell, shutFor, info?.waited === true);
 
-        const way = wayOf(values);
-        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, look.has, info?.eyeLine, look.share(values.things ?? 0), way ? WAYS[way] : CHANGE);
+        const { n, now, last, gone, who, whoLast } = planOf(seed, spell, shutFor, width, height, look.has, info?.eyeLine, look.share(values.things ?? 0));
         if (info?.scene && values.things > 0) want(Object.keys(THINGS), performance.now(), gpu);
         if (info?.scene) wantPeople(spell, shutFor, [who, whoLast].filter(Boolean).map(({ person }) => person));
 
         let home = null;
         const sourceOf = (i) => (i >= 0 ? photograph(i) : (home ??= readied(scene, width, height, take)));
 
-        /** Somebody drawn on `ground`, in the light of `places`, the picture of each place with nobody in it: the one, or the one that goes and the one that comes, mixed by how far the change has gone. */
-        const withPerson = (ground, found, places = [ground]) => {
+        /** Somebody drawn on `ground`, in its light. */
+        const withPerson = (ground, found) => {
           if (!found?.spot) return ground;
           const { person, spot, t, sheet, here } = found;
           const target = take(width, height, 'rgba16f');
           if (sheet) {
-            const lit = places.length > 1 ? crowd.lightBetween(...places, gone) : crowd.lightOf(ground);
+            const lit = crowd.lightOf(ground);
             const [, shift, phase] = person.breath;
             crowd.draw({
               image: ground, ground, target, lit, name: sheet, x: spot.x, y: spot.y - 0.8 * spot.size, size: spot.size, slim: spot.slim ?? 1, longer: spot.longer ?? 1, loop: spot.loop, facing: spot.facing, shade: !person.ordinary,
@@ -1138,10 +1028,10 @@ export default {
         };
 
         /** One stretch drawn, with `found` in it where they are given. */
-        const drawStretch = (s, found, floorOnly, t = s.t) => {
+        const drawStretch = (s, found) => {
           const source = sourceOf(s.i);
           const place = placeAt(s.i);
-          const view = viewOf(seed, spell, s.n, t);
+          const view = viewOf(seed, spell, s.n, s.t);
           const u = (f) => hashOf(seed, spell, s.n, f);
           // Nobody has marked a part of the viewer's own scene: one to the side of the middle.
           const side = u(40) < 0.5 ? -1 : 1;
@@ -1166,52 +1056,24 @@ export default {
             target,
           });
           s.paged = paged;
-          const floor = withThing(target, s);
-          return floorOnly ? floor : withPerson(floor, found);
+          return withPerson(withThing(target, s), found);
         };
 
         const found = spotOf(who);
-        const same = Boolean(last && who?.carried);
-        let dream = drawStretch(now, found, last && way ? way === 'by_things' : same);
-        if (last && way === 'by_things') {
-          const before = drawStretch(last, null, true);
-          const key = `${spell} ${n} ${width} ${height} ${gpu.generation}`;
-          // From the views at the middle of the change, a moment all of it shares.
-          const middle = (s) => changeAt(seed, spell, n) - changeAt(seed, spell, s.n) + (0.5 * (shutFor - changeAt(seed, spell, n))) / Math.max(gone, 1e-6);
-          const mid = Math.round(1000 * middle(last)) / 1000;
-          if (border?.key !== key) {
-            const [a, b] = [[last, mid], [now, Math.round(1000 * middle(now)) / 1000]].map(([s, t]) => {
-              const low = take(MAP_W, MAP_H, 'rgba32f');
-              gpu.pass({ program: gpu.program('internal-hallucination/small', SMALL), inputs: { uImage: drawStretch(s, null, true, t) }, target: low });
-              return gpu.readFloats(low);
-            });
-            const when = mapOf(a, b);
-            const bytes = new Uint8Array(4 * MAP_W * MAP_H);
-            for (let i = 0; i < when.length; i++) { for (let c = 0; c < 3; c++) bytes[4 * i + c] = Math.round(255 * clamp(a[4 * i + c], 0, 1)); bytes[4 * i + 3] = Math.round(255 * when[i]); }
-            const texture = border?.texture ?? gpu.create(MAP_W, MAP_H, 'rgba8');
-            gpu.upload(texture, MAP_W, MAP_H, bytes);
-            border = { key, when, texture };
-          }
-          const [view, then] = [last.t, mid].map((t) => viewOf(seed, spell, last.n, t)).map((v) => [v.x, v.y, v.zoom]);
+        let dream = drawStretch(now, found);
+        if (last) {
+          const before = drawStretch(last, spotOf(whoLast));
+          const by = pastOf(seed, spell, n);
+          const outdoors = last.i < 0 ? -1 : OUTDOORS.includes(placeAt(last.i).name) ? 1 : 0;
+          const at = pastAt(by, gone, outdoors ? WAVE : 0);
+          const light = take(3, 8, 'rgba16f');
+          gpu.pass({ program: bands, inputs: { uImage: before, uNext: dream, uSource: sourceOf(last.i).low }, target: light });
           const target = take(width, height, 'rgba16f');
-          gpu.pass({ program: gpu.program('internal-hallucination/by-things', BY_THINGS), inputs: { uImage: before, uNext: dream, uMap: border.texture }, uniforms: { uSize: [width, height], uView: view, uThen: then, uGone: gone }, target });
-          // Whoever is there is whole: they go, or come, with the part of the frame their middle is in.
-          const turned = (spot) => gone > border.when[clamp(Math.floor((MAP_H * (spot.y - 0.5 * spot.size)) / height), 0, MAP_H - 1) * MAP_W + clamp(Math.floor((MAP_W * spot.x) / width), 0, MAP_W - 1)];
-          const leaves = same ? null : spotOf(whoLast);
+          gpu.pass({
+            program: past, inputs: { uImage: before, uNext: dream, uBands: light },
+            uniforms: { uSize: [width, height], uAt: [at.left, at.right, at.before, at.after], uSide: by.side, uTone: by.tone, uTrunk: outdoors, uGrain: by.grain }, target,
+          });
           dream = target;
-          if (leaves?.spot && !turned(leaves.spot)) dream = withPerson(dream, leaves, [before, dream]);
-          if (found?.spot && (same || turned(found.spot))) dream = withPerson(dream, found, [before, dream]);
-        } else if (last && way) {
-          const before = drawStretch(last, same ? found : spotOf(whoLast), false);
-          const target = take(width, height, 'rgba16f');
-          const [name, shader] = way === 'by_view' ? ['internal-hallucination/by-view', BY_VIEW] : ['internal-hallucination/by-one', BY_ONE];
-          gpu.pass({ program: gpu.program(name, shader), inputs: { uImage: before, uNext: dream }, uniforms: { uSize: [width, height], uGone: smooth(gone), uWay: hashOf(seed, spell, n, 48) < 0.5 ? -1 : 1 }, target });
-          dream = target;
-        } else if (last) {
-          const before = drawStretch(last, same ? found : spotOf(whoLast), same);
-          const target = take(width, height, 'rgba16f');
-          gpu.pass({ program: turn, inputs: { uImage: before, uNext: dream }, uniforms: { uSize: [width, height], uGone: gone, uSeed: grainHash(spell, n, 47, seed, K) & 0x7fffffff }, target });
-          dream = same ? withPerson(target, found, [before, dream]) : target;
         }
         gpu.pass({ program: lay, inputs: { uImage: input, uDream: dream }, uniforms: { uAmount: amount }, target: output });
         temps.forEach((t) => gpu.release(t));
@@ -1220,10 +1082,10 @@ export default {
           person: found?.spot ? { who: found.person.who, ordinary: found.person.ordinary, sheet: found.sheet, here: found.here, loop: found.spot.loop, build: found.person.build, act: found.person.act, from: found.person.from, carried: who.carried, x: found.spot.x, y: found.spot.y, size: found.spot.size } : null,
           thing: now.thing ? { name: now.thing.name, ...now.thingAt } : null,
           // While a change runs, who is still there of the place before it, where that is another person.
-          leaving: last && !same && whoLast ? whoLast.person.who : null,
+          leaving: last && !who?.carried && whoLast ? whoLast.person.who : null,
         });
       },
-      dispose() { if (border) gpu.release(border.texture); border = null; },
+      dispose() {},
     };
   },
 };

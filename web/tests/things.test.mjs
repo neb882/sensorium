@@ -1,5 +1,6 @@
 // Ordinary things that were not there (FX-99): lib/things.js, `things` of apparitions (the chair) and of internal-hallucination.
-//   - With `things` at 0 both effects give the bytes of the modules as they were before, over 40 frames each, blinks and changes of place included.
+//   - With `things` at 0 both effects give the bytes of the modules as they were before, over 40 frames each, blinks included, but for the frames in a change of place,
+//     which is another since DR-25 (dream-change.test.mjs).
 //   - Eyes open, over 100 versions of 60 seconds in the room behind the draft's own blinks: at 1 the share of the stretches that begin at a
 //     full shut and have a chair is 0.35 to within a quarter of it. A chair is there on every frame of a stretch or on none, and comes and goes only between two
 //     frames that are both fully shut, also while `things` rises, and while the blinks' own times move. None before the first shut, on a still, or where the view is never fully shut.
@@ -29,7 +30,7 @@ import { serve, launch, openPage, WEB, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { versionSeed } from '../lib/seed.js';
 import { eyeLineOf, chairAcross, SHOULDERS } from '../effects/apparitions.js';
-import { PLACES, STRAYS, planOf, changeAt, standsAt, viewOf, thingAt, thingOf } from '../effects/internal-hallucination.js';
+import { PLACES, STRAYS, CHANGE, planOf, changeAt, changeLasts, stretchAt, standsAt, viewOf, thingAt, thingOf } from '../effects/internal-hallucination.js';
 import { THINGS } from '../lib/things.js';
 import { reachOf, sheetName } from '../lib/people.js';
 
@@ -126,8 +127,12 @@ after(async () => {
   await site?.close();
 });
 
+/** Whether a place is changing at a frame behind closed eyes, now or as it was. */
+const changing = (seed, { spell, at }) => { const n = stretchAt(seed, spell, at); return n > 0 && at - changeAt(seed, spell, n) <= Math.max(changeLasts(spell), CHANGE); };
+
 test('with `things` at 0 both effects give the bytes of the modules as they were', async () => {
-  const size = { width: 320, height: 180, keep: 'hash' };
+  // A card for each: shaders are kept by their names, which both modules use, so that on one card the second would be drawn by the first's (DR-25).
+  const size = { width: 320, height: 180, keep: 'hash', fresh: true };
   const jobs = [
     { ...size, ...seedsOf(3), values: { people: 1, ordinary: 0.5, cross: 0.4, insects: 1, spiders: 0.6, figures: 0.5, things: 0 }, frames: Array.from({ length: 40 }, (_, i) => 1.5 * i) },
     { ...size, eyes: 'closed', seed: closedSeed(1), values: { things: 0 }, frames: Array.from({ length: 40 }, (_, i) => ({ spell: i < 20 ? 1 : PRESSED, at: i < 20 ? 0.6 * i : 1.3 * (i - 20) })) },
@@ -135,7 +140,9 @@ test('with `things` at 0 both effects give the bytes of the modules as they were
   for (const job of jobs) {
     const now = await draw(job);
     const then = await draw({ ...job, module: job.eyes ? './tests/things-before-closed.mjs' : './tests/things-before.mjs' });
-    assert.deepEqual(now.map((f) => f.out), then.map((f) => f.out));
+    const still = job.frames.map((f, i) => i).filter((i) => !job.eyes || !changing(job.seed, job.frames[i]));
+    assert.ok(still.length >= 25, `${still.length} frames outside of a change`);
+    assert.deepEqual(still.map((i) => now[i].out), still.map((i) => then[i].out));
     assert.ok(new Set(now.map((f) => f.out)).size > 20);
     // The comparison sees a thing where there is one.
     const on = await draw({ ...job, values: { ...job.values, things: 1 } });
@@ -296,7 +303,7 @@ test('behind closed eyes, over 100 versions: how often, which, where, wholly in 
     for (const version of VERSIONS) for (const [spell, n] of MET) {
       const seed = closedSeed(version);
       const from = changeAt(seed, spell, n);
-      const until = changeAt(seed, spell, n + 1) + 2;
+      const until = changeAt(seed, spell, n + 1) + changeLasts(spell);
       const planAt = (t) => planOf(seed, spell, t, width, height, undefined, undefined, () => 0.4);
       const plan = planAt(from + 2.5);
       if (plan.now.n !== n) continue;
