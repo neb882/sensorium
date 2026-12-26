@@ -15,7 +15,7 @@ import { Guard } from './lib/guard.js';
 import { createSettle, createEyes } from './lib/settle.js';
 import { onCome, owed } from './lib/people.js';
 import { prepareProfile } from './lib/prepare.js';
-import { saveVideo, Stopped, sizeFor, openingHeight, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
+import { saveVideo, PHOTO_SECONDS, Stopped, sizeFor, openingHeight, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
 import { makesSound } from './lib/sound/stream.js';
@@ -78,6 +78,8 @@ const state = {
   profileSeq: 0,
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
   saveSize: null, // the height the visitor chose in the Save panel's list, 0 for "Full size", or null while they have chosen none (WB-66)
+  choice: 0, // how often `stalePicture` has let go of the picture saved: a picture made across one is not offered to share (WB-72)
+  savedPicture: null, // the file "Share the picture" hands over (WB-72), or null
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
   savingPhoto: false, // "Save picture" is at work on a chosen photo (WB-70): the button stays off until it is done
   saved: null, // the last saved video: what saveVideo gave, with `url`, its object address; kept to be offered
@@ -447,6 +449,7 @@ function showRise() {
   const coursed = Boolean(state.clip) && !state.clip.still;
   $('rise-group').hidden = !(state.profile && coursed);
   $('fall-group').hidden = !(state.profile && hasLength());
+  $('save-climb-gate').hidden = !(state.profile && state.clip?.still); // a photo's video climbs and comes down over its own length (WB-72)
   if (coursed) $('rise-note').textContent = riseNote();
   else showFrameIntensity(state.intensity);
 }
@@ -866,6 +869,7 @@ function resetGuard() {
  */
 function startJump(target) {
   if (!state.clip) return;
+  stalePicture();
   moveCourse(target);
   state.lapLast = null; // a move stays in the loop of the course the video is in (WB-38)
   state.lapTarget = target; // and a frame from before it is not counted (HK-26)
@@ -1177,6 +1181,7 @@ function setFlashMode(mode) {
   $('flash-mode-group').hidden = false;
   $('app').dataset.flashMode = mode;
   showGuard();
+  stalePicture();
   offerSaved(); // a saved video that flashes is offered in "Show as made"
   scheduleDraw();
   if (first) { onAnswered(); playStill(); }
@@ -1398,6 +1403,7 @@ function versionBefore() {
 
 /** The button is pressed (`shut` true) or pressed again: the eyes close, or open. */
 function setEyes(shut) {
+  stalePicture();
   const now = performance.now() / 1000;
   const was = eyesState(now);
   const press = shut && (eyes.press < 0 || eyes.since > 0) ? eyes.press + 1 : eyes.press;
@@ -1596,6 +1602,7 @@ function buildControls() {
     for (const param of use.effect.params) {
       body.append(sliderRow(param, place, 'picture', (value) => {
         (state.overrides[place] ??= {})[param.name] = value;
+        stalePicture();
         scheduleDraw();
         if (use.effect.name === 'blinks') updateSound(); // the sound follows the picture's blinks (AU-13)
       }));
@@ -1820,6 +1827,7 @@ function adopt(profile, name, raw = null, rawName = null, taken = []) {
 /** Puts the slider, its number and its words at an intensity. It draws nothing and keeps nothing. */
 function placeIntensity(value) {
   state.intensity = value;
+  stalePicture();
   $('intensity').value = String(value);
   $('intensity-value').textContent = value.toFixed(2);
   fillOf($('intensity'));
@@ -2323,6 +2331,7 @@ function showSaveSizes(height) {
   const shown = heights.length > 0 || offered.length < all.length;
   $('save-size-sentence').hidden = !shown;
   list.hidden = !shown;
+  $('save-size-choice').hidden = !shown;
   $('save-size-label').hidden = !shown;
   const note = $('save-beside-note');
   if (none) note.textContent = 'This video is too wide to save with the original beside it.';
@@ -2342,6 +2351,7 @@ const saveHeight = () => (state.clip ? (state.clip.live ? 0 : state.clip.height 
 function showSaving(open) {
   if (open && $('saving').hidden) document.querySelector('.actions').after($('saving')); // as "Use your own"
   $('saving').hidden = !open;
+  $('share-sentence').hidden = !['mp4', 'png'].some((kind) => canShare(new File(['-'], `sensorium.${kind}`, { type: kind === 'mp4' ? 'video/mp4' : 'image/png' })));
   $('save-open').setAttribute('aria-expanded', String(open));
   try { if (open) sessionStorage.setItem(SAVING_KEY, 'open'); else sessionStorage.removeItem(SAVING_KEY); } catch { /* not kept */ }
 }
@@ -2593,7 +2603,9 @@ function show(image, clip, test) {
   showRise();
   // The camera's video is not saved in this order (WB-33): "Save picture" saves the frame on show.
   $('save-video-note').hidden = !hasLength();
-  $('save-video').hidden = !hasLength(); // nor is a chosen picture (WB-66)
+  $('save-video').hidden = !hasLength() && !still;
+  $('save-video').textContent = still ? `Save a ${PHOTO_SECONDS}-second video` : 'Save video'; // a chosen photo has no length of its own (WB-72)
+  $('save-format-choice').hidden = $('save-video').hidden;
   $('save-picture-status').hidden = !still; // its place under the button is kept, so that nothing moves as the words come (WB-70)
   $('draw-size').hidden = !clip || test; // the test video is 640 by 360, within every cap
   $('draw-size-group').hidden = $('draw-size').hidden;
@@ -2633,8 +2645,8 @@ function show(image, clip, test) {
 
 // ---- the camera (WB-33) ----
 
-const CAMERA_WARM = `The camera's first ${WARM} seconds are shown as they are, while the page counts how much the room itself flashes. The effects come after. The camera's picture never leaves this device.`;
-const CAMERA_ON = 'The camera\'s picture is drawn on this device and never leaves it. Nothing is recorded or sent.';
+const CAMERA_WARM = `The camera's first ${WARM} seconds are shown as they are, while the page counts how much the room itself flashes. The effects come after. The camera's picture never leaves this device unless you share it.`;
+const CAMERA_ON = 'The camera\'s picture is drawn on this device and never leaves it unless you share it. Nothing is recorded or sent.';
 
 /** Asks for the camera and shows it in place of what was on show. Refused or missing, one line says so and nothing else changes. */
 async function startCamera() {
@@ -2887,6 +2899,8 @@ async function savePicture() {
   if (!state.shown) { showMessage('There is no picture to save yet.', 'save'); return; }
   const clip = state.clip?.still ? state.clip : null;
   const focused = document.activeElement === $('save'); // a button that is turned off loses the focus
+  forgetPicture();
+  const { choice } = state;
   try {
     if (clip) {
       state.savingPhoto = true;
@@ -2904,10 +2918,15 @@ async function savePicture() {
     const picture = photo?.picture ?? (state.shown === 'canvas' ? canvasPicture() : state.shown);
     const original = $('save-beside').checked ? photo?.original ?? state.shownFrom : null;
     const jpeg = $('save-file').value === 'smaller';
-    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
+    const blob = await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) });
+    link.href = URL.createObjectURL(blob);
     const tag = version ? `-v${version}` : '';
     link.download = `sensorium${tag}.${jpeg ? 'jpg' : 'png'}`;
     link.click();
+    if (state.choice === choice) { // nothing else was chosen while the file was made
+      state.savedPicture = new File([blob], link.download, { type: blob.type });
+      $('save-share').hidden = !canShare(state.savedPicture);
+    }
     if (messageFrom === 'save') showMessage(''); // the line of a save before this one
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   } catch (error) {
@@ -2927,14 +2946,49 @@ async function savePicture() {
 
 // ---- saving a video (WB-27) ----
 
+/** Whether this device opens a sheet of its own to share `file` from (WB-72). */
+function canShare(file) {
+  try { return typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] }) === true; } catch { return false; }
+}
+
+const SHARE_BYTES = 50 * 2 ** 20; // the most Chrome shares: its `canShare` says yes to a larger file, and `share` then refuses it
+
+/**
+ * Hands `file` to the device's own share sheet, alone: some systems refuse a file that comes with a title or a text. It is called by a
+ * press of its own, since a browser opens the sheet only within a few seconds of one and a save takes longer. `say` tells a refusal,
+ * which ends with `instead`: what can be done.
+ */
+async function shareFile(file, say, instead = null) {
+  if (!file) return;
+  try {
+    await navigator.share({ files: [file] });
+  } catch (error) {
+    if (error.name === 'AbortError' || error.name === 'InvalidStateError') return; // the visitor closed the sheet, or it is open already
+    say(file.size > SHARE_BYTES
+      ? `This file is ${Math.ceil(file.size / 2 ** 20)} MB, and this browser shares at most 50. ${instead ?? 'Save it smaller, or download it.'}`
+      : `This device did not take the file to share. ${instead ?? 'It can still be downloaded.'}`);
+  }
+}
+
+/** Puts a refusal in the line right under its button. The page moves only where the button stood so low that the line would be off the screen. */
+function shareRefused(id, words) {
+  $(id).textContent = words;
+  $(id).scrollIntoView({ block: 'nearest' });
+}
+
+/** What the words of a save that is ready say of its sound, by the save's `sound`: `own` is "the video's" or "the scene's". */
 const SOUND_WORDS = {
-  kept: 'With the video\'s own sound, unchanged.',
-  changed: 'With the sound the profile gives, under the loudness guard.',
-  levelled: 'With the video\'s own sound, levelled.',
-  none: 'Without sound: no sound could be read from this video.',
-  cannot: 'Without sound: this browser cannot encode sound.',
-  test: 'Without sound: the sound made for this scene is played in the page and not saved.',
+  kept: (own) => `With ${own} own sound, unchanged.`,
+  changed: () => 'With the sound the profile gives, under the loudness guard.',
+  levelled: (own) => `With ${own} own sound, levelled.`,
+  none: () => 'Without sound: no sound could be read from this video.',
+  cannot: () => 'Without sound: this browser cannot encode sound.',
+  lost: () => 'Without sound: this browser could not put the sound into the MP4. Saved as a WebM, the file keeps it.',
+  photo: () => 'Without sound: a photo has none.',
 };
+
+/** Said where an MP4 was asked for and the browser could not make the whole of it (WB-72). */
+const WEBM_INSTEAD = ' It is a WebM file, since this browser cannot make this one as an MP4. Some phones and chats do not open a WebM.';
 
 /** What the save's status line says while the save waits for the tab to be shown (HK-16). */
 const SAVE_WAIT_WORDS = 'Saving waits while this tab is in the background. Come back to this tab and it goes on.';
@@ -2951,8 +3005,22 @@ function saveBox(stateName, words) {
   if (stateName !== 'saving' && $('saving').hidden) showSaving(true);
 }
 
-/** Stops a save under way and lets go of a file made before: a new video, picture, profile or effect does this. */
+/** Lets go of the picture that "Share the picture" would hand over. */
+function forgetPicture() {
+  state.savedPicture = null;
+  $('save-share').hidden = true;
+  $('save-share-status').textContent = '';
+}
+
+/** Something the picture on show is drawn or saved by has changed: a picture saved before, or still being made, is no longer the one to share. */
+function stalePicture() {
+  state.choice += 1;
+  forgetPicture();
+}
+
+/** Stops a save under way and lets go of the files made before: a new video, picture, profile or effect does this. */
 function forgetSave() {
+  stalePicture();
   if (state.saving) state.saving.abort();
   state.saving = null;
   if (state.saved) URL.revokeObjectURL(state.saved.url);
@@ -2961,7 +3029,9 @@ function forgetSave() {
   $('save-open-words').textContent = 'Save';
   $('save-video-link').hidden = true;
   $('save-video-link').removeAttribute('href');
-  $('save-video-link').download = 'sensorium.webm';
+  $('save-video-link').download = 'sensorium.mp4';
+  $('save-video-share').hidden = true;
+  $('save-video-share-status').textContent = '';
   $('save-video-warning').hidden = true;
   $('save-video').disabled = false;
 }
@@ -2977,20 +3047,48 @@ function offerSaved() {
   const allowed = !over || state.flashMode === 'made';
   const link = $('save-video-link');
   if (allowed) link.href = saved.url; else link.removeAttribute('href');
-  link.download = saved.version ? `sensorium-v${saved.version}.webm` : 'sensorium.webm';
+  link.download = saved.file.name;
   link.hidden = !allowed;
+  $('save-video-share').hidden = !(allowed && canShare(saved.file));
+  $('save-video-share-status').textContent = '';
   $('save-video-warning').hidden = !(allowed && over);
-  const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${SOUND_WORDS[saved.soundWords]}`;
+  const sound = SOUND_WORDS[saved.photo ? 'photo' : saved.sound](saved.scene ? 'the scene\'s' : 'the video\'s');
+  const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${sound}${saved.asked === 'mp4' && saved.format === 'webm' ? WEBM_INSTEAD : ''}`;
   if (!over) saveBox('done', `The video is ready: ${made}`);
   else if (allowed) saveBox('offered', `The video is ready, and it flashes: ${made}`);
-  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second, more than the video itself does, so the page does not offer it while flashing is reduced. To save it all the same, choose "Show as made" under "Flashing", which shows the file with a warning.`);
+  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second${saved.photo ? '' : ', more than the video itself does'}, so the page does not offer it while flashing is reduced. To save it all the same, choose "Show as made" under "Flashing", which shows the file with a warning.`);
 }
 
-/** Saves the video on show through what is drawn now: every frame, counted, then offered (lib/save-video.js). */
+/** The size a photo's video is drawn at (WB-72): the Save panel's, within 1,920 by 1,080 either way up as a phone's own video is, in even numbers. */
+function photoSize(clip) {
+  const at = sizeFor(clip.width, clip.height, Number($('save-size').value));
+  const scale = Math.min(1, 1920 / Math.max(at.width, at.height), 1080 / Math.min(at.width, at.height));
+  const even = (v) => Math.max(2, 2 * Math.round((v * scale) / 2));
+  return { width: even(at.width), height: even(at.height) };
+}
+
+/** What the save draws: a chosen photo at the second on show, a chosen video's file, or a scene of the page's own. */
+function saveSource(clip) {
+  if (clip.still) {
+    const { width, height } = photoSize(clip);
+    return { image: clip.at(width, height), from: clip.frameTime };
+  }
+  if (clip.file) return { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration };
+  return { photo: clip.maker.photo, lights: clip.maker.lights, place: clip.place };
+}
+
+/** The come-up and the come-down of the file in seconds: a photo's are a third of it each, or none with the box unticked (WB-72). */
+function saveSpan(clip) {
+  if (!clip.still) return passSpan();
+  const share = state.profile && $('save-climb').checked ? PHOTO_SECONDS / 3 : 0;
+  return { rise: share, fall: share };
+}
+
+/** Saves the video or the photo on show through what is drawn now: every frame, counted, then offered (lib/save-video.js). */
 async function startSave() {
   const clip = state.clip;
   const profile = current();
-  if (!hasLength() || !profile || state.saving) return;
+  if (!(hasLength() || clip?.still) || !profile || state.saving) return;
   if (needsFlashBox(profile) && !$('flash-ok').checked) {
     saveBox('failed', 'This can flash, so nothing is drawn or saved until you tick the box below.');
     return;
@@ -3014,18 +3112,21 @@ async function startSave() {
   let progressWords = 'Saving: starting.';
   let waiting = false;
   saveBox('saving', progressWords);
-  const source = clip.file ? { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration } : { photo: clip.maker.photo, lights: clip.maker.lights };
+  const { rise, fall } = saveSpan(clip);
+  const asked = $('save-format').value;
   try {
     const result = await saveVideo({
-      source,
+      source: saveSource(clip),
+      passBefore: clip.still && clip.fresh && !(rise > 0) ? 0.001 : 0, // a photo never played is on show with its eyes open, though a blink can begin at 0
       renderer,
       profile,
       intensity: state.profile ? state.intensity : 0,
       // The course as it is now, over one pass of the video (WB-38): the picture and the sound of the file climb and come down
       // over the file's own length, which is the video's.
-      rise: passSpan().rise,
-      fall: passSpan().fall,
-      sound: { ...soundSettings(), rise: passSpan().rise, fall: passSpan().fall, start: 0, held: 0, loops: 1, fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
+      rise,
+      fall,
+      format: asked,
+      sound: { ...soundSettings(), rise, fall, start: 0, held: 0, loops: 1, fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
       version, // the version when the button was pressed (WB-48), for the frames and the sound
       overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
       features: state.clip ? sound.features : null, // what the picture hears (FX-35), as on the screen
@@ -3048,14 +3149,15 @@ async function startSave() {
     });
     if (state.saving !== controller) return; // given up: something else was loaded meanwhile
     if (lost()) throw new GraphicsLost();
-    state.saved = { ...result, version, soundWords: clip.file ? result.sound : 'test', url: URL.createObjectURL(result.blob) };
+    const file = new File([result.blob], `sensorium${version ? `-v${version}` : ''}.${result.format}`, { type: result.blob.type });
+    state.saved = { ...result, file, version, asked, photo: Boolean(clip.still), scene: !clip.still && !clip.file, url: URL.createObjectURL(file) };
     $('save-video-progress').value = 1;
     offerSaved();
   } catch (error) {
     if (state.saving !== controller) return;
     if (error instanceof GraphicsLost || lost()) saveBox('stopped', SAVE_LOST);
     else if (error instanceof Stopped) saveBox('stopped', error.message);
-    else saveBox('failed', /^This browser|^The browser|^No frame/.test(error.message) ? error.message : `The video could not be saved: ${error.message}.`);
+    else saveBox('failed', /^This browser|^The browser|^No frame/.test(error.message) ? error.message : `The video could not be saved: ${error.message.replace(/\.$/, '')}.`);
   } finally {
     if (state.saving === controller) {
       state.saving = null;
@@ -3446,6 +3548,7 @@ async function start() {
   setCourse(DEFAULT_RISE, DEFAULT_FALL); // a browser may give a list back its choice on a reload; what was remembered is put back later
   for (const id of ['rise', 'fall']) {
     $(id).addEventListener('change', () => {
+      stalePicture();
       setCourse($('rise').value, $('fall').value);
       plainCourse(); // the visitor asked for this one (PF-05)
       scheduleDraw();
@@ -3453,7 +3556,7 @@ async function start() {
       remember();
     });
   }
-  $('flash-ok').addEventListener('change', scheduleDraw);
+  $('flash-ok').addEventListener('change', () => { stalePicture(); scheduleDraw(); });
   $('sound-on').checked = true;
   $('sound-on').addEventListener('change', () => { updateSound(); remember(); showSoundToggle(); });
   $('sound-level').checked = true; // the page's memory (WB-31) puts back a visitor's choice once the page is built
@@ -3540,10 +3643,21 @@ async function start() {
   setUpFull();
   document.addEventListener('visibilitychange', keepLit); // the browser lets the lock go with the tab: it is asked for again when the tab is back
   $('save-video').addEventListener('click', () => startSave());
+  $('save-video-share').addEventListener('click', () => {
+    const { saved } = state;
+    $('save-video-share-status').textContent = ''; // the refusal of a press before this one
+    shareFile(saved?.file, (words) => { if (state.saved === saved) shareRefused('save-video-share-status', words); });
+  });
+  $('save-share').addEventListener('click', () => {
+    const { savedPicture } = state;
+    $('save-share-status').textContent = '';
+    shareFile(savedPicture, (words) => { if (state.savedPicture === savedPicture) shareRefused('save-share-status', words); }, 'It was saved, and is with your downloads.');
+  });
   $('save-video-stop').addEventListener('click', () => state.saving?.abort());
   $('reset').addEventListener('click', () => {
     state.overrides = {};
     state.soundOverrides = {};
+    stalePicture();
     updateSliders();
     updateSound();
     scheduleDraw();
@@ -3571,13 +3685,15 @@ async function start() {
   // The size a chosen video is drawn at while it plays (WB-29): a cap on its longer side. A new size starts a new session.
   // Auto (WB-51) picked again starts at its first rung.
   $('draw-size').addEventListener('change', () => {
+    stalePicture();
     if ($('draw-size').value === 'auto') state.autoCap = RUNGS[0];
     applyDrawSize();
     scheduleDraw();
     remember();
   });
-  $('save-size').addEventListener('change', () => { state.saveSize = Number($('save-size').value); showSaveSizes(saveHeight()); });
-  $('save-beside').addEventListener('change', () => showSaveSizes(saveHeight()));
+  $('save-size').addEventListener('change', () => { state.saveSize = Number($('save-size').value); stalePicture(); showSaveSizes(saveHeight()); });
+  $('save-file').addEventListener('change', stalePicture);
+  $('save-beside').addEventListener('change', () => { stalePicture(); showSaveSizes(saveHeight()); });
   $('save').addEventListener('click', savePicture);
 
   try {

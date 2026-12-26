@@ -8,11 +8,17 @@ the corners, or a mix of the two.
 At the frame's edge (FX-38, fault 4). Where a shifted channel would read beyond the frame there is nothing to show, so
 the fringe drops out there and the channel is the input's own: the shifted channel is mixed with the input's in linear
 light by how far beyond the frame its read lies (`inside` in `sensorium/warp.py`: whole inside, falling to nothing over `FEATHER` of the fitted
-height). Until FX-38 the read was mirrored at the edge, which drew a folded strip of red or blue along the borders at
+height, taken as below). Until FX-38 the read was mirrored at the edge, which drew a folded strip of red or blue along the borders at
 large spreads.
 
+The lengths are the same either way up (FX-108). A phone turned on its side takes the same picture with its two sides
+changed about, and the shorter side stays as it was. So `spread` is a part of the shorter side, and `clear` and the
+feather are parts of the fitted height of the picture laid wide, `laid_wide`. In a picture no higher than it is wide
+these are the height and the fitted height. Until then `spread` was a part of the height, and an upright picture of 390
+by 844 got 2.2 times the fringe of the same picture taken wide.
+
 `clear` keeps a middle part of the frame free of fringes: inside a radius of `clear` of the fitted height (`span`, as
-`nystagmus` has it) the picture is the input, and the fringe comes in by a smooth step over the next quarter of the
+`nystagmus` has it, of the picture laid wide) the picture is the input, and the fringe comes in by a smooth step over the next quarter of the
 fitted height, mixed with the input in linear light. Three makers of the reference videos keep the middle crisp and
 fringe only toward the edges (docs/exchange/032-how-the-new-references-were-made.reply.md; described by a second
 model, sizes by eye).
@@ -39,14 +45,22 @@ from sensorium.warp import FEATHER, grid, inside, sample
 CLEAR_RAMP = 0.25
 
 
-def clear_weight(height: int, width: int, clear: float) -> np.ndarray:
+def laid_wide(height: int, width: int) -> float:
+    """The fitted height (`span` in nystagmus.py) of the picture laid with its longer side across, in pixels: the same
+    for a picture taken upright as for the same picture taken wide."""
+    return span(min(height, width), max(height, width))
+
+
+def clear_weight(height: int, width: int, clear: float, side: float | None = None) -> np.ndarray:
     """How much of the effect each pixel gets, height by width, 0 to 1, for a clear middle of radius `clear`.
 
     The radius is a part of the fitted height (`span` in nystagmus.py), measured in pixels from the frame's centre
     between pixel centres. The weight is 0 up to `clear`, then the smooth step of the distance past it over
-    `CLEAR_RAMP` of the fitted height, so that it is 1 from `clear` plus `CLEAR_RAMP` outward.
+    `CLEAR_RAMP` of the fitted height, so that it is 1 from `clear` plus `CLEAR_RAMP` outward. `side` is the length to
+    take in place of the fitted height, in pixels: this effect gives `laid_wide`, and `stepped-copies` gives none.
     """
-    side = span(height, width)
+    if side is None:
+        side = span(height, width)
     x, y = grid(height, width)
     distance = np.hypot(x - (width - 1) / 2.0, y - (height - 1) / 2.0)
     t = np.clip((distance - clear * side) / (CLEAR_RAMP * side), 0.0, 1.0)
@@ -73,7 +87,7 @@ class ChromaticAberration(Effect):
             0.05,
             0.0,
             "How far the red copy and the blue copy each sit from the green one, as a fraction of the picture's "
-            "height. Raising it pulls the three copies further apart. Where `outward` is above 0 it is the "
+            "shorter side. Raising it pulls the three copies further apart. Where `outward` is above 0 it is the "
             "distance at the picture's corners.",
             strength=True,
         ),
@@ -93,8 +107,8 @@ class ChromaticAberration(Effect):
             0.6,
             0.0,
             "The radius of a middle part of the frame that keeps no fringe, as a fraction of the picture's fitted "
-            "height (the height of the largest 16 by 9 frame inside it). Inside it the picture is the input, "
-            "exactly. The fringe comes in smoothly over the next quarter of the fitted height and is whole beyond "
+            "height (the height of the largest 16 by 9 frame inside it, with an upright picture laid on its side). "
+            "Inside it the picture is the input, exactly. The fringe comes in smoothly over the next quarter of the fitted height and is whole beyond "
             "that. At 0 there is no clear middle.",
         ),
         Param(
@@ -114,9 +128,9 @@ class ChromaticAberration(Effect):
             return frame
         height, width = frame.shape[:2]
         outward = values["outward"]
-        # The shift in pixels at the corners, and for the even part. A fraction of the height looks the same
-        # at any size.
-        reach = spread * height
+        # The shift in pixels at the corners, and for the even part. A fraction of the shorter side
+        # looks the same at any size, and the same in a picture taken upright as in one taken wide.
+        reach = spread * min(height, width)
         angle = math.radians(values["angle"])
         even_x = (1.0 - outward) * reach * math.cos(angle)
         even_y = (1.0 - outward) * reach * math.sin(angle)
@@ -134,13 +148,14 @@ class ChromaticAberration(Effect):
         red = self.read(frame[..., 0], rx, ry)
         blue = self.read(frame[..., 2], bx, by)
         # Where a channel's read lies beyond the frame its fringe drops out, softly over the feather.
-        feather = max(FEATHER * span(height, width), 1.0)
+        side = laid_wide(height, width)
+        feather = max(FEATHER * side, 1.0)
         red_weight = inside(rx, ry, height, width, feather)
         blue_weight = inside(bx, by, height, width, feather)
         clear = values["clear"]
         if clear > 0.0:
             # The clear middle takes the fringe out of the centre as well.
-            weight = clear_weight(height, width, clear)
+            weight = clear_weight(height, width, clear, side)
             red_weight, blue_weight = red_weight * weight, blue_weight * weight
         # The input's own channel where the weight is 0, the shifted channel where it is 1, and between them the two
         # mixed in linear light by the weight.

@@ -5,7 +5,7 @@ sitting in.**
 
 ### [Open the page](https://neb882.github.io/sensorium/)
 
-It runs in a browser with nothing to install, and what you load into it stays on your device. It can flash: it says so
+It runs in a browser with nothing to install, and what you load into it stays on your device unless you share it. It can flash: it says so
 first, and nothing plays until you have chosen the pictures as made or reduced flashing.
 
 [![Two panes side by side, looping every nine seconds. Left, the video: a drone flies low over a burnt hillside with bare trunks. Right, the same seconds through the LSD draft: the ground and trunks break into fine coloured ridges that crawl, hold, and settle back into the plain video.](docs/images/hero.webp)](https://neb882.github.io/sensorium/)
@@ -44,7 +44,8 @@ artists' replications, and nobody has rated them.
   figures fall, which way the DMT draft goes in and what it finds there. A copied link brings a version back.
 - **Ask what you are seeing.** A fold under the picture names the effects changing it now, each with a link to its entry in
   the [Effect Index](https://effectindex.com) where it has one.
-- **Save it**, as a picture or a video with sound, with the original beside it if you like.
+- **Save it**, as a picture or a video with sound, with the original beside it if you like. A photo can be saved as a 10-second video.
+  Videos are MP4 files where your browser can make them, and a button opens your device's own list of where to send one.
 
 ![The page on a computer. The burnt hillside through the LSD draft fills most of it, with a strip of six small pictures down the right side, one for each substance and one for none. Below are an intensity slider at 0.75 and buttons to use your own picture, save and tune.](docs/images/page.jpg)
 

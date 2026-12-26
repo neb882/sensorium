@@ -196,6 +196,17 @@ def test_the_flow_is_the_same_whole_at_two_sizes_of_frame():
         assert np.abs(a * 2 - b[::2, ::2]).max() < 1e-9
 
 
+def test_an_upright_picture_is_carried_and_smeared_as_the_same_size_of_picture_taken_wide():
+    # FX-108: all four lengths are parts of the shorter side. In the top left 180 by 180 the nearest edge is the same one
+    # in both frames, and `reach` 0.5 is where the weight just reaches the middle.
+    v = values(amount=0.03, smear=0.02, size=0.2, reach=0.5, breathe=0.5)
+    wide = instance(640, 360, seed=6).fields(360, 640, v, 0.7)
+    upright = instance(360, 640, seed=6).fields(640, 360, v, 0.7)
+    for name, a, b in zip(("carry x", "carry y", "stroke x", "stroke y", "weight"), wide, upright):
+        assert np.array_equal(a[:180, :180], b[:180, :180]), name
+        assert np.abs(a[:180, :180]).max() > 0.9, name
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # How far in from the edges it goes
 
