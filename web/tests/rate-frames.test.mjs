@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, readPng, tempFolder, uv, ROOT } from './support.mjs';
 import { ready, samePixels, rgbaToRgb } from './pagetools.mjs';
-import { readSet, SET_NAMES, isPageOnly } from './ratetools.mjs';
+import { readSet, SET_NAME, SET_NAMES, isPageOnly } from './ratetools.mjs';
 
 const FRAMES = [0, 72, 144, 216, 287]; // 0, 3, 6, 9 and 287 / 24 seconds
 
@@ -66,7 +66,10 @@ test('the two scenes differ: rise moves the view up and across moves it to the r
   assert.deepEqual(moved, { startSame: true, riseMoves: true, acrossMoves: true });
 });
 
-for (const name of SET_NAMES) {
+/** The sets of pairs that are kept, listed or not: every set of format 1 in web/rate/sets. */
+const PAIRS = fs.readdirSync(path.join(ROOT, 'web/rate/sets')).filter((n) => n.endsWith('.json') && n !== 'index.json').map((n) => n.replace('.json', '')).filter((n) => readSet(path.join(ROOT, 'web/rate/sets', `${n}.json`)).format === 1);
+
+for (const name of PAIRS) {
   test(`the page reads the set ${name}: every file matches its sha256, and the set names its sides by neutral ids`, async () => {
     const set = readSet(path.join(ROOT, 'web/rate/sets', `${name}.json`));
     const loaded = await session.page.evaluate(async (address) => {
@@ -96,7 +99,9 @@ for (const name of SET_NAMES) {
       }
     }
   });
+}
 
+for (const name of [...new Set([...PAIRS, ...SET_NAMES])]) {
   test(`the parity frame of ${name}: the page's frame is within 2 levels of the Python's, 0.5 on average`, async () => {
     const parity = await session.page.evaluate(async (address) => {
       const sitting = await import('./lib/sitting.js');
@@ -106,6 +111,48 @@ for (const name of SET_NAMES) {
     }, `rate/sets/${name}.json`);
     console.log(`# parity of ${name}: ${JSON.stringify(parity)}`);
     assert.ok(parity.max <= 2 && parity.mean <= 0.5, `${name}: ${JSON.stringify(parity)}`);
+  });
+}
+
+test('five sets of pairs are kept, and one of them is the counts\'', () => {
+  assert.equal(PAIRS.length, 5);
+  assert.ok(PAIRS.includes(SET_NAME));
+});
+
+for (const name of SET_NAMES) {
+  test(`the page reads the set ${name}: five drafts with the eyes open, its own first, each side draws in both scenes and in versions far apart`, async () => {
+    const set = readSet(path.join(ROOT, 'web/rate/sets', `${name}.json`));
+    assert.equal(set.format, 2);
+    assert.equal(set.name, name);
+    assert.deepEqual(set.size, [640, 360], 'the size the main page draws its scenes at');
+    assert.equal(set.frames / set.fps, 7, 'the first screen says 7 seconds');
+    assert.deepEqual(Object.keys(set.sides), ['s1', 's2', 's3', 's4', 's5']);
+    assert.equal(new Set(Object.values(set.sides).map((side) => side.profile)).size, 5);
+    assert.deepEqual(Object.keys(set.places), ['hillside', 'room']);
+    for (const side of Object.values(set.sides)) {
+      const copy = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/rate/sets', set.copies, `${side.profile}.json`), 'utf8'));
+      assert.deepEqual(side.without, ['blinks']);
+      assert.equal(side.intensity, copy.opens ?? 0.5, `${side.profile} at the level its slider opens at`);
+    }
+    const drawn = await session.page.evaluate(async ({ address, frames }) => {
+      const sitting = await import('./lib/sitting.js');
+      const counting = await sitting.createCounting();
+      const { set, profiles, places } = await sitting.loadSet(address);
+      const out = [];
+      for (const [side, place, version] of frames) {
+        const clip = counting.api.clip(sitting.sideProfile(set, side, profiles), { version, settle: true, allowFlicker: true });
+        await clip.ready();
+        const image = sitting.placeFrame(places[place], set, 0);
+        const before = image.data.slice();
+        const got = clip.frame(image, sitting.sideIntensity(set, side), {}, { seconds: 0 });
+        clip.dispose();
+        let changed = 0;
+        for (let k = 0; k < before.length; k += 4) if (Math.abs(before[k] - got.data[k]) > 8) changed += 1;
+        out.push([side, place, changed]);
+      }
+      return out;
+    }, { address: `rate/sets/${name}.json`, frames: name === SET_NAMES[0] ? Object.keys(set.sides).flatMap((side) => [[side, 'hillside', 1], [side, 'room', 2 ** 31 - 1]]) : [['s1', 'room', 12345]] });
+    for (const [side, place, changed] of drawn) assert.ok(changed > 0.02 * 640 * 360, `${name} ${side} ${place}: ${changed} pixels changed`);
   });
 }
 

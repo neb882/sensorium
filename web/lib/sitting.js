@@ -16,7 +16,7 @@ import { createGpu, GraphicsLost } from './gpu.js';
 import { createApi } from './api.js';
 import { FlashCounter } from './flash.js';
 import { decodePicture } from './image.js';
-import { frameAt } from './test-clip.js';
+import { frameAt, PLACES, readPhoto } from './test-clip.js';
 import modules from '../effects/index.js';
 
 export const YIELD_EVERY = 12; // frames counted between two yields to the page, for the bar
@@ -100,8 +100,9 @@ async function bytesOf(fetcher, address) {
 
 /**
  * Reads a set and every file it names (each profile from the set's own copies, `sets/NAME/PROFILE.json` for `sets/NAME.json`, WB-35), and checks each file's bytes against the set's sha256 of them. Returns `{ set,
- * sha256, profiles, photo, parity }`: the set as parsed, the sha256 of its own bytes, each profile's data by its name,
- * the photograph and the parity frame as ImageData (the parity frame is a file of `rate/`). Refuses, with generic words,
+ * sha256, profiles, photo, parity, places }`: the set as parsed, the sha256 of its own bytes, each profile's data by its name,
+ * the photograph and the parity frame as ImageData (the parity frame is a file of `rate/`), and the
+ * photographs of a set's own scenes by name (format 2; none for a set of pairs). Refuses, with generic words,
  * a set that a file no longer matches.
  */
 export async function loadSet(address, fetcher = fetch) {
@@ -113,11 +114,13 @@ export async function loadSet(address, fetcher = fetch) {
   } catch {
     throw new SittingError('the set of clips could not be read');
   }
-  if (set?.format !== 1) throw new SittingError('the set of clips is of a kind this page does not read');
+  if (![1, 2].includes(set?.format)) throw new SittingError('the set of clips is of a kind this page does not read');
   const profiles = {};
+  // The set's own frozen copies of the profiles, in the folder beside the set that has the set's name (WB-35), or, for a set of
+  // the drafts together (format 2, WB-74), in the one folder that such sets share.
+  const folder = set.copies ? address.replace(/[^/]*$/, encodeURIComponent(set.copies)) : address.replace(/\.json$/, '');
   for (const [name, hash] of Object.entries(set.profiles)) {
-    // The set's own frozen copy of the profile, in the folder beside the set that has the set's name (WB-35).
-    const profileBytes = await bytesOf(fetcher, `${address.replace(/\.json$/, '')}/${encodeURIComponent(name)}.json`);
+    const profileBytes = await bytesOf(fetcher, `${folder}/${encodeURIComponent(name)}.json`);
     if ((await sha256Hex(profileBytes)) !== hash) throw new SittingError('the set of clips no longer matches the files it was made from, so it must be made again');
     profiles[name] = JSON.parse(new TextDecoder().decode(profileBytes));
   }
@@ -125,7 +128,20 @@ export async function loadSet(address, fetcher = fetch) {
   if ((await sha256Hex(photoBytes)) !== set.photo.sha256) throw new SittingError('the set of clips no longer matches the photograph it was made from, so it must be made again');
   const photo = await decodePicture(new Blob([photoBytes], { type: 'image/png' }));
   const parity = await decodePicture(new Blob([await bytesOf(fetcher, `rate/${set.parity.file}`)], { type: 'image/png' }));
-  return { set, sha256, profiles, photo, parity };
+  // The page's own opening scenes that a set of format 2 is seen in (WB-74): each photograph's bytes against the set's sha256.
+  const places = {};
+  for (const [name, hash] of Object.entries(set.places ?? {})) {
+    if (!Object.hasOwn(PLACES, name)) throw new SittingError('the set of clips names a scene this page does not have');
+    if ((await sha256Hex(await bytesOf(fetcher, PLACES[name].photo))) !== hash) throw new SittingError('the set of clips no longer matches the photograph it was made from, so it must be made again');
+    places[name] = await readPhoto(name);
+  }
+  return { set, sha256, profiles, photo, parity, places };
+}
+
+/** Frame `i` of one of the page's own scenes, as its clip slides it (`TestClip`), at the set's size (WB-74). */
+export function placeFrame(photo, set, i) {
+  const [width, height] = set.size;
+  return new ImageData(frameAt(photo, width, height, 'test-video', i / set.fps), width, height);
 }
 
 /** The profile a side draws, as data: the named profile with the effects in `without` taken out, or none for the unaltered clip. */
@@ -260,7 +276,7 @@ export async function parityOf(api, loaded) {
   const { set, profiles, photo, parity } = loaded;
   const { scene, side, seconds } = set.parity;
   const i = Math.round(seconds * set.fps);
-  const image = sceneFrame(photo, set, scene, i);
+  const image = sceneFrame(photo, { ...set, size: set.parity.size ?? set.size }, scene, i); // a set of format 2 gives this frame a size of its own (WB-74)
   const without = set.parity.without ?? []; // effects left out of this frame only (WB-44): the profile's prototypes for a side only the page draws
   const drawn = await api.render(image, sideProfile(set, side, profiles, without), sideIntensity(set, side), {}, { seconds: i / set.fps, seeds: sideSeeds(set, side, profiles, without), allowFlicker: true });
   if (drawn.width !== parity.width || drawn.height !== parity.height) throw new SittingError('the parity frame is not of the set\'s size');

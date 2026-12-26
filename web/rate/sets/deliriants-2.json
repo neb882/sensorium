@@ -1,0 +1,110 @@
+{
+  "format": 2,
+  "name": "deliriants-2",
+  "substance": "deliriants",
+  "copies": "drafts-1",
+  "seed": 0,
+  "frames": 168,
+  "fps": 24,
+  "size": [
+    640,
+    360
+  ],
+  "places": {
+    "hillside": "c19fb7f364468f43556cff467dc9796f8d0bb323a8d6a20cbcb4f1d158ed2e69",
+    "room": "75d23cfb7b36f2b82e2e1b0e48a26b9dcb958237cf456811d264a3c93cb5a380"
+  },
+  "photo": {
+    "file": "photo.png",
+    "sha256": "713c96499eaffd2390b5c7dbf4e30be3c2fa7ab6a0f8f0c2e92543d5ba70edc2"
+  },
+  "profiles": {
+    "deliriants-draft": "94d9f1c944567df0c682e5a7f84b547512cca7c783b3d3676b515ef68ab1533f",
+    "dmt-draft": "bdc83c3652a55c4f8e514a3524ca7b6aa30008ad9695b17b454f119ba7249e57",
+    "ketamine-draft": "5cfdb368eb335fc0292ad78b318040979ddd0cb485c61be9659d5483e47a06b1",
+    "lsd-draft": "a89ae21bf0eb052089f253c81d85d7bd8de11a14cde35c7c1e78825771310016",
+    "psilocybin-draft": "43fe6c02d59c8f4c513ff70bd79a35c641c91d4dbaca6694dac30add3bc5d0c6"
+  },
+  "sides": {
+    "s1": {
+      "profile": "deliriants-draft",
+      "without": [
+        "blinks"
+      ],
+      "intensity": 0.7
+    },
+    "s2": {
+      "profile": "ketamine-draft",
+      "without": [
+        "blinks"
+      ],
+      "intensity": 0.7
+    },
+    "s3": {
+      "profile": "psilocybin-draft",
+      "without": [
+        "blinks"
+      ],
+      "intensity": 0.5
+    },
+    "s4": {
+      "profile": "lsd-draft",
+      "without": [
+        "blinks"
+      ],
+      "intensity": 0.5
+    },
+    "s5": {
+      "profile": "dmt-draft",
+      "without": [
+        "blinks"
+      ],
+      "intensity": 0.95
+    }
+  },
+  "levels": [
+    0.5,
+    0.75,
+    1.0
+  ],
+  "seeds": {
+    "s1": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      2092295806,
+      null,
+      428817459,
+      null,
+      1303060011,
+      null
+    ]
+  },
+  "parity": {
+    "file": "sets/drafts-1/deliriants-draft.png",
+    "scene": "rise",
+    "side": "s1",
+    "seconds": 6,
+    "size": [
+      480,
+      270
+    ],
+    "without": [
+      "drifting",
+      "long-shadows",
+      "twitches",
+      "object-alteration",
+      "projections",
+      "insects",
+      "apparitions",
+      "peripheral-information-misinterpretation"
+    ]
+  }
+}

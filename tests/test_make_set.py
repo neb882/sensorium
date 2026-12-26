@@ -184,3 +184,48 @@ def test_a_side_is_page_only_for_an_effect_that_sticks_or_dims_in_the_page():
     assert make_set.page_only_names(profile) == ["drifting"]
     assert make_set.page_only_names(profile, ["drifting"]) == []
     assert make_set.page_only_names(PYTHON_PROFILE) == []
+
+
+# ---- the sets of the drafts together (WB-74) ----
+
+
+@pytest.fixture(scope="module")
+def drafts(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("drafts")
+    make_set.make_drafts(folder)
+    return folder, {name: json.loads((folder / f"{name}.json").read_text()) for name in make_set.DRAFT_SETS}
+
+
+def test_a_set_of_the_drafts_shows_every_draft_the_page_lists_its_own_first(drafts):
+    listed = json.loads((ROOT / "web/profiles/index.json").read_text())
+    folder, sets = drafts
+    for name, made in sets.items():
+        assert (made["size"], made["frames"], made["fps"]) == ([640, 360], 168, 24), name
+        shown = [side["profile"] for side in made["sides"].values()]
+        assert sorted(shown) == sorted(listed), name
+        assert shown[0] == make_set.DRAFT_SETS[name][1]
+        for draft, digest in made["profiles"].items():
+            assert make_set.sha256(folder / made["copies"] / f"{draft}.json") == digest == make_set.sha256(ROOT / f"web/profiles/{draft}.json")
+    assert len({made["sides"]["s1"]["profile"] for made in sets.values()}) == 5
+
+
+def test_each_side_is_at_the_level_the_pages_slider_opens_at_with_the_eyes_open(drafts):
+    for made in drafts[1].values():
+        for side in made["sides"].values():
+            profile = json.loads((ROOT / f"web/profiles/{side['profile']}.json").read_text())
+            assert side["intensity"] == profile.get("opens", make_set.OPENS)
+            assert side["without"] == ["blinks"]
+            assert "blinks" in [use["effect"] for use in profile["effects"]], "nothing is taken out that is not there"
+
+
+KEPT = {
+    "deliriants-1": "1fae2c3f4b4ada7959129b0a28a6bebd2c46225aea31d293309ea9559075517b", "dmt-1": "1cc995bbf29372b195c1ef2bd0dda896f941f3f374894ab9b09c748c82afde7a", "ketamine-2": "ac2da47bed72a911d55111b45a357a8c47f98f30568c8c3206b75fdc975ae39f", "lsd-1": "08c9f545851c9e868c0c0b5f7f490381258c5bc1c213b7bd023c89d79c4a3832", "psilocybin-1": "4c68113a9d157b89a03aed343a22838e736b8a4099b0bfd3cad7633d5344f54a",
+}
+
+
+def test_the_sets_of_pairs_stay_byte_for_byte():
+    for name, digest in KEPT.items():
+        file = ROOT / f"web/rate/sets/{name}.json"
+        assert make_set.sha256(file) == digest, name
+        for profile, held in json.loads(file.read_text())["profiles"].items():
+            assert make_set.sha256(ROOT / f"web/rate/sets/{name}/{profile}.json") == held
