@@ -8,7 +8,7 @@
 // pass has its own scene's figures, and no texture is kept. By picture: the fine detail, the front layer and the walls and ribs
 // each add at least a measured floor, and the next scene grows from the place it is told. The LSD draft's colours behind closed
 // eyes stay rich and short of neon. In the soft look a cell, the ring in it, a tile's opening and the hollow between three tiles
-// are round (FX-106). No module of the page squares by
+// are round, an arch has no corner, and the front layer comes in with no step (FX-106). No module of the page squares by
 // `pow`. Nothing here is shown to a person.
 //
 // Broken to prove it (FX-85): 25 ways, each noticed. docs/reports/FX-85.md has the table.
@@ -235,6 +235,47 @@ test('the soft look has round cells and round openings: no radius is over 0.03 f
   });
   console.log(`from round: ${Object.entries(off).map(([name, v]) => `${name} ${typeof v === 'number' ? v.toFixed(3) : v}`).join(', ')}`);
   for (const [name, v] of Object.entries(off)) assert.ok(v < 0.03, `the ${name}: ${v}`);
+});
+
+test('in the soft look an arch closes with no corner: its outline never turns sharply', async () => {
+  const turns = await session.page.evaluate(() => {
+    const [width, height, folds] = [480, 480, 10], WHITE = [1, 1, 1];
+    // The ribs alone, still and white on black.
+    const edits = [['float detail = smoothstep(0.4, 1.05, a);', 'float detail = 0.0;'], ['float front = smoothstep(0.6, 1.0, a);', 'float front = 0.0;'],
+      ['vec2 b = p + (uSoft ? 0.018 : 0.004) * vec2(sin(7.0 * p.y + 0.6 * uSeconds), sin(6.0 * p.x - 0.5 * uSeconds));', 'vec2 b = p;'],
+      ['made + (uSoft ? 0.2 : 0.08) * col', 'made'], ['made = framed(made,', 'made = framed(vec3(0.0),'], ['made = middle(m.d, made, m.core);', '']];
+    const [data] = window.drawForms({ seed: 1, amount: 1, round: 1, times: [0], width, height, edits,
+      given: { uKind: 2, uMotif: 1, uFolds: folds, uRows: 1e6, uCentre: [0, 0], uTurn: 0, uFlow: [0, 0, 0], uHue: 0, uP0: WHITE, uP1: WHITE, uP2: WHITE, uP3: WHITE, uP4: WHITE } });
+    // The second rib from the middle that is whole in the frame: where the light lies on each of 60 rays, as its mean distance.
+    const middle = Math.exp(-3 / (folds / (Math.PI / 2 + 1.8))), points = [];
+    for (let k = 0; k < 60; k++) {
+      const a = (k * Math.PI) / 30, c = Math.cos(a), s = Math.sin(a);
+      let sum = 0, total = 0;
+      for (let r = 0.72 * middle; r < 1.32 * middle; r += 0.001) {
+        const x = Math.round(width / 2 - 0.5 + height * r * c), y = Math.round(height / 2 - 0.5 - height * r * s), light = data[4 * (y * width + x)];
+        sum += light * r;
+        total += light;
+      }
+      if (total < 500) return `no rib on ray ${k}`;
+      points.push([(sum / total) * c, (sum / total) * s]);
+    }
+    const way = (i) => { const [a, b] = [points[i % 60], points[(i + 1) % 60]]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+    return points.map((_, i) => { const d = way(i + 1) - way(i); return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * (180 / Math.PI); });
+  });
+  assert.ok(Array.isArray(turns), turns);
+  console.log(`the outline turns by ${Math.max(...turns).toFixed(1)} degrees at most where a circle turns by 6`);
+  assert.ok(Math.max(...turns) < 18, `a corner of ${Math.max(...turns).toFixed(1)} degrees`);
+});
+
+test('the soft look\'s front layer comes in with no step: just above 0.6, where it starts, the picture hardly changes', async () => {
+  const seeds = [1, 2, 3, 4, 5, 6];
+  // The step from 0.592 is as long and crosses no start: what it changes is what the slider changes there anyway.
+  const steps = await session.page.evaluate((seeds) => seeds.map((seed) => {
+    const [before, below, above] = [0.592, 0.6, 0.608].map((amount) => window.drawForms({ seed, amount, round: 1, times: [3] })[0]);
+    return [window.meanApart(before, below), window.meanApart(below, above)];
+  }), seeds);
+  console.log(`a step to 0.6 and one past it: ${steps.map((pair) => pair.map((v) => v.toFixed(2)).join(' and ')).join('; ')} levels`);
+  for (const [before, after_] of steps) assert.ok(after_ < 1.5 * before + 0.1, `past 0.6 the picture steps by ${after_.toFixed(2)} levels, and by ${before.toFixed(2)} before it`);
 });
 
 // ---- what the module hands its shader, read with no browser ----

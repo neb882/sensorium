@@ -368,7 +368,7 @@ void main() {
   ivec2 here = min(2 * ivec2(gl_FragCoord.xy), textureSize(uNear, 0) - 1);
   vec4 frame = texelFetch(uGround, ivec2(0), 0);
   vec4 near = texelFetch(uNear, here, 0);
-  float blue = smoothstep(0.12, 0.22, (near.b - near.r) / (near.r + near.g + near.b + 1e-6)), least = mix(1.55, 1.15, blue);
+  float blue = smoothstep(0.04, 0.14, (near.b - near.r) / (near.r + near.g + near.b + 1e-6)), least = mix(1.55, 1.15, blue);
   float sky = smoothstep(least, least + 0.2, near.a / frame.r) * (1.0 - frame.a);
   outColour = vec4(sky * (1.0 - smoothstep(0.5, 1.0, texturedAt(uTextured, vec2(here) + 0.5))), sky, 0.0, 1.0);
 }`;
