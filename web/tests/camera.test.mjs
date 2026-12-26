@@ -245,7 +245,9 @@ pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover
 }, { width: 390, height: 844 });
 
 test('the page manual names the camera, and the page says its picture never leaves the device', () => {
+  const words = fs.readFileSync(path.join(ROOT, 'web/app.js'), 'utf8');
+  for (const name of ['CAMERA_WARM', 'CAMERA_ON']) assert.match(words, new RegExp(`const ${name} = .*never leaves (it|this device) unless you share it\\.`), `${name}: a saved picture can be shared (WB-72)`);
   const manual = fs.readFileSync(path.join(ROOT, 'docs/page/camera.md'), 'utf8');
   assert.match(manual, /## The camera/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8'), /camera[^<]*never leaves it/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8'), /camera[^<]*never leaves it unless you share it/);
 });

@@ -1,17 +1,21 @@
 // WB-60: the page's own scenes. "Use your own" also offers three to start from: a burnt hillside (what
 // every visit opens on, WB-62: `opening.test.mjs`), the moss path (the test video as it was before) and a bedroom. Proved here: each loads by its button, says where it comes from, is marked as the one on
 // show, and draws its own photograph, with its own lights or none, compared block by block; a scene chosen while another plays goes on playing; only the moss has the lights; the two pictures are fetched only when they are needed;
-// stopping the camera goes back to the scene that was on show; a saved video is of the scene on show, block by block; `web/scenes/SOURCES.md`
+// stopping the camera goes back to the scene that was on show; a saved video is of the scene on show, block by block, and has the scene's
+// own sound, levelled, no louder than the levelled scene (WB-72; the AAC is ffmpeg's, a stand-in); `web/scenes/SOURCES.md`
 // and About name each picture's source.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
-import { ONE_STEP, serve, launch, openPage, useOwn, BROWSER_FLAGS, ROOT } from './support.mjs';
+import { ONE_STEP, serve, launch, openPage, useOwn, uv, BROWSER_FLAGS, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { findFfmpeg, decodeWebm, saveAndWait, download } from './savetools.mjs';
+import { findFfmpeg, decodeWebm, saveAndWait, download, standInAac } from './savetools.mjs';
+import { sceneSound } from '../lib/sound/scenes.js';
+import { level } from '../lib/sound/guard.js';
 
 let site, browser, folder;
 
@@ -131,18 +135,39 @@ test('stopping the camera goes back to the scene that was on show', async () => 
   }
 });
 
-test('a saved video is of the scene on show', async () => {
+test('a saved video is of the scene on show, 10 seconds of it, with the scene\'s sound, no louder than the levelled scene', async () => {
   await visit(async (page) => {
+    await standInAac(page);
     await page.locator('#substances .chip', { hasText: /^None$/ }).click();
     await useOwn(page, '#places [data-place="room"]');
     await page.waitForFunction(() => document.querySelector('#places [data-place="room"]').getAttribute('aria-pressed') === 'true');
     await page.locator('#save-open').click();
-    const ended = await saveAndWait(page);
+    const ended = await saveAndWait(page, 240000, 'mp4');
     assert.equal(ended.state, 'done', ended.words);
-    const file = path.join(folder, 'room.webm');
+    assert.match(ended.words, /240 frames, 10\.0 seconds, 640 by 360\. With the scene's own sound, levelled\.$/);
+    assert.equal(await page.locator('#save-video-link').getAttribute('download'), 'sensorium.mp4');
+    const ffmpeg = findFfmpeg();
+    const file = path.join(folder, 'room.mp4');
     await download(page, file);
-    const saved = decodeWebm(findFfmpeg(), file, path.join(folder, 'room'));
+    const saved = decodeWebm(ffmpeg, file, path.join(folder, 'room'));
     assert.equal(saved.count, 240);
+    assert.match(saved.audio ?? '', /aac.*48000 Hz, stereo/);
+    // The scene as the page makes it, levelled, is what the file's sound is held to, and what it is.
+    const scene = level(sceneSound('room', 48000, 10, 2).map((x) => Float64Array.from(x)), 48000).samples;
+    const input = path.join(folder, 'room-levelled.wav');
+    const mixed = Float32Array.from({ length: 2 * scene[0].length }, (_, i) => scene[i % 2][i >> 1]);
+    const wrote = spawnSync(ffmpeg, ['-v', 'error', '-y', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', '-', '-c:a', 'pcm_f32le', input], { input: Buffer.from(mixed.buffer) });
+    assert.equal(wrote.status, 0, String(wrote.stderr));
+    const said = uv(['sensorium', 'loudness', file, '--against', input]); // fails the test on any status but 0
+    console.log(`# ${said.trim().split('\n').join('\n# ')}`);
+    const raw = spawnSync(ffmpeg, ['-v', 'error', '-i', file, '-map', '0:a', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }).stdout;
+    const heard = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+    assert.ok(Math.abs(heard.length / 2 / 48000 - 10) < 0.03, `the sound lasts ${heard.length / 2 / 48000} seconds`);
+    // The stand-in puts 1,024 samples first and the file leaves out 2,048, so the sound stands 1,024 early.
+    let [both, own, theirs] = [0, 0, 0];
+    for (let i = 0; i < 2 * 48000 * 9; i++) { const v = mixed[i + 2048]; both += heard[i] * v; own += heard[i] ** 2; theirs += v ** 2; }
+    assert.ok(both / Math.sqrt(own * theirs) > 0.9, `it is the scene's own sound (${(both / Math.sqrt(own * theirs)).toFixed(3)} alike)`);
+    assert.ok(Math.max(...heard.slice(-20).map(Math.abs)) < 0.02, 'which ends in quiet and not in a click');
     for (const i of [0, 100]) {
       const far = apart(blocksOf(saved.rgb[i], 3), await frameOf(page, 'room', i));
       assert.ok(far <= 6, `a block of the saved frame ${i} is ${far.toFixed(1)} levels from the room's own`);

@@ -1,6 +1,6 @@
 # FX-108: upright pictures, and skies that keep their clouds
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-25:** merged into the session branch (`docs/reports/FX-108.md`).
 
 **Branch:** `fx-108`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Commit after each step.
 

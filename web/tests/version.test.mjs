@@ -269,7 +269,7 @@ pageTest('a video saved at version 5 is the frames of version 5 (within 3 levels
   // A press of "Another version" after the save: the file is no longer offered, and the name is the plain one again.
   await page.locator('#version-back').click();
   assert.equal(await page.locator('#save-video-link').isVisible(), false, 'the file of the old version is no longer offered');
-  assert.equal(await page.locator('#save-video-link').getAttribute('download'), 'sensorium.webm');
+  assert.equal(await page.locator('#save-video-link').getAttribute('download'), 'sensorium.mp4');
 }, FIVE);
 
 pageTest('saved names: sensorium.png at the first version and sensorium-v5.png at version 5, a smaller picture sensorium-v5.jpg', async (page) => {

@@ -3,16 +3,20 @@
 // (lib/warp-glsl.js). Where a channel's read lies beyond the frame its fringe drops out (FX-38): the shifted channel is
 // mixed with the input's own in linear light by insideWeight, times the clear middle's weight where there is one. A point p of the red moves to c + (p - c) * (1 + grow) +
 // even, and a point of the blue to c + (p - c) * (1 - grow) - even, so each output pixel reads the point that
-// lands on it. The name, range and default of `spread`, `outward`, `angle` and `clear` are in web/effects.json, not
+// lands on it. `spread` is a part of the picture's shorter side, and `clear` and the feather are parts of the fitted height of
+// the picture laid wide, so that a picture taken upright is fringed as the same picture taken wide (FX-108). The name, range and default of `spread`, `outward`, `angle` and `clear` are in web/effects.json, not
 // here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT, FEATHER } from '../lib/warp-glsl.js';
 import { span } from './nystagmus.js';
 
 // `clear` is a middle part of the frame that keeps no fringe, as the Python's `clear_weight` has it: a radius of
-// `clear` of the fitted height (`span`), the weight 0 inside it and the smooth step of the distance past it over this
+// `clear` of the fitted height (`span`, of the picture laid wide: `laidWide`), the weight 0 inside it and the smooth step of the distance past it over this
 // part of the fitted height outside it. At `clear` 0 the shader takes the branch it always took.
 export const CLEAR_RAMP = 0.25;
+
+/** `laid_wide` in the Python: the fitted height, in pixels, of the picture laid with its longer side across. */
+const laidWide = (height, width) => span(Math.min(height, width), Math.max(height, width));
 
 const FRAGMENT = `
 uniform sampler2D uImage;
@@ -20,9 +24,9 @@ uniform sampler2D uLinear;
 uniform vec2 uCentre;
 uniform vec2 uEven;
 uniform float uGrow;
-uniform float uClearRadius; // clear * span, in pixels; 0 for no clear middle
-uniform float uClearRamp;   // CLEAR_RAMP * span, in pixels
-uniform float uFeather;     // FEATHER * span, in pixels, never under 1
+uniform float uClearRadius; // clear * laidWide, in pixels; 0 for no clear middle
+uniform float uClearRamp;   // CLEAR_RAMP * laidWide, in pixels
+uniform float uFeather;     // FEATHER * laidWide, in pixels, never under 1
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${WARP_GLSL}
@@ -61,9 +65,10 @@ export default {
     const program = gpu.program('chromatic-aberration', FRAGMENT);
     return {
       apply({ input, output, values, width, height }) {
-        // The shift in pixels at the corners, and for the even part. A fraction of the height looks the same
-        // at any size.
-        const reach = values.spread * height;
+        // The shift in pixels at the corners, and for the even part. A fraction of the shorter side
+        // looks the same at any size, and the same in a picture taken upright as in one taken wide.
+        const reach = values.spread * Math.min(height, width);
+        const side = laidWide(height, width);
         const angle = (values.angle * Math.PI) / 180;
         const even = [(1.0 - values.outward) * reach * Math.cos(angle), (1.0 - values.outward) * reach * Math.sin(angle)];
         // The picture's centre, and the distance from it to a corner, both between pixel centres.
@@ -78,9 +83,9 @@ export default {
             uCentre: centre,
             uEven: even,
             uGrow: (values.outward * reach) / corner,
-            uClearRadius: values.clear * span(height, width),
-            uClearRamp: CLEAR_RAMP * span(height, width),
-            uFeather: Math.max(FEATHER * span(height, width), 1.0),
+            uClearRadius: values.clear * side,
+            uClearRamp: CLEAR_RAMP * side,
+            uFeather: Math.max(FEATHER * side, 1.0),
           },
           target: output,
         });
