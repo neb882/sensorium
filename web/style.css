@@ -66,13 +66,14 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #compare { touch-action: none; }
 #compare[aria-pressed="true"] { background: #fff; color: #000; }
 #closed-eyes[aria-pressed="true"] { background: #fff; color: #000; }
-/* Ten seconds of the camera (WB-76): a red dot, a square while it records, and the seconds beside it, the number alone where "10 of 10" does not fit. */
+/* Ten seconds of the camera (WB-76): a red dot, a square while it records. Beside it stands "10 s", where that fits, and then the seconds, the number alone where "10 of 10" does not fit. */
 #transport:has(#record:not([hidden])) { container-type: inline-size; }
 #record .icon { width: 22px; height: 22px; fill: #ff4538; stroke: none; }
 #record .i-stop, #record[data-recording="true"] .i-record { display: none; }
 #record[data-recording="true"] .i-stop { display: inline; }
-#record-count { flex: none; font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#record-length, #record-count { flex: none; font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @container (max-width: calc(48px + 3.7em)) { #record-count .of { display: none; } }
+@container (max-width: calc(48px + 2em)) { #record-length { display: none; } }
 #position { flex: 1; min-width: 0; height: var(--hit); margin: 0 var(--s1); background: none; -webkit-appearance: none; appearance: none; --fill: 0%; }
 #position::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, #fff var(--fill), rgba(255, 255, 255, 0.28) var(--fill)); }
 #position::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: #fff; }
@@ -81,8 +82,9 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #position::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
 #time { flex: none; font-size: 12px; color: #ddd; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* While a video or the camera plays the bar fades, and comes back on a touch (the page sets data-active for a moment), a pointer
-   over the picture, or keyboard focus in it (WB-33's rule, kept). While the camera is recorded it stays, so that one tap stops it (WB-76). */
-#app:not([data-full="true"]) #stage[data-playing="true"]:not([data-active="true"], [data-recording="true"]) #stage-bar:not(:hover):not(:has(:focus-visible)) :is(#transport, #stage-tools) { opacity: 0.3; }
+   over the picture, or keyboard focus in it (WB-33's rule, kept). While the camera is recorded it stays, so that one tap stops it,
+   and the part that holds that button stays for as long as the camera runs, so that it can be found (WB-76). */
+#app:not([data-full="true"]) #stage[data-playing="true"]:not([data-active="true"], [data-recording="true"]) #stage-bar:not(:hover):not(:has(:focus-visible)) :is(#transport:not(:has(#record:not([hidden]))), #stage-tools) { opacity: 0.3; }
 #app:not([data-full="true"]) #frame:hover :is(#transport, #stage-tools) { opacity: 1; }
 @media (max-width: 479.98px) {
   #time { display: none; }

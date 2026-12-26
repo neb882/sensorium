@@ -284,7 +284,7 @@ const RECORD_KINDS = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', '
 
 /** The kind this browser records as, or null where it records none of them. */
 export function recordKind() {
-  if (typeof MediaRecorder !== 'function') return null;
+  if (typeof MediaRecorder !== 'function' || typeof MediaRecorder.isTypeSupported !== 'function') return null;
   return RECORD_KINDS.find((kind) => MediaRecorder.isTypeSupported(kind)) ?? null;
 }
 
@@ -333,9 +333,10 @@ export class Recording {
   async stop() {
     this.end();
     let timer;
-    const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), RECORD_WAIT); });
+    let waited = 0; // counted a second at a time and only while the page is shown: a page put to sleep wakes with one turn, not with its time up
+    const late = new Promise((resolve) => { timer = setInterval(() => { if (!document.hidden && (waited += 1000) >= RECORD_WAIT) resolve(null); }, 1000); });
     const file = await Promise.race([this.made, late]);
-    clearTimeout(timer);
+    clearInterval(timer);
     return this.dropped ? null : file;
   }
 

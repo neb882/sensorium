@@ -1,175 +1,33 @@
 // WB-76: ten seconds of the camera. This file proves: a press of the round button records the camera, shown plain meanwhile with no
 // effect drawn, and after ten seconds the recording opens by itself as a video, plays (or waits, with reduced motion) in the same
 // substance, strength and version, and the camera is off; "Save video" keeps every frame of it and says that it has no sound; the
-// recorder is given one track, a picture, with the microphone's box ticked too; and each thing that can happen while it records ends as
-// docs/page/camera.md says: a second press, the camera stopped or ending by itself, the page left, the track muted, a picture of another
-// size, a file or a scene chosen before the press or after it, settings changed, the graphics lost, a flip under way, a recorder that
-// fails. Under one second nothing is kept. It also proves where the button is not shown, that one tap stops a recording at 390 and 320
-// wide and in the full view, that a recording is let go of when something else is chosen, and that the page's words on recording are true.
+// recorder is given one track, a picture, with the microphone's box ticked too, and its bits a second; "Save picture" keeps the plain frame
+// while it records; the seconds and the notes are true; a file with no length is given one or let go of; where the button is not shown; that
+// it does not fade on the page and that one tap stops a recording at 390 and 320 wide and in the full view; that a recording is let go of when
+// something else is chosen; and that the page's words on recording are true. What ends a recording early: camera-record-ends.test.mjs.
 //
-// Chromium's made-up cameras, two of them, asked for at 320 by 240 so that little is drawn, or a canvas in the camera's place where the
-// size must change. One test records its ten seconds; in the others the page's limit is taken away and the test ends the recording, so
-// that a slow machine is never cut off by it. Not checked: a phone, Safari, Firefox, a tab that is really hidden. Nothing here is shown to
-// a person. What was broken to prove each: docs/reports/WB-76.md.
-import { test, before, after } from 'node:test';
+// Chromium's made-up cameras, two of them, asked for at 320 by 240 so that little is drawn, or a canvas in the camera's place. One test
+// records its ten seconds; in the others the page's limit is taken away and the test ends the recording, so that a slow machine is never
+// cut off by it. Not checked: a phone, Safari, Firefox. Nothing here is shown to a person. What was broken to prove each:
+// docs/reports/WB-76.md.
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from 'playwright';
-import { serve, openPage, tempFolder, useOwn, pressControl, BROWSER_FLAGS, ROOT, ONE_STEP } from './support.mjs';
-import { openAndWait, chooseProfile, choosePicture, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
+import { useOwn, pressControl, ROOT, ONE_STEP } from './support.mjs';
+import { choosePicture, draws, drawnAfter } from './uitools.mjs';
 import { sceneShown } from './pagetools.mjs';
 import { saveAndWait } from './savetools.mjs';
+import { useSuite, suite, spy, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, PICTURE, WHILE, FAILED, HOLDS, OPENED } from './recordtools.mjs';
 
-const FLAGS = ['--use-fake-device-for-media-stream=device-count=2', '--use-fake-ui-for-media-stream', '--js-flags=--expose-gc'];
-const PICTURE = path.join(ROOT, 'web/icon-32.png');
-const light = (name, vividness) => ({
-  format: 1, name, class: 'test', about: 'For a test of the camera\'s recording. It stands for no substance.',
-  effects: [{ effect: 'colour-enhancement', standing: 'guessed', source: 'For a test.', params: { vividness: { curve: [[0, 0], [1, vividness]] } } }],
-});
-const WHILE = 'Recording the camera as it is, without sound. The effects come on when it plays.';
-const SHORT = 'That was too short to keep.';
-const FAILED = 'The camera could not be recorded.';
-const KEEP = ' It is in this page only, and goes when you close the page or choose something else. To keep or share it, press "Save" under the picture, then "Save video".';
-const OPENED = new RegExp(`^Your recording: \\d+ seconds?, without sound\\.${KEEP}$`);
+useSuite();
 
-let site, browser, folder;
-before(async () => {
-  site = await serve();
-  folder = tempFolder('camera-record');
-  const args = [...BROWSER_FLAGS, ...FLAGS];
-  try {
-    browser = await chromium.launch({ args });
-  } catch (error) {
-    if (!process.env.CHROMIUM_EXECUTABLE) throw error;
-    browser = await chromium.launch({ args, executablePath: process.env.CHROMIUM_EXECUTABLE });
-  }
-});
-after(async () => {
-  await browser?.close();
-  await site?.close();
-  if (folder) fs.rmSync(folder, { recursive: true, force: true });
-});
-
-/** Put in the page before it loads: what the page asks of the browser is noted, and the test can hold it, change it or make it fail. */
-function spy() {
-  window.recorders = []; // each recorder made, with the kinds of its stream's tracks
-  window.limit = 1e8; // milliseconds that stand in for the recording's ten seconds
-  window.gate = null; // a promise that every reading of a picture waits for
-  window.cameraGate = null; // and every request for a camera
-  window.made = []; // the files the page made an address for, as weak references
-  window.cameraStream = null; // a stream to give in the camera's place
-  const Recorder = window.MediaRecorder;
-  window.MediaRecorder = class extends Recorder {
-    constructor(stream, options) {
-      if (window.refuseRecorder) throw new DOMException('refused by the test', 'NotSupportedError');
-      super(stream, options);
-      this.kinds = stream.getTracks().map((track) => track.kind);
-      window.recorders.push(this);
-    }
-
-    start(...given) { this.at = performance.now(); super.start(...given); }
-  };
-  const later = window.setTimeout.bind(window);
-  window.setTimeout = (callback, ms, ...rest) => later(callback, ms === 10000 ? window.limit : ms, ...rest);
-  const bitmap = window.createImageBitmap.bind(window);
-  window.createImageBitmap = async (...given) => { if (window.gate) await window.gate; return bitmap(...given); };
-  const address = URL.createObjectURL.bind(URL);
-  URL.createObjectURL = (blob) => { window.made.push(new WeakRef(blob)); return address(blob); };
-  const devices = navigator.mediaDevices;
-  const ask = devices.getUserMedia.bind(devices);
-  devices.getUserMedia = async (constraints) => {
-    if (constraints.video && window.cameraGate) await window.cameraGate;
-    if (constraints.video && window.cameraStream) return window.cameraStream();
-    return ask(constraints.video ? { ...constraints, video: { ...constraints.video, width: { exact: 320 }, height: { exact: 240 } } } : constraints);
-  };
-  // A page that is left: a hidden page's animation frames do not come.
-  let hidden = false;
-  let held = [];
-  Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => hidden });
-  Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
-  const frame = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (callback) => frame((time) => { if (hidden) held.push(callback); else callback(time); });
-  window.leave = (gone) => {
-    hidden = gone;
-    document.dispatchEvent(new Event('visibilitychange'));
-    if (gone) return;
-    const late = held;
-    held = [];
-    for (const callback of late) frame(callback);
-  };
-  /** Holds `window[name]` shut; `open()` lets it go, `open(error)` fails it. */
-  window.shut = (name) => {
-    let settle;
-    const gate = new Promise((resolve, reject) => { settle = [resolve, reject]; });
-    gate.catch(() => {});
-    window[name] = gate;
-    window.open = (error) => { window[name] = null; if (error) settle[1](new Error(error)); else settle[0](); };
-  };
-}
-
-function pageTest(name, body, { problems = true, ...options } = {}) {
-  test(name, { timeout: 240000 }, async () => {
-    const opened = await openAndWait(browser, site, openPage, { version: null, tune: false, init: spy, ...options });
-    try {
-      await chooseProfile(opened.page, light('light', 1), 'light.json');
-      await opened.page.waitForFunction(() => document.getElementById('profile-title').textContent.includes('light'));
-      await setSlider(opened.page, '#intensity', 0.6);
-      await body(opened.page, opened);
-      if (problems) assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
-    } finally {
-      await opened.page.close();
-    }
-  });
-}
-
-async function cameraOn(page) {
-  await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on);
-}
-
-/** Two seconds are recorded, as the page counts them. */
-const twoSeconds = (page) => page.waitForFunction(() => Number(document.getElementById('record-seconds').textContent) >= 2 && !document.getElementById('record-count').hidden);
-
-async function record(page) {
-  await pressControl(page, '#record');
-  await twoSeconds(page);
-}
-
-/** The recording is on show: a video, and not the camera. */
-const opened = (page) => page.waitForFunction(() => !window.sensorium.cameraState().on && window.sensorium.videoElement() && document.getElementById('stage').dataset.recording === 'false');
-
-const look = (page) => page.evaluate(() => {
-  const video = window.sensorium.videoElement();
-  const camera = window.sensorium.cameraState();
-  const note = document.getElementById('recording-note');
-  const count = document.getElementById('record-count');
-  return {
-    camera: camera.on,
-    tracks: camera.tracks.map((track) => track.state),
-    note: note.hidden ? '' : note.textContent,
-    button: document.getElementById('record').hidden ? null : document.getElementById('record').getAttribute('aria-label'),
-    count: count.hidden ? null : count.textContent,
-    recording: document.getElementById('stage').dataset.recording,
-    recorders: window.recorders.map((one) => one.state),
-    length: camera.on || !video ? null : video.duration,
-    paused: camera.on || !video ? null : video.paused,
-    version: document.getElementById('app').dataset.version,
-    profile: document.getElementById('profile-title').textContent,
-    intensity: document.getElementById('intensity').value,
-  };
-});
-
-/** The camera is still on show, and the effects are drawn over it again. */
-async function goesOn(page, line) {
-  await page.waitForFunction(() => document.getElementById('stage').dataset.recording === 'false');
-  const now = await look(page);
-  assert.equal(now.camera, true, 'the camera goes on');
-  assert.deepEqual(now.tracks, ['live']);
-  assert.equal(now.note, line);
-  assert.equal(now.button, 'Record 10 seconds');
-  await drawnAfter(page, await draws(page));
+/** The picture's frames in a file, counted by ffprobe. */
+function framesOf(file) {
+  const done = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', file], { encoding: 'utf8' });
+  assert.equal(done.status, 0, done.stderr);
+  return Number.parseInt(done.stdout, 10);
 }
 
 pageTest('ten seconds of the camera open by themselves and play, in the same substance, strength and version, and no effect is drawn meanwhile', async (page) => {
@@ -177,6 +35,9 @@ pageTest('ten seconds of the camera open by themselves and play, in the same sub
   await cameraOn(page);
   await page.waitForFunction(() => window.sensorium.cameraState().cameras === 2 && document.getElementById('picture').dataset.warm === 'done');
   assert.equal(await page.locator('#flip-camera').isVisible(), true);
+  assert.equal(await page.locator('#record-length').textContent(), '10 s');
+  assert.equal(await page.locator('#record-length').isVisible(), true, 'the length stands beside the button');
+  assert.equal(await page.locator('#record-length').getAttribute('aria-hidden'), 'true');
   await pressControl(page, '#closed-eyes');
   const was = await look(page);
   assert.notEqual(was.version, '0', 'a version of its own');
@@ -197,7 +58,13 @@ pageTest('ten seconds of the camera open by themselves and play, in the same sub
   assert.equal(await page.locator('#record-count').getAttribute('aria-hidden'), 'true');
   assert.equal(await page.locator('#flip-camera').isVisible(), false, 'no flip while it records');
   assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'false', 'the press opened the eyes');
+  assert.equal(await page.locator('#record-length').isVisible(), false);
+  assert.equal(await page.locator('#closed-eyes').isVisible(), false, 'no closing of the eyes while it records');
+  await page.keyboard.press('e');
+  assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'false', 'nor by its key');
+  assert.deepEqual(await page.evaluate(() => window.recorders.map((one) => one.bits)), [8e6]);
   await opened(page);
+  assert.equal(await page.locator('#closed-eyes').isVisible(), true, 'the button is back');
   await page.waitForFunction(() => window.sensorium.videoElement().currentTime > 0.2 && !window.sensorium.videoElement().paused);
   const now = await look(page);
   assert.ok(now.length >= 9 && now.length < 60, `the clip is ${now.length} seconds long`);
@@ -222,39 +89,6 @@ pageTest('with reduced motion the recording waits for Play', async (page) => {
   assert.match(now.note, OPENED, 'a second press says nothing of an early end');
 });
 
-/**
- * A canvas in the camera's place, that `window.turn()` stands on its side. Each picture is given to the stream at least 33 ms after the
- * one before. [Chromium's made-up camera, on a sixth of a core, gives some two pictures a millisecond apart, and a played save can leave one
- * of such a pair out (lib/save-video.js, a known limit) or fail. docs/reports/WB-76.md.]
- */
-function turning() {
-  const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width: 320, height: 180 });
-  const context = canvas.getContext('2d');
-  const streams = [];
-  let n = 0;
-  const draw = () => {
-    n += 1;
-    context.fillStyle = `hsl(${(n * 7) % 360} 60% 50%)`;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = '#fff';
-    context.fillRect((n * 5) % canvas.width, 20, 30, 30);
-    // A canvas gives a new recorder its picture by itself, so the next one waits a moment.
-    if (performance.now() - (window.recorders.at(-1)?.at ?? -1000) > 200) for (const stream of streams) for (const track of stream.getVideoTracks()) if (track.readyState === 'live') track.requestFrame();
-    setTimeout(draw, 33);
-  };
-  draw();
-  window.turn = () => { [canvas.width, canvas.height] = [canvas.height, canvas.width]; };
-  window.cameraStream = () => { const stream = canvas.captureStream(0); streams.push(stream); return stream; };
-}
-
-/** The picture's frames in a file, counted by ffprobe. */
-function framesOf(file) {
-  const done = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', file], { encoding: 'utf8' });
-  assert.equal(done.status, 0, done.stderr);
-  return Number.parseInt(done.stdout, 10);
-}
-
 pageTest('a save holds every frame of the recording and says it has no sound, also after the camera was on again', async (page) => {
   await page.evaluate(turning);
   await cameraOn(page);
@@ -274,8 +108,8 @@ pageTest('a save holds every frame of the recording and says it has no sound, al
     const files = window.made.map((one) => one.deref()).filter(Boolean);
     return { own: await text(files.find((file) => file.name?.startsWith('recording.'))), saved: await text(files.at(-1)), names: files.map((file) => file.name) };
   });
-  const own = path.join(folder, 'own');
-  const film = path.join(folder, 'film');
+  const own = path.join(suite.folder, 'own');
+  const film = path.join(suite.folder, 'film');
   fs.writeFileSync(own, Buffer.from(base64.own, 'base64'));
   fs.writeFileSync(film, Buffer.from(base64.saved, 'base64'));
   assert.match(base64.names.at(-1), /^sensorium/);
@@ -298,248 +132,68 @@ pageTest('no sound is recorded, with the microphone\'s box ticked', async (page)
   assert.deepEqual((await look(page)).tracks, ['ended', 'ended'], 'the camera and the microphone are off');
 });
 
-pageTest('a second press within the first second keeps nothing, and the camera goes on with its warm-up started again', async (page) => {
+pageTest('"Save picture" while it records keeps the plain frame, beside itself', async (page) => {
+  await cameraOn(page);
+  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done');
+  await drawnAfter(page, await draws(page)); // a frame drawn with the effects is held too, and is not the one to save
+  await pressControl(page, '#save-open');
+  await page.evaluate(() => { document.getElementById('save-beside').checked = true; });
+  await record(page);
+  const download = page.waitForEvent('download');
+  await pressControl(page, '#save');
+  await download;
+  const halves = await page.evaluate(async () => {
+    const file = window.made.map((one) => one.deref()).filter((one) => one?.type === 'image/png').at(-1);
+    const bitmap = await createImageBitmap(file);
+    const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    const [left, right] = [0, bitmap.width / 2].map((x) => context.getImageData(x, 0, bitmap.width / 2, bitmap.height).data);
+    let differ = 0;
+    for (let i = 0; i < left.length; i++) if (left[i] !== right[i]) differ += 1;
+    return { differ, width: bitmap.width };
+  });
+  assert.deepEqual(halves, { differ: 0, width: 640 });
+});
+
+pageTest('the seconds beside the button are those that have passed, and while the camera warms its note does not speak of that', async (page) => {
   await cameraOn(page);
   await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'counting');
-  const warm = await page.evaluate(() => {
-    document.getElementById('record').click();
-    const pressed = window.recorders.length;
-    document.getElementById('record').click();
-    return { pressed, before: window.sensorium.cameraState().seconds };
-  });
-  assert.equal(warm.pressed, 1, 'Record can be pressed in the camera\'s first three seconds');
-  await goesOn(page, SHORT);
-  const until = await page.evaluate(() => new Promise((resolve) => {
-    const step = () => { if (document.getElementById('picture').dataset.warm === 'done') resolve(window.sensorium.cameraState().seconds); else requestAnimationFrame(step); };
-    step();
-  }));
-  assert.ok(until >= warm.before + 3, `the warm-up is counted afresh: over at ${until}, from ${warm.before}`);
+  const note = await page.evaluate(() => { document.getElementById('record').click(); return document.getElementById('camera-note').textContent; });
+  assert.match(note, /^The camera's picture is drawn on this device/);
+  await page.waitForFunction(() => window.recorders.at(-1).startedAt);
+  for (const [at, shown] of [[3.9, '3'], [4.1, '4'], [10.4, '10']]) {
+    await page.evaluate((seconds) => window.stopAt(seconds), at);
+    await page.waitForTimeout(300); // the page counts ten times a second
+    assert.equal(await page.locator('#record-seconds').textContent(), shown, `${at} seconds in`);
+  }
 });
 
-pageTest('"Stop the camera" ends the recording and opens it; under a second the page goes back as it does without one', async (page) => {
-  await cameraOn(page);
-  await page.evaluate(() => { document.getElementById('record').click(); document.getElementById('camera').click(); });
-  await page.waitForFunction(() => !window.sensorium.cameraState().on);
-  let now = await look(page);
-  assert.deepEqual([now.note, now.length, now.tracks, await messageOf(page)], ['', null, ['ended'], '']);
-  await cameraOn(page);
-  await record(page);
-  await pressControl(page, '#camera');
-  await opened(page);
-  now = await look(page);
-  assert.deepEqual(now.tracks, ['ended']);
-  assert.match(now.note, /^The recording ended when the camera stopped\. Your recording: /);
-});
-
-/** The camera's track ends as an unplugged camera's does. */
-const unplug = () => { const { stream } = window.recorders.at(-1); const [track] = stream.getTracks(); track.stop(); track.dispatchEvent(new Event('ended')); };
-
-pageTest('a camera that ends by itself ends the recording and opens it; under a second the page goes back with the line it has today', async (page) => {
-  await cameraOn(page);
-  await page.evaluate(`document.getElementById('record').click(); (${unplug})();`);
-  await page.waitForFunction(() => !window.sensorium.cameraState().on);
-  await page.waitForFunction(() => document.getElementById('message').textContent === 'The camera stopped.');
-  assert.equal((await look(page)).note, '');
-  await cameraOn(page);
-  await record(page);
-  await page.evaluate(`(${unplug})()`);
-  await opened(page);
-  assert.match((await look(page)).note, /^The recording ended when the camera stopped\. Your recording: /);
-});
-
-pageTest('a page that is left ends the recording, which opens once the page is shown; under a second the camera goes on', async (page) => {
-  await cameraOn(page);
-  await page.evaluate(() => { document.getElementById('record').click(); window.leave(true); });
-  await page.evaluate(() => window.leave(false));
-  await goesOn(page, SHORT);
-  await record(page);
-  await page.evaluate(() => window.leave(true));
-  await page.waitForFunction(() => window.recorders.at(-1).state === 'inactive', null, { polling: 50 });
-  await page.waitForTimeout(1000); // time in which it would open
-  assert.equal((await look(page)).camera, true, 'nothing opens behind the visitor\'s back');
-  await page.evaluate(() => window.leave(false));
-  await opened(page);
-  assert.match((await look(page)).note, /^The recording ended when you left the page\. Your recording: /);
-});
-
-pageTest('a muted track ends the recording and opens it; under a second the camera goes on', async (page) => {
-  const mute = () => window.recorders.at(-1).stream.getTracks()[0].dispatchEvent(new Event('mute'));
-  await cameraOn(page);
-  await page.evaluate(`document.getElementById('record').click(); (${mute})();`);
-  await goesOn(page, SHORT);
-  await record(page);
-  await page.evaluate(`(${mute})()`);
-  await opened(page);
-  assert.match((await look(page)).note, /^The recording ended when the camera stopped\. Your recording: /);
-});
-
-pageTest('a picture that changes shape ends the recording at once, and what opens plays to its end with no error', async (page) => {
-  await page.evaluate(turning);
-  await cameraOn(page);
-  await record(page);
-  await page.evaluate(() => window.turn());
-  await opened(page);
-  assert.match((await look(page)).note, /^The recording ended when the picture changed shape\. Your recording: /);
-  assert.match(await page.evaluate(() => window.recorders[0].mimeType), /avc1/, 'H.264, the kind asked for first');
-  const end = await page.evaluate(() => new Promise((resolve) => {
-    const video = window.sensorium.videoElement();
-    video.loop = false;
-    const over = () => resolve({ error: video.error?.message ?? null, ended: video.ended, size: [video.videoWidth, video.videoHeight] });
-    for (const name of ['ended', 'error']) video.addEventListener(name, over);
-    if (video.error || video.ended) over();
-    video.play().catch(() => {});
-  }));
-  assert.deepEqual(end, { error: null, ended: true, size: [320, 180] });
-});
-
-pageTest('a recording that breaks before its last frame is dropped with a line', async (page) => {
-  await page.evaluate(turning);
-  await cameraOn(page);
-  await pressControl(page, '#record');
-  // The video says it broke once it has been moved to its last frame.
+pageTest('a file that gives no length is moved to its far end once; one that still has none is let go of with a line', async (page) => {
+  // Every video says that it is endless until it has been moved to its far end so many times, or for good. [`openVideo` moves it once.]
   await page.evaluate(() => {
-    const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
-    window.toEnd = 0;
-    Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', { ...time, set(value) { if (value > 1 && value < 1e6) { this.broke = true; window.toEnd += 1; } time.set.call(this, value); } });
-    Object.defineProperty(HTMLMediaElement.prototype, 'error', { configurable: true, get() { return this.broke ? { message: 'made up' } : null; } });
+    const { prototype } = HTMLMediaElement;
+    const [length, time] = ['duration', 'currentTime'].map((name) => Object.getOwnPropertyDescriptor(prototype, name));
+    window.moves = 2;
+    Object.defineProperty(prototype, 'duration', { ...length, get() { const real = length.get.call(this); return real > 0 && this.src && (this.far ?? 0) < window.moves ? Infinity : real; } });
+    Object.defineProperty(prototype, 'currentTime', { ...time, set(value) { if (value > 1e6) this.far = (this.far ?? 0) + 1; time.set.call(this, value); } });
   });
-  await twoSeconds(page);
-  await page.evaluate(() => window.turn());
-  await goesOn(page, FAILED);
-  assert.equal(await page.evaluate(() => window.toEnd), 1, 'the page looked at the last frame');
-});
-
-pageTest('a file or a scene chosen after the press wins, and the recording is let go of', async (page) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await cameraOn(page);
   await record(page);
-  await choosePicture(page, PICTURE);
-  await page.waitForFunction(() => !window.sensorium.cameraState().on);
-  let now = await look(page);
-  assert.deepEqual([now.recorders, now.tracks, now.note, now.recording], [['inactive'], ['ended'], '', 'false']);
-  assert.equal(await page.evaluate(() => window.made.length), 0, 'no recording was opened');
-  await cameraOn(page);
-  await record(page);
-  await useOwn(page, '#test-video');
-  await sceneShown(page);
-  now = await look(page);
-  assert.deepEqual([now.recorders, now.tracks, now.note], [['inactive', 'inactive'], ['ended'], '']);
-});
-
-/** A file is chosen whose reading waits. */
-async function chooseSlowly(page) {
-  await page.evaluate(() => window.shut('gate'));
-  await choosePicture(page, PICTURE);
-}
-const photoShown = (page) => page.waitForFunction(() => !window.sensorium.cameraState().on && document.getElementById('picture').width === 32);
-
-pageTest('a file chosen before the press and still being read wins as it comes, while the camera records', async (page) => {
-  await cameraOn(page);
-  await chooseSlowly(page);
-  await record(page);
-  await page.evaluate(() => window.open());
-  await photoShown(page);
-  const now = await look(page);
-  assert.deepEqual([now.recorders, now.note, now.recording], [['inactive'], '', 'false']);
-});
-
-for (const when of ['before', 'after']) {
-  pageTest(`a file chosen ${when} the press and still being read as the recording ends wins, and one that cannot be read leaves the recording`, async (page) => {
-    for (const [round, broken] of [[1, null], [2, 'broken by the test']]) {
-      await cameraOn(page);
-      if (when === 'before') await chooseSlowly(page);
-      await record(page);
-      if (when === 'after') await chooseSlowly(page);
-      await pressControl(page, '#record');
-      await page.waitForFunction((n) => window.recorders.length === n && window.recorders.at(-1).state === 'inactive', round);
-      await page.waitForTimeout(500); // time in which the recording would open
-      assert.equal((await look(page)).camera, true, 'the recording waits for the file');
-      await page.evaluate((error) => window.open(error), broken);
-      if (!broken) {
-        await photoShown(page);
-        await page.waitForTimeout(500); // time in which the recording would come over it
-        const now = await look(page);
-        assert.deepEqual([now.length, now.note], [null, '']);
-      } else {
-        await opened(page);
-        assert.match((await look(page)).note, OPENED);
-        assert.equal(await messageOf(page), 'This file could not be read as a picture.', 'why the file did not come is still said');
-      }
-    }
-  });
-}
-
-pageTest('a scene still being read as the recording ends wins', async (page) => {
-  await cameraOn(page);
-  await page.evaluate(() => window.shut('gate'));
-  await useOwn(page, '[data-place="moss"]');
-  await record(page);
-  await pressControl(page, '#record');
-  await page.waitForFunction(() => window.recorders.at(-1).state === 'inactive');
-  await page.evaluate(() => window.open());
-  await sceneShown(page);
-  await page.waitForTimeout(500); // time in which the recording would come over it
-  assert.deepEqual([await page.locator('#test-video-note').isVisible(), (await look(page)).note], [true, '']);
-});
-
-pageTest('substance, strength and version changed while it records: it goes on, and opens with what is set then', async (page) => {
-  await cameraOn(page);
-  await record(page);
-  const before = await look(page);
-  await chooseProfile(page, light('other', 2), 'other.json');
-  await page.waitForFunction(() => document.getElementById('profile-title').textContent.includes('other'));
-  await setSlider(page, '#intensity', 0.9);
-  await pressControl(page, '#another');
-  const during = await look(page);
-  assert.deepEqual([during.recorders, during.recording], [['recording'], 'true']);
-  assert.notEqual(during.version, before.version);
   await pressControl(page, '#record');
   await opened(page);
   const now = await look(page);
-  assert.deepEqual([now.profile, now.intensity, now.version], [during.profile, '0.9', during.version]);
-});
-
-pageTest('the graphics lost while it records: the recording goes on, and opens and plays once they are back', async (page) => {
+  assert.ok(now.length >= 1.5 && now.length < 60, `${now.length} seconds`);
+  assert.match(now.note, new RegExp(`^Your recording: ${Math.round(now.length)} seconds, `));
+  const video = await page.evaluate(() => { const one = window.sensorium.videoElement(); return { far: one.far, at: one.currentTime, loop: one.loop }; });
+  assert.deepEqual(video, { far: 2, at: 0, loop: true });
   await cameraOn(page);
+  await page.evaluate(() => { window.moves = Infinity; });
   await record(page);
-  await page.evaluate(() => new Promise((resolve) => {
-    const canvas = document.getElementById('picture');
-    window.graphics = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
-    canvas.addEventListener('webglcontextlost', () => setTimeout(resolve, 0), { once: true });
-    window.graphics.loseContext();
-  }));
-  assert.deepEqual((await look(page)).recorders, ['recording']);
-  await pressControl(page, '#record');
-  await opened(page);
-  assert.equal((await look(page)).paused, true, 'it does not run on unseen');
-  await page.evaluate(() => window.graphics.restoreContext());
-  await page.waitForFunction(() => window.sensorium.videoElement().currentTime > 0.1 && !window.sensorium.videoElement().paused);
-  await drawnAfter(page, await draws(page));
-});
-
-pageTest('a press during a flip does nothing', async (page) => {
-  await cameraOn(page);
-  await page.waitForFunction(() => window.sensorium.cameraState().cameras === 2);
-  await page.evaluate(() => window.shut('cameraGate'));
-  await pressControl(page, '#flip-camera');
-  await pressControl(page, '#record');
-  const now = await look(page);
-  assert.deepEqual([now.recorders, now.recording, now.note], [[], 'false', '']);
-  await page.evaluate(() => window.open());
-  await page.waitForFunction(() => !window.sensorium.cameraState().flipping);
-  await record(page); // and once it is over the other camera is recorded
-});
-
-pageTest('a recorder that cannot start or fails leaves a line, and the camera goes on', async (page) => {
-  await cameraOn(page);
-  await page.evaluate(() => { window.refuseRecorder = true; });
   await pressControl(page, '#record');
   await goesOn(page, FAILED);
-  await page.evaluate(() => { window.refuseRecorder = false; });
-  await record(page);
-  await page.evaluate(() => window.recorders.at(-1).dispatchEvent(new Event('error')));
-  await goesOn(page, FAILED);
-  await record(page); // it can be tried again, and the line is gone
-  assert.equal((await look(page)).note, WHILE);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'record', 'the focus is on the button again');
 });
 
 pageTest('no button over a picture, a photo, a scene or a video', async (page) => {
@@ -565,6 +219,11 @@ for (const name of ['MediaRecorder', 'VideoEncoder']) {
   }, { init: `(${spy})(); delete window.${name};` });
 }
 
+pageTest('no button and no error where the browser cannot say what it records', async (page) => {
+  await cameraOn(page);
+  assert.equal(await page.locator('#record').isVisible(), false);
+}, { init: `(${spy})(); window.MediaRecorder = class {};` });
+
 /** The things on the bar that are seen, with the count at its widest, and the pairs of them that overlap. */
 const bar = (page) => page.evaluate(() => {
   const seconds = document.getElementById('record-seconds');
@@ -584,8 +243,12 @@ const bar = (page) => page.evaluate(() => {
   return { ids: boxes.map(({ id }) => id), over, out, side: boxes.find(({ id }) => id === 'record')?.box.width };
 });
 
-/** The opacity a visitor sees the button at: its own and that of all it lies in. */
-const opacity = (page) => page.evaluate(() => { let seen = 1; for (let one = document.getElementById('record'); one; one = one.parentElement) seen *= Number(getComputedStyle(one).opacity); return seen; });
+/** The opacity a visitor sees the button and the picture's own buttons at: their own and that of all they lie in. */
+const seen = (most = null) => {
+  const at = ['record', 'compare'].map((id) => { let seen = 1; for (let one = document.getElementById(id); one; one = one.parentElement) seen *= Number(getComputedStyle(one).opacity); return seen; });
+  return most === null ? at : at[1] <= most;
+};
+const opacity = (page) => page.evaluate(seen);
 
 /** A finger's tap, by the browser's own input. */
 async function tap(page, selector) {
@@ -611,17 +274,21 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
       const before = await bar(page);
       assert.ok(before.ids.includes('record') && before.ids.includes('flip-camera'), before.ids.join(' '));
       assert.deepEqual([before.over, before.out, before.side], [[], [], 40]);
-      // The steps after which the bar fades: a touch, and no focus and no pointer on the picture. The page's own mark of a touch goes
-      // after a moment, and the fade is over a third of a second later.
+      assert.equal(before.ids.includes('record-length'), full || width === 390, 'the length stands beside it where it fits');
+      // The steps after which the bar fades: a touch, and no focus and no pointer on the picture. Then the page's own 2.5 seconds run out.
       const quiet = async () => {
-        await page.evaluate(() => { document.getElementById('picture').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); document.activeElement.blur(); });
-        if (full) await page.waitForTimeout(3500); // there the mark is what must stay, so no end of it can be waited for
-        else await page.waitForFunction(() => document.getElementById('stage').dataset.active === 'false');
-        await page.waitForTimeout(600);
+        const rested = await page.evaluate(() => {
+          document.getElementById('picture').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+          document.activeElement.blur();
+          return window.rested;
+        });
+        await page.waitForFunction((n) => window.rested > n, rested);
       };
       await quiet();
+      await page.waitForFunction(seen, full ? 0 : 0.3); // the fade is over
       const faded = await opacity(page);
-      assert.ok(faded < 0.5, `without a recording the button fades (${faded})`);
+      // On the page the button to record stays, so that it can be found. In the full view it goes with the rest.
+      assert.equal(faded[0], full ? 0 : 1, `without a recording: ${faded}`);
       // A touch brings the controls back, and the button is pressed in the turn in which they take presses again.
       await tap(page, '#picture');
       await page.waitForFunction((view) => {
@@ -634,12 +301,13 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
       assert.ok(during.ids.includes('record-count') && !during.ids.includes('flip-camera'), during.ids.join(' '));
       assert.deepEqual([during.over, during.out, during.side], [[], [], 40]);
       await quiet();
-      assert.equal(await opacity(page), 1, 'while it records the button stays');
+      await page.waitForTimeout(600); // twice what a fade takes: none may come
+      assert.deepEqual(await opacity(page), [1, 1], 'while it records the button stays, and the bar with it');
       assert.equal(await page.locator('#recording-note').isVisible(), true);
       await tap(page, '#record');
       await opened(page);
       if (!full) return;
-      assert.match((await look(page)).note, /To keep or share it, leave full screen, press "Save", then "Save video"\.$/);
+      assert.match((await look(page)).note, new RegExp(`To keep or share it, leave full screen, press "Save", then "Save video"\\.${HOLDS}$`));
       // The note goes with the controls once the recording plays, and says the other words on the page.
       await page.waitForFunction(() => getComputedStyle(document.getElementById('recording-note')).opacity === '0');
       await page.keyboard.press('Escape');
@@ -649,18 +317,22 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
   }
 }
 
-pageTest('at 320 wide in the full view, held upright with an upright picture, the number stands alone beside the button, and nothing overlaps', async (page) => {
+pageTest('at 320 wide in the full view, held upright with an upright picture, nothing overlaps, and the length and "of 10" give way where they do not fit', async (page) => {
   await page.evaluate(turning);
   await page.evaluate(() => { window.turn(); document.documentElement.requestFullscreen = () => Promise.reject(new Error('not in a test')); });
   await cameraOn(page);
   await page.waitForFunction(() => window.sensorium.cameraState().cameras === 2);
   await pressControl(page, '#full-screen');
   const before = await bar(page);
-  assert.deepEqual([before.over, before.out, before.ids.includes('flip-camera')], [[], [], true]);
+  assert.deepEqual([before.over, before.out, before.ids.includes('flip-camera'), before.ids.includes('record-length')], [[], [], true, false]);
   await page.evaluate(() => document.getElementById('record').click());
   await twoSeconds(page);
   const during = await bar(page);
   assert.deepEqual([during.over, during.out, during.side], [[], [], 40]);
+  assert.match(await page.locator('#record-count').innerText(), /^\d+ of 10$/);
+  await page.setViewportSize({ width: 240, height: 568 }); // as narrow as larger text makes a phone
+  const narrow = await bar(page);
+  assert.deepEqual([narrow.over, narrow.out, narrow.side], [[], [], 40]);
   assert.match(await page.locator('#record-count').innerText(), /^\d+$/);
 }, { width: 320, height: 568 });
 
@@ -683,6 +355,6 @@ test('the page never says that nothing is recorded without "unless you press Rec
     for (const [, after_] of words.matchAll(/nothing is recorded([^.]*)/gi)) assert.match(after_, /^ unless you press Record/, file);
   }
   const page = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-  assert.match(page, /If you press Record, up to ten seconds are kept in this page until you close it or choose something else\./);
+  assert.match(page, /If you press Record, up to ten seconds are kept in this page until you close it or open another picture or video\./);
   assert.match(fs.readFileSync(path.join(ROOT, 'web/app.js'), 'utf8'), /Nothing is recorded unless you press Record, and nothing is sent\./);
 });

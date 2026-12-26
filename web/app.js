@@ -76,7 +76,7 @@ const state = {
   shown: null, // the ImageData on the canvas, 'canvas' for a video's frame (read from the canvas when it is saved), or null while what is on it is not what these settings give
   listValue: '', // the entry of the profile list that is in use
   reading: null, // {seq, done}: the file or scene being read last (WB-76), its number in `pictureSeq` and a promise of its end; null once it is over
-  recording: null, // the recording of the camera (WB-76), {clip, recorder, width, height, how, stopped, listeners}, from the press until what it gave is on show or it is let go of
+  recording: null, // the recording of the camera (WB-76), {clip, recorder, width, height, how, stopped, waits, listeners}, from the press until what it gave is on show or it is let go of
   recordingLine: '', // the line on a recording that came to nothing
   pictureSeq: 0, // each choice of a picture, a video, a scene or the camera takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
@@ -2198,7 +2198,7 @@ function onKey(event) {
   } else if (key === 'c') {
     if (!event.repeat) startCompare();
   } else if (key === 'e') {
-    if (!event.repeat) setEyes(!eyes.held);
+    if (!event.repeat && !$('closed-eyes').hidden) setEyes(!eyes.held); // hidden while the camera is recorded (WB-76)
   } else if (key === 'v') {
     if (!event.repeat && !$('another').disabled) act(anotherVersion);
   } else if (key === 'f') {
@@ -2599,7 +2599,7 @@ async function readPicture(blob, { back = false, whole = null, quiet = false } =
   if (!image) {
     try {
       clip = await openVideo(blob);
-      if (whole && !(await whole(clip))) { clip.dispose(); throw new Error('not whole'); }
+      if ((recordings.has(blob) && !(await hasLengthAtLast(clip))) || (whole && !(await whole(clip)))) { clip.dispose(); throw new Error('not whole'); }
     } catch {
       if (mine !== state.pictureSeq) return 'late';
       if (!quiet) showMessage(kind === 'video' ? CANNOT_PLAY : NOT_EITHER, 'picture');
@@ -2929,6 +2929,7 @@ async function stopCamera(why = '') {
 // ---- ten seconds of the camera (WB-76) ----
 
 const RECORD_PLAIN = 'Recording the camera as it is, without sound. The effects come on when it plays.';
+const RECORD_WAITS = 'Your recording is made. It opens if the file you chose cannot be shown.';
 const RECORD_SHORT = 'That was too short to keep.';
 const RECORD_FAILED = 'The camera could not be recorded.';
 /** What the note says first of a recording that ended before its ten seconds and not by a press of its button, by what ended it. */
@@ -2938,6 +2939,7 @@ const RECORD_ENDED = {
   shape: 'The recording ended when the picture changed shape. ',
 };
 const RECORD_LOOK = 20000; // milliseconds the move to the last frame of a recording may take
+const RECORD_LENGTH = 5000; // and the browser to work out a length its file does not give. Guessed
 
 /** The files that are recordings of the camera, each with what ended it early (RECORD_ENDED) or ''. It holds no file: one that is let go of leaves it. */
 const recordings = new WeakMap();
@@ -2945,16 +2947,16 @@ const recordings = new WeakMap();
 /** The note on the recording that is on show. */
 function recordedWords(clip) {
   const seconds = Math.max(1, Math.round(clip.duration));
-  const where = isFull() ? 'leave full screen, press "Save", then "Save video"' : 'press "Save" under the picture, then "Save video"';
-  return `${recordings.get(clip.file)}Your recording: ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, without sound. It is in this page only, and goes when you close the page or choose something else. To keep or share it, ${where}.`;
+  const where = isFull() ? 'leave full screen, press "Save", then "Save video"' : 'press "Save", then "Save video"';
+  return `${recordings.get(clip.file)}Your recording: ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, without sound. To keep or share it, ${where}. Only this page holds it, until you close it or open another picture or video.`;
 }
 
-/** The button, the seconds beside it, "Flip camera", the note and the bar, as the recording stands. */
+/** The button, the seconds beside it, "Flip camera" and "Close your eyes", the note and the bar, as the recording stands. */
 function showRecording() {
   const { clip, recording } = state;
   const button = $('record');
   const on = Boolean(recording) && !recording.how; // it is still recording
-  button.hidden = !(clip?.live && recordKind() && canSave());
+  button.hidden = !(clip?.live && recordKind() && canSave()) || Boolean(recording?.how); // one that has ended has nothing to press
   const words = on ? 'Stop recording' : `Record ${RECORD_SECONDS} seconds`;
   if (button.title !== words) {
     button.title = words;
@@ -2962,11 +2964,13 @@ function showRecording() {
     button.querySelector('.words').textContent = words;
   }
   button.dataset.recording = String(on);
+  $('record-length').hidden = button.hidden || on;
   $('record-count').hidden = !on;
   if (on) $('record-seconds').textContent = String(Math.min(RECORD_SECONDS, Math.floor(recording.recorder.seconds)));
   $('flip-camera').hidden = !clip?.live || state.cameras.length < 2 || Boolean(recording);
+  $('closed-eyes').hidden = Boolean(recording); // there is nothing to close them on, and the recording would open in the dark
   $('stage').dataset.recording = String(Boolean(recording));
-  const said = on ? RECORD_PLAIN : clip?.file && recordings.has(clip.file) ? recordedWords(clip) : state.recordingLine;
+  const said = on ? RECORD_PLAIN : recording?.waits ? RECORD_WAITS : clip?.file && recordings.has(clip.file) ? recordedWords(clip) : state.recordingLine;
   const note = $('recording-note');
   if (note.textContent !== said) note.textContent = said;
   note.hidden = !said;
@@ -3007,7 +3011,7 @@ function pressRecord() {
     showRecording();
     return;
   }
-  state.recording = { clip, recorder, width: video.videoWidth, height: video.videoHeight, how: null, stopped: null, listeners };
+  state.recording = { clip, recorder, width: video.videoWidth, height: video.videoHeight, how: null, stopped: null, waits: false, listeners };
   if (eyes.held) setEyes(false);
   video.addEventListener('resize', () => { if (shapeChanged()) endRecording('shape'); }, { signal }); // it comes for the first size too
   track.addEventListener('mute', () => endRecording(document.hidden ? 'left' : 'camera'), { signal });
@@ -3040,26 +3044,38 @@ async function endRecording(how, stop = null) {
   const { clip, recorder } = recording;
   if (stop !== null) recording.stopped = recording.stopped || stop;
   if (recording.how) { // it has ended already, and waits for what is still being read
-    if (recording.file && recording.stopped !== null) clip.letGo();
+    if (recording.file && recording.stopped !== null) letCameraGo(clip);
     return;
   }
   recording.how = how;
   recording.listeners.abort();
   const short = recorder.seconds < RECORD_LEAST;
+  const pressed = document.activeElement === $('record'); // it is hidden from here on, and loses the focus
   if (how === 'failed' || short) { await leaveRecording(how === 'failed' ? RECORD_FAILED : RECORD_SHORT); return; }
   showRecording();
   const file = await recorder.stop();
   if (state.recording !== recording) return; // something else came on show
-  if (!file) { await leaveRecording(RECORD_FAILED); return; }
+  const failed = async () => {
+    await leaveRecording(RECORD_FAILED);
+    if (pressed && document.activeElement === document.body && !$('record').hidden) $('record').focus({ preventScroll: true });
+  };
+  if (!file) { await failed(); return; }
   recording.file = file;
   recordings.set(file, RECORD_ENDED[how] ?? '');
-  if (recording.stopped !== null) clip.letGo(); // the camera is off at once, and the picture keeps its last frame
+  if (recording.stopped !== null) letCameraGo(clip);
   let result = 'late';
   let keepFocus = false;
   while (result === 'late') {
     // A file or a scene still being read was chosen before the recording was there, and wins, unless it comes to nothing.
-    while (document.hidden || state.reading?.seq === state.pictureSeq) await (document.hidden ? pageShown() : state.reading.done.catch(() => {}));
-    if (state.recording !== recording) return;
+    const reading = () => state.reading?.seq === state.pictureSeq;
+    while (document.hidden || reading()) {
+      recording.waits = reading();
+      showRecording();
+      await (document.hidden ? pageShown() : state.reading.done.catch(() => {}));
+      if (state.recording !== recording) return;
+    }
+    recording.waits = false;
+    showRecording();
     const at = document.activeElement;
     keepFocus = at !== document.body && at !== $('record') && !$('own').contains(at); // the visitor is at another control
     const said = messageFrom === 'picture' ? $('message').textContent : ''; // why a file chosen meanwhile did not come
@@ -3067,16 +3083,27 @@ async function endRecording(how, stop = null) {
     if (result === 'shown' && said) showMessage(said, 'picture');
     if (result !== 'shown' && state.recording !== recording) return;
   }
-  if (result === 'failed') { await leaveRecording(RECORD_FAILED); return; }
+  if (result === 'failed') { await failed(); return; }
+  const { clip: shown } = state;
+  if (document.hidden) await pageShown(); // left in the moment it opened: it does not play unseen
+  if (state.clip !== shown) return;
   if (isFull()) wakeFull(); // the note is seen for as long as the controls
   playOpened();
   if (!keepFocus) focusPicture();
+}
+
+/** The camera is off at once, and the microphone with it (AU-20). The picture keeps its last frame. */
+function letCameraGo(clip) {
+  clip.letGo();
+  stopHearing();
+  $('hear-room').checked = false;
 }
 
 /** The recording under way is let go of, with a line. The camera is drawn on as after "Hold to compare", or, stopped meanwhile, goes. */
 async function leaveRecording(line) {
   const { clip, stopped } = state.recording;
   dropRecording();
+  showRecording(); // not once what was before has been read again: until then it would say that it records
   if (stopped !== null) {
     await stopCamera(stopped);
     if (line === RECORD_SHORT) return; // as a camera stopped with no recording
@@ -3104,12 +3131,32 @@ function pageShown() {
   });
 }
 
+/** Waits until `done()`, for `ms` milliseconds at most. They are counted in turns and only while the page is shown, as `Recording.stop` counts. */
+async function within(ms, done) {
+  for (let waited = 0; !done() && waited < ms; waited += document.hidden ? 0 : 50) await new Promise((resolve) => { setTimeout(resolve, 50); });
+  return done();
+}
+
+/**
+ * Whether a video has a length. One whose file gives none is moved to its far end once, from which the browser works it out, and back to
+ * its start. Whether any browser records such a file is not known.
+ */
+async function hasLengthAtLast(clip) {
+  if (clip.duration > 0) return true;
+  const { video } = clip;
+  video.loop = false; // or the far end would be the start
+  video.currentTime = 1e9;
+  const has = await within(RECORD_LENGTH, () => clip.duration > 0 || video.error) && !video.error;
+  video.loop = true;
+  if (has) await clip.seek(0);
+  return has;
+}
+
 /** Whether a video can be read to its last frame. A recording whose picture changed size on the way ends in a decode error, which `seek` does not tell. */
 async function playsToEnd(clip) {
   const { video } = clip;
-  const until = performance.now() + RECORD_LOOK;
   await clip.seek(Math.max(0, clip.duration - 0.001)); // at the length itself a video that loops goes to its start
-  while (video.seeking && !video.error && performance.now() < until) await new Promise((resolve) => { setTimeout(resolve, 50); });
+  await within(RECORD_LOOK, () => !video.seeking || video.error);
   if (video.error || video.seeking) return false;
   await clip.seek(0);
   return !video.error;
