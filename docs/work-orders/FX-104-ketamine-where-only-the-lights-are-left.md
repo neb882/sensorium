@@ -1,6 +1,6 @@
 # FX-104: ketamine's third place, where only the lights are left
 
-> **Status 2026-12-26:** built and reviewed; round 2 is under way (a lamp in a dim room, and checks that miss a break).
+> **Status 2026-12-26:** done after two rounds and merged. Left: a dim room of mostly bare lit wall goes black when a lamp is lit in it; the moss path's lines still read a little as an outline.
 
 **Branch:** `fx-104`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Commit after each step.
 

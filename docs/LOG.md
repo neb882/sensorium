@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 00:34 FX-104 merged after two rounds: ketamine has a third place. In about a third of the versions the scene stays where it stands, doubles, turns slowly about itself and sinks into black until only its lights are left: a window, a lamp, a sky behind bare trees, with faint lines round them. The first round went by a part of the brightest point of the picture, a rule of the order's own, so that one lamp put out a dim room and a flame made it blink; the second goes by the picture's middle and by what is near. Not met: a dim room that is mostly bare lit wall still goes black when a lamp is lit in it.
 - 00:17 FX-107 merged: LSD. Behind closed eyes at the middle of the slider the pattern stands whole and sharp, where it was coloured fog with pieces of pattern in it. At 1 the lines of the pattern are single out to the frame's sides: the colour fringe now lies under them, and no longer splits each into a red, a green and a blue one. At 0.5 the tiles stand on a wall in a few joined patches that grow out from their middles, and not as single stars strewn over it. Every version's open view is laid out anew. Still weak: the hillside's own twigs near the sides are parted into red and blue, and a thin trunk there can have a purer coloured side than before. The main session read the diff and looked at the sheets; nobody has rated it.
 
 ## 2026-12-25 (the main session)
