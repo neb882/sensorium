@@ -171,6 +171,7 @@
   "web/tests/voices-paced.test.mjs": 9.0,
   "web/tests/waves-video.test.mjs": 12.1,
   "web/tests/waves.test.mjs": 8.2,
+  "web/tests/whole-people.test.mjs": 80.0,
   "web/tests/widen.test.mjs": 4.5
  }
 }

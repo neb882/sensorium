@@ -1818,12 +1818,13 @@ export function stayOf(e, shuts) {
   return { from, to, soon: m === undefined ? QUICK : 0, late: to === n ? 0 : QUICK, walks: m === undefined && n === undefined && !(e.s === 0 && e.n === 0) };
 }
 
-/** How much of a person who stands so is there at `seconds`. */
-export function thereAt({ from, to, soon, late }, seconds) {
-  const on = soon > 0 ? smooth((seconds - from) / soon + 0.5) : seconds >= from ? 1 : 0;
-  const off = late > 0 ? smooth((to - seconds) / late + 0.5) : seconds < to ? 1 : 0;
+/** How far on the way a person who stands so is at `seconds`, 0 to 1, evenly in time, and how much of them is there. */
+export function wayAt({ from, to, soon, late }, seconds) {
+  const on = soon > 0 ? clamp01((seconds - from) / soon + 0.5) : seconds >= from ? 1 : 0;
+  const off = late > 0 ? clamp01((to - seconds) / late + 0.5) : seconds < to ? 1 : 0;
   return Math.min(on, off);
 }
+export const thereAt = (stay, seconds) => smooth(wayAt(stay, seconds));
 
 /**
  * How far through their picture's stride a walker is (FX-93), a whole stride being 1: by the way they have gone, so that their feet
@@ -1836,8 +1837,67 @@ function strideThrough(e, crossing, { stride, feet, head, still, frames }) {
 }
 const SLOWEST = 1.7;
 
-/** How solid a person is as `people` rises: half see-through where they begin, and wholly solid at the top (guessed, FX-93). */
-export const bodyOf = (weight) => (0.5 + 0.5 * weight) * smooth(weight / 0.1);
+/** How solid a person is by their weight (`weightOf` of `people`): wholly, wherever it is above 0 (FX-105, the owner's word that these look like
+ *  reality; half see-through where they began until then). So `people` says how many are there, and never how solid they are. */
+export const bodyOf = (weight) => (weight > 0 ? 1 : 0);
+
+/**
+ * How far each person is there from frame to frame (FX-105), so that nobody comes or goes in one before open eyes, as long as the effect is on: from what
+ * they were at the frame before toward what they are to be at this one, a whole way in QUICK, or at once where the lids are fully shut. What they are to
+ * be is by `people` (`bodyOf` of their weight) and by the time they stand (`wayAt`), whose own coming and going is no faster and so is
+ * left as it is. It remembers the frame before, drawn or watched (`see`), and who was there. A frame that does not go on from that one (the first,
+ * one after a jump in time, a lone still) and a paused one drawn again have everybody at the end of their way, so that at a level held
+ * still a frame reached directly is the frame reached in order.
+ */
+export class Levels {
+  constructor() {
+    this.last = null; // the seconds of the frame before
+    this.there = new Map(); // a person's key -> how far they were there at that frame, for whoever was at all
+    this.were = this.there;
+  }
+
+  /** Takes in a new frame, before `of` is asked about it. */
+  begin(info, seconds, strength) {
+    const gone = this.last !== null && info?.repeat === false ? seconds - this.last : -1;
+    this.before = this.last;
+    const shut = info?.shuts?.(seconds, seconds)?.length > 0; // by the same times as `stayOf`
+    this.step = gone >= 0 && gone <= GOES_ON && !shut ? gone / QUICK : null;
+    this.last = seconds;
+    this.strength = strength;
+    this.were = this.step === null ? new Map() : this.there;
+    this.there = new Map();
+  }
+
+  /** Whether anybody can be there at this frame. */
+  get some() {
+    return this.strength > 0 || this.were.size > 0;
+  }
+
+  /** Whether somebody was there at the frame before, and so may still be going. */
+  was(key) {
+    return this.were.has(key);
+  }
+
+  /** How far person `e` is there, 0 to 1, who by their time is `way` of the way (0 once it is over), and came to their place at `start`. One who `drifts`, out of the haze or
+   *  over the frame's edge, comes by that alone. */
+  of(e, key, way, start, drifts) {
+    const to = way * bodyOf(weightOf(this.strength, e.p));
+    let now = to;
+    if (this.step !== null) {
+      const from = this.were.get(key) ?? (drifts && start >= this.before ? to : 0);
+      if (Math.abs(to - from) > this.step + 1e-9) now = from < to ? from + this.step : from - this.step;
+    }
+    if (now > 0) this.there.set(key, now);
+    return smooth(now);
+  }
+
+  /** A frame the effect is off for (`people` and `things` both 0, in the draft at 0.4 and below): nobody is there, and whoever was goes at once. */
+  see(info, seconds) {
+    if (info?.repeat === undefined) return;
+    this.last = seconds;
+    this.there = new Map();
+  }
+}
 
 /** A standing person goes back into the haze once the scene's zoom has made them this many times the size they came with, or
  *  once the top of their head has been carried over the frame's upper edge, and is gone GOES_IN seconds later (guessed). */
@@ -1851,18 +1911,24 @@ export const GOES_IN = 1;
  * `stands` also keeps `leaves`, the time of the first frame drawn on which they had grown by GROWN or their head was over the upper
  * edge: from then they go, whatever the camera does next. Like the place, it depends on the frames drawn before, as the follow
  * does: a saved video and a played one agree to within a frame, and a frame reached directly after a zoom does not know of it.
+ * Who comes or goes as `people` moves is in `levels` (FX-105), so somebody may still be going where it is 0.
  */
-function peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places, shuts = null, gpu, still = false }) {
-  const strength = values.people ?? 0;
-  if (!(strength > 0)) return [];
+function peopleNow({ people, stands, levels, seed, seconds, values, moved, width, height, light, places, shuts = null, gpu, still = false }) {
+  if (!levels.some) return [];
   const narrow = width < height;
   // With `shuts` a person may be there up to NEAR before or after their time by the schedule.
   const stays = new Map();
   const stay = (e) => { if (!stays.has(e)) stays.set(e, stayOf(e, shuts)); return stays.get(e); };
+  // Whether somebody walks across and how long they stay go by values that move with the level: once they are on, what was so then holds (FX-105).
+  const keptOf = (e) => stands.get(`${e.s} ${e.n}`);
   const across = (e) => walksAcross(e, values.cross ?? 0, narrow) || Boolean(stay(e)?.walks);
-  const spanOf = (e) => (stay(e) && !across(e) ? [stay(e).from - stay(e).soon / 2, stay(e).to + stay(e).late / 2] : [e.start, e.end]);
-  const on = people.at(seconds, values.ordinary ?? 0, shuts ? NEAR : 0).filter((e) => (!narrow || e.alone) && spanOf(e)[0] <= seconds && spanOf(e)[1] > seconds);
+  const stayingOf = (e) => (keptOf(e) ? keptOf(e).stay : across(e) ? null : stay(e));
+  const spanOf = (e) => {
+    const staying = stayingOf(e);
+    return staying ? [staying.from - staying.soon / 2, staying.to + staying.late / 2] : [e.start, e.end];
+  };
   for (const [key, kept] of stands) if (kept.end < seconds - 60 || kept.start > seconds) stands.delete(key);
+  const on = people.at(seconds, values.ordinary ?? 0, shuts || levels.were.size ? NEAR : 0).filter((e) => (!narrow || e.alone) && ((spanOf(e)[0] <= seconds && spanOf(e)[1] > seconds) || levels.was(`${e.s} ${e.n}`)));
   const placeFor = (e) => {
     const key = `${e.s} ${e.n}`;
     const [start, end] = spanOf(e);
@@ -1872,20 +1938,23 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
       const y = top + (1 - PIVOT) * size;
       let along = 0;
       for (let i = 0; i < 9; i++) along += lightAt(light(), ((i + 0.5) / 9) * width, y) / 9;
-      stands.set(key, { start, end, place: { x: width / 2, y, light: along, lit: false }, at: moved, stir: 0, walks: true });
+      stands.set(key, { start, end, place: { x: width / 2, y, light: along, lit: false }, at: moved, stir: 0, walks: true, stay: null });
     }
     if (!stands.has(key)) {
-      const before = narrow ? null : people.events.find((o) => o !== e && spanOf(o)[0] <= start && spanOf(o)[1] > start && (spanOf(o)[0] < start || o.s < e.s));
+      // The last of them and not the first: one who is about to go and one who comes with `e` can both be there, and `e` stands beside the second.
+      const before = narrow ? null : people.events.findLast((o) => o !== e && spanOf(o)[0] <= start && spanOf(o)[1] > start && (spanOf(o)[0] < start || o.s < e.s));
       const there = before ? placeFor(before) : null;
       const other = there && !there.walks ? { x: carry(there.at, moved, there.place, width, height).x, half: there.place.half } : null;
-      stands.set(key, { start, end, place: litBy(standOf(e, places(), width, height, other, moved.y), light, places), at: moved, stir: values.stir ?? 0, walks: false });
+      stands.set(key, { start, end, place: litBy(standOf(e, places(), width, height, other, moved.y), light, places), at: moved, stir: values.stir ?? 0, walks: false, stay: stay(e) });
     }
     return stands.get(key);
   };
   const found = [];
   for (const e of on) {
-    const weight = weightOf(strength, e.p);
-    if (!(weight > 0)) continue;
+    const staying = stayingOf(e);
+    const [start, end] = spanOf(e);
+    const body = levels.of(e, `${e.s} ${e.n}`, staying ? wayAt(staying, seconds) : seconds < end ? 1 : 0, start, !staying);
+    if (!(body > 0)) continue;
     const kept = placeFor(e);
     const crossing = kept.walks ? crossingOf(e, seconds - e.start, width, buildOf(e, width, height).size) : null;
     if (kept.walks && !(crossing?.share > 0)) continue;
@@ -1901,11 +1970,10 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     }
     const top = at.y - (1 - PIVOT) * size;
     if (!kept.walks && kept.leaves === undefined && (zoom > GROWN || top < 0)) kept.leaves = seconds;
-    const going = kept.leaves === undefined ? 1 : clamp01(1 - (seconds - kept.leaves) / (stay(e) ? QUICK : GOES_IN));
+    const going = kept.leaves === undefined ? 1 : clamp01(1 - (seconds - kept.leaves) / (staying ? QUICK : GOES_IN));
     if (going === 0) continue;
-    const staying = kept.walks ? null : stay(e);
     // One who comes behind the lids, or quickly, does so whole and not out of a haze.
-    const there = staying ? thereAt(staying, seconds) * going : 1;
+    const there = staying ? going : 1;
     const come = kept.walks || staying ? 1 : Math.min(arrivedOf(e, seconds), going);
     if (at.x < -0.3 * size || at.x > width + 0.3 * size || top > height) continue;
     // Its lower end is never above the frame's lower edge: what is under its waist is drawn longer where the scene has
@@ -1923,7 +1991,7 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const sheet = has(name) ? name : null;
     found.push({
       e, key: `${e.s} ${e.n}`, x: at.x, y: at.y, top, size, turn, slim: built.slim, come, lum: kept.place.light, lit: kept.place.lit,
-      share: (crossing ? crossing.share : hazeShare(come)) * there * here * (sheet ? bodyOf(weight) : weight * e.solid),
+      share: (crossing ? crossing.share : hazeShare(come)) * there * here * (sheet ? body : body * e.solid),
       absent: here === 0,
       sheet,
       loop: !sheet ? 0 : crossing ? strideThrough(e, crossing, SHEETS[sheet]) : t / SHEETS[sheet].seconds + e.smoke[1],
@@ -2335,6 +2403,7 @@ export default {
     const foreseen = new People(seed); // the people of a whole stretch, some still to come, so that `people` is not laid ahead
     const seats = new Map(); // when a chair came -> { x, y, at }: its place and the follow's answer then
     const stands = new Map(); // a person's `n` and stream -> { end, place, at, kept }, as `places` (FX-90)
+    const levels = new Levels();
     const shapes = new Map(); // a build and its view -> its texture (`shapeTexels`)
     const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
     let moved = { x: 0, y: 0, turn: 0, zoom: 1 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
@@ -2354,8 +2423,9 @@ export default {
       const times = new Map();
       const timeOf = (e) => {
         if (!times.has(e)) {
-          const stay = stayOf(e, shuts);
-          const across = walksAcross(e, values.cross ?? 0, narrow) || Boolean(stay?.walks);
+          const kept = stands.get(`${e.s} ${e.n}`);
+          const stay = kept ? kept.stay : stayOf(e, shuts);
+          const across = kept ? kept.walks : walksAcross(e, values.cross ?? 0, narrow) || Boolean(stay?.walks);
           times.set(e, { across, span: stay && !across ? [stay.from - stay.soon / 2, stay.to + stay.late / 2] : [e.start, e.end] });
         }
         return times.get(e);
@@ -2365,7 +2435,7 @@ export default {
         if (kept) return kept.walks ? null : { x: carry(kept.at, moved, kept.place, width, height).x, half: kept.place.half };
         if (timeOf(e).across) return null;
         const [start] = timeOf(e).span;
-        const before = narrow ? null : foreseen.events.find((o) => o !== e && timeOf(o).span[0] <= start && timeOf(o).span[1] > start && (timeOf(o).span[0] < start || o.s < e.s));
+        const before = narrow ? null : foreseen.events.findLast((o) => o !== e && timeOf(o).span[0] <= start && timeOf(o).span[1] > start && (timeOf(o).span[0] < start || o.s < e.s));
         return standOf(e, places(), width, height, before ? placeFor(before) : null, moved.y);
       };
       return foreseen.events.filter((e) => e.end > from - 2 * NEAR && (!narrow || e.alone) && weightOf(values.people, e.p) > 0 && !timeOf(e).across && timeOf(e).span[0] < to && timeOf(e).span[1] > from)
@@ -2445,6 +2515,7 @@ export default {
         moved = movedOf(info);
         if (info?.repeat === false) ahead(info.seconds, values ?? {}, width < height);
         if (info?.repeat !== undefined) stretches.at(info, info.seconds, values?.things ?? 0);
+        levels.see(info, info?.seconds);
       },
       apply({ input, source, output, values, info, width, height }) {
         moved = movedOf(info);
@@ -2454,7 +2525,7 @@ export default {
         if (info?.repeat === false && !furnished && values.things > 0) warmThings(input, output);
         if (values.things > 0 && info?.repeat !== undefined && !info.preparing) want(CHAIRS, performance.now(), gpu);
         people.at(seconds, values.ordinary ?? 0);
-        if (values.people > 0 && !info?.preparing) wantSheets(gpu, people, seconds, values.cross ?? 0, width < height, info?.repeat !== undefined, (e) => stayOf(e, info?.shuts)?.walks);
+        if (values.people > 0 && !info?.preparing) wantSheets(gpu, people, seconds, values.cross ?? 0, width < height, info?.repeat !== undefined, (e) => stands.get(`${e.s} ${e.n}`)?.walks ?? stayOf(e, info?.shuts)?.walks);
         const things = onScreen(schedule, seconds, values);
         // Forget the places of things gone.
         for (const [key, kept] of places) if (kept.end < seconds - 1 || kept.end - LONGEST - 1 > seconds) places.delete(key);
@@ -2467,7 +2538,8 @@ export default {
         const drawn = [];
         const laid = []; // the things drawn, and the figures whose place a person takes: these keep their places too, so that for people nothing else comes or goes at another time; other things do keep clear of a person
         seen.placed = [];
-        const all = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null, gpu, still: info?.repeat === true });
+        levels.begin(info, seconds, values.people ?? 0);
+        const all = peopleNow({ people, stands, levels, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null, gpu, still: info?.repeat === true });
         const near = all.filter((d) => !d.absent);
         seen.people = near;
         // Whoever is still to come keeps their place, so that nothing else stands in it by then.

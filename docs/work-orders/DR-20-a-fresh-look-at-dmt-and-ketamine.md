@@ -1,6 +1,6 @@
 # DR-20: a fresh look at DMT and ketamine
 
-> **Status 2026-12-26:** started for both drafts, with FX-103 and FX-104 in.
+> **Status 2026-12-26:** done for both drafts: `docs/reports/DR-20/ketamine.md` and `docs/reports/DR-20/dmt.md`. FX-110 and FX-111 come from them.
 
 **Branches:** `dr-20-dmt` and `dr-20-ketamine`, each from `ccr-3336c323-o8d9o0`. **For:** two builders, one a draft, each in a cloud session of its own, on Opus 5.6. **Budget:** five hours for DMT, three for ketamine.
 
