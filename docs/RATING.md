@@ -237,7 +237,7 @@ committed. `tools/count_ratings.py` (WB-43, `tools/README.md`) reduces each sitt
 the counts: the rule is at the top of the tool. A comparison's four trials give a vote only when no scene's two
 showings disagree and the scenes agree with one another. It prints no label, comment or file name, sets aside a file
 handed in twice, and says where a comparison reaches the bar of "What a result lets a document say". Only the counts
-are committed, and `basis` is split only where every cell of a row has 5 or more sittings. A test refuses a ratings
+are committed, and only those that `--json` writes. `basis` is split only where two bases or more were given, each in 5 files or more. A test refuses a ratings
 file in the repository (`tests/test_rules.py`). No file has been handed in yet, so the tool has run only on files
 made for its tests.
 
