@@ -601,6 +601,7 @@ vec3 accented(vec3 c, float depth) {
 const fragmentOf = (being) => `
 uniform sampler2D uScene;
 uniform sampler2D uSoft;     // FX-103: the scene in soft light, no part of it finer than about a twelfth of its height
+uniform sampler2D uMean;     // FX-113: the scene's mean colour in one pixel, and in a second that of the part a bead of somebody shows
 ${distanceOf(being)}
 ${SPACE_ACCENTS}
 out vec4 outColour;
@@ -613,6 +614,13 @@ float lined;     // how near the nearest line of the folds is, as an edge is mea
 float walled;    // how much of such a wall this is
 float wallScale; // how much finer the fourth fold is here than the place
 float slant = 1.0; // how squarely the wall faces the view: 1 where it does, less at a flat angle
+${being ? `float beadSeen; // FX-113: how far the bead of somebody here is wide enough to show its part of the scene, and not that part's mean alone
+` : ''}// FX-113: from how many units of a fold's cell to a pixel on its part of the light is left out; what the graze is in the mean where it is (measured over
+// 12 frames of the DMT draft, as the figures by whole below are); by how much a wall's own colour comes back where the scene is its mean alone; and from
+// how much of the scene to a pixel on, and by where, it is that.
+const vec2 LIGHT_GONE = vec2(0.3, 1.2);
+const float GRAZED = 0.07, OWN = 0.6, MEAN_FROM = 0.03, MEAN_TO = 0.09;
+float shares[FOLDS]; // of the light here, how much each fold has as the last that is seen
 struct Gems { vec4 trap; vec2 pods; float high; float small; float turn; };
 Gems wall;       // the pattern here
 vec4 tiled;      // where in the scene's copies this is, by the two sizes of tile, and
@@ -698,6 +706,7 @@ ${being ? `  if (onBeing) {
     trap = vec4(0.5 * mark.x, fract(0.37 * ring) + 0.25 * fine.z * small, 0.5 * mark.y, 0.1 + 0.34 * (1.0 - 0.5 * mark.w));
     trap.xz = min(trap.xz, mix(vec2(1.0), vec2(0.06) + 0.3 * fine.xy, small));
     local = vec3(0.7 * mark.x, 0.31 * ring, mark.y);
+    beadSeen = small;
     pods = vec2(mod(ring, 3.0) == 1.0 ? 1.0 : 0.0, mod(ring, 3.0) == 2.0 || (fine.z == 1.0 && small > 0.5) ? 1.0 : 0.0);
     return;
   }
@@ -707,6 +716,7 @@ ${being ? `  if (onBeing) {
   trap = vec4(9.0);
   local = p;
   pods = vec2(0.0);
+  float still = 1.0; // how much of the light is left for this fold and those within it
   for (int i = 0; i < FOLDS; i++) {
     p = 2.0 * fract(0.5 * p + 0.5) - 1.0;
     float rr = max(dot(p, p), 1e-6);
@@ -724,6 +734,9 @@ ${being ? `  if (onBeing) {
     p *= k;
     scale *= k;
     if (i == 0 && facing) p.z = abs(p.z) - OPEN;
+    float next = i == FOLDS - 1 ? 0.0 : still * (1.0 - smoothstep(LIGHT_GONE.x, LIGHT_GONE.y, scale * pixel));
+    shares[i] = still - next;
+    still = next;
   }
   walled = 1.0 - smoothstep(GEM_FROM, GEM_TO, scale * pixel * uSize.y / 450.0);
 }
@@ -734,6 +747,22 @@ void ringed(float pixel) {
   trap = mix(trap, t, walled);
   pods = mix(pods, wall.pods, walled);
   lined = mix(lined, min(wall.trap.x, wall.trap.z), walled);
+}
+
+// FX-113: the distance to the surface, and the same as far as a pixel sees it: each fold's own, by its share of the light at the point that is lit.
+vec2 seenAt(vec3 at) {
+  vec3 p = folded(at);
+  float scale = 1.0, sum = 0.0, skin = 0.0;
+  for (int i = 0; i < FOLDS; i++) {
+    p = 2.0 * fract(0.5 * p + 0.5) - 1.0;
+    float k = swell / max(dot(p, p), 1e-6);
+    p *= k;
+    scale *= k;
+    if (i == 0 && uSkin > 1.5) p.z = abs(p.z) - OPEN;
+    skin = (uSkin < 0.5 ? abs(p.y) : uSkin < 1.5 ? abs(p.x) : abs(p.z)) / scale;
+    sum += shares[i] * skin;
+  }
+  return vec2(skin, sum);
 }
 
 // Squared for the most part, so that the hues are deep: a plain cosine wave is pastel.
@@ -751,8 +780,18 @@ vec3 readAt(sampler2D from, vec2 q) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 vec3 sceneAt(vec2 q) { return readAt(uScene, q); }
+// FX-113: the scene on a wall as coarse as a pixel is there, which covers 'fine' of the scene's width or height.
+vec3 laidAt(vec2 q, float fine) {
+  float soft = smoothstep(0.003, 0.009, fine), gone = smoothstep(MEAN_FROM, MEAN_TO, fine);
+  if (gone >= 1.0) return texelFetch(uMean, ivec2(0), 0).rgb;
+  vec3 c = soft > 0.0 ? readAt(uSoft, q) : vec3(0.0);
+  if (soft < 1.0) c = mix(sceneAt(q), c, soft);
+  return gone > 0.0 ? mix(c, texelFetch(uMean, ivec2(0), 0).rgb, gone) : c;
+}
 
-${being ? BEING_EYE : ''}void main() {
+${being ? `// FX-113: the scene on a bead of somebody: its soft copy, and on one too small to show that the mean of the part a bead shows.
+vec3 beadLaid(vec2 q) { return mix(texelFetch(uMean, ivec2(1, 0), 0).rgb, readAt(uSoft, q), beadSeen); }
+` : ''}${being ? BEING_EYE : ''}void main() {
   vec2 uv = 2.0 * (gl_FragCoord.xy - uCentre) / uSize.y;
   float r = length(uv);
   vec3 from = vec3(uSway, uAhead);
@@ -814,9 +853,28 @@ ${being ? `    // FX-102: what the last look at the distance found is kept befor
     vec4 bead = mark, grain = fine;
     vec3 eyeOf = eyeAt, dir = eyeSees;
 ` : ''}    paintedBy(p, 1.6 * t / uSize.y);
-    vec2 h = vec2(0.0008 * t + 0.0002, 0.0);
-${being ? `    if (its) h.x *= 2.0;
-` : ''}    vec3 n = normalize(vec3(distanceAt(p + h.xyy) - distanceAt(p - h.xyy), distanceAt(p + h.yxy) - distanceAt(p - h.yxy), distanceAt(p + h.yyx) - distanceAt(p - h.yyx)) + 1e-9);
+    float h = 0.0008 * t + 0.0002;
+${being ? `    if (its) h *= 2.0;
+` : ''}    // FX-113: how much of the light here falls on folds finer than the pixel, and how the wall lies without them.
+    float rough = 0.0;
+    vec3 whole = vec3(0.0), n = vec3(0.0);
+    // One place in the program that asks for the distance, and not six: a browser builds it sooner.
+    for (int k = 0; k < 6; k++) {
+      int axis = k / 2;
+      float way = k % 2 == 0 ? 1.0 : -1.0;
+      vec3 to = vec3(axis == 0, axis == 1, axis == 2) * way;
+      vec2 d = ${being ? 'its ? vec2(distanceAt(p + h * to)) : ' : ''}seenAt(p + h * to);
+      n += to * d.x;
+      whole += to * d.y;
+    }
+    n = normalize(n + 1e-9);
+    ${being ? 'if (!its) ' : ''}{
+      rough = 1.0 - shares[FOLDS - 1];
+      if (rough > 0.0) {
+        whole = normalize(whole + 1e-9);
+        if (dot(whole, along) > 0.0) whole = -whole;
+      }
+    }
     if (walled > 0.0) {
       slant = clamp(abs(dot(n, along)), 0.08, 1.0);
       ringed(1.6 * t / uSize.y);
@@ -835,7 +893,7 @@ ${being ? `    if (its) h.x *= 2.0;
     }
     float hollow = clamp(2.2 * tr.w, 0.0, 1.0);
     hollow *= hollow * (1.0 - 0.55 * min(crowd / CROWDED, 1.0));
-    float graze = pow(1.0 - abs(dot(n, along)), 3.0);
+    float graze = mix(pow(1.0 - abs(dot(n, along)), 3.0), GRAZED, rough);
     // A slow wave of colour runs down the way toward the view.
     float hue = uHueAt + 0.8 * tr.x + 0.55 * tr.y - 0.35 * tr.z + 0.08 * sin(PI * p.z + uPulse) + walled * wall.turn;
 ${being ? `    if (its) hue = uHueAt + 0.17 * bead.z + 0.13 * grain.z + 0.08 * bead.w;
@@ -847,21 +905,30 @@ ${being ? `    if (its) hue = uHueAt + 0.17 * bead.z + 0.13 * grain.z + 0.08 * b
     vec3 above = normalize(vec3(0.3 * sin(uPulse), 0.65, -0.65)), ahead = normalize(vec3(uSway + uEnd, uAhead + ${float(LIGHT_AT)}) - p);
 ${being ? `    if (its) { first *= 0.6; second *= 0.25; }
 ` : ''}    float down = max(dot(n, above), 0.0), back = max(dot(n, ahead), 0.0) * (uSkin < 0.5 ? 1.0 : 0.45);
+    if (rough > 0.0) {
+      // What is finer is lit as the mean of folds that face every way the view sees.
+      float side = uSkin < 0.5 ? 1.0 : 0.45;
+      down = mix(down, 0.4 * max(dot(whole, above), 0.0) + 0.18 * (1.0 - dot(along, above)), rough);
+      back = mix(back, (0.41 * max(dot(whole, ahead), 0.0) + 0.14 * (1.0 - dot(along, ahead))) * side, rough);
+    }
     if (uAccent.y > 0.0) base = accented(base, 1.0 - smoothstep(0.1, 0.8, (0.05 + 1.15 * down + 2.0 * back) * hollow * (1.0 - 0.85 * second * close)));
     base = mix(base, paint(hue + 0.38), 0.85 * first * close);
     base *= 1.0 - 0.85 * second * close;
     // The scene is laid on by its own light and colour, so that a bright window or a red cloth is still seen as one.
-    vec3 laid = ${being ? 'its ? sceneAt(0.5 * q.xz + 0.5) : ' : ''}sceneAt(acrossOf(q));
+    vec3 laid = ${being ? 'its ? beadLaid(0.5 * q.xz + 0.5) : ' : ''}laidAt(acrossOf(q), wallScale * 1.6 * t / uSize.y);
+    // FX-113: the mean of a scene of many colours is a grey, so where it is no more than that the wall's own colour comes back by a part.
+    float tint = uPainted * (1.0 - OWN * ${being ? '(its ? 0.0 : ' : ''}smoothstep(MEAN_FROM, MEAN_TO, wallScale * 1.6 * t / uSize.y)${being ? ')' : ''} * (1.0 - walled) * (1.0 - uPainted));
     if (walled > 0.0) laid = mix(laid, mix(readAt(uSoft, GEM_SCENE * copies.xy), readAt(uSoft, GEM_SCENE * copies.zw), copied), walled);
     // On a ringed wall it is a tint, and the rings have the colour, but where the walls are to be the scene's own.
-    float painted = uPainted * mix(1.0, 0.4 + 0.6 * uPainted, walled);
+    float painted = tint * mix(1.0, 0.4 + 0.6 * uPainted, walled);
     base = mix(base, richer(laid, 1.5) * 2.2, painted * (1.0 - 0.6 * first * close));
     float edge = 1.0 - smoothstep(0.02, 0.075, ${being ? 'its ? min(tr.x, tr.z) : ' : ''}lined);
     c = base * (0.05 + 1.15 * down) + base * endLight * back * 2.3 + paint(hue + 0.3) * first * close * (1.0 - second) * 0.32;
     c += uEdgeLight * edge * (0.15 + 0.9 * down + 1.2 * back);
     vec3 off = reflect(along, n);
-    c += endLight * pow(max(dot(off, ahead), 0.0), 20.0) * 1.2 + pow(max(dot(off, above), 0.0), 50.0) * 1.3;
-    c += mix(paint(1.3 * graze + uHueAt + 0.5 + 0.3 * n.y), base, 0.5 * uPainted) * graze * 1.6;
+    c += (endLight * pow(max(dot(off, ahead), 0.0), 20.0) * 1.2 + pow(max(dot(off, above), 0.0), 50.0) * 1.3) * (1.0 - rough);
+    c += (endLight * 0.026 + 0.013) * rough;
+    c += mix(paint(1.3 * graze + uHueAt + 0.5 + 0.3 * mix(n.y, whole.y, rough)), base, 0.5 * tint) * graze * 1.6;
     c *= ${being ? 'its ? max(hollow, 0.35) : hollow' : 'hollow'};
     // FX-86: the other drawings of the same surface, each by its share.
     // FX-98: where they take the accents: on the smaller pods and, in a world whose accents are not small, on the larger too.
@@ -874,7 +941,7 @@ ${being ? `    if (its) { first *= 0.6; second *= 0.25; }
     if (uDrawn.x > 0.0) {
       vec3 deep = paint(hue);
       if (uAccent.y > 0.0) deep = mix(accented(deep, 1.0 - small), 1.6 * deep * GARNET, pods.x * (uAccent.y - uAccent.x)) * (1.0 + 0.3 * uAccent.y);
-      vec3 ground = mix(deep * 0.09, seen * 0.3, uPainted) * shape + 0.012 * uEdgeLight;
+      vec3 ground = mix(deep * 0.09, seen * 0.3, tint) * shape + 0.012 * uEdgeLight;
       vec3 light = mix(uEdgeLight, paint(hue + 0.3), 0.35);
       if (uAccent.y > 0.0) light = mix(light, mix(richer(light, 1.5), asLight(uThird, light), small), uAccent.y);
       // Gold light falls off through garnet: dim yellow between close lines is mustard.
@@ -889,7 +956,7 @@ ${being ? `    if (its) { first *= 0.6; second *= 0.25; }
       one -= 0.7 * min(min(one.r, one.g), one.b);
       one /= max(max(one.r, one.g), one.b);
       float tone = (0.1 + 0.75 * down + 0.6 * back) * (1.0 - 0.8 * second * close) * (0.08 + 0.92 * hollow) + 0.3 * edge + 0.25 * graze;
-      tone *= mix(1.0, 0.35 + 1.3 * dot(seen, vec3(0.2126, 0.7152, 0.0722)), uPainted);
+      tone *= mix(1.0, 0.35 + 1.3 * dot(seen, vec3(0.2126, 0.7152, 0.0722)), tint);
       if (uAccent.y > 0.0) {
         // The depths are under half as light to the eye as the light, so that the forms stand out by light as well as by hue.
         vec3 depths = mix(uSecond, uDeepest, 1.0 - smoothstep(0.1, 0.24, tone)), light = 1.3 * uLead + 0.05;
@@ -918,8 +985,8 @@ ${being ? `    if (its) { first *= 0.6; second *= 0.25; }
         vec3 taken = turn < 0.5 ? asLight(uSecond, pane) : turn > 1.5 ? richer(pane, 1.5) : uAccent.x > 0.0 ? asLight(uThird, pane) : pane * GARNET;
         pane = mix(pane, taken * (turn < 1.5 ? 1.3 : 1.0), uAccent.y);
       }
-      pane = mix(pane, seen, uPainted);
-      pane = (turn < 0.5 ? 0.09 * pane : turn < 1.5 ? 0.3 * pane : mix(max(pane * led.x, rim * led.y), seen, 0.6 * uPainted)) * (0.55 + 0.45 * shape) + 0.03 * mix(uEdgeLight, uSecond, uAccent.y);
+      pane = mix(pane, seen, tint);
+      pane = (turn < 0.5 ? 0.09 * pane : turn < 1.5 ? 0.3 * pane : mix(max(pane * led.x, rim * led.y), seen, 0.6 * tint)) * (0.55 + 0.45 * shape) + 0.03 * mix(uEdgeLight, uSecond, uAccent.y);
       other += uDrawn.z * mix(pane * 0.12, pane, mix(1.0, seam, close));
     }
     c = c * (1.0 - uDrawn.x - uDrawn.y - uDrawn.z) + other;
@@ -953,6 +1020,30 @@ ${being ? `    if (its && eye) c = irisAt(c, eyeOf, dir, n, along, above);
   // Linear light, as geometry mixes in.
   outColour = vec4(c, 1.0);
 }`;
+
+/** FX-113: the program that draws `uMean`, 2 pixels by 1, from the scene, by every third of its pixels each way: linear light in and out.
+ *  The walls make what they read deeper and stronger (`richer` by 1.5, times 2.2, to 1.2 at most), so the mean is that of the colours made so, with that undone: the
+ *  mean of the colours as they come would be made deeper as one colour, which many colours side by side are not. */
+export function meanProgram(gpu) {
+  return gpu.program('geometry/space-mean', `
+uniform sampler2D uImage;
+out vec4 outColour;
+void main() {
+  ivec2 size = textureSize(uImage, 0);
+  // A bead asks for 0.5 to 0.85 across and 0.5 to 1 up (beadLaid), which readAt's mirror turns into 0.15 to 0.5 of the width and the first half of the rows.
+  bool part = gl_FragCoord.x > 1.0;
+  ivec2 from = part ? ivec2(0.15 * float(size.x), 0) : ivec2(0), to = part ? (size + 1) / 2 : size;
+  vec4 sum = vec4(0.0);
+  for (int y = from.y; y < to.y; y += 3) for (int x = from.x; x < to.x; x += 3) {
+    vec3 c = texelFetch(uImage, ivec2(x, y), 0).rgb;
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    sum += vec4(clamp(l + (c - l) * 1.5, 0.0, 1.2 / 2.2), 1.0);
+  }
+  vec3 c = sum.rgb / sum.a;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  outColour = vec4(l + (c - l) / 1.5, 1.0);
+}`);
+}
 
 /** The program that draws a space: linear light, bottom row first as every pass here writes. */
 export function spaceProgram(gpu, being = false) {
