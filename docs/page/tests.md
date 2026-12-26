@@ -26,6 +26,9 @@ drawn, and in software on CI one drawing of a heavy draft has taken 15 seconds.
   did: with a step's 60 seconds, a save made to stand still for 20 passed the test that waits for its words.]
   That is so where the test waits for the end itself. A wait for what the page's giving up never brings, such as the camera being on
   or the chosen picture on show, may have a step's limit: a page that gave up fails it all the same.
+- A step's limit does not notice a page that is ten seconds late for no reason. Where a visitor would mind that, wait with `soon`
+  (`tests/uitools.mjs`). It counts the page's own time in turns of a timer, no turn for more than 50 ms, so that drawing and a slow machine
+  are not held against the page. It passes on a sixth of a core, and fails on a timer of 11 seconds put into the page.
 - A test of what the page does about slow drawing gives the page a clock of its own (`ownClock` in `tests/still-clip.test.mjs`): a
   frame a turn, and what the test says a drawing took. By the machine's clock the page finds a slow runner slow, and is right.
 - Judge sound by the sound's own time. `tests/hear-room.test.mjs` takes each block the sound thread sends, late or not. A look every

@@ -12,6 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { ONE_STEP, serve, launch, openPage, useOwn, uv, BROWSER_FLAGS, ROOT } from './support.mjs';
+import { soon } from './uitools.mjs';
 import { ready } from './pagetools.mjs';
 import { findFfmpeg, decodeWebm, saveAndWait, download, standInAac } from './savetools.mjs';
 import { sceneSound } from '../lib/sound/scenes.js';
@@ -113,7 +114,7 @@ test('each scene loads by its button, is marked, says its source and is the pict
     await useOwn(page, '#test-video');
     await page.waitForFunction(() => /W\.carter/.test(document.getElementById('test-video-note').textContent));
     assert.equal(await page.locator('#places [aria-pressed="true"]').getAttribute('data-place'), 'moss');
-    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause' && Number(document.getElementById('position').value) > 0.2);
+    await soon(page, () => document.getElementById('play').textContent === 'Pause' && Number(document.getElementById('position').value) > 0.2, null, { within: 5 });
   });
 });
 
@@ -122,12 +123,12 @@ test('stopping the camera goes back to the scene that was on show', async () => 
   try {
     await visit(async (page) => {
       await useOwn(page, '#places [data-place="room"]');
-      await page.waitForFunction(() => document.querySelector('#places [data-place="room"]').getAttribute('aria-pressed') === 'true');
+      await soon(page, () => document.querySelector('#places [data-place="room"]').getAttribute('aria-pressed') === 'true', null, { within: 5 });
       await useOwn(page, '#camera');
       await page.waitForFunction(() => document.getElementById('camera').getAttribute('aria-pressed') === 'true');
       assert.equal(await page.locator('#places [aria-pressed="true"]').count(), 0, 'no scene is marked while the camera shows');
       await page.locator('#camera').click();
-      await page.waitForFunction(() => document.querySelector('#places [data-place="room"]').getAttribute('aria-pressed') === 'true');
+      await soon(page, () => document.querySelector('#places [data-place="room"]').getAttribute('aria-pressed') === 'true', null, { within: 5 });
       assert.match(await page.locator('#test-video-note').textContent(), SCENES.room.source);
     }, { browser: withCamera });
   } finally {

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
-import { openAndWait, setSlider, draws, drawnAfter, messageOf, pauseDrawn } from './uitools.mjs';
+import { openAndWait, setSlider, draws, drawnAfter, messageOf, pauseDrawn, soon } from './uitools.mjs';
 import { loadClip, canvasPixels } from './videotools.mjs';
 import { soundClip, soundMark, soundSettled, soundState, pageTrack, largestDifference } from './soundtools.mjs';
 import { registerSquare, greyClip } from './guardtools.mjs';
@@ -155,7 +155,7 @@ pageTest('compare while a flashing video plays leaves the guard as it was: no fr
   assert.ok(await compareDraws(page) > compared + 3, 'the original was drawn on frames as the video played');
   assert.equal(await note(), true, 'the guard\'s words are as they were');
   await page.keyboard.up('c');
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n + 5, before);
+  await soon(page, (n) => Number(document.getElementById('picture').dataset.draws || 0) > n + 5, before, { within: 3 });
   assert.notEqual(await page.locator('#picture').getAttribute('data-damp'), '1', 'still softened after the release');
   assert.equal(await note(), true);
 
@@ -298,14 +298,13 @@ pageTest('each key does its action, and none does while a field is typed in', as
 
   // F: the full view, with the browser's full screen, and out again (WB-71).
   await page.keyboard.press('f');
-  await page.waitForFunction(() => document.fullscreenElement === document.documentElement);
+  await soon(page, () => document.fullscreenElement === document.documentElement, null, { within: 3 });
   // The label follows the `fullscreenchange` event, which comes after `fullscreenElement` is set: on a slow runner the label
   // was read in between (deploy run 47246686044 read 'Full screen'). Wait for it, then say what it is.
   await page.waitForFunction(() => document.getElementById('full-screen').textContent === 'Leave full screen').catch(() => {});
   assert.equal(await page.locator('#full-screen').textContent(), 'Leave full screen');
   await page.keyboard.press('f');
-  await page.waitForFunction(() => !document.fullscreenElement);
-
+  await soon(page, () => !document.fullscreenElement, null, { within: 3 });
   // Typing in a field: the keys do nothing.
   await page.evaluate(() => {
     const field = document.createElement('input');
@@ -480,21 +479,20 @@ pageTest('the full-screen button fills the screen with the picture and its bar c
   const box = await page.locator('#full-screen').boundingBox();
   assert.ok(box.height >= 40, `the full-screen button is ${box.height} pixels high`);
   await page.locator('#full-screen').click();
-  await page.waitForFunction(() => document.fullscreenElement === document.documentElement);
+  await soon(page, () => document.fullscreenElement === document.documentElement, null, { within: 3 });
   await page.mouse.move(5, 5);
-  await page.waitForTimeout(2800); // the bar goes after a moment
   const opacity = (id) => page.locator(`#${id}`).evaluate((bar) => Number(getComputedStyle(bar).opacity));
-  await page.waitForFunction(() => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 0));
+  await soon(page, () => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 0), null, { within: 6 });
   await page.mouse.move(300, 300);
   await page.mouse.move(320, 320);
-  await page.waitForFunction(() => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 1));
+  await soon(page, () => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 1), null, { within: 3 });
   assert.equal(await opacity('stage-bar'), 1);
   assert.equal(await opacity('stage-tools'), 1);
   const picture = await page.locator('#picture').boundingBox();
   const screen = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   assert.ok(picture.width <= screen.width + 1 && picture.height <= screen.height + 1 && picture.width >= screen.width * 0.5, 'the picture fills the screen');
   await page.locator('#full-screen').click();
-  await page.waitForFunction(() => !document.fullscreenElement);
+  await soon(page, () => !document.fullscreenElement, null, { within: 3 });
 });
 
 // ---- a phone ----

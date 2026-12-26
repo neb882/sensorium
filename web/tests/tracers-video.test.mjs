@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
 import { compare } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, messageOf } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, messageOf, soon } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels, drawnFrame, notePresented, registerCounter, counterProfile } from './videotools.mjs';
 import { profileOf } from './effecttools.mjs';
 
@@ -66,8 +66,15 @@ async function playFor(page, seconds) {
   const start = Number(await position(page).inputValue());
   await playButton(page).click();
   // Paused in the very look that finds it there: a chosen video loops (WB-53), and a press from here came after its end on a sixth of a core.
+  // And once three frames in a row have been seen since the start, or since the clip went round: one alone leaves no trail.
+  await page.evaluate(() => { window.__run = { last: -1, frames: 0 }; });
   await page.waitForFunction((t) => {
-    if (Number(document.getElementById('position').value) < t) return false;
+    const at = Number(document.getElementById('position').value);
+    const run = window.__run;
+    if (at < run.last) run.frames = 0;
+    if (at !== run.last) run.frames += 1;
+    run.last = at;
+    if (at < t || run.frames < 3) return false;
     if (document.getElementById('play').textContent === 'Pause') document.getElementById('play').click();
     return true;
   }, start + seconds);
@@ -212,7 +219,7 @@ pageTest('a jump to the time the video is already on, paused, ends: a slider mov
     await setSlider(page, '#position', time);
     const count = await draws(page);
     await setSlider(page, '#intensity', 0.5 + i * 0.1);
-    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count);
+    await soon(page, (n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count, { within: 3 });
   }
 });
 
@@ -254,7 +261,7 @@ pageTest('a jump gives up the session, and a draw that was already asked for doe
     position.value = '1.5';
     position.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await page.waitForFunction(() => window.__frames.length > 0);
+  await soon(page, () => window.__frames.length > 0, null, { within: 3 });
   await page.waitForTimeout(600);
   const frames = await page.evaluate(() => window.__frames);
   assert.equal(await page.evaluate(() => window.__creates), 1, 'the jump made one new session');
@@ -280,7 +287,7 @@ pageTest('a jump in the moment of a pause, with the pause\'s own redraw waiting,
     position.value = '1.6';
     position.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await page.waitForFunction(() => window.__frames.length > 0);
+  await soon(page, () => window.__frames.length > 0, null, { within: 3 });
   await page.waitForTimeout(600);
   const frames = await page.evaluate(() => window.__frames);
   assert.equal(frames[0].index, 0);

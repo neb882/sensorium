@@ -248,6 +248,9 @@ test('the pictures on the buttons are asked for once the page can act; the lists
     const lists = ['effects.json', 'sound-effects.json', 'profiles/index.json'];
     const drafts = ['psilocybin', 'lsd', 'dmt', 'deliriants', 'ketamine'].map((name) => `profiles/${name}-draft.json`);
     const times = (files) => files.map((file) => names().filter((name) => name === `/${file}`).length);
+    // In one look at the page: the modules are asked for ahead by the same turn, so where they are in the head the others are too.
+    const ahead = await (await page.waitForFunction(() => document.querySelector('link[rel="modulepreload"]') && [...document.querySelectorAll('link[rel="preload"][as="fetch"]')].map((link) => link.getAttribute('href')))).jsonValue();
+    assert.deepEqual(ahead, [...lists, ...drafts], 'asked for with the modules, and no later');
     // The page's part is to ask before app.js is there, which is held back here: the asking itself takes the moment it takes.
     for (const until = Date.now() + ONE_STEP; times([...lists, ...drafts]).includes(0) && Date.now() < until;) await page.waitForTimeout(50);
     assert.equal(names().filter((name) => name.includes('/previews/')).length, 0, 'no picture of a button has the line before the modules');

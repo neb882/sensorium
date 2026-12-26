@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { ONE_STEP, serve, launch, openPage, useOwn, BROWSER_FLAGS, WEB } from './support.mjs';
+import { soon } from './uitools.mjs';
 import { ready, openingVideo, sceneShown } from './pagetools.mjs';
 import { makeClip, chooseClip } from './videotools.mjs';
 
@@ -30,7 +31,7 @@ after(async () => {
 });
 
 const KEPT = 'sensorium.settings';
-const playing = (page) => page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
+const playing = (page) => soon(page, () => document.getElementById('play').textContent === 'Pause', null, { within: 6 }); // the effects are made ready first
 
 /** A visit after the first: the answer to the flash notice kept, the page as a visitor sees it. */
 async function later(body, { reduced = false, init = null, course = 'none' } = {}) {
@@ -388,7 +389,7 @@ test('the sound starts with the visitor\'s first press anywhere on the page, not
     await page.waitForTimeout(1500); // the player's own restarts, which ask for the sound outside a press, are held back
     assert.equal(await page.evaluate(() => window.sensorium.soundState().context), 'suspended', 'no sound before a press');
     await page.locator('h1.mark').click(); // the page's name: a press that does nothing else
-    await page.waitForFunction(() => window.sensorium.soundState().context === 'running');
+    await soon(page, () => window.sensorium.soundState().context === 'running', null, { within: 3 });
     assert.equal(await page.locator('#play').textContent(), 'Pause', 'the press did not stop the video');
   }, { init: holdSoundBack });
 });

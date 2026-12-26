@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { serve, openPage, BROWSER_FLAGS, ROOT, useOwn, tempFolder } from './support.mjs';
-import { openAndWait, setSlider, draws, drawnAfter, chooseProfile } from './uitools.mjs';
+import { openAndWait, setSlider, draws, drawnAfter, chooseProfile, soon } from './uitools.mjs';
 
 const HEARD = 'The microphone\'s sound is heard on this device to move the picture. It is never played, kept or sent.';
 
@@ -244,7 +244,7 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
 
   // Unticking: the microphone's track ends, nothing is heard, and the frames are those of the box unticked from the next on.
   await page.locator('#hear-room').uncheck();
-  await page.waitForFunction(() => window.sensorium.cameraState().listening === 'closed');
+  await soon(page, () => window.sensorium.cameraState().listening === 'closed', null, { within: 3 });
   const off = await cameraState(page);
   assert.deepEqual(off.tracks.map((t) => [t.kind, t.state]), [['video', 'live'], ['audio', 'ended']]);
   assert.equal(off.heard, null);
@@ -274,8 +274,8 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
 
   // Stopping the camera ends both tracks and closes the context.
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => !window.sensorium.cameraState().on);
-  await page.waitForFunction(() => window.sensorium.cameraState().listening === 'closed');
+  await soon(page, () => !window.sensorium.cameraState().on, null, { within: 3 });
+  await soon(page, () => window.sensorium.cameraState().listening === 'closed', null, { within: 3 });
   const stopped = await cameraState(page);
   assert.deepEqual(stopped.tracks.map((t) => [t.kind, t.state]), [['video', 'ended'], ['audio', 'ended']]);
   assert.equal(stopped.heard, null);
@@ -285,13 +285,13 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
 pageTest('a refused microphone unticks the box and says why, and the camera runs on', async (page) => {
   await cameraOn(page);
   await page.locator('#hear-room').click(); // unticked again at once, so not `check()`, which waits for it to stay ticked
-  await page.waitForFunction(() => !document.getElementById('hear-room').checked);
+  await soon(page, () => !document.getElementById('hear-room').checked, null, { within: 3 });
   assert.match(await page.locator('#camera-note').textContent(), /The microphone was not allowed, so the picture does not hear the room\.$/);
   const state = await cameraState(page);
   assert.equal(state.on, true);
   assert.deepEqual(state.tracks.map((t) => [t.kind, t.state]), [['video', 'live']]);
   assert.equal(state.heard, null);
-  await page.waitForFunction(() => window.sensorium.cameraState().listening === 'closed');
+  await soon(page, () => window.sensorium.cameraState().listening === 'closed', null, { within: 3 });
   await drawnAfter(page, await draws(page)); // the camera is still drawn
 }, {
   init: () => {
@@ -304,9 +304,9 @@ pageTest('a microphone track that ends by itself unticks the box and says so', a
   await cameraOn(page);
   await tick(page);
   await page.evaluate(() => window.microphoneStream.getAudioTracks()[0].dispatchEvent(new Event('ended')));
-  await page.waitForFunction(() => !document.getElementById('hear-room').checked);
+  await soon(page, () => !document.getElementById('hear-room').checked, null, { within: 3 });
   assert.match(await page.locator('#camera-note').textContent(), /The microphone stopped, so the picture no longer hears the room\.$/);
-  await page.waitForFunction(() => window.sensorium.cameraState().listening === 'closed');
+  await soon(page, () => window.sensorium.cameraState().listening === 'closed', null, { within: 3 });
   const state = await cameraState(page);
   assert.equal(state.on, true);
   assert.deepEqual(state.tracks.map((t) => [t.kind, t.state]), [['video', 'live'], ['audio', 'ended']]);

@@ -12,6 +12,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
+import { soon } from './uitools.mjs';
 import { ready, openingVideo } from './pagetools.mjs';
 import { makeClip, chooseClip } from './videotools.mjs';
 
@@ -43,7 +44,7 @@ test('a video of the visitor\'s own, chosen behind the notice, is shown as it is
 
     const before = await unanswered(page);
     await chooseClip(page, clip, 'own.webm');
-    await page.waitForFunction(() => document.getElementById('test-video-note').hidden);
+    await soon(page, () => document.getElementById('test-video-note').hidden, null, { within: 5 });
     assert.deepEqual(await page.evaluate(() => [document.getElementById('preview-note').hidden, document.getElementById('preview-size').hidden]), [false, false], 'the visitor\'s own video has the preview note and its size sentence');
     await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.unanswered || 0) > n, before);
     assert.equal(await page.locator('#flash-notice').isVisible(), true, 'the notice stays up over the visitor\'s own video');
@@ -65,7 +66,7 @@ test('a video of the visitor\'s own, chosen behind the notice, is shown as it is
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), null, 'no answer is kept that the visitor did not give');
 
     await page.locator('#flash-reduce').click();
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
+    await soon(page, () => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { within: 3 });
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
   } finally {

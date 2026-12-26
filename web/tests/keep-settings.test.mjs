@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT, uv } from './support.mjs';
-import { openAndWait, chooseProfile, choosePicture, setSlider, lastPicture, draws, drawnAfter, messageOf } from './uitools.mjs';
+import { openAndWait, chooseProfile, choosePicture, setSlider, lastPicture, draws, drawnAfter, messageOf, soon } from './uitools.mjs';
 import { loadClip, shownPicture } from './videotools.mjs';
 import { soundClip, soundMark, soundSettled, pageTrack, largestDifference } from './soundtools.mjs';
 import { interpolate } from '../lib/profile.js';
@@ -310,7 +310,7 @@ pageTest('a link with sliders that do not fit the draft is applied without them,
       + 'amount of drifting, nope of magnification, amount of contrast, pivot of contrast, zoom of magnification (number 2), amount of "Clearer, warmer, wider sound".');
     // A link that fits, pasted into the same page, takes the line away.
     await other.evaluate((hash) => { location.hash = hash; }, `#${REST}&e.magnification.zoom=0.2`);
-    await other.waitForFunction(() => document.getElementById('message').hidden);
+    await soon(other, () => document.getElementById('message').hidden);
     assert.deepEqual(await heldSliders(other), { '1 magnification.zoom': 0.2 });
   });
   // Where the draft holds an effect twice, the line gives a row's number as its heading under Tune does.

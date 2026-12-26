@@ -578,7 +578,9 @@ pageTest('Auto counts a slow save as nothing, and steps down over a photo that i
   await playsPast(page, at + 5);
   assert.equal(await width(page), 500, 'the photo is as sharp after a slow save');
   await page.evaluate(() => { window.__slow = 250; });
-  await page.waitForFunction(() => document.getElementById('picture').width === 480);
+  const slow = await clock(page);
+  const stepped = await (await page.waitForFunction(() => document.getElementById('picture').width === 480 && performance.now())).jsonValue();
+  assert.ok(stepped - slow < 10000, `Auto stepped down ${((stepped - slow) / 1000).toFixed(1)} seconds of the page's clock after the drawing had become slow`);
 });
 
 pageTest('a photo\'s alpha is dropped before it is made smaller: a transparent part keeps its colour', async (page) => {

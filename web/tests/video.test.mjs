@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { compare, pageRender } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, messageOf, pauseDrawn, registerFlasher } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, messageOf, pauseDrawn, registerFlasher, soon } from './uitools.mjs';
 import { makeClip, chooseClip, loadClip, canvasPixels, pixelAt, frameOf, registerCounter, counterProfile, notePresented, registerFlashCounter, flashProfile } from './videotools.mjs';
 import { throttle } from './guardtools.mjs';
 
@@ -97,8 +97,7 @@ pageTest('a video plays through the render: the canvas differs between two momen
   await advance(page, 0.1); // frames are being drawn, one after another
   const first = await canvasPixels(page);
   const t1 = Number(await position(page).inputValue());
-  await page.waitForTimeout(1000);
-  await page.waitForFunction((t) => Number(document.getElementById('position').value) - t > 0.5, t1); // the slider is moved as a frame is drawn, which a slow page does late
+  await soon(page, (t) => { const at = Number(document.getElementById('position').value); if (at !== window.__at) { window.__at = at; window.__moves = (window.__moves ?? 0) + 1; } return window.__moves > 4 && at - t > 0.5; }, t1); // it moves with the frames drawn
   const second = await canvasPixels(page);
   const t2 = Number(await position(page).inputValue());
   assert.notEqual(second.hash, first.hash, 'the canvas moved on in a second');
@@ -230,7 +229,7 @@ pageTest('one Session serves a video while the video, its size and the profile s
   // A new profile does, and so does a clip of another size, and the numbering starts again at 0 each time.
   await page.evaluate(() => { window.__frames = []; });
   await chooseProfile(page, counterProfile('counter'), 'counter.json');
-  await page.waitForFunction(() => window.__creates === 3);
+  await soon(page, () => window.__creates === 3, null, { within: 3 });
   await page.waitForFunction(() => window.__frames.length > 0);
   assert.equal(await page.evaluate(() => window.__frames[0].index), 0, 'the first frame after a new profile is number 0');
   assert.equal(await page.evaluate(() => window.__frames[0].repeat), false);
@@ -426,7 +425,7 @@ pageTest('the flash box holds a video back too: nothing is drawn from a clip unt
   assert.match(await messageOf(page), /can flash/);
   assert.equal(await page.locator('#save').isDisabled(), true, 'there is no frame to save');
   await page.locator('#flash-ok').check();
-  await page.waitForFunction(() => document.getElementById('message').hidden);
+  await soon(page, () => document.getElementById('message').hidden, null, { within: 3 });
   assert.equal(await page.locator('#save').isDisabled(), false);
   await playButton(page).click();
 });
@@ -578,12 +577,12 @@ pageTest('an error while a frame is read is a message on the page, and the next 
   await playButton(page).click();
   await advance(page, 0.1);
   await page.evaluate(() => { window.__failOnce = true; });
-  await page.waitForFunction(() => /made up for a test/.test(document.getElementById('message').textContent));
+  await soon(page, () => /made up for a test/.test(document.getElementById('message').textContent), null, { within: 3 });
   assert.equal(await page.evaluate(() => window.__failOnce), false, 'the frame that failed was the one that was made to');
   const t = Number(await position(page).inputValue());
   await advance(page, 0.2); // frames keep coming
   assert.ok(Number(await position(page).inputValue()) > t);
-  await page.waitForFunction(() => document.getElementById('message').hidden);
+  await soon(page, () => document.getElementById('message').hidden, null, { within: 3 });
   await playButton(page).click();
 }, {
   init: () => {

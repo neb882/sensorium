@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { serve, openPage, BROWSER_FLAGS, ROOT, useOwn } from './support.mjs';
-import { openAndWait, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
+import { openAndWait, setSlider, draws, drawnAfter, messageOf, soon } from './uitools.mjs';
 import { canvasPixels } from './videotools.mjs';
 
 // The fake camera draws a moving test pattern; the fake prompt allows it without asking.
@@ -55,7 +55,7 @@ async function chooseProfile(page, name) {
 /** Turns the camera on and waits for its warm-up to end: the effects are drawn from then on. */
 async function cameraOn(page) {
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on);
+  await soon(page, () => window.sensorium.cameraState().on, null, { within: 5 });
   await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done');
 }
 
@@ -109,7 +109,7 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
   await page.evaluate(() => { document.getElementById('draw-size').value = '640'; });
   const watched = whileWarming(page); // started before the camera, so that its first warming frame is the one compared
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on);
+  await soon(page, () => window.sensorium.cameraState().on, null, { within: 5 });
   assert.equal(await page.locator('#camera').textContent(), 'Stop the camera');
   assert.equal(await page.locator('#save-video').isVisible(), false, 'no video is saved from the camera');
   assert.equal(await page.locator('#preview-note').isVisible(), false, 'the camera has no note on saving a video');
@@ -187,7 +187,7 @@ pageTest('a camera that is refused leaves the page as it was, with one line', as
   const before = await canvasPixels(page);
   const count = await draws(page);
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => !document.getElementById('message').hidden);
+  await soon(page, () => !document.getElementById('message').hidden, null, { within: 3 });
   assert.equal(await messageOf(page), 'The camera was not allowed, so the picture is as it was.');
   assert.equal(await page.locator('#camera').textContent(), 'Camera');
   assert.equal(await page.locator('#transport').isVisible(), false);
@@ -230,7 +230,7 @@ pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover
   if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: path.join(process.env.SENSORIUM_SHOT, 'phone-camera-faded.png') });
   // A touch on the picture brings them back.
   await page.locator('#picture').dispatchEvent('pointerdown', { pointerType: 'touch' });
-  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99);
+  await soon(page, () => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99, null, { within: 3 });
   if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: path.join(process.env.SENSORIUM_SHOT, 'phone-camera-touched.png') });
 
   // A video that plays fades them too.
@@ -241,7 +241,7 @@ pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover
   await page.waitForTimeout(3000);
   assert.ok(Number(await page.locator('#stage-tools').evaluate((e) => getComputedStyle(e).opacity)) < 0.5, 'while a video plays the buttons fade');
   await page.locator('#play').click(); // paused: back to full
-  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99);
+  await soon(page, () => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99, null, { within: 3 });
 }, { width: 390, height: 844 });
 
 test('the page manual names the camera, and the page says its picture never leaves the device', () => {

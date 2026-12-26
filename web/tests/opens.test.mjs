@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { openAndWait, chooseProfile, setSlider, registerGrid, messageOf } from './uitools.mjs';
+import { openAndWait, chooseProfile, setSlider, registerGrid, messageOf, soon } from './uitools.mjs';
 import { makeClip, loadClip } from './videotools.mjs';
 
 const LIST = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/index.json'), 'utf8'));
@@ -30,14 +30,14 @@ after(async () => {
 });
 
 /**
- * Pages of `from` (the browser, or a context of it) whose drafts come as their files hold them, but with one light effect for the picture and no
- * sound: what is judged is where the slider stands. [Making DMT's effects ready took more than a minute of a slow machine at a time.]
+ * Pages of `from` (the browser, or a context of it) whose drafts come as their files hold them, but with one light effect for the open
+ * picture, and without the `choices`, which name the effects that are gone. Ketamine's own test has the whole draft. What is judged is where the slider stands. [Making DMT's effects ready took more than a minute of a slow machine at a time.]
  */
 const light = (from) => ({
   async newPage(options) {
     const page = await from.newPage(options);
     await page.route('**/profiles/*-draft.json', (route) => {
-      const { closed, sound, settle, comeup, comedown, choices, ...draft } = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles', new URL(route.request().url()).pathname.split('/').at(-1)), 'utf8'));
+      const { choices, ...draft } = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles', new URL(route.request().url()).pathname.split('/').at(-1)), 'utf8'));
       return route.fulfill({ json: { ...draft, effects: EXAMPLE.effects } });
     });
     return page;
@@ -45,9 +45,9 @@ const light = (from) => ({
 });
 
 /** A test with its own page (its own storage), closed afterwards, that must end with no console errors. */
-function pageTest(name, body, { url = (at) => at.url, ...options } = {}) {
+function pageTest(name, body, { url = (at) => at.url, whole = false, ...options } = {}) {
   test(name, { timeout: 300000 }, async () => {
-    const opened = await openAndWait(light(browser), { url: url(site) }, openPage, options);
+    const opened = await openAndWait(whole ? browser : light(browser), { url: url(site) }, openPage, options);
     try {
       await body(opened.page);
       assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
@@ -62,7 +62,7 @@ async function press(page, name) {
   const chip = page.locator(`#substances .chip[data-profile="${name}"]`);
   const label = (await chip.textContent()).trim();
   await chip.click();
-  await page.waitForFunction((title) => document.getElementById('profile-title').textContent === title, `${label}, a draft.`);
+  await soon(page, (title) => document.getElementById('profile-title').textContent === title, `${label}, a draft.`, { within: 5 });
 }
 
 /** The slider, the number beside it and the share of it that is filled all say `level`. */
@@ -96,7 +96,7 @@ for (const [name, level] of Object.entries(LEVELS)) {
     await standsAt(page, level, name);
     await page.waitForFunction(([key, name]) => JSON.parse(localStorage.getItem(key)).profile === name, [KEPT, name]);
     assert.equal((await memoryOf(page)).byHand, false);
-  });
+  }, { whole: name === 'ketamine-draft' });
 }
 
 pageTest('with no hand on the slider each substance opens at its own level, one after another; after a hand the next ones keep it', async (page) => {

@@ -11,7 +11,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve, openPage, BROWSER_FLAGS, useOwn } from './support.mjs';
-import { openAndWait, draws, drawnAfter, messageOf, setSlider, chooseProfile } from './uitools.mjs';
+import { openAndWait, draws, drawnAfter, messageOf, setSlider, chooseProfile, soon } from './uitools.mjs';
 
 const FLAGS = ['--use-fake-device-for-media-stream=device-count=2', '--use-fake-ui-for-media-stream'];
 /**
@@ -121,13 +121,13 @@ const cameraIds = (page) => page.evaluate(async () => (await navigator.mediaDevi
 async function cameraOn(page) {
   await useOwn(page, '#camera');
   await page.waitForFunction(() => window.sensorium.cameraState().on);
-  await page.waitForFunction(() => window.sensorium.cameraState().cameras > 0);
+  await soon(page, () => window.sensorium.cameraState().cameras > 0, null, { within: 3 });
 }
 
 /** Presses "Flip camera" and waits for the flip to end. */
 async function flip(page) {
   await page.locator('#flip-camera').click();
-  await page.waitForFunction(() => !window.sensorium.cameraState().flipping);
+  await soon(page, () => !window.sensorium.cameraState().flipping, null, { within: 5 });
 }
 
 const note = (page) => page.locator('#camera-note').textContent();
@@ -171,7 +171,7 @@ pageTest('with two cameras the button flips to the other, with one live picture 
   // By the keyboard: the button takes the focus and Enter presses it.
   await button.focus();
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => !window.sensorium.cameraState().flipping);
+  await soon(page, () => !window.sensorium.cameraState().flipping, null, { within: 5 });
   await page.waitForFunction((id) => window.streams.flatMap((s) => s.getVideoTracks()).some((t) => t.readyState === 'live' && t.getSettings().deviceId === id), other);
   assert.deepEqual(await live(page), [other]);
 });
@@ -297,7 +297,7 @@ pageTest('a flip keeps the room\'s box, the headphones\' box, the microphone and
   // A press during a flip does nothing: two presses ask for one camera.
   const asked = (await askedVideo(page)).length;
   await page.evaluate(() => { const b = document.getElementById('flip-camera'); b.click(); b.click(); });
-  await page.waitForFunction(() => !window.sensorium.cameraState().flipping);
+  await soon(page, () => !window.sensorium.cameraState().flipping, null, { within: 5 });
   assert.equal((await askedVideo(page)).length, asked + 1, 'one camera asked for');
   assert.equal((await live(page)).length, 1);
   // Stop pressed during a flip: nothing is left live once the browser has answered.

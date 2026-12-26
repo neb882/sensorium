@@ -95,7 +95,7 @@ function spyOnAsks() {
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (message, ...rest) {
     if (message.type === 'render') window.__asked.push({ rise: message.rise, start: message.start, at: window.sensorium.courseState().at });
-    if (window.__asked.length === window.__slowAt) window.__speed = 0.05;
+    if (window.__asked.length === window.__slowAt) window.__speed = 0.001;
     return post.call(this, message, ...rest);
   };
 }
@@ -385,7 +385,7 @@ test('the page asks for the sound of the short come-up at the press, and for tha
     /** The video is put on a new round's first seconds and `name` pressed; gives the course's start. */
     const pressed = async (name) => {
       await settled();
-      await speed(page, 0.05); // however slow the machine, the press comes in the loop's first second
+      await speed(page, 0.001); // however slow the machine, the press comes in the loop's first second
       await moveTo(page, 0.2);
       await page.waitForFunction(() => window.sensorium.courseState().seconds < 1);
       await settled(); // the move may have begun the course again, with a sound of its own

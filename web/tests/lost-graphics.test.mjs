@@ -24,7 +24,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { ready } from './pagetools.mjs';
 import { serve, launch, openPage, tempFolder, uv, useOwn, pressControl, ROOT, BROWSER_FLAGS } from './support.mjs';
-import { openAndWait, chooseProfile, choosePicture, setSlider, draws, messageOf } from './uitools.mjs';
+import { openAndWait, chooseProfile, choosePicture, setSlider, draws, messageOf, soon } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
 import { saveAndWait } from './savetools.mjs';
 import { playedOnly } from './decodetools.mjs';
@@ -149,7 +149,7 @@ pageTest('while a chosen video plays: it stops where it is, the guard is fed not
   await drawsAgain(page, t, count, 'a video that plays');
   assert.deepEqual(await kept(page), was);
   assert.ok((await guardOf(page)).counted > guard.counted, 'the guard goes on from its count');
-  await page.waitForFunction((at) => { const v = window.sensorium.videoElement(); return !v.paused && v.currentTime !== at; }, place.time);
+  await soon(page, (at) => { const v = window.sensorium.videoElement(); return !v.paused && v.currentTime !== at; }, place.time, { within: 6 });
 });
 
 pageTest('on the still picture, twice in a row', async (page, t) => {
@@ -169,7 +169,7 @@ pageTest('over a chosen photo, which moves on', async (page, t) => {
   await page.waitForFunction(() => window.sensorium.shownSeconds() > 0.2);
   await loseAndBack(page, t, 'a chosen photo');
   const at = await page.evaluate(() => window.sensorium.shownSeconds());
-  await page.waitForFunction((s) => window.sensorium.shownSeconds() > s, at);
+  await soon(page, (s) => window.sensorium.shownSeconds() > s, at, { within: 6 });
 });
 
 pageTest('with the eyes held shut, psilocybin\'s draft', async (page, t) => {
