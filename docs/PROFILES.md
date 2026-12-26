@@ -226,8 +226,8 @@ curve, as `spread` is:
 - **A factor** is a number from 0 to 4 (guessed). The value it gives is held to the parameter's range. It applies to the
   value however it was set: from the curve with its spread and waves, or by a slider.
 - **How a change adds.** Let `p` be the place's factor and `c` the change's. With no change under way the factor is `p`.
-  Over a flare or a fall to black, `p` is the factor of the place the picture shows (it switches half way, under the whole
-  cover) and the weight `w` is the cover, 0 to 1. Over a dissolve, `p` runs from the place before to the place after by the
+  Over a flare or a fall to black, `p` is the factor of the place before up to the middle and of the place after from there, and
+  the weight `w` is the cover, 0 to 1. (The picture mixes the two places over the middle three tenths, FX-111; the sound does not.) Over a dissolve, `p` runs from the place before to the place after by the
   dissolve's mix, and `w` is `4 * mix * (1 - mix)`. The factor is `max(0, p + (c - 1) * w)`. The change's part is added, not
   multiplied, so that a change can be heard where its places make no sound: a factor of 0 for every place and 4 for `flare`
   is a rush under each flare alone.
