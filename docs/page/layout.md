@@ -25,6 +25,7 @@ whatever the device's setting, and the picture is the page.
   screen), the position (`#position`), the time (`#time`, not on a phone under 480 pixels), compare (`#compare`), the changed
   sound on or off (`#sound-toggle`, as the `M` key does, shown where the box under Tune is) and full screen (`#full-screen`,
   [settings.md](settings.md), "Full screen").
+  For the camera the round button that records it (`#record`, WB-76, [camera.md](camera.md)) stands where Play does, and the bar stays while it records.
   Each is at least 40 pixels a side. While a video or the camera plays the bar fades, and comes back on a touch, a pointer over
   the picture, or keyboard focus in it (WB-33's rule). The guard's words, the note that a video itself flashes, the timing line
   and the test video's source are under the picture.

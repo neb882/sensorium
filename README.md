@@ -35,7 +35,8 @@ artists' replications, and nobody has rated them.
 
 - **Use your own picture, video or camera.** With the camera it draws the room you sit in as you look round it, and
   patterns stick to the surfaces they are on. A tick box lets the picture hear the room through the microphone, which is
-  heard on the device and never played, kept or sent. With nothing of your own at hand, start from the burnt hillside the
+  heard on the device and never played, kept or sent. A button records ten seconds of the camera, without sound, only when you press
+  it: they stay in the page until you close it or choose something else, and the film you save is drawn again from them. With nothing of your own at hand, start from the burnt hillside the
   page opens on, a mossy path or a bedroom.
 - **Hear it.** Over a video, each draft changes the sound or adds to it: a wavering pitch, echoes, a ringing, voices with no
   words, knocks, a heartbeat. The sound can move the picture too.

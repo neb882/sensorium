@@ -9,7 +9,8 @@ of the repository.
 "Save video" (`#save-video`, beside "Save picture" in the Save panel of the main row) shows while a video, a scene of the page's own or a chosen photo is on show (WB-27, WB-72). It makes a
 file of the video drawn through what the page draws now: the profile or the single effect, the intensity and the sliders as
 they are when the button is pressed. It is in `lib/save-video.js`. The file is an MP4, written by `lib/mp4.js`, or a WebM, written by
-`lib/webm.js`: "The kind of file" below says which.
+`lib/webm.js`: "The kind of file" below says which. A recording of the camera (WB-76, [camera.md](camera.md)) is saved as any chosen video is, and the
+save says that it has no sound; its MP4 is in fragments, which `lib/demux.js` refuses, so its save plays it and waits while the tab is hidden.
 
 A line under the picture (`#preview-note`, 2026-12-08, at the owner's report that the preview falls far behind on their
 device) says so to a visitor while a video or the test video is loaded: a playing video is drawn as fast as the device can
