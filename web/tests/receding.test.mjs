@@ -10,21 +10,38 @@
 //   5. a dark scene's hall is lit by more than its share, and a nearly black one's by 2.4 times and no more;
 //   6. a picture and the same picture twice the size show the same hall;
 //   7. the ketamine draft at intensity 0 is the input, and uses the effect;
-//   8. at that draft's values nothing in the hall jumps: a millionth of a second either side of each time a row of columns
+//   8. at that draft's values nothing jumps in any of its three halls: a millionth of a second either side of each time a row of columns
 //      passes out of the count, or comes to the scene, in the first 3 minutes, the picture is the same;
 //   9. at that draft's values the stone shows no line along the middle of the left wall, where the grain comes round again;
 //  10. while the walls come in, no part of the scene is seen twice: a band along an edge is never wider than the scene makes it;
-//  11. a red scene leaves the walls and the wet floor near grey.
+//  11. a red scene leaves the walls and the wet floor near grey;
+//  12. in the ketamine draft's own order the place glides while the world in it sticks: with a still picture at 1 every frame of a
+//      second at 24 a second differs from the one before, in the hall and in the endless dark (FX-110);
+//  13. the draft's three halls are three pictures at one seed, one second and one scene, and no ring of light lies in the floor of
+//      the two without an arch's columns;
+//  14. two seeds sway the same hall in two ways, and the seed 0 begins its swings where the effect began them before it had one, and each
+//      of the four swings and the drift hang on it;
+//  15. through the whole ketamine draft the world at the hall's end is greyer and softer at 1 than at 0.5, and at both within bars
+//      that the draft before FX-110 does not keep; the place of lights keeps a blur of its own;
+//  16. in the bare tunnel the first of `ribs` fades in, and no pixel of a column's edge is lit at once.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, launch, serve, openPage } from './support.mjs';
 import { ready, samePixels, compare, pageRender, pictureArgs } from './pagetools.mjs';
-import { FARTHEST, LEAVES, RINGS, closing, shown } from '../effects/receding.js';
+import { FARTHEST, LEAVES, RINGS, closing, phasesOf, shown } from '../effects/receding.js';
+import { versionedWith } from '../lib/profile.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/ketamine-draft.json'), 'utf8'));
 const STILL = { sway: 0, pace: 0 };
+/** The draft's halls, each by the name of its option, with the draft as that option writes it. */
+const HALLS = DRAFT.choices.find((choice) => choice.name === 'vault').options.map((option) => {
+  const profile = structuredClone(DRAFT);
+  delete profile.choices;
+  for (const { effect, param, value } of option.set ?? []) profile.effects.find((use) => use.effect === effect).params[param] = value;
+  return { name: option.name, profile };
+});
 
 let site, browser, session;
 before(async () => {
@@ -51,12 +68,12 @@ const COOL = made(192, 108, bands([40, 120, 250]));
 /** `receding` alone with `values` over its defaults, at `seconds`. */
 const draw = async (picture, values, seconds = 3) => (await drawEach(picture, [values], seconds))[0];
 /** The same for each of a list of `values`, by one instance of the effect. */
-function drawEach(picture, list, seconds = 3) {
-  return session.page.evaluate(async ({ picture, list, seconds }) => {
+function drawEach(picture, list, seconds = 3, seed = 1) {
+  return session.page.evaluate(async ({ picture, list, seconds, seed }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const module = (await import('./effects/receding.js')).default;
     const gpu = createGpu(document.createElement('canvas'));
-    const effect = module.create(gpu, { seed: 1 });
+    const effect = module.create(gpu, { seed });
     const { width, height } = picture;
     const input = gpu.create(width, height, 'rgba8');
     gpu.upload(input, width, height, Uint8Array.from(atob(picture.base64), (c) => c.charCodeAt(0)));
@@ -66,7 +83,7 @@ function drawEach(picture, list, seconds = 3) {
       effect.apply({ input, output, values: { ...defaults, ...values }, info: { seconds }, width, height });
       return { width, height, rgb: Array.from(gpu.readback(output)).filter((_, i) => i % 4 !== 3) };
     });
-  }, { picture: pictureArgs(picture), list, seconds });
+  }, { picture: pictureArgs(picture), list, seconds, seed });
 }
 
 /** The mean colour of a part of a picture, its bounds 0 to 1. */
@@ -167,7 +184,7 @@ test('7. the ketamine draft at intensity 0 is the input, and draws its view back
   samePixels(await pageRender(session.page, WARM, DRAFT, 0, undefined, { seconds: 7 }), WARM);
 });
 
-for (const intensity of [1, 0.5]) test(`8. at the ketamine draft's values at ${intensity} nothing in the hall jumps in the first 3 minutes`, async () => {
+for (const { name, profile } of HALLS) for (const intensity of [1, 0.5]) test(`8. at the ketamine draft's values at ${intensity} nothing jumps in the hall of ${name} in the first 3 minutes`, async () => {
   const found = await session.page.evaluate(async ({ picture, profile, intensity, rings, farthest }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const module = (await import('./effects/receding.js')).default;
@@ -204,10 +221,12 @@ for (const intensity of [1, 0.5]) test(`8. at the ketamine draft's values at ${i
       meetings.push((a + b) / 2);
     }
     const worst = (times) => times.map(jump).sort((p, q) => q.mean - p.mean)[0];
-    return { wraps: wraps.length, meetings: meetings.length, wrap: worst(wraps), meeting: worst(meetings) };
-  }, { picture: pictureArgs(made(320, 180, bands([250, 120, 40]))), profile: DRAFT, intensity, rings: RINGS, farthest: FARTHEST });
+    return { pace, wraps: wraps.length, meetings: meetings.length, wrap: worst(wraps), meeting: worst(meetings) };
+  }, { picture: pictureArgs(made(320, 180, bands([250, 120, 40]))), profile, intensity, rings: RINGS, farthest: FARTHEST });
   console.log(JSON.stringify(found));
-  assert.ok(found.wraps >= 53 && found.meetings >= 50, `${found.wraps} wraps and ${found.meetings} meetings`);
+  // Every wrap that the hall's own pace has in 3 minutes, and about as many meetings: 54 at a pace of 0.3 and 21 at 0.12.
+  const due = Math.floor(180 * found.pace + 1e-9);
+  assert.ok(due >= 21 && found.wraps >= due - 1 && found.meetings >= due - 4, `${found.wraps} wraps and ${found.meetings} meetings`);
   for (const [what, { seconds, mean, over }] of [['as the count of rows wrapped', found.wrap], ['as a row came to the scene', found.meeting]]) {
     assert.ok(mean < 0.02 && over < 0.001, `${what}, at ${seconds} s, the picture jumped by ${mean} levels, ${(100 * over).toFixed(2)} percent of it by more than 4`);
   }
@@ -277,6 +296,140 @@ test('11. a red scene leaves the hall near grey, and does not turn it red', asyn
   console.log(`the wall's colour strength is ${wall.toFixed(1)}, the floor's ${floor.toFixed(1)}`);
   assert.ok(wall > 2 && wall <= 23, `the wall: ${wall}`);
   assert.ok(floor > 2 && floor <= 48, `the floor: ${floor}`);
+});
+
+test('12. in the ketamine draft\'s own order the place glides at 1 while the world in it sticks', async () => {
+  // A small still picture, and of the draft's effects the hold and the two places alone, in the order the draft has them.
+  const entries = await session.page.evaluate(() => window.sensorium.effects), sound = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/sound-effects.json'), 'utf8'));
+  const taken = (v) => versionedWith(DRAFT, v, entries, () => true, null, sound);
+  const place = (v) => taken(v).taken.find((t) => t.choice === 'place').option;
+  const alone = ['frame-rate-suppression', 'receding', 'adrift'];
+  for (const version of [0, Array.from({ length: 20 }, (_, v) => v).find((v) => place(v) === 'adrift')]) {
+    const profile = taken(version).profile;
+    profile.effects = profile.effects.filter((use) => alone.includes(use.effect));
+    assert.equal(profile.effects.length, 3);
+    const steps = await session.page.evaluate(async ({ picture, profile, version }) => {
+      const { createGpu } = await import('./lib/gpu.js');
+      const { createRenderer, Session } = await import('./lib/render.js');
+      const { parseProfile } = await import('./lib/profile.js');
+      const modules = (await import('./effects/index.js')).default;
+      const named = new Map(modules.map((m) => [m.name, m]));
+      delete profile.closed;
+      const parsed = parseProfile(profile, window.sensorium.effects, (name) => named.has(name));
+      const { width, height } = picture, rgb = Uint8Array.from(atob(picture.base64), (c) => c.charCodeAt(0));
+      const image = new ImageData(width, height);
+      for (let i = 0; i < width * height; i++) image.data.set([rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2], 255], 4 * i);
+      const drawn = new Session(createRenderer(createGpu(document.createElement('canvas')), (name) => named.get(name)), width, height, parsed.effects.map((use) => use.effect), [], null, version);
+      const changed = [];
+      let last = null;
+      for (let i = 0; i <= 24; i++) {
+        const seconds = 14 + i / 24;
+        const { data } = drawn.frame(image, window.sensorium.values(profile, 1, seconds), { index: i, seconds, repeat: false }, {});
+        const now = Uint8Array.from(data);
+        if (last) changed.push(now.reduce((n, v, k) => n + (v !== last[k] ? 1 : 0), 0));
+        last = now;
+      }
+      drawn.dispose();
+      return changed;
+    }, { picture: pictureArgs(WARM), profile, version });
+    console.log(`version ${version}, ${place(version)}: ${steps.filter((n) => n > 0).length} of ${steps.length} frames are new, the least of them in ${Math.min(...steps)} values`);
+    assert.equal(steps.length, 24);
+    assert.ok(steps.every((n) => n > 0), `version ${version}, ${place(version)}: frames stand still: ${steps}`);
+  }
+});
+
+/** The draft's values of the hall at an intensity and a second. */
+const valuesOf = (profile, intensity, seconds) => session.page.evaluate(({ profile, intensity, seconds }) => window.sensorium.values(profile, intensity, seconds)[profile.effects.findIndex((use) => use.effect === 'receding')], { profile, intensity, seconds });
+
+/** How far any two of the three halls differ at the least, in levels, at 0.7 and at 1: under half of the 5.2 measured on 2026-12-26. */
+const APART = 2.5;
+/** The most that a row of the floor under the world may be brighter than the one above it, in levels, and between what the vault's line rises
+ *  over it under `arches`. Measured on 2026-12-26: 0.8 at the most, 30 in `beams` with the old mirror, and 5.3 under `arches`: 0.6 where
+ *  its floor mirrors upright sides alone, and 15 where it fades as the others do. */
+const RING = 3, VAULT = [2.5, 10];
+test('13. the ketamine draft has three halls, and any two are two pictures', async () => {
+  assert.deepEqual(HALLS.map((hall) => hall.name), ['arches', 'bore', 'beams']);
+  let least = Infinity;
+  for (const intensity of [0.7, 1]) {
+    const pictures = await drawEach(WARM, await Promise.all(HALLS.map(({ profile }) => valuesOf(profile, intensity, 15))), 15);
+    pictures.forEach((a, i) => pictures.slice(0, i).forEach((b, j) => {
+      const { mean } = compare(a, b);
+      least = Math.min(least, mean);
+      assert.ok(mean > APART, `${HALLS[i].name} and ${HALLS[j].name} differ by ${mean} levels at ${intensity}`);
+    }));
+  }
+  console.log(`any two halls differ by ${least.toFixed(2)} levels or more`);
+  // Under the world's own likeness in the floor lies nothing: down the frame's middle no row is brighter than the one above it.
+  const flat = made(320, 180, () => [200, 200, 200]);
+  // Under `arches` the vault's own line does lie there, as it did before there were three halls.
+  for (const { name, profile } of HALLS) {
+    // At the version's own distance at 15 seconds, and at the farthest that a spread and the swing take it: there more of the
+    // floor's likeness of the vault is in the frame, in `beams` above all.
+    for (const distance of [null, 0.97]) {
+      const values = { ...await valuesOf(profile, 1, 15), sway: 0 };
+      if (distance) values.distance = distance;
+      const picture = await draw(flat, values, 15);
+      const rows = Array.from({ length: 14 }, (_, i) => light(part(picture, 0.4, 0.86 + i / 100, 0.6, 0.87 + i / 100)));
+      const rise = Math.max(...rows.slice(1).map((v, i) => v - rows[i]));
+      console.log(`${name} at ${values.distance.toFixed(2)}: the floor's rows rise by at most ${rise.toFixed(2)} levels, from ${rows[0].toFixed(1)} to ${rows.at(-1).toFixed(1)}`);
+      if (name === 'arches') { assert.ok(!distance || (rise > VAULT[0] && rise < VAULT[1]), `the vault's line in the floor of the arches rises by ${rise} levels`); continue; }
+      assert.ok(rise < RING, `${name} at ${values.distance}: a line of light ${rise} levels over the row above it lies in the floor`);
+    }
+  }
+});
+
+test('14. two seeds sway the same hall in two ways, and the seed 0 sways as the effect did before', async () => {
+  const values = { distance: 0.85, sway: 0.8 };
+  const [one, two, again] = [(await drawEach(WARM, [values], 15, 1))[0], (await drawEach(WARM, [values], 15, 2))[0], (await drawEach(WARM, [values], 15, 1))[0]];
+  samePixels(one, again);
+  const { mean } = compare(one, two);
+  console.log(`two seeds differ by ${mean.toFixed(2)} levels`);
+  assert.ok(mean > 1, `two seeds give pictures only ${mean} levels apart`);
+  assert.deepEqual(phasesOf(0), [0, 0.3, 0.2, 0.6]);
+  // Each of the four swings hangs on the seed: over eight seeds none of them begins twice at one place, or where the seed 0 does.
+  const phases = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(phasesOf);
+  for (const k of [0, 1, 2, 3]) assert.equal(new Set(phases.map((four) => four[k])).size, 9, `swing ${k}: ${phases.map((four) => four[k])}`);
+  for (const phase of phases.flat()) assert.ok(phase >= 0 && phase < 1);
+});
+
+/** A small picture of coloured squares with fine upright stripes in them. */
+const SQUARES = made(480, 270, (x, y) => [[200, 60, 50], [60, 150, 90], [220, 170, 80], [70, 90, 190]][(Math.floor(x * 40) + Math.floor(y * 22.5)) % 4].map((v) => v * (Math.floor(x * 240) % 2 ? 1 : 0.75)));
+test('15. through the ketamine draft the far world is grey and soft, and more so at 1, and the place of lights has its own blur', async () => {
+  const entries = await session.page.evaluate(() => window.sensorium.effects), sound = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/sound-effects.json'), 'utf8'));
+  const version = (v) => versionedWith(DRAFT, v, entries, () => true, null, sound);
+  const hall = version(0).profile;
+  hall.effects.find((use) => use.effect === 'blinks').params.closed = [[0, 0]];
+  /** In the middle of the world, `half` of the frame to a side: the largest less the smallest channel, and the step to the next pixel. */
+  const seen = ({ width, height, rgb }, half) => {
+    let [colour, step, n] = [0, 0, 0];
+    for (let y = Math.round(height * (0.5 - half)); y < height * (0.5 + 0.6 * half); y++) for (let x = Math.round(width * (0.5 - half)); x < width * (0.5 + half); x++, n++) {
+      const i = 3 * (y * width + x), one = [0, 1, 2].map((c) => rgb[i + c]), next = [0, 1, 2].map((c) => rgb[i + 3 + c]);
+      colour += Math.max(...one) - Math.min(...one);
+      step += Math.abs(one[0] + one[1] + one[2] - next[0] - next[1] - next[2]) / 3;
+    }
+    return { colour: colour / n, step: step / n };
+  };
+  const [middling, top] = [seen(await pageRender(session.page, SQUARES, hall, 0.5, undefined, { seconds: 22 }), 0.26), seen(await pageRender(session.page, SQUARES, hall, 1, undefined, { seconds: 22 }), 0.13)];
+  const said = `colour ${middling.colour.toFixed(1)} at 0.5 and ${top.colour.toFixed(1)} at 1, step ${middling.step.toFixed(2)} and ${top.step.toFixed(2)}`;
+  console.log(said);
+  // Measured on 2026-12-26: 61.2, 13.2, 9.33 and 4.89. With the blur before the places 16.9 and 6.31 at 1; with the grey of before 68.5 and
+  // 38.2; with the blur of before 12.90 and 5.97.
+  assert.ok(middling.colour < 65 && top.colour < 22 && top.colour > 6, said);
+  assert.ok(middling.step < 11 && top.step < 5.4 && top.step > 2.5, said);
+  // The place of lights keeps the narrower blur that it was made with.
+  const blurOf = (v) => version(v).profile.effects.find((use) => use.effect === 'visual-acuity-suppression').params.blur;
+  const lights = [1, 2, 3, 4, 5].find((v) => version(v).taken[0].option === 'lights');
+  assert.equal(blurOf(lights).at(-1)[1], 0.0135);
+  assert.ok(blurOf(0).at(-1)[1] > 1.2 * blurOf(lights).at(-1)[1], 'the hall\'s blur is the wider');
+});
+
+test('16. the first touch of `ribs` in the bare tunnel draws no broken ring: no pixel changes by much', async () => {
+  const flat = made(320, 180, () => [200, 200, 200]), values = { ...await valuesOf(HALLS.find((hall) => hall.name === 'bore').profile, 1, 15), distance: 0.85 };
+  const [none, ...some] = await drawEach(flat, [0, 0.02, 0.05, 0.2].map((ribs) => ({ ...values, ribs })), 15);
+  const most = some.map((picture) => compare(picture, none).max);
+  console.log(`a level changes by at most ${most.join(', ')} at ribs of 0.02, 0.05 and 0.2`);
+  assert.ok(most[0] < 12 && most[1] < 25, `the first of the columns lights a pixel by ${most} levels`);
+  assert.ok(most[2] > most[0], 'and columns do come');
 });
 
 test('no console errors or failed requests while the hall was drawn', () => {

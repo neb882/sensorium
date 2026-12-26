@@ -1,6 +1,7 @@
 // `adrift` (FX-96): the scene hangs far off in an endless dark that the viewer floats in. A page prototype, so nothing holds it
 // to the Python; these hold it to what it says of itself.
-//   1. at distance 0 the picture is the input byte for byte, and the first of the distance changes little;
+//   1. at distance 0 the picture is the input byte for byte, and the first of the distance changes little; the first of the dark is
+//      as deep in one corner as in another (FX-110);
 //   2. frames asked for in any order are the same frames, and another seed draws another dark;
 //   3. where nothing is, the dark is below 0.02 of linear light, and with clouds it is never above 0.055, and somewhere in the frame
 //      a cloud reaches 0.02 at every moment of every version;
@@ -91,6 +92,21 @@ test('1. distance 0 is the input byte for byte, and the first of the distance ch
   const [none, least] = await drawn(SCENE, [{ values: { distance: 0 }, seconds: 7 }, { values: { distance: 0.01 }, seconds: 7 }]);
   samePixels(none, SCENE);
   assert.ok(compare(least, SCENE).max <= 1, `a hundredth of the distance moved a level by ${compare(least, SCENE).max}`);
+});
+
+test('1. the first of the dark comes in from all four corners alike, and is torn only as it closes', async () => {
+  const flat = made(192, 108, () => [128, 128, 128]), was = linear(128);
+  const spreads = [], DIMMED = 0.75;   // the part of its light that no corner may have left at 0.2
+  let deepest = 0;
+  for (const seed of range(8, (i) => i + 1)) {
+    const [first, further] = (await drawn(flat, [0.1, 0.2].map((distance) => ({ values: { distance }, seconds: 15 })), seed)).map(({ rgb }) => [[0, 0], [174, 0], [0, 90], [174, 90]].map(([x0, y0]) => range(18 * 18, (i) => linear(rgb[3 * ((y0 + Math.floor(i / 18)) * 192 + x0 + (i % 18)) + 1]) / was).reduce((a, b) => a + b, 0) / 324));
+    assert.ok(Math.max(...further) < DIMMED, `seed ${seed}: a corner is still without the dark at 0.2: ${further}`);
+    deepest = Math.max(deepest, ...further);
+    spreads.push(Math.max(...first) - Math.min(...first));
+  }
+  console.log(`over 8 seeds the light left in the four corners differs by up to ${Math.max(...spreads).toFixed(3)} at 0.1, and at 0.2 no corner has more than ${deepest.toFixed(3)} left`);
+  // 0.044 with the tear growing by the square of how far the dark has come in, about 0.1 by that alone, and 0.41 with the whole tear.
+  assert.ok(Math.max(...spreads) < 0.075, `one corner is darker than another by up to ${Math.max(...spreads)} of the light: ${spreads}`);
 });
 
 test('2. the same second gives the same bytes in any order, and another seed another dark', async () => {
@@ -375,7 +391,7 @@ test('9. the ketamine draft is the hall in version 0 and adrift in about a third
   const [hall, dark] = [version(0).profile, version(afloat).profile];
   assert.ok(curve(hall, 'adrift').every(([, y]) => y === 0) && curve(hall, 'receding').some(([, y]) => y > 0.5));
   assert.ok(curve(dark, 'receding').every(([, y]) => y === 0));
-  assert.deepEqual(curve(dark, 'adrift'), [[0, 0], [0.15, 0], [0.5, 0.35], [0.75, 0.72], [1, 1]]);
+  assert.deepEqual(curve(dark, 'adrift'), [[0, 0], [0.3, 0], [0.5, 0.35], [0.75, 0.72], [1, 1]]);
   // Drawn without the blinks: the hall's floor and walls take the light that the dark leaves out.
   const open = (profile) => ({ ...profile, effects: profile.effects.filter((use) => use.effect !== 'blinks') });
   const edge = ({ width, height, rgb }) => { let sum = 0, n = 0; for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (x < 0.15 * width || x > 0.85 * width) { sum += rgb[3 * (y * width + x) + 1]; n++; } return sum / n; };
