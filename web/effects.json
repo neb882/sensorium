@@ -115,6 +115,15 @@
         "does": "The colour of the light. Above 0 the picture is lit warmer, more red and yellow and less blue, and below 0 cooler; a grey keeps its luminance. At 1 red takes 1.25 times the light and blue 0.65 times. It comes and goes with the swell, as `stops` does.",
         "strength": true,
         "steady": false
+      },
+      {
+        "name": "spare",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much the bright places are spared a brightening. At 0 bright and dark are lifted by the same number of stops. Raising it takes the lift off by how bright a place is already, so that dark places are still lifted and a pale sky keeps its clouds; at 1 full light is not lifted at all, and white comes out a little under white. It changes nothing where the stops are at or below 0.",
+        "strength": false,
+        "steady": false
       }
     ]
   },
@@ -131,7 +140,7 @@
         "low": 0.0,
         "high": 0.05,
         "default": 0.0,
-        "does": "How far the red copy and the blue copy each sit from the green one, as a fraction of the picture's height. Raising it pulls the three copies further apart. Where `outward` is above 0 it is the distance at the picture's corners.",
+        "does": "How far the red copy and the blue copy each sit from the green one, as a fraction of the picture's shorter side. Raising it pulls the three copies further apart. Where `outward` is above 0 it is the distance at the picture's corners.",
         "strength": true,
         "steady": false
       },
@@ -149,7 +158,7 @@
         "low": 0.0,
         "high": 0.6,
         "default": 0.0,
-        "does": "The radius of a middle part of the frame that keeps no fringe, as a fraction of the picture's fitted height (the height of the largest 16 by 9 frame inside it). Inside it the picture is the input, exactly. The fringe comes in smoothly over the next quarter of the fitted height and is whole beyond that. At 0 there is no clear middle.",
+        "does": "The radius of a middle part of the frame that keeps no fringe, as a fraction of the picture's fitted height (the height of the largest 16 by 9 frame inside it, with an upright picture laid on its side). Inside it the picture is the input, exactly. The fringe comes in smoothly over the next quarter of the fitted height and is whole beyond that. At 0 there is no clear middle.",
         "strength": false,
         "steady": false
       },
@@ -435,7 +444,7 @@
         "low": 0.0,
         "high": 0.08,
         "default": 0.0,
-        "does": "About how far the picture is carried where the flow is strongest, as a fraction of the picture's height. At 0 it is not carried. The largest carry anywhere in a frame runs from about 1.2 to 1.6 times this from one seed to the next (measured on 640 by 360 at size 0.1).",
+        "does": "About how far the picture is carried where the flow is strongest, as a fraction of the picture's shorter side. At 0 it is not carried. The largest carry anywhere in a frame runs from about 1.2 to 1.6 times this from one seed to the next (measured on 640 by 360 at size 0.1).",
         "strength": true,
         "steady": false
       },
@@ -444,7 +453,7 @@
         "low": 0.0,
         "high": 0.08,
         "default": 0.0,
-        "does": "How long the strokes are where the flow is strongest, as a fraction of the picture's height. At 0 the picture is carried without being smeared.",
+        "does": "How long the strokes are where the flow is strongest, as a fraction of the picture's shorter side. At 0 the picture is carried without being smeared.",
         "strength": true,
         "steady": false
       },
@@ -453,7 +462,7 @@
         "low": 0.03,
         "high": 0.5,
         "default": 0.1,
-        "does": "How large the larger eddies are, as a fraction of the picture's height. Raising it makes fewer, wider eddies. It changes nothing while amount and smear are 0.",
+        "does": "How large the larger eddies are, as a fraction of the picture's shorter side. Raising it makes fewer, wider eddies. It changes nothing while amount and smear are 0.",
         "strength": false,
         "steady": false
       },
@@ -471,7 +480,7 @@
         "low": 0.05,
         "high": 1.0,
         "default": 1.0,
-        "does": "How far in from the picture's edges the flow goes, as a fraction of the picture's height. At 1 the whole picture flows; lowering it leaves the middle still and keeps the flow at the edges.",
+        "does": "How far in from the picture's edges the flow goes, as a fraction of the picture's shorter side. At 1 the whole picture flows; lowering it leaves the middle still and keeps the flow at the edges.",
         "strength": false,
         "steady": false
       },

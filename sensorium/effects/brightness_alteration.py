@@ -39,6 +39,16 @@ so a white lit warm keeps the ratio between its channels and stays under 1. At a
 and nothing differs from before. Built because the psilocybin draft lost its warm cast when FX-38b kept colours
 within what the screen can show, and the draft's source for this effect calls it a warm bright lift. The sizes of
 the two gains are guessed. Nobody has rated them.
+
+The bright places spared (FX-108). A lift that helps a dark room also lifts a sky that is bright already, and its
+clouds run together near the top of the scale. `spare` takes the lift off by the pixel's own light `t`, the largest of
+its three channels in linear light before the effect, held to 1. Where the stops give a gain `G` above 1, the gain at the
+pixel is `(1 - spare) * G + spare * G / (1 + (G - 1) * t)`: all of `G` where it is dark, and at `spare` 1 no gain at all at
+full light. `t` times that gain never falls as `t` grows, at any `G`, so nothing changes places. `warmth` and the
+roll-off come after it as before, and the roll-off still takes its knee from `G` (and the warmth), so the spared
+highlights keep their distance from one another; white itself then comes out a little under white: at 0.45 stops, 0.995
+of its light at `spare` 0.6 and 0.966 at 1. Dimming is not spared. At `spare` 0 nothing differs from before. Standing:
+guessed. Nobody has rated it.
 """
 
 from __future__ import annotations
@@ -65,6 +75,13 @@ def shoulder(linear: np.ndarray, gain) -> np.ndarray:
         rolled = knee + (1.0 - knee) * np.tanh((top - knee) / (1.0 - knee))
         scale = np.where(over, rolled / top, 1.0)
     return out * scale
+
+
+def spared(linear: np.ndarray, gain: float, spare: float) -> np.ndarray:
+    """What part of `gain`, above 1, each pixel keeps, one number for its three channels: 1 in the dark, falling
+    to `1 - spare + spare / gain` at full light by the largest of the pixel's channels."""
+    light = np.clip(linear.max(axis=-1, keepdims=True), 0.0, 1.0)
+    return (1.0 - spare) + spare / (1.0 + (gain - 1.0) * light)
 
 
 # How far red and blue move at a warmth of 1 (DR-08). Guessed.
@@ -130,6 +147,16 @@ class BrightnessAlteration(Effect):
             "and goes with the swell, as `stops` does.",
             strength=True,
         ),
+        Param(
+            "spare",
+            0.0,
+            1.0,
+            0.0,
+            "How much the bright places are spared a brightening. At 0 bright and dark are lifted by the same number "
+            "of stops. Raising it takes the lift off by how bright a place is already, so that dark places are still "
+            "lifted and a pale sky keeps its clouds; at 1 full light is not lifted at all, and white comes out a "
+            "little under white. It changes nothing where the stops are at or below 0.",
+        ),
     )
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
@@ -138,5 +165,8 @@ class BrightnessAlteration(Effect):
             return frame
         now = level(values["swell"], values["period"], info.seconds)
         gain = float(2.0 ** (stops * now))
-        linear = shoulder(srgb_to_linear(frame), gain if warmth == 0.0 else gain * tint(warmth * now))
+        light = srgb_to_linear(frame)
+        if values["spare"] > 0.0 and gain > 1.0:
+            light = light * spared(light, gain, values["spare"])
+        linear = shoulder(light, gain if warmth == 0.0 else gain * tint(warmth * now))
         return np.clip(linear_to_srgb(linear), 0.0, 1.0)
