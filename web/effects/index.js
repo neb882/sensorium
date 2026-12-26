@@ -44,6 +44,7 @@ import colourCells from './colour-cells.js';
 import corridor from './corridor.js';
 import insects from './insects.js';
 import internalHallucination from './internal-hallucination.js';
+import hangingLights from './hanging-lights.js';
 import longShadows from './long-shadows.js';
 import melting from './melting.js';
 import objectAlteration from './object-alteration.js';
@@ -96,6 +97,7 @@ export default [
   colourCells,
   corridor,
   geometry,
+  hangingLights,
   insects,
   internalHallucination,
   longShadows,

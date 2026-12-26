@@ -18,8 +18,11 @@ come out purple in one version and brown in another.
 
 Psilocybin: the ridges on surfaces are of three widths, by the version, from 0.024 of the height to 0.036.
 
-Every draft: colours are parted after the ridges are drawn, never before. A ridge smooths and stretches what is under it, so a
-thin fringe of colour drawn first became the colour of the whole thing: dark tree trunks came out blue, red and purple.
+Psilocybin and DMT: colours are parted after the ridges are drawn, never before. A ridge smooths and stretches what is under it,
+so a thin fringe of colour drawn first became the colour of the whole thing: dark tree trunks came out blue, red and purple.
+LSD: colours are parted before the ridges, the tiles and the drifting (FX-107). Laid over them, the fringe split each line of the
+pattern into a red, a green and a blue one, and the draft was sharp in the middle of the frame alone. Its straight ridges do not
+spread a fringe: dark trunks 4 to 8 pixels wide come out no more coloured than they did (docs/reports/FX-107.md).
 """
 
 import json
@@ -85,10 +88,13 @@ def test_no_hue_is_turned_with_the_eyes_open(name):
 
 
 @pytest.mark.parametrize("name", ["psilocybin", "lsd", "dmt", "ketamine", "deliriants"])
-def test_colours_are_parted_after_the_ridges(name):
+def test_colours_are_parted_after_the_ridges_and_before_lsds(name):
     draft = json.loads((PROFILES / f"{name}-draft.json").read_text(encoding="utf-8"))
     order = [use["effect"] for use in draft["effects"]]
-    if "surface-relief" in order and "chromatic-aberration" in order:
+    if name == "lsd":  # the fringe is for the scene's own edges, and would split every line of the pattern
+        for pattern in ("surface-relief", "surface-geometry", "drifting"):
+            assert order.index("chromatic-aberration") < order.index(pattern), f"the fringe splits the lines of {pattern}"
+    elif "surface-relief" in order and "chromatic-aberration" in order:
         assert order.index("chromatic-aberration") > order.index("surface-relief"), "a ridge spreads a fringe over a thin thing"
     else:
         assert name in ("ketamine", "deliriants"), "the other three have both"

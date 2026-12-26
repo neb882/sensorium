@@ -66,6 +66,7 @@ test('the worker works out the features of the video\'s sound, and the slider of
       const before = await draws(page);
       await page.evaluate((t) => { const video = window.sensorium.videoElement(); video.pause(); video.currentTime = t; }, seconds);
       await drawnAfter(page, before);
+      await page.waitForFunction((t) => Math.abs(window.sensorium.shownSeconds() - t) < 0.15, seconds); // the frame before the move can be drawn once more first
       await page.waitForTimeout(300); // the sought frame is the last drawn
       const shown = await page.evaluate(() => window.sensorium.shownSeconds());
       const intensity = Number(await page.locator('#intensity').inputValue());
@@ -100,6 +101,7 @@ test('a parameter whose entry shapes its feature reads the shaped series: the sl
       const before = await draws(page);
       await page.evaluate((t) => { const video = window.sensorium.videoElement(); video.pause(); video.currentTime = t; }, seconds);
       await drawnAfter(page, before);
+      await page.waitForFunction((t) => Math.abs(window.sensorium.shownSeconds() - t) < 0.15, seconds); // the frame before the move can be drawn once more first
       await page.waitForTimeout(300); // the sought frame is the last drawn
       const shown = await page.evaluate(() => window.sensorium.shownSeconds());
       const intensity = Number(await page.locator('#intensity').inputValue());

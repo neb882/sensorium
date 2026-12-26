@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT } from './support.mjs';
 import { openingVideo } from './pagetools.mjs';
-import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
+import { openAndWait, chooseProfile, setSlider, soon } from './uitools.mjs';
 import { makeClip, loadClip } from './videotools.mjs';
 import { findFfmpeg, decodeWebm, saveAndWait, download, frameTimes, missingFrames } from './savetools.mjs';
 import { throttle } from './guardtools.mjs';
@@ -111,7 +111,7 @@ pageTest('a picture of 800 by 600 is offered at 480 and 360 pixels high: at 480 
   await page.locator('#intensity').waitFor({ state: 'visible' });
   const before = Number(await page.locator('#picture').getAttribute('data-draws'));
   await page.locator('#picture-file').setInputFiles({ name: 'bands.png', mimeType: 'image/png', buffer: picture });
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n && document.getElementById('picture').width === 800, before, { timeout: 20000 });
+  await soon(page, (n) => Number(document.getElementById('picture').dataset.draws || 0) > n && document.getElementById('picture').width === 800, before, { within: 5 });
   await page.locator('#save-open').click();
   assert.deepEqual(await page.locator('#save-size option').allTextContents(), ['Full size', '480 pixels high', '360 pixels high']);
   const full = await saved(page, '#save', path.join(folder, 'bands-full'));
@@ -194,7 +194,7 @@ pageTest('WB-46: a picture saved with the original beside it is twice as wide: i
   await page.locator('#intensity').waitFor({ state: 'visible' });
   const before = Number(await page.locator('#picture').getAttribute('data-draws'));
   await page.locator('#picture-file').setInputFiles({ name: 'bands.png', mimeType: 'image/png', buffer: picture });
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n && document.getElementById('picture').width === 800, before, { timeout: 20000 });
+  await soon(page, (n) => Number(document.getElementById('picture').dataset.draws || 0) > n && document.getElementById('picture').width === 800, before, { within: 5 });
   await page.locator('#save-open').click();
   const plain = await saved(page, '#save', path.join(folder, 'beside-plain.png'));
   await page.locator('#save-beside').check();
@@ -295,7 +295,7 @@ pageTest('WB-66: a large picture opens the list on a smaller size and a line say
   }, [width, height]);
   const choose = async (width, height) => {
     await page.locator('#picture-file').setInputFiles({ name: `${width}.png`, mimeType: 'image/png', buffer: Buffer.from(await make(width, height), 'base64') });
-    await page.waitForFunction(([w, h]) => { const c = document.getElementById('picture'); return Math.abs(c.width / c.height - w / h) < 0.005; }, [width, height], { timeout: 20000 });
+    await page.waitForFunction(([w, h]) => { const c = document.getElementById('picture'); return Math.abs(c.width / c.height - w / h) < 0.005; }, [width, height]);
   };
   await page.locator('#save-open').click();
   const size = page.locator('#save-size');

@@ -1,6 +1,6 @@
 # HK-36: the last waits that a slow runner breaks
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-26:** done after two rounds and merged. Left: four tests that judge a time of the sound fail on a sixth of a core (`docs/reports/HK-36.md`, round 2).
 
 **Branch:** `hk-36`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** six hours. Commit after each step.
 

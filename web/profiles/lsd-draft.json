@@ -86,6 +86,46 @@
       }
     },
     {
+      "effect": "chromatic-aberration",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. lsd-8 raises the outer fringes to 0.02 of the height at 1, toward the 0.020 to 0.027 the second model measured at the outer edges of reference video 8 (reply 033, section 1, difference 3), now that the middle third keeps no fringe (clear 0.33, FX-21). Reply 034, section 1, difference 3: outward 0.45 and spread 0.016 at 1, for video 8's mostly sideways parting. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.027 (was 0.016). 0.027 is the outer offset reply 032 measured at video 8's peak (Part B, effect 8.1). Guessed; nobody has rated it. 2026-12-23 (DR-15): thinner fringes, kept to the frame's borders: spread 0.012 at 1 (was 0.027) and 0.008 at 0.5 (was 0.016), outward 0.85 (was 0.45). The wide ones split a trunk or a mirror's frame into thick red, yellow and blue doubles, as a 3-D picture looks without its glasses, and hid the fine ridges. Two readings of reference clips by a second model give 0.0115 at one edge (reply 040) and 0.006 to 0.012 (reply 046). Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-25 (FX-107): laid before the ridges, the tiles and the drifting, for this draft alone, so that it parts the scene's own edges and not the lines of the pattern, which were a red, a green and a blue one outside the middle of the frame. spread 0.009 at 1 (was 0.012), at which the hillside's fallen branches near the border are no more coloured than they were. Drawn by the page on the hillside, the room and the moss and looked at by the builder. Guessed; nobody has rated it.",
+      "params": {
+        "spread": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.175,
+              0
+            ],
+            [
+              0.5,
+              0.008
+            ],
+            [
+              1,
+              0.009
+            ]
+          ],
+          "spread": 0.2
+        },
+        "outward": [
+          [
+            0,
+            0.85
+          ]
+        ],
+        "clear": [
+          [
+            0,
+            0.33
+          ]
+        ]
+      }
+    },
+    {
       "effect": "surface-relief",
       "standing": "guessed",
       "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference videos 21 and 22 and in a corridor replication. For LSD that model described finer lines, thin and part clear, in pastel pink, green, gold and violet over walls that keep their own colour, so the ridge is narrower here (0.016) and carries a thin line of colour (tint). Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Its strength swells with the sound's level over ten seconds, by the same share as environmental-patterning's depth did (docs/exchange/054-how-each-draft-hears-with-a-lag-a-fall-and-a-floor.reply.md); FX-76 had left that out. Guessed; nobody has rated it. 2026-12-23 (DR-15): shorter strokes (paint 0.002, was 0.005) and a clearer line of colour (tint 1 at 1, was 0.7), so that the ridges are crisp and what colour the scene does not hold sits in thin lines. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: the ridges rise and sink in patches, each in 6.5 seconds (swell, breath), in place of a 2.4-second swell of the whole frame; amount 0.4 at 0.5, 0.6 at 0.75 and 0.8 at 1 (was 0.36, 0.54 and 0.7); a few eyes from 0.7 up (gaze, 0.4 at 1). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (FX-92), on the owner's word that LSD's visuals feel very angular, electric and defined where mushrooms are round and earthy: the ridges are straight runs that turn at sharp corners, in nests of diamonds and hexagons (corners 1), and the line of colour is cyan, magenta, violet or gold, as described of reference video 19. It lies on every crest, so it is weaker (tint 0.45 at 1, was 1), which turns the hillside's hues no further than before. Drawn by the page on the room, the hillside and the moss and looked at by the builder. Guessed; nobody has rated it.",
@@ -254,7 +294,7 @@
     {
       "effect": "surface-geometry",
       "standing": "guessed",
-      "source": "2026-12-24 (DR-17). Fine tiles of stars, diamonds and hexagons laid into surfaces that keep their own colour (FX-82), as described of reference videos 18, 19 and 21 and of a corridor replication (docs/REFERENCES.md). It is what sets this draft apart from psilocybin's coils. The tiles are 0.062 of the height across: at the builder's 0.15 they read as paper cut-outs on a plain wall. The colour of its own is in the thin grooves alone (tint). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (FX-92): the effect now covers leaves and moss as it does stone and leaves no wide empty borders, so the tiles are fainter (tone 0.45, was 0.6) and the straight ridges read through them; the grooves' own colours are cyan, magenta, violet and gold. Drawn by the page on the room, the hillside and the moss and looked at by the builder. Guessed; nobody has rated it.",
+      "source": "2026-12-24 (DR-17). Fine tiles of stars, diamonds and hexagons laid into surfaces that keep their own colour (FX-82), as described of reference videos 18, 19 and 21 and of a corridor replication (docs/REFERENCES.md). It is what sets this draft apart from psilocybin's coils. The tiles are 0.062 of the height across: at the builder's 0.15 they read as paper cut-outs on a plain wall. The colour of its own is in the thin grooves alone (tint). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (FX-92): the effect now covers leaves and moss as it does stone and leaves no wide empty borders, so the tiles are fainter (tone 0.45, was 0.6) and the straight ridges read through them; the grooves' own colours are cyan, magenta, violet and gold. Drawn by the page on the room, the hillside and the moss and looked at by the builder. Guessed; nobody has rated it. 2026-12-25 (FX-107): a patch now grows out from its middle, so that at 0.5 a few joined patches of tiling stand where stars lay strewn over a wall; amount 0.5 at 0.5 (was 0.4) and 0.75 at 0.75 (was 0.7). Drawn by the page on a grey wall, a dim room, the room and the hillside and looked at by the builder. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -267,11 +307,11 @@
           ],
           [
             0.5,
-            0.4
+            0.5
           ],
           [
             0.75,
-            0.7
+            0.75
           ],
           [
             1,
@@ -439,46 +479,6 @@
           [
             0,
             0.5
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "chromatic-aberration",
-      "standing": "guessed",
-      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. lsd-8 raises the outer fringes to 0.02 of the height at 1, toward the 0.020 to 0.027 the second model measured at the outer edges of reference video 8 (reply 033, section 1, difference 3), now that the middle third keeps no fringe (clear 0.33, FX-21). Reply 034, section 1, difference 3: outward 0.45 and spread 0.016 at 1, for video 8's mostly sideways parting. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.027 (was 0.016). 0.027 is the outer offset reply 032 measured at video 8's peak (Part B, effect 8.1). Guessed; nobody has rated it. 2026-12-23 (DR-15): thinner fringes, kept to the frame's borders: spread 0.012 at 1 (was 0.027) and 0.008 at 0.5 (was 0.016), outward 0.85 (was 0.45). The wide ones split a trunk or a mirror's frame into thick red, yellow and blue doubles, as a 3-D picture looks without its glasses, and hid the fine ridges. Two readings of reference clips by a second model give 0.0115 at one edge (reply 040) and 0.006 to 0.012 (reply 046). Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it.",
-      "params": {
-        "spread": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.175,
-              0
-            ],
-            [
-              0.5,
-              0.008
-            ],
-            [
-              1,
-              0.012
-            ]
-          ],
-          "spread": 0.2
-        },
-        "outward": [
-          [
-            0,
-            0.85
-          ]
-        ],
-        "clear": [
-          [
-            0,
-            0.33
           ]
         ]
       }
@@ -1111,12 +1111,16 @@
       {
         "effect": "closed-forms",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. The owner's word on them (2026-12-24): a little too neon. The effect's crisp colours stop short of a screen's pure ones and nothing in this list boosts them. No rating.",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. The owner's word on them (2026-12-24): a little too neon. The effect's crisp colours stop short of a screen's pure ones and nothing in this list boosts them. No rating. 2026-12-25 (FX-107): amount 0.65 at 0.5 (was 0.5), so that the whole pattern stands sharp where the slider opens, dimmer than at 1, in place of coloured fog with pieces of pattern in it; at 1 it is as it was. Drawn by the page in versions 0 to 4 and looked at by the builder. Guessed; nobody has rated it.",
         "params": {
           "amount": [
             [
               0,
               0
+            ],
+            [
+              0.5,
+              0.65
             ],
             [
               1,

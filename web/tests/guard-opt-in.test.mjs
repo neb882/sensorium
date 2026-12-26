@@ -6,7 +6,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
-import { openAndWait, setSlider } from './uitools.mjs';
+import { openAndWait, pauseDrawn, setSlider } from './uitools.mjs';
 import { loadClip } from './videotools.mjs';
 import { registerSquare, greyClip, flashingClip, traceDraws, traced } from './guardtools.mjs';
 import { ready } from './pagetools.mjs';
@@ -60,11 +60,8 @@ async function pickSquare(page) {
   await setSlider(page, '#param-0-depth', 1);
 }
 
-const waitFor = (page, fn, arg, timeout = 30000) => page.waitForFunction(fn, arg, { timeout });
-const pause = async (page) => {
-  if ((await page.locator('#play').textContent()) === 'Pause') await page.locator('#play').click();
-  await page.waitForTimeout(400);
-};
+const waitFor = (page, fn, arg) => page.waitForFunction(fn, arg);
+const pause = pauseDrawn;
 
 /**
  * Clicks the opt-in in the page, in the same task as the first draw for which `when(record, all)` holds (the pattern of
@@ -126,8 +123,9 @@ pageTest('in "Show as made", a video that flashes by itself through the flashing
   await page.locator('#flash-mode').selectOption('made');
   const start = (await traced(page)).length;
   await page.locator('#play').click();
-  await waitFor(page, (n) => window.__trace.slice(n).some((r) => r.video), start, 15000);
+  await waitFor(page, (n) => window.__trace.slice(n).some((r) => r.video), start);
   await page.waitForTimeout(800);
+  await waitFor(page, (n) => window.__trace.length >= n + 10, start);
   await pause(page);
   const trace = (await traced(page)).slice(start);
   assert.ok(trace.length >= 10);
@@ -140,7 +138,7 @@ pageTest('the answer is kept: "Show as made" chosen, then the page reloaded, it 
   await page.locator('#flash-mode').selectOption('made');
   await page.reload();
   await ready(page);
-  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
   assert.equal(await page.locator('#flash-notice').isVisible(), false, 'no notice');
   assert.equal(await page.locator('#flash-mode').inputValue(), 'made', 'the mode after the reload');
   assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'made');
