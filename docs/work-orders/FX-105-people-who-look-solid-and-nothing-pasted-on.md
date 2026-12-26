@@ -1,6 +1,6 @@
 # FX-105: deliriants, people who look solid and nothing pasted on
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-26:** built on `fx-105` to 6dcf6a9 and reviewed. "Round 2" at the end says what is still to do, and overrides the steps above it where they differ. Not merged.
 
 **Branch:** `fx-105`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** six hours. Commit after each step.
 
@@ -101,3 +101,18 @@ What else one might take a dark thing at the edge for. New movements or new peop
 ## Report
 
 As `.claude/agents/sn-builder.md` has it, in `docs/reports/FX-105.md`. Sheets before and after for each of the five, at the frames of DR-19's report, and one of all eight versions after. Say what each shows, what got worse, and what is left. Do not say whether it is like the real thing.
+
+## Round 2, after the review of 6dcf6a9 (2026-12-26)
+
+The review took each figure again on the page. The half people, the torn hands, the drawn face and the head and shoulders are gone. Four things are to be mended. The light on the people is not among them.
+
+1. **The walk glides.** On the page a walker takes the pace of the way they go, down to a stride in 1.7 seconds (`SLOWEST`), so the nearest picture is on show for 0.071 seconds in three walks of four: 14 pictures a second and not 19 to 22. The body moves evenly while the legs are held, so the planted leg goes forward with the body and jumps back 9 to 11 pixels, 14 times a second. That is worse than the step it replaced.
+   - Take the step between two pictures that was there before, on the 24 pictures: the first row of `step-4-three-ways.jpg`. It had 2 frames of 384 with over 20 loose pixels, 37 at the most, and it glides (`step-4-over-time.jpg`).
+   - Look at the hand, the shoe and the back of the knee where they pass. Where a small change makes them whole and leaves the glide, make it. Do not take the trial of `round.diff`.
+   - The two bars of "Done when 5" change. No frame has over 40 loose pixels. At the pace the page gives (`loop` as the effect hands it on, in the room, version 1, level 1, from 21.6 seconds, 60 frames a second, 960 wide) the planted leg never goes back by more than 4 pixels from a frame to the next while it stands. The bar on how long a picture is on show goes. Break for the second: the nearest picture.
+   - Correct what the header of `web/lib/people.js`, `docs/EFFECTS.md` and the report say of 19 to 22 a second.
+2. **Nobody goes in one frame before open eyes, whatever the level does.** Whether somebody walks across, and how long they stay, is asked again at each frame with values that move with the level (`cross`, and the lids' `shut`, which `stayOf` follows). So a man in mid-stride is gone from one frame to the next: version 128, room, 1, second 20.9. Keep a person's walk and stay in `stands` once they are on. Then take out the line of `whole-people.test.mjs` that skips such a case. Its versions take each version's own spread too (`versioned` of `web/lib/profile.js`), as a visitor's do.
+3. **Tests for the memory of `Levels`.** Each of these was broken alone and nothing failed: at once behind shut lids; `some` looking only at `people` as it is now; `some` without those already on the way; what `see` keeps; the smooth fade. The second matters most: somebody of low weight who is on show as `people` reaches 0 takes more than one frame to go.
+4. **What is said of the writing.** A page needs smooth ground, and a clear sky, a road and a red armchair can be that. The report and the comment at `MOST_ROUGH` say "a page stands on a wall or is not there": say what is so. The rule that knows a sky and a chair is FX-109's.
+
+Then merge the session branch. `README.md`: its Ketamine row and this branch's Deliriants row. `tools/ci_seconds.json`: its figures and this branch's line for `whole-people`. Draw `step-4-over-time.jpg`, `step-4-walker.jpg` and the figures of the walk again. One push, and read CI on that commit.

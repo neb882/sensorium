@@ -12,7 +12,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, tempFolder, ROOT, readPng } from './support.mjs';
+import { serve, launch, openPage, pressControl, tempFolder, ROOT, readPng } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider, draws, drawnAfter, soon } from './uitools.mjs';
 import { loadClip, canvasPixels, notePresented, drawnFrame } from './videotools.mjs';
 import { ready, rgbaToRgb } from './pagetools.mjs';
@@ -195,12 +195,12 @@ pageTest('the changed sound keeps in step with a 1920 by 1080 video drawn at 128
 const playing = (page) => page.evaluate(() => document.getElementById('play').dataset.playing === 'true');
 /**
  * Pauses, and waits for the draw the pause asks for, which is at the cap in force by then. On CI's runner a draw at 1280 by
- * 720 took over 9 seconds, in which the page answers nothing: the click and the waits are given 90 seconds.
+ * 720 took over 9 seconds, in which the page answers nothing: the press asks the page once, and the waits are given 90 seconds.
  */
 async function pause(page) {
   const count = await draws(page);
   if (!(await playing(page))) return; // it ended, and its end was drawn
-  await page.locator('#play').click({ timeout: 90000 });
+  await pressControl(page, '#play');
   await page.waitForFunction(() => document.getElementById('play').dataset.playing !== 'true', null, { timeout: 90000 });
   await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count, { timeout: 90000 });
 }
