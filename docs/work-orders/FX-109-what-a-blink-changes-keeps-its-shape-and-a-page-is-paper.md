@@ -1,6 +1,6 @@
 # FX-109: deliriants, what a blink changes keeps its shape, and a page on a wall is paper
 
-> **Status 2026-12-26:** written, read twice, not started. It starts once FX-105 and FX-106 are on the session branch: FX-105 changes the same draft and `projections.js`, and the rule for a sky is FX-106's.
+> **Status 2026-12-26:** written, read twice, started on `fx-109` once FX-105 and FX-106 were on the session branch: FX-105 changed the same draft and `projections.js`, and the rule for a sky is FX-106's.
 
 **Branch:** `fx-109`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** five hours. Commit after each step.
 
