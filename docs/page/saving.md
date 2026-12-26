@@ -29,7 +29,11 @@ and `camera.test.mjs` check where it shows.
   tags. Each frame's bytes are read by a slice of the file. The decoder is fed in decode order, at most 4 frames queued, and
   the frames come out in presentation order, each at the time `<video>` gives it; each is drawn at the save's size, turned as
   the file says (the container's angle counts anticlockwise and WebCodecs' clockwise, so the decoder is told `(360 - angle) %
-  360`), and the decoder is told the file's colour tags. A track that does not say its matrix has its colour chosen by
+  360`), and the decoder is told the file's colour tags. A browser whose `isConfigSupported` does not give the turn back does not
+  know it. There the decoder is told nothing of it, and the save turns each frame itself as it draws it (`turnOf`, `drawTurned`).
+  [Firefox 155 does not know it. Until 2026-12-26 every video whose file turns its picture, as a phone's upright one does, was
+  played there: a turned clip of 25 frames took 75 seconds to save, and one of 30 frames at 30 a second was not done after 240.
+  They take 0.3 seconds now.] A track that does not say its matrix has its colour chosen by
   looking, once a save, while the tab is in front (the save starts from a click; `pickColour`, round 2): the first frame inside
   the edit is decoded as BT.601 and as BT.709 and drawn beside the frame a `<video>` of the file shows at that time, at most
   180 lines high, and the nearer is taken where it is within 3 levels on average; where neither is, or the `<video>`'s frame
@@ -42,58 +46,129 @@ and `camera.test.mjs` check where it shows.
   holds is a decoder failure, and the save starts again played (round 2). A turn between frames, so that "Stop" and the progress are seen, is a
   `MessageChannel`'s message, which a hidden page does not slow; no timer or animation frame is waited on. `saveVideo`'s
   `reader` is `'auto'` (the default: decoded where `VideoDecoder` and `EncodedVideoChunk` exist, the container is read and
-  `isConfigSupported` takes the track, with its turn, and played otherwise), `'played'` or `'decoded'`; the result's `reader`
+  `isConfigSupported` takes the track, and played otherwise), `'played'` or `'decoded'`; the result's `reader`
   says which made the file (`'test'` for the test video). A decoder that fails, before or after frames were drawn, starts the
   save again from the start with the played reader. A picture mirrored or scaled by an MP4's track matrix, a Matroska
   projection, and HEVC are refused to the played reader. `demux.test.mjs` holds the reader to ffprobe, `save-decoded.test.mjs`
-  holds a decoded save to the played save of the same file (frames, times, colour, the edit, the turn) and the way back, and
-  `save-hidden.test.mjs` a decoded save that goes on while the page is hidden with its timers slowed. A known limit: a real
+  holds a decoded save to the played save of the same file (frames, times, colour, the edit, the turn), the save's own turn to the
+  browser's, and the way back, and `save-hidden.test.mjs` a decoded save that goes on while the page is hidden with its timers slowed. A known limit: a real
   hidden or covered tab has not been tried, only the page's own fake of one, as for HK-16 below. CI's test Chromium
   (153.0.8010.12, run 48102784711) and the builder's (158.0.8127.88) both decode `avc1.42E01E`, `avc1.640028`, `avc3.640028`,
   `vp8`, `vp09.00.10.08` and `av01.0.04M.08`, and refuse a bare `vp9`, `hvc1` and `hev1` (`save-decoded.test.mjs`, check 8).
 - **Each frame at its own time.** The save does not record the screen. Where the file is not decoded (above), for a chosen video
   it opens a second `<video>` of the same file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
   draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame
-  presented as the video loads, before it plays, is taken first. If the browser skips a frame all the same
-  (`getVideoPlaybackQuality().droppedVideoFrames` rises, `presentedFrames` steps by more than one, or the frame comes later
-  than the last frame read by more than 1.5 times the smallest step between two frames read so far, guessed), the save goes back
-  for it: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
-  the last frame read; those frames are then read in order and the video plays on. At the end the video is moved to its
-  end, so that a skipped last frame is read too; where the video lasts longer than a frame past the last frame given, that move is
-  made again from another frame, up to three times in all (`lastFrame`, HK-12: a frame shown later than the save waits lost the last frame, with no error). Each move waits for the frame it asked for and passes over any other
-  (a frame of an earlier move can be presented late), for a second after the move has ended. A move that shows nothing is
-  made again from another frame, three times in all (`find`: on CI's runner a move back to a frame showed nothing). A
-  frame gone back for is asked for at the middle of its span, half way to the frame after it (`moveTargets`: on CI's
-  runner a move to just after a frame's own time showed the frame before it, since a file keeps rounded times). The check of
-  gaps is for a skip that neither count tells of (HK-13: on CI's runner on 2026-12-07 a save ended "done" a frame short); a
+  presented as the video loads, before it plays, is taken first.
+
+  The save goes back where the browser has skipped a frame, or may have. It does so where a count tells of it
+  (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than one). It also does so where a
+  frame comes later than the last frame read by more than 1.5 times the smallest step between two frames read so far, or sooner
+  than that step divided by 1.5 (both guessed), and for the second frame, with no step yet to judge by. Where the browser did not
+  tell the save of the first frame, the save goes back from the first one it is told of to the start of the video. This check of
+  the steps is for a skip that neither count tells of (HK-13: on CI's runner on 2026-12-07 a save ended "done" a frame short). A
   clip with uneven times sets it off where nothing was skipped, and going back then finds nothing between and costs time.
-  Where a move for a frame gone back for shows another frame, the frame is searched for from both sides: after an earlier
-  frame the next move is half the smallest step read later, after a later frame half that step earlier (never before the
-  frame's time less one step), and once both sides are known half way between them. The search stops where the two sides are
-  less than a millisecond apart, at the video's end, or after enough moves to cross twice the mean step, at most 16
-  (`searchPlan`, `searchTarget`; HK-13: on a clip with uneven times Chrome showed after a move the first frame whose
-  estimated end is past the time asked for, estimating a frame's length at about the mean step, so a frame after a short one
-  was not shown by a move to the middle of its span, and on CI a move by the span before a frame came to the frame after it).
-  A frame read while the video plays is read from a `VideoFrame` made from the video, whose time says which frame is on show;
-  where it is not the frame the save was given, the picture is not used, and the paused video is moved back to the frame
-  given, read there, and plays on from it (`read`; HK-14: a short frame can be read after the next one is on show, and the
-  save then wrote the next frame's picture at the short frame's time). The time of a `VideoFrame` is taken only once it has
-  been checked in the save, once, on the first frame read while the video is paused: the frame presented as the video
-  loads, or, where that one was missed or told late, the first frame read after a move. A `VideoFrame` made from the video
-  there must have the time of the callback that presented the frame, within half a millisecond (`checkClock`). Until the
-  check has passed, and for the whole save where it fails or no `VideoFrame` can be made, a frame read during play is drawn
-  from the element and nothing is gone back for as read late. [HK-15: in Chrome the two times are equal to the microsecond,
-  and no other browser has been tried. In a browser whose times differed for every frame, every frame would have been gone
-  back for with a move: the file right, the save many times slower. Where the first frame is given during play, the clock
-  stays unchecked until a frame is read after a move.] A frame that the next one follows by less than the display can show
+
+  To go back, the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to the
+  last frame read. Each of these moves waits for the frame it asked for, for a second after the move has ended, and passes over any
+  other (a frame of an earlier move can be presented late). One that shows nothing is made again from another frame, three times in
+  all (`find`: on CI's runner a move back to a frame showed nothing). The frames found are then read in order and the video plays
+  on. Each is reached in one of these ways, tried in this order, and after each the save looks at which frame is on show (`goBack`):
+
+  1. The video is moved to 4 milliseconds after the frame's time (guessed), or to the middle of its span where that is sooner, once,
+     and waited on for 0.1 seconds after the move has ended (guessed). Where this shows the frame, a frame hidden before it is
+     unlikely, since Chrome would have shown the hidden one first.
+  2. The video is played again from the last frame read, for a second at the most (`look`). It is played more slowly where the step
+     is short, so that the step lasts 0.1 seconds, but never at less than a sixteenth of the speed, the slowest that Chrome takes.
+     A frame that shows between the two is read in its turn. Where the browser counts a frame skipped in that play too, it is made
+     once more, so slowly that the step lasts 0.4 seconds (guessed), with the same slowest speed. A step longer than that is
+     played at the video's own speed both times. [With the processor slowed down 8 times 7 saves in 120 of one clip with uneven
+     times lacked a frame, the longest of them 44 milliseconds long. With this second play none of 120 did.] This way comes first
+     where the browser counts more frames dropped than the steps back found. [After a step of a second Chrome takes every frame
+     for longer than it is, and the steps back pass over several. A clip made with two such steps could not be saved before
+     2026-12-25: the save stood still for up to 42 seconds and ended in words after four minutes.]
+  3. The same from 5 milliseconds before the frame, for a frame too short to be shown by that play.
+  4. The video is moved to the middle of the frame's span, half way to the frame after it (`moveTargets`), three times with the whole
+     second, for a slow browser. [On CI's runner a move to just after a frame's own time showed the frame before it, since a file keeps
+     rounded times.]
+
+  There are several ways because a move can show another frame than the one asked for. [HK-13: on a clip with uneven times Chrome
+  showed after a move the first frame whose estimated end is past the time asked for, estimating a frame's length at about the mean
+  step, so a frame after a short one was not shown by a move to the middle of its span.] A play that looks for a frame never ends the
+  save, since there may be no such frame.
+
+  A picture gone back for is then moved ahead by half the step before it, so that the save does not wait for all of it. This is done
+  where that half is longer than 0.1 seconds. It is also done where it is longer than 0.04 seconds and the last two steps are as
+  long as each other, within 2 milliseconds (all three guessed). [A video whose first step is short has every later step taken for
+  a gap, so each of its pictures is gone back for. One of 6 pictures a second for 30 seconds, with a first step of 17
+  milliseconds, took 35 seconds to save without the second rule, 28 of them waiting in plays. It takes 23, and took 19 before
+  2026-12-25.] A slow video whose steps differ by more than those 2 milliseconds, with a step under two thirds of the others, is
+  still waited out, and takes up to 2.5 times as long to save as it did before 2026-12-25. Every frame is kept. [Measured on
+  2026-12-26 in Chromium with `VideoDecoder` taken away, on videos of 5 to 10 pictures a second. One of 7 a second, give or take 10
+  milliseconds, 30 seconds long, took 50 seconds against 21. A canvas recorded by the browser, 20 seconds long, took 31 against 14.
+  It is left so: a browser with a decoder plays few files.] The next frame can come before that place, or less than 0.1 seconds after it (less than four fifths of the half,
+  where that is shorter). Frames may then have been passed over, and the video is played on from the picture instead.
+
+  At its end the video is moved to its very end, so that a skipped last frame is read too (`lastFrame`, HK-12: a frame shown later
+  than the save waits lost the last frame, with no error). That move waits for the whole second, so a played save stands still for
+  a second at its end. The end is then played again where the last frame lasts longer than 1.5 times the smallest step or where
+  the steps of the video are uneven. That takes a move and a play of a second at the most, and both once more where the browser
+  counts a frame skipped in the play. It is done because a move to the very end can show the frame before the last. A video with
+  even steps, whose last frame lasts as long as the others, is not played again. The end is looked at once more after each frame
+  found there, until nothing later is shown, since the frame shown there first can be an earlier one than the last. [With the
+  processor slowed down 8 times one save in 13 ended "done" without its last two frames. A test that shows the end late in this
+  way gives the same.]
+
+  A frame read while the video plays is read from a `VideoFrame` made from the video, whose time says which frame is on show; where
+  it is not the frame the save was given, the picture is not used, and the paused video is moved back to the frame given, read
+  there, and plays on from it (`read`; HK-14: a short frame can be read after the next one is on show, and the save then wrote the
+  next frame's picture at the short frame's time). The time of a `VideoFrame` is taken only once it has been checked in the save,
+  once, on the first frame read while the video is paused: the frame presented as the video loads, or, where that one was missed
+  or told late, the first frame shown by a move. A `VideoFrame` made from the video there must have the time of the callback that
+  presented the frame, within half a millisecond (`checkClock`). Where it has not, or no `VideoFrame` can be made, the frames of
+  the whole save are drawn from the element, and the frame the save was told of last is taken for the one on show. A frame gone
+  back for is read in the same way (`pictureOf`): its picture is used only where its own time is that frame's. A save that cannot
+  have that picture ends in words, as below, and does not keep another frame's in its place. [HK-15: in Chrome the two times are
+  equal to the microsecond. A browser whose times are right at the check and wrong later has not been met. Its save would end in
+  words.]
+
+  Two times that are the same at 0 prove little. The check is then made once more, on the next frame the save is told of. A
+  `VideoFrame` whose time is still 0 there has a clock that stands still (`frozen`), and the save goes another way. It is told of
+  a frame in play, moves the paused video to a quarter of a millisecond after that frame's time, reads the picture there and plays
+  on. It takes no steps back. Where a count tells of a skip, or a step is unlike the smallest one, the video is played again from
+  the last frame read, as in way 2 above. Way 3 is left out there. At the end it waits 0.1 seconds for a last frame told of late.
+  Where there is room for one more frame it plays the end again, up to the very end. [Firefox 155 is such a browser. After a move
+  it tells the save of the time moved to and not of the frame's. In play it tells of a frame while the one before it is still on
+  show. A video is played there only where its `VideoDecoder` cannot take the file, where the page cannot read the container or
+  find the file's colour, or where the picture is mirrored or scaled (above). With `VideoDecoder` taken away, 26 saves of 13 made clips of 1 to 30 pictures were whole on 2026-12-26, in 1 to 6
+  seconds each. A clip of 300 frames at 30 a second took 30 seconds. The save before 2026-12-25 took 27 seconds there for 10
+  frames at 10 a second and 72 for 25 at 25.] A short frame can be missing from such a save, and nothing says so. [Of 16 more made
+  clips with uneven times 8 lacked 12 of 312 frames, which stood for 2 to 28 milliseconds. All their other pictures were right.
+  The save before 2026-12-25 was tried on 6 of the 16 and was not done with any of them after 75 seconds.]
+
+  A frame that the next one follows by less than the display can show
   (2 ms in the test) may be left out of a saved video; the frames either side keep their own times. [HK-15: the browser did not
   put such a frame on show in play, in 8 saves of 10 on 2026-12-07, so a person playing the input does not see it either. A
-  known limit, the main session's decision.] Only
-  where that frame is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
+  known limit, the main session's decision.]
+
+  A short picture can still be missing from a played save that ends "done". Among pictures a second apart it can be one that stands
+  for up to about 80 milliseconds: 8 of 44 such saves lacked one on 2026-12-26, and 15 of 44 before the changes of 2026-12-25.
+  Among pictures closer together it is mostly one that stands for about 20 milliseconds or less. [Of 176 clips made with uneven
+  times 169 were saved to the end on 2026-12-25, and 33 of those saves lacked 40 of 4,254 frames. The next frame followed 38 of
+  the 40 in 17 milliseconds or less. The save was changed after that. Of 100 more such clips, about a third of them on a browser
+  made to tell of every frame late, all were saved to the end on 2026-12-26, and 5 of those saves lacked 7 of 1,787 frames. The
+  next frame followed 6 of the 7 in 13 milliseconds or less, and the other in 20.]
+
+  Only where a frame gone back for is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
   save that then gives up ends with what was not shown, where, and what the browser showed in its place ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the
   owner met that with a 30-second video through the DMT draft. The first fix took the first frame presented after a move
-  and failed on CI's runner; why a frame was late there is not known.] The test video is made frame by frame, 240 frames at `i / 24`
+  and failed on CI's runner; why a frame was late there is not known.] [Until 2026-12-25 a move that showed another frame was
+  waited on for a second and made three times, so the status line stood still for 3 seconds at each. The clips that
+  the tests record in the browser have uneven times, new ones on every run. Of 2,176 such clips 13 stood still for more than a second before the third
+  frame, the worst for 12 seconds, and some clips made with a first step of 1 to 9 milliseconds for 15 seconds or more, with
+  no load on the machine. That is a possible cause of CI run 51771747381, where a test waited 15 seconds for the third frame. The clip of
+  that run was not kept. Of 53 recorded clips of 1 second, 2 could not be saved at all, and the message said that the browser kept
+  skipping frames.] The test video is made frame by frame, 240 frames at `i / 24`
   seconds.
 - **A played save waits while the tab is hidden** (HK-16, `TabWait`). A decoded save (above) never waits. A browser calls neither `requestVideoFrameCallback` nor
   `requestAnimationFrame` for a hidden tab and slows its timers, and a save in a hidden tab stopped with an error, ended
@@ -103,9 +178,10 @@ and `camera.test.mjs` check where it shows.
   paused and the step's timers cleared. Once the page is shown, the step is done again from the start with fresh timers, and a
   frame presented late from before is passed over as any late frame is. No wait counts hidden time, and no error is raised for
   it. While it waits the status line says "Saving waits while this tab is in the background. Come back to this tab and it goes
-  on.", and then gives the progress back; "Stop" ends a waiting save as it ends any. The note under "Save video" says that a
+  on.", and then gives the progress back; "Stop" ends a waiting save as it ends any. It ends a step under way at once, and so do lost graphics, by the same signal
+  (`whileShown`). [Until 2026-12-25 the step ran to its own end first: up to 15 seconds where a picture stood still or a move never ended.] The note under "Save video" says that a
   video saves behind other windows where the browser can decode it without playing it, and that the save waits while the tab
-  is in the background where it cannot (WB-55). The waits (`WAITS`: 15 seconds with no frame, 1 second after a move) can be set by a test only.
+  is in the background where it cannot (WB-55). The waits (`WAITS`: 15 seconds with no frame, 1 second after a move, 0.1 after a move with another way after it, 1 second for a play that looks for a frame) can be set by a test only.
   `save-hidden.test.mjs` checks it with a page that fakes being hidden: it sets its own `document.hidden`, sends
   `visibilitychange` and holds back the page's two callbacks. A known limit: a real hidden tab does more than the test fakes.
   It slows timers and may pause a video by itself. The test proves the save's own waiting, not every browser's behaviour.
@@ -156,8 +232,9 @@ and `camera.test.mjs` check where it shows.
   minutes with the deliriants' sound, on a slow machine. A new video, picture, profile or effect stops a save under way and lets go of a file
   made before.
 - **What it needs.** WebCodecs' `VideoEncoder` able to encode H.264, AV1, VP9 or VP8 at the video's size, and `AudioEncoder` with AAC or Opus for the
-  sound. Where the first is missing, pressing the button says the browser cannot save a video. Only the tests' Chromium has
-  been tried; other browsers are not verified.
+  sound. Where the first is missing, pressing the button says the browser cannot save a video. The tests run in Chromium
+  alone. Firefox 155 was tried by hand on 2026-12-26 on made clips, turned ones among them, with a software graphics driver. Safari
+  and phones have not been tried.
 - **How long it takes.** In the tests' Chromium, which draws WebGL in software, a frame of 1280 by 720 took 0.15 seconds
   through the first ketamine version and 0.06 seconds with every effect off (60 frames, on the shared four-core machine, 2026-12-02).
 - **Tests.** `tests/save-video.test.mjs` (with `savetools.mjs`) makes a clip of the disc (2 seconds at 24 frames a second) in
