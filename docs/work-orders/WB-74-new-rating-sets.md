@@ -1,6 +1,6 @@
 # WB-74: new rating sets, in which a rater picks one of the five drafts of today
 
-> **Status 2026-12-26:** drafted with a trial, checked by a second reader who ran it, and mended by the main session. FX-109, FX-110 and FX-111 are on the session branch. Other looks land while you work: make the five sets again, by the one command, after your last merge of the session branch.
+> **Status 2026-12-26:** built (43d5ab9, `docs/reports/WB-74.md`), then reviewed by two readers and by a third who tried to refute them. **Round 2 is the last section: build that, on the same branch.** Where it differs from what stands above, it holds.
 
 **Branch:** `wb-74`, from the session branch. **For:** a builder in a cloud session of its own. **Budget:** three hours. Commit after each step.
 
@@ -133,3 +133,59 @@ The figures are the trial's. Do every check and every break again on yours.
 ## Report
 
 `docs/reports/WB-74.md`, in under a page: the commit the drafts were taken from; each set's five levels; each check with its figure; each break with the line it failed on; the seconds of each test file; the size of `drafts-1/`; the file of the sitting of check 7; what you changed in the trial. Say what was not tried: a real phone and a graphics card are among it.
+
+## Round 2
+
+The review found the lots, the bars and the sets sound. What follows is how a rater can be misled, lose their answers, or be counted wrongly. Every fault was seen on 43d5ab9 by two readers. No rating file exists yet, so the file's form may still change, and stays `format` 3.
+
+### On the page
+
+| | Seen | Wanted |
+|---|---|---|
+| 1 | When the answers open there are two: "Clip E is the closest" and "None of them". Nothing says that the first changes with the letter. The clip seen last takes one tap, every other two and a replay. While another clip plays, the choice is not on show. At 360 pixels wide the buttons move as letters are pressed | **Two rows of fixed places.** "Play": A to E. "Closest": A to E and "None" (in question 2 A to C and "Cannot tell"). An answer takes one tap, plays nothing, and stays filled whatever plays. None is marked at first, and all are off until every clip has ended. Each has its whole sentence for a screen reader. They fit at 320 |
+| 2 | The deliriants' clip alone fetches 3.5 MB of pictures: 2.9 seconds of a blank picture at 10 Mbit/s, 17.8 at 1.6, at one letter only. The first drawing differs too | Before the first question, under "Getting the clips ready.", each of the five in turn: wait for its pictures, draw one frame, dispose of it. **Hold nothing:** the sheets take 164 MiB unpacked, and a phone may drop the page for that. Leave the profile's `closed` list out, since no eye closes: 14 files in place of 27. `web/lib/people.js` lets a sheet go after a minute, so get the deliriants' pictures ready again as each later question opens |
+| 3 | A press shows nothing until the clip's first frame is drawn: the old clip stays under the old letter for a second or more, for four drafts of the five | Two animation frames after `ready` and before the first frame, the same for every clip: the new letter over a blank picture |
+| 4 | "Saved. You can close this page." is shown where the browser refused the download | "Your browser was asked to save rating-….json. Look for it before you close this page. If it is not there, press Save again." Beside it the share sheet with the file, where `navigator.canShare` allows it, and else a box with the file's text to copy |
+| 5 | Back, a reload or the link "sensorium" loses the sitting with no word | The first screen says: "Do it in one go. Going back, reloading or closing the page loses your answers." `beforeunload` asks while answers are unsaved. The link is hidden until Save was pressed. The screen between two substances has "Save so far": some phones ask nothing before they leave a page |
+| 6 | Any error but lost graphics hides Save, and the answers with it | Every error in `playPick` and in the parity step ends the sitting with its answers, in words of its own. `fail()` is for where there is nothing to save |
+| 7 | A rater who finds they do not know the substance can only say "None of them", which counts as a miss | A small button under the question, on from the start: "I do not know this one well enough". It ends the substance. The file says `withdrawn`, and not `skipped`. The counting tool prints how many, in no bar |
+| 8 | A device too slow for its answers to count is never told. Drawn in software DMT, psilocybin and LSD had 0.03 to 0.08 of their frames, and all five are in every first question | After the first question, where any of its clips had under half its frames, on the comment screen and naming no clip: "This device draws the clips too slowly for these answers to be counted. Another phone or a computer may do better. You can stop here." |
+| 9 | Held sideways (844 by 390) a letter is reached only with two thirds of the picture off the screen | In a low, wide window two columns: the clip at the left, its height tied to the window's, and both rows and "Next" at the right |
+| 10 | The rows of substances ask nothing. "Rather not say" starts the substance | One line above them: "Which of these do you know, and from where? You are asked only about those you do not skip." The third choice: "Ask me, but I would rather not say from where" |
+| 11 | The label asks for a name. The page does not say what else the file holds | "A label for your file, not your name (you may leave this)". And: "The file also holds how long you took, how often you played each clip and how well this device drew it." Name whatever else it holds |
+| 12 | "Starting." for 6 to 23 seconds on a slow line. The words after a failure do not say what to do | "Loading the clips. This can take half a minute." After a failed load: "Reload the page to try again." Without graphics: "Try another browser, or a computer." "Stop here and save" becomes "Stop here", since it saves nothing |
+
+### In the count
+
+| | Seen | Wanted |
+|---|---|---|
+| 13 | With five files from memory and five from reading, one of them alone on LSD, the memory line and `--json` say that this one person remembers LSD, and are not marked. It can also be had by subtracting one group from another, and from the lines that name files by place | Figures by substance in the memory line and in `--json` only where every basis given for that substance was given in 5 files or more. No split of a set where a split of the same files in a group is withheld. Lines that name files by place say "not to be committed" |
+| 14 | One file with five own picks is "told apart". No line says from how many files | "from N files" in every verdict line and in `--json`. **Under 3 files no word is given:** "too few files for a word". Two files with the same label are said to be so, without printing it. `docs/RATING.md`, "Of picks": the owner's own sitting is a pilot, in a folder of its own, and a verdict is always quoted with its number of files and its figures by substance |
+| 15 | "None of them" every time gives "not told apart" | "none of them N" in the pooled line and in `--json`. Where nones are more than half of the misses: "not told apart: most said that none is close". `docs/RATING.md` says that this puts the drafts or the method in question, and not their differences |
+| 16 | `docs/RATING.md` does not say that the bar takes each pick as independent, nor how often a good draft misses it, nor when to count | Raters who share one idea of a name can pass together about 1 time in 10. A new column, "someone right 6 times in 10 reaches it": 0.48, 0.34, 0.63, 0.05. The count is read once, when the raters agreed on beforehand have handed in their files |
+| 17 | `make_set.py --drafts` writes over sets that raters may have, with no question | It stops where a set of that name exists with other bytes, unless `--again` is given, and says to raise the names and the folder once a set was handed out. `--drafts --check` names the drafts that have changed since, with status 0. A file set aside for a set not on hand is told the way back: take that set's file from git and give its folder with `--sets` |
+| 18 | The line on slow questions counts questions | "in N files" as well. Beside the strengths: how many come from a first question that was counted apart. They stay counted |
+| 19 | A `rate` that is no number, or 5, counts as smooth. Deeply nested brackets end the tool. A set's name is printed as the file has it | A finite `rate` above 0 and at most 1. `RecursionError` sets the file aside. A name is printed only where it fits `[a-z0-9-]+`. "N other files passed over" |
+| 20 | On a Windows checkout no set is found, since the line ends change its sha256 | A new `.gitattributes` with `web/rate/sets/** -text` |
+| 21 | Two comments are out of date | `whole.yml` above `rate-count`, and the "12 of a run's 25 jobs" in `tools/ci_passed.py` |
+
+You may also touch `.gitattributes` and the comment in `tools/ci_passed.py`.
+
+### Tests
+
+Each row of the first table has a test that fails without it, in `rate-picks` or beside it. The texts of 10 to 12 need one test together. These most of all:
+
+- no clip asks for a file after the first question has opened, on a server that caches, and no sheet is held between clips;
+- each answer takes one tap and plays nothing, none is marked at first, and at 360 wide no button moves when a letter is pressed;
+- at 844 by 390 and 740 by 360 the whole picture and both rows are on show together;
+- an error in the second substance leaves Save on show, with the first substance's answers in the file.
+
+The second review also broke the code in ways that no test noticed. Hold these: the saved `rate` equals the frames drawn over the set's frames, and is the least of two plays; `firstQuestion(mulberry32(order_seed))`, from the saved file, gives its place, clips and versions; the own draft comes at each of the five places about equally often. In the counting tool: a none inside a bar, a slow clip at the third place, a clip with no `rate`, one person alone on a substance beside 5 and 5, and the picks and strengths in `--json`.
+
+### Then
+
+- Merge the session branch: `frame-seek`, which failed on your run, is mended there. Its clip was recorded at real time and had a hole in it.
+- Make the five sets again after that merge, with `--again`: nobody has them yet.
+- Walk one sitting of two substances at 390 by 844 and one at 844 by 390 with the real sets, and look at every screen.
+- The report gets a part "Round 2": each row with its test and its break, the seconds of each test file, and what is still not good. Its standing: nobody has rated anything, and no real phone was tried.
+- Push once, read the CI run on your head, and stop.
