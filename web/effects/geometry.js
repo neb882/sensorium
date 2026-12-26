@@ -39,7 +39,8 @@
 // who is there (the wheel alone, the being over it, the hall alone or the being over the hall, a stay's who never its
 // neighbour's at 1, and no being after a being), in a hall stay the family and the signs of `inward` and `turn`, the cells round the centre
 // (`foldsOf`), and with a hold of known length each stay's share of it (`staysOf`). A change of place by a flare or a
-// fall to black is a flat field at its middle, where the place switches. With `places` under 1 a stay keeps today's
+// fall to black keeps the drawing in sight (FX-111): yellow and white at the middle of a flare, its brightest lines alone in a fall to black,
+// while the one place gives way to the other. With `places` under 1 a stay keeps today's
 // turn and cells with a chance of one less `places`. The old flare (`burst`) is off while `places` is above 0, since the
 // changes take its place. Every figure is guessed.
 //
@@ -48,7 +49,7 @@
 // closed list keeps its own, `lookWorldOf`; while `places` is under 1 they are mixed with today's by `places`), the pace of the stays (`stayCountOf`: max(2, round(topLasts / (visits *
 // pace)))) and the shares of the three kinds of change (`changeKind`, stream 4408): a flare, a fall to black, and a
 // dissolve, in which the place before and the place after are each drawn whole with their own stay's values and mixed in
-// linear light (the DISSOLVE pass) over twice a cover's time, with no flat field. At `places` 1 the first stay is drawn
+// linear light (the DISSOLVE pass) over twice a cover's time, with no cover over them. At `places` 1 the first stay is drawn
 // too, from the wheel, the being and the hall; before the hold the picture is the wheel, and where the first stay is not
 // the wheel the hold opens with a change into it. A hall stay has at least HALL_LEAST_FOLDS (12) folds. With `places`
 // above 0 the being shows what is behind it: its share is `face` times a smoothstep of the linear luminance of its own
@@ -323,11 +324,26 @@ export const FOLD_FACTORS = [0.75, 1, 1.25, 1.5];
 /** FX-49: the least and most a stay's share of the hold is drawn from, before the shares are made to add up (guessed). */
 export const SHARE_RANGE = [0.7, 1.4];
 
-/** FX-49: the two covers' flat colours in linear light: a yellow-white flare and black (guessed). */
+/** FX-49: the two covers in linear light, a yellow-white flare and black (guessed). FX-111: neither is laid on flat. They say which of
+ *  the two `veiled` draws, by their red. */
 export const COVERS = { flare: [1.0, 0.86, 0.5], black: [0, 0, 0] };
+
+/** FX-111: what a whole cover makes of a colour in linear light: in a flare the drawing in yellow and white, by its light, in a fall
+ *  to black its brightest lines alone, dim. Built to the longer Symmetric Vision replication's second at about 94, yellow and white
+ *  with the pods' dots still showing (docs/REFERENCES.md, described). Every figure is guessed. */
+const VEIL_GLSL = `
+vec3 veiled(vec3 colour, vec3 cover) {
+  float l = dot(clamp(colour, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+  if (cover.r > 0.5) return mix(vec3(1.0, 0.55, 0.04), vec3(1.0, 0.97, 0.8), smoothstep(0.03, 0.45, l));
+  return colour * 0.35 * smoothstep(0.12, 0.6, l);
+}`;
 
 /** FX-57: the kinds of change of place, in the order their shares are counted (`coveredAt`). */
 export const CHANGES = ['flare', 'black', 'dissolve'];
+
+/** FX-111: the part of a flare or a fall to black over which the two places are mixed, short, so that they lie over one another for
+ *  about a third of a second (guessed). Before it only the old place is drawn, after it only the new one. */
+const MIXED = [0.35, 0.65];
 
 /** FX-57: the light of the being's own looked paint (linear luminance) under which it shows what is behind it and over
  *  which it covers it whole, at `face` 1 (guessed). Between, a smoothstep. */
@@ -439,7 +455,8 @@ export function stayValues(values, place) {
 }
 
 /** FX-49: how far a change is covered at x, its share of the ease (0 to 1): up over the first 0.4, whole from 0.4 to
- *  0.6, down over the last 0.4 (guessed). The place switches at 0.5, under the whole cover. */
+ *  0.6, down over the last 0.4 (guessed). `place` switches at 0.5, in the middle of the whole cover, and what is drawn goes from the
+ *  one place to the other over MIXED (FX-111). */
 export function coverShape(x) {
   if (!(x > 0 && x < 1)) return 0;
   const s = (t) => t * t * (3 - 2 * t);
@@ -451,8 +468,11 @@ export function coverShape(x) {
 /** FX-49: the place to draw in a frame and the cover over it, from the profile's values, the frame's `info` and the
  *  seed (`info.placeSeed` where it is a whole number, FX-50, else the instance's own). Returns null at `places` 0 or
  *  `visits` 0 (today's turns hold). Otherwise `place` (as placesOf gives it), the stay's `number`, `cover` (0 to 1),
- *  `coverColour` (linear), the change's `kind` where there is one, and FX-57's `world` (worldOf the seed). In a dissolve
- *  (FX-57) it also gives `other`, the other of the two places, and `mix`, the share of the place after. Before the hold it
+ *  `coverColour` (linear), the change's `kind` where there is one, and FX-57's `world` (worldOf the seed). Over a
+ *  change it also gives `other`, the other of the two places, `mix`, the share of the place after, and `numbers`, the two places'
+ *  stays: over the whole of a dissolve (FX-57) as its ease has it, over a flare or a fall to black (FX-111) 0 up to 0.35 of it and 1
+ *  from 0.65. So the new place begins to show there at 0.35 of the change, while `visitOf` counts its stay from the middle, as when
+ *  the cover hid both. Before the hold it
  *  is the wheel with no cover; from the end of the hold the last stay holds. With `topLasts` the hold is cut into
  *  `stayCountOf` stays at the world's pace; without it each stay lasts `visits` seconds. */
 export function placeAt(values, info, ownSeed) {
@@ -507,8 +527,8 @@ export function changeKind(seed, number, world = null) {
 }
 
 /** FX-49: the place and cover `into` seconds into stay `number`, which lasts `length` seconds. FX-57: stay 0 opens with a
- *  change from the wheel where it is not the wheel; a dissolve's ease is twice a cover's, and over it `other` and `mix`
- *  say what is mixed in. */
+ *  change from the wheel where it is not the wheel; a dissolve's ease is twice a cover's, and over either `other` and
+ *  `mix` say what is mixed in. */
 function coveredAt(seed, places, world, number, into, length, rooms = 0) {
   const list = placesOf(seed, places, number + 1, rooms);
   const now = list[number];
@@ -528,9 +548,11 @@ function coveredAt(seed, places, world, number, into, length, rooms = 0) {
     kind,
     world,
   };
-  if (kind === 'dissolve' && changes && x > 0 && x < 1) {
+  if (changes && x > 0 && x < 1) {
+    // FX-111: under a cover the one place gives way to the other in sight, over MIXED.
+    const u = kind === 'dissolve' ? x : Math.min(1, Math.max(0, (x - MIXED[0]) / (MIXED[1] - MIXED[0])));
     out.other = x < 0.5 ? now : before;
-    out.mix = x * x * (3 - 2 * x);
+    out.mix = u * u * (3 - 2 * u);
     // FX-77: the stays the two places belong to, the one before first.
     out.numbers = [Math.max(0, number - 1), number];
   }
@@ -690,7 +712,7 @@ uniform float uFaceGlow;
 uniform float uBurst;
 uniform sampler2D uSpaceDrawn; // FX-77: the place as a space in three dimensions, in linear light, at its own size
 uniform float uSpace; // FX-77: how far the space stands for the place
-uniform float uCover; // FX-49: how far the whole frame is mixed toward uCoverColour, a flat field at 1
+uniform float uCover; // FX-49: how far the whole frame is mixed toward what veiled makes of it
 uniform vec3 uCoverColour;
 uniform float uIris;  // FX-48: 1 shows the wheel, the being and the flare over the whole frame; below, only inside a disc
 uniform float uReach; // FX-48: the distance from the centre to the frame's farthest corner, in pixels
@@ -1678,10 +1700,11 @@ vec3 spaceAt(vec2 pixel) {
   return clamp(sum, least, most);
 }
 
+${VEIL_GLSL}
 // FX-49: the frame's colour in linear light under the cover of a change of place, as the bytes written. At uCover 1 it
-// is the flat colour itself; at 0 the colour unchanged.
+// is what veiled leaves of it; at 0 the colour unchanged.
 vec4 covered(vec3 colour) {
-  if (uCover > 0.0) colour = mix(colour, uCoverColour, uCover);
+  if (uCover > 0.0) colour = mix(colour, veiled(colour, uCoverColour), uCover);
   return vec4(clamp(linearToSrgb(colour), 0.0, 1.0), 1.0);
 }
 
@@ -1960,23 +1983,29 @@ void main() {
 }`;
 
 // FX-57: the dissolve between two places: the two frames, each drawn whole (as the bytes written), mixed in linear light
-// as a + t * (b - a). Where the two are the same the frame is the first exactly, so that two inputs give the input.
+// as a + t * (b - a). Where the two are the same the frame is the first exactly, so that two inputs give the input. FX-111: a flare
+// or a fall to black mixes its two places here as well, and lays its cover over the mix (uVeil, uVeilColour; 0 in a dissolve).
 const DISSOLVE = `
 uniform sampler2D uA;
 uniform sampler2D uB;
 uniform float uT;
+uniform float uVeil;
+uniform vec3 uVeilColour;
 out vec4 outColour;
 ${COLOUR_GLSL}
+${VEIL_GLSL}
 void main() {
   vec3 a = texelFetch(uA, ivec2(gl_FragCoord.xy), 0).rgb;
   vec3 b = texelFetch(uB, ivec2(gl_FragCoord.xy), 0).rgb;
-  if (a == b) {
+  if (a == b && uVeil <= 0.0) {
     outColour = vec4(a, 1.0);
     return;
   }
   vec3 la = srgbToLinear(a);
   vec3 lb = srgbToLinear(b);
-  outColour = vec4(clamp(linearToSrgb(la + uT * (lb - la)), 0.0, 1.0), 1.0);
+  vec3 both = la + uT * (lb - la);
+  if (uVeil > 0.0) both = mix(both, veiled(both, uVeilColour), uVeil);
+  outColour = vec4(clamp(linearToSrgb(both), 0.0, 1.0), 1.0);
 }`;
 
 export default {
@@ -2013,11 +2042,11 @@ export default {
     { name: 'piecemeal', low: 0, high: 1, default: 0, does: 'At 1 the white field (`bloom`) fills cell by cell, each cell turning white as `bloom` passes its own threshold, in place of an even wash (FX-43). At 0 nothing changes.' },
     { name: 'visits', low: 0, high: 120, default: 0, does: 'The seconds one stay lasts at the top: the hold is cut into stays in which the wheel shows alone and the being over it by turns, the wheel first, each change eased over the first seconds of a stay (FX-44). At 0 the being is there whenever `face` is up.', steady: true },
     { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
-    { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). FX-57: the seed also draws a world for the run (gold, ember, neon, cold or rainbow) that sets the looks, the pace of the stays and the kinds of change: a flare of yellow-white or a fall to black, each a flat field at its middle, where the place switches, or a dissolve, the two places drawn whole and mixed. At 1 the first stay is drawn too (the wheel, the being or the hall), opening with a change from the wheel; a hall has at least 12 folds; and the being shows what is behind it through its dark ground. Below 1 a stay keeps today\'s turn with a chance of one less this, and the first stay is the wheel. At 0 nothing changes. Every figure is guessed.', steady: true },
+    { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). FX-57: the seed also draws a world for the run (gold, ember, neon, cold or rainbow) that sets the looks, the pace of the stays and the kinds of change: a flare of yellow-white or a fall to black, over which the drawing stays in sight while the one place gives way to the other (FX-111), or a dissolve, the two places drawn whole and mixed. At 1 the first stay is drawn too (the wheel, the being or the hall), opening with a change from the wheel; a hall has at least 12 folds; and the being shows what is behind it through its dark ground. Below 1 a stay keeps today\'s turn with a chance of one less this, and the first stay is the wheel. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'hall', low: 0, high: 1, default: 0, does: 'FX-50: how far a stay at the top whose wheel is taken away (the hall alone, or the being over it, with `places` above 0) takes the hall\'s own look: its lattice in crisp thin lines on black, a smaller figure inside each cell (a turned hexagon, a diamond, rows of beads or a finer thread with dew, by family), lines that dim toward the far end and fade out there, in the colours and drawings of `restyle`\'s looks. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'rooms', low: 0, high: 1, default: 0, does: 'FX-63: the share of the stays at the top after the first that are a chamber, a room seen from inside down its length: walls of round tubes wound as a helix going away from the viewer, each tube lit along its crest and dark in the groove, patterned with diamonds and eyes in the colours and drawings of `restyle`\'s looks, lit near the frame\'s edge and falling toward a far wall of about a sixth of that light far in, where the ridges and figures lose their contrast too (FX-66, FX-68), travelling toward the view and turning, breathing; a flat floor under it with the same pattern in tiles that travel with the walls (FX-68); at the far end an eye with a ring of turning ribs, a white rim and a black pupil; and in half of the chambers a row of braided columns down each side, standing on the floor, that come nearer as the walls travel and pass out at the frame\'s sides while new ones come in at the far end (FX-66, FX-68). FX-73: the walls and floor are in their world\'s colours, sixteen cells round the walls, a dark ground with line work, a crest lit in the look\'s first colour with a little white, and small diamonds on the cells\' corners that fade out nearer than the large figures. It comes only with `places` and `visits` above 0, at the wheel\'s share (`wheel`), never as the first stay and never two in a row. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'space', low: 0, high: 1, default: 0, does: 'FX-77: how far the place at the top is a space in three dimensions that the view flies through, in place of the drawn wheel, being, hall or chamber: surfaces folded into themselves so that every part holds smaller parts, lit from the far end, banded and edged with light, in the colours of the run\'s world. FX-86: each stay is one of nine kinds of place (a hall, eyes, a cavern, a star, a flower, a rose, a portal, a passage, a plain), dealt from the seed whatever `places` says is there, and never the same twice in a row at `places` 1. It opens with `iris`. At 0 nothing changes.', strength: true },
-    { name: 'painted', low: 0, high: 1, default: 0, does: 'FX-77: how far the space\'s surfaces carry the scene itself, repeated on every part of them, in place of the world\'s own colours. Only with `space` above 0.' },
+    { name: 'painted', low: 0, high: 1, default: 0, does: 'FX-77: how far the space\'s surfaces carry the scene itself, repeated on every part of them, in place of the world\'s own colours. It is the picture as it comes to geometry: where the list has covered it by then, as colour-cells do in the DMT draft, a little of its light is all that can be seen. Only with `space` above 0.' },
     { name: 'beings', low: 0, high: 1, default: 0, does: 'FX-102: in how many of the stays at the top (a share) somebody comes out of the place, looks for the viewer and goes back into it. Only with `space` and `places` above 0.' },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42). FX-77: a space is as made up to 1.1, and brighter above it.' },
@@ -2198,7 +2227,7 @@ export default {
         };
         const inputs = { uImage: input, uLight: light };
         if (at && at.other && at.mix > 0 && at.mix < 1) {
-          // FX-57: a dissolve. Each place is drawn whole with its own stay's uniforms, then the two are mixed in linear light
+          // FX-57: a dissolve, and (FX-111) the middle of a flare or a fall to black. Each place is drawn whole with its own stay's uniforms, then the two are mixed in linear light
           // by the share of the place after.
           // `place` is the place before until the middle (a mix under 0.5), then the place after; `other` the other one.
           const [from, to] = at.mix < 0.5 ? [at.place, at.other] : [at.other, at.place];
@@ -2207,7 +2236,7 @@ export default {
           const of = (place, number) => ({ inputs: { ...inputs, uSpaceDrawn: drawSpace(place, number) }, uniforms: { ...common, ...ofPlace(place, 0, COVERS.black), ...under } });
           gpu.pass({ program: draw, ...of(from, at.numbers[0]), target: first });
           gpu.pass({ program: draw, ...of(to, at.numbers[1]), target: second });
-          gpu.pass({ program: dissolve, inputs: { uA: first, uB: second }, uniforms: { uT: at.mix }, target: output });
+          gpu.pass({ program: dissolve, inputs: { uA: first, uB: second }, uniforms: { uT: at.mix, uVeil: at.cover * drawn, uVeilColour: at.coverColour }, target: output });
           gpu.release(first);
           gpu.release(second);
         } else {

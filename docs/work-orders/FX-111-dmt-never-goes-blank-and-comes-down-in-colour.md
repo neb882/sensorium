@@ -1,6 +1,6 @@
 # FX-111: DMT's top never goes blank, and it comes down in colour
 
-> **Status 2026-12-26:** written; read against the code and tried whole by a second reader, whose faults are mended here.
+> **Status 2026-12-26:** done and merged at 87c7b5e, after a review of 7ba023d and a short second round. The owner has been sent a clip of it with its sound.
 
 **Branch:** `dr-20-dmt`, on which the look was done. **For:** the builder session that did the look, on Opus 5.6, since its trials and its tools are there. Merge `ccr-3336c323-o8d9o0` into the branch first: this order is on it. **Budget:** three hours. Commit after each step.
 
@@ -68,3 +68,21 @@ Drawn with `docs/work-orders/DR-19/look.mjs`, whole courses at level 1 on the hi
 ## Report
 
 As `.claude/agents/sn-builder.md` has it, in `docs/reports/FX-111.md`. Say what got worse, first. Do not say whether anything is like the real thing.
+
+## Round 2 (2026-12-26, after the review of 7ba023d)
+
+The review drew the changes, the way down, the lids and the sound, and found the pictures right. It broke the code in fourteen places and seven went unseen. **Budget:** three quarters of an hour. Merge `ccr-3336c323-o8d9o0` into the branch first. No picture is owed.
+
+| # | What was found | Do |
+|---|---|---|
+| 1 | `comedown.from` put back to 0.25: every test passes | In "FX-111: on the way down the eyes are open" (`web/tests/draft-dmt.test.mjs`) hold as well that `colour-cells`' `cover` is over 0 at some moment from second 21.2 to 22. At 0.25 it is 0 there |
+| 2 | The mix run backwards (`uT` turned round, or `from` and `to` changed over for a cover): every test passes | In `web/tests/geometry-worlds.test.mjs`, beside the moments 0.349 and 0.651, hold 0.36 as nearer the place before and 0.64 as nearer the place after. The review tried it: the break fails and the code passes |
+| 3 | `uVeil` without `drawn`: with every strength at 0 a flare would change the input, and no test sees it | The test "geometry with nothing drawn is the input in the middle of a dissolve" once more in the middle of a flare (the review used `sinceTop` 14.55 and the first seed whose stay 1 comes by a flare). Tried as well |
+| 4 | Lids half shut the whole way down pass the test of the lids | It counts `c > 0.5`. Count `c > 0.1` |
+| 5 | The words of `places` under Tune say a cover is "a flat field at its middle, where the place switches" (`web/effects/geometry.js`) | Say what is drawn: a flare of yellow-white or a fall to black, over which the drawing stays in sight while the one place gives way to the other. Write `web/prototypes.json`'s copy of the words anew if it holds one |
+| 6 | The page says "This profile comes down by way of black." at every level. It does so only above `comedown.from`, which is now 0.5 | `riseNote` in `web/app.js`: " Set above 0.5, this profile comes down by way of black.", the figure read from `comedown.from`. `web/tests/come-down.test.mjs` holds the sentence, and `docs/page/course.md` quotes it: change both. This file is allowed for this line alone |
+| 7 | Versions 4, 18 and 25 shut the lids on the way up by the old curve and do not now, so their way up differs from today's between seconds 2.1 and 4.4, and the sound of version 4 by 0.01 dB | Nothing to build. Write it into the report, where it says that every sample up to 19.6 s is today's |
+
+Each new or changed test is broken once, and the report says what failed. Run the files touched, `draft-dmt-sound`, `prototypes` and the quick Python tests of `CLAUDE.md`. Push once, and read the CI run on that commit.
+
+Left as they are, and written in the report: at exactly 0.5 the way down changes its kind, so a slider moved across it between seconds 20 and 21.2 drops the picture into the black at once (it did so at 0.25). `about`'s "a little of your own picture's light" is true in figures and hardly to be seen.

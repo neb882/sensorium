@@ -4,10 +4,10 @@
 // 1. Moved, measured. Over a made wall with a framed picture, a door and a rail at its foot, 640 by 360 and 1280 by 720,
 //    through the draft's drifting, its blur, `object-alteration` and `blinks` (the draft's values and order), a still clip
 //    at 24 frames a second with seeds 3, 5, 7 and 9: a second after the first blink reopens, the frame differs from the same
-//    frame drawn with `object-alteration`'s `amount` at 0 by at least LEAST_MOVED levels on average over the zone (1.6
-//    half-sides, `seen.patches`) of at least one patch, and is the same outside every zone. With the draft's values of
-//    2026-12-07 (tilt 6, stretch 0.08, shift 0.03, a third at least, squares up to 0.22, the score of FX-62) the most was
-//    about 3.4 levels.
+//    frame drawn with `object-alteration`'s `amount` at 0 by at least LEAST_MOVED levels on average over the square of at
+//    least one patch (`seen.patches`), and is the same outside every zone. Until FX-109 the mean was over the whole zone, which
+//    is wider now and mostly less changed. The bar is what the effect and the draft gave before FX-109, measured in this way: 19.4
+//    levels at 360 lines and 19.8 at 720.
 // 2. Misread, measured. Over a made scene with a near-black doorway in a dark wall and a dark box on a lighter wall (48
 //    pixels a side, 96 to 144 across and 138 to 186 down since FX-67; before it 64 a side at 60 to 124 and 130 to 194, where,
 //    with the smoke left out, the spider stood on the box over ground the edge had made near-black, 4 levels darker), 640 by
@@ -66,8 +66,8 @@ import { ZONE } from '../effects/object-alteration.js';
 import crypto from 'node:crypto';
 import { SHORTEST, stepsOf, sharpnessOf, windowOf, shapeOf, bodyOf, RISE, HIP, LEG_SOFT, BODY_MOST, reachOf } from '../effects/peripheral-information-misinterpretation.js';
 
-/** The least mean difference over one patch's zone, in levels (guessed). */
-const LEAST_MOVED = 10;
+/** The least mean difference over one patch's square, in levels: what it was before FX-109, measured in the same way. */
+const LEAST_MOVED = 19;
 /** How much darker the shape's median is than its ground's, in levels (guessed; the order asks no less than 10). */
 const DARKER = 12;
 /** No pixel of a shape this near the top or bottom border, a part of the height (guessed; the draft's `margin` is 0.03). */
@@ -99,7 +99,7 @@ after(async () => {
 /** Decodes a base64 string of RGBA bytes. */
 const bytesOf = (text) => Buffer.from(text, 'base64');
 
-test('moved, measured: a second after a blink one thing differs by 10 levels over its zone, at 360 and 720 lines, and nothing outside', async () => {
+test('moved, measured: a second after a blink one thing differs by 19 levels over its square, at 360 and 720 lines, and nothing outside', async () => {
   const list = inOrder(['drifting', 'visual-acuity-suppression', 'object-alteration', 'blinks']);
   assert.equal(list.length, 4);
   const zero = withValues(list, 'object-alteration', { amount: 0 });
@@ -158,9 +158,8 @@ test('moved, measured: a second after a blink one thing differs by 10 levels ove
     const means = got.patches.map((p) => {
       let sum = 0;
       let n = 0;
-      for (let y = Math.max(0, Math.floor(p.y - ZONE * p.h)); y <= Math.min(H - 1, Math.ceil(p.y + ZONE * p.h)); y++) {
-        for (let x = Math.max(0, Math.floor(p.x - ZONE * p.h)); x <= Math.min(W - 1, Math.ceil(p.x + ZONE * p.h)); x++) {
-          if (Math.hypot(x - p.x, y - p.y) >= ZONE * p.h) continue;
+      for (let y = Math.max(0, Math.floor(p.y - p.h)); y <= Math.min(H - 1, Math.ceil(p.y + p.h)); y++) {
+        for (let x = Math.max(0, Math.floor(p.x - p.h)); x <= Math.min(W - 1, Math.ceil(p.x + p.h)); x++) {
           const k = 4 * (y * W + x);
           for (let c = 0; c < 3; c++) sum += Math.abs(on[k + c] - off[k + c]);
           n += 3;
@@ -169,7 +168,7 @@ test('moved, measured: a second after a blink one thing differs by 10 levels ove
       return sum / n;
     });
     console.log(`# ${H} lines: open at ${got.open.toFixed(2)} s; patches ${got.patches.map((p) => `${p.x.toFixed(0)},${p.y.toFixed(0)} half-side ${p.h.toFixed(0)}`).join('; ')}; mean differences ${means.map((m) => m.toFixed(1)).join(', ')} levels`);
-    assert.ok(Math.max(...means) >= LEAST_MOVED, `the most a zone differs on average is ${Math.max(...means).toFixed(2)} levels`);
+    assert.ok(Math.max(...means) >= LEAST_MOVED, `the most a square differs on average is ${Math.max(...means).toFixed(2)} levels`);
     for (const p of got.patches) assert.ok(2 * p.h <= 0.3 * H + 1e-9, `a patch's side ${2 * p.h} is over 0.3 of the height`);
     let outside = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

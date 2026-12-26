@@ -29,6 +29,14 @@
 // point that the change, scaled by a weight of 1 within one half-side of the middle falling by a smooth step to 0 at ZONE
 // half-sides, would have carried there. Nothing is added or darkened. Outside every zone the input's texel is returned.
 //
+// It keeps its shape (FX-109). The whole of a change has run out over the ring between the square and the rim of its zone, and
+// a change too large for its ring folds the picture there: a tree had a loop in it, a slope was drawn out into stripes. So the
+// ring is wide (ZONE), and the tilt, stretch and shift of a thing are made smaller together (`held`) until the picture is
+// nowhere drawn more than twice as large as it is, nor smaller than 1 / 1.6 of it (`sizesOf`, SIZES). The limit is the
+// effect's, so no profile can fold a picture. A wide zone leaves room for fewer things: one or two at a blink, one in an
+// upright picture. The wide ring reaches the picture's edge more often, and what is read beyond it is the picture mirrored: `besideEdge`
+// turns the shift of a thing near an edge toward it, and makes its tilt less where that is not enough.
+//
 // Between spells it holds still: every other frame draws the warps of the last spell as they were set, each middle carried
 // by the session's one follow (`info.moved`, lib/follow.js, WB-52; handed on every frame, to `observe` as well), so a patch rides with the scene as a
 // block. A redraw draws them and takes none. They are scaled by the smaller of 1 and `amount` now over `amount` at their
@@ -52,8 +60,12 @@ export const LARGEST = 0.22;
 export const FEWEST = 3;
 /** A candidate is chosen among those that score at least this share of the best left. */
 export const NEAR = 0.9;
-/** A patch's zone: its radius in half-sides. */
-export const ZONE = 1.6;
+/** A patch's zone: its radius in half-sides (1.6 until FX-109). */
+export const ZONE = 3;
+/** How far apart two near points of the picture are read against how far apart they are drawn, the least and the most (FX-109). */
+export const SIZES = [0.5, 1.6];
+/** `held` keeps this far inside SIZES, since it looks at points and not at every place between them. */
+const SPARE = 0.02;
 /** The most patches a spell has (the top of `patches`). */
 export const MOST = 3;
 
@@ -67,7 +79,7 @@ const hashOf = (seed, s, f) => grainHash(s, f, 0, seed, K) / 2 ** 32;
 export function candidatesOf(grid, width, height, largest = LARGEST, whole = 0, smallest = SMALLEST) {
   const { w, h, step, lum } = grid;
   const least = Math.max(FEWEST, Math.round((smallest * height) / step));
-  const most = Math.round((largest * height) / step);
+  const most = Math.max(least, Math.floor((largest * height) / step + 1e-9)); // not over `largest`, as it was by up to half a cell until FX-109
   const out = [];
   for (let side = least; side <= most; side++) {
     for (let cy = 0; cy + side <= h && (cy + side) * step <= height; cy++) {
@@ -152,6 +164,91 @@ export function numbersOf(seed, spell, i, values, height) {
   return { tilt, stretch, axis, dx: far * Math.cos(angle), dy: far * Math.sin(angle) };
 }
 
+/** The point that a patch ({ x, y, h, tilt, stretch, axis, dx, dy }) carries to (px, py), in pixels: the shader's `readOf`. */
+export function readAt(patch, px, py) {
+  const [qx, qy] = [px - patch.x, py - patch.y];
+  const t = Math.min(Math.max((Math.hypot(qx, qy) / patch.h - 1) / (ZONE - 1), 0), 1);
+  const w = 1 - t * t * (3 - 2 * t);
+  const [r, s] = inverseOf(patch);
+  const [ux, uy] = [qx - w * patch.dx, qy - w * patch.dy];
+  return [patch.x + ux + w * (r[0] * ux + r[1] * uy - ux), patch.y + uy + w * (s[0] * ux + s[1] * uy - uy)];
+}
+
+/** What a patch does to sizes over `across` radii and `across` directions of its zone: { least, most, turned }, the least and
+ *  the most singular value of the map from where a point is drawn to where it is read, and its least determinant. */
+export function sizesOf(patch, across = 24) {
+  let [least, most, turned] = [Infinity, 0, Infinity];
+  const e = 1e-3 * patch.h;
+  for (let i = 0; i < across; i++) for (let j = 0; j < across; j++) {
+    const far = ((i + 0.5) / across) * ZONE * patch.h;
+    const [x, y] = [patch.x + far * Math.cos((2 * Math.PI * j) / across), patch.y + far * Math.sin((2 * Math.PI * j) / across)];
+    const [l, r, u, d] = [readAt(patch, x - e, y), readAt(patch, x + e, y), readAt(patch, x, y - e), readAt(patch, x, y + e)];
+    const [a, b, c, f] = [(r[0] - l[0]) / (2 * e), (d[0] - u[0]) / (2 * e), (r[1] - l[1]) / (2 * e), (d[1] - u[1]) / (2 * e)];
+    const [p, q] = [Math.hypot(a + f, c - b) / 2, Math.hypot(a - f, c + b) / 2];
+    least = Math.min(least, Math.abs(p - q));
+    most = Math.max(most, p + q);
+    turned = Math.min(turned, a * f - b * c);
+  }
+  return { least, most, turned };
+}
+
+/** A patch with its tilt, stretch and shift made smaller together, no more than it takes to keep within SIZES (FX-109). */
+export function held(patch) {
+  const at = (k) => ({ ...patch, tilt: k * patch.tilt, stretch: k * patch.stretch, dx: k * patch.dx, dy: k * patch.dy });
+  const fits = (k) => {
+    const { least, most, turned } = sizesOf(at(k));
+    return least >= SIZES[0] + SPARE && most <= SIZES[1] - SPARE && turned > 0;
+  };
+  if (fits(1)) return patch;
+  let [low, high] = [0, 1];
+  for (let i = 0; i < 7; i++) {
+    const k = (low + high) / 2;
+    if (fits(k)) low = k;
+    else high = k;
+  }
+  return at(low);
+}
+
+/** How deep a strip a patch has mirrored at the picture's edge, a part of the height: how far beyond the picture it reads at the most, along the four edges. */
+export function stripOf(patch, width, height) {
+  let deep = 0;
+  const reach = ZONE * patch.h;
+  const at = (x, y) => {
+    if (Math.hypot(x - patch.x, y - patch.y) >= reach) return;
+    const [u, v] = readAt(patch, x, y);
+    deep = Math.max(deep, -u, -v, u - (width - 1), v - (height - 1));
+  };
+  const step = Math.max(patch.h / 12, 1);
+  for (let k = -reach; k <= reach; k += step) {
+    for (const y of [0, height - 1]) if (patch.x + k >= 0 && patch.x + k <= width - 1) at(patch.x + k, y);
+    for (const x of [0, width - 1]) if (patch.y + k >= 0 && patch.y + k <= height - 1) at(x, patch.y + k);
+  }
+  return deep / height;
+}
+
+/** How near an edge a thing's middle is, in half-sides, for its shift to go toward that edge and not away from it. */
+const BESIDE = 2;
+/** The deepest strip that is left as it is (of the height); a deeper one takes from the tilt, down to LEAST_TILT of it. */
+const STRIP = 0.02;
+const LEAST_TILT = 0.4;
+
+/** A patch that reads less beyond the picture (FX-109, round 2). A thing that moves away from an edge near it leaves a strip there with nothing to show,
+ *  which is filled by the picture mirrored: a leg that crosses itself. So near an edge the shift goes toward it, and where the tilt alone leaves a deep
+ *  strip the tilt is less. */
+export function besideEdge(patch, width, height) {
+  const toward = (shift, before, behind) => (Math.min(before, behind) >= BESIDE * patch.h ? shift : (before <= behind ? -1 : 1) * Math.abs(shift));
+  let out = { ...patch, dx: toward(patch.dx, patch.x, width - 1 - patch.x), dy: toward(patch.dy, patch.y, height - 1 - patch.y) };
+  for (let k = 0.9; k >= LEAST_TILT - 1e-9 && stripOf(out, width, height) > STRIP; k -= 0.1) out = { ...out, tilt: k * patch.tilt };
+  return out;
+}
+
+/** The new patches of spell `spell` over the coarse light `grid`, beside those `kept`: [{ x, y, h, tilt, stretch, axis, dx, dy }]. */
+export function freshOf(grid, width, height, values, seed, spell, kept = []) {
+  const count = Math.min(MOST, Math.max(1, Math.round(values.patches))) - kept.length;
+  const places = choose(candidatesOf(grid, width, height, values.largest ?? LARGEST, values.whole ?? 0, values.smallest ?? SMALLEST), count, kept, seed, spell);
+  return places.map((place, i) => held(besideEdge({ ...place, ...numbersOf(seed, spell, i, values, height) }, width, height)));
+}
+
 /** For the tests and the sheets: the last frame drawn, { shut, spell, patches: [{ x, y, h, tilt, stretch, axis, dx, dy }] }
  *  in pixels and degrees, the patches as drawn (their middles carried, their numbers scaled). */
 export const seen = { shut: 0, spell: null, patches: [] };
@@ -223,10 +320,10 @@ export default {
     'the Effect Index entry on object alteration (things in the room that change their shape or place), and design 2B of reply 044 (a picture on the wall that hangs crooked after a blink, a door frame that leans)',
   params: [
     { name: 'amount', low: 0, high: 1, default: 0, does: 'How much each thing changes: the tilt, stretch and shift times this. Nothing changes unless the profile\'s blinks shut the view fully, and a change is seen only after a blink. 0 draws nothing.', strength: true },
-    { name: 'tilt', low: 0, high: 12, default: 6, does: 'The most a thing turns about its middle, in degrees.' },
+    { name: 'tilt', low: 0, high: 12, default: 6, does: 'The most a thing turns about its middle, in degrees. It, `stretch` and `shift` are made smaller together where the picture round the thing would fold (FX-109).' },
     { name: 'stretch', low: 0, high: 0.2, default: 0.08, does: 'The most a thing is stretched or squeezed along one axis, a part of its size.' },
     { name: 'shift', low: 0, high: 0.05, default: 0.03, does: 'The most a thing moves, a part of the height.' },
-    { name: 'patches', low: 1, high: 3, default: 2, does: 'How many things a blink changes, at most (rounded).' },
+    { name: 'patches', low: 1, high: 3, default: 2, does: 'How many things a blink changes, at most (rounded). There is often room for fewer, since the picture round one thing is bent out to three times its size and two such places never meet.' },
     { name: 'keep', low: 0, high: 1, default: 0.5, does: 'The share of the things changed at one blink that stay changed after the next.' },
     { name: 'least', low: 0, high: 1, default: 1 / 3, does: 'The least share of `tilt`, `stretch` and `shift` a thing is given: each is drawn between this and the whole (FX-65).' },
     { name: 'smallest', low: 0.08, high: 0.3, default: SMALLEST, does: 'The smallest side of a thing changed, a part of the height (FX-65).' },
@@ -254,8 +351,7 @@ export default {
         });
       }
       const grid = coarseLight(input, width, height);
-      const places = choose(candidatesOf(grid, width, height, values.largest ?? LARGEST, values.whole ?? 0, values.smallest ?? SMALLEST), count - kept.length, kept, seed, spell);
-      const fresh = places.map((place, i) => ({ ...place, ...numbersOf(seed, spell, i, values, height), at: now, amount: values.amount }));
+      const fresh = freshOf(grid, width, height, values, seed, spell, kept).map((p) => ({ ...p, at: now, amount: values.amount }));
       patches = [...kept, ...fresh];
       spellTaken = spell;
     }

@@ -69,7 +69,10 @@ test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 the peo
     const use = entry(name);
     assert.ok(use, `the draft has ${name}`);
     for (const key of keys) {
-      assert.equal(curveAt(use.params[key], 0.2), 0, `${name} ${key} at 0.2`);
+      // FX-109: pages of paper are counted by `panels` rounded, which is over 0 at 0.2 only so that one that hangs can thin out on the way down. That none
+      // hangs in a minute at 0.2 is held in paper-moments.test.mjs.
+      const at = curveAt(use.params[key], 0.2);
+      assert.equal(name === 'projections' && curveAt(use.params.paper, 0.2) > 0 ? Math.round(at) : at, 0, `${name} ${key} at 0.2`);
       assert.ok(curveAt(use.params[key], 1) > 0, `${name} ${key} at 1`);
     }
   }

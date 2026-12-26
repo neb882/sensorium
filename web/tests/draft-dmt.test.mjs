@@ -21,6 +21,9 @@ import { pageRender, ready, compare, samePixels, differentPixels, pictureArgs } 
 import { draftTests } from './drafttools.mjs';
 import { placeAt, placesOf, staysOf, stayValues, worldOf, stayCountOf, changeKind, WHOS } from '../effects/geometry.js';
 import { versionSeed } from '../lib/seed.js';
+import { parseProfile, versioned, settledValues, courseDark, courseInfo } from '../lib/profile.js';
+import { prototypeEntries } from '../lib/prototypes.js';
+import modules from '../effects/index.js';
 
 /** FX-49: geometry's place in the draft's list, which its version seed is made from. */
 const GEOMETRY_PLACE = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/dmt-draft.json'), 'utf8')).effects.findIndex((use) => use.effect === 'geometry');
@@ -616,14 +619,13 @@ test('FX-49: places 0 and places left out draw the same pixels, at three moments
   }
 });
 
-test('FX-49: at places 1 the middle of each flare or black change is one flat field, and half a stay later a stay with the wheel or the being is not; FX-57: the middle of a dissolve is not flat', async () => {
-  // FX-57 changed this test: a change may now be a dissolve, which has no flat field, and the count of stays follows the
-  // world's pace, so the changes are walked as the list has them, seed by seed from 3, until at least 9 flares or falls to
-  // black (as many as before FX-57) have been held to a spread under 6.
+test('FX-111: at places 1 no change of place is a flat field at its middle, a flare, a fall to black or a dissolve; FX-49: nor is a stay with the wheel or the being half a stay later', async () => {
+  // The changes are walked as the list has them, seed by seed from 3, until at least 9 flares or falls to black have been met. Until
+  // FX-111 each of those was held to be one flat field.
   const report = [];
   const kinds = new Set();
-  let flats = 0;
-  for (let seed = 3; seed < 40 && flats < 9; seed++) {
+  let covers = 0;
+  for (let seed = 3; seed < 40 && covers < 9; seed++) {
     const { lengths, starts, list } = stays(seed, 14, 56);
     for (let n = 1; n < list.length; n++) {
       if (JSON.stringify(list[n]) === JSON.stringify(list[n - 1])) continue;
@@ -636,8 +638,8 @@ test('FX-49: at places 1 the middle of each flare or black change is one flat fi
       report.push(`seed ${seed} stay ${n} (${WHOS[list[n].who]}, ${kind}): ${flat.toFixed(1)}`);
       if (kind === 'dissolve') assert.ok(flat > 20, `seed ${seed}, the dissolve into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
       else {
-        assert.ok(flat < 6, `seed ${seed}, the change into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
-        flats += 1;
+        assert.ok(flat > 15, `seed ${seed}, the ${kind} into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
+        covers += 1;
       }
       if (list[n].who !== 2) {
         const later = starts[n] + lengths[n] / 2;
@@ -648,7 +650,7 @@ test('FX-49: at places 1 the middle of each flare or black change is one flat fi
     }
   }
   console.log(report.join('\n'));
-  assert.ok(flats >= 9, `only ${flats} flares or falls to black were met`);
+  assert.ok(covers >= 9, `only ${covers} flares or falls to black were met`);
   assert.ok(kinds.has('dissolve') && kinds.size === 3, `the kinds met: ${[...kinds]}`);
 });
 
@@ -839,6 +841,40 @@ test('FX-50: a hall stay draws the same pixels twice; with nothing drawn it is t
   const n = list.findIndex((place) => place.who === 2);
   const at = starts[n] + lengths[n] / 2;
   samePixels(await pageRender(session.page, pictures.scene, profile, 0, undefined, { seconds: at + 4, sinceTop: at, topLasts: 56, version }), pictures.scene, 'the draft at 0 changed the scene in a hall stay');
+});
+
+test('FX-111: on the way down the eyes are open: after second 20 of the default course at 1 no blink holds them shut for over 0.65 seconds, and cells of colour come back with the scene, in versions 0 to 31', () => {
+  // No picture: the blinks' own `view`, by the values and the seeds the page gives them. The black that the way down goes by is at 20.6.
+  const [effects, sounds] = ['effects.json', 'sound-effects.json'].map((file) => JSON.parse(fs.readFileSync(path.join(ROOT, 'web', file), 'utf8')));
+  const catalogue = [...effects, ...prototypeEntries(modules, effects)];
+  const inPage = (name) => modules.some((m) => m.name === name);
+  const blinks = modules.find((m) => m.name === 'blinks');
+  const span = { rise: 10, fall: 10, length: 30 };
+  let shutAtTheTop = 0;
+  for (let version = 0; version < 32; version++) {
+    const parsed = parseProfile(versioned(profile, version, catalogue, inPage, 'dmt-draft', sounds), catalogue, inPage, 'dmt-draft', sounds);
+    const place = parsed.effects.findIndex((use) => use.effect.name === 'blinks');
+    const own = blinks.create({ program: () => null }, { seed: versionSeed(version, place, 'blinks') });
+    const shut = (seconds) => {
+      const now = courseDark(1, seconds, span, parsed.comedown, parsed.comeup).intensity;
+      const values = settledValues(parsed, now, now, {}, seconds, 1, null)[place];
+      return own.view(values, { seconds, repeat: false, ...courseInfo(span, seconds) }).c > 0.1; // lids a tenth down are counted, so that none stay half shut
+    };
+    // The way down begins high enough for the cells: `comedown.from`. At 0.25 their `cover` is 0 all the way.
+    const cells = parsed.effects.findIndex((use) => use.effect.name === 'colour-cells');
+    const covers = [21.2, 21.4, 21.6, 21.8, 22].map((seconds) => {
+      const now = courseDark(1, seconds, span, parsed.comedown, parsed.comeup).intensity;
+      return settledValues(parsed, now, now, {}, seconds, 1, null)[cells].cover;
+    });
+    assert.ok(Math.max(...covers) > 0, `version ${version}: no cells of colour from second 21.2 to 22`);
+    for (let k = 10 * 24; k < 20 * 24; k++) if (shut(k / 24)) shutAtTheTop += 1;
+    let run = 0;
+    for (let k = 20 * 24; k <= 30 * 24; k++) {
+      run = shut(k / 24) ? run + 1 / 24 : 0;
+      assert.ok(run < 0.65, `version ${version}: at second ${(k / 24).toFixed(2)} the eyes have been shut for ${run.toFixed(2)} seconds`);
+    }
+  }
+  assert.ok(shutAtTheTop > 32 * 24, `at the top the eyes are still shut for spells (${(shutAtTheTop / 24).toFixed(0)} seconds in 32 versions)`);
 });
 
 test('no console errors or failed requests while dmt-draft and geometry were drawn', () => {

@@ -283,8 +283,10 @@ second. At the top it adds a white field, a wheel of nested pods, a being, a hal
 cavern, star, flower, rose, portal, passage, plain), dealt from the seed. The flight winds, tips into its bends and gathers
 and loses speed, except in the eyes, where it is straight and level (FX-87; guessed). Above a `restyle` of 1.7 the space changes
 its colours and its drawing whole (filled, outlined, two colours, panes) with each change of look. Every look has a second and a
-third colour beside its own, on whole pods and walls and in the depths, so that no place is of one hue; the scene painted on the
-walls keeps its own colours (FX-98; guessed). The gold world takes its look's colours from a `restyle` of 1, whole at 1.7.
+third colour beside its own, on whole pods and walls and in the depths, so that no place is of one hue; what is laid of the
+scene on the walls keeps its own colours (FX-98; guessed), though in the DMT draft cells have covered the scene by then and a little of its
+light is all that is left. Where one place gives way to the next by a flare or a fall to black, the drawing stays in sight, in yellow
+and white or as its brightest lines (FX-111; guessed). The gold world takes its look's colours from a `restyle` of 1, whole at 1.7.
 A wall that the folds leave wide carries rings within rings with smaller ones in their middles, and so does the haze the
 way ends in; they swell and slide, and finer ones come in as the wall nears (FX-103; guessed, rated by nobody). With
 `beings`, in that share of the stays somebody made of the place's own matter swells out of the depth, opens its eyes,
@@ -349,8 +351,10 @@ videos 2 and 4. Up to three flat pages with made-up writing, diagrams or dim pla
 and growing with the scene, with a faint line drawing of a head and a row of pale wire carts on the floor. A page or the
 drawing whose place is too rough, as a hillside, moss or a curtain is, is not drawn (FX-105, the limit guessed). Smooth ground that is no wall, as a clear
 sky, an even road or the back of a chair can be, may still get one. Parameters:
-`panels`, `drawing`, `frames`, `solid`, `lean`, `scroll`. Missing: pages that follow a wall's real angle or a camera
-that walks forward, a moving drawing, and content that matches the scene.
+`panels`, `drawing`, `frames`, `solid`, `lean`, `scroll`, `paper`. With `paper`, as the deliriant draft has it, a page is
+a solid sheet of paper on a bare piece of wall, lit as the wall is and with its shadow, and says something else after each
+blink. Where no wall is bare there is none. It goes at a cut, and on the way down it goes at a blink or thins out (FX-109, guessed). Missing: pages that follow a wall's real angle or a camera
+that walks forward, a moving drawing, content that matches the scene, and a way to tell an evenly grey sky from a wall.
 
 ### `adrift`
 
@@ -551,8 +555,10 @@ knowledge of what is a thing (a path between banks of moss is taken for one), th
 
 [Index](https://effectindex.com/effects/object-alteration). Page only, built, guessed. While a blink fully shuts the
 view, a few squares of the scene are tilted, stretched or moved, so a thing hangs crooked when the eyes open. Nothing
-moves while they are open, and a profile needs full blinks for it to act. Parameters: `amount`, `tilt`, `stretch`,
-`shift`, `patches`, `keep`, `least`, `smallest`, `largest`, `whole`. Missing: a patch that takes the shape of a thing.
+moves while they are open, and a profile needs full blinks for it to act. The change runs out over a wide ring round the
+thing and is held small enough that the picture never folds there (FX-109). Parameters: `amount`, `tilt`, `stretch`,
+`shift`, `patches`, `keep`, `least`, `smallest`, `largest`, `whole`. Missing: a patch that takes the shape of a thing. Until then what stands
+round a thing bends with it.
 
 ### `twitches`
 
