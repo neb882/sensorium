@@ -1,6 +1,6 @@
 # DR-20: a fresh look at DMT and ketamine
 
-> **Status 2026-12-26:** written and read, not started. It starts once FX-103 is on the session branch: both looks are at the drafts with it and FX-104 in.
+> **Status 2026-12-26:** started for both drafts, with FX-103 and FX-104 in.
 
 **Branches:** `dr-20-dmt` and `dr-20-ketamine`, each from `ccr-3336c323-o8d9o0`. **For:** two builders, one a draft, each in a cloud session of its own, on Opus 5.6. **Budget:** five hours for DMT, three for ketamine.
 

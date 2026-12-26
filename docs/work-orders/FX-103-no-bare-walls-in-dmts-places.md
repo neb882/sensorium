@@ -1,6 +1,6 @@
 # FX-103: no bare walls in DMT's places
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-26:** built in three rounds and merged. `docs/reports/FX-103.md` has what it measured.
 
 **Branch:** `fx-103`, from `ccr-3336c323-o8d9o0`, which has FX-102 in it. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Commit after each step.
 
