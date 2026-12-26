@@ -1,7 +1,8 @@
 """Chromatic aberration: the numbers behind its one-line summary.
 
 Among them, a clear middle (`clear`, FX-21): near the centre a pixel is the input's exactly, far from it the fringe is
-as without `clear`, and between them the two are mixed in linear light."""
+as without `clear`, and between them the two are mixed in linear light. At the end, that a picture taken upright is fringed
+as the same picture taken wide (FX-108)."""
 
 import math
 
@@ -239,7 +240,7 @@ def test_a_clear_of_zero_is_the_effect_as_it_was_bit_for_bit():
 def test_a_clear_middle_keeps_the_input_exactly_near_the_centre_and_is_whole_far_out(shape, outward):
     height, width = shape
     frame = np.random.default_rng(6).random((height, width, 3))
-    side = min(float(height), 9.0 * width / 16.0)  # the fitted height
+    side = min(float(min(shape)), 9.0 * max(shape) / 16.0)  # the fitted height of the picture laid wide (FX-108)
     x, y = grid(height, width)
     distance = np.hypot(x - (width - 1) / 2.0, y - (height - 1) / 2.0)
     plain = fringed(frame, 0.05, outward, 20.0)
@@ -258,3 +259,24 @@ def test_a_clear_middle_keeps_the_input_exactly_near_the_centre_and_is_whole_far
     weight = (t * t * (3.0 - 2.0 * t))[..., None]
     mixed = srgb_to_linear(frame) + weight * (srgb_to_linear(plain) - srgb_to_linear(frame))
     assert np.allclose(srgb_to_linear(cleared)[between][..., [0, 2]], mixed[between][..., [0, 2]], atol=1e-9, rtol=0)
+
+
+# ---- either way up (FX-108) ----
+
+
+def turned(picture):
+    """The picture with its rows and columns changed about."""
+    return picture.transpose(1, 0, 2)
+
+
+@pytest.mark.parametrize("clear", [0.0, 0.33])
+@pytest.mark.parametrize("outward", [0.0, 1.0])
+def test_an_upright_picture_is_fringed_as_the_same_picture_taken_wide(outward, clear):
+    # With rows and columns changed about, the direction `angle` becomes 90 less `angle`. The edges are compared too.
+    wide = np.random.default_rng(8).random((360, 640, 3))
+    for angle in (0.0, 30.0, 45.0, 70.0, 90.0):
+        across = fringed(wide, 0.03, outward, angle, clear)
+        upright = fringed(turned(wide), 0.03, outward, 90.0 - angle, clear)
+        levels = np.abs(turned(upright) - across).max() * 255
+        assert levels <= 1.0, (angle, levels)
+        assert np.abs(across - wide).max() * 255 > 20, "the effect changed almost nothing, so the check says little"

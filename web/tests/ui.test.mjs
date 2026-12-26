@@ -54,7 +54,7 @@ pageTest('the page says near the top what the output is, and that it gives no in
   const caution = await page.locator('#caution').innerText();
   assert.match(caution, /approximation/);
   assert.match(caution, /nobody has rated/);
-  assert.match(caution, /Nothing leaves your device/);
+  assert.match(caution, /Nothing leaves your device unless you share it\./);
   assert.equal(await page.locator('#caution').isVisible(), true);
   await page.locator('#about-open').click();
   assert.equal(await page.locator('#notice').isVisible(), true, 'About shows the rest');

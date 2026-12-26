@@ -564,7 +564,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.2 (was 0.12), the depth of stops's 2.1-second wave 0.18 (was 0.12). Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up stops 0.32 at 1 (was 0.2), 0.22 at 0.75. Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops 0.45 at 1 (was 0.32), 0.18 at 0.5 (was 0.12), so that a dark scene lifts. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.2 (was 0.12), the depth of stops's 2.1-second wave 0.18 (was 0.12). Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up stops 0.32 at 1 (was 0.2), 0.22 at 0.75. Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops 0.45 at 1 (was 0.32), 0.18 at 0.5 (was 0.12), so that a dark scene lifts. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. FX-108 (2026-12-25): spare 0.65, so that a sky that is bright already keeps its clouds at 1 while a dark scene lifts as before; stops are as they were. Looked at by its builder over the hillside, the room and a dim room (docs/reports/FX-108.md). Guessed; nobody has rated it.",
       "params": {
         "stops": {
           "curve": [
@@ -605,7 +605,13 @@
               "phase": 0.0
             }
           ]
-        }
+        },
+        "spare": [
+          [
+            0,
+            0.65
+          ]
+        ]
       }
     },
     {

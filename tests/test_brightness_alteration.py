@@ -1,7 +1,8 @@
 """Brightness alteration: the numbers behind its one-line summary.
 
 Most checks run on the `chart`, which has pixels of every brightness and every colour. They compare in linear
-light, where the effect works.
+light, where the effect works. At the end, that the bright places can be spared a brightening (`spare`, FX-108) without
+anything changing places.
 """
 
 import numpy as np
@@ -9,8 +10,9 @@ import pytest
 
 from conftest import make
 from sensorium import synth
-from sensorium.colour import LUMINANCE, srgb_to_linear
+from sensorium.colour import LUMINANCE, linear_to_srgb, srgb_to_linear
 from sensorium.effects import FrameInfo, get_effect
+from sensorium.effects.brightness_alteration import shoulder
 
 EFFECT = get_effect("brightness-alteration")
 PARAMS = {p.name: p for p in EFFECT.params}
@@ -18,9 +20,9 @@ CHART = synth.chart().astype(np.float64) / 255.0
 STOPS = [-3.0, -1.0, 0.5, 2.0]
 
 
-def run(frame, stops, swell=0.0, period=4.0, seconds=0.0, fps=None, warmth=0.0):
+def run(frame, stops, swell=0.0, period=4.0, seconds=0.0, fps=None, warmth=0.0, spare=0.0):
     instance = make(EFFECT, frame.shape[1], frame.shape[0], fps=fps)
-    values = {"stops": stops, "swell": swell, "period": period, "warmth": warmth}
+    values = {"stops": stops, "swell": swell, "period": period, "warmth": warmth, "spare": spare}
     return instance.apply(frame, values, FrameInfo(0, seconds))
 
 
@@ -133,7 +135,7 @@ def test_a_still_picture_is_at_zero_seconds_so_a_full_swell_leaves_it_as_it_is()
 @pytest.mark.parametrize("seconds", [1.0, 2.0, 3.5])
 def test_the_same_clip_at_12_and_at_48_frames_a_second_gives_the_same_picture_at_the_same_second(seconds):
     picture = synth.scene()
-    profile = {"stops": 1.5, "swell": 1.0, "period": 4.0, "warmth": 0.0}
+    profile = {"stops": 1.5, "swell": 1.0, "period": 4.0, "warmth": 0.0, "spare": 0.0}
     pictures = {}
     for fps in (12.0, 48.0):
         instance = make(EFFECT, picture.shape[1], picture.shape[0], fps=fps)
@@ -199,7 +201,7 @@ def test_the_flash_count_is_not_blind_to_a_fast_swell():
     fps = 24.0
     frame = np.full((8, 8, 3), 0.5)
     instance = make(EFFECT, 8, 8, fps=fps)
-    values = {"stops": 2.0, "swell": 1.0, "period": 0.2, "warmth": 0.0}
+    values = {"stops": 2.0, "swell": 1.0, "period": 0.2, "warmth": 0.0, "spare": 0.0}
     series = [
         (srgb_to_linear(instance.apply(frame, values, FrameInfo(i, i / fps))) @ LUMINANCE).mean() for i in range(int(fps * 6))
     ]
@@ -254,3 +256,42 @@ def test_warmth_swells_with_the_change_and_is_nothing_where_the_swell_has_not_be
 def test_at_a_warmth_of_0_the_light_is_as_it_was_to_the_last_bit():
     for stops in STOPS:
         assert np.array_equal(run(CHART, stops, warmth=0.0), run(CHART, stops))
+
+
+# ---- the bright places spared (FX-108) ----
+
+
+@pytest.mark.parametrize("stops", [0.5, 1.0, 2.0])
+@pytest.mark.parametrize("spare", [0.0, 0.5, 1.0])
+def test_a_brighter_place_never_comes_out_darker_than_a_darker_one(spare, stops):
+    # Greys and three hues, each from black to its brightest with the ratio between its channels kept in linear light.
+    hues = np.array([[1.0, 1.0, 1.0], [1.0, 0.4, 0.1], [0.2, 1.0, 0.5], [0.3, 0.6, 1.0]])
+    light = np.linspace(0.0, 1.0, 1024)[None, :, None] * hues[:, None, :]
+    out = linear(run(linear_to_srgb(light), stops, spare=spare))
+    assert np.diff(out, axis=1).min() >= -1e-12, (spare, stops)
+
+
+@pytest.mark.parametrize("stops", [0.5, 2.0])
+@pytest.mark.parametrize("spare", [0.5, 1.0])
+def test_the_gain_falls_with_the_places_own_light_and_the_dark_keeps_all_of_it(spare, stops):
+    gain = 2.0**stops
+    greys = np.repeat(np.linspace(0.001, 0.999, 400)[None, :, None], 3, axis=2)
+    before, after = linear(greys)[..., 0], linear(run(greys, stops, spare=spare))[..., 0]
+    wanted = before * ((1 - spare) * gain + spare * gain / (1 + (gain - 1) * before))
+    below = wanted <= 1 / np.sqrt(gain)  # under the knee of the roll-off
+    assert below.sum() > 100
+    assert np.allclose(after[below], wanted[below], atol=1e-9)
+    assert after[0, 0] / before[0, 0] == pytest.approx(gain, rel=0.001), "the dark is not lifted in full"
+    # The light is the largest channel's: a pure blue is spared as much as a grey of the same blue, though it is darker.
+    blue = np.zeros((1, 1, 3))
+    blue[..., 2] = 0.7
+    assert np.allclose(run(blue, stops, spare=spare)[..., 2], run(np.full((1, 1, 3), 0.7), stops, spare=spare)[..., 2], atol=1e-12)
+
+
+def test_dimming_is_not_spared_and_a_spare_of_0_is_as_before_to_the_last_bit():
+    for stops in (-3.0, -1.0, 0.0):
+        for warmth in (0.0, 0.5):
+            assert np.array_equal(run(CHART, stops, warmth=warmth, spare=1.0), run(CHART, stops, warmth=warmth)), (stops, warmth)
+    before = shoulder(linear(CHART), 2.0**0.5)  # the whole effect until FX-108
+    assert np.array_equal(run(CHART, 0.5, spare=0.0), np.clip(linear_to_srgb(before), 0.0, 1.0))
+    assert np.abs(run(CHART, 0.5, spare=0.5) - run(CHART, 0.5)).max() * 255 > 2
