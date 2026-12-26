@@ -118,7 +118,7 @@ export async function openFlashing(extra = {}) {
  * each set's bytes are served as given and the folder of its profile copies from web/tests. Collects the console, errors and
  * every request, with the body of each. A set that shares a folder of copies names it in `copies` (WB-74).
  */
-export async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false, sets = null, index = null, indexStatus = 200, expectReady = true, basis = 'rather-not-say', reducedMotion = 'no-preference' } = {}) {
+export async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false, sets = null, index = null, indexStatus = 200, expectReady = true, basis = 'rather-not-say', reducedMotion = 'no-preference', routes = null } = {}) {
   sets ??= [{ ...KETAMINE, bytes: setBytes }];
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, acceptDownloads: true, reducedMotion });
   const page = await context.newPage();
@@ -142,6 +142,7 @@ export async function openRating({ width = 1280, height = 800, setBytes = shortB
       });
     }
   }
+  if (routes) await routes(page);
   await page.goto(`${site.url}rate.html`);
   await page.waitForSelector('#status[data-state]', { state: 'attached' });
   if (expectReady) assert.equal(await page.locator('#status').getAttribute('data-state'), 'ready', await page.locator('#status').innerText());
@@ -221,14 +222,22 @@ export async function answerAll(page, look) {
   return answers;
 }
 
+/** Waits for something to be on show and then until a screen that a press opened takes presses: it takes none for half a second (WB-74). */
+export async function settled(page, what) {
+  await page.locator(what).waitFor({ state: 'visible' });
+  await page.waitForTimeout(550);
+}
+
 /** After a substance's last trial: the comment screen, a comment written into it (or none), and "Go on". */
 export async function comment(page, text = null) {
-  await page.locator('#comment').waitFor({ state: 'visible' });
+  await settled(page, '#comment');
   if (text !== null) await page.locator('#comment-text').fill(text);
   await page.locator('#comment-go').click();
+  await page.waitForTimeout(550); // the screen after it takes no press for half a second (WB-74)
 }
 
 export async function saveFile(page) {
+  await settled(page, '#save');
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
   const name = download.suggestedFilename();
   const data = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));

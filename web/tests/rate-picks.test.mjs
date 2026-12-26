@@ -21,7 +21,7 @@ test('a sitting of two substances: five clips at their own levels with the eyes 
     await begin(page, { rows: [0, 1] });
     await question(page);
     assert.equal(await page.locator('#notice').isVisible(), false, 'the opening paragraph gives way while a question is open');
-    assert.equal(await page.locator('#pick-about').innerText(), 'Every clip is an approximation, and none is right.');
+    assert.equal(await page.locator('#pick-about').innerText(), 'Every clip is only an approximation. Choose the nearest, even if it is not very near.');
     assert.equal(await watchAll(page, look), 5);
     assert.match(await page.locator('#pick-question').innerText(), /^Which of the five is closest to what you remember or know of the first test substance\?$/);
     const warmed = await page.evaluate(() => window.drawn.splice(0, window.drawn.length - 5)); // before the question each clip drew one frame that nobody saw

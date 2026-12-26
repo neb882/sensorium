@@ -35,7 +35,7 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and 
     assert.match(intro, /the substance asked about/);
     assert.match(await page.locator('#substances').innerText(), /ketamine[\s\S]*16 pairs, about 1 minute/);
     assert.equal(await page.title(), 'sensorium: which is closest?');
-    assert.match(intro, /Every clip is an approximation, and none is right/);
+    assert.match(intro, /Every clip is only an approximation\. Choose the nearest, even if it is not very near\./);
     assert.match(intro, /photosensitive epilepsy/);
     assert.match(intro, /not been checked against an established flash tester/);
     assert.match(intro, /saturated red/);

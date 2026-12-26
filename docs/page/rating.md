@@ -27,9 +27,15 @@ sets of pairs, of `format` 1, stay on disk with their code and tests, and are of
 - **A question** (`#pick`) has one canvas, up to 640 across, a line that says what to do now, and two rows of fixed places. "Play"
   has a letter for each clip. "Closest" has the same letters and "None" ("Cannot tell" in the second question). An answer takes one
   tap, plays nothing and stays filled whatever plays. A letter whose clip has been seen is underlined. The rows fit at 320 across. In
-  a low, wide window the clip stands at the left and both rows at the right. "I do not know this one well enough" ends the substance
-  (`withdraw`). The page's opening paragraph is hidden while a question is open, and one line under the answers says that every clip is an
+  a low, wide window the clip stands at the left and both rows at the right. In a narrow one lower than 760, which is a phone with its
+  browser's bars on show, the words over the rows are for a screen reader alone, the clip's letter lies on the picture and "Next" stays on
+  show. "I do not know this one well enough" ends the substance at the first question (`withdraw`). The page's opening paragraph is hidden while a question is open, and one line under the answers says that every clip is an
   approximation and none is right. In a window of 390 by 844 a question fits without scrolling.
+- **Pictures that do not come.** After a clip's `ready()` the page asks `lacked()` of `lib/people.js`. Where a sheet is missing the clip is
+  let go of and not drawn. In `warmUp` that opens "Some pictures did not come", with "Try again", and "Stop here" where there is
+  something to save. At a play the line under the clip says so, with "Stop here" under it (`stopForPictures`), and a press asks again.
+- **A press meant for the last screen.** Every screen that a press opens is opened by `openScreen`, and for half a second after it
+  `holdStill` takes presses of buttons away.
 - **A clip** is one `clip()` session with its own `version`, `settle: true` and `guard` under "Reduce flashing". It waits for
   `made.ready` with the canvas blank, and for two frames of the screen after it, so that the new letter over a blank picture is on
   show before the first drawing holds the page up. Then it plays by the clock: a frame the device is too slow for is passed over. It is
@@ -41,7 +47,7 @@ sets of pairs, of `format` 1, stay on disk with their code and tests, and are of
 - **The file** is of `format` 3 for both kinds of set (`docs/RATING.md`, "The file a sitting saves"). `codeSha` reads the page's
   own scripts and lists again when the sitting begins, for `code`.
 - **Saving.** The page is not told whether a browser kept a download, so it says where to look and offers the device's own share
-  sheet, where `navigator.canShare` takes the file, or else the text to copy. `beforeunload` asks while `unsaved()`. The link to the
+  sheet, where `navigator.canShare` takes the file, or else the text to copy. `beforeunload` asks while `unsaved()`, from the first clip that has ended. The link to the
   main page comes back once Save was pressed at the end. Any error in a clip, the parity frame or `warmUp` ends the sitting with
   its answers (`endEarly`). `fail()` is for where there is nothing to save.
 - **Tests.** `tests/rate-picks.test.mjs` and `tests/rate-keep.test.mjs`, on made-up sets of light profiles (`ratepicktools.mjs`), and `tests/rate-frames.test.mjs`, on the real ones.
@@ -52,7 +58,8 @@ What follows was written for the pairs. The list, where clips are drawn, the wor
 
 - **The list of sets.** `rate/sets/index.json` lists the sets the page offers, in order, by name (`["ketamine-3", "psilocybin-2", "lsd-2", "dmt-2", "deliriants-2"]` since WB-74), and
   `rate.js` names no set (WB-41). The page reads the list and each set it names and checks each as one set was checked (the
-  sha256 of each copy and of the photograph). A set that fails is left out with one plain line that names no file and no
+  sha256 of each copy and of the photograph). A set of which a file did not come (`NotLoaded`) is asked for once more, and if it fails again
+  the page says to reload. A set that fails its check is left out with one plain line that names no file and no
   set ("The clips for part 2 of 3 could not be prepared and are left out", or the substance's name in place of "part 2 of 3" when the set can be read that far), and
   the others are still offered. A list that is missing, is not a list or is empty, or of which every set fails, ends as a
   failed set did: the page says the clips could not be prepared.

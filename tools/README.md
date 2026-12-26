@@ -173,14 +173,15 @@ read the CI runs or open the published page: those stay with whoever ran it.
 tools/count_ratings.py [FOLDER]`, from the repository's root. FOLDER is `out/ratings/` when none is given (git ignores
 it; a ratings file is never committed, and `tests/test_rules.py` refuses one). It reads every `.json` file directly in the
 folder, in the order of the names, of format 1 (one substance), format 2 (a list of sets, some skipped or not reached) and format 3 (the same, with picks).
-`--sets FOLDER` says where the set files are (`web/rate/sets/` when not given); a set's file is used only when its `name` and
+`--sets FOLDER` names a folder of older set files, beside `web/rate/sets/`; a set's file is used only when its `name` and
 the sha256 of its bytes are the file's `set` and `set_sha256`. For each set it prints the sittings (a skipped or not-reached
 set is counted apart), for each comparison how many sittings chose `a`, chose `b`, saw no difference or gave no vote, and the
 exact two-sided sign test where it is under 0.05. The rule for one vote a comparison a sitting is at the top of the tool.
 For a set of the drafts together (WB-74) it prints how often each draft was picked and the strengths, then all substances together
 against bars fixed beforehand, for raters new to the main page and for the others (`docs/RATING.md`, "Of picks"). The line for
 "my own memory" alone says when it is not to be committed, and `--json` then leaves it out. Lines that name a file by its place are
-not to be committed either. Under 3 files it gives no word.
+not to be committed either. Under 3 files it gives no word. `--json` holds only what 5 files or more alike have said, and is what may be
+committed. `--sets FOLDER` may be given more than once, beside `web/rate/sets/`, which is always read.
 A file it cannot count is set aside with a line that names it only by its place ("file 3 of 7"). It never prints a label,
 a sitting string, a file's name or a comment, except `--comments`, which prints the comments for reading on your own screen and
 is never to be committed. `--json FILE` writes the counts, with none of those. Sittings are counted, not people. A split of

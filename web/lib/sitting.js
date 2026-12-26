@@ -25,6 +25,9 @@ export const AGREE = 0.5; // the most the page's figure may differ from the Pyth
 /** An error whose words are fit to show a rater: they name nothing of what the clips are. */
 export class SittingError extends Error {}
 
+/** A file that did not come: a request that failed, or was cut. To ask again may help. */
+export class NotLoaded extends SittingError {}
+
 /** The sha256 of some bytes, as 64 lower-case hex characters. */
 export async function sha256Hex(bytes) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -93,9 +96,11 @@ export async function onWholeGraphics(gpu, work, onWait = () => {}) {
 }
 
 async function bytesOf(fetcher, address) {
-  const response = await fetcher(address);
-  if (!response.ok) throw new SittingError('a file of the set could not be read');
-  return response.arrayBuffer();
+  try {
+    const response = await fetcher(address);
+    if (response.ok) return await response.arrayBuffer();
+  } catch { /* the request failed, or was cut on its way */ }
+  throw new NotLoaded('a file of the set could not be read');
 }
 
 /**
@@ -133,7 +138,7 @@ export async function loadSet(address, fetcher = fetch) {
   for (const [name, hash] of Object.entries(set.places ?? {})) {
     if (!Object.hasOwn(PLACES, name)) throw new SittingError('the set of clips names a scene this page does not have');
     if ((await sha256Hex(await bytesOf(fetcher, PLACES[name].photo))) !== hash) throw new SittingError('the set of clips no longer matches the photograph it was made from, so it must be made again');
-    places[name] = await readPhoto(name);
+    try { places[name] = await readPhoto(name); } catch { throw new NotLoaded('a photograph could not be read'); }
   }
   return { set, sha256, profiles, photo, parity, places };
 }

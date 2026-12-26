@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { WEB } from './support.mjs';
-import { start, stop, site, browser, openRating, saveFile, comment, pageText, SHORT_PARITY } from './ratepagetools.mjs';
+import { registerSquare, squareProfile } from './guardtools.mjs';
+import { start, stop, site, browser, openRating, saveFile, comment, choose, settled, pageText, SHORT_PARITY } from './ratepagetools.mjs';
 import { LIGHT, OPENS, pickSet, open, letters, answers, none, question, ended, begin, watchAll, pick } from './ratepicktools.mjs';
 
 before(start);
@@ -82,65 +83,290 @@ test('held sideways the whole picture and both rows are on show together, and up
   }
 });
 
-/** The site as a real server gives it, with files the browser may keep: a page with a route keeps none. `given` are files of the test's own. */
-async function caching(given) {
-  const asked = [];
+/**
+ * The site as a real server gives it, for a page with no route, since a page with one keeps no file. `keep` lets the browser keep the
+ * files. While `own.cut` is set, a request whose path holds it is cut. `given` are files of the test's own.
+ */
+async function serving(given, keep) {
+  const own = { asked: [], cut: null };
   const server = http.createServer((request, answer) => {
     const name = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-    asked.push(name);
+    own.asked.push(name);
+    if (own.cut && name.includes(own.cut)) { request.socket.destroy(); return; }
     const file = path.join(WEB, name);
     const body = given[name] ?? (file.startsWith(WEB) && fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file) : null);
     const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
-    answer.writeHead(body ? 200 : 404, { 'content-type': types[path.extname(name)] ?? 'application/octet-stream', 'cache-control': 'max-age=3600' }).end(body ?? '');
+    answer.writeHead(body ? 200 : 404, { 'content-type': types[path.extname(name)] ?? 'application/octet-stream', 'cache-control': keep ? 'max-age=3600' : 'no-store' }).end(body ?? '');
   });
   await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
-  return { asked, url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((done) => { server.closeAllConnections(); server.close(done); }) };
+  own.url = `http://127.0.0.1:${server.address().port}/`;
+  own.close = () => new Promise((done) => { server.closeAllConnections(); server.close(done); });
+  return own;
 }
 
-test('no clip asks for a file once the first question is open, the pictures behind closed eyes are never asked for, and no sheet is held between clips', async () => {
-  // One of the five draws people, whose pictures are fetched, and has a list for closed eyes, whose pictures nobody would see.
+/** A page with sets of which one draft, `five`, draws people, whose pictures are fetched, and has a list for closed eyes, whose pictures nobody would see. */
+async function withPeople({ names = ['people-3'], keep = false } = {}) {
   const people = { effect: 'apparitions', standing: 'guessed', source: 'For a test.', params: { busy: [[0, 1]], people: [[0, 0], [0.1, 1]] } };
   const profiles = { ...LIGHT, five: Buffer.from(JSON.stringify({ format: 1, name: 'five', class: 'test', about: 'People, for a test.', opens: OPENS.five, effects: [people], closed: { effects: [{ effect: 'internal-hallucination', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [1, 1]] } }] } })) };
-  const set = pickSet('people-3', 'the first test substance', 'one', { frames: 6 }, profiles);
-  const given = { '/rate/sets/index.json': Buffer.from('["people-3"]'), '/rate/sets/people-3.json': set.bytes, '/rate/parity.png': SHORT_PARITY };
+  const sets = names.map((name, n) => pickSet(name, `test substance ${n + 1}`, 'one', { frames: 6 }, profiles));
+  const given = { '/rate/sets/index.json': Buffer.from(JSON.stringify(names)), '/rate/parity.png': SHORT_PARITY };
+  for (const set of sets) given[`/rate/sets/${set.name}.json`] = set.bytes;
   for (const [name, bytes] of Object.entries(profiles)) given[`/rate/sets/together/${name}.json`] = bytes;
-  const own = await caching(given);
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const own = await serving(given, keep);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(120000);
+  await page.addInitScript(() => {
+    // `later(75000)` is 75 seconds gone by: the page's clock is put on, and the look at what may be let go of, each 15 seconds, comes at once.
+    const [now, timeout] = [performance.now.bind(performance), window.setTimeout.bind(window)];
+    let ahead = 0;
+    performance.now = () => now() + ahead;
+    Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => performance.now() });
+    window.setTimeout = (call, ms, ...rest) => timeout(call, ms === 15000 ? 50 : ms, ...rest);
+    window.later = async (ms) => {
+      const { bytesKept } = await import(new URL('lib/people.js', location.href).href);
+      const had = bytesKept();
+      ahead += ms;
+      while (bytesKept()) await new Promise((done) => { timeout(done, 20); });
+      return had;
+    };
+  });
+  await page.goto(`${own.url}rate.html`);
+  await page.waitForSelector('#status[data-state="ready"]', { state: 'attached' });
+  // The order is by lot. Here it is one in which the clip with the people comes last, so that its files are asked for before the
+  // question only where every clip is made ready.
+  await page.evaluate(async (set) => {
+    const { firstQuestion, mulberry32 } = await import(new URL('rate.js', location.href).href);
+    let seed = 0;
+    while (firstQuestion(mulberry32(seed), set).clips.at(-1).side !== 's5') seed += 1;
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (into) => (into instanceof Uint32Array && into.length === 1 ? into.fill(seed) : random(into));
+  }, sets[0].set);
+  return { own, page, close: async () => { await context.close(); await own.close(); } };
+}
+const PEOPLE = '/scenes/people/';
+const held = (page) => page.evaluate(async () => (await import('./lib/people.js')).heldBy());
+
+test('no clip asks for a file once the first question is open, the pictures behind closed eyes are never asked for, and no sheet is held between clips', async () => {
+  const { own, page, close } = await withPeople({ keep: true });
   try {
-    await page.goto(`${own.url}rate.html`);
-    await page.waitForSelector('#status[data-state="ready"]', { state: 'attached' });
-    // The order is by lot. Here it is one in which the clip with the people comes last, so that its files are asked for before the
-    // question only where every clip is made ready.
-    await page.evaluate(async (given) => {
-      const { firstQuestion, mulberry32 } = await import(new URL('rate.js', location.href).href);
-      let seed = 0;
-      while (firstQuestion(mulberry32(seed), given).clips.at(-1).side !== 's5') seed += 1;
-      const random = crypto.getRandomValues.bind(crypto);
-      crypto.getRandomValues = (into) => (into instanceof Uint32Array && into.length === 1 ? into.fill(seed) : random(into));
-    }, set.set);
     const load = own.asked.length;
     await begin(page);
     await question(page);
     const warm = own.asked.slice(load);
-    assert.ok(warm.filter((name) => name.startsWith('/scenes/people/')).length > 0, `the people came before the question: ${warm}`);
+    assert.ok(warm.filter((name) => name.startsWith(PEOPLE)).length > 0, `the people came before the question: ${warm}`);
     assert.deepEqual(own.asked.filter((name) => name.includes('/dream/')), []);
     const open = own.asked.length;
-    const held = () => page.evaluate(async () => (await import('./lib/people.js')).heldBy());
+    await settled(page, '#pick');
     const count = await letters(page).count();
     for (let k = 0; k < count; k++) {
       if (k) await letters(page).nth(k).tap();
       await ended(page, k);
-      assert.equal(await held(), 0, `after clip ${k + 1}`);
+      assert.equal(await held(page), 0, `after clip ${k + 1}`);
     }
     await answers(page).nth(4).tap();
     await page.locator('#pick-next').tap();
     await watchAll(page);
     assert.deepEqual(own.asked.slice(open), [], 'every clip was drawn from what the browser had');
   } finally {
+    await close();
+  }
+});
+
+test('pictures that do not come while the clips are made ready: no question opens, "Try again" asks for them again, and "Stop here" is there where there are answers to save', async () => {
+  const { own, page, close } = await withPeople({ names: ['people-3', 'people-4'] });
+  try {
+    own.cut = PEOPLE;
+    await begin(page, { rows: [0, 1] });
+    for (const cut of [PEOPLE, null]) {
+      await settled(page, '#missing');
+      assert.match(await page.locator('#missing').innerText(), /^Some pictures did not come\. Check your connection\./);
+      assert.equal(await page.locator('#missing-stop').isVisible(), false, 'there is nothing to save yet');
+      for (const id of ['#pick', '#preparing']) assert.equal(await page.locator(id).isVisible(), false);
+      assert.equal(await held(page), 0, 'the clip was let go of, or its pictures would not be asked for again');
+      own.cut = cut;
+      const before = own.asked.length;
+      await page.locator('#missing-again').tap();
+      await page.waitForFunction(() => document.getElementById('missing').hidden === false || !document.getElementById('pick').hidden);
+      assert.ok(own.asked.slice(before).some((name) => name.startsWith(PEOPLE)), 'they were asked for once more');
+    }
+    await watchAll(page);
+    await none(page);
+    await page.locator('#pick-next').tap();
+    await comment(page, 'kept');
+    assert.ok(await page.evaluate(() => window.later(75000)) > 0, 'the sheets had been kept, and are let go of');
+    own.cut = PEOPLE;
+    await page.locator('#between-start').tap();
+    await settled(page, '#missing');
+    await page.locator('#missing-stop').tap();
+    await page.locator('#done').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#ended-early').innerText(), /some pictures did not come\. Your answers so far can be saved/);
+    const { data } = await saveFile(page);
+    assert.deepEqual(data.sets.map((one) => [one.basis, one.comment ?? null]), [['read-or-watched', 'kept'], ['not-reached', null]]);
+  } finally {
+    await close();
+  }
+});
+
+test('pictures that do not come for a late replay: the clip does not start and has not ended, a press asks again, and "Stop here" keeps the answers or goes back to the first screen', async () => {
+  const { own, page, close } = await withPeople();
+  const note = page.locator('#pick-note');
+  const LAST = 4;
+  const cutReplay = async () => {
+    await page.evaluate(() => window.later(75000));
+    own.cut = PEOPLE;
+    await letters(page).nth(LAST).tap();
+    await settled(page, '#pick-stop');
+    assert.equal(await note.innerText(), 'The pictures of this clip did not come. Press its letter again.');
+    assert.equal(await page.evaluate(() => { const view = document.getElementById('pick-view'); return view.getContext('2d').getImageData(0, 0, view.width, view.height).data.every((v) => v === 0); }), true, 'nothing plainer is drawn in their place');
+  };
+  try {
+    await begin(page);
+    await watchAll(page);
+    await cutReplay();
+    own.cut = null;
+    await letters(page).nth(LAST).tap(); // a press asks again
+    await page.waitForFunction(() => /Now choose/.test(document.getElementById('pick-note').textContent));
+    assert.equal(await page.locator('#pick-stop').isVisible(), false);
+    await cutReplay();
+    await page.locator('#pick-stop').tap(); // with no answer given
+    await settled(page, '#intro');
+    assert.equal(await page.locator('#pick').isVisible(), false);
+    assert.equal(await page.locator('#home').isVisible(), true);
+    assert.equal(await leaving(page), false);
+    own.cut = null;
+    await page.locator('label[for="flash-reduced"]').tap();
+    await page.locator('#begin').tap();
+    await watchAll(page);
+    await answers(page).nth(1).tap();
+    await cutReplay();
+    await page.locator('#pick-stop').tap();
+    const { data } = await saveFile(page);
+    assert.deepEqual(data.sets[0].picks.map((one) => [one.answer, one.clips.map((clip) => clip.plays)]), [['B', [1, 1, 1, 1, 1]]], 'a clip that did not start is no play');
+    assert.equal(data.flashing, 'reduced', 'as it was chosen the second time');
+  } finally {
+    await close();
+  }
+});
+
+test('a screen that a press opened takes no other press for half a second', async () => {
+  const { context, page } = await open({ sets: QUICK });
+  /** Presses one button, and 90 milliseconds later another, as a second tap does; gives what is on show then. */
+  const twice = (first, second) => page.evaluate(async ([one, two]) => {
+    document.querySelector(one).click();
+    await new Promise((done) => { setTimeout(done, 90); });
+    document.querySelector(two).click();
+    return ['pick', 'comment', 'between', 'done', 'saving'].filter((id) => !document.getElementById(id).hidden);
+  }, [first, second]);
+  try {
+    await begin(page, { rows: [0, 1] });
+    await watchAll(page);
+    await pick(page, 0);
+    await watchAll(page);
+    await answers(page).nth(0).tap();
+    assert.deepEqual(await twice('#pick-next', '#comment-go'), ['comment'], 'the comment screen is not passed over');
+    await page.waitForTimeout(550);
+    assert.deepEqual(await twice('#comment-go', '#between-skip'), ['between']);
+    await page.waitForTimeout(550);
+    assert.deepEqual(await twice('#between-stop', '#save'), ['done']);
+    await page.waitForTimeout(550);
+    await page.locator('#save').tap();
+    assert.equal(await page.locator('#saving').isVisible(), true, 'and then it does');
+  } finally {
     await context.close();
-    await own.close();
+  }
+});
+
+test('in the window of a phone with its browser\'s bars on show, the picture, both rows and "Next" are on show together', async () => {
+  const { context, page } = await open({ sets: [pickSet('quick-3', 'psilocybin mushrooms, a long name', 'one', { frames: 6 })] });
+  try {
+    await begin(page);
+    for (const ask of [0, 1]) {
+      await question(page);
+      for (const [width, height] of [[390, 664], [375, 553], [360, 560]]) {
+        await page.setViewportSize({ width, height });
+        const where = `question ${ask + 1} at ${width} by ${height}`;
+        for (const what of ['#pick-view', '#pick-question', '#pick-letter', '#pick-clips button', '#pick-answers button', '#pick-next', ...(ask ? [] : ['#pick-withdraw'])]) {
+          const found = await boxes(page, what);
+          assert.ok(found.length);
+          for (const [left, top, right, bottom] of found) {
+            assert.ok(left >= 0 && top >= 0 && right <= width && bottom <= height, `${where}: ${what} at ${[left, top, right, bottom]}`);
+            if (what.endsWith('button') || what === '#pick-next') assert.ok(bottom - top >= 44, `${where}: ${what} is ${bottom - top} high`);
+          }
+        }
+        const [view, letter] = [(await boxes(page, '#pick-view'))[0], (await boxes(page, '#pick-letter'))[0]];
+        assert.ok(letter[1] >= view[1] && letter[3] <= view[3], `${where}: the letter lies on the picture`);
+        assert.equal(await page.locator('h1').isVisible(), false);
+        assert.equal(await page.locator('#pick-about').isVisible(), height >= 600, `${where}: the line is left out only where there is no room`);
+        assert.equal(await page.getByRole('group', { name: 'Closest' }).count(), 1, 'the words of the rows are there for a screen reader');
+        assert.ok((await boxes(page, '#play-word'))[0][2] - (await boxes(page, '#play-word'))[0][0] <= 1);
+      }
+      if (ask === 0) { await page.setViewportSize({ width: 390, height: 844 }); await watchAll(page); await pick(page, 0); }
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test('one lost request takes no substance away, and one lost twice says to reload, above the rows', async () => {
+  const lose = (what, times) => async (page) => {
+    let left = times;
+    await page.route(what, (route) => (left-- > 0 ? route.abort() : route.fallback()));
+  };
+  for (const what of ['**/rate/sets/quick-4.json', '**/rate/sets/together/three.json', '**/scenes/room.jpg']) {
+    const { context, page } = await openRating({ sets: QUICK, basis: null, routes: lose(what, 1) });
+    try {
+      assert.equal(await page.locator('#substances fieldset').count(), 2, what);
+      assert.equal(await page.locator('#left-out-sets').isVisible(), false);
+    } finally {
+      await context.close();
+    }
+  }
+  // The second set's own file never comes, and so it has no name; and one of its copies, where its name was read.
+  const own = pickSet('quick-4', 'the second test substance', 'four', { frames: 6, copies: 'apart' });
+  for (const [what, said] of [['**/rate/sets/quick-4.json', 'part 2 of 2'], ['**/rate/sets/apart/*.json', 'the second test substance']]) {
+    const { context, page } = await openRating({ sets: [QUICK[0], own], basis: null, routes: lose(what, Infinity) });
+    try {
+      assert.equal(await page.locator('#left-out-sets').innerText(), `The clips for ${said} could not be loaded. Reload the page to try again.`);
+      assert.ok((await boxes(page, '#left-out-sets'))[0][3] <= (await boxes(page, '#substances'))[0][1], 'above the rows');
+      assert.equal(await page.locator('#substances fieldset').count(), 1);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('`damped` and `counted` of a clip that flashes: softened once is softened, and the most of its plays is counted', async () => {
+  const profiles = { ...LIGHT, one: Buffer.from(JSON.stringify(squareProfile('squarewave', { hz: 4 }))) };
+  const { context, page } = await open({ sets: [pickSet('flash-3', 'the first test substance', 'one', { frames: 48, seeds: { s1: [null] } }, profiles)] });
+  try {
+    await page.evaluate(() => { window.sensorium = { register: window.rating.register }; });
+    await registerSquare(page);
+    await begin(page, { how: 'reduced' });
+    await watchAll(page);
+    const n = await page.evaluate(() => window.drawn.slice(-5).findIndex((d) => d.effects[0] === 'test-square'));
+    assert.ok(n >= 0);
+    await page.evaluate(() => { window.slow = 400; }); // so few frames that it hardly flashes
+    await letters(page).nth(n).tap();
+    await page.waitForFunction(() => /Now choose/.test(document.getElementById('pick-note').textContent));
+    const plays = await page.evaluate(async (k) => {
+      const { FlashCounter } = await import('./lib/flash.js');
+      return [window.drawn.slice(-6)[k], window.drawn.at(-1)].map(({ frames, blocks, damped }) => {
+        const counter = new FlashCounter();
+        frames.forEach(([, seconds], i) => counter.push(blocks[i], seconds));
+        return { damped, counted: counter.worst.output.worstBlock };
+      });
+    }, n);
+    assert.ok(plays[0].damped && plays[0].counted > plays[1].counted, JSON.stringify(plays));
+    await none(page);
+    await page.locator('#pick-next').tap();
+    await comment(page);
+    const { data } = await saveFile(page);
+    const clip = data.sets[0].picks[0].clips[n];
+    assert.deepEqual([clip.plays, clip.damped, clip.counted], [2, true, plays[0].counted]);
+    for (const other of data.sets[0].picks[0].clips.filter((_, k) => k !== n)) assert.ok(!other.damped && other.counted < plays[0].counted, JSON.stringify(other));
+  } finally {
+    await context.close();
   }
 });
 
@@ -151,8 +377,10 @@ test('answers are not lost to a page left too soon: it asks while any is unsaved
   try {
     assert.equal(await leaving(page), false, 'nothing is answered yet');
     await begin(page, { rows: [0, 1] });
+    await question(page);
+    assert.equal(await leaving(page), false, 'no clip has ended yet');
     await watchAll(page);
-    assert.equal(await leaving(page), false);
+    assert.equal(await leaving(page), true, 'the clips that were watched would be lost');
     await none(page);
     assert.equal(await leaving(page), true, 'an answer is unsaved');
     await page.locator('#pick-next').tap();
@@ -163,7 +391,7 @@ test('answers are not lost to a page left too soon: it asks while any is unsaved
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#between-save').tap()]);
     const sofar = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
     assert.deepEqual(sofar.sets.map((one) => one.basis), ['read-or-watched', 'not-reached']);
-    assert.match(await page.locator('#saved').innerText(), /press Save so far again/);
+    assert.match(await page.locator('#saved').innerText(), /press "Save so far" again/);
     assert.equal(await leaving(page), false, 'and now they are saved');
     assert.equal(await page.locator('#home').isVisible(), false);
     await page.locator('#between-start').tap();
@@ -175,12 +403,13 @@ test('answers are not lost to a page left too soon: it asks while any is unsaved
     await page.locator('#done').waitFor({ state: 'visible' });
     assert.equal(await leaving(page), true);
     assert.equal(await page.locator('#home').isVisible(), false, 'no way out before Save');
+    assert.match(await page.locator('#done').innerText(), /This file holds everything\. Send this one, and not the one you saved before\./);
     const { name, data } = await saveFile(page);
     assert.equal(data.sitting, sofar.sitting);
     assert.equal(await page.locator('#home').isVisible(), true);
     assert.equal(await leaving(page), false);
     // This browser shares no files: the words say where to look, and the text is there to copy.
-    assert.equal(await page.locator('#saved').innerText(), `Your browser was asked to save ${name}. Look for it before you close this page. If it is not there, press Save again.`);
+    assert.equal(await page.locator('#saved').innerText(), `Your browser was asked to save ${name}. Look for it before you close this page. If it is not there, press "Save my choices" again.`);
     assert.equal(await page.locator('#share').isVisible(), false);
     assert.equal(await page.locator('#copy').isVisible(), true);
     assert.deepEqual(JSON.parse(await page.locator('#copy-text').inputValue()), data);
@@ -244,21 +473,25 @@ for (const [when, frame] of [['while the second substance is made ready', 0], ['
   });
 }
 
-test('"I do not know this one well enough" ends the substance at either question, and the file says so and holds none of its answers', async () => {
+test('"I do not know this one well enough" ends the substance at the first question, and the file says so; at the second it is not there', async () => {
   const { context, page } = await open({ sets: QUICK });
   try {
     await begin(page, { rows: [0, 1] });
-    await question(page);
+    await settled(page, '#pick');
     await page.locator('#pick-withdraw').tap(); // on from the start
-    await page.locator('#between').waitFor({ state: 'visible' });
+    await settled(page, '#between');
     assert.match(await page.locator('#between-title').innerText(), /the second test substance/);
     await page.locator('#between-start').tap();
     await watchAll(page);
     await pick(page, 0);
-    await question(page);
-    await page.locator('#pick-withdraw').tap();
+    await watchAll(page);
+    assert.equal(await page.locator('#pick-withdraw').isVisible(), false, 'one tap would drop the first answer: "Cannot tell" is the answer for it');
+    await none(page);
+    await page.locator('#pick-next').tap();
+    await comment(page);
     const { data } = await saveFile(page);
-    assert.deepEqual(data.sets, QUICK.map(({ name }, n) => ({ set: name, set_sha256: data.sets[n].set_sha256, basis: 'withdrawn' })));
+    assert.deepEqual(data.sets[0], { set: 'quick-3', set_sha256: data.sets[0].set_sha256, basis: 'withdrawn' });
+    assert.deepEqual([data.sets[1].basis, data.sets[1].picks.map((one) => one.answer)], ['read-or-watched', ['A', 'none']]);
   } finally {
     await context.close();
   }
@@ -298,6 +531,14 @@ test('the words of the first screen and of a page that cannot go on', async () =
     assert.match(intro, /The file also holds how long you took, how often you played each clip and how well this device drew it\./);
     assert.match(fs.readFileSync(path.join(WEB, 'rate.html'), 'utf8'), /<p id="status" role="status">Loading the clips\. This can take half a minute\.<\/p>/);
     assert.equal(await page.locator('#between-stop').textContent(), 'Stop here');
+    const NEAREST = /Every clip is only an approximation\. Choose the nearest, even if it is not very near\./;
+    assert.match(intro, NEAREST);
+    assert.match(await page.locator('#pick-about').textContent(), NEAREST);
+    assert.doesNotMatch(await page.locator('#intro, #pick').evaluateAll((all) => all.map((one) => one.textContent).join(' ')), /none is right/, 'it stood right under the button "None"');
+    const done = await page.locator('#done').textContent();
+    assert.match(done, /Save the file of your choices\. If somebody asked you to do this, send it to them: nobody has your answers until you do\. The file is made on this device and saved by your browser, and nothing is sent\./);
+    assert.match(done, /How many people chose what may be published once five or more have rated\. No file, no comment and no name is\./);
+    assert.equal(await page.locator('#holds-all').getAttribute('hidden'), '', 'only where another was saved before');
   } finally {
     await context.close();
   }

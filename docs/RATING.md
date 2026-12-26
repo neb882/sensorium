@@ -30,15 +30,18 @@ Since WB-74 (2026-12-26) the page asks for a pick among the five drafts. For eac
 - **No answer opens before every clip has ended once.** A clip stopped by another letter, by a hidden page or by lost graphics
   has not ended.
 - **Every substance starts as "Skip".** A pick by someone who does not know is noise.
-- **A rater may withdraw.** "I do not know this one well enough" is on from the start of each question. It ends the substance, and
-  the file says `withdrawn` and holds none of its answers.
+- **A clip that lacks a picture is not shown.** Where the pictures a clip draws did not come, the page says so and asks for them again at
+  a press. The main page draws something plainer in their place, which here would be another clip.
+- **A rater may withdraw.** "I do not know this one well enough" is on from the start of the first question. It ends the substance, and
+  the file says `withdrawn` and holds none of its answers. At the second question "Cannot tell" is the answer for it.
 - **A device too slow for its answers to count is told so,** on the comment screen, where a clip of the first question had under
   half its frames. The words name no clip.
 - **No letter is slower than another for want of a file.** Before the first question of a substance each clip has waited for its
   pictures and drawn one frame out of sight. Nothing is held after that: the pictures of one draft take 164 MiB unpacked.
-- **A sitting is done in one go.** The page keeps nothing. It asks before it is left while an answer is unsaved, where the browser
+- **A sitting is done in one go.** The page keeps nothing. It asks before it is left, from the first clip that has ended until all is saved, where the browser
   lets it. Between two substances "Save so far" saves what there is.
-- **The rater is told** that every clip is an approximation and none is right, on the first screen and under every question; the
+- **The rater is told** that every clip is only an approximation, and to choose the nearest even if it is not very near, on the first
+  screen and, where the window has room for it, at every question; the
   flash warning, with two choices; and that nothing leaves the device. No profile, effect, scene or level is named.
 - **The time:** about 2 minutes a substance, which is each clip played twice (guessed, not timed).
 
@@ -249,11 +252,20 @@ made for its tests.
 - **All substances together,** by substance and not by set, once for raters new to the main page and once for the others. [Someone
   who has used the page may know a draft by sight.] The tool says where the sittings of a substance hold different sets or were
   drawn by different `code`.
+- **A sitting whose parity frame is over 0.5 of a level from the Python's on average** is counted apart as well, or one whose file does
+  not say. [The device draws the drafts otherwise. The five sets give under 0.005 in software; no graphics card was tried, so the
+  limit is looked at again if the owner's own trial passes it.] It sees only the draft's effects that the Python draws, in one frame:
+  of 41 effects left out one at a time, 11 did not show, trails and haze among them.
+- **A softened clip stays in the bars,** since a visitor may see it so. The tool prints how many files and first questions had one.
 - **The verdict is for every rated sitting, whatever its `basis`.** A second line gives it for "my own memory" alone, and only
-  that one may be described as raters who remember. It is for the owner's eyes: where any basis was given for a substance of
-  the group in fewer than 5 files, the line says it is not to be committed, and `--json` leaves it out. It gives no figures for
-  such a substance. No split of a set by `basis` is given where that of a part of the same files is withheld, since the rest could be
+  that one may be described as raters who remember. It is for the owner's eyes: unless two bases or more were given for each
+  substance of the group, each in 5 files or more, the line says it is not to be committed, and `--json` leaves it out. [Five files, all
+  from memory, would say of each of the five what they remember.] It gives no figures for a substance that falls short. No split of a set by `basis` is given where that of a part of the same files is withheld, since the rest could be
   had by subtraction. Files are counted there and not rated substances, since one person's five substances are one person's.
+- **What may be committed is what `--json` writes,** and nothing else that is printed. A rated entry goes into it only where its first
+  question counts and 5 files or more of the same group had such an entry of the same set. A count is committed again only where every
+  set and group in it has gained five files or none (files with one label as one), since two counts one file apart give that file away.
+- **Files with one label count as one** towards those 5, and towards the 3 that a word needs.
 - **A line that names files by their place says that it is not to be committed.** Two files with the same label are named so, without
   the label: they may be one person's.
 - **A comment** is a rater's own words and may say something about them. A file handed in stays out of the repository,
@@ -282,6 +294,9 @@ another substance. The share: someone who picks the same striking clip whatever 
 | 5 substances, 5 files | 11 of 25 | 10 or fewer | 0.97 |
 | 2 substances, 3 files | 6 of 6 | 1 or fewer | 0.05 |
 | 1 substance | never told apart | | |
+
+"Not told apart" means fewer right than someone right 6 times in 10 would get, and not that the picks were luck: at 10 of 25 it is said
+at twice what luck gives.
 
 **What the bar takes for granted.** It takes each pick as independent of the others, and they are not. Raters who share one idea of
 what a name looks like can pass together about 1 time in 10, and not 1 in 20 (worked out in the review of WB-74). The last column says
@@ -321,7 +336,8 @@ parity frame is 480 by 270, and not the clips' 640 by 360, to stay under the lim
 to a rater, sets made again take new names and a new folder.** [A file names its set by name and sha256, and the tool counts a
 pick only with the set's own file on hand.] The command stops where a set of that name is there with other bytes, unless `--again` is
 given. `--drafts --check` names the drafts that have changed since. A file whose set is no longer on hand is counted by taking that
-set's file from git, as it was then, and giving its folder with `--sets`. `.gitattributes` keeps a checkout from changing the line
+set's file from git, as it was then, and giving its folder with `--sets`. `web/rate/sets/` is read as well, so files from before and
+after a remake are counted together. `.gitattributes` keeps a checkout from changing the line
 ends of a set, and with them its sha256.
 
 The rest of this section is about the sets of pairs, but for the parity frame, which both kinds have.

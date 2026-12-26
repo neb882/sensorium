@@ -36,7 +36,7 @@ body {
   color: var(--text);
   font: 16px/1.5 system-ui, sans-serif;
 }
-header, main, #status, #preparing { max-width: 62rem; margin: 0 auto; }
+header, main, #status, #preparing, #missing { max-width: 62rem; margin: 0 auto; }
 h1 { margin: 0 0 4px; font-size: 1.5rem; }
 h2 { margin: 0 0 12px; font-size: 1.25rem; overflow-wrap: anywhere; }
 p { overflow-wrap: anywhere; }
@@ -130,6 +130,28 @@ progress { width: 100%; max-width: 32rem; height: 1rem; accent-color: var(--acce
 #pick-answers button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 #pick-next { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
+/* The window of a phone held upright, with the browser's own bars on show: the picture, both rows and "Next" are on show together. */
+@media (max-width: 500px) and (max-height: 759.9px) {
+  body.asking { padding-top: 8px; padding-bottom: 8px; }
+  body.asking header, body.asking #status { display: none; }
+  #pick { margin: 0; }
+  #pick button { min-height: 44px; }
+  #pick-ask { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center; gap: 4px 8px; margin: 0 0 6px; }
+  #pick #pick-number { margin: 0; }
+  #pick h2 { grid-column: 1 / 3; grid-row: 2; margin: 0; font-size: 1rem; line-height: 1.35; }
+  #pick #pick-withdraw { margin: 0; padding: 4px 8px; font-size: 0.8rem; }
+  #pick .clip { position: relative; margin: 0 0 4px; }
+  #pick .clip figcaption { position: absolute; top: 6px; left: 6px; padding: 0 8px; border-radius: 4px; background: var(--bg); font-size: 0.9rem; }
+  #pick .row-word { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  #pick #pick-note { min-height: 2.6em; line-height: 1.3; margin: 0 0 4px; }
+  #pick .letters { margin: 0 0 6px; }
+  #pick-end { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  #pick #pick-about { margin: 0; line-height: 1.3; }
+}
+@media (max-width: 500px) and (max-height: 599.9px) {
+  #pick-about { display: none; }
+}
+
 /* A phone held sideways: the clip at the left, as high as the window lets it be, and all that is pressed at the right. */
 @media (max-height: 500px) and (min-width: 560px) {
   body.asking { padding: 8px 12px; }
@@ -142,10 +164,12 @@ progress { width: 100%; max-width: 32rem; height: 1rem; accent-color: var(--acce
   #pick h2 { font-size: 1rem; line-height: 1.3; margin: 0 0 4px; }
   #pick p, #pick .letters { margin: 0 0 4px; }
   #pick #pick-withdraw { margin: 0 0 4px; }
-  #pick-number { display: none; }
+  #pick #pick-number { display: none; }
   #pick p { line-height: 1.25; }
   #pick-end { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 }
+#pick-stop { margin: 0 0 8px; }
+#left-out-sets { padding: 6px 12px; border-left: 4px solid var(--warn-line); background: var(--warn-bg); }
 #saving { max-width: 44rem; }
 #saving button { margin: 0 0 12px; }
 #too-slow { padding: 6px 12px; border-left: 4px solid var(--warn-line); background: var(--warn-bg); }

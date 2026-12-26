@@ -30,11 +30,16 @@
 
 <p id="status" role="status">Loading the clips. This can take half a minute.</p>
 <p id="preparing" role="status" hidden>Getting the clips ready.</p>
+<section id="missing" role="alert" hidden>
+  <p>Some pictures did not come. Check your connection.</p>
+  <button type="button" id="missing-again">Try again</button>
+  <button type="button" id="missing-stop">Stop here</button>
+</section>
 
 <main id="rate" hidden>
   <section id="intro" aria-labelledby="intro-title">
     <h2 id="intro-title">Which is closest?</h2>
-    <p>For each substance you choose below, you will see five clips of 7 seconds, one at a time, without sound. Choose the clip that is closest to what you remember or know of the substance asked about, or none of them. Then you see the clip you chose at three strengths and choose again. Every clip is an approximation, and none is right. The page does not say what any clip is.</p>
+    <p>For each substance you choose below, you will see five clips of 7 seconds, one at a time, without sound. Choose the clip that is closest to what you remember or know of the substance asked about, or none of them. Then you see the clip you chose at three strengths and choose again. Every clip is only an approximation. Choose the nearest, even if it is not very near. The page does not say what any clip is.</p>
     <p>Nothing you choose leaves this device: the page sends nothing anywhere and keeps nothing once it is closed. At the end you can save your choices as a file on this device. The file is yours to keep or to hand on.</p>
     <p><strong>Do it in one go.</strong> Going back, reloading or closing the page loses your answers.</p>
 
@@ -52,10 +57,10 @@
       <label class="choice" for="seen-yes"><input type="radio" name="seen-page" value="yes" id="seen-yes" autocomplete="off"> Yes</label>
     </fieldset>
 
+    <p id="left-out-sets" role="status" hidden></p>
     <p id="rows-ask"><strong>Which of these do you know, and from where?</strong> You are asked only about those you do not skip.</p>
     <p class="small">If you choose "My own memory", the saved file says something about you: that you remember what is asked about. The file stays on this device, and it is yours to keep or to hand on.</p>
     <div id="substances"></div>
-    <p id="left-out-sets" class="small" role="status" hidden></p>
 
     <div class="field">
       <label for="label">A label for your file, not your name (you may leave this)</label>
@@ -125,6 +130,7 @@
         <figcaption id="pick-letter"></figcaption>
       </figure>
       <p id="pick-note" class="small" role="status"></p>
+      <button type="button" id="pick-stop" hidden>Stop here</button>
     </div>
     <div id="pick-rows">
       <p class="row-word" id="play-word">Play</p>
@@ -132,7 +138,7 @@
       <p class="row-word" id="closest-word">Closest</p>
       <div class="letters" role="group" aria-labelledby="closest-word" id="pick-answers"></div>
       <div id="pick-end">
-        <p id="pick-about" class="small">Every clip is an approximation, and none is right.</p>
+        <p id="pick-about" class="small">Every clip is only an approximation. Choose the nearest, even if it is not very near.</p>
         <button type="button" id="pick-next" disabled>Next</button>
       </div>
     </div>
@@ -163,7 +169,9 @@
   <section id="done" aria-labelledby="done-title" hidden>
     <p id="ended-early" role="status" hidden>This device took the graphics back and gives no others, so the sitting ends here. Your answers so far can be saved below.</p>
     <h2 id="done-title">That is all</h2>
-    <p>Thank you. Save the file of your choices: it is made on this device and saved by your browser, and nothing is sent. The file is yours to keep or to hand on.</p>
+    <p>Thank you. Save the file of your choices. If somebody asked you to do this, send it to them: nobody has your answers until you do. The file is made on this device and saved by your browser, and nothing is sent.</p>
+    <p id="holds-all" hidden><strong>This file holds everything.</strong> Send this one, and not the one you saved before.</p>
+    <p class="small">How many people chose what may be published once five or more have rated. No file, no comment and no name is.</p>
     <p id="left-out" class="small" hidden>Some clips were left out, because the page's count of their flashing did not match the count on record. The file says which.</p>
     <button type="button" id="save">Save my choices</button>
   </section>

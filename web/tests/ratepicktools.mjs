@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { WEB } from './support.mjs';
-import { openRating, choose, shortSet } from './ratepagetools.mjs';
+import { openRating, choose, settled, shortSet } from './ratepagetools.mjs';
 
 export const sha = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 export const use = (effect, params, extra = {}) => ({ effect, standing: 'guessed', source: 'For a test.', params, ...extra });
@@ -59,7 +59,7 @@ export async function open({ before = null, ...extra } = {}) {
     window.until = async (when) => { while (!when()) await new Promise((done) => { requestAnimationFrame(done); }); };
     api.clip = (profile, options = {}) => {
       const made = clip(profile, options);
-      const record = { effects: profile.effects.map((e) => e.effect), version: options.version ?? 0, settle: options.settle ?? false, guard: options.guard ?? false, frames: [], took: [], began: null, ended: null };
+      const record = { effects: profile.effects.map((e) => e.effect), version: options.version ?? 0, settle: options.settle ?? false, guard: options.guard ?? false, frames: [], blocks: [], damped: false, took: [], began: null, ended: null };
       window.drawn.push(record);
       const { frame, ready } = made;
       made.ready = async (given) => { await ready(given); if (window.waits) await new Promise((done) => { window.waits.push(done); });
@@ -78,6 +78,8 @@ export async function open({ before = null, ...extra } = {}) {
         }
         const out = frame(image, intensity, overrides, info);
         record.size = [image.width, image.height];
+        record.damped ||= out.damp < 1;
+        record.blocks.push(out.blocks);
         while (performance.now() < until);
         record.began ??= performance.now();
         record.ended = performance.now();
@@ -109,6 +111,7 @@ export async function begin(page, { rows = [0], how = 'as-made' } = {}) {
 /** Watches every clip of the question on show, and holds that no answer is open before the last has ended. */
 export async function watchAll(page, look = null) {
   await question(page);
+  await settled(page, '#pick');
   const count = await letters(page).count();
   for (let k = 0; k < count; k++) {
     assert.equal(await page.locator('#pick-answers button:not([disabled])').count(), 0, `no answer before clip ${k + 1} of ${count} has been seen`);

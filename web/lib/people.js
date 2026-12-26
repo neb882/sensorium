@@ -338,6 +338,9 @@ export function ready(kinds = ['walk', 'stand', 'sit'], things = []) {
   return Promise.all(names.map((name) => load(name))).then(() => undefined);
 }
 
+/** The sheets a render that holds them has waited for and that did not come: asked before it lets go (the rating page shows no clip that lacks one, WB-74). */
+export const lacked = () => [...relied].filter((name) => !has(name));
+
 /** The end of a render that asked for `ready`: the sheets are kept as those of a live one are. */
 export function letGo() {
   holds = Math.max(holds - 1, 0); // the timer runs for as long as anything is kept

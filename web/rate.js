@@ -9,7 +9,8 @@
 // Blinding: the page's words, attributes, title and console never name a profile, a draft, an effect, a file, a side
 // or an intensity. The substance's own word is the one name it says. An error is shown in generic words: an error of
 // the api, which names effects, is never passed on.
-import { createCounting, loadSet, countClip, parityOf, sceneFrame, placeFrame, sideProfile, openEyed, sideSeeds, sideIntensity, onWholeGraphics, sha256Hex, SittingError } from './lib/sitting.js';
+import { createCounting, loadSet, countClip, parityOf, sceneFrame, placeFrame, sideProfile, openEyed, sideSeeds, sideIntensity, onWholeGraphics, sha256Hex, SittingError, NotLoaded } from './lib/sitting.js';
+import { lacked } from './lib/people.js';
 import { FlashCounter } from './lib/flash.js';
 import { GraphicsLost } from './lib/gpu.js';
 
@@ -48,6 +49,8 @@ const state = {
   input: null, // the input frame on show, for "Hold to see the original"
   next: null, // the stream of numbers of a set of format 2 (WB-74), from its order seed
   turn: null, // the press of a letter under way in a set of format 2: another press, or a stop, puts another or null here
+  openedAt: -Infinity, // performance.now() as the screen on show was opened by a press (`openScreen`)
+  savedSoFar: false, // "Save so far" was pressed: another file of this sitting is about
   savedText: null, // what the file held when it was saved last
   code: null, // the sha256 of the scripts and lists the page drew with, for the file
 };
@@ -58,11 +61,34 @@ function fail(text) {
   $('rate').hidden = true;
 }
 
+const STILL = 500; // milliseconds in which a screen that a press opened takes no other press
+
+/** Shows a screen, or a part of one, that a press opened. Every one is opened here, so that a second tap meant for the last does nothing. */
+function openScreen(id) {
+  $(id).hidden = false;
+  state.openedAt = performance.now();
+}
+
+/** Takes away a press of a button within STILL of the opening. A tap made while the page was busy is as old as the tap, and not as its turn. */
+function holdStill(event) {
+  if (!event.target.closest?.('button')) return;
+  if (Math.min(event.timeStamp, performance.now()) - state.openedAt >= STILL) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
+/** Pictures that a clip shows did not come (lib/people.js): the main page draws something plainer in their place, and here that would be another clip. */
+class PicturesMissing extends Error {}
+
+const NO_PICTURES = 'You stopped here, since some pictures did not come. Your answers so far can be saved below.';
 const NO_GRAPHICS = 'This device took the graphics back and gives no others, so the sitting ends here. Your answers so far can be saved below.';
 const WENT_WRONG = 'Something went wrong drawing the clips, so the sitting ends here. Your answers so far can be saved below.';
 
+const somethingToSave = () => state.parts.some((one) => one.status === 'rated' || one.status === 'withdrawn');
+
 /**
- * The clips can no longer be drawn: the graphics are gone and the browser gives no others (WB-68), or anything else went wrong (WB-74).
+ * The clips can no longer be drawn: the graphics are gone and the browser gives no others (WB-68), anything else went wrong,
+ * or the rater stopped since pictures did not come (WB-74).
  * The sitting ends here, and says why. The answers so far can be saved, those of the substance under way among them. One with no answer
  * yet, and each after it, is `not-reached` in the file (`sittingFile`). False where there is nothing to save.
  */
@@ -74,10 +100,10 @@ function endEarly(error) {
   if (state.records.length) {
     Object.assign(part, { orderSeed: state.orderSeed, parity: state.parity, refused: state.refused, differs: state.differs, records: state.records, comment: null, status: 'rated' });
   }
-  if (!state.parts.some((one) => one.status === 'rated' || one.status === 'withdrawn')) return false;
+  if (!somethingToSave()) return false;
   for (const id of ['counting', 'trial', 'preparing']) $(id).hidden = true;
   closeQuestion();
-  $('ended-early').textContent = error instanceof GraphicsLost ? NO_GRAPHICS : WENT_WRONG;
+  $('ended-early').textContent = error instanceof GraphicsLost ? NO_GRAPHICS : error instanceof PicturesMissing ? NO_PICTURES : WENT_WRONG;
   $('ended-early').hidden = false;
   finish();
   return true;
@@ -386,6 +412,7 @@ async function warmUp({ place, clips }) {
       const made = clipOf(clip);
       try {
         await made.ready();
+        if (lacked().length) throw new PicturesMissing();
         made.frame(placeFrame(places[place], set, 0), clip.intensity, {}, { seconds: 0 });
       } finally {
         made.dispose();
@@ -413,6 +440,7 @@ function playOne(record, clip, onFirst) {
     let began = null;
     try {
       await made.ready({ signal: waiting.signal }); // the pictures the clip shows have come before its first frame
+      if (!stopped && lacked().length) throw new PicturesMissing(); // the clip is disposed of below, and only then can its pictures be asked for again
       // The new letter over a blank picture is on the screen before the first drawing, which can hold the page up for a second.
       for (let n = 0; n < 2 && !stopped; n++) await nextFrame();
       while (!stopped) {
@@ -472,6 +500,7 @@ async function playPick(n) {
   const clip = record.clips[n];
   const turn = {};
   state.turn = turn;
+  $('pick-stop').hidden = true;
   const view = $('pick-view');
   view.getContext('2d', { colorSpace: 'srgb' }).clearRect(0, 0, view.width, view.height); // no clip's last frame under another's letter
   $('pick-letter').textContent = `Clip ${LETTERS[n]}`;
@@ -494,6 +523,11 @@ async function playPick(n) {
   } catch (error) {
     // An error of the api names effects, so it is not shown or logged.
     if (!mine()) return;
+    if (error instanceof PicturesMissing) { // it has not begun: a press asks for them again
+      stopPick('The pictures of this clip did not come. Press its letter again.');
+      openScreen('pick-stop'); // it comes by itself and moves the rows, so a finger on its way to a letter must not end the sitting
+      return;
+    }
     stopPlay();
     if (endEarly(error)) return;
     fail('Something went wrong drawing the clips, so this sitting cannot go on. Nothing was sent anywhere.');
@@ -513,6 +547,18 @@ async function playPick(n) {
     for (const button of answerButtons()) button.disabled = false;
   }
   sayNext(n);
+}
+
+/** The rater gives up on a clip whose pictures do not come: to Save with the answers given, or, with none, back to the first screen. */
+function stopForPictures() {
+  if (endEarly(new PicturesMissing())) return;
+  closeQuestion();
+  Object.assign(state, { started: false, part: null, records: [], shownSize: null });
+  for (const box of document.querySelectorAll('input[name="flashing"]')) box.disabled = false;
+  $('home').hidden = false;
+  openScreen('intro');
+  updateBegin();
+  window.scrollTo(0, 0);
 }
 
 /** An answer, by a letter or 'none'. It plays nothing and stops nothing, and stays filled whatever plays after it. */
@@ -555,7 +601,8 @@ function showQuestion({ question, place, clips }) {
   [$('pick-view').width, $('pick-view').height] = set.size;
   $('notice').hidden = true; // one line under the answers says it while a question is open, so that the clip stands higher
   document.body.classList.add('asking');
-  $('pick').hidden = false;
+  $('pick-withdraw').hidden = question !== 'which'; // at the second "Cannot tell" is the answer for it, and one tap would drop the first answer
+  openScreen('pick');
   window.scrollTo(0, 0);
   playPick(0);
 }
@@ -610,7 +657,7 @@ function showComment() {
   $('comment-text').value = '';
   const [first] = state.records;
   $('too-slow').hidden = !(first?.question === 'which' && first.clips.some((clip) => clip.rate < SLOW));
-  $('comment').hidden = false;
+  openScreen('comment');
   $('comment-text').focus();
 }
 
@@ -641,7 +688,7 @@ function advance() {
     return;
   }
   $('between-title').textContent = `Next: ${part.loaded.set.substance}`;
-  $('between').hidden = false;
+  openScreen('between');
   $('between-start').focus();
 }
 
@@ -665,7 +712,8 @@ function betweenStop() {
 }
 
 function finish() {
-  $('done').hidden = false;
+  openScreen('done');
+  $('holds-all').hidden = !state.savedSoFar;
   $('saving').hidden = true;
   $('left-out').hidden = !state.parts.some((part) => part.status === 'rated' && part.refused.length > 0);
   $('save').focus();
@@ -784,7 +832,8 @@ function save() {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(address), 60 * SECOND);
   state.savedText = text;
-  const again = $('done').hidden ? 'Save so far' : 'Save';
+  state.savedSoFar ||= $('done').hidden;
+  const again = `"${$($('done').hidden ? 'between-save' : 'save').textContent}"`;
   $('saved').textContent = `Your browser was asked to save ${file.name}. Look for it before you close this page. If it is not there, press ${again} again.`;
   $('share').hidden = !canShare(file);
   $('copy').hidden = canShare(file);
@@ -815,9 +864,9 @@ async function copyText() {
   $('copy-go').textContent = done ? 'Copied' : 'Selected: copy it by hand';
 }
 
-/** Whether the page holds answers that no saved file has. */
+/** Whether the page holds answers that no saved file has, or a question of which clips were watched. */
 function unsaved() {
-  if ((state.trial && state.trial.answer !== null) || (state.records.length && state.part.status === 'pending')) return true;
+  if ((state.trial && (state.trial.answer !== null || state.trial.clips?.some((clip) => clip.plays > 0))) || (state.records.length && state.part.status === 'pending')) return true;
   return state.parts.some((part) => part.status === 'rated') && fileText() !== state.savedText;
 }
 
@@ -828,6 +877,19 @@ function askBeforeLeaving(event) {
 }
 
 // ---- the sitting ----
+
+/** Says that pictures did not come, and waits for the rater: true for "Try again", false for "Stop here", which is there where there is something to save. */
+async function tryAgain() {
+  $('preparing').hidden = true;
+  $('missing-stop').hidden = !somethingToSave();
+  openScreen('missing');
+  const again = await new Promise((resolve) => {
+    $('missing-again').onclick = () => resolve(true);
+    $('missing-stop').onclick = () => resolve(false);
+  });
+  $('missing').hidden = true;
+  return again;
+}
 
 /** Starts a substance: its count, its parity frame, its own order, and then its first trial. */
 async function startPart(part) {
@@ -847,11 +909,18 @@ async function startPart(part) {
   if (set.format === 2) {
     state.next = mulberry32(state.orderSeed);
     const question = firstQuestion(state.next, set);
-    $('preparing').textContent = 'Getting the clips ready.';
-    $('preparing').hidden = false;
     try {
-      state.parity = await onWholeGraphics(state.counting.gpu, () => parityOf(state.counting.api, state.loaded));
-      await warmUp(question);
+      for (let ready = false; !ready;) {
+        $('preparing').textContent = 'Getting the clips ready.';
+        $('preparing').hidden = false;
+        try {
+          state.parity ??= await onWholeGraphics(state.counting.gpu, () => parityOf(state.counting.api, state.loaded));
+          await warmUp(question);
+          ready = true;
+        } catch (error) {
+          if (!(error instanceof PicturesMissing) || !(await tryAgain())) throw error;
+        }
+      }
     } catch (error) {
       if (endEarly(error)) return;
       $('preparing').hidden = true;
@@ -881,7 +950,7 @@ async function startPart(part) {
     showComment();
     return;
   }
-  $('trial').hidden = false;
+  openScreen('trial');
   state.index = 0;
   showTrial();
 }
@@ -973,17 +1042,22 @@ async function loadSets() {
   const lines = [];
   for (const [n, name] of list.entries()) {
     const address = `rate/sets/${name}.json`;
-    try {
+    const asked = async () => {
       if (typeof name !== 'string' || !NAME.test(name)) throw new SittingError('a set is named wrongly');
-      const loaded = await loadSet(address);
+      return loadSet(address);
+    };
+    try {
+      // One lost request of the many must not take a substance away: a set of which a file did not come is asked for once more.
+      const loaded = await asked().catch((error) => { if (error instanceof NotLoaded) return asked(); throw error; });
       state.parts.push({ name, loaded, index: state.parts.length, status: 'pending' });
-    } catch {
+    } catch (error) {
       let substance = null;
       try {
         const read = await (await fetch(address)).json();
         if (typeof read?.substance === 'string' && read.substance) substance = read.substance;
       } catch { /* the set could not be read that far */ }
-      lines.push(`The clips for ${substance ?? `part ${n + 1} of ${list.length}`} could not be prepared and are left out.`);
+      const which = `The clips for ${substance ?? `part ${n + 1} of ${list.length}`}`;
+      lines.push(error instanceof NotLoaded ? `${which} could not be loaded. Reload the page to try again.` : `${which} could not be prepared and are left out.`);
     }
   }
   if (!state.parts.length) throw new SittingError('no set could be prepared');
@@ -1027,6 +1101,8 @@ async function start() {
   }
   $('next').addEventListener('click', next);
   $('pick-withdraw').addEventListener('click', withdraw);
+  $('pick-stop').addEventListener('click', stopForPictures);
+  document.addEventListener('click', holdStill, true); // before any button hears of it
   $('pick-next').addEventListener('click', pickNext);
   for (const id of ['save', 'between-save']) $(id).addEventListener('click', save);
   $('share').addEventListener('click', share);
