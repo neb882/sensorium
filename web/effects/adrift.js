@@ -229,7 +229,7 @@ void main() {
   // The opening the scene is seen through: round, torn and slowly changing, its light falling off over 'uSoft'. 'uGone' is how
   // far the dark has come in. A second, wider mask closes it before the scene's own edge, wherever the first is torn outward.
   float tear = read(uTorn, (at / ${SPAN} * 0.5 + 0.5) * ${EDGE.toFixed(1)}).r, still = 1.1 * (1.0 - uGone);
-  float r = pow(pow(abs(at.x), 2.2) + pow(abs(at.y), 2.2), 1.0 / 2.2) + TEARS * tear - still;
+  float r = pow(pow(abs(at.x), 2.2) + pow(abs(at.y), 2.2), 1.0 / 2.2) + TEARS * tear * uGone * uGone - still;
   float open = 1.0 - smoothstep(0.89 - 0.32 * uSoft, 0.89 + 0.32 * uSoft, r);
   open *= 1.0 - smoothstep(0.88 - 0.29 * uSoft, 1.0, pow(dot(at * at, at * at), 0.25) - still);
   open *= mix(1.0, open, uGone);   // the eye sees a light fade evenly when it falls as its square

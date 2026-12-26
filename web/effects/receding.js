@@ -15,6 +15,7 @@
 // Every measure is a part of the frame's height or a ratio, so a picture and a larger one of it look the same. The clock
 // alone moves it: nothing is held from frame to frame. Every figure is guessed; nobody has rated it.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
+import { grainHash } from '../lib/hash.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
@@ -123,13 +124,16 @@ void main() {
   // Past the floor the ray goes on as its mirror image, so that columns, walls and the scene stand on their heads in it.
   float meets = min(side, end);
   float shut = 0.0, lip = 0.0;   // how far the column that is met still stands out, 0 to 1, and how near its lit edge this is
-  for (int i = 0; i < 16; i++) {
+  // With no columns there is nothing to meet. Shallow ones stand on their heads in the floor by their upright sides alone (FX-110):
+  // the vault's own turned line would lie there as a drawn ring.
+  float vaulted = smoothstep(0.9, 1.0, uRibs);
+  for (int i = 0; i < 16 && uRibs > 0.0; i++) {
     float at = (float(i) + uFall) / RINGS;
     if (at < 0.2) continue;
     if (at > meets) break;
     vec2 q = ray * at;
     if (q.y < -1.0) q.y = -2.0 - q.y;
-    float n = outward(q);
+    float n = wet ? mix(abs(q.x), outward(q), vaulted) : outward(q);
     float stands = smoothstep(0.0, SINKS, (end - at) * RINGS), inner = 1.0 - STANDS * uRibs * stands;
     if (n > inner && stands > 0.0) {
       float blurred = max(pixel * at * 3.0, 0.004);
@@ -171,6 +175,8 @@ void main() {
     if (!wet) seen = mix(dulled(air, KEEPS) * uWalls * opened, sceneAt(p), inside);
     else seen = air + mix(sceneAt(vec2(p.x, -uScale / uClose - p.y)), glowAt(0.5 * q + 0.5), 0.35) * inside;
   }
+  // What lies in the floor ends where the vault above would: else the walls' feet are lit on and on, as two bright legs.
+  if (wet) seen *= mix(1.0 - 0.75 * smoothstep(1.0, 1.35, outward(q)), 1.0, vaulted);
   if (wet || inside <= 0.0) seen = dulled(seen, wet ? KEEPS_WET : KEEPS) * uWalls * opened;
   if (wet) {
     // Stone under a film of water: a rough, broken mirror, stronger toward the far end where the eye meets it at a slant.
@@ -208,6 +214,11 @@ const roundest = (distance) => 0.75 + 0.25 * leaving(distance);
 
 const turns = (rate, seconds, from = 0) => Math.sin(2 * Math.PI * (((rate * seconds) % 1) + from));
 
+/** Where in its swing each of the view's four slow sines begins, as a part of a turn: two of its tilt, one of its drift to the
+ *  side and one up and down. They hang on the seed (FX-110), so that each version sways in its own way. An effect drawn with no
+ *  version has the seed 0, and begins where it did before there was one. */
+export const phasesOf = (seed) => [0, 0.3, 0.2, 0.6].map((from, k) => (seed === 0 ? from : grainHash(0, 0, k, seed, 0) / 2 ** 32));
+
 export default {
   name: 'receding',
   prototype: true,
@@ -225,7 +236,8 @@ export default {
     { name: 'round', low: 0, high: 1, default: 0.5, does: 'How round the vault is: at 0 a flat ceiling, at 1 an arch.' },
     { name: 'soft', low: 0, high: 0.5, default: 0.06, does: 'How wide the soft edge of the scene is, as a part of half its height.' },
   ],
-  create(gpu) {
+  create(gpu, { seed = 0 } = {}) {
+    const [tilts, trembles, drifts, rises] = phasesOf(seed);
     const small = gpu.program('receding/small', SMALL);
     const blur = gpu.program('receding/blur', blurPass(false));
     const draw = gpu.program('receding/draw', FRAGMENT);
@@ -258,8 +270,8 @@ export default {
             uRibs: values.ribs,
             uFall: gone - rows,
             uPast: (AGAIN - (rows % AGAIN)) % AGAIN,
-            uTilt: sway * (0.09 * turns(0.043, seconds) + 0.03 * turns(0.11, seconds, 0.3)),
-            uDrift: [sway * 0.05 * turns(0.057, seconds, 0.2), sway * 0.035 * turns(0.071, seconds, 0.6)],
+            uTilt: sway * (0.09 * turns(0.043, seconds, tilts) + 0.03 * turns(0.11, seconds, trembles)),
+            uDrift: [sway * 0.05 * turns(0.057, seconds, drifts), sway * 0.035 * turns(0.071, seconds, rises)],
             uSoft: Math.min(values.soft, softest(away)),
             uClose: closing(away),
           },
