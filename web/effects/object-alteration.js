@@ -26,6 +26,12 @@
 // hillside it bent a ridge and a trunk, as a warped photograph is. A square that scores under `apart` is never taken, and where
 // none passes that blink changes nothing. 0, the default, takes any.
 //
+// By its own outline (DR-22, a trial, `outline`; 0, the default, draws as before). The picture is read finer (`fineLightOf`, about
+// 270 rows) and joined into even surfaces, and a thing is a closed shape that lies wholly inside one of them, with that surface
+// all round it (`outlinesOf`): a cushion on a sofa, a picture on a wall. It is cut out by its outline and drawn turned, moved or
+// stretched over what lies behind it, and what it uncovers is filled by the surface beside it, mirrored in the outline. Nothing
+// round it bends. Where a picture has no such thing: 1 bends as before, 2 changes nothing.
+//
 // How a thing changes: each new patch takes from the hash a tilt about its middle of up to `tilt` degrees, a stretch of up
 // to `stretch` along one axis (across or down) and a shift of up to `shift` of the height in a direction from the whole
 // circle, each times `amount` at that frame and times a draw between one third and 1, each sign drawn. It is a warp of the
@@ -48,7 +54,7 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
-import { movedOf } from '../lib/follow.js';
+import { carried, carry, movedOf } from '../lib/follow.js';
 import { coarseLightOf } from './apparitions.js';
 
 export const prototype = true;
@@ -254,6 +260,215 @@ export function freshOf(grid, width, height, values, seed, spell, kept = []) {
   return places.map((place, i) => held(besideEdge({ ...place, ...numbersOf(seed, spell, i, values, height) }, width, height)));
 }
 
+/** The rows of the finer reading of `outline`, about. */
+const FINE = 270;
+/** How much two neighbours of an even surface may differ (of 1, encoded), tried one after another. */
+const EVEN = [0.02, 0.03, 0.045];
+/** A surface is at least this part of the picture. */
+const SURFACE = 0.015;
+/** The least and the largest a thing by its outline is, on its shorter and its longer side (of the height). */
+const THING = [0.05, 0.5];
+/** The ring round a thing that must be its surface, from and to beyond its outline (of the height), and the share of it that must. */
+const RING = [0.012, 0.045];
+const RINGED = 0.96;
+/** How much a thing's colour is from its surface's across its outline, at least (of 1, the middle of the differences), and how even the ring is, at most
+ *  (the mean distance from a plane of colour). */
+const STANDS = 0.12;
+const PLAIN = 0.03;
+/** A shape as near as this to the colour of another surface is a gap that shows it, and not a thing. */
+const GAP = 0.09;
+/** How much of the box round a thing it fills, at least. */
+const FILLS = 0.6;
+/** How much of the draft's tilt, stretch and shift a thing cut out takes: it is seen whole, so less is enough. */
+const LESS = 0.5;
+/** The bit of its surface that goes with a thing, and the width of its soft edge (cells of the finer reading). */
+const EDGE = [1.5, 1.5];
+
+const TO_FINE = `
+uniform sampler2D uImage;
+uniform int uStep;
+out vec4 outColour;
+void main() {
+  ivec2 size = textureSize(uImage, 0);
+  ivec2 from = ivec2(gl_FragCoord.xy) * uStep;
+  vec3 sum = vec3(0.0);
+  float n = 0.0;
+  for (int y = -1; y <= uStep; y++) for (int x = -1; x <= uStep; x++) {
+    ivec2 at = from + ivec2(x, y);
+    if (at.x < 0 || at.y < 0 || at.x >= size.x || at.y >= size.y) continue;
+    sum += texelFetch(uImage, at, 0).rgb;
+    n += 1.0;
+  }
+  outColour = vec4(sum / n, 1.0);
+}`;
+
+/** The finer reading of a picture: `(input, width, height) => { w, h, step, rgba }`, encoded colour, rows from the top. */
+export function fineLightOf(gpu) {
+  const program = gpu.program('object-alteration/fine', TO_FINE);
+  return (input, width, height) => {
+    const step = Math.max(1, Math.round(height / FINE));
+    const [w, h] = [Math.ceil(width / step), Math.ceil(height / step)];
+    const small = gpu.acquire(w, h, 'rgba32f');
+    gpu.pass({ program, inputs: { uImage: input }, uniforms: { uStep: step }, target: small });
+    const rgba = gpu.readFloats(small);
+    gpu.release(small);
+    return { w, h, step, rgba };
+  };
+}
+
+/** The things of a finer reading that have a plain surface all round them: [{ x, y, reach, cells }], in its cells: the middle, how far
+ *  the thing goes from it, and the cells it covers. No two overlap. */
+export function outlinesOf({ w, h, rgba }) {
+  const n = w * h;
+  const away = (i, j) => Math.max(Math.abs(rgba[4 * i] - rgba[4 * j]), Math.abs(rgba[4 * i + 1] - rgba[4 * j + 1]), Math.abs(rgba[4 * i + 2] - rgba[4 * j + 2]));
+  const out = [];
+  const used = new Uint8Array(n);
+  for (const even of EVEN) {
+    const root = new Int32Array(n).map((_, i) => i);
+    const find = (i) => {
+      while (root[i] !== i) i = root[i] = root[root[i]];
+      return i;
+    };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (x + 1 < w && away(i, i + 1) < even) root[find(i)] = find(i + 1);
+      if (y + 1 < h && away(i, i + w) < even) root[find(i)] = find(i + w);
+    }
+    const size = new Int32Array(n);
+    for (let i = 0; i < n; i++) size[root[i] = find(i)]++;
+    for (let s = 0; s < n; s++) {
+      if (size[s] < SURFACE * n) continue;
+      // Each piece of what is not the surface; the gaps in a piece that show the surface go with it.
+      const mark = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        if (mark[i] || root[i] === s) continue;
+        const cells = [i];
+        mark[i] = 1;
+        for (let at = 0; at < cells.length; at++) {
+          const [x, y] = [cells[at] % w, Math.floor(cells[at] / w)];
+          for (let b = Math.max(y - 1, 0); b <= Math.min(y + 1, h - 1); b++) for (let a = Math.max(x - 1, 0); a <= Math.min(x + 1, w - 1); a++) {
+            const k = b * w + a;
+            if (!mark[k] && root[k] !== s) { mark[k] = 1; cells.push(k); }
+          }
+        }
+        const thing = shapeOf(cells, w, h);
+        if (thing && !cells.some((k) => used[k]) && ringed(thing, rgba, root, size, s, w, h)) {
+          for (const k of cells) used[k] = 1;
+          out.push(thing);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** A thing from its cells, or null where it is too small, too large or fills too little of its box. */
+function shapeOf(cells, w, h) {
+  let [x0, x1, y0, y1] = [w, 0, h, 0];
+  for (const k of cells) {
+    const [x, y] = [k % w, Math.floor(k / w)];
+    [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+  }
+  const [wide, high] = [x1 - x0 + 1, y1 - y0 + 1];
+  if (Math.min(wide, high) < THING[0] * h || Math.max(wide, high) > THING[1] * h || cells.length < FILLS * wide * high) return null;
+  const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  let reach = 0;
+  for (const k of cells) reach = Math.max(reach, Math.hypot((k % w) - x, Math.floor(k / w) - y));
+  return { x, y, reach, cells, box: [x0, y0, x1, y1] };
+}
+
+/** The cells of a thing that have a cell of the picture outside it beside them: not those at the picture's own edge. */
+const rimOf = (inside, cells, w, h) => cells.filter((k) => {
+  const [x, y] = [k % w, Math.floor(k / w)];
+  return (x > 0 && !inside.has(k - 1)) || (x < w - 1 && !inside.has(k + 1)) || (y > 0 && !inside.has(k - w)) || (y < h - 1 && !inside.has(k + w));
+});
+
+/** Whether the ring round a thing is the surface `s`, even, and of another colour than the thing. A thing may be cut by one edge of the picture. */
+function ringed({ box, cells }, rgba, root, size, s, w, h) {
+  if ([box[0] === 0, box[1] === 0, box[2] === w - 1, box[3] === h - 1].filter(Boolean).length > 1) return false;
+  const inside = new Set(cells);
+  const rim = rimOf(inside, cells, w, h);
+  const far = Math.ceil(RING[1] * h);
+  const ring = [];
+  let same = 0;
+  for (let y = Math.max(box[1] - far, 0); y <= Math.min(box[3] + far, h - 1); y += 2) for (let x = Math.max(box[0] - far, 0); x <= Math.min(box[2] + far, w - 1); x += 2) {
+    if (inside.has(y * w + x)) continue;
+    let near = Infinity;
+    for (const k of rim) near = Math.min(near, Math.hypot((k % w) - x, Math.floor(k / w) - y));
+    if (near < RING[0] * h || near > RING[1] * h) continue;
+    ring.push([x, y]);
+    if (root[y * w + x] === s) same += 1;
+  }
+  if (!ring.length || same < RINGED * ring.length) return false;
+  // The ring's colour as a plane, by least squares about its middle.
+  const mx = ring.reduce((a, [x]) => a + x, 0) / ring.length;
+  const my = ring.reduce((a, [, y]) => a + y, 0) / ring.length;
+  let [xx, xy, yy] = [0, 0, 0];
+  for (const [x, y] of ring) [xx, xy, yy] = [xx + (x - mx) ** 2, xy + (x - mx) * (y - my), yy + (y - my) ** 2];
+  const planes = [0, 1, 2].map((c) => {
+    let [m, ax, ay] = [0, 0, 0];
+    for (const [x, y] of ring) { const v = rgba[4 * (y * w + x) + c]; [m, ax, ay] = [m + v / ring.length, ax + v * (x - mx), ay + v * (y - my)]; }
+    const det = xx * yy - xy * xy || 1;
+    const [gx, gy] = [(ax * yy - ay * xy) / det, (ay * xx - ax * xy) / det];
+    return (x, y) => m + gx * (x - mx) + gy * (y - my);
+  });
+  const off = (x, y) => Math.max(...planes.map((at, c) => Math.abs(rgba[4 * (y * w + x) + c] - at(x, y))));
+  if (ring.reduce((a, [x, y]) => a + off(x, y), 0) / ring.length > PLAIN) return false;
+  // How it stands apart a little inside its outline, and whether it is only a gap that shows another surface.
+  const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1];
+  if (middle(rim.map((k) => {
+    const [x, y] = [k % w, Math.floor(k / w)];
+    const toward = Math.hypot((box[0] + box[2]) / 2 - x, (box[1] + box[3]) / 2 - y) || 1;
+    return off(Math.round(x + (3 * ((box[0] + box[2]) / 2 - x)) / toward), Math.round(y + (3 * ((box[1] + box[3]) / 2 - y)) / toward));
+  })) < STANDS) return false;
+  const own = [0, 1, 2].map((c) => middle(cells.map((k) => rgba[4 * k + c])));
+  const wide = Math.round(0.35 * h);
+  for (let y = Math.max(box[1] - wide, 0); y <= Math.min(box[3] + wide, h - 1); y += 4) for (let x = Math.max(box[0] - wide, 0); x <= Math.min(box[2] + wide, w - 1); x += 4) {
+    const k = y * w + x;
+    if (root[k] === s || inside.has(k) || size[root[k]] < SURFACE * w * h) continue;
+    if (own.every((v, c) => Math.abs(v - rgba[4 * k + c]) < GAP)) return false;
+  }
+  return true;
+}
+
+/** The mask of `things` over a finer reading of `w` by `h`: bytes, four a cell: how much of the cell goes with its thing, and where what
+ *  lies behind it is read, as 128 plus the way there in cells: the cell mirrored in the outline, in the surface. */
+export function maskOf(things, w, h) {
+  const bytes = new Uint8Array(4 * w * h);
+  for (let i = 0; i < w * h; i++) bytes[4 * i + 1] = bytes[4 * i + 2] = 128;
+  const wide = EDGE[0] + EDGE[1];
+  const deepest = RING[1] * h;
+  for (const { box, cells } of things) {
+    const inside = new Set(cells);
+    const rim = rimOf(inside, cells, w, h);
+    const far = Math.ceil(wide) + 1;
+    for (let y = Math.max(box[1] - far, 0); y <= Math.min(box[3] + far, h - 1); y++) for (let x = Math.max(box[0] - far, 0); x <= Math.min(box[2] + far, w - 1); x++) {
+      let [near, nx, ny] = [Infinity, 0, 0];
+      for (const k of rim) {
+        const [a, b] = [(k % w) - x, Math.floor(k / w) - y];
+        const d = Math.hypot(a, b);
+        if (d < near) [near, nx, ny] = [d, a, b];
+      }
+      const within = inside.has(y * w + x);
+      const deep = within ? near : -near; // how far inside the outline, below 0 outside
+      if (deep < -wide) continue;
+      const reads = deep + wide + 1; // to just past what goes with the thing
+      const i = 4 * (y * w + x);
+      bytes[i] = Math.round(255 * Math.min(Math.max((deep + wide) / EDGE[1], 0), 1));
+      if (near === 0) { // on the outline itself: away from the thing's cells round it
+        for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (x + a >= 0 && x + a < w && inside.has((y + b) * w + x + a)) [nx, ny] = [nx - a, ny - b];
+        near = Math.hypot(nx, ny);
+      }
+      // From here to the edge of what goes with the thing, and as far again beyond it, never further than the ring that is surface.
+      const [ux, uy] = near > 0 ? [nx / near, ny / near].map((v) => (within ? v : -v)) : [0, -1];
+      const go = reads + Math.min(reads, deepest - wide);
+      bytes[i + 1] = Math.round(128 + Math.min(Math.max(ux * go, -127), 127));
+      bytes[i + 2] = Math.round(128 + Math.min(Math.max(uy * go, -127), 127));
+    }
+  }
+  return bytes;
+}
+
 /** For the tests and the sheets: the last frame drawn, { shut, spell, patches: [{ x, y, h, tilt, stretch, axis, dx, dy }] }
  *  in pixels and degrees, the patches as drawn (their middles carried, their numbers scaled). */
 export const seen = { shut: 0, spell: null, patches: [] };
@@ -291,6 +506,49 @@ void main() {
     return;
   }
   outColour = vec4(clamp(linearToSrgb(sampleMirrored(uLinear, from)), 0.0, 1.0), 1.0);
+}`;
+
+// By its outline (DR-22): each thing is read where the change would have carried it from, over what lies behind it.
+const CUT = `
+uniform sampler2D uImage;
+uniform sampler2D uLinear;
+uniform sampler2D uMask;
+uniform float uCell;   // a cell of the mask, in pixels
+${[0, 1, 2].map((i) => `uniform vec3 uM${i};   // the middle and how far the thing goes from it (pixels); 0 for none
+uniform vec2 uR${i};
+uniform vec2 uS${i};
+uniform vec2 uD${i};
+uniform vec2 uO${i};   // the middle when the mask was made
+uniform vec2 uT${i};   // the scene's turn and zoom since then: cos and sin over the zoom`).join('\n')}
+out vec4 outColour;
+${COLOUR_GLSL}
+${WARP_GLSL}
+vec2 turned(vec2 v, vec2 t) { return vec2(t.x * v.x + t.y * v.y, -t.y * v.x + t.x * v.y); }
+vec2 back(vec2 v, vec2 t) { return vec2(t.x * v.x - t.y * v.y, t.y * v.x + t.x * v.y) / dot(t, t); }
+void cut(vec2 p, vec3 m, vec2 r, vec2 s, vec2 d, vec2 o, vec2 t, inout vec3 light, inout bool hit) {
+  if (m.z <= 0.0 || length(p - m.xy) > 1.3 * m.z + length(d) + 4.0 * uCell) return;
+  vec2 last = vec2(textureSize(uImage, 0) - 1);
+  // What lies behind: where the thing stood, the surface beside it. The nearest cell's way there: a mix of two ways can end on the thing.
+  vec3 stood = texelFetch(uMask, clamp(ivec2((turned(p - m.xy, t) + o + 0.5) / uCell), ivec2(0), textureSize(uMask, 0) - 1), 0).xyz;
+  if (stood.x > 0.0) {
+    vec2 way = (stood.yz * 255.0 - 128.0) * uCell;
+    light = sampleMirrored(uLinear, p + back(way, t));
+    hit = true;
+  }
+  vec2 q = p - m.xy - d;
+  vec2 from = vec2(dot(r, q), dot(s, q));
+  float share = sampleMirrored(uMask, (turned(from, t) + o + 0.5) / uCell - 0.5).x * insideWeight(m.xy + from, last + 1.0, 1.0);
+  if (share > 0.0) {
+    light = mix(light, sampleMirrored(uLinear, m.xy + from), share);
+    hit = true;
+  }
+}
+void main() {
+  vec2 p = gl_FragCoord.xy - 0.5;
+  vec3 light = texelFetch(uLinear, ivec2(gl_FragCoord.xy), 0).rgb;
+  bool hit = false;
+${[0, 1, 2].map((i) => `  cut(p, uM${i}, uR${i}, uS${i}, uD${i}, uO${i}, uT${i}, light, hit);`).join('\n')}
+  outColour = hit ? vec4(clamp(linearToSrgb(light), 0.0, 1.0), 1.0) : vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb, 1.0);
 }`;
 
 const COPY = `
@@ -335,12 +593,17 @@ export default {
     { name: 'largest', low: 0.1, high: 0.3, default: LARGEST, does: 'The largest side of a thing changed, a part of the height (FX-65).' },
     { name: 'whole', low: 0, high: 1, default: 0, does: 'How much a thing set apart from what is round it on all four sides (a frame on a wall) is preferred over a line through the square (FX-65). 0 scores as before.' },
     { name: 'apart', low: 0, high: 0.3, default: 0, does: 'How far a square must stand apart from what is round it to be taken for a thing: its least score (DR-22). Where no square of the picture reaches it, the blink changes nothing. 0 takes the best there is, however little it stands apart.' },
+    { name: 'outline', low: 0, high: 2, default: 0, does: 'A trial (DR-22). From 1: a thing with an even surface all round it is cut out by its own outline and drawn over what lies behind it, and nothing round it bends. Where there is none, 1 bends a square as before and 2 changes nothing. 0 is as before.' },
   ],
   create(gpu, { seed = 0 } = {}) {
     const toLinear = gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT);
     const draw = gpu.program('object-alteration/draw', FRAGMENT);
     const copy = gpu.program('object-alteration/copy', COPY);
     const coarseLight = coarseLightOf(gpu);
+    const sheet = { texture: null, w: 0, h: 0 }; // the mask's texture
+    let fineLight = null; // made when `outline` first asks
+    let cutProgram = null;
+    let mask = null; // the mask of the spell's things, { texture, step }, or null where they are bent
     let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
     let spellTaken = null; // the spell the patches were taken at
     let patches = []; // [{ x, y, h, tilt, stretch, axis, dx, dy, at, amount }]: the middle where chosen, `at` the follow's answer then
@@ -356,10 +619,45 @@ export default {
           }
         });
       }
+      mask = null;
+      if (values.outline >= 1) {
+        const cut = cutOut(input, values, spell, width, height, now, count);
+        if (cut || values.outline >= 2) {
+          patches = cut ?? [];
+          spellTaken = spell;
+          return;
+        }
+      }
       const grid = coarseLight(input, width, height);
       const fresh = freshOf(grid, width, height, values, seed, spell, kept).map((p) => ({ ...p, at: now, amount: values.amount }));
       patches = [...kept, ...fresh];
       spellTaken = spell;
+    }
+
+    /** The things of `spell` cut out by their outlines, `mask` set for them, or null where the picture has none. */
+    function cutOut(input, values, spell, width, height, now, count) {
+      fineLight ??= fineLightOf(gpu);
+      const fine = fineLight(input, width, height);
+      let left = outlinesOf(fine);
+      const chosen = [];
+      const room = (values.shift * height) / fine.step;
+      while (chosen.length < count && left.length) {
+        const pick = left[Math.floor(hashOf(seed, spell, 100 + chosen.length) * left.length)];
+        chosen.push(pick);
+        left = left.filter((c) => Math.hypot(c.x - pick.x, c.y - pick.y) > 1.3 * (c.reach + pick.reach) + 2 * room + 8);
+      }
+      if (!chosen.length) return null;
+      if (!sheet.texture || sheet.w !== fine.w || sheet.h !== fine.h) {
+        if (sheet.texture) gpu.release(sheet.texture);
+        Object.assign(sheet, { texture: gpu.acquire(fine.w, fine.h, 'rgba8'), w: fine.w, h: fine.h });
+      }
+      gpu.upload(sheet.texture, fine.w, fine.h, maskOf(chosen, fine.w, fine.h));
+      mask = { step: fine.step };
+      return chosen.map((c, i) => {
+        const at = { x: (c.x + 0.5) * fine.step - 0.5, y: (c.y + 0.5) * fine.step - 0.5 };
+        const { tilt, stretch, axis, dx, dy } = numbersOf(seed, spell, i, values, height);
+        return { ...at, from: at, h: c.reach * fine.step, tilt: LESS * tilt, stretch: LESS * stretch, axis, dx: LESS * dx, dy: LESS * dy, at: now, amount: values.amount };
+      });
     }
 
     return {
@@ -385,9 +683,9 @@ export default {
         if (info.repeat !== true && shut >= SHUT && spell !== null && spell !== spellTaken) take(input, values, spell, width, height, movedOf(info));
         const drawn = patches.map((p) => {
           const scale = p.amount > 0 ? Math.min(1, values.amount / p.amount) : 0;
+          const middle = p.from ? carry(p.at, moved, p.from, width, height) : { x: p.x + moved.x - p.at.x, y: p.y + moved.y - p.at.y };
           return {
-            x: p.x + moved.x - p.at.x,
-            y: p.y + moved.y - p.at.y,
+            ...middle,
             h: p.h,
             tilt: p.tilt * scale,
             stretch: p.stretch * scale,
@@ -417,10 +715,23 @@ export default {
         }
         const linear = gpu.acquire(width, height, 'rgba32f');
         gpu.pass({ program: toLinear, inputs: { uImage: input }, target: linear });
+        if (mask) {
+          live.forEach((p, i) => {
+            const { turn, zoom } = carried(patches[drawn.indexOf(p)].at, moved);
+            uniforms[`uO${i}`] = [patches[drawn.indexOf(p)].from.x, patches[drawn.indexOf(p)].from.y];
+            uniforms[`uT${i}`] = [Math.cos(turn) / zoom, Math.sin(turn) / zoom];
+          });
+          gpu.pass({ program: (cutProgram ??= gpu.program('object-alteration/cut', CUT)), inputs: { uImage: input, uLinear: linear, uMask: sheet.texture }, uniforms: { ...uniforms, uCell: mask.step }, target: output });
+          gpu.release(linear);
+          return;
+        }
         gpu.pass({ program: draw, inputs: { uImage: input, uLinear: linear }, uniforms, target: output });
         gpu.release(linear);
       },
-      dispose() {},
+      dispose() {
+        if (sheet.texture) gpu.release(sheet.texture);
+        sheet.texture = null;
+      },
     };
   },
 };

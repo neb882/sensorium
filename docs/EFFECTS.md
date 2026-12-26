@@ -559,7 +559,8 @@ view, a few squares of the scene are tilted, stretched or moved, so a thing hang
 moves while they are open, and a profile needs full blinks for it to act. The change runs out over a wide ring round the
 thing and is held small enough that the picture never folds there (FX-109). Parameters: `amount`, `tilt`, `stretch`,
 `shift`, `patches`, `keep`, `least`, `smallest`, `largest`, `whole`, `apart`. `apart` is the least a square must stand apart
-from what is round it: where none does, as on an open hillside, the blink changes nothing (DR-22). Missing: a patch that takes the shape of a thing. Until then what stands
+from what is round it: where none does, as on an open hillside, the blink changes nothing (DR-22). `outline` is a trial, 0 and in no
+profile: a thing cut out by its own outline (`docs/reports/DR-22.md`). Missing: a patch that takes the shape of a thing. Until then what stands
 round a thing bends with it.
 
 ### `twitches`
