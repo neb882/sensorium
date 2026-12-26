@@ -7,10 +7,11 @@
 //   gives up once no byte of any has come for WAIT, so that a slow connection gets them all and one that hangs is waited for WAIT. One that has failed is asked for once more, a minute later. One that nobody has asked for in a minute is let go of (`KEPT_FOR`), by a timer,
 //   so also where nothing draws people any more, and sooner where more than MANY are kept, but not while the frame on show was drawn with it (`onShow`), however long that stays, nor while a render that is not live
 //   holds them (`ready` until `letGo`), and comes from the browser's own store the next time. Nothing is fetched while the page only makes its shaders ready (`info.preparing`, lib/prepare.js).
-// - One who walks is drawn from the nearest frame of the sheet as it is, 24 a stride and so 19 to 22 a second, near the rate of film (FX-105). Until then
-//   there were 12, and the moments between were made of two: where an arm or a leg passes the body the two do not agree on where a point goes, and the
-//   hand and the trouser leg came apart. One who stands or sits has a frame for half a second. There every point is moved from the one to the other along
-//   its own way (`uReach` and the sheet's last part), and where the two do not agree the one goes over into the other.
+// - Between two frames of a sheet every point is moved along its own way (`uReach` and the sheet's last part), so that a slow
+//   walk does not go by jerks. Where the two frames do not agree on where a point goes, as at a fast hand or a thin edge, only the
+//   nearer of them is drawn, so that no hand is seen twice. A walk has 24 frames a stride since FX-105 (12 until then): the two are half as far apart,
+//   and where an arm or a leg passes the body far less tears. A stride takes 1.07 to 1.7 seconds on the page, so the nearest frame alone would be held
+//   for up to 0.07 seconds while the body moves on, and the planted leg would slide forward and jump back.
 // - The light (`lightOf`) is the picture itself, 64 by 36 texels of it in linear light, spread over about a third of the frame's height and more
 //   to each side, so that a dark thing right behind somebody does not darken them and the light changes slowly along a walk. What is
 //   bright counts for more in it than what is dark: it is things that are dark and not the light. A person's colour is multiplied by
@@ -414,8 +415,8 @@ uniform float uHaze;          // 1 as they begin to come, 0 once they are whole
 uniform float uSoft;          // how much softer than the picture they are, pixels
 uniform vec2 uCell;           // a cell, pixels
 uniform vec2 uGrid;           // columns and rows
-uniform vec2 uFrames;         // the frame before and the one after; for one who walks the nearest, twice
-uniform float uBetween;       // how far from the one to the other, 0 for one who walks
+uniform vec2 uFrames;         // the frame before and the one after
+uniform float uBetween;       // how far from the one to the other
 uniform float uTone;          // how much dark clothes and hair are lifted
 uniform float uReach;         // the most a point moves between two, in cell heights
 uniform vec3 uFit;            // the crown, the feet and the hips in the cell
@@ -479,33 +480,28 @@ void main() {
   float wide = body / size * (texelFetch(uFine, ivec2(0), 0).r + uSoft);
   float edge = wide + (uSeat > 0.0 ? 0.14 * uCell.y : 0.0);
   if (p.x < -edge || p.y < -edge || p.x > uCell.x + edge || p.y > uCell.y + edge) return;
-  // One who walks: the frame as it is. One who stands or sits: each of the two frames with its points moved on, or back, to this moment.
+  // Each of the two frames with its points moved on, or back, to this moment.
   vec2 a = p, b = p;
-  float between = 0.0;
-  vec4 cloth;
-  if (!uSlow) cloth = area(p, uFrames.x, wide);
-  else {
-    for (int i = 0; i < 3; i++) {
-      a = p - uBetween * gone(a, uFrames.x);
-      b = p + (1.0 - uBetween) * gone(b, uFrames.y);
-    }
-    vec4 one = area(a, uFrames.x, wide), two = area(b, uFrames.y, wide);
-    // A place whose own way does not lead here is what a hand has just left or will come to: it counts for nothing. Where the two do not agree,
-    // the one goes over into the other, so that nothing jumps.
-    vec2 onA = gone(a, uFrames.x), onB = gone(b, uFrames.y);
-    float wa = (1.0 - uBetween) * (1.02 - smoothstep(0.003, 0.009, length(a + uBetween * onA - p) / uCell.y));
-    float wb = uBetween * (1.02 - smoothstep(0.003, 0.009, length(b - (1.0 - uBetween) * onB - p) / uCell.y));
-    float apart = length(a + onA - b) + length(b - onB - a) + 0.05 * uCell.y * abs(one.a - two.a);
-    between = wb / max(wa + wb, 1e-5);
-    between = mix(between, smoothstep(0.1, 0.9, between), smoothstep(0.006, 0.016, apart / uCell.y));
-    cloth = mix(one, two, between);
+  for (int i = 0; i < 3; i++) {
+    a = p - uBetween * gone(a, uFrames.x);
+    b = p + (1.0 - uBetween) * gone(b, uFrames.y);
   }
+  vec4 one = area(a, uFrames.x, wide), two = area(b, uFrames.y, wide);
+  // A place whose own way does not lead here is what a hand has just left or will come to: it counts for nothing. Where the two do not agree,
+  // the nearer frame alone; but one who stands or sits has a frame for half a second, and there the one goes over into the other, so that nothing jumps.
+  vec2 onA = gone(a, uFrames.x), onB = gone(b, uFrames.y);
+  float wa = (1.0 - uBetween) * (1.02 - smoothstep(0.003, 0.009, length(a + uBetween * onA - p) / uCell.y));
+  float wb = uBetween * (1.02 - smoothstep(0.003, 0.009, length(b - (1.0 - uBetween) * onB - p) / uCell.y));
+  float apart = length(a + onA - b) + length(b - onB - a) + 0.05 * uCell.y * abs(one.a - two.a);
+  float between = wb / max(wa + wb, 1e-5);
+  between = mix(between, uSlow ? smoothstep(0.1, 0.9, between) : step(0.5, between), smoothstep(0.006, 0.016, apart / uCell.y));
+  vec4 cloth = mix(one, two, between);
   float cover = cloth.a;
   // Hair is cut from sheets with holes, and so hard: its edge is a pixel and a half of a frame 720 high softer than the body's.
   float hair = smoothstep(0.835, 0.87, q.y);
   if (hair > 0.0) {
     float loose = wide + 1.8 * body / size * float(textureSize(uImage, 0).y) / 720.0;
-    vec4 round = uSlow ? mix(area(a, uFrames.x, loose), area(b, uFrames.y, loose), between) : area(p, uFrames.x, loose);
+    vec4 round = uSlow ? mix(area(a, uFrames.x, loose), area(b, uFrames.y, loose), between) : between < 0.5 ? area(a, uFrames.x, loose) : area(b, uFrames.y, loose);
     float soft = mix(cover, round.a, hair);
     if (cloth.a < 0.02) cloth = round;
     cover = cloth.a > 0.0 ? soft : 0.0;
@@ -520,7 +516,7 @@ void main() {
   // Where a limb passes the body a point can be led off it: what is body in both frames as they are is body between them. Not the hair, whose edge this would cut hard again.
   vec4 before = texture(uColour, sheetAt(p, uFrames.x, 0.5)), after = texture(uColour, sheetAt(p, uFrames.y, 0.5));
   float within = smoothstep(0.5, 0.86, min(before.a, after.a)) * (1.0 - hair);
-  if (uSlow && within > cover) {
+  if (within > cover) {
     cloth += (within - cover) * vec4(srgbToLinear(mix(before.rgb, after.rgb, between)), 1.0);
     cover = within;
   }
@@ -677,15 +673,14 @@ export function createPeople(gpu) {
       const { cell, columns, frames, seconds, head, feet, middle, reach, tone } = SHEETS[name];
       const { colour, ways } = texturesOf(name);
       const at = (((loop % 1) + 1) % 1) * frames;
-      const slow = seconds / frames > 0.25;
-      const k = slow ? Math.min(Math.floor(at), frames - 1) : Math.round(at) % frames;
+      const k = Math.min(Math.floor(at), frames - 1);
       gpu.pass({
         program: lay,
         inputs: { uImage: image, uGround: ground, uColour: colour, uWays: ways, uLight: lit.light, uFine: lit.detail },
         uniforms: {
           uAnchor: [x, y, size], uTurn: turn, uFacing: facing, uSlim: slim, uLonger: longer, uMove: move, uShare: share, uHaze: haze, uSoft: soft,
-          uCell: cell, uGrid: [columns, Math.ceil(frames / columns)], uFrames: [k, slow ? (k + 1) % frames : k], uBetween: slow ? at - k : 0, uReach: reach, uTone: tone,
-          uFit: [head, feet, middle], uShade: shade, uSlow: slow, uSeat: seated ? SEAT : 0, uSmoke: smoke, uTime: time,
+          uCell: cell, uGrid: [columns, Math.ceil(frames / columns)], uFrames: [k, (k + 1) % frames], uBetween: at - k, uReach: reach, uTone: tone,
+          uFit: [head, feet, middle], uShade: shade, uSlow: seconds / frames > 0.25, uSeat: seated ? SEAT : 0, uSmoke: smoke, uTime: time,
         },
         target,
       });

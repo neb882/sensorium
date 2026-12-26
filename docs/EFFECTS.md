@@ -343,7 +343,8 @@ outline, and a misreading that ends when looked at.
 No Index entry (the kind of `external-hallucination` that stays). Page only, built, guessed, to the deliriant rooms of
 videos 2 and 4. Up to three flat pages with made-up writing, diagrams or dim plates sit on the walls, moving, turning
 and growing with the scene, with a faint line drawing of a head and a row of pale wire carts on the floor. A page or the
-drawing whose place is too rough to be a wall, as open ground, a road or a curtain is, is not drawn (FX-105, the limit guessed). Parameters:
+drawing whose place is too rough, as a hillside, moss or a curtain is, is not drawn (FX-105, the limit guessed). Smooth ground that is no wall, as a clear
+sky, an even road or the back of a chair can be, may still get one. Parameters:
 `panels`, `drawing`, `frames`, `solid`, `lean`, `scroll`. Missing: pages that follow a wall's real angle or a camera
 that walks forward, a moving drawing, and content that matches the scene.
 
@@ -384,7 +385,7 @@ turns to the viewer. They are pictures of three-dimensional figures set in the l
 profile's `blinks` shut the view fully, one who stands comes and goes while the lids are shut, if they are near that moment, and
 otherwise within a third of a second. `people` says how many of them come and not how solid they are: whoever is there is
 whole, and as it moves each comes or goes in 0.3 seconds (FX-105, the owner's word that these look like reality; the seconds are
-guessed). One who walks is drawn from 24 pictures a stride, 19 to 22 a second. The eyes of all who stand or walk in one version are on about one line, and they stand where
+guessed). One who walks is drawn from 24 pictures a stride and what lies between them. The eyes of all who stand or walk in one version are on about one line, and they stand where
 the head is told from what is behind it. That both kinds are seen, and that people are gone on a second look, is described
 (`docs/research/people-who-are-not-there.md`); their height on show is described by a second model; how many of each, how they are
 lit, their clothes, times and places are guessed. With `things` (FX-99) an ordinary chair that nobody put there stands to one side,

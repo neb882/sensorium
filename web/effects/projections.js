@@ -55,7 +55,7 @@
 //   scene is unchanged, so the page has no outline. Places are found on the frame before the effects (`source`). Every
 //   figure is guessed.
 // - On rough ground nothing (FX-105). A panel or the drawing whose place is rougher than MOST_ROUGH, as open ground, a road and a curtain are, is not
-//   drawn: a page stands on a wall or is not there. The marks alone are left for even ground that is light or crossed by a seam.
+//   drawn. That is no test of a wall: a clear sky, an even road and the back of a chair can be smooth enough, and a page may lie there. The marks alone are left for even ground that is light or crossed by a seam.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
@@ -185,8 +185,9 @@ export const BUSY_HIGH = 0.35;
  *  forest windows of the follow tests and the 0.61 of the burnt hillside of docs/images/forest.png). */
 export const NO_WALL_COST = 0.56;
 
-/** How rough a place may be and still be a wall (FX-105, guessed): the mean of its cells' texture, which is their cost without its share for light.
- *  Nothing is drawn on a rougher one. The walls of a room are 0.02 to 0.18, a hillside, a street and moss 0.47 or more. */
+/** How rough a place may be and still have a page (FX-105, guessed): the mean of its cells' texture, which is their cost without its share for light.
+ *  Nothing is drawn on a rougher one. The walls of two rooms are 0.02 to 0.22, and the hillside, the street and the moss of the page 0.47 or more. It tells smooth ground and not a
+ *  wall: a clear sky, an even road or a red armchair may be under it. */
 export const MOST_ROUGH = 0.3;
 
 /** Where a page has no wall, its marks are the dark ink of a pale page where the mean linear light of its place is this
@@ -283,7 +284,7 @@ export function placeItem(seed, item, maps, gw, gh, cell, width, height, taken =
   const cost = meanOf(maps.costs, gw, found.x0, found.y0, found.x1, found.y1);
   const wall = item === 7 || !(found.open || cost >= NO_WALL_COST);
   // FX-105: how rough it is, by which it is drawn or left out (MOST_ROUGH). It keeps its place either way, so that no other item takes it and it is
-  // placed again once the camera has carried it off the frame, perhaps on a wall by then.
+  // placed again once the camera has carried it off the frame, perhaps on smooth ground by then.
   const rough = cost - LIGHT_COSTS * (meanOf(maps.lights, gw, found.x0, found.y0, found.x1, found.y1) / maps.top);
   const seam = seamOf(maps.lights, gw, found.x0, found.y0, found.x1, found.y1);
   const at = { x0: found.x0, y0: found.y0, x1: found.x1, y1: found.y1, c: found.c };
