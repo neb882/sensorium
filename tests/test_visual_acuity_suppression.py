@@ -21,18 +21,18 @@ DEFAULTS = {"across": 1.0, "angle": 90.0, "place": 0.0}
 
 
 def size(blur):
-    """The standard deviation, as a part of the height, that the parameter `blur` asks for: written out here from
+    """The standard deviation, as a part of the shorter side, that the parameter `blur` asks for: written out here from
     the effect's text (FX-38) and not taken from the code under test."""
     return 0.05 * (math.expm1(3.5 * blur / 0.05) / math.expm1(3.5))
 
 
 def setting(part):
-    """The parameter `blur` that asks for a standard deviation of `part` of the height: `size` turned round."""
+    """The parameter `blur` that asks for a standard deviation of `part` of the shorter side: `size` turned round."""
     return 0.05 / 3.5 * math.log1p(part / 0.05 * math.expm1(3.5))
 
 
 def blurred(frame, part, **params):
-    """The frame blurred with a standard deviation of `part` of its height (to within a rounding: the parameter
+    """The frame blurred with a standard deviation of `part` of its shorter side (to within a rounding: the parameter
     that asks for it is `setting(part)`)."""
     height, width = frame.shape[:2]
     return make(EFFECT, width, height).apply(frame, {"blur": setting(part), **DEFAULTS, **params}, INFO)
@@ -120,9 +120,19 @@ def test_the_same_blur_looks_the_same_at_two_sizes():
         b = b.reshape(192, 2, 256, 2, 3).mean(axis=(1, 3))
         levels = np.abs(a - b).mean() * 255
         assert levels < 2, (blur, levels)
-    # Without the fraction of the height the two would differ: blur by the same number of pixels at both sizes.
+    # Without the part of the shorter side the two would differ: blur by the same number of pixels at both sizes.
     wrong = blurred(large, 0.03 * 192 / 384).reshape(192, 2, 256, 2, 3).mean(axis=(1, 3))
     assert np.abs(blurred(small, 0.03) - wrong).mean() * 255 > 2
+
+
+@pytest.mark.parametrize("params, turned", [({}, {}), ({"across": 0.2, "angle": 0.0}, {"across": 0.2, "angle": 90.0}), ({"across": 0.2, "angle": 25.0}, {"across": 0.2, "angle": 65.0})])
+def test_a_picture_held_upright_is_blurred_as_the_same_picture_held_wide(params, turned):
+    # FX-110: as a part of the height an upright picture was blurred by its longer side.
+    wide = floats(synth.scene(128, 72))
+    upright = blurred(wide.transpose(1, 0, 2), 0.03, **turned)
+    assert np.abs(upright.transpose(1, 0, 2) - blurred(wide, 0.03, **params)).max() < 1e-9
+    longer = blurred(wide.transpose(1, 0, 2), 0.03 * 128 / 72, **turned).transpose(1, 0, 2)
+    assert np.abs(longer - blurred(wide, 0.03, **params)).mean() * 255 > 1, "the longer side would show"
 
 
 def test_a_blur_too_small_to_reach_a_neighbour_changes_almost_nothing():

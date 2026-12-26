@@ -1,6 +1,6 @@
 # FX-110: ketamine's far world is grey and soft, and its places glide
 
-> **Status 2026-12-26:** built on `dr-20-ketamine` to 884afa3 and reviewed. "Round 2" at the end says what is still to do, and overrides the steps and the lists of files above it where they differ. Not merged.
+> **Status 2026-12-26:** built in two rounds, reviewed and merged. Left: in the endless dark at its farthest the world on an upright picture is too small to be told (its size and its doubled copies, not the blur); outdoors the place of lights is mostly empty black; with the eyes shut by the button at 0.4 the picture is wholly black.
 
 **Branch:** `dr-20-ketamine`, on which the look was done: the same session goes on with it, since its trials and its tools are there. **For:** a builder in a cloud session, on Opus 5.6. **Budget:** four hours. Commit after each step.
 

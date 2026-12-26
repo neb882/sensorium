@@ -20,7 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { ONE_STEP, serve, launch, answerNotice, openTune, rememberCourse, startOn, tempFolder, readPng, ROOT, WEB } from './support.mjs';
 import { ready, pictureArgs } from './pagetools.mjs';
 import { draws, drawnAfter, lastPicture, setSlider } from './uitools.mjs';
-import { versionedWith, versioned, parseProfile, closedValues } from '../lib/profile.js';
+import { versionedWith, versioned, parseProfile, closedValues, tellingChoices } from '../lib/profile.js';
 import { renderSound } from '../lib/sound/render.js';
 
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
@@ -54,6 +54,33 @@ function plain(data) {
 }
 
 // ---- 1, 3, 4, 5: versions in node ----
+
+// A profile with a choice that puts an effect out and a later one that only sets how that effect looks (FX-110).
+const IDLE = base('versions-idle', [use('visual-noise', { amount: [[0, 0], [1, 0.3]], size: [[0, 0.002]] }), use('contrast', { amount: [[0, 0], [1, 0.4]] })], {
+  choices: [
+    { name: 'grain', options: [{ name: 'there', share: 0.5 }, { name: 'none', share: 0.5, set: [{ effect: 'visual-noise', param: 'amount', value: [[0, 0]] }] }] },
+    { name: 'grain size', options: [{ name: 'fine', share: 0.5 }, { name: 'coarse', share: 0.5, set: [{ effect: 'visual-noise', param: 'size', value: [[0, 0.004]] }] }] },
+    { name: 'light', options: [{ name: 'as it is', share: 0.5 }, { name: 'hard', share: 0.5, set: [{ effect: 'contrast', param: 'amount', value: [[0, 0], [1, 0.8]] }] }] },
+  ],
+});
+const told = (data, version) => { const { profile, taken } = withNode(data, version); return tellingChoices(data, parsed(profile), taken); };
+
+test('a choice that changes nothing in a version is not told of: its effect is off at every level there', () => {
+  const seen = { there: 0, none: 0 };
+  for (let version = 0; version < 40; version++) {
+    const { taken } = withNode(IDLE, version), line = told(IDLE, version).map((t) => t.choice), grain = taken[0].option;
+    seen[grain] += 1;
+    assert.deepEqual(line, grain === 'there' ? ['grain', 'grain size', 'light'] : ['light'], `version ${version}, the grain is ${grain}`);
+  }
+  assert.ok(seen.there > 5 && seen.none > 5, JSON.stringify(seen));
+  // On at one level, or by a wave alone, is on.
+  for (const value of [[[0, 0], [0.9, 0], [1, 0.1]], { curve: [[0, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0.1]] }] }]) {
+    const data = JSON.parse(JSON.stringify(IDLE));
+    data.choices[0].options[1].set[0].value = value;
+    for (let version = 0; version < 10; version++) assert.equal(told(data, version).length, 3, `version ${version}: ${JSON.stringify(value)}`);
+  }
+  for (let version = 0; version < 20; version++) assert.deepEqual(told(TEST, version), withNode(TEST, version).taken, 'a profile whose choices all tell');
+});
 
 test('version 0 of a profile with two choices and three spreads is the profile with the keys taken out', () => {
   const { profile, taken, factors } = withNode(TEST, 0);
@@ -468,6 +495,19 @@ const OTHER = { ...JSON.parse(JSON.stringify(TEST)), name: 'versions-other' };
 OTHER.choices[0].name = 'tint';
 OTHER.choices[1].name = 'dark';
 const otherLine = (version) => `This version: ${withNode(OTHER, version).taken.map(({ choice, option }) => `${choice}: ${option}`).join('; ')}`;
+
+test('the page\'s line leaves out the choice that changes nothing in the version', { timeout: 300000 }, async () => {
+  const version = [1, 2, 3, 4, 5, 6, 7, 8].find((v) => withNode(IDLE, v).taken[0].option === 'none');
+  const { page, problems } = await openWith(IDLE, `#p=${IDLE.name}&i=${INTENSITY}&v=${version}`);
+  try {
+    const words = (v) => `This version: ${told(IDLE, v).map(({ choice, option }) => `${choice}: ${option}`).join('; ')}`;
+    assert.ok(!words(version).includes('grain'));
+    await page.waitForFunction((text) => document.getElementById('seeing-version').textContent === text, words(version));
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+  }
+});
 
 test('on version 5 with one profile, a profile chosen from the list is drawn and named at version 5', { timeout: 300000 }, async () => {
   assert.notEqual(otherLine(5), otherLine(0), 'the second profile takes other options at version 5 than at version 0');

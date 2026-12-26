@@ -25,7 +25,7 @@ One frame of the flight through each draft, unaltered and then at intensity 0.25
 | Psilocybin | Surfaces breathe, break into rounded ridges that coil and creep, and glow in their own colours. |
 | LSD | Everything sharpens. Fine, straight ridges run over each surface, edges fringe with colour, and moving things leave trails. |
 | DMT | Surfaces break up in many colours, small cells of every colour take them over, a way in opens, and the view flies through a vast jewelled space that differs with each version. It comes down by way of black. |
-| Ketamine | The world draws away until it is the only light left, down a dark hall or adrift in an endless dark. In about a third of the versions it stays where it is, doubles and sinks into black until only its lights are left. |
+| Ketamine | The world draws away until it is the only light left, down one of three dark halls or adrift in an endless dark. In about a third of the versions it stays where it is, doubles and sinks into black until only its lights are left. |
 | Deliriants | The room keeps its light and colours, and sight goes soft at the edges. Writing comes on the walls, people who were not there stand near or walk by, and a thing is found moved after a blink. |
 
 They are called drafts because that is what they are. Every figure in them is a guess, made from written reports and from
