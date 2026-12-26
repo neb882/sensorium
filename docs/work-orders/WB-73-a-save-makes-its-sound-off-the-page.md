@@ -1,6 +1,6 @@
 # WB-73: a save makes its sound off the page's thread
 
-> **Status 2026-12-26:** written, and mended from a second reading. It starts once the save's third round (WB-68) is on the session branch: both change `web/lib/save-video.js`.
+> **Status 2026-12-26:** built, reviewed and merged into the session branch. The review's added test and its memory figures are in `docs/reports/WB-73.md`.
 
 **Branch:** `wb-73`, from `ccr-3336c323-o8d9o0`. **For:** a builder on Opus 5.6. **Budget:** two hours.
 
