@@ -38,6 +38,8 @@ drawn, and in software on CI one drawing of a heavy draft has taken 15 seconds.
 - A test that reads a clip's own frames makes the clip with `exactClip` (`tests/videotools.mjs`), frame by frame at exact times.
   `makeClip` records at real time, and on a busy machine the recorder can leave a hole in the file that no wait and no second try
   fills. [CI's run 51936092913: no frame between 0 and 0.361 seconds.] `makeClip` is for a test that only needs a video to play.
+- CI's `ffmpeg` is newer than a cloud container's (8.0 and 6.1 on 2026-12-26). It drops the colour tags of `-colorspace` and its like: tag the
+  pictures (`TAG_709` in `save-decoded.test.mjs`). A test that needs something of its own clip asks first whether the clip has it.
 - A wait whose failure is caught and passed over costs its whole limit in every run. Wait for what does come.
 - Take the count of draws just before the action whose draw you want, and wait with `drawnAfter`. A count taken earlier may be passed
   already, and the test then reads the picture before. Before the first draw there is no count: read it as 0, as `draws` does.
