@@ -1,6 +1,6 @@
 # DR-23: LSD and mushrooms show what they are where the page opens
 
-> **Status 2026-12-26:** steps 1 to 5 done, reviewed and merged (`docs/reports/DR-23.md`). Step 6 (the bare strips) written, not started.
+> **Status 2026-12-26:** done: steps 1 to 6 merged (`docs/reports/DR-23.md`).
 
 **Branch:** `dr-23`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **Step 1 is built to last.** **Step 2 is a trial:** drawn and reported, and the main session chooses. Every figure here is guessed.
 

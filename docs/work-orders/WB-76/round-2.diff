@@ -1,0 +1,89 @@
+--- a/web/app.js
++++ b/web/app.js
+@@ -3040,7 +3040,7 @@
+   const { clip, recorder } = recording;
+   if (stop !== null) recording.stopped = recording.stopped || stop;
+   if (recording.how) { // it has ended already, and waits for what is still being read
+-    if (recording.file && recording.stopped !== null) clip.letGo();
++    if (recording.file && recording.stopped !== null) letCameraGo(clip);
+     return;
+   }
+   recording.how = how;
+@@ -3053,7 +3053,7 @@
+   if (!file) { await leaveRecording(RECORD_FAILED); return; }
+   recording.file = file;
+   recordings.set(file, RECORD_ENDED[how] ?? '');
+-  if (recording.stopped !== null) clip.letGo(); // the camera is off at once, and the picture keeps its last frame
++  if (recording.stopped !== null) letCameraGo(clip);
+   let result = 'late';
+   let keepFocus = false;
+   while (result === 'late') {
+@@ -3073,10 +3073,18 @@
+   if (!keepFocus) focusPicture();
+ }
+ 
++/** The camera is off at once, and the microphone with it (AU-20). The picture keeps its last frame. */
++function letCameraGo(clip) {
++  clip.letGo();
++  stopHearing();
++  $('hear-room').checked = false;
++}
++
+ /** The recording under way is let go of, with a line. The camera is drawn on as after "Hold to compare", or, stopped meanwhile, goes. */
+ async function leaveRecording(line) {
+   const { clip, stopped } = state.recording;
+   dropRecording();
++  showRecording(); // not once what was before has been read again: until then it would say that it records
+   if (stopped !== null) {
+     await stopCamera(stopped);
+     if (line === RECORD_SHORT) return; // as a camera stopped with no recording
+--- a/web/lib/camera.js
++++ b/web/lib/camera.js
+@@ -333,9 +333,10 @@
+   async stop() {
+     this.end();
+     let timer;
+-    const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), RECORD_WAIT); });
++    let waited = 0; // counted a second at a time and only while the page is shown: a page put to sleep wakes with one turn, not with its time up
++    const late = new Promise((resolve) => { timer = setInterval(() => { if (!document.hidden && (waited += 1000) >= RECORD_WAIT) resolve(null); }, 1000); });
+     const file = await Promise.race([this.made, late]);
+-    clearTimeout(timer);
++    clearInterval(timer);
+     return this.dropped ? null : file;
+   }
+ 
+--- a/web/tests/camera-record.test.mjs
++++ b/web/tests/camera-record.test.mjs
+@@ -481,6 +481,32 @@
+   assert.deepEqual([await page.locator('#test-video-note').isVisible(), (await look(page)).note], [true, '']);
+ });
+ 
++pageTest('"Stop the camera" while the recording waits for a file turns the camera and the microphone off at once', async (page) => {
++  await cameraOn(page);
++  await pressControl(page, '#hear-room');
++  await page.waitForFunction(() => window.sensorium.cameraState().heard?.samples > 0);
++  await record(page);
++  await chooseSlowly(page);
++  await pressControl(page, '#record');
++  await page.waitForFunction(() => window.recorders.at(-1).state === 'inactive');
++  await page.waitForTimeout(500); // time in which the file of the recording comes
++  await pressControl(page, '#camera');
++  await page.waitForFunction(() => window.sensorium.cameraState().tracks.every((track) => track.state === 'ended'), null, { timeout: 10000 });
++  await page.evaluate(() => window.open('broken by the test'));
++  await opened(page);
++});
++
++pageTest('a recording too short to keep, stopped with the camera, is not said to go on while the picture before it is read again', async (page) => {
++  await choosePicture(page, PICTURE);
++  await page.waitForFunction(() => document.getElementById('picture').width === 32);
++  await cameraOn(page);
++  await page.evaluate(() => { window.shut('gate'); document.getElementById('record').click(); document.getElementById('camera').click(); });
++  const now = await look(page);
++  assert.deepEqual([now.camera, now.recorders, now.note, now.button], [true, ['inactive'], '', 'Record 10 seconds']);
++  await page.evaluate(() => window.open());
++  await photoShown(page);
++});
++
+ pageTest('substance, strength and version changed while it records: it goes on, and opens with what is set then', async (page) => {
+   await cameraOn(page);
+   await record(page);

@@ -1,0 +1,421 @@
+diff --git a/sensorium/sound/effects/auditory_misinterpretation.py b/sensorium/sound/effects/auditory_misinterpretation.py
+index 7670c65..d847a87 100644
+--- a/sensorium/sound/effects/auditory_misinterpretation.py
++++ b/sensorium/sound/effects/auditory_misinterpretation.py
+@@ -273,6 +273,25 @@ class AuditoryMisinterpretation(SoundEffect):
+             "How many bands, from 150 to 6000 Hz, the clip's sound is split into and each given the level of the same "
+             "band of the speech (the nearest whole number). More bands give clearer vowels. Standing: guessed.",
+         ),
++        Param(
++            "music",
++            0.0,
++            1.0,
++            0.0,
++            "Page only (the Python does not read it). Where the clip's sound is broad and steady, how much of its middle, "
++            "from about 220 to 900 Hz, is gathered into the notes of a far-off chord and let go again. Standing: guessed.",
++            strength=True,
++        ),
++        Param(
++            "beat",
++            0.0,
++            1.0,
++            0.0,
++            "Page only. On the same kind of sound, how far its level is shaped as a beat of 70 to 130 a minute. Standing: guessed.",
++            strength=True,
++        ),
++        Param("apart", 8.0, 60.0, 16.0, "Page only. The mean time between the starts of two turns, in seconds. Standing: guessed."),
++        Param("turn", 5.0, 15.0, 11.0, "Page only. How long a turn into music and back lasts, in seconds. Standing: guessed."),
+     )
+ 
+     def apply(self, samples, values):
+diff --git a/web/lib/sound/auditory-misinterpretation.js b/web/lib/sound/auditory-misinterpretation.js
+index 5d24cf1..4420499 100644
+--- a/web/lib/sound/auditory-misinterpretation.js
++++ b/web/lib/sound/auditory-misinterpretation.js
+@@ -12,6 +12,7 @@
+ import { MOST, DEEP_SHIFT, pyRound, recordedSound, recordingFor, traits, u } from './auditory-hallucination.js';
+ import { wall } from './modal.js';
+ import { blockLength } from './guard.js';
++import { rfft } from './fft.js';
+ 
+ export const name = 'auditory-misinterpretation';
+ 
+@@ -189,6 +190,277 @@ export function shaped(carrier, high, speech, start, bands, rate) {
+   return out;
+ }
+ 
++// ---- Noise that turns into music (AU-30, a trial): the page only. ----
++//
++// Where the clip's sound is broad and steady, it is slowly gathered into the notes of a chord and let go again. Nothing is added:
++// what a wide dip takes out of the sound between the notes comes back as the same sound through narrow resonances at the notes,
++// with the same power, so that on broad noise the level stays. Its quarter turn (the resonance's imaginary part) keeps the two from
++// adding up. Every sample depends on what came before alone, so the sound fed in pieces gives the samples of the whole.
++
++const KEY = 5, TURN = 6, WAIT = 7, STAGGER = 8, TEMPO = 9;
++export const MUSIC_STEP = 64; // samples between two values of the slow lines
++export const CENTRE = 447.0, WIDE = 0.5; // the dip: its middle, and its Q
++export const NARROW = 0.008; // a note's width over its pitch: 14 cents
++export const GATHER = 1.9; // on noise that falls 3 dB an octave the notes then have the power that was taken
++export const SPLIT = 600.0; // the drum is under this, the brush over it
++export const DRUM = [1, 0, 0, 0.45, 0.8, 0, 0.3, 0], BRUSH = [0.3, 0.2, 0.9, 0.2, 0.3, 0.2, 1, 0.35];
++export const SLOW = 1.0; // seconds over which the notes are held to no more power than the dip took
++export const HEARD_LOW = 200.0, HEARD_HIGH = 3000.0; // where broad and steady is judged
++export const FRAME = 0.085, MEMORY = 1.0; // a frame, and how long the judge remembers, in seconds
++export const STEADY = [1.6, 3.2], BROAD = [0.6, 1.2]; // open at the first, shut at the second, in dB
++export const MOST_MOVED = 8.0; // the most one frame's change counts, in dB
++export const OPENS = 3.0, SHUTS = 0.4; // seconds the gate takes from end to end
++// Chords made here, as semitones over the version's own first note: pairs that share notes.
++const MINOR = [0, 7, 12, 15, 19, 24], MAJOR = [0, 7, 12, 16, 19, 24], OPEN = [0, 7, 12, 14, 19, 24];
++export const PAIRS = [
++  [[MINOR, [-4, 3, 12, 15, 20, 24]], [MINOR, [-2, 5, 10, 14, 17, 22]], [MINOR, [0, 5, 12, 17, 20, 24]], [OPEN, MINOR]],
++  [[MAJOR, [0, 5, 12, 17, 21, 24]], [MAJOR, [-3, 4, 12, 16, 21, 24]], [OPEN, MAJOR], [MAJOR, [-1, 7, 11, 14, 19, 23]]],
++];
++const smooth = (q) => { const x = Math.min(1, Math.max(0, q)); return x * x * (3 - 2 * x); };
++
++/** The version's key and tempo, and its `k`-th turn into music: `{ start, seconds, chords }`, worked in order. */
++export class Turns {
++  constructor(seed, read, seconds = Infinity) {
++    this.seed = seed;
++    this.read = read;
++    this.seconds = seconds; // a turn ends with the sound at the latest, so that a clip that loops never cuts one
++    this.first = 196.0 * 2 ** (u(0, 0, 0, seed, KEY) * 4 / 12);
++    this.mode = u(1, 0, 0, seed, KEY) < 0.6 ? 0 : 1;
++    this.tempo = 70.0 + 60.0 * u(2, 0, 0, seed, KEY);
++    this.list = [];
++    this.clock = 0.5 + 2.0 * u(0, 0, 0, seed, WAIT);
++  }
++
++  /** The turn under way at `t` seconds, or null. */
++  at(t) {
++    while (this.clock <= t) {
++      const k = this.list.length, start = this.clock;
++      const length = Math.min(15.0, Math.max(5.0, this.read('turn', start) * (0.85 + 0.3 * u(0, k, 0, this.seed, TURN))), this.seconds - start - 0.1);
++      if (length < 5.0) { this.clock = Infinity; break; }
++      const pairs = PAIRS[this.mode];
++      const pair = pairs[Math.min(pairs.length - 1, Math.trunc(u(1, k, 0, this.seed, TURN) * pairs.length))];
++      const back = u(2, k, 0, this.seed, TURN) < 0.35;
++      this.list.push({ k, start, seconds: length, chords: back ? [pair[1], pair[0]] : pair });
++      this.clock = start + length + Math.max(1.0, (this.read('apart', start) - length) * (0.6 + 0.8 * u(1, k, 0, this.seed, WAIT)));
++    }
++    const last = this.list.at(-1);
++    return last && t < last.start + last.seconds ? last : null;
++  }
++}
++
++/** Broad and steady, 0 to 1, from the clip's own sound: judged a frame at a time from what came before. */
++export class Judge {
++  constructor(rate) {
++    this.size = 2 ** Math.round(Math.log2(FRAME * rate));
++    this.window = Float64Array.from({ length: this.size }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / this.size));
++    this.low = Math.max(9, Math.round(HEARD_LOW * this.size / rate));
++    this.high = Math.min(this.size / 2 - 9, Math.round(HEARD_HIGH * this.size / rate));
++    this.keep = Math.exp(-this.size / rate / MEMORY);
++    this.seconds = this.size / rate;
++    this.mean = null;
++    this.before = null;
++    this.moved = null;
++    this.gate = 0.0;
++    this.next = 0.0;
++  }
++
++  /** Takes a frame (a list of channels) and moves the gate: `gate` at its end, `next` at the end of the frame after it. */
++  frame(channels) {
++    const power = new Float64Array(this.high + 10);
++    for (const x of channels) {
++      const { re, im } = rfft(x.map((v, i) => v * this.window[i]), this.size);
++      for (let b = 0; b < power.length; b++) power[b] += re[b] * re[b] + im[b] * im[b];
++    }
++    let sum = 1e-20;
++    for (let b = this.low; b <= this.high; b++) sum += power[b];
++    const level = 10 * Math.log10(sum);
++    if (this.before !== null) {
++      const by = Math.min(MOST_MOVED, Math.abs(level - this.before));
++      this.moved = this.moved === null ? Math.max(by, STEADY[1]) : this.keep * this.moved + (1 - this.keep) * by;
++    }
++    this.before = level;
++    // The mean of the logs, so that one loud call is forgotten as soon as anything else.
++    const logs = power.map((p) => Math.log(p + 1e-30));
++    if (this.mean === null) this.mean = logs;
++    else for (let b = 0; b < logs.length; b++) this.mean[b] = this.keep * this.mean[b] + (1 - this.keep) * logs[b];
++    const smoothed = this.mean.map(Math.exp);
++    let round = 0.0, total = 0.0;
++    for (let b = this.low - 9; b < this.low + 8; b++) round += smoothed[b];
++    for (let b = this.low; b <= this.high; b++) {
++      round += smoothed[b + 8] - smoothed[b - 9];
++      total += this.mean[b] - Math.log(round / 17);
++    }
++    this.rough = -10 / Math.LN10 * total / (this.high - this.low + 1);
++    const open = (value, [full, none]) => Math.min(1, Math.max(0, (none - value) / (none - full)));
++    const to = (this.moved === null ? 0 : open(this.moved, STEADY)) * open(this.rough, BROAD);
++    this.gate = this.next;
++    this.next = Math.min(this.gate + this.seconds / OPENS, Math.max(this.gate - this.seconds / SHUTS, to));
++  }
++}
++
++/** Noise turned into music, fed in pieces: `push(source, sound, from)` gives the changed pieces. `values.at(name, n)` reads a parameter. */
++export class Music {
++  constructor(values, { rate, seed, channels, seconds = Infinity }) {
++    this.values = values;
++    this.rate = rate;
++    this.turns = new Turns(seed, (key, t) => values.at(key, Math.trunc(t * rate)), seconds);
++    this.judge = new Judge(rate);
++    this.seed = seed;
++    this.channels = channels;
++    this.n = 0;
++    this.held = null; // the clip's sound of the frame under way
++    this.filled = 0;
++    this.on = false;
++    this.record = null;
++    const g = Math.tan(Math.PI * CENTRE / rate), k = 1 / WIDE;
++    this.svf = { k, a1: 1 / (1 + g * (g + k)), g };
++    this.follow = 1 - Math.exp(-MUSIC_STEP / (SLOW * rate));
++    this.bus = new Float64Array(MUSIC_STEP);
++  }
++
++  /** The strength of the change at sample `n`: `{ dip, chord }`, how deep the dip is and how far the second chord has come. */
++  line(n) {
++    const t = n / this.rate;
++    const turn = this.turns.at(t);
++    if (!turn) return { turn: null, share: 0.0, beat: 0.0, second: 0.0, t };
++    const q = (t - turn.start) / turn.seconds;
++    const inFrame = (n - this.frameStart) / this.judge.size;
++    const gate = this.judge.gate + (this.judge.next - this.judge.gate) * Math.min(1, inFrame);
++    // Where there is a beat, it comes first and the chord comes up through it: drums, then music.
++    const beat = this.values.at('beat', n), late = beat > 0 ? 0.25 : 0;
++    const swell = smooth((q - late) / (0.45 - late / 2)) * smooth((1 - q) / 0.4);
++    const drums = smooth(q / 0.2) * smooth((0.65 - q) / 0.25);
++    return { turn, share: swell * gate * this.values.at('music', n), beat: drums * gate * beat, second: turn.seconds >= 8 ? smooth((q - 0.45) / 0.2) : 0.0, t };
++  }
++
++  /** The notes of a turn: `{ hertz, by, chord, late }`. */
++  begin(turn) {
++    const { rate } = this;
++    const notes = [];
++    turn.chords.slice(0, turn.seconds >= 8 ? 2 : 1).forEach((chord, c) => {
++      const hertz = chord.map((s) => this.turns.first * 2 ** (s / 12));
++      // Each note takes the noise of `GATHER` of the ear's own bands round it, so that all are heard alike. A resonance of width W and gain 1 passes W * pi / 2.
++      hertz.forEach((f, i) => {
++        const width = NARROW * f;
++        const r = Math.exp(-Math.PI * width / rate), a = 2 * Math.PI * f / rate;
++        notes.push({ chord: c, late: 0.9 * u(i, turn.k, c, this.seed, STAGGER), pr: r * Math.cos(a), pi: r * Math.sin(a), by: (i % 2 ? -2 : 2) * (1 - r) * Math.sqrt(GATHER * (24.7 + 0.108 * f) / (width * Math.PI / 2)), state: new Float64Array(2 * this.channels) });
++      });
++    });
++    this.notes = notes;
++    this.dip = new Float64Array(2 * this.channels);
++    this.took = 0.0;
++    this.gave = 0.0;
++    this.sums = new Float64Array(2 * this.channels); // each channel's own running sums, so that how the sound was cut never shows
++    this.hold1 = 1.0;
++  }
++
++  /** The beat of a turn over `out` from `i` to `stop`: the low part falls away between the drum's hits and the high part between the brush's. */
++  drum(out, i, stop) {
++    const { rate } = this, step = 30.0 / this.turns.tempo; // half a beat
++    this.lows ??= new Float64Array(out.length);
++    const turn = this.from.turn ?? this.to.turn;
++    const a = 1 - Math.exp(-2 * Math.PI * SPLIT / rate);
++    const hit = (t, pattern, fall) => {
++      const at = Math.floor(t / step);
++      let most = 0.0;
++      for (let h = Math.max(0, at - 3); h <= at; h++) { const since = t - h * step; most = Math.max(most, pattern[h % 8] * Math.min(1, since / 0.012) * Math.exp(-Math.max(0, since - 0.012) / fall)); }
++      return most;
++    };
++    // What a beat takes on average is put back: each part keeps its power over a bar.
++    this.bars ??= [DRUM, BRUSH].map((pattern, p) => { let one = 0, two = 0; for (let q = 0; q < 800; q++) { const h = 1 - hit((q / 100 + 8) * step, pattern, p ? 0.07 : 0.16); one += h / 800; two += h * h / 800; } return [one, two]; });
++    const kept = ([one, two], d) => 1 / Math.sqrt(1 - 2 * d * one + d * d * two);
++    for (let j = i; j < stop; j++) {
++      const n = this.n + j, t = Math.max(0, n / rate - turn.start), at = (n % MUSIC_STEP) / MUSIC_STEP;
++      const depth = this.from.beat + (this.to.beat - this.from.beat) * at;
++      const low = (1 - depth * (1 - hit(t, DRUM, 0.16))) * kept(this.bars[0], depth), high = (1 - depth * (1 - hit(t, BRUSH, 0.07))) * kept(this.bars[1], depth);
++      for (let c = 0; c < out.length; c++) {
++        const x = out[c][j];
++        this.lows[c] += a * (x - this.lows[c]);
++        out[c][j] = low * this.lows[c] + high * (x - this.lows[c]);
++      }
++    }
++  }
++
++  push(source, sound) {
++    const size = sound[0].length;
++    const out = sound.map((x) => Float64Array.from(x));
++    const { judge } = this;
++    if (!this.held) { this.held = source.map(() => new Float64Array(judge.size)); this.frameStart = 0; }
++    const { k, a1, g } = this.svf;
++    for (let i = 0; i < size;) {
++      const n = this.n + i;
++      const inStep = n % MUSIC_STEP;
++      const stop = Math.min(size, i + MUSIC_STEP - inStep);
++      if (inStep === 0) {
++        if (n > 0 && n % judge.size === 0) {
++          judge.frame(this.held);
++          this.frameStart = n;
++        }
++        this.from = this.line(n);
++        this.to = this.line(n + MUSIC_STEP);
++        const live = this.from.turn && (this.from.share > 0 || this.to.share > 0);
++        if (live && (!this.on || this.on !== this.from.turn)) this.begin(this.from.turn);
++        this.on = live ? this.from.turn : null;
++        if (this.on) {
++          for (const note of this.notes) {
++            const w = (line) => (note.chord ? Math.sqrt(line.second) : Math.sqrt(1 - line.second)) * smooth((line.t - this.on.start - note.late) / 1.5);
++            note.w0 = w(this.from) * note.by;
++            note.w1 = this.to.turn === this.on ? w(this.to) * note.by : 0;
++            if (!(note.w0 || note.w1)) note.state.fill(0);
++          }
++          this.sounding = this.notes.filter((note) => note.w0 || note.w1);
++          const share = [this.from.share, this.to.turn === this.on ? this.to.share : 0];
++          // The powers of the step before, each step weighed alike whatever pieces it came in.
++          let sumTook = 0.0, sumGave = 0.0;
++          for (let c = 0; c < this.channels; c++) { sumTook += this.sums[2 * c]; sumGave += this.sums[2 * c + 1]; }
++          this.took += this.follow * (sumTook - this.took); this.gave += this.follow * (sumGave - this.gave);
++          this.sums.fill(0);
++          const hold = this.gave > this.took ? Math.sqrt(this.took / this.gave) : 1;
++          this.hold0 = this.hold1;
++          this.hold1 = hold;
++          this.d0 = 1 - Math.sqrt(1 - share[0]); this.d1 = 1 - Math.sqrt(1 - share[1]);
++          this.q0 = Math.sqrt(share[0]); this.q1 = Math.sqrt(share[1]);
++        }
++        this.record?.push({ n, share: this.from.share, hold: this.on ? this.hold1 : 1, moved: judge.moved, rough: judge.rough, gate: judge.gate });
++      }
++      if (this.on) {
++        const length = stop - i, first = (this.n + i) % MUSIC_STEP;
++        for (let c = 0; c < out.length; c++) {
++          const x = sound[c], y = this.bus.fill(0);
++          for (const { state, pr, pi, w0, w1 } of this.sounding) {
++            let re = state[2 * c], im = state[2 * c + 1];
++            const by = (w1 - w0) / MUSIC_STEP;
++            for (let j = 0; j < length; j++) {
++              const next = pr * re - pi * im + x[i + j];
++              im = pr * im + pi * re;
++              re = next;
++              y[j] += (w0 + by * (first + j)) * im;
++            }
++            state[2 * c] = re; state[2 * c + 1] = im;
++          }
++          let s1 = this.dip[2 * c], s2 = this.dip[2 * c + 1], took = this.sums[2 * c], gave = this.sums[2 * c + 1];
++          for (let j = 0; j < length; j++) {
++            const v = x[i + j], at = (first + j) / MUSIC_STEP;
++            const v1 = a1 * (s1 + g * (v - s2)), v2 = s2 + g * v1;
++            s1 = 2 * v1 - s1; s2 = 2 * v2 - s2;
++            const middle = k * v1;
++            took += middle * middle; gave += y[j] * y[j];
++            out[c][i + j] = v - (this.d0 + (this.d1 - this.d0) * at) * middle + (this.q0 + (this.q1 - this.q0) * at) * (this.hold0 + (this.hold1 - this.hold0) * at) * y[j];
++          }
++          this.dip[2 * c] = s1; this.dip[2 * c + 1] = s2;
++          this.sums[2 * c] = took; this.sums[2 * c + 1] = gave;
++        }
++      }
++      if (this.from.beat > 0 || this.to.beat > 0) this.drum(out, i, stop);
++      else if (this.lows) this.lows.fill(0);
++      for (let c = 0; c < source.length; c++) this.held[c].set(source[c].subarray(i, stop), (this.n + i) - this.frameStart);
++      i = stop;
++    }
++    this.n += size;
++    return out;
++  }
++}
++
+ /**
+  * The sound with the phrases misheard: one new Float64Array for each channel. `sound` is never written into.
+  * `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at one sample.
+@@ -196,10 +468,13 @@ export function shaped(carrier, high, speech, start, bands, rate) {
+  * `recordings` is the four readings, as the voices take them, or null: every phrase is then left out, and the clip's sound
+  * is its own (the voices' rule, the owner's word of 2026-12-04).
+  */
+-export function apply(sound, values, { rate, seed, recordings = null }) {
++export function apply(sound, values, { rate, seed, recordings = null, source = null }) {
+   if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
+   const size = sound[0].length;
+   const read = (key, t) => values.at(key, Math.min(size - 1, Math.max(0, Math.trunc(t * rate))));
++  const music = values.one('music', 0, size).some((v) => v > 0) || values.one('beat', 0, size).some((v) => v > 0);
++  const turned = (x) => (music ? new Music(values, { rate, seed, channels: x.length, seconds: size / rate }).push(source ?? sound, x) : x);
++  if (!values.one('amount', 0, size).some((v) => v > 0)) return turned(sound);
+   const voices = traits(seed);
+   const out = sound.map((x) => Float64Array.from(x));
+   const lead = pyRound(LEAD * rate);
+@@ -222,5 +497,5 @@ export function apply(sound, values, { rate, seed, recordings = null }) {
+       for (let n = 0; n < stop - start; n++) x[start + n] += amount[n] * edge[n] * (v[ch][n] - high[ch][n]);
+     });
+   }
+-  return out;
++  return turned(out);
+ }
+diff --git a/web/profiles/ketamine-draft.json b/web/profiles/ketamine-draft.json
+index f3fe9bc..de8f40d 100644
+--- a/web/profiles/ketamine-draft.json
++++ b/web/profiles/ketamine-draft.json
+@@ -1297,6 +1297,27 @@
+           ]
+         ]
+       }
++    },
++    {
++      "effect": "auditory-misinterpretation",
++      "standing": "guessed",
++      "source": "docs/research/sound/report.md: in a study of three volunteers in a scanner, the machine's noise came to sound like music to two, and like drums first to one of them. The page only. Every figure is guessed, and nobody has listened to it.",
++      "params": {
++        "music": [
++          [
++            0,
++            0
++          ],
++          [
++            0.5,
++            0
++          ],
++          [
++            1,
++            0.6
++          ]
++        ]
++      }
+     }
+   ],
+   "closed": {
+diff --git a/web/sound-effects.json b/web/sound-effects.json
+index 41c8d02..2f8512c 100644
+--- a/web/sound-effects.json
++++ b/web/sound-effects.json
+@@ -325,6 +325,42 @@
+         "does": "How many bands, from 150 to 6000 Hz, the clip's sound is split into and each given the level of the same band of the speech (the nearest whole number). More bands give clearer vowels. Standing: guessed.",
+         "strength": false,
+         "steady": false
++      },
++      {
++        "name": "music",
++        "low": 0.0,
++        "high": 1.0,
++        "default": 0.0,
++        "does": "Page only (the Python does not read it). Where the clip's sound is broad and steady, how much of its middle, from about 220 to 900 Hz, is gathered into the notes of a far-off chord and let go again. Standing: guessed.",
++        "strength": true,
++        "steady": false
++      },
++      {
++        "name": "beat",
++        "low": 0.0,
++        "high": 1.0,
++        "default": 0.0,
++        "does": "Page only. On the same kind of sound, how far its level is shaped as a beat of 70 to 130 a minute. Standing: guessed.",
++        "strength": true,
++        "steady": false
++      },
++      {
++        "name": "apart",
++        "low": 8.0,
++        "high": 60.0,
++        "default": 16.0,
++        "does": "Page only. The mean time between the starts of two turns, in seconds. Standing: guessed.",
++        "strength": false,
++        "steady": false
++      },
++      {
++        "name": "turn",
++        "low": 5.0,
++        "high": 15.0,
++        "default": 11.0,
++        "does": "Page only. How long a turn into music and back lasts, in seconds. Standing: guessed.",
++        "strength": false,
++        "steady": false
+       }
+     ]
+   },
