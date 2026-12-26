@@ -492,16 +492,19 @@ straight lids, and one line of cyan, magenta, violet or gold on each crest (desc
 lets each patch of the scene sink to nearly plain and rise again in its own time, one rise and fall every `breath`
 seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
 paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. `skyline`
-keeps the round ridges clear of a sky: they fade over the last ridge before it, and so off a bare stem that stands before
+keeps the ridges, round or straight, clear of a sky: they fade over the last ridge before it, and so off a bare stem that stands before
 one, so that the skyline stays one line. A sky here is a plain place at least 1.55 times as light as the ground, or 1.15 times
 where it is blue: a pale wall keeps its ridges, and a grey sky over snow or in mist has no fade before it. A plain sky
 takes no ridges, in any light, between trees, and over snow or pale ground. Where a wall and a sky cannot be told apart the
 place is left clean, since a sky full of coils is seen at once. So a pale plain wall much lighter than its floor stays clean
 unless the frame shows a room by four things together: the wall runs down past the middle, the floor is smooth, the top is
 broken by hangings, and the wall's colour differs from side to side. A pale wall over a rough floor of its own light, or a
-grey or white one over any pale floor, stays clean too.
+grey or white one over any pale floor, stays clean too. `lead` keeps the straight ridges to patches of their own and
+leaves the others to the tiles of `surface-geometry`, which has the same parameter: both read one field of patches
+(`web/lib/lead.js`), so that at 1 no place has both. Round ridges do not heed it. A nest of straight ridges goes by the
+surface's grain only where that is sure, so that it holds still among twigs as the camera moves.
 Parameters: `amount`, `size`, `whorls`, `corners`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`,
-`breath`, `gaze`, `skyline`, `adapt`. Missing: ridges that follow a surface's depth.
+`breath`, `gaze`, `skyline`, `adapt`, `lead`. Missing: ridges that follow a surface's depth.
 
 ### `surface-geometry`
 
@@ -514,8 +517,9 @@ turns from stars to crosses and swells, and now and then a front crosses it, beh
 grows out from its middle as `amount` rises, so that the figures that stand are joined at any `amount`, and all stand at 1.
 Plain places take less than textured ones, green foliage about as much as stone, and a sky none. `tint` lays cyan, magenta,
 violet and gold in the grooves. `lift` carries one large pattern of 6 to 12 folds in from the frame's edges, over the air
-too. It sticks to the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
-`tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns that follow a surface's depth, and a way to tell a
+too. `lead` keeps the tiles to patches of their own and leaves the others to the straight ridges of `surface-relief`. It sticks to
+the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
+`tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`, `lead`. Missing: patterns that follow a surface's depth, and a way to tell a
 wall nearly twice as light as the ground from a sky.
 
 ### `climbing-figures`

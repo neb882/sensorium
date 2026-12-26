@@ -45,9 +45,9 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { movedOf } from '../lib/follow.js';
-import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
+import { meanLightness } from '../lib/adapt.js';
 import { LEAD_GLSL } from '../lib/lead.js';
-import { AT_GLSL, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
+import { AT_GLSL, BLUR_PAIRS, EVEN, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -58,37 +58,6 @@ const NEAR = 0.0045;     // the first blur of the lightness, of the height
 const BEND = 0.01;       // the blur of the lightness that shifts the lines
 const GRAIN = 0.05;      // how far slopes are averaged for the grain, of the height
 export const PATCH = 0.75;      // the spacing of the patches' middles, of the height
-
-// The lightness of the picture (a) on a copy of GRAIN_ROWS rows, for the grain, which needs no more. Each pixel takes the picture's over
-// twice its own width, less the further off they are. [FIELD in lib/textured.js holds one or two of the picture's by turns where the
-// copy is two thirds as high, and a grain read off that pulses by several degrees with every pixel that a camera moves.] The squares of
-// the channels stand for their light, which is near enough here.
-const EVEN = `
-uniform sampler2D uImage;
-uniform sampler2D uMean;
-uniform float uAdapt;
-uniform float uScale;
-out vec4 outColour;
-${COLOUR_GLSL}
-${ADAPT_GLSL}
-void main() {
-  ivec2 size = textureSize(uImage, 0);
-  vec2 middle = gl_FragCoord.xy * uScale;
-  ivec2 first = max(ivec2(0), ivec2(ceil(middle - uScale - 0.5))), last = min(size, ivec2(floor(middle + uScale + 0.5)));
-  float sum = 0.0, total = 0.0;
-  for (int y = first.y; y < last.y; y++) {
-    float down = 1.0 - abs(float(y) + 0.5 - middle.y) / uScale;
-    for (int x = first.x; x < last.x; x++) {
-      float w = max(0.0, down * (1.0 - abs(float(x) + 0.5 - middle.x) / uScale));
-      vec3 c = texelFetch(uImage, ivec2(x, y), 0).rgb;
-      sum += w * dot(c * c, LUMINANCE);
-      total += w;
-    }
-  }
-  float lightness = pow(max(sum / max(total, 1e-6), 1e-9), 1.0 / 3.0);
-  if (uAdapt > 0.0) lightness *= adaptGain(texelFetch(uMean, ivec2(0), 0).r, uAdapt);
-  outColour = vec4(0.0, 0.0, 0.0, lightness);
-}`;
 
 const GROUND = `
 uniform sampler2D uNear;
@@ -655,7 +624,7 @@ export default {
   create(gpu, { seed, shared = 0 }) {
     const programs = {
       field: gpu.program('textured/field', FIELD),
-      even: gpu.program('surface-geometry/even', EVEN),
+      even: gpu.program('textured/even', EVEN),
       blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
       slope: gpu.program('textured/slope', SLOPE),
       textured: gpu.program('textured', TEXTURED),

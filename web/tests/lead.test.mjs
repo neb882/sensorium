@@ -1,4 +1,4 @@
-// DR-23, a trial: `lead` keeps the straight ridges of `surface-relief` and the tiles of `surface-geometry` to patches of their own. With it at 1
+// DR-23: `lead` keeps the straight ridges of `surface-relief` and the tiles of `surface-geometry` to patches of their own. With it at 1
 // hardly a pixel is changed by both, though each still covers a good part of the picture; with it at 0 they lie over one another, and the
 // seed the two share changes nothing. Each effect is drawn alone over the same rough grey picture, in four versions. Nothing is shown to a person.
 // Broken to prove it (docs/reports/DR-23.md): the ridges' share taken out of STANDING, and the tiles' out of `figure`.

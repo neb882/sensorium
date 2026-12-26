@@ -26,9 +26,9 @@
 //  18. at `corners` 1 nothing changes at once on a photograph that slides; ridges lie along a strong grain; they are lit from one side,
 //      travel, swell, have the four colours and close into eyes; no figure or eye is cut short by the
 //      search for them; and a thin trunk before the sky takes no ridges;
-//  19. with `skyline` the edge of a hill stays one line with its stems on it, in eight versions of the psilocybin draft, a thin
-//      trunk takes no ridges, the ground further in keeps its own, and at `corners` 1 it changes no byte (FX-106). Pale walls, indoors
-//      and drawn, and pale stones keep their ridges; the fade is one ridge wide; those eight versions have all three widths of ridge.
+//  19. with `skyline` the edge of a hill stays one line with its stems on it, in eight versions of the psilocybin draft and of LSD's, a thin
+//      trunk takes no ridges, and the ground further in keeps its own (FX-106; the straight ridges of `corners` 1 since DR-23). Pale walls, indoors
+//      and drawn, and pale stones keep their ridges; the fade is one ridge wide; psilocybin's eight versions have all three widths of ridge.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -574,14 +574,49 @@ test('no eye and no figure is cut short by how far it is looked for, zoomed out 
   await draw(wall(), { texture: 0, gaze: 1, swell: 1, size: 0.012 }, { seconds: 7, moved: { x: 0, y: 0, turn: 0, zoom: 0.01, speed: 0 } });
 });
 
-test('with corners nothing changes at once on a photograph that slides', async () => {
-  const values = { ...DEFAULTS, amount: 0.8, size: 0.016, corners: 1, paint: 0.002, tint: 0.45, speed: 0.2, texture: 0.5, ceiling: 0.7, swell: 0.45, breath: 6.5 };
-  // Each bar lies between what it does (0.08, 0.02 and 0.24 percent) and what it does with no shrink before a change (0.59, 0.49, 2.53).
-  for (const [picture, bar] of [['scenes/room.jpg', 0.003], ['scenes/hillside.jpg', 0.002], ['photo.png', 0.008]]) {
-    const { share, most } = await slide(session.page, { effect: 'surface-relief', values, picture, frames: 16 });
-    console.log(`${picture}: ${(100 * share).toFixed(2)} percent of the blocks change by over 10 levels in a frame; the most ${most.toFixed(1)}`);
-    assert.ok(share < bar, `${picture}: ${(100 * share).toFixed(2)} percent of the blocks`);
+for (const [width, height, frames] of [[640, 360, 8], [1280, 720, 6]]) test(`with corners nothing changes at once on a photograph that slides, at the LSD draft's own values, on ${height} rows`, async () => {
+  // The bars are for 640 by 360 and hold at twice that. Each lay between what the ridges did and what they did with no shrink before a change (0.59, 0.49, 2.53
+  // percent). The values are the draft's, read here: a list of them had gone stale, and stronger, wider ridges jumped on 1 to 5 percent (DR-23).
+  // `lead` 0, so that every nest is judged and not those of half the patches.
+  for (const level of [0.5, 0.75, 1]) {
+    const values = { ...DEFAULTS, ...draftValues('lsd', level), lead: 0 };
+    assert.equal(values.corners, 1, 'the draft has straight ridges');
+    for (const [picture, bar] of [['scenes/room.jpg', 0.003], ['scenes/hillside.jpg', 0.002], ['photo.png', 0.008]]) {
+      const { share, most } = await slide(session.page, { effect: 'surface-relief', values, picture, frames, width, height });
+      console.log(`${picture}, ${height} rows, at ${level}: ${(100 * share).toFixed(2)} percent of the blocks change by over 10 levels in a frame; the most ${most.toFixed(1)}`);
+      assert.ok(share < bar, `${picture}, ${height} rows, at ${level}: ${(100 * share).toFixed(2)} percent of the blocks`);
+    }
   }
+});
+
+test('with corners the nests hold still on the page\'s own moving hillside, at the LSD draft\'s own values', async () => {
+  // A clip of twigs wavers where a slid photograph does not, and the scene is followed as the page follows it. The mean and the worst of 24 frames, in percent
+  // of the blocks: 0.0 and 0.3 (DR-23), and with a nest that goes by any grain, as before, over 1.
+  const values = { ...DEFAULTS, ...draftValues('lsd', 0.5), lead: 0 };
+  const shares = await session.page.evaluate(async (values) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const own = (await import('./effects/surface-relief.js')).default;
+    let told = null;   // where the effect is told the scene is: the turn and the zoom are in no frame's result
+    const module = { ...own, create: (...given) => { const made = own.create(...given); return { ...made, apply(call) { told = { ...call.info.moved }; return made.apply(call); } }; } };
+    const [width, height] = [640, 360], canvas = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+    const drawer = new Session(createRenderer(createGpu(document.createElement('canvas')), () => module), width, height, [module], [], null, 0);
+    canvas.imageSmoothingQuality = 'high';
+    let before = null, last = null;
+    const shares = [];
+    for (let k = 0; k <= 24; k++) {
+      canvas.drawImage(await createImageBitmap(await window.sensorium.testFrame(k, 'hillside')), 0, 0, width, height);
+      const out = drawer.frame(canvas.getImageData(0, 0, width, height), [values], { index: k, seconds: k / 24, repeat: false }, { blocks: true, show: false, follow: true });
+      const [now, moved] = [out.data.slice(), told];
+      if (before) { const all = window.changedBlocks(now, before, moved, last, width, height); if (all.length < 300) throw new Error(`only ${all.length} blocks compared`); shares.push(all.filter((change) => change > 10).length / all.length); }
+      [before, last] = [now, moved];
+    }
+    drawer.dispose();
+    return shares;
+  }, values);
+  const [mean, worst] = [shares.reduce((a, b) => a + b, 0) / shares.length, Math.max(...shares)];
+  console.log(`the moving hillside: ${(100 * mean).toFixed(2)} percent of the blocks change by over 10 levels in a frame, ${(100 * worst).toFixed(2)} at worst`);
+  assert.ok(mean < 0.005 && worst < 0.02, `${(100 * mean).toFixed(2)} percent, ${(100 * worst).toFixed(2)} at worst`);
 });
 
 test('with corners the ridges lie along a strong grain', async () => {
@@ -840,8 +875,8 @@ test('a pan dims an effect by the share its `dims` names, and the relief by a th
   kept.forEach((share, i) => assert.ok(Math.abs(share - wanted[i]) < 0.02, `kept ${share}, wanted ${wanted[i]}`));
 });
 
-test('with skyline a hill keeps one whole edge with its stems on it, as the psilocybin draft draws it', async () => {
-  const profile = JSON.parse(fs.readFileSync(new URL('../profiles/psilocybin-draft.json', import.meta.url), 'utf8'));
+for (const draft of ['psilocybin', 'lsd']) test(`with skyline a hill keeps one whole edge with its stems on it, as the ${draft} draft draws it`, async () => {
+  const profile = JSON.parse(fs.readFileSync(new URL(`../profiles/${draft}-draft.json`, import.meta.url), 'utf8'));
   const found = await session.page.evaluate(async (data) => {
     const { createGpu } = await import('./lib/gpu.js');
     const { versioned, parseProfile, settledValues } = await import('./lib/profile.js');
@@ -887,24 +922,29 @@ test('with skyline a hill keeps one whole edge with its stems on it, as the psil
         instance.apply({ input: source, output, values: { ...settledValues(read, 1, 1, {}, 7, 1, null)[place], ...own }, info: { seconds: 7 }, width, height });
         return gpu.readback(output);
       };
-      const [with_, without] = [draw({}), draw({ skyline: 0 })];
+      const [with_, without] = [draw({ lead: 0 }), draw({ lead: 0, skyline: 0 })];
+      /** How many pixels in the band of the hill's edge are on the other side of light and dark than they were. */
+      const ragged = (out) => { let n = 0; for (let k = 4 * width * 80; k < 4 * width * 200; k += 4) n += (out[k + 1] < 140) !== (pixels[k + 1] < 140); return n; };
       // Further in than two ridges from any sky: the lowest third.
       let apart = 0;
       for (let k = 4 * width * 240; k < with_.length; k++) apart = Math.max(apart, Math.abs(with_[k] - without[k]));
-      return { with: loose(with_), without: loose(without), apart, size: settledValues(read, 1, 1, {}, 7, 1, null)[place].size };
+      return { with: loose(with_), without: loose(without), ragged: [ragged(with_), ragged(without)], apart, size: settledValues(read, 1, 1, {}, 7, 1, null)[place].size };
     });
   }, profile);
   console.log(`loose pieces by version: ${found.map((one) => `[${one.with}] and [${one.without}] without`).join('; ')}`);
   const sizes = found.map((one) => one.size);
-  assert.ok(sizes[0] === 0.024 && sizes.includes(0.036) && sizes.some((size) => size > 0.027 && size < 0.031), `the versions' ridges: ${sizes}`);
+  console.log(`pixels of the edge that changed sides: ${found.map((one) => one.ragged.join(' and ')).join('; ')} without`);
+  if (draft === 'psilocybin') assert.ok(sizes[0] === 0.024 && sizes.includes(0.036) && sizes.some((size) => size > 0.027 && size < 0.031), `the versions' ridges: ${sizes}`);
   for (const [version, one] of found.entries()) {
     assert.deepEqual(one.with, [], `version ${version}: pieces of the hill or its stems are loose`);
-    assert.ok(one.without.length >= 2, `version ${version}: without skyline nothing is torn, so the picture proves nothing`);
+    // Straight ridges tear nothing loose there. They draw the edge itself as a zigzag.
+    if (draft === 'psilocybin') assert.ok(one.without.length >= 2, `version ${version}: without skyline nothing is torn, so the picture proves nothing`);
+    assert.ok(one.ragged[0] === 0 && one.ragged[1] > 150, `version ${version}: ${one.ragged[0]} pixels of the edge changed sides, and ${one.ragged[1]} without skyline`);
     assert.equal(one.apart, 0, `version ${version}: the ground far from the sky is changed too`);
   }
 });
 
-test('with skyline a thin trunk takes no ridges, a wide one does, and the straight ridges are left alone', async () => {
+test('with skyline a thin trunk takes no ridges, a wide one does, round or straight', async () => {
   const wood = (wide) => picture((x, y, n) => (y > 180 ? trees(n) : Math.abs(x - 240) < wide / 2 ? [70 + 6 * n, 60 + 6 * n, 50 + 6 * n] : [190, 205, 215]));
   const values = { texture: 0.5, size: 0.03, ceiling: 0.7 };
   const box = [238, 20, 243, 150];
@@ -917,41 +957,64 @@ test('with skyline a thin trunk takes no ridges, a wide one does, and the straig
   assert.ok(change_[0][0] > 3, 'the trunk takes no ridges without skyline, so it proves nothing');
   assert.ok(change_[1][0] < 0.5, `the trunk changed by ${change_[1][0].toFixed(2)} levels`);
   assert.ok(Math.abs(change_[1][1] - change_[0][1]) < 0.1, 'the wide trunk lost its ridges');
-  const [without, with_] = [await draw(wood(6), { ...values, corners: 1, skyline: 0 }, { seconds: 2 }), await draw(wood(6), { ...values, corners: 1, skyline: 1 }, { seconds: 2 })];
-  samePixels(with_, without, 'at corners 1 skyline changed a byte');
+  const [thin, wide] = await drawEach([wood(6), wood(90)], { ...values, corners: 1, skyline: 1 }), [, before] = await drawEach([wood(6), wood(90)], { ...values, corners: 1, skyline: 0 });
+  const straight = [moved(thin, wood(6), box), moved(wide, wood(90), box), moved(before, wood(90), box)];
+  console.log(`straight: ${straight.map((v) => v.toFixed(2)).join(', ')}`);
+  assert.ok(straight[0] < 0.5 && straight[2] > 3 && Math.abs(straight[1] - straight[2]) < 0.1, `straight ridges on the thin trunk, on the wide one and on that without skyline: ${straight}`);
 });
 
-/** How much of the change that the relief makes in each of `boxes` it still makes with `skyline`, on `input`. */
-async function kept(input, boxes, values) {
+/** A frame of one of the page's own moving scenes, at the tests' size. */
+async function ofScene(place, frame) {
+  const text = await session.page.evaluate(async ({ place, frame, width, height }) => {
+    const context = new OffscreenCanvas(width, height).getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(await createImageBitmap(await window.sensorium.testFrame(frame, place)), 0, 0, width, height);
+    const { data } = context.getImageData(0, 0, width, height);
+    let text = '';
+    for (let k = 0; k < data.length; k += 4) text += String.fromCharCode(data[k], data[k + 1], data[k + 2]);
+    return btoa(text);
+  }, { place, frame, width: WIDTH, height: HEIGHT });
+  return { width: WIDTH, height: HEIGHT, rgb: new Uint8Array(Buffer.from(text, 'base64')) };
+}
+
+/** How much of the change that the relief makes in each of `boxes` it still makes with `skyline`, on `input`. With `bare` a box it leaves alone either way gives null. */
+async function kept(input, boxes, values, bare = false) {
   const [without, with_] = [await draw(input, { ...values, skyline: 0 }, { seconds: 2 }), await draw(input, { ...values, skyline: 1 }, { seconds: 2 })];
   return boxes.map((box) => {
     const [all, left] = [moved(without, input, box), moved(with_, input, box)];
+    if (bare && all <= 1) return null;
     assert.ok(all > 1, `without skyline the relief changes ${box} by ${all.toFixed(2)} levels, so it proves nothing`);
     return left / all;
   });
 }
 
-test('with skyline pale walls and pale stones keep their ridges: they are no sky', async () => {
-  const values = { texture: 0.6, ceiling: 1, size: 0.036 };
+for (const corners of [0, 1]) test(`with skyline pale walls and pale stones keep their ridges: they are no sky, at corners ${corners}`, async () => {
+  const values = { texture: 0.6, ceiling: 1, size: 0.036, corners };
   // A plain wall under a dark ceiling, its lightness 1.4 times that of a rough floor, and a rough pale stone on dark ground under a sky.
   const pale = picture((x, y, n) => (y < 25 ? trees(n) : y < 125 ? [145, 145, 145] : rough(n, 90, 90, 90, 0.2)));
   const stone = picture((x, y, n) => (y < 90 ? [220, 220, 220] : x > 190 && x < 290 && y > 160 && y < 235 ? rough(n, 205, 205, 205, 0.2) : trees(n)));
-  const told = [['a pale wall', (await kept(pale, [[20, 45, 460, 105]], values))[0]], ['a pale stone', (await kept(stone, [[205, 175, 275, 220]], values))[0]]];
+  // Straight ridges leave some pale plain places clean of themselves (STANDING): those say nothing here.
+  const bare = corners === 1;
+  const told = [['a pale wall', (await kept(pale, [[20, 45, 460, 105]], values, bare))[0]], ['a pale stone', (await kept(stone, [[205, 175, 275, 220]], values, bare))[0]]];
   // The page's own photographs of rooms, each wall or thing in parts of the frame.
   for (const [name, ...boxes] of [['waiting-room', [0.09, 0.17, 0.16, 0.78], [0.38, 0.32, 0.65, 0.51]], ['living-room', [0.55, 0.17, 0.81, 0.48]], ['stairs', [0.1, 0.2, 0.2, 0.41]], ['car-park', [0.05, 0.21, 0.18, 0.48]], ['kitchen', [0.74, 0.37, 0.93, 0.8]]]) {
     const at = boxes.map(([x0, y0, x1, y1]) => [x0 * WIDTH, y0 * HEIGHT, x1 * WIDTH, y1 * HEIGHT].map(Math.round));
-    (await kept(await photograph(`dream/${name}.jpg`), at, values)).forEach((share, i) => told.push([`${name} ${i}`, share]));
+    (await kept(await photograph(`dream/${name}.jpg`), at, values, bare)).forEach((share, i) => told.push([`${name} ${i}`, share]));
   }
+  // The page's bedroom as its camera moves, which is not wholly sure to be a room: its walls lost their straight ridges (DR-23). The round ones still lose some.
+  if (corners) for (const frame of [0, 120]) told.push([`the bedroom at frame ${frame}`, (await kept(await ofScene('room', frame), [[30, 10, 125, 100]], { ...values, texture: 0.2 }))[0]]);
+  if (bare) told.splice(0, told.length, ...told.filter(([, share]) => share !== null));
   console.log(`kept with skyline: ${told.map(([name, share]) => `${name} ${share.toFixed(2)}`).join(', ')}`);
+  assert.ok(told.length >= (bare ? 6 : 8), `only ${told.length} places judged`);
   for (const [name, share] of told) assert.ok(share > 0.8, `${name} keeps only ${share.toFixed(2)} of its ridges`);
 });
 
-test('with skyline the ridges fade over one ridge before a sky, dim and blue or pale', async () => {
+for (const corners of [0, 1]) test(`with skyline the ridges fade over one ridge before a sky, dim and blue or pale, at corners ${corners}`, async () => {
   const size = 0.03, ridge = size * HEIGHT, horizon = 100;
   // Between two depths under the horizon, in ridges.
   const row = (from, to) => [0, Math.round(horizon + from * ridge), WIDTH, Math.round(horizon + to * ridge)];
   for (const [name, sky] of [['pale', [220, 220, 220]], ['blue', [60, 95, 170]]]) {
-    const [edge, near, deep] = await kept(picture((x, y, n) => (y < horizon ? sky : trees(n))), [row(0, 0.3), row(1.2, 1.5), row(3, 5)], { texture: 0.6, ceiling: 1, size });
+    const [edge, near, deep] = await kept(picture((x, y, n) => (y < horizon ? sky : trees(n))), [row(0, 0.3), row(1.2, 1.5), row(3, 5)], { texture: 0.6, ceiling: 1, size, corners });
     console.log(`a ${name} sky: ${edge.toFixed(2)} kept at its edge, ${near.toFixed(2)} a ridge and a third under it, ${deep.toFixed(2)} at four`);
     assert.ok(edge < 0.4, `the ridges run up to the ${name} sky: ${edge.toFixed(2)}`);
     assert.ok(near > 0.85 && deep > 0.99, `the fade under the ${name} sky is wider than a ridge: ${near.toFixed(2)}, ${deep.toFixed(2)}`);

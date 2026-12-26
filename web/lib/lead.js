@@ -1,4 +1,4 @@
-// One field of patches that two effects share, so that in each patch of a surface one pattern leads and the other gives way (DR-23, a trial).
+// One field of patches that two effects share, so that in each patch of a surface one pattern leads and the other gives way (DR-23).
 // `surface-relief` draws its ridges where the field is low and `surface-geometry` its tiles where it is high. Between the two lies a soft
 // border in which each has faded before the other comes, so that no place has both.
 //

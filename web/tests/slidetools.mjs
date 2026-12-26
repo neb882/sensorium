@@ -47,6 +47,26 @@ void main() {
         return target;
       };
     };
+    // The mean change of each block of 20 by 20 of `now` against `before` at the same place in the scene, by where each says the scene was; blocks that were not all in the frame are left out.
+    window.changedBlocks = (now, before, moved, last, width, height) => {
+      const out = [];
+      const [c, s] = [Math.cos(moved.turn - last.turn), Math.sin(moved.turn - last.turn)].map((v) => (v * last.zoom) / moved.zoom);
+      for (let y = 0; y + 20 <= height; y += 20) for (let x = 0; x + 20 <= width; x += 20) {
+        let sum = 0, inside = true;
+        for (let v = y; v < y + 20 && inside; v++) for (let u = x; u < x + 20; u++) {
+          // Where this place of the scene was a frame ago.
+          const [dx, dy] = [u + 0.5 - width / 2 - moved.x, v + 0.5 - height / 2 - moved.y];
+          const px = width / 2 + last.x + c * dx + s * dy - 0.5, py = height / 2 + last.y - s * dx + c * dy - 0.5;
+          const i = Math.floor(px + 1e-6), j = Math.floor(py + 1e-6);
+          if (i < 0 || j < 0 || i > width - 2 || j > height - 2) { inside = false; break; }
+          const f = Math.max(0, px - i), g = Math.max(0, py - j), a = (v * width + u) * 4, b = (j * width + i) * 4, d = b + 4 * width;
+          for (let q = 0; q < 3; q++) sum += Math.abs(now[a + q] - ((before[b + q] * (1 - f) + before[b + 4 + q] * f) * (1 - g) + (before[d + q] * (1 - f) + before[d + 4 + q] * f) * g));
+        }
+        if (!inside) continue;
+        out.push(sum / 1200);
+      }
+      return out;
+    };
     window.moveAt = (step, k) => ({ x: step.x * k, y: step.y * k, turn: step.turn * k, zoom: step.zoom ** k });
   });
 }
@@ -69,23 +89,7 @@ export function slide(page, { effect, values, picture, move = MOVES.slide, seed 
       const [moved, last] = [window.moveAt(move, k), window.moveAt(move, k - 1)];
       instance.apply({ input: at(moved), output, values, info: { seconds: 14, moved: { ...moved, speed: 0 } }, width, height });
       const now = gpu.readback(output).slice();
-      const [c, s] = [Math.cos(moved.turn - last.turn), Math.sin(moved.turn - last.turn)].map((v) => (v * last.zoom) / moved.zoom);
-      for (let y = 0; before && y + 20 <= height; y += 20) for (let x = 0; x + 20 <= width; x += 20) {
-        let sum = 0, inside = true;
-        for (let v = y; v < y + 20 && inside; v++) for (let u = x; u < x + 20; u++) {
-          // Where this place of the scene was a frame ago.
-          const [dx, dy] = [u + 0.5 - width / 2 - moved.x, v + 0.5 - height / 2 - moved.y];
-          const px = width / 2 + last.x + c * dx + s * dy - 0.5, py = height / 2 + last.y - s * dx + c * dy - 0.5;
-          const i = Math.floor(px + 1e-6), j = Math.floor(py + 1e-6);
-          if (i < 0 || j < 0 || i > width - 2 || j > height - 2) { inside = false; break; }
-          const f = Math.max(0, px - i), g = Math.max(0, py - j), a = (v * width + u) * 4, b = (j * width + i) * 4, d = b + 4 * width;
-          for (let q = 0; q < 3; q++) sum += Math.abs(now[a + q] - ((before[b + q] * (1 - f) + before[b + 4 + q] * f) * (1 - g) + (before[d + q] * (1 - f) + before[d + 4 + q] * f) * g));
-        }
-        if (!inside) continue;
-        all++;
-        if (sum / 1200 > 10) over++;
-        most = Math.max(most, sum / 1200);
-      }
+      if (before) for (const change of window.changedBlocks(now, before, moved, last, width, height)) { all++; if (change > 10) over++; most = Math.max(most, change); }
       before = now;
     }
     instance.dispose();
