@@ -6,6 +6,7 @@
 //     0.3 seconds and two frames at the most, one way. Behind shut lids it is at once. A frame after a jump back in time, and a paused one drawn again,
 //     has everybody at the end of their way. At intensity 0 the frame is the input at once.
 //   - Two people never stand in one place, though the slider is moved down a few seconds before they come: 200 versions, three such moves and none.
+//   - Of two people the nearer is drawn last, so that the other passes behind: every frame of 200 versions with two on show.
 //   - Where `people` falls to 0 from one frame to the next, whoever was on show still takes 0.3 seconds; and after frames for which the effect is off
 //     they begin from nothing, slowly at first.
 //   - Where the page opens the draft, its course has somebody there after the first blink in all but a few versions: 128 of them.
@@ -63,6 +64,8 @@ before(async () => {
       ...Object.fromEntries((name === 'blinks' ? [] : apparitions.params).map((p) => [p.name, p.default])),
       ...Object.fromEntries(Object.entries(draftOf(version).effects.find((e) => e.effect === name).params).map(([key, written]) => [key, curveAt(written, level)])),
     });
+    /** How tall the person of a sheet is, 1 for a man. */
+    window.tallOf = (sheet) => people.TALL[people.WHO.findIndex((who) => sheet.startsWith(`${who}-`))];
     window.weightFor = (version, p, level) => weightOf(valuesAt(version, 'apparitions', level).people, p);
     /** A graphics card that draws nothing: every picture is an even grey, and `passes` is told of each drawing. */
     window.noCard = (passes = () => {}) => ({
@@ -214,6 +217,28 @@ test('two people never stand in one place, though the slider is moved down as th
   console.log(`# two stand together in ${got.together} frames, and in one place in ${got.frames}`);
   assert.deepEqual(got.one.slice(0, 5), [], `${got.one.length} times two people stand in one place`);
   assert.ok(got.together >= 500, JSON.stringify(got));
+});
+
+test('of two people the nearer is drawn last, so that whoever is farther off passes behind', async () => {
+  const got = await session.page.evaluate((versions) => {
+    const tally = { two: 0, over: 0, wrong: [] };
+    for (const seeds of versions) {
+      const frames = Array.from({ length: 4 * 24 }, (_, i) => [4 + i / 4, 1]);
+      window.playPeople({ seeds, frames }).forEach(({ people }, i) => {
+        for (const [k, b] of people.entries()) for (const a of people.slice(0, k)) {
+          tally.two += 1;
+          // How far each one is goes by the size, but for the women, who are drawn 0.95 as tall as a man standing where they do.
+          const [first, second] = [a, b].map((p) => p.at.size / window.tallOf(p.sheet));
+          if (Math.abs(a.at.x - b.at.x) < 0.15 * (a.at.size + b.at.size)) tally.over += 1;
+          if (first > second + 0.01) tally.wrong.push([seeds.version, frames[i][0], first, second]);
+        }
+      });
+    }
+    return tally;
+  }, Array.from({ length: 200 }, (_, version) => seedsOf(version)));
+  console.log(`# two are on show in ${got.two} frames, and over one another in ${got.over}`);
+  assert.deepEqual(got.wrong.slice(0, 5), [], `${got.wrong.length} frames of ${got.two} have the farther one in front`);
+  assert.ok(got.over >= 50, JSON.stringify(got));
 });
 
 test('where people falls to 0 in a frame whoever is on show still takes 0.3 seconds, and after frames for which the effect is off they begin from nothing, slowly', async () => {

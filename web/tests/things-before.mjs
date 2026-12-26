@@ -1,4 +1,4 @@
-// The apparitions module as it was before FX-99, byte for byte but for the address of an import and this line: things.test.mjs holds the frames with no thing to its pixels.
+// The apparitions module as it was before FX-99, byte for byte but for the address of an import, the order in which two people are drawn (the nearer last, since 2026-12-26) and this line: things.test.mjs holds the frames with no thing to its pixels.
 // Apparitions (FX-40), a page prototype (HK-02): things that come and go in a dim room. Dark standing figures, small
 // dark figures walking away, pale spiders and small dark insects, each drawn by this module's own code. Effect Index
 // entry: external hallucination (docs/EFFECTS.md links it); this is a plain name for the things of the deliriant
@@ -1918,7 +1918,7 @@ function peopleNow({ people, stands, seed, seconds, values, moved, width, height
     const here = lateShare(gpu, name, (kept.late ??= {}), seconds, still);
     const sheet = has(name) ? name : null;
     found.push({
-      e, key: `${e.s} ${e.n}`, x: at.x, y: at.y, top, size, turn, slim: built.slim, come, lum: kept.place.light, lit: kept.place.lit,
+      e, key: `${e.s} ${e.n}`, x: at.x, y: at.y, top, size, near: built.size / (TALL[e.who] ?? 1), turn, slim: built.slim, come, lum: kept.place.light, lit: kept.place.lit,
       share: (crossing ? crossing.share : hazeShare(come)) * there * here * (sheet ? bodyOf(weight) : weight * e.solid),
       absent: here === 0,
       sheet,
@@ -2280,7 +2280,7 @@ export default {
         const laid = []; // the things drawn, and the figures whose place a person takes: these keep their places too, so that for people nothing else comes or goes at another time; other things do keep clear of a person
         seen.placed = [];
         const all = peopleNow({ people, stands, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null, gpu, still: info?.repeat === true });
-        const near = all.filter((d) => !d.absent);
+        const near = all.filter((d) => !d.absent).sort((a, b) => a.near - b.near);
         seen.people = near;
         // Whoever is still to come keeps their place, so that nothing else stands in it by then.
         const boxes = all.map((d) => ({ x: d.x, half: d.size / 8, top: d.top }));
