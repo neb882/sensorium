@@ -9,12 +9,15 @@
 //   6. the way ends in light and dark, and not in a flat panel of haze, in the hall, the passage and the plain;
 //   7. a scene of small cells of every colour, which the DMT draft's cells make of any picture, is laid on a ringed wall by its soft copy, so
 //      that the wall is not covered with patches of no form; and `geometry` hands the space that copy;
-//   8. a bead keeps its glow: the ring of eight of version 3 of the DMT draft at second 12 is as light as it was.
+//   8. a bead keeps its glow: the ring of eight of version 3 of the DMT draft at second 12 is as light as it was;
+//   9. the rim of a ring is a bright line, for each of the three ways a surface lies, and no line stands where there is no rim;
+//  10. somebody in the place is drawn the same with the rings and without them, outside the gold world;
+//  11. each size of ring has a hue of its own, from its number and from the part of the wheel it takes.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { launch, serve, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { FAMILIES } from '../lib/fractal-space.js';
+import { FAMILIES, SKINS } from '../lib/fractal-space.js';
 import { WORLDS, looksAt } from '../effects/geometry.js';
 
 const [NOW, THEN] = ['./lib/fractal-space.js', './tests/fractal-space-before.mjs'];
@@ -34,7 +37,8 @@ after(async () => { await browser?.close(); await site?.close(); });
 const measured = (file, what, painted, places = PLACES) => session.page.evaluate(async ({ file, what, painted, places }) => {
   const { createGpu } = await import('./lib/gpu.js');
   const module = await import(file);
-  const gpu = createGpu(document.createElement('canvas'));
+  // One for each module, kept: a browser takes seconds to make these programs in software, and both modules name theirs alike.
+  const gpu = ((window.__gpus ??= {})[file] ??= createGpu(document.createElement('canvas')));
   const [w, h] = [320, 180];
   const [scene, target] = [gpu.create(w, h, 'rgba32f'), gpu.create(w, h, 'rgba32f')];
   // The space's own program, and the same with where its ray ended in place of the colour: the place in the fourth fold's cell, -1 to 1
@@ -109,7 +113,7 @@ const measured = (file, what, painted, places = PLACES) => session.page.evaluate
     const all = parts.reduce((a, b) => a + b, 0);
     return Math.exp(-parts.reduce((sum, v) => sum + (v ? (v / all) * Math.log(v / all) : 0), 0));
   };
-  return places.map((place) => {
+  const found = places.map((place) => {
     if (what === 'hues') return hues(drawn(colour, place, 'vec3(0.5)'));
     if (what === 'reach') {
       // How far each ray went, bit for bit, as two sums of 32 bits, and how many went a way of their own: the numbers themselves are too many to send.
@@ -123,6 +127,8 @@ const measured = (file, what, painted, places = PLACES) => session.page.evaluate
     if (what === 'ending') return ending(drawn(where, place, 'vec3(0.5)'), drawn(colour, place, 'vec3(p, 0.3)'), module.spaceOf(place).uFar);
     return what === 'flat' ? flat(drawn(colour, place, 'vec3(p, 0.3)')) : cut(drawn(where, place, 'vec3(0.5)'), drawn(colour, place, 'vec3(p, 0.5)'));
   });
+  [scene, target].forEach((one) => gpu.release(one));
+  return found;
 }, { file, what, painted, places });
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 const said = (list) => FAMILIES.map(({ name }, f) => `${name} ${mean(list.slice(6 * f, 6 * f + 6)).toFixed(3)}`).join(', ');
@@ -269,4 +275,84 @@ test('8. a ring of beads keeps its glow', async () => {
   console.log(`light now ${now.map((v) => v.toFixed(2)).join(' ')}; as it was ${then.map((v) => v.toFixed(2)).join(' ')}`);
   assert.ok(then.every((v) => v > 0.07), 'the beads are not where they were: this check met nothing');
   now.forEach((v, i) => assert.ok(v > 0.9 * then[i], `bead ${i}: ${v.toFixed(2)} for ${then[i].toFixed(2)}`));
+});
+
+/** One place drawn small by the program changed as `changes` say, each [the text, what stands for it], with a grey scene. `being` takes the
+ *  program with somebody in it. */
+const changed = (place, changes, being = false) => session.page.evaluate(async ({ place, changes, being }) => {
+  const { createGpu } = await import('./lib/gpu.js');
+  const { spaceProgram, spaceOf } = await import('./lib/fractal-space.js');
+  const gpu = ((window.__gpus ??= {}).changed ??= createGpu(document.createElement('canvas')));
+  const [w, h] = [240, 135];
+  const [grey, target] = [gpu.create(8, 8, 'rgba32f'), gpu.create(w, h, 'rgba32f')];
+  gpu.pass({ program: gpu.program('made-for-a-test/grey', 'out vec4 c; void main() { c = vec4(vec3(0.4), 1.0); }'), target: grey });
+  const text = changes.reduce((all, [from, to]) => {
+    if (all.split(from).length !== 2) throw new Error(`the program has changed: ${from}`);
+    return all.replace(from, () => to);
+  }, spaceProgram({ program: (_, fragment) => fragment }, being));
+  gpu.pass({ program: gpu.program(`made-for-a-test/${changes.join()}`, text), inputs: { uScene: grey, uSoft: grey }, uniforms: { ...spaceOf(place), uSize: [w, h], uCentre: [w / 2, h / 2], uPainted: 0.33 }, target });
+  return Array.from(gpu.readFloats(target));
+}, { place, changes, being });
+const LAST = 'outColour = vec4(c, 1.0);';
+const told = (four) => [[LAST, `outColour = vec4(${four});`]];
+const OF_SKIN = { floors: 'star', sides: 'passage', faces: 'flower' };
+
+test('9. the rim of a ring is a bright line, however the surface lies', async () => {
+  assert.deepEqual(Object.keys(OF_SKIN), SKINS);
+  for (const [skin, name] of Object.entries(OF_SKIN)) {
+    const family = FAMILIES.findIndex((one) => one.name === name);
+    assert.equal(FAMILIES[family].skin ?? 'floors', skin);
+    const place = { family, shape: 0, number: family, seed: 7 * family, world: 'cold', seconds: 4, restyle: 1 };
+    const px = await changed(place, told('seenAs(c), walled, wall.trap.x, walled == 1.0 && min(wall.trap.x, wall.trap.z) > 0.2 && lined < 0.15 ? 1.0 : 0.0'));
+    const [rim, beside] = [[], []];
+    let stray = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 1] < 0.95) continue;
+      if (px[i + 2] < 0.02) rim.push(px[i]);
+      else if (px[i + 2] > 0.09 && px[i + 2] < 0.16) beside.push(px[i]);
+      stray += px[i + 3];
+    }
+    const times = mean(rim) / mean(beside);
+    console.log(`${skin}: a rim is ${times.toFixed(2)} times as light as what is beside it, of ${rim.length} and ${beside.length}; ${stray} stray`);
+    assert.ok(rim.length > 40 && beside.length > 100, `${skin}: this check met nothing`);
+    assert.ok(times > 1.5, `${skin}: ${times.toFixed(2)}`);
+    assert.equal(stray, 0, `${skin}: ${stray} pixels of a line, bright or dark, where there is no rim`);
+  }
+});
+
+test('10. somebody in the place is drawn the same with the rings and without them', async () => {
+  const place = { number: 0, folds: 16, world: 'cold', seed: 2145144636, seconds: 12, restyle: 2.2395834375, look: { count: 26, mix: 1 }, beings: 1, visit: { into: 2, length: 4.563, places: 1 } };
+  const mask = [['bool its = onBeing', 'bool its = onBeing; somebody = its ? 1.0 : 0.0; bool dummy = onBeing'], ['out vec4 outColour;', 'out vec4 outColour; float somebody = 0.0;'], [LAST, 'outColour = vec4(c, somebody);']];
+  const none = [['  walled = 1.0 - smoothstep(GEM_FROM', '  walled = 0.0 * smoothstep(GEM_FROM'], ['smoothstep(0.0, 0.1, aside));', '0.0 * aside);']];
+  const [ringed, plain] = [await changed(place, mask, true), await changed(place, [...mask, ...none], true)];
+  let [own, far, other] = [0, 0, 0];
+  for (let i = 0; i < ringed.length; i += 4) {
+    const off = Math.max(...[0, 1, 2].map((k) => Math.abs(ringed[i + k] - plain[i + k])));
+    if (ringed[i + 3] === 1) { own += 1; far = Math.max(far, off); } else other = Math.max(other, off);
+  }
+  console.log(`${own} pixels of somebody, at most ${far} apart; of the place at most ${other.toFixed(3)}`);
+  assert.ok(own > 3000 && other > 0.1, 'nobody there, or no rings: this check met nothing');
+  assert.equal(far, 0);
+});
+
+test('11. each size of ring has a hue of its own', async () => {
+  const family = FAMILIES.findIndex(({ name }) => name === 'passage');
+  const place = { family, shape: 0, number: family, seed: 7 * family, world: 'ember', seconds: 9, restyle: 1 };
+  // The largest rings, the next inside them and the wall between, as 1, 2 and 3 in the last number, with the hue they are given behind the point.
+  const size = '(walled < 0.95 ? 0.0 : wall.pods.y > 0.9 ? 2.0 : wall.pods.x > 0.9 && wall.pods.y < 0.1 ? 1.0 : wall.pods.x < 0.1 && wall.pods.y < 0.1 ? 3.0 : 0.0)';
+  const px = await changed(place, [['out vec4 outColour;', 'out vec4 outColour; float told = 0.0;'], ['    vec3 base = paint(hue);', '    told = hue; vec3 base = paint(hue);'], ...told(`c, ${size} + 0.999 * fract(told)`)]);
+  const [colours, numbers] = [[1, 2, 3].map(() => [0, 0, 0]), [1, 2, 3].map(() => [0, 0])];
+  for (let i = 0; i < px.length; i += 4) {
+    const of = Math.floor(px[i + 3]) - 1;
+    if (of < 0) continue;
+    [0, 1, 2].forEach((k) => { colours[of][k] += px[i + k]; });
+    [Math.cos, Math.sin].forEach((wave, k) => { numbers[of][k] += wave((2 * Math.PI * (px[i + 3] % 1)) / 0.999); });
+  }
+  const least = (turns) => Math.min(...[[0, 1], [0, 2], [1, 2]].map(([a, b]) => { const d = Math.abs(turns[a] - turns[b]) % 1; return 360 * Math.min(d, 1 - d); }));
+  // In the ember world, whose own colours are near one another, the picture's hues part by the wheel; and by their numbers.
+  const seen = least(colours.map(([r, g, b]) => Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) / (2 * Math.PI)));
+  const given = least(numbers.map(([x, y]) => Math.atan2(y, x) / (2 * Math.PI)));
+  console.log(`the nearest two sizes are ${seen.toFixed(0)} degrees apart as seen, and ${given.toFixed(0)} by their numbers`);
+  assert.ok(seen > 25, `${seen.toFixed(0)} degrees as seen`);
+  assert.ok(given > 25, `${given.toFixed(0)} degrees by their numbers`);
 });

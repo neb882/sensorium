@@ -567,7 +567,7 @@ uniform float uWheel;       // FX-103: 0 in the gold world, whose largest rings 
 uniform vec3 uSecond, uThird, uLead, uDeepest;
 vec2 pods;
 // What turns gold to garnet, for the walls and the plain panes of a world whose accents are small (uAccent.x 0).
-const float GEM_PX = 70.0, FAR_PX = 90.0, GEM_FROM = 0.012, GEM_TO = 0.04, GEM_RELIEF = 0.28, GEM_SCENE = 0.2, GEM_RICH = 1.5, EDGE_PX = 5.0, EDGE_KEPT = 26.0;
+const float GEM_PX = 70.0, FAR_PX = 90.0, GEM_FROM = 0.012, GEM_TO = 0.04, GEM_RELIEF = 0.12, GEM_SCENE = 0.2, GEM_RICH = 1.5, EDGE_PX = 5.0, EDGE_KEPT = 26.0;
 const vec3 GARNET = vec3(1.0, 0.1, 0.12);
 
 vec3 richer(vec3 c, float k) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return max(vec3(0.0), l + (c - l) * k); }
@@ -636,7 +636,7 @@ Gems gemmed(vec2 w, float fine) {
       float at = fract(turn), odd = mod(floor(turn), 2.0);
       float here = seen * smoothstep(0.2, 0.13, rr), fits = 1.0 - smoothstep(0.12, 0.4, size * fine * uGems.w / (0.69 * sqrt(rr)));
       // Its depth is nowhere level, so that a band of colour runs through it and never covers a whole one at once.
-      inner = mix(inner, mix(vec4(0.12, 0.32, 0.5, 0.15 + 0.5 * rr), vec4(0.5 * min(at, 1.0 - at), 0.12 + 0.4 * odd, 0.5, 0.1 + 0.26 * odd + 0.2 * min(at, 1.0 - at)), fits), here);
+      inner = mix(inner, mix(vec4(0.12, 0.32, 0.5, 0.3 + 0.5 * rr), vec4(0.5 * min(at, 1.0 - at), 0.12 + 0.4 * odd, 0.5, 0.1 + 0.26 * odd + 0.2 * min(at, 1.0 - at)), fits), here);
       filled = max(filled, here);
       fits *= here;
       g.small = max(g.small, fits * odd);
@@ -733,7 +733,7 @@ void ringed(float pixel) {
   vec4 t = uSkin < 0.5 ? wall.trap : uSkin < 1.5 ? wall.trap.yxzw : wall.trap.xzyw;
   trap = mix(trap, t, walled);
   pods = mix(pods, wall.pods, walled);
-  lined = mix(lined, min(t.x, t.z), walled);
+  lined = mix(lined, min(wall.trap.x, wall.trap.z), walled);
 }
 
 // Squared for the most part, so that the hues are deep: a plain cosine wave is pastel.
@@ -786,7 +786,8 @@ ${being ? BEING_EYE : ''}void main() {
   vec3 haze = (paint(uHueAt + 0.12) + 0.12 * uEdgeLight + 0.04) * mix(0.34, 0.16, smoothstep(0.0, 1.2, aside)) * (1.0 - 0.6 * uBall);
   // FX-98: in the look's second colour, by as much as the walls are the look's and not the scene's.
   if (uAccent.y > 0.0) haze = mix(haze, uSecond * most(haze), uAccent.y * (1.0 - uPainted));
-  // FX-103: the way ends in more of the place: rings within rings that come out of its far point.
+${being ? `  vec3 plain = haze; // what somebody is seen through, as the haze was before FX-103
+` : ''}  // FX-103: the way ends in more of the place: rings within rings that come out of its far point.
   {
     vec2 from_ = uv - uFar;
     float turns = uGems.y / PI;
@@ -802,7 +803,8 @@ ${being ? BEING_EYE : ''}void main() {
   }
   // They and the haze lie about the way's far point, wherever it is seen.
   // Slow rings of light come up it, so that it reads as depth and not as a flat disc.
-  haze *= 1.0 + 0.16 * smoothstep(0.02, 0.2, aside) * sin(7.0 * log(aside + 0.02) - uPulse);
+  float slow = 1.0 + 0.16 * smoothstep(0.02, 0.2, aside) * sin(7.0 * log(aside + 0.02) - uPulse);
+  haze *= slow;
   vec3 c = haze;
   if (met || t < FAR) {
     vec3 p = from + along * t;
@@ -937,7 +939,7 @@ ${being ? `    if (its && eye) c = irisAt(c, eyeOf, dir, n, along, above);
       c -= 0.3 * walled * smoothstep(0.25, 0.8, m) * min(min(c.r, c.g), c.b);
       if (m > 0.6) c *= mix(1.0, (0.6 + 0.4 * (1.0 - exp(-2.5 * (m - 0.6)))) / m, walled);
     }
-    c = mix(haze, c * exp(-0.1 * t), exp(-0.03 * t * t));
+    c = mix(${being ? 'its ? plain * slow : ' : ''}haze, c * exp(-0.1 * t), exp(-0.03 * t * t));
   }
   // The glow about near edges, thinner over the other drawings, whose darks it would fill in.
   c += paint(uHueAt + 0.12) * min(0.018 * near, 0.5) * (1.0 - 0.75 * (uDrawn.x + uDrawn.y + uDrawn.z));
