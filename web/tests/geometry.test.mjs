@@ -221,7 +221,7 @@ test('FX-49: below places 1 a stay keeps today\'s turn and factor more often, an
   assert.ok(ones > 0.75 * total, `${ones} of ${total} stays kept a factor of 1`);
 });
 
-test('FX-49: a flare or black change is covered from the start of a stay for min(1.2, a third of the stay), whole at its middle, where the place switches; FX-57: a dissolve takes twice that, with no cover', () => {
+test('FX-49: a flare or black change is covered from the start of a stay for min(1.2, a third of the stay), whole at its middle, where the place switches; FX-57: a dissolve takes twice that, with no cover; FX-111: both name the two places and their mix, a cover from 0.35 to 0.65 of it', () => {
   // FX-57 changed this test: the kinds are now drawn from the world's shares, a dissolve among them, and stay 0 opens with a
   // change from the wheel where it is not the wheel.
   const values = { places: 1, visits: 14 };
@@ -248,15 +248,20 @@ test('FX-49: a flare or black change is covered from the start of a stay for min
       assert.deepEqual(at(ease / 2 + 0.01).place, list[n], `seed ${seed}, stay ${n}: after the middle the new place`);
       assert.equal(at(ease + 0.01).cover, 0, 'the change is over by the end of the ease');
       assert.equal(at(ease + 0.01).other, undefined, 'the dissolve is over by the end of the ease');
+      assert.deepEqual(at(ease / 2 - 0.01).other, list[n], 'before the middle the other is the place after');
+      assert.deepEqual(at(ease / 2 + 0.01).other, before, 'after the middle the other is the place before');
+      assert.deepEqual(at(ease / 2).numbers, [Math.max(0, n - 1), n], 'the stays of the two places');
       if (kind === 'dissolve') {
         assert.equal(at(ease / 2).cover, 0, `seed ${seed}, stay ${n}: a dissolve has no cover`);
         near(at(ease / 2).mix, 0.5, `seed ${seed}, stay ${n}: the mix at the middle of a dissolve`);
-        assert.deepEqual(at(ease / 2 - 0.01).other, list[n], 'before the middle the other is the place after');
-        assert.deepEqual(at(ease / 2 + 0.01).other, before, 'after the middle the other is the place before');
         assert.ok(at(0.1 * ease).mix > 0 && at(0.1 * ease).mix < 0.1);
       } else {
         assert.equal(at(ease / 2).cover, 1, `seed ${seed}, stay ${n}: the middle of the change is not covered whole`);
-        assert.equal(at(ease / 2).other, undefined, 'a flare or black change mixes nothing');
+        // FX-111: the two places are mixed in sight, over the middle three tenths alone.
+        near(at(ease / 2).mix, 0.5, `seed ${seed}, stay ${n}: the mix at the middle of a ${kind}`);
+        assert.equal(at(0.349 * ease).mix, 0, 'before 0.35 only the place before is drawn');
+        assert.ok(at(0.36 * ease).mix > 0 && at(0.64 * ease).mix < 1, 'from 0.35 to 0.65 both are');
+        assert.equal(at(0.651 * ease).mix, 1, 'after 0.65 only the place after is drawn');
         assert.ok(at(0.1 * ease).cover > 0 && at(0.1 * ease).cover < 1);
       }
     }

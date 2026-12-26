@@ -283,8 +283,10 @@ second. At the top it adds a white field, a wheel of nested pods, a being, a hal
 cavern, star, flower, rose, portal, passage, plain), dealt from the seed. The flight winds, tips into its bends and gathers
 and loses speed, except in the eyes, where it is straight and level (FX-87; guessed). Above a `restyle` of 1.7 the space changes
 its colours and its drawing whole (filled, outlined, two colours, panes) with each change of look. Every look has a second and a
-third colour beside its own, on whole pods and walls and in the depths, so that no place is of one hue; the scene painted on the
-walls keeps its own colours (FX-98; guessed). The gold world takes its look's colours from a `restyle` of 1, whole at 1.7.
+third colour beside its own, on whole pods and walls and in the depths, so that no place is of one hue; what is laid of the
+scene on the walls keeps its own colours (FX-98; guessed), though in the DMT draft cells have covered the scene by then and a little of its
+light is all that is left. Where one place gives way to the next by a flare or a fall to black, the drawing stays in sight, in yellow
+and white or as its brightest lines (FX-111; guessed). The gold world takes its look's colours from a `restyle` of 1, whole at 1.7.
 A wall that the folds leave wide carries rings within rings with smaller ones in their middles, and so does the haze the
 way ends in; they swell and slide, and finer ones come in as the wall nears (FX-103; guessed, rated by nobody). With
 `beings`, in that share of the stays somebody made of the place's own matter swells out of the depth, opens its eyes,

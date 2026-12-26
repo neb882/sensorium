@@ -304,10 +304,11 @@ test('16. visitOf has a stay on show when placeAt shows it, by a cover, by a dis
         const first = spaceStayOf(seed, places, VALUES.rooms, n);
         const same = (number) => spaceStayOf(seed, places, VALUES.rooms, number) === first;
         const named = `version ${version}, places ${places}, stay ${n}`;
-        // How much of the picture is this stay's, its cover taken off.
+        // How much of the picture is this stay's: in a dissolve by its mix, under a cover by the place that `placeAt` names, what is
+        // covered counted for neither. A stay is counted from the middle of a cover, though FX-111 shows the new place from 0.35 of it.
         const share = (sinceTop) => {
           const shown = at(sinceTop);
-          if (!shown.numbers) return same(shown.number) ? 1 - shown.cover : 0;
+          if (shown.kind !== 'dissolve' || !shown.numbers) return same(shown.number) ? 1 - shown.cover : 0;
           return (same(shown.numbers[0]) ? 1 - shown.mix : 0) + (same(shown.numbers[1]) ? shown.mix : 0);
         };
         if (n !== first) {
@@ -316,7 +317,7 @@ test('16. visitOf has a stay on show when placeAt shows it, by a cover, by a dis
         }
         if (first > 0) {
           const turn = lengths.slice(0, first).reduce((a, b) => a + b, 0);
-          const dissolves = Boolean(at(turn + 1e-3).numbers);
+          const dissolves = at(turn + 1e-3).kind === 'dissolve';
           kinds[dissolves ? 'dissolve' : 'cover'] += 1;
           assert.ok(from > turn && from < turn + 1.4, `${named}: on show ${(from - turn).toFixed(2)} seconds after its turn comes`);
           if (dissolves) assert.ok(share(from) > 0.5 && share(from) < 0.65, `${named}: ${share(from).toFixed(2)} of a dissolve is over as it comes`);

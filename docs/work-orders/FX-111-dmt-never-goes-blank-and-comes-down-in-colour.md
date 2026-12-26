@@ -1,6 +1,6 @@
 # FX-111: DMT's top never goes blank, and it comes down in colour
 
-> **Status 2026-12-26:** built to 7ba023d, whose whole suite passed in CI; reviewed there: no wrong pixels and no blocker, five small faults, four of them in the tests. "Round 2" at the end mends them.
+> **Status 2026-12-26:** done and merged at 87c7b5e, after a review of 7ba023d and a short second round. The owner has been sent a clip of it with its sound.
 
 **Branch:** `dr-20-dmt`, on which the look was done. **For:** the builder session that did the look, on Opus 5.6, since its trials and its tools are there. Merge `ccr-3336c323-o8d9o0` into the branch first: this order is on it. **Budget:** three hours. Commit after each step.
 

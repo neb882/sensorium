@@ -3,7 +3,7 @@
 // `courseHeard` of lib/profile.js are held to the Python's `course_dark` and `course_heard` to the last bit; frames of the test
 // video under a come-down through black are held to the Python's renders of the same frames (`render_at.py`); every effect off
 // at `from` still leaves the dip dark; compare with the original is not dark; the effects' info carries `sinceTop` and
-// `topLasts`; and the note under the two lists says the profile comes down by way of black. Nothing here is shown to a person.
+// `topLasts`; and the note under the two lists says above which level the profile comes down by way of black. Nothing here is shown to a person.
 //
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it
 // (WB-40): the early return with every effect off that ignores the darkness fails the every-effect-off test (with
@@ -414,10 +414,11 @@ pageTest('the info: the camera\'s come-up, a course with no length, gives sinceT
   await useOwn(page, '#camera');
 }, undefined, camera);
 
-pageTest('the note under the two lists says the profile comes down by way of black, with a comedown and a come-down chosen only', async (page) => {
-  const sentence = 'This profile comes down by way of black.';
+pageTest('the note under the two lists says above which level the profile comes down by way of black, with a comedown and a come-down chosen only', async (page) => {
+  const sentence = `Set above ${PROFILE.comedown.from}, this profile comes down by way of black.`;
   await setUp(page, PROFILE);
   assert.ok((await page.locator('#rise-note').textContent()).endsWith(` ${sentence}`), 'a comedown and a come-down');
+  assert.match(await page.locator('#rise-note').textContent(), /Set above 0\.25, /, 'the level is the profile\'s own `from`');
   assert.match(await page.locator('#rise-note').textContent(), /The course: the effects climb from nothing/, 'its other words stay');
   await chooseList(page, '#fall', 'none');
   assert.equal((await page.locator('#rise-note').textContent()).includes(sentence), false, 'the come-down at None');

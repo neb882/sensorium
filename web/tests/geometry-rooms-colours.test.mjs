@@ -2,8 +2,8 @@
 // Checked here, against geometry as it was before FX-73 (geometry-colours-before.mjs, held by its hash): in five chamber
 // frames of the DMT draft at 1, one in each world, the grey share of the vault's ground and crests falls under 0.6 of
 // today's (check 1; round 2 leaves the large figures out of it, and none stays none) and the vault's fine
-// detail rises to at least 1.35 times today's (check 2); and no stay that is not a chamber, no change between two such
-// stays and no frame at `rooms` 0 moves a byte (check 3). The frames are the forest scaled to 960 by 540 (Lanczos, by
+// detail rises to at least 1.35 times today's (check 2); and no stay that is not a chamber and no frame at `rooms` 0 moves a
+// byte (check 3; a flare and a fall to black were held here too until FX-111 drew them anew). The frames are the forest scaled to 960 by 540 (Lanczos, by
 // ffmpeg), drawn by the page's API as a still. Every figure the code uses is guessed; these tests say only that the code
 // does what the order asks.
 import { test, before, after } from 'node:test';
@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { readPng, ROOT } from './support.mjs';
 import { samePixels, pictureArgs } from './pagetools.mjs';
 import { setUp, tearDown, session, DRAFT, GEOMETRY, CHAMBER, NOW, LASTS, drawWith, staysFor, mean } from './geometry-roomstools.mjs';
-import { worldOf, placeAt, changeKind, CHAMBER_FLOOR } from '../effects/geometry.js';
+import { worldOf, placeAt, CHAMBER_FLOOR } from '../effects/geometry.js';
 import { versionSeed } from '../lib/seed.js';
 
 before(setUp);
@@ -156,10 +156,10 @@ test('FX-73: in the same five frames the vault\'s fine detail is at least 1.35 t
   }
 });
 
-test('FX-73: a wheel, a being, a hall and a being over the hall away from a chamber, a flare and a fall to black between two such places a quarter of the way through, and rooms 0 over a chamber\'s time draw what they drew before FX-73, byte for byte', async () => {
+test('FX-73: a wheel, a being, a hall and a being over the hall away from a chamber, and rooms 0 over a chamber\'s time draw what they drew before FX-73, byte for byte', async () => {
   const rooms = DRAFT.effects[GEOMETRY].params.rooms.at(-1)[1];
   const moments = [];
-  const wanted = new Set([0, 1, 2, 3, 'flare', 'black']);
+  const wanted = new Set([0, 1, 2, 3]);
   let chamber = null;
   for (let version = 0; version < 40 && wanted.size; version++) {
     const seed = versionSeed(version, GEOMETRY, 'geometry');
@@ -175,16 +175,6 @@ test('FX-73: a wheel, a being, a hall and a being over the hall away from a cham
         wanted.delete(who);
         moments.push({ what: `stay ${stay.number}, ${['the wheel', 'the being', 'the hall', 'the being over the hall'][who]}`, version, t: stay.start + stay.length / 2 });
       }
-      // A change into this stay from the one before, neither a chamber: a quarter of the way through its cover.
-      const before = stays[stay.number - 1];
-      if (!before || before.place.who === CHAMBER) continue;
-      const kind = changeKind(seed, stay.number, worldOf(seed));
-      if (!wanted.has(kind)) continue;
-      const t = stay.start + 0.25 * Math.min(1.2, stay.length / 3);
-      const at = placeAt({ places: 1, visits: 14, rooms }, { sinceTop: t, topLasts: LASTS }, seed);
-      if (!(at.cover > 0) || at.kind !== kind) continue;
-      wanted.delete(kind);
-      moments.push({ what: `the ${kind} from stay ${before.number} into stay ${stay.number}, cover ${at.cover.toFixed(2)}`, version, t });
     }
   }
   assert.equal(wanted.size, 0, `not found in versions 0 to 39: ${[...wanted].join(', ')}`);

@@ -124,7 +124,7 @@ of the video it runs over, and that a saved video is one pass. It is the command
   frame, after the flash guard's blend, is multiplied by `1 - dark`, in what is shown, read back and counted, and with every
   effect off too. The two programs that learn it set it on every pass, so that compare with the original is never dark.
   The sound's values follow `courseHeard` (`atPoints`), which is not dipped, and the sound worker is sent the profile's
-  `comedown`. The line under the lists ends "This profile comes down by way of black." where the profile has `comedown` and
+  `comedown`. The line under the lists ends "Set above 0.5, this profile comes down by way of black.", the figure being `comedown.from`, where the profile has `comedown` and
   a come-down is chosen.
 - **What an effect is told of the course** (WB-40). In a course the effects' `info` gains `sinceTop`, the course's own seconds
   less the come-up, and `topLasts`, the course's length less the come-up and the come-down, never under 0 (with no come-down,

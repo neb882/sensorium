@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 08:41 FX-111 merged: where one place of DMT's top changes into another the drawing stays in sight, gold and white in a flare and dim lines in a fall to black, instead of a blank frame. The way down begins higher: after the short black the scene comes back under beads and swirls of colour, which leave one after the other. The sound of the way down follows; the owner has a clip of it and has not answered yet
 - 08:10 FX-111 reviewed at 7ba023d: the pictures and the sound are right, and five small faults go back, four of them tests that pass with the code broken. The save's third round is not landed: in Firefox some turned videos no longer saved, and long clips of uneven steps took half as long again. A fourth is being built
 - 07:29 FX-109 reviewed at e00cb5b: no blocker and seven faults, the worst a page that hangs on in the sky after a clip has cut from a room to a hillside. Round 2 is in the order. A page on the way down thins out where no blink comes, instead of going in one frame
 - 07:22 `main` at 1103a9e: ketamine as FX-110 made it is on the page. The deploy passed, the nine changed files on the site are the repository's, and the hall, the bare tunnel and the endless dark were drawn on the published page, on wide and on upright pictures, with no error
