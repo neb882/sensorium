@@ -351,7 +351,7 @@ drawing whose place is too rough, as a hillside, moss or a curtain is, is not dr
 sky, an even road or the back of a chair can be, may still get one. Parameters:
 `panels`, `drawing`, `frames`, `solid`, `lean`, `scroll`, `paper`. With `paper`, as the deliriant draft has it, a page is
 a solid sheet of paper on a bare piece of wall, lit as the wall is and with its shadow, and says something else after each
-blink. Where no wall is bare there is none (FX-109, guessed). Missing: pages that follow a wall's real angle or a camera
+blink. Where no wall is bare there is none. It goes at a cut, and on the way down it goes at a blink or thins out (FX-109, guessed). Missing: pages that follow a wall's real angle or a camera
 that walks forward, a moving drawing, content that matches the scene, and a way to tell an evenly grey sky from a wall.
 
 ### `adrift`

@@ -3,7 +3,7 @@
 // paper.test.mjs. Every figure is guessed.
 // 1. Over the default course, ten seconds up, ten at the top and ten down, at 0.6, 0.7 and 1, versions 0 to 31, by the deliriant draft's own blinks: every
 //    version has a page at `panels` 0.5 or more, none goes while the eyes are open there, and one that thins out does so by at most 0.05 a frame.
-// 2. A slider left low, where no blink shuts the eyes: a page goes over seconds, and is not left there faint.
+// 2. A slider left low, where no blink shuts the eyes: a page goes over seconds, and is not left there faint. At 0.2 none is ever hung.
 // 3. A second session begun at any second says what the first one says, and a jump of the time gives what a new session there would.
 // 4. A redraw takes no blink and hangs nothing, with the blinks held open as a pause does. With no blinks at all a page comes and goes at once, and the card is read back at
 //    most once a second where no wall is bare.
@@ -104,6 +104,11 @@ test('on the default course every version has a page, and none goes in one frame
 });
 
 test('a slider left low keeps no faint page', () => {
+  for (let version = 0; version < 8; version++) {
+    const low = courseOf(version);
+    const held = made(seedOf(version)).effect;
+    for (let i = 0; i <= 60 * FPS; i++) assert.equal(see(held, low(0.2, i / FPS).values, low(0.2, i / FPS).info).length, 0, `version ${version}: a page hangs at 0.2`);
+  }
   const at = courseOf(0);
   const { effect } = made(seedOf(0));
   let [t, there] = [0, []];

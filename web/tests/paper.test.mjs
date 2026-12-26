@@ -4,7 +4,7 @@
 //    wholly in one of the rectangles of bare wall written here by hand, and at least 24 versions have one. The dim room (the
 //    room at 0.12 of its light) is held to the same rectangles, and so keeps clear of its armchair. Two sheets never overlap. None hangs on the moss path,
 //    the street, the hillside, on the upper half of the last two, which is mostly sky, nor on the lower half of the street, mostly road, nor on an
-//    oval of one tone, the chest of a shirt and a deep blue sky over snow, drawn here. When they come and go is in paper-moments.test.mjs.
+//    oval of one tone, the chest of a shirt and a blue sky over snow, drawn here. When they come and go is in paper-moments.test.mjs.
 // 2. The effect hangs them there, and each is lit as its wall is: the mean level of the whole sheet, its marks included, is
 //    1.0 to 1.5 times that of a ring of the picture outside it, and no level of it is over 0.9. On those five pictures.
 // 3. Through `object-alteration`, `projections` and `blinks` on a still scene that plays: the open frames between two blinks are
@@ -84,7 +84,7 @@ before(async () => {
       if (share < 1) for (let i = 0; i < image.data.length; i++) if (i % 4 < 3) image.data[i] = level(image.data[i]);
       images[name] = image;
     }
-    // Speckled ground, as rough as leaves, with an even thing on it; or a deep blue sky over bright snow.
+    // Speckled ground, as rough as leaves, with an even thing on it; or a blue sky over bright snow.
     const drawn = (levelOf) => {
       const image = new ImageData(W, H);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) image.data.set([...levelOf(x, y), 255], 4 * (y * W + x));
@@ -98,7 +98,7 @@ before(async () => {
       const half = 60 + Math.min(Math.max(y - 160, 0) * 1.6, 130);
       return y > 160 && y < 480 && Math.abs(x - 480) < half ? [84 + y / 40, 128 + y / 40, 150 + y / 40] : grey(speck(x, y));
     });
-    images['a blue sky over snow'] = drawn((x, y) => (y < 300 ? [40 + y / 12, 95 + y / 10, 175 + y / 20] : grey(222 + 0.12 * speck(x, y))));
+    images['a blue sky over snow'] = drawn((x, y) => (y < 300 ? [112 + y / 20, 174 + y / 20, 232] : grey(222 + 0.12 * speck(x, y))));
     const sheetMap = tools.sheetMapOf(gpu);
     window.paper = {
       kept, images, now: apiOf(tools.default), before: apiOf(old.default),
