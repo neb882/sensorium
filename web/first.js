@@ -119,6 +119,7 @@
     'lib/sound/pulse.js',
     'lib/sound/render.js',
     'lib/sound/room.js',
+    'lib/sound/save-sound.js',
     'lib/sound/scenes.js',
     'lib/sound/static.js',
     'lib/sound/stream.js',

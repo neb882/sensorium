@@ -209,6 +209,12 @@ and `camera.test.mjs` check where it shows.
   ([sound.md](sound.md), "Sound"), it is the changed sound: the cut sound through the same modules as the sound that is heard, at 48,000 a
   second, written 0.25 dB down as the command line writes Opus (`LOSSY_MARGIN`), and the words when it is ready say so. A scene of the
   page's own has the sound of its place (`sceneSound`), which takes the same path (WB-72); its last 20 milliseconds fade to nothing.
+  A worker of the save's own makes it (`lib/sound/save-worker.js`, which runs `soundToWrite` of `lib/sound/save-sound.js`; WB-73), so the page
+  goes on meanwhile: on a clip of two minutes with the deliriants' sound the longest gap between two animation frames after the last frame fell from
+  about 16 seconds to under 0.2 (`docs/reports/WB-73.md`). It is not the player's worker, which holds the track that is heard. It is ended with
+  the save, however the save ends. Chromium lets a busy worker run on for up to 2 seconds after that, and the page does not wait for it. Where no worker can be made, or it ends in an error, the sound is made on the page's thread and
+  the file is the same. No worker is made for a sound that goes in as it is without being read: more than two channels, or levelling unticked
+  and nothing to change. `save-sound.test.mjs` holds all this.
   Otherwise it is the video's own sound, unchanged. Where the file has no sound the browser can read, or the browser
   cannot encode sound, the file has none and the words when it is ready say which. A sound that starts later than the picture
   is not kept in its place: `decodeAudioData` gives it from 0 (not handled yet).
@@ -227,9 +233,10 @@ and `camera.test.mjs` check where it shows.
 - **"Close your eyes" is not in a saved video.** Only the profile's own blinks shut its eyes. It is in a saved picture.
 - **Its progress and "Stop".** A progress bar and the frame and second reached show while it runs, straight under "Save picture" and
   "Save video" and above the choices and notes, so that they are on a phone's screen (WB-71). The download stands there too. "Stop" ends it at once, also while the sound is
-  read or an encoder does not answer: nothing is offered and the page goes on as before. One stretch does not hear it. After the last frame the
-  profile's own sound is made in one piece on the page's thread, and "Stop" is heard once that is done: 16 to 28 seconds on a clip of two
-  minutes with the deliriants' sound, on a slow machine. A new video, picture, profile or effect stops a save under way and lets go of a file
+  read or an encoder does not answer: nothing is offered and the page goes on as before. While the sound is made
+  the line says "Making the sound." (WB-73), and it stays until the file is offered or the save ends. "Stop" ends the save at once there too. [Until
+  2026-12-26 the sound was made on the page's thread, and "Stop" was not heard before it was done: 16 to 28 seconds on a clip of two
+  minutes with the deliriants' sound, on a slow machine.] That is still so where the browser can make no worker (above). A new video, picture, profile or effect stops a save under way and lets go of a file
   made before.
 - **What it needs.** WebCodecs' `VideoEncoder` able to encode H.264, AV1, VP9 or VP8 at the video's size, and `AudioEncoder` with AAC or Opus for the
   sound. Where the first is missing, pressing the button says the browser cannot save a video. The tests run in Chromium
@@ -258,7 +265,9 @@ and older players do not show a WebM (read, not tried on one).
   the WebM, and the words when it is ready end with why. The sound is read before the frames are drawn, since the choice hangs on it. A
   WebM reads its sound after the last frame.
 - **An encoder can say that it can and then fail.** The browser tried does so with H.264 on a photo of pure noise. The save then starts again as
-  a WebM. AAC is tried on a tenth of a second of silence before an MP4 is chosen, and where that fails the file is a WebM. Where AAC fails
+  a WebM. So it does where the encoder ends with no error and gave no picture at all (WB-73). A WebM's encoder that does so ends the save in words,
+  "The browser's encoder gave no picture, so no file was made.", before any sound is made. [Until 2026-12-26 such a WebM was offered as ready, with
+  its sound and no picture.] AAC is tried on a tenth of a second of silence before an MP4 is chosen, and where that fails the file is a WebM. Where AAC fails
   later, the MP4 has no sound, and the words say that a WebM keeps it.
 - **What each browser makes** was read in their documents and sources on 2026-12-25, and only Chromium on Linux was tried: Chrome, Edge and
   Samsung Internet, and Safari from 26, an MP4; Safari 16.4 to 18 an MP4 without sound; Firefox, and Chromium on Linux, an MP4 where there
@@ -279,7 +288,7 @@ and older players do not show a WebM (read, not tried on one).
   whole `esds` in place of two bytes (bugs.webkit.org 302253). Both records are made by the writer.
 
 `mp4.test.mjs` holds the writer to ffmpeg's own files of the same streams, and `save-share.test.mjs` the choice, the words and the files the page
-makes. `save-fails.test.mjs` holds what happens where an encoder fails or does not answer. The test browser has no AAC encoder: the tests put ffmpeg's in its place, so no browser's own AAC has been heard or measured.
+makes. `save-fails.test.mjs` holds what happens where an encoder fails, gives nothing or does not answer. The test browser has no AAC encoder: the tests put ffmpeg's in its place, so no browser's own AAC has been heard or measured.
 
 ## Sharing
 

@@ -1,4 +1,4 @@
-// The rating page (WB-41): sittings over two sets where both are rated or the second is not reached: "Start it" counts and asks about the second, "Stop here and save" leaves it not-reached, every substance skipped, and one set whose skip leaves nothing.
+// The rating page (WB-41): sittings over two sets where both are rated or the second is not reached: "Start it" counts and asks about the second, "Stop here" leaves it not-reached, every substance skipped, and one set whose skip leaves nothing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { start, stop, shortBytes, shortSet, secondBytes, secondSet, TWO, asked, openRating, beginSitting, trialShown, choose, answerAll, comment, saveFile, checkTop, checkSeen } from './ratepagetools.mjs';
@@ -34,7 +34,7 @@ test('two sets both rated: "Start it" counts the second on its own, asks about i
   }
 });
 
-test('two sets, the first rated: the screen between names the next, and "Stop here and save" leaves it not-reached', async () => {
+test('two sets, the first rated: the screen between names the next, and "Stop here" leaves it not-reached', async () => {
   const { context, page, seen, look } = await openRating({ sets: TWO });
   try {
     await choose(page, 0, 'memory');
@@ -52,7 +52,7 @@ test('two sets, the first rated: the screen between names the next, and "Stop he
     await page.locator('#between').waitFor({ state: 'visible' });
     await look();
     assert.match(await page.locator('#between-title').innerText(), /the second test substance/);
-    assert.deepEqual(await page.locator('#between button').allInnerTexts(), ['Start it', 'Skip it', 'Stop here and save']);
+    assert.deepEqual(await page.locator('#between button').allInnerTexts(), ['Start it', 'Skip it', 'Stop here', 'Save so far']);
     await page.locator('#between-stop').click();
     await page.locator('#done').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#between').isVisible(), false);

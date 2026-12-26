@@ -1,0 +1,2015 @@
+{
+  "format": 1,
+  "name": "ketamine-draft",
+  "opens": 0.7,
+  "class": "dissociative",
+  "about": "The world goes until only light is left of it, in one of three ways. In some versions it draws away to the far end of a dark hall, in some it hangs in an endless dark, and in some it stays where it is, doubles and sinks into black, and only its lamps, its window or its sky are left hanging there, with thin lines of their own colour round the small ones. On the way the room stretches and sways, copies of it swell and clear, and whatever moves leaves a trail. Colour drains, the picture softens and dims, and the world sticks for a moment at a time while the place it hangs in glides. In the hall and the endless dark it slips a little sideways in level slices near the top. The hall is a vault with rows of columns, a bare round tunnel or a flat ceiling on low beams, and it slides past as if you were sinking backward. In the endless dark you float, and dim clouds and great blurred shapes go slowly by. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and partly fitted to measurements of one of them. Every figure is a guess that nobody has rated: an approximation.",
+  "effects": [
+    {
+      "effect": "perspective-distortion",
+      "standing": "guessed",
+      "source": "Perspective and size changes are described for dissociatives (docs/EFFECTS.md, perspective-distortion). The downward stretch of 12.4 percent about a line near a quarter of the height, and the sideways sway of about 0.017 of the width once every 7 to 20 seconds, are one maker's ketamine room as reply 032 measured it (docs/exchange/032-how-the-new-references-were-made.reply.md, Part A, gap 9 and effect 9.2). The periods of 12 and 9 seconds and the curves are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stretch 0.13 (was 0.12), the depth of stretch's 12.0-second wave 0.05 (was 0.04), the depth of lean's 9.0-second wave 0.026 (was 0.017). Reply 032 (Part B, effect 9.2) measured a stretch of 12.4 percent and a sway of 0.015 to 0.020 of the width in video 9. Guessed; nobody has rated it.",
+      "params": {
+        "stretch": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              0.12
+            ],
+            [
+              1,
+              0.13
+            ]
+          ],
+          "waves": [
+            {
+              "period": 12.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.2,
+                  0
+                ],
+                [
+                  0.5,
+                  0.04
+                ],
+                [
+                  1,
+                  0.05
+                ]
+              ]
+            }
+          ],
+          "spread": 0.15
+        },
+        "lean": {
+          "curve": [
+            [
+              0,
+              0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 9.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.017
+                ],
+                [
+                  1,
+                  0.026
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "magnification",
+      "standing": "guessed",
+      "source": "Size and perspective changes are described outside video 1 (docs/SUBSTANCES.md, perspective-distortion; docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). The specific 9-second rhythmic stretch wider than it is tall (3.5 percent sideways against 2.6 percent up and down at peak, widen 1.35) is seen only in video 1 (docs/REFERENCES.md, 'How the footage is moved'; FX-16). Zoom peak lowered from 0.035 to 0.026 with widen 1.35 so sideways reaches 3.51 percent and vertical 2.60 percent. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: zoom 0.06 (was 0.0135), the depth of zoom's 9.0-second wave 0.04 (was 0.0125). Reply 032 (Part B, effect 9.2) gives a zoom swinging 0.06 to 0.13 for video 9. Guessed; nobody has rated it.",
+      "params": {
+        "zoom": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0.0135
+            ],
+            [
+              1,
+              0.06
+            ]
+          ],
+          "waves": [
+            {
+              "period": 9.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.0125
+                ],
+                [
+                  1,
+                  0.04
+                ]
+              ],
+              "phase": 0.75
+            }
+          ]
+        },
+        "widen": [
+          [
+            0,
+            1.35
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "scenery-slicing",
+      "standing": "guessed",
+      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, video 13 (ketamine): 6 to 10 crisp level strips 0.08 to 0.15 of the height tall slide sideways 0.03 to 0.06 of the height against their neighbours (by eye). FX-32: none below intensity 0.25, 0.03 at 0.5 and 0.05 at 1, 8 slices, a cycle of 8 seconds, and a lag of up to 0.1 seconds between slices above 0.5 (kept small: the page holds a frame for each step of lag). The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the slices lost behind the stepped copies: `shift` 0.08 at 1 (was 0.05). DR-16 (2026-12-24), from reply 047 (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D.3), a second model's reading of three dissociative replications by one maker: no slices up to 0.5 (was 0.03 there), 0.012 at 0.75 and 0.025 at 1 (was 0.08), because the cuts ran through whole windows and trunks in hard steps, which the reply saw in none of the three. Guessed; nobody has rated it.",
+      "params": {
+        "shift": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              0.75,
+              0.012
+            ],
+            [
+              1,
+              0.025
+            ]
+          ],
+          "spread": 0.2
+        },
+        "slices": [
+          [
+            0,
+            8
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "angle": [
+          [
+            0,
+            0
+          ]
+        ],
+        "cycle": [
+          [
+            0,
+            8.0
+          ]
+        ],
+        "lag": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1,
+            0.1
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "Seen only in video 1: the page read for ketamine does not list tracers (docs/SUBSTANCES.md). In video 1's ketamine state moving branches smear by 0.03 to 0.08 of the height, at moments (docs/reports/PR-01.md, 'A second look'), and trails are in the ketamine row of the bar (docs/PLAN.md). DR-13 (2026-12-22): one smooth fade, 0.42 at 0.5 and 0.6 at 1, half gone after 0.35 and 0.55 seconds. The figures are guesses that nobody has rated.",
+      "params": {
+        "opacity": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0
+            ],
+            [
+              0.5,
+              0.42
+            ],
+            [
+              1,
+              0.6
+            ]
+          ],
+          "spread": 0.2
+        },
+        "persistence": [
+          [
+            0,
+            0.25
+          ],
+          [
+            0.5,
+            0.35
+          ],
+          [
+            1,
+            0.55
+          ]
+        ],
+        "soft": [
+          [
+            0,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "stepped-copies",
+      "standing": "guessed",
+      "source": "Double vision is described for ketamine (docs/SUBSTANCES.md; Effect Index double-vision). Video 1's ketamine state as reply 052 measured it (docs/REFERENCES.md, 'Trails'): 2 or 3 soft copies that spread outward from near the middle, mostly sideways, 0.015 to 0.03 of the height near the middle and 0.04 to 0.07 at the edges, in swells, then a held double picture for about 7 seconds. DR-13 (2026-12-22): three copies stepping mostly along rays, on a 2.6-second swell, that come and go over 14 seconds and are gone for part of it, from 0.12 up. Until then the copies were near-vertical and there were none at 0.5. Reply 038 (part 3) asked for copies faint enough that the slices read: they read while the copies are gone. The figures are guesses that nobody has rated.",
+      "params": {
+        "reach": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.12,
+              0
+            ],
+            [
+              0.3,
+              0.022
+            ],
+            [
+              0.5,
+              0.036
+            ],
+            [
+              1,
+              0.06
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.6,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.12,
+                  0
+                ],
+                [
+                  0.3,
+                  0.014
+                ],
+                [
+                  0.5,
+                  0.02
+                ],
+                [
+                  1,
+                  0.03
+                ]
+              ],
+              "phase": 0.55
+            },
+            {
+              "period": 14.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.12,
+                  0
+                ],
+                [
+                  0.3,
+                  0.012
+                ],
+                [
+                  0.5,
+                  0.016
+                ],
+                [
+                  1,
+                  0.03
+                ]
+              ],
+              "phase": 0.1
+            }
+          ],
+          "spread": 0.25
+        },
+        "copies": [
+          [
+            0,
+            3
+          ]
+        ],
+        "solidity": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.12,
+              0
+            ],
+            [
+              0.3,
+              0.12
+            ],
+            [
+              0.5,
+              0.17
+            ],
+            [
+              1,
+              0.2
+            ]
+          ],
+          "waves": [
+            {
+              "period": 14.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.12,
+                  0
+                ],
+                [
+                  0.3,
+                  0.2
+                ],
+                [
+                  0.5,
+                  0.27
+                ],
+                [
+                  1,
+                  0.3
+                ]
+              ],
+              "phase": 0.1
+            }
+          ]
+        },
+        "fade": [
+          [
+            0,
+            0.25
+          ]
+        ],
+        "angle": {
+          "curve": [
+            [
+              0,
+              8
+            ]
+          ],
+          "waves": [
+            {
+              "period": 17.0,
+              "depth": [
+                [
+                  0,
+                  22
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "place": [
+          [
+            0,
+            -0.3
+          ]
+        ],
+        "rays": [
+          [
+            0,
+            0.75
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "Brightness alteration is in the Effect Index (several classes) but is not listed on PsychonautWiki's ketamine page; the rhythmic darkening surges are seen only in video 1 (reply 011; reply 020 section 4 item 4). Aligned to reach its deepest trough (-0.18 stops, never above 0) right at 00:05.75 in exact anti-phase with contrast so highlights stay open for the contrast curve to raise luminance spread while darkening. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops -0.15 (was -0.1), the depth of stops's 4.7-second wave 0.1 (was 0.05), the depth of stops's 6.3-second wave 0.06 (was 0.03). Guessed; nobody has rated it.",
+      "params": {
+        "stops": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.275,
+              -0.09
+            ],
+            [
+              0.5,
+              -0.1
+            ],
+            [
+              1,
+              -0.15
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.7,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.275,
+                  0.055
+                ],
+                [
+                  0.5,
+                  0.05
+                ],
+                [
+                  1,
+                  0.1
+                ]
+              ],
+              "phase": 0.527
+            },
+            {
+              "period": 6.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.275,
+                  0.035
+                ],
+                [
+                  0.5,
+                  0.03
+                ],
+                [
+                  1,
+                  0.06
+                ]
+              ],
+              "phase": 0.837
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "Seen only in video 1 (built to video 1's ketamine darkening surges in FX-16; not in the Effect Index or on PsychonautWiki's ketamine page). Phases aligned (4.7 s phase 0.027 and 6.3 s phase 0.337) so amount stays at or above 0 everywhere, peaks at 1.00 right at the 00:05.75 darkening trough about pivot 0.58 to raise luminance spread while deepening shadows, and drops to 0 by intensity 0.88 so the late haze stays soft. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.6 (was 0), the depth of amount's 4.7-second wave 0.3 (was 0), the depth of amount's 6.3-second wave 0.15 (was 0). Guessed; nobody has rated it. DR-16 (2026-12-24), from reply 047 (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D.3), a second model's reading of three dissociative replications by one maker: amount 0.08 at 0.5 and 0.18 at 1 (was 0.6), with waves of 0.09 and 0.045 at 1 (were 0.3 and 0.15), because the reply found the contrast harsh. The early bump from 0.225 to 0.35, which came from squeezing an older curve into the lower half (DR-03), is halved to 0.25 with waves of 0.16 and 0.09; that is not in the reply. Guessed; nobody has rated it.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.225,
+              0.25
+            ],
+            [
+              0.35,
+              0.25
+            ],
+            [
+              0.5,
+              0.08
+            ],
+            [
+              1,
+              0.18
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.7,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.225,
+                  0.16
+                ],
+                [
+                  0.35,
+                  0.16
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.09
+                ]
+              ],
+              "phase": 0.027
+            },
+            {
+              "period": 6.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.225,
+                  0.09
+                ],
+                [
+                  0.35,
+                  0.09
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.045
+                ]
+              ],
+              "phase": 0.337
+            }
+          ]
+        },
+        "pivot": [
+          [
+            0,
+            0.58
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "Some volunteers in controlled ketamine studies reported brighter colours (docs/research/neural-models/report.md line 74), though PsychonautWiki does not list colour enhancement for ketamine. The specific mid-clip warm colour surge (+35 percent chroma) is seen only in video 1 (reply 020 section 4 item 5). Wave depth trimmed from 0.24 to 0.20 so the combined vividness of contrast and colour-enhancement stays right beside video 1's 0.342 chroma peak. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 0.2 (was 0), the depth of vividness's 6.3-second wave 0.4 (was 0). Guessed; nobody has rated it. DR-16 (2026-12-24), from reply 047 (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D.3), a second model's reading of three dissociative replications by one maker: vividness 0.05 at 1 (was 0.2) with a wave of 0.08 (was 0.4), because the reply saw no swings of colour in the three. The early bump at 0.275, which came from squeezing an older curve into the lower half (DR-03), is halved to 0.045 with a wave of 0.1; that is not in the reply. Guessed; nobody has rated it.",
+      "params": {
+        "vividness": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.275,
+              0.045
+            ],
+            [
+              0.4,
+              0.01
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              1,
+              0.05
+            ]
+          ],
+          "waves": [
+            {
+              "period": 6.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.275,
+                  0.1
+                ],
+                [
+                  0.4,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.08
+                ]
+              ],
+              "phase": 0.45
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept from ketamine-5.json (0.24 at 0.85 recovering to 0.0 at 1.0). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.2 (was 0). Reply 032 (Part B, video 13) gives 0.25 for one maker's ketamine state; 0.2 here so that the surges of colour still show. Guessed; nobody has rated it. DR-10 (2026-12-04): greyness rises once, from 0.3 to 0.15 at 0.55 and 0.2 at 1. The squeezed curve rose to 0.24 at 0.425 and was back at 0 by 0.5, so a come-up drained the colour, returned it and drained it again. DR-16 (2026-12-24), from reply 047 (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D.3), a second model's reading of three dissociative replications by one maker: the colour drains and the light sinks steadily, greyness 0.08 at 0.2, 0.22 at 0.5 and 0.35 at 1 (was 0.2), and darkening, which was not used, 0.05 at 0.25, 0.14 at 0.5 and 0.26 at 1. The reply proposed greyness 0.25 at 0.5 and 0.42 at 1; it is less here because docs/reports/PR-01.md found an early version too grey, soft and hazy at 1. Guessed; nobody has rated it. FX-110 (2026-12-26), from docs/reports/DR-20/ketamine.md: the hall is grey and the world at its end was not, so greyness goes to 0.3 at 0.5, 0.52 at 0.7 and 0.78 at 1; a red chair is still told by its colour. The option `lights` of `place` has its own, unchanged. Guessed; nobody has rated it.",
+      "params": {
+        "greyness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.08
+          ],
+          [
+            0.5,
+            0.3
+          ],
+          [
+            0.7,
+            0.52
+          ],
+          [
+            1,
+            0.78
+          ]
+        ],
+        "darkening": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.05
+          ],
+          [
+            0.5,
+            0.14
+          ],
+          [
+            1,
+            0.26
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-5.json (density 0.045, lightness 0.45). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.1 (was 0.045). Guessed; nobody has rated it. DR-10 (2026-12-04): the haze arrives from 0.3 to 0.55, with the window, where it arrived between 0.375 and 0.5. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: lightness 0.3 (was 0.45) and density 0.26 at 1 (was 0.36), 0.16 at 0.55 (was 0.22), so that the haze no longer lays a pale grey over a dark scene. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. DR-16 (2026-12-24), from reply 047 (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D.3), a second model's reading of three dissociative replications by one maker: density 0 up to 0.4, 0.06 at 0.55 (was 0.16) and 0.12 at 1 (was 0.26), lightness 0.12 (was 0.3), because the reply saw no milky fog in the three. Guessed; nobody has rated it.",
+      "params": {
+        "density": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.55,
+              0.06
+            ],
+            [
+              1,
+              0.12
+            ]
+          ],
+          "spread": 0.2
+        },
+        "lightness": [
+          [
+            0,
+            0.12
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "frame-rate-suppression",
+      "standing": "guessed",
+      "source": "Frame rate suppression is listed for dissociatives (docs/EFFECTS.md; Effect Index frame-rate-suppression). The hold of an eighth of a second at 1, from intensity 0.5, and the unevenness of 0.5 are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: hold 0.2 (was 0.12). Guessed; nobody has rated it. FX-110 (2026-12-26): it stands before `receding` and `adrift`, so that the world sticks and the hall or the dark it hangs in glides. Guessed; nobody has rated it.",
+      "params": {
+        "hold": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.5,
+              0.12
+            ],
+            [
+              1,
+              0.2
+            ]
+          ],
+          "spread": 0.25
+        },
+        "uneven": [
+          [
+            0,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "receding",
+      "standing": "guessed",
+      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, and a dark void takes its place at high levels; docs/REFERENCES.md, video 1's ketamine state, which ends in a dark, almost colourless tunnel nested toward the centre. FX-78 (2026-12-22): the scene draws away down a dark hall that it alone lights. It took the place of `visual-disconnection`, which drew the view back into a flat black window (FX-33, DR-04, DR-10; docs/history/LOG-to-2026-12-12.md). The hall's walls start to come in at 0.15 of the slider; the scene is 0.77 of its size at 0.5 and 0.34 at 1, with the slow wave of 11 seconds kept. DR-16 (2026-12-24): the scene keeps its full size until the walls reach its edges, at about 0.27 of the slider, where it used to shrink from 0.15 and show its edges twice; and its light on the hall is near grey, so that a red thing no longer turns the hall red. Every figure is guessed; nobody has rated them. FX-110 (2026-12-26): the choice `vault` gives three halls, this one with its columns, a bare round tunnel and a flat ceiling on shallow columns, and each version sways in its own way. Guessed; nobody has rated it.",
+      "params": {
+        "distance": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0
+            ],
+            [
+              0.5,
+              0.3
+            ],
+            [
+              0.75,
+              0.58
+            ],
+            [
+              1,
+              0.85
+            ]
+          ],
+          "waves": [
+            {
+              "period": 11.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.15,
+                  0
+                ],
+                [
+                  0.5,
+                  0.04
+                ],
+                [
+                  1,
+                  0.08
+                ]
+              ]
+            }
+          ],
+          "spread": 0.15
+        },
+        "walls": [
+          [
+            0,
+            1.2
+          ],
+          [
+            0.5,
+            1.3
+          ],
+          [
+            1,
+            1.9
+          ]
+        ],
+        "ribs": [
+          [
+            0,
+            1
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            0.3
+          ]
+        ],
+        "sway": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "round": [
+          [
+            0,
+            0.3
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "soft": [
+          [
+            0,
+            0.06
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "adrift",
+      "standing": "guessed",
+      "source": "The Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection) and PsychonautWiki's page of the same name, which say that at its strongest sight gives way to a great dark with no walls, that one seems to float there, and that dim colour and huge things drift by in it (described). FX-96 (2026-12-24): a second place beside the hall, taken by about a third of the versions through the choice `place`; `distance` is 0 in the draft as written, which is the hall. Where it is taken the dark has closed round the scene at 0.5, and the scene is drawn at 0.57 of its size at 0.75, as in the hall, and at 0.25 at 1, farther than there. Every figure is guessed; nobody has rated them. FX-110 (2026-12-26): it begins at 0.3 and not at 0.15, and the first of its dark is even on every side. Guessed; nobody has rated it.",
+      "params": {
+        "distance": [
+          [
+            0,
+            0
+          ]
+        ],
+        "drift": [
+          [
+            0,
+            0.8
+          ]
+        ],
+        "clouds": [
+          [
+            0,
+            1
+          ]
+        ],
+        "shapes": [
+          [
+            0,
+            1
+          ]
+        ],
+        "soft": [
+          [
+            0,
+            0.75
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-suppression",
+      "standing": "guessed",
+      "source": "Described outside video 1: listed on PsychonautWiki's ketamine page (docs/SUBSTANCES.md) and reported in controlled ketamine interviews as soft edges and indistinct outlines (docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). Kept from ketamine-5.json at mild late blur 0.0008. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: blur 0.0015 (was 0.0008). Guessed; nobody has rated it. DR-10 (2026-12-04): the blur arrives from 0.3 to 0.55, with the window, where it arrived between 0.4 and 0.5. DR-16 (2026-12-24), from reply 047 (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D.3), a second model's reading of three dissociative replications by one maker: softer and earlier, blur 0.002 at 0.25, 0.0075 at 0.5 and 0.0135 at 1 (was 0.0096). Guessed; nobody has rated it. FX-110 (2026-12-26), from docs/reports/DR-20/ketamine.md: it stands after `receding` and `adrift` and no longer before them, since they drew its blur smaller with the scene, so that the far world grew sharper as it went; and it is wider, 0.01125 at 0.5 and 0.018 at 1. The option `lights` of `place` keeps the curve it had. Guessed; nobody has rated it.",
+      "params": {
+        "blur": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.002
+          ],
+          [
+            0.5,
+            0.01125
+          ],
+          [
+            0.7,
+            0.0148
+          ],
+          [
+            1,
+            0.018
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "hanging-lights",
+      "standing": "guessed",
+      "source": "Three replications by one maker as a second model described them (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D): the room sinks into black and only its lights hang there, seen two or three times, with wavy lines of their own colour (described); and the Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection), whose high levels end in a dark void (described). FX-104 (2026-12-25): a third place beside the hall and the endless dark, taken by about a third of the versions through the choice `place`; `dark` and `split` are 0 in the draft as written, which is the hall. Every figure is guessed; nobody has rated them.",
+      "params": {
+        "split": [
+          [
+            0,
+            0
+          ]
+        ],
+        "solid": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "dark": [
+          [
+            0,
+            0
+          ]
+        ],
+        "lights": [
+          [
+            0,
+            0.1
+          ]
+        ],
+        "trails": [
+          [
+            0,
+            1
+          ]
+        ],
+        "float": [
+          [
+            0,
+            1
+          ]
+        ],
+        "mute": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "blinks",
+      "standing": "guessed",
+      "source": "A guess: long spells of closed eyes in the top half of the slider (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'). No rating. FX-91 (2026-12-24): `first` 5, so that a clip and a saved video open on their scene and the first blink comes about 5 seconds in; `spread` moves it by version. Guessed; nobody has rated it.",
+      "params": {
+        "closed": [
+          [
+            0,
+            0
+          ],
+          [
+            0.45,
+            0
+          ],
+          [
+            0.55,
+            1
+          ]
+        ],
+        "every": [
+          [
+            0,
+            20
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.4
+          ]
+        ],
+        "close": [
+          [
+            0,
+            0.8
+          ]
+        ],
+        "shut": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            8
+          ]
+        ],
+        "lids": [
+          [
+            0,
+            1
+          ]
+        ],
+        "first": {
+          "curve": [
+            [
+              0,
+              5
+            ]
+          ],
+          "spread": 0.15
+        }
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-suppression",
+      "standing": "guessed",
+      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. DR-06: `quieting` 0.05 at intensity 1 (was 0.25), since the pulse's troughs and the drone now take part of the level, to keep the whole 3 to 5 dB under the input at the top (AU-15). DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "muffling": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "quieting": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.05
+          ]
+        ],
+        "cutoff": [
+          [
+            0,
+            1200.0
+          ],
+          [
+            1,
+            1200.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) heard no distant room behind the comb, as video 1 has: AU-06's `room` from 0 at intensity 0.3 to 0.45 at 1, `decay` 3.0 seconds, `damping` 0.6. ketamine-32 (AU-15): `keep` 1, the comb's and the room's copies scaled to keep the level of white noise. The main session measured ketamine-31's sound at intensity 1 13.2 dB under its input on a room clip (docs/PLAN.md, item 2). Its muffling and comb are as ketamine-31's. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "mix": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0
+            ],
+            [
+              1,
+              0.6
+            ]
+          ],
+          "spread": 0.2
+        },
+        "feedback": [
+          [
+            0,
+            0.65
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            7.0
+          ],
+          [
+            1,
+            7.0
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.7
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.15
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "room": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "decay": [
+          [
+            0,
+            3.0
+          ]
+        ],
+        "damping": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "pulse",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `pulse` (AU-17): a swell in the level every 2.2 to 2.6 seconds in the first reference video's lysergamide and ketamine states (docs/REFERENCES.md, described by a second model). Ketamine's row asks for a slow pulsing, 0.5 to 1.5 a second: 0.8 here, its troughs muffled by the low-pass. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it. AU-26 (2026-12-24): one swell every 2.6 seconds (was 0.8 a second, three times as fast), toward video 1's ketamine state as a second model measured it (docs/REFERENCES.md, 'The reference sound, measured by a second model'); `pulse` 0.45 at 1 (was 0.35), 0.22 at 0.5 (was 0.18) and 0.08 at 0.25 (was 0.06). Guessed; nobody has listened to it.",
+      "params": {
+        "pulse": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0.08
+            ],
+            [
+              0.5,
+              0.22
+            ],
+            [
+              1,
+              0.45
+            ]
+          ],
+          "spread": 0.3
+        },
+        "pace": [
+          [
+            0,
+            0.3846154
+          ]
+        ],
+        "wah": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.05
+          ],
+          [
+            0.5,
+            0.15
+          ],
+          [
+            1,
+            0.3
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "tinnitus",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. ketamine-20's deep drone (docs/drafts/ketamine-20.json), here held back to the top of the slider, where the row asks that the scene fall away under it. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it. AU-26 (2026-12-24): `edge` 0.6 (was 0.3), so that some of the drone lies above 150 Hz; it stays at 45 Hz. Guessed; nobody has listened to it.",
+      "params": {
+        "drone": [
+          [
+            0,
+            0
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.8,
+            0.4
+          ],
+          [
+            1,
+            1.0
+          ]
+        ],
+        "hum": [
+          [
+            0,
+            45
+          ]
+        ],
+        "edge": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "beat": [
+          [
+            0,
+            0.8
+          ]
+        ]
+      }
+    }
+  ],
+  "closed": {
+    "light": 0,
+    "arrive": 1.5,
+    "effects": [
+      {
+        "effect": "corridor",
+        "standing": "guessed",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. Since 2026-12-08 its slabs and pillars are drawn by `corridor` (FX-64). FX-89 (2026-12-24) lights them from beside the view and from lamps along the way, opens the hall into a place without an end, and draws by version a row of slabs, a field of pillars or a stair going down. `amount` reaches 1 at the top, since the black between the stones is part of the look. `speed` 0.32 (the effect's own default is 0.18) brings a great slab past about every 6 seconds; the description has a pair every 3 to 4, and this is slower to keep the glide heavy. Guessed; nobody has rated it.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              0
+            ],
+            [
+              0.6,
+              0.85
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "speed": [
+            [
+              0,
+              0.32
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "colour-suppression",
+        "standing": "guessed",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. FX-89 (2026-12-24): kept, so that the stone stays near grey. Guessed; nobody has rated it.",
+        "params": {
+          "greyness": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.9
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "brightness-alteration",
+        "standing": "guessed",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. FX-89 (2026-12-24): kept, a lean toward cold slate. Guessed; nobody has rated it.",
+        "params": {
+          "warmth": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              -0.5
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-noise",
+        "standing": "guessed",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. FX-89 (2026-12-24): kept, a faint grain with no colour in the black. Guessed; nobody has rated it.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.03
+            ]
+          ],
+          "colour": [
+            [
+              0,
+              0
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              0.5
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.004
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "after-images",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.5
+            ]
+          ],
+          "glow": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.2
+            ]
+          ],
+          "red": [
+            [
+              0,
+              0
+            ]
+          ],
+          "stays": [
+            [
+              0,
+              2.5
+            ]
+          ],
+          "melt": [
+            [
+              0,
+              0
+            ]
+          ],
+          "parts": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "standing": "guessed",
+        "source": "https://effectindex.com/effects/after-images names among its cases the surroundings staying in view for some seconds once the eyes are shut, and then fading. It says nothing of their light or colours: that the bright parts are dark and the hues are turned is ours, from what anyone sees who shuts their eyes on a bright window. The entry's text names psychedelics and not ketamine, and ketamine's own page does not list it (docs/SUBSTANCES.md): it is here at half strength, and nearly without colour as the void is, only because shutting the eyes on a lit room leaves one. Every value is a guess (FX-101)."
+      }
+    ],
+    "sound": [
+      {
+        "effect": "auditory-suppression",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, far off, at the end of a great dark space, as its picture is. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "muffling": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.8
+            ]
+          ],
+          "cutoff": [
+            [
+              0,
+              700
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "auditory-distortion",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, far off, at the end of a great dark space, as its picture is. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "room": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "decay": [
+            [
+              0,
+              6
+            ]
+          ],
+          "damping": [
+            [
+              0,
+              0.8
+            ]
+          ],
+          "keep": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "static",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, far off, at the end of a great dark space, as its picture is. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.5
+            ]
+          ],
+          "low": [
+            [
+              0,
+              100
+            ]
+          ],
+          "high": [
+            [
+              0,
+              400
+            ]
+          ],
+          "every": [
+            [
+              0,
+              0
+            ]
+          ],
+          "grit": [
+            [
+              0,
+              0
+            ]
+          ],
+          "width": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "choices": [
+    {
+      "name": "place",
+      "options": [
+        {
+          "name": "hall",
+          "share": 0.33
+        },
+        {
+          "name": "lights",
+          "share": 0.34,
+          "set": [
+            {
+              "effect": "receding",
+              "param": "distance",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "scenery-slicing",
+              "param": "shift",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "stepped-copies",
+              "param": "reach",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "stepped-copies",
+              "param": "solidity",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "hanging-lights",
+              "param": "split",
+              "value": {
+                "curve": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0.12,
+                    0
+                  ],
+                  [
+                    0.3,
+                    0.045
+                  ],
+                  [
+                    0.5,
+                    0.08
+                  ],
+                  [
+                    1,
+                    0.12
+                  ]
+                ],
+                "waves": [
+                  {
+                    "period": 14,
+                    "depth": [
+                      [
+                        0,
+                        0
+                      ],
+                      [
+                        0.12,
+                        0
+                      ],
+                      [
+                        0.3,
+                        0.012
+                      ],
+                      [
+                        0.5,
+                        0.018
+                      ],
+                      [
+                        1,
+                        0.025
+                      ]
+                    ],
+                    "phase": 0.1
+                  }
+                ]
+              }
+            },
+            {
+              "effect": "hanging-lights",
+              "param": "solid",
+              "value": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.12,
+                  0
+                ],
+                [
+                  0.3,
+                  0.4
+                ],
+                [
+                  0.5,
+                  0.6
+                ],
+                [
+                  1,
+                  0.7
+                ]
+              ]
+            },
+            {
+              "effect": "hanging-lights",
+              "param": "dark",
+              "value": {
+                "curve": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0.4,
+                    0
+                  ],
+                  [
+                    0.5,
+                    0.15
+                  ],
+                  [
+                    0.6,
+                    0.5
+                  ],
+                  [
+                    0.7,
+                    0.8
+                  ],
+                  [
+                    0.85,
+                    0.92
+                  ],
+                  [
+                    1,
+                    1
+                  ]
+                ],
+                "waves": [
+                  {
+                    "period": 14,
+                    "depth": [
+                      [
+                        0,
+                        0
+                      ],
+                      [
+                        0.45,
+                        0
+                      ],
+                      [
+                        0.7,
+                        0.1
+                      ],
+                      [
+                        1,
+                        0
+                      ]
+                    ],
+                    "phase": 0.5
+                  }
+                ]
+              }
+            },
+            {
+              "effect": "colour-suppression",
+              "param": "greyness",
+              "value": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.05,
+                  0.05
+                ],
+                [
+                  0.15,
+                  0.2
+                ],
+                [
+                  0.3,
+                  0.28
+                ],
+                [
+                  0.5,
+                  0.32
+                ],
+                [
+                  1,
+                  0.35
+                ]
+              ]
+            },
+            {
+              "effect": "colour-suppression",
+              "param": "darkening",
+              "value": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.05,
+                  0.05
+                ],
+                [
+                  0.15,
+                  0.22
+                ],
+                [
+                  0.3,
+                  0.3
+                ],
+                [
+                  0.5,
+                  0.3
+                ],
+                [
+                  1,
+                  0.32
+                ]
+              ]
+            },
+            {
+              "effect": "blinks",
+              "param": "first",
+              "value": {
+                "curve": [
+                  [
+                    0,
+                    12
+                  ]
+                ],
+                "spread": 0.15
+              }
+            },
+            {
+              "effect": "visual-acuity-suppression",
+              "param": "blur",
+              "value": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.25,
+                  0.002
+                ],
+                [
+                  0.5,
+                  0.0075
+                ],
+                [
+                  1,
+                  0.0135
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "name": "adrift",
+          "share": 0.33,
+          "set": [
+            {
+              "effect": "receding",
+              "param": "distance",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "adrift",
+              "param": "distance",
+              "value": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.3,
+                  0
+                ],
+                [
+                  0.5,
+                  0.35
+                ],
+                [
+                  0.75,
+                  0.72
+                ],
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vault",
+      "options": [
+        {
+          "name": "arches",
+          "share": 0.33
+        },
+        {
+          "name": "bore",
+          "share": 0.33,
+          "set": [
+            {
+              "effect": "receding",
+              "param": "ribs",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "receding",
+              "param": "round",
+              "value": [
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            {
+              "effect": "receding",
+              "param": "walls",
+              "value": [
+                [
+                  0,
+                  1.2
+                ],
+                [
+                  0.5,
+                  1.6
+                ],
+                [
+                  1,
+                  2
+                ]
+              ]
+            },
+            {
+              "effect": "receding",
+              "param": "soft",
+              "value": [
+                [
+                  0,
+                  0.06
+                ],
+                [
+                  0.5,
+                  0.3
+                ],
+                [
+                  1,
+                  0.5
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "name": "beams",
+          "share": 0.34,
+          "set": [
+            {
+              "effect": "receding",
+              "param": "ribs",
+              "value": [
+                [
+                  0,
+                  0.35
+                ]
+              ]
+            },
+            {
+              "effect": "receding",
+              "param": "round",
+              "value": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            {
+              "effect": "receding",
+              "param": "pace",
+              "value": [
+                [
+                  0,
+                  0.12
+                ]
+              ]
+            },
+            {
+              "effect": "receding",
+              "param": "soft",
+              "value": [
+                [
+                  0,
+                  0.06
+                ],
+                [
+                  0.5,
+                  0.2
+                ],
+                [
+                  1,
+                  0.3
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1405 @@
+{
+  "format": 1,
+  "name": "lsd-draft",
+  "class": "psychedelic",
+  "about": "Edges turn sharp as wire, fine ridges with thin coloured lines crawl over every surface, and small stars and hexagons inlay themselves like tiles. Surfaces flow in eddies, light and contrast swell and ebb, colour grows vivid in its own hue, faint mirrored rosettes form, and moving things leave long trails with coloured fringes. It builds while the camera rests, and trails show only on a video, so try the test video. With sound on, the sound grows brighter and circles slowly from ear to ear, with a slow sweep, short metallic echoes and a soft low hum. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one of them. Every figure is a guess that nobody has rated: an approximation.",
+  "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "That trails belong here: PsychonautWiki's LSD page lists tracers (docs/SUBSTANCES.md). A description of video 7 gives 2 to 4 copies that fade within about a second (docs/REFERENCES.md, 'The second batch of videos'); reply 030 found no motion-following trail in video 1, whose copies are offset in place. Video 1's lysergamide state is one locked-off shot with nothing moving, so the earlier drafts had nothing to set trails against and left them out. The strengths are guesses: half gone in 0.2 to 0.35 seconds. Request 030 asks how video 1's trails were made, and video 8 shows them on a handheld walk. Reply 034, section 1, difference 3: three separate copies (FX-20). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: opacity 0.7 (was 0.4), persistence 0.5 (was 0.35). Guessed; nobody has rated it.",
+      "params": {
+        "opacity": {
+          "curve": [
+            [
+              0.05,
+              0
+            ],
+            [
+              0.5,
+              0.4
+            ],
+            [
+              1,
+              0.7
+            ]
+          ],
+          "spread": 0.2
+        },
+        "persistence": [
+          [
+            0,
+            0.2
+          ],
+          [
+            0.5,
+            0.35
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "copies": [
+          [
+            0,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-enhancement",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.8 (was 0.6). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.075,
+            0.2
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.003
+          ]
+        ],
+        "place": [
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "chromatic-aberration",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. lsd-8 raises the outer fringes to 0.02 of the height at 1, toward the 0.020 to 0.027 the second model measured at the outer edges of reference video 8 (reply 033, section 1, difference 3), now that the middle third keeps no fringe (clear 0.33, FX-21). Reply 034, section 1, difference 3: outward 0.45 and spread 0.016 at 1, for video 8's mostly sideways parting. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.027 (was 0.016). 0.027 is the outer offset reply 032 measured at video 8's peak (Part B, effect 8.1). Guessed; nobody has rated it. 2026-12-23 (DR-15): thinner fringes, kept to the frame's borders: spread 0.012 at 1 (was 0.027) and 0.008 at 0.5 (was 0.016), outward 0.85 (was 0.45). The wide ones split a trunk or a mirror's frame into thick red, yellow and blue doubles, as a 3-D picture looks without its glasses, and hid the fine ridges. Two readings of reference clips by a second model give 0.0115 at one edge (reply 040) and 0.006 to 0.012 (reply 046). Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-25 (FX-107): laid before the ridges, the tiles and the drifting, for this draft alone, so that it parts the scene's own edges and not the lines of the pattern, which were a red, a green and a blue one outside the middle of the frame. spread 0.009 at 1 (was 0.012), at which the hillside's fallen branches near the border are no more coloured than they were. Drawn by the page on the hillside, the room and the moss and looked at by the builder. Guessed; nobody has rated it.",
+      "params": {
+        "spread": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.175,
+              0
+            ],
+            [
+              0.5,
+              0.008
+            ],
+            [
+              1,
+              0.009
+            ]
+          ],
+          "spread": 0.2
+        },
+        "outward": [
+          [
+            0,
+            0.85
+          ]
+        ],
+        "clear": [
+          [
+            0,
+            0.33
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "surface-relief",
+      "standing": "guessed",
+      "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference videos 21 and 22 and in a corridor replication. For LSD that model described finer lines, thin and part clear, in pastel pink, green, gold and violet over walls that keep their own colour, so the ridge is narrower here (0.016) and carries a thin line of colour (tint). Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Its strength swells with the sound's level over ten seconds, by the same share as environmental-patterning's depth did (docs/exchange/054-how-each-draft-hears-with-a-lag-a-fall-and-a-floor.reply.md); FX-76 had left that out. Guessed; nobody has rated it. 2026-12-23 (DR-15): shorter strokes (paint 0.002, was 0.005) and a clearer line of colour (tint 1 at 1, was 0.7), so that the ridges are crisp and what colour the scene does not hold sits in thin lines. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: the ridges rise and sink in patches, each in 6.5 seconds (swell, breath), in place of a 2.4-second swell of the whole frame; amount 0.4 at 0.5, 0.6 at 0.75 and 0.8 at 1 (was 0.36, 0.54 and 0.7); a few eyes from 0.7 up (gaze, 0.4 at 1). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (FX-92), on the owner's word that LSD's visuals feel very angular, electric and defined where mushrooms are round and earthy: the ridges are straight runs that turn at sharp corners, in nests of diamonds and hexagons (corners 1), and the line of colour is cyan, magenta, violet or gold, as described of reference video 19. It lies on every crest, so it is weaker (tint 0.45 at 1, was 1), which turns the hillside's hues no further than before. Drawn by the page on the room, the hillside and the moss and looked at by the builder. Guessed; nobody has rated it.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.12,
+              0
+            ],
+            [
+              0.5,
+              0.4
+            ],
+            [
+              0.75,
+              0.6
+            ],
+            [
+              1,
+              0.8
+            ]
+          ],
+          "hears": [
+            {
+              "feature": "slow",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.12,
+                  0
+                ],
+                [
+                  0.25,
+                  0.015
+                ],
+                [
+                  0.5,
+                  0.055
+                ],
+                [
+                  1,
+                  0.11
+                ]
+              ],
+              "floor": 0.25,
+              "fall": 2.0,
+              "lag": 0.4
+            }
+          ],
+          "spread": 0.2
+        },
+        "size": [
+          [
+            0,
+            0.016
+          ]
+        ],
+        "whorls": [
+          [
+            0,
+            0.8
+          ]
+        ],
+        "corners": [
+          [
+            0,
+            1
+          ]
+        ],
+        "paint": [
+          [
+            0,
+            0.002
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.8
+          ],
+          [
+            0.5,
+            0.7
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "ceiling": [
+          [
+            0,
+            0.7
+          ]
+        ],
+        "adapt": [
+          [
+            0,
+            1
+          ]
+        ],
+        "swell": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.25
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "gaze": [
+          [
+            0,
+            0
+          ],
+          [
+            0.7,
+            0
+          ],
+          [
+            0.75,
+            0.05
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "breath": [
+          [
+            0,
+            6.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "surface-geometry",
+      "standing": "guessed",
+      "source": "2026-12-24 (DR-17). Fine tiles of stars, diamonds and hexagons laid into surfaces that keep their own colour (FX-82), as described of reference videos 18, 19 and 21 and of a corridor replication (docs/REFERENCES.md). It is what sets this draft apart from psilocybin's coils. The tiles are 0.062 of the height across: at the builder's 0.15 they read as paper cut-outs on a plain wall. The colour of its own is in the thin grooves alone (tint). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (FX-92): the effect now covers leaves and moss as it does stone and leaves no wide empty borders, so the tiles are fainter (tone 0.45, was 0.6) and the straight ridges read through them; the grooves' own colours are cyan, magenta, violet and gold. Drawn by the page on the room, the hillside and the moss and looked at by the builder. Guessed; nobody has rated it. 2026-12-25 (FX-107): a patch now grows out from its middle, so that at 0.5 a few joined patches of tiling stand where stars lay strewn over a wall; amount 0.5 at 0.5 (was 0.4) and 0.75 at 0.75 (was 0.7). Drawn by the page on a grey wall, a dim room, the room and the hillside and looked at by the builder. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.5,
+            0.5
+          ],
+          [
+            0.75,
+            0.75
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.062
+          ]
+        ],
+        "line": [
+          [
+            0,
+            0.0022
+          ]
+        ],
+        "depth": [
+          [
+            0,
+            0
+          ]
+        ],
+        "tone": [
+          [
+            0,
+            0.45
+          ]
+        ],
+        "edge": [
+          [
+            0,
+            1.4
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0.2
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.7
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "drifting",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. Reply 034, section 1, difference 3: breathe 0.5 (FX-19). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.04 (was 0.02), the depth of amount's 2.4-second wave 0.01 (was 0.005), smear 0.005 (was 0.002). Reply 032 (Part B) gives 0.012 to 0.020 for video 8's gentle breathing and 0.04 to 0.06 for video 14's broad wave. Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up amount 0.06 at 1 (was 0.04) and 0.038 at 0.75, smear 0.008 at 1 (was 0.005). Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-23 (DR-15): no smear (was 0.008 at 1), so that the draft is as sharp as it says it is. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: amount 0.034 at 0.75 (was 0.038), so that the stars there stay legible. The top is as it was. Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.075,
+              0.004
+            ],
+            [
+              0.25,
+              0.012
+            ],
+            [
+              0.5,
+              0.02
+            ],
+            [
+              0.75,
+              0.034
+            ],
+            [
+              1,
+              0.06
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.4,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.005
+                ],
+                [
+                  1,
+                  0.01
+                ]
+              ],
+              "phase": 0.25
+            }
+          ],
+          "hears": [
+            {
+              "feature": "slow",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.25,
+                  0.002
+                ],
+                [
+                  0.5,
+                  0.005
+                ],
+                [
+                  1,
+                  0.01
+                ]
+              ],
+              "floor": 0.25,
+              "fall": 2.0,
+              "lag": 0.4
+            }
+          ],
+          "spread": 0.25
+        },
+        "size": {
+          "curve": [
+            [
+              0,
+              0.36
+            ]
+          ],
+          "spread": 0.2
+        },
+        "speed": [
+          [
+            0,
+            0.25
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "breathe": [
+          [
+            0,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "symmetrical-texture-repetition",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: solidity 0.42 (was 0.16), the depth of solidity's 2.4-second wave 0.12 (was 0.06). Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up solidity 0.7 at 1 (was 0.42), 0.4 at 0.75. Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: texture 0.3 (was 0.85), outward 0.3 (was 0.8) and solidity 0.78 at 1 (was 0.7), 0.2 at 0.5 (was 0.16), so that the rosettes show at dusk and at night. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-22 (FX-76): solidity 0.22 at 1 (was 0.78) and texture 0.9 (was 0.3). With the relief on the surfaces the rosettes no longer have to carry the pattern, and at full strength they read as stamps stuck along hard edges. Guessed.",
+      "params": {
+        "solidity": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.04
+            ],
+            [
+              0.5,
+              0.1
+            ],
+            [
+              1,
+              0.22
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.4,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.06
+                ],
+                [
+                  1,
+                  0.12
+                ]
+              ],
+              "phase": 0.25
+            }
+          ],
+          "spread": 0.2
+        },
+        "cell": [
+          [
+            0,
+            0.06
+          ]
+        ],
+        "folds": [
+          [
+            0,
+            6
+          ]
+        ],
+        "share": [
+          [
+            0,
+            0.75
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.9
+          ]
+        ],
+        "outward": [
+          [
+            0,
+            0.3
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.2 (was 0.12), the depth of stops's 2.1-second wave 0.18 (was 0.12). Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up stops 0.32 at 1 (was 0.2), 0.22 at 0.75. Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops 0.45 at 1 (was 0.32), 0.18 at 0.5 (was 0.12), so that a dark scene lifts. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. FX-108 (2026-12-25): spare 0.65, so that a sky that is bright already keeps its clouds at 1 while a dark scene lifts as before; stops are as they were. Looked at by its builder over the hillside, the room and a dim room (docs/reports/FX-108.md). Guessed; nobody has rated it.",
+      "params": {
+        "stops": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0.18
+            ],
+            [
+              0.75,
+              0.32
+            ],
+            [
+              1,
+              0.45
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.1,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.12
+                ],
+                [
+                  1,
+                  0.18
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "spare": [
+          [
+            0,
+            0.65
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.3 (was 0.15). Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up amount 0.35 at 1 (was 0.3). Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: pivot 0.26 (was 0.5) and amount 0.28 at 1 (was 0.35), so that contrast no longer pushes a dark scene toward black. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0.14
+          ],
+          [
+            1,
+            0.28
+          ]
+        ],
+        "pivot": [
+          [
+            0,
+            0.26
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 0.8 (was 0.5), the depth of vividness's 2.1-second wave 0.25 (was 0.15). Guessed; nobody has rated it. FX-38b (2026-12-03) made colour enhancement spend only vividness / (1 + vividness) of each colour's room, so that no colour is pushed to the edge; the orchestrator doubled this curve and its wave's depth to win back the colourfulness lost (at 1: vividness 1.6, was 0.8; depth 0.5, was 0.25). On the photograph it brings back about half of the mean Oklab chroma the change took, and the rest was colour pushed to the edge. Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up vividness 2.0 at 1 (was 1.6), 1.5 at 0.75. Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-22 (FX-76), on the owner's word of 2026-12-06 that colours pop and do not change: spare 0.85, so that a pale sky and a near-grey wall keep close to the colour they have and a colour of some strength moves as before. Guessed.",
+      "params": {
+        "vividness": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.075,
+              0.2
+            ],
+            [
+              0.5,
+              1.0
+            ],
+            [
+              0.75,
+              1.5
+            ],
+            [
+              1,
+              2.0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.1,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.3
+                ],
+                [
+                  1,
+                  0.5
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "spare": [
+          [
+            0,
+            0.85
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "blinks",
+      "standing": "guessed",
+      "source": "A guess: spells of closed eyes from the middle of the slider up, a few seconds long, well apart (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'). No rating.",
+      "params": {
+        "closed": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.4,
+            1
+          ]
+        ],
+        "every": [
+          [
+            0,
+            16
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.5
+          ]
+        ],
+        "close": [
+          [
+            0,
+            0.4
+          ]
+        ],
+        "shut": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            3.5
+          ]
+        ],
+        "lids": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-enhancement",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `auditory-enhancement` (AU-17): the Effect Index's entry describes sound heard clearer and richer (https://effectindex.com/effects/auditory-enhancement), described. LSD's row asks for bright and wide: `bright` and `wide` over `warm`. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.15
+          ],
+          [
+            0.5,
+            0.3
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "bright": [
+          [
+            0,
+            0.5
+          ]
+        ],
+        "warm": [
+          [
+            0,
+            0.0
+          ]
+        ],
+        "wide": [
+          [
+            0,
+            0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. lsd-21 (2026-12-03): the ring and the short echoes start at intensity 0.2 (were 0.3) and reach about two thirds of their top at 0.5 (were about 0.3), the figures at 1 unchanged; and the distortion follows the sound as psilocybin-21's does (AU-11: `follow` from 0 at 0.3 to 0.8 at 1, `build` 3, `jump` 8), so that the short metallic echoes start over on each new sound, as on each chirp of video 1's lysergamide state (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. DR-06: `keep` 0.3, so that the ring and the echoes keep a part of the level (AU-15); at 1 the guard took back what the orbit and the brightening then sent to one ear. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it. AU-26 (2026-12-24): echoes toward video 1's lysergamide state as a second model measured it (docs/REFERENCES.md, 'The reference sound, measured by a second model'): 178 ms apart (was 150), each about 6.5 dB under the last (`repeats` 0.47, was 0.35), 0.32 of the output at 1 (was 0.3) and 0.22 at 0.5; `follow` 0.4 at 1 (was 0.8), so that a sudden sound no longer wipes the ring and the echoes for seconds; `keep` 1 (was 0.3), so that the sound as a whole does not drop. Guessed; nobody has listened to it.",
+      "params": {
+        "mix": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              0.25
+            ],
+            [
+              1,
+              0.4
+            ]
+          ],
+          "spread": 0.2
+        },
+        "feedback": [
+          [
+            0,
+            0.45
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            4.0
+          ],
+          [
+            1,
+            4.0
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "echo": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            0.5,
+            0.22
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "gap": [
+          [
+            0,
+            178
+          ]
+        ],
+        "repeats": [
+          [
+            0,
+            0.47
+          ]
+        ],
+        "follow": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "build": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "jump": [
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            8
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "orbit",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `orbit` (AU-17): sound that moves round the head, the plan's bar for LSD (docs/PLAN.md), the main session's reading, guessed. Slow: once round in 12.5 seconds. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "orbit": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0.08
+            ],
+            [
+              0.5,
+              0.2
+            ],
+            [
+              1,
+              0.3
+            ]
+          ],
+          "spread": 0.25
+        },
+        "turns": [
+          [
+            0,
+            0.08
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "pulse",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `pulse` (AU-17). AU-26 (2026-12-24): new in this draft. One swell every 2.4 seconds, in step with the picture's waves of 2.4 seconds (`drifting` and `symmetrical-texture-repetition`), which start at their crest as the sound does; video 1's lysergamide state, whose sound swells every 2.2 seconds as a second model measured it (docs/REFERENCES.md, 'The reference sound, measured by a second model'). `pulse` 0.58 at 1: the loudness guard flattens a smaller one. Guessed; nobody has listened to it.",
+      "params": {
+        "pulse": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.12
+          ],
+          [
+            0.5,
+            0.28
+          ],
+          [
+            1,
+            0.58
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            0.4166667
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "tinnitus",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. The figures are the lane's guesses (order AU-07 part 2), and nobody has listened to them. DR-06: the hum starts at intensity 0.4 (was 0.6). DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it. AU-26 (2026-12-24): the hum moves between 240 and 425 Hz, 20 seconds from end to end (was a steady 55 Hz, where a phone's speaker plays nothing), toward video 1's soft airy hum as a second model measured it (docs/REFERENCES.md, 'The reference sound, measured by a second model'); its two copies beat twice a second (`beat` 2, was 0.5), so that it is not one clean tone; `drone` 0.9 at 1 (was 0.5) and 0.3 at 0.5 (was 0.15). Guessed; nobody has listened to it.",
+      "params": {
+        "drone": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.5,
+            0.3
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "hum": {
+          "curve": [
+            [
+              0,
+              332.5
+            ]
+          ],
+          "waves": [
+            {
+              "period": 40,
+              "depth": [
+                [
+                  0,
+                  92.5
+                ]
+              ],
+              "phase": 0.75
+            }
+          ]
+        },
+        "edge": [
+          [
+            0,
+            0.1
+          ]
+        ],
+        "beat": [
+          [
+            0,
+            2.0
+          ]
+        ]
+      }
+    }
+  ],
+  "closed": {
+    "light": [
+      [
+        0,
+        0.012
+      ],
+      [
+        1,
+        0.03
+      ]
+    ],
+    "arrive": 0.8,
+    "linger": 1.5,
+    "effects": [
+      {
+        "effect": "visual-haze",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
+        "params": {
+          "density": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.25
+            ]
+          ],
+          "lightness": [
+            [
+              0,
+              0.14
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              1
+            ]
+          ],
+          "rise": [
+            [
+              0,
+              0.04
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "closed-forms",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. The owner's word on them (2026-12-24): a little too neon. The effect's crisp colours stop short of a screen's pure ones and nothing in this list boosts them. No rating. 2026-12-25 (FX-107): amount 0.65 at 0.5 (was 0.5), so that the whole pattern stands sharp where the slider opens, dimmer than at 1, in place of coloured fog with pieces of pattern in it; at 1 it is as it was. Drawn by the page in versions 0 to 4 and looked at by the builder. Guessed; nobody has rated it.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0.65
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "round": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-acuity-enhancement",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              1,
+              0.4
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "chromatic-aberration",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
+        "params": {
+          "spread": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              1,
+              0.006
+            ]
+          ],
+          "outward": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-noise",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of the eyes-closed clips their makers call LSD (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part F; docs/REFERENCES.md, \"Behind closed eyes\"): dim grain and mottled colour at the bottom of the slider, then crisp mirrored forms that gather and part, then a whole field of them in electric colours, fast and exact. No rating.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.05
+            ],
+            [
+              1,
+              0.06
+            ]
+          ],
+          "colour": [
+            [
+              0,
+              0.5
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              0.4
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.003
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "after-images",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              1
+            ]
+          ],
+          "glow": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.6
+            ]
+          ],
+          "red": [
+            [
+              0,
+              0.35
+            ]
+          ],
+          "stays": [
+            [
+              0,
+              1.6
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "melt": [
+            [
+              0,
+              0.3
+            ]
+          ],
+          "parts": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "standing": "guessed",
+        "source": "https://effectindex.com/effects/after-images names among its cases the surroundings staying in view for some seconds once the eyes are shut, and then fading. It says nothing of their light or colours: that the bright parts are dark and the hues are turned is ours, from what anyone sees who shuts their eyes on a bright window. Its colours are those of the psilocybin draft, and it goes quicker, as LSD's forms come quicker. Every value is a guess (FX-101)."
+      }
+    ],
+    "sound": [
+      {
+        "effect": "auditory-distortion",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the scene turning round the head, with a slow metallic sweep. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "mix": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.7
+            ]
+          ],
+          "feedback": [
+            [
+              0,
+              0.8
+            ]
+          ],
+          "delay": [
+            [
+              0,
+              8
+            ]
+          ],
+          "sweep": [
+            [
+              0,
+              0.8
+            ]
+          ],
+          "rate": [
+            [
+              0,
+              0.15
+            ]
+          ],
+          "room": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.85
+            ]
+          ],
+          "decay": [
+            [
+              0,
+              5
+            ]
+          ],
+          "damping": [
+            [
+              0,
+              0.4
+            ]
+          ],
+          "keep": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "orbit",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the scene turning round the head, with a slow metallic sweep. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "orbit": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.9
+            ]
+          ],
+          "turns": [
+            [
+              0,
+              0.2
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "auditory-suppression",
+        "standing": "guessed",
+        "source": "AU-28 (2026-12-25): what the closed eyes sound like, the scene turning round the head, with a slow metallic sweep. In one of the two references that show closed eyes with sound, by a second model's description (docs/exchange/048-other-makers-beside-the-drafts.reply.md, B.2), the sound turns to a deep, echoing, low wash as the eyes close. Guessed; nobody has listened to it.",
+        "params": {
+          "muffling": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.35
+            ]
+          ],
+          "cutoff": [
+            [
+              0,
+              1600
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "settle": {
+    "build": 3.5,
+    "floor": 0.8,
+    "swell": 0.12,
+    "period": 5
+  }
+}

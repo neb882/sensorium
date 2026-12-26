@@ -53,15 +53,22 @@ def test_a_group_of_browser_tests_is_split_in_shards_that_cover_every_file(name)
     assert run.group(1) == name and int(run.group(2)) == len(numbers), "the step's group or count is not the matrix's"
 
 
-def test_the_rating_counts_run_one_job_for_each_set_of_the_list():
+def test_the_rating_counts_run_on_a_kept_set_with_python_figures_and_on_every_listed_set_that_has_them():
     # WB-42: one job counted one set in about 7 minutes; with a set for each substance a job takes one set, named in the
-    # environment variable that `sceneTests` in web/tests/ratetools.mjs reads, and the workflow names exactly the sets
-    # of the list the rating page offers.
+    # environment variable that `sceneTests` in web/tests/ratetools.mjs reads. WB-74: the sets the page now lists are drawn
+    # by the page alone and hold no figure to count against, so one kept set of pairs with Python figures proves the page's count.
+    def figures(name):
+        return bool(json.loads((ROOT / f"web/rate/sets/{name}.json").read_text(encoding="utf8")).get("python"))
+
     listed = json.loads((ROOT / "web/rate/sets/index.json").read_text(encoding="utf8"))
     count = job("rate-count")
     matrix = re.search(r"(?m)^\s+set: \[([\w, -]+)\]$", count)
     assert matrix, "the rate-count job has no matrix of sets"
-    assert [name.strip() for name in matrix.group(1).split(",")] == listed, "the workflow's sets are not the list's, in its order"
+    counted = [name.strip() for name in matrix.group(1).split(",")]
+    assert counted and all(figures(name) for name in counted), "a job counts a set with no Python figure"
+    assert [name for name in listed if figures(name) and name not in counted] == [], "a listed set has Python figures and no job counts it"
+    tools = (ROOT / "web/tests/ratetools.mjs").read_text(encoding="utf8")
+    assert f"export const COUNTED = '{counted[0]}';" in tools, "the counts' default is not the set the first job counts"
     assert re.search(r"(?m)^\s+SENSORIUM_RATE_SET: \$\{\{ matrix\.set \}\}$", count), "each job is not given its set"
     assert re.search(r'(?m)^\s+SENSORIUM_RATE_COUNT: "1"$', count), "the counts skip themselves without this"
     # WB-44: a set with a side only the page draws takes 8 to 12 minutes a scene, so each job takes one scene as well.

@@ -22,10 +22,11 @@ export async function stop() {
 }
 
 export const TRIAL_FIELDS = ['comparison', 'scene', 'left', 'right', 'answer', 'chosen', 'close', 'ms', 'plays', 'rate', 'damped', 'counted'];
-export const FILE_FIELDS = ['kind', 'format', 'sitting', 'label', 'flashing', 'shown_size', 'sets'];
+export const FILE_FIELDS = ['kind', 'format', 'sitting', 'label', 'flashing', 'seen_page', 'code', 'shown_size', 'sets'];
 export const RATED_FIELDS = ['set', 'set_sha256', 'basis', 'order_seed', 'parity', 'refused', 'differs', 'trials', 'comment'];
 export const LONG = 120000; // a sitting's count and plays in software
 
+export const SHORT_PARITY = fs.readFileSync(SHORT_PARITY_FILE);
 export const shortBytes = fs.readFileSync(SHORT_SET_FILE);
 export const shortSet = readSet(SHORT_SET_FILE);
 export const SECOND_FILE = path.join(WEB, 'tests/rate-set-24b.json');
@@ -115,9 +116,9 @@ export async function openFlashing(extra = {}) {
 /**
  * A page of its own context with the sets given by routes: the list names them in order (`index` gives a list of its own),
  * each set's bytes are served as given and the folder of its profile copies from web/tests. Collects the console, errors and
- * every request, with the body of each.
+ * every request, with the body of each. A set that shares a folder of copies names it in `copies` (WB-74).
  */
-export async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false, sets = null, index = null, indexStatus = 200, expectReady = true, reducedMotion = 'no-preference' } = {}) {
+export async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false, sets = null, index = null, indexStatus = 200, expectReady = true, basis = 'rather-not-say', reducedMotion = 'no-preference', routes = null } = {}) {
   sets ??= [{ ...KETAMINE, bytes: setBytes }];
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, acceptDownloads: true, reducedMotion });
   const page = await context.newPage();
@@ -134,16 +135,19 @@ export async function openRating({ width = 1280, height = 800, setBytes = shortB
     await page.route(`**/rate/sets/${set.name}.json`, (route) => route.fulfill({ body: set.bytes, contentType: 'application/json' }));
     // The set's own copies of the profiles are read from the folder beside it (WB-35), so the short sets' are given too.
     if (set.folder || set.files) {
-      await page.route(`**/rate/sets/${set.name}/*.json`, (route) => {
+      await page.route(`**/rate/sets/${set.copies ?? set.name}/*.json`, (route) => {
         const name = new URL(route.request().url()).pathname.split('/').pop();
         if (set.files?.[name]) return route.fulfill({ body: set.files[name], contentType: 'application/json' });
         return route.fulfill({ body: fs.readFileSync(path.join(WEB, 'tests', set.folder, name)), contentType: 'application/json' });
       });
     }
   }
+  if (routes) await routes(page);
   await page.goto(`${site.url}rate.html`);
   await page.waitForSelector('#status[data-state]', { state: 'attached' });
   if (expectReady) assert.equal(await page.locator('#status').getAttribute('data-state'), 'ready', await page.locator('#status').innerText());
+  // Every substance is skipped at first (WB-74): `basis` is chosen for each here, or null leaves them as a visitor finds them.
+  if (expectReady && basis) for (let n = 0; n < await page.locator('#substances fieldset').count(); n++) await choose(page, n, basis);
   const look = async () => seen.texts.push(await pageText(page));
   return { context, page, seen, look };
 }
@@ -218,14 +222,22 @@ export async function answerAll(page, look) {
   return answers;
 }
 
+/** Waits for something to be on show and then until a screen that a press opened takes presses: it takes none for half a second (WB-74). */
+export async function settled(page, what) {
+  await page.locator(what).waitFor({ state: 'visible' });
+  await page.waitForTimeout(550);
+}
+
 /** After a substance's last trial: the comment screen, a comment written into it (or none), and "Go on". */
 export async function comment(page, text = null) {
-  await page.locator('#comment').waitFor({ state: 'visible' });
+  await settled(page, '#comment');
   if (text !== null) await page.locator('#comment-text').fill(text);
   await page.locator('#comment-go').click();
+  await page.waitForTimeout(550); // the screen after it takes no press for half a second (WB-74)
 }
 
 export async function saveFile(page) {
+  await settled(page, '#save');
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
   const name = download.suggestedFilename();
   const data = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
@@ -237,7 +249,9 @@ export function checkTop(name, data, { label, entries, flashing = 'as-made' }) {
   assert.match(name, /^rating-[0-9a-f]{16}\.json$/);
   assert.deepEqual(Object.keys(data), FILE_FIELDS, 'the top of the file is exactly the table\'s');
   assert.equal(data.kind, 'sensorium-rating');
-  assert.equal(data.format, 2);
+  assert.equal(data.format, 3);
+  assert.ok(['yes', 'no', null].includes(data.seen_page));
+  assert.ok(data.code.files > 50 && /^[0-9a-f]{64}$/.test(data.code.sha256), `the file says which code drew its clips: ${JSON.stringify(data.code)}`);
   assert.equal(name, `rating-${data.sitting}.json`);
   assert.match(data.sitting, /^[0-9a-f]{16}$/);
   assert.equal(data.label, label);

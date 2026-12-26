@@ -7,9 +7,10 @@ import { ROOT } from './support.mjs';
 import { rgbaToRgb } from './pagetools.mjs';
 
 // The sets on record are the names of web/rate/sets/index.json. A count test takes one of them: SENSORIUM_RATE_SET names it
-// (CI runs one job a set), and the first of the list is the default (WB-42).
+// (CI runs one job a set and a scene), and the default is the set of pairs that is kept for the counts (WB-74).
+export const COUNTED = 'ketamine-2';
 export const SET_NAMES = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/rate/sets/index.json'), 'utf8'));
-export const SET_NAME = process.env.SENSORIUM_RATE_SET || SET_NAMES[0];
+export const SET_NAME = process.env.SENSORIUM_RATE_SET || COUNTED;
 export const SET_FILE = path.join(ROOT, 'web/rate/sets', `${SET_NAME}.json`);
 export const SHORT_SET_FILE = path.join(ROOT, 'web/tests/rate-set-24.json');
 // The short sets name `parity.png`, which the page reads as `rate/parity.png`; no such file is in the site since WB-42, so

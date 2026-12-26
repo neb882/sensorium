@@ -31,18 +31,18 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and 
   try {
     await look();
     const intro = await page.locator('#intro').innerText();
-    assert.match(intro, /Which is closer\?/);
+    assert.match(intro, /Which is closest\?/);
     assert.match(intro, /the substance asked about/);
     assert.match(await page.locator('#substances').innerText(), /ketamine[\s\S]*16 pairs, about 1 minute/);
-    assert.equal(await page.title(), 'sensorium: which is closer?');
-    assert.match(intro, /approximations, and neither is right/);
+    assert.equal(await page.title(), 'sensorium: which is closest?');
+    assert.match(intro, /Every clip is only an approximation\. Choose the nearest, even if it is not very near\./);
     assert.match(intro, /photosensitive epilepsy/);
     assert.match(intro, /not been checked against an established flash tester/);
     assert.match(intro, /saturated red/);
     assert.match(intro, /Nothing you choose leaves this device/);
     assert.match(intro, /says something about you/);
     assert.match(intro, /Path through moss into Gullmarsskogen ravine" by W\.carter, CC0 1\.0, commons\.wikimedia\.org/);
-    assert.equal(await page.locator('#basis-0-rather-not-say').isChecked(), true, '"rather not say" is chosen until changed');
+    assert.equal(await page.locator('#basis-0-rather-not-say').isChecked(), true);
     await choose(page, 0, 'read-or-watched');
     await page.locator('#label').fill('first try');
     await beginSitting(page, look);
@@ -178,7 +178,7 @@ for (const width of [430, 320]) {
   });
 }
 
-test('WB-49: the link back to the page, "sensorium" to "./", is shown before a sitting, at least 40 pixels tall, hidden while a sitting is under way and shown again on the last screen', async () => {
+test('WB-49: the link back to the page, "sensorium" to "./", is shown before a sitting, at least 40 pixels tall, hidden while a sitting is under way and shown again on the last screen once Save was pressed', async () => {
   const { context, page, look } = await openRating();
   try {
     const home = page.locator('a#home');
@@ -192,7 +192,9 @@ test('WB-49: the link back to the page, "sensorium" to "./", is shown before a s
     assert.equal(await home.isVisible(), false, 'hidden through the comment screen');
     await comment(page);
     await page.locator('#done').waitFor({ state: 'visible' });
-    assert.equal(await home.isVisible(), true, 'shown again on the last screen');
+    assert.equal(await home.isVisible(), false, 'no way out before Save: nothing is stored (WB-74)');
+    await saveFile(page);
+    assert.equal(await home.isVisible(), true, 'shown again on the last screen once Save was pressed');
     assert.ok((await home.boundingBox()).height >= 40);
   } finally {
     await context.close();
