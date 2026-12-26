@@ -36,6 +36,8 @@ import { reachOf, sheetName } from '../lib/people.js';
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
 const AT = DRAFT.effects.findIndex((e) => e.effect === 'apparitions');
 const BLINKS = DRAFT.effects.findIndex((e) => e.effect === 'blinks');
+/** The draft's own blinks at the top of the slider (DR-25). */
+const LIDS = Object.fromEntries(Object.entries(DRAFT.effects[BLINKS].params).map(([name, written]) => [name, (written.curve ?? written).at(-1)[1]]));
 const VERSIONS = Array.from({ length: 100 }, (_, i) => i);
 const seedsOf = (version) => ({ seed: versionSeed(version, AT, 'apparitions'), blinks: versionSeed(version, BLINKS, 'blinks') });
 const closedSeed = (version) => versionSeed(version, 0, 'closed internal-hallucination');
@@ -49,7 +51,7 @@ let site, browser, session;
 
 /** Puts `window.things` on a page, which draws one of the two effects over a scene, and what goes with it. */
 async function giveThings(page) {
-  await page.evaluate(async () => {
+  await page.evaluate(async (draftLids) => {
     const { createGpu } = await import('./lib/gpu.js');
     const people = await import('./lib/people.js');
     const blinks = (await import('./effects/blinks.js')).default;
@@ -70,7 +72,7 @@ async function giveThings(page) {
     /** The blinks of the draft at the top, or `values` of them. */
     const lidsOf = (gpu, seed, values = {}) => {
       const made = blinks.create(gpu, { seed });
-      const all = { closed: 1, every: 20, uneven: 0.35, close: 0.6, shut: 6, lids: 1, first: 6, ...values };
+      const all = { ...draftLids, ...values };
       return (info, over = {}) => { const v = { ...all, ...over }; return { ...made.shutOf(v, info), shuts: (from, to) => made.shutsOf(v, info, from, to) }; };
     };
     /**
@@ -106,7 +108,7 @@ async function giveThings(page) {
     };
     /** The middles of the full shuts up to `until`. */
     window.shutsUntil = (lidSeed, until, lids = {}) => lidsOf(window.oneCard ??= createGpu(document.createElement('canvas')), lidSeed, lids)({ seconds: 0, repeat: false }).shuts(-Infinity, until);
-  });
+  }, LIDS);
 }
 
 const draw = (given, on = session.page) => on.evaluate((g) => window.things(g), given);
@@ -486,7 +488,7 @@ test('somebody who comes only in the second stretch of its stay has a say in whe
 });
 
 test('two people, who hid the chair for a whole stretch from its own place, leave most of it to be seen', async () => {
-  const { seed, blinks } = seedsOf(8);
+  const { seed, blinks } = seedsOf(0); // one of two who stand has the chair's own place, by the draft's blinks since DR-25
   const set = { people: 1, ordinary: 0.5, cross: 0.4 };
   const given = { seed, blinks, scene: 'hillside', keep: 'bytes', lids: { first: 6 }, frames: Array.from({ length: 30 }, (_, i) => 10 + 2 * i) };
   const probe = await draw({ ...given, keep: null, width: 64, height: 36, values: { ...set, things: 1 } });
@@ -624,7 +626,7 @@ describe('on fresh pages', { concurrency: 2 }, () => {
     const dream = eachThing()[0];
     const { seed, blinks, from, chair } = await withChair();
     page.waitForFunction(() => window.drawnFirst).then(() => go());
-    const got = await page.evaluate(async ({ dream, chair }) => {
+    const got = await page.evaluate(async ({ dream, chair, set }) => {
       const { createGpu } = await import('./lib/gpu.js');
       const people = await import('./lib/people.js');
       const { THINGS } = await import('./lib/things.js');
@@ -634,7 +636,6 @@ describe('on fresh pages', { concurrency: 2 }, () => {
       const [input, output] = [0, 1].map(() => gpu.create(64, 36, 'rgba8'));
       gpu.upload(input, 64, 36, new Uint8Array(4 * 64 * 36).fill(150));
       const blinks = lids.create(gpu, { seed: chair.blinks });
-      const set = { closed: 1, every: 20, uneven: 0.35, close: 0.6, shut: 6, lids: 1, first: 6 };
       const made = (eyes) => tools[eyes].default.create(gpu, { seed: eyes === 'open' ? chair.seed : dream.seed });
       const frame = (effect, eyes, later, waited, things) => {
         const base = { seconds: (eyes === 'open' ? chair.from + 4 : dream.at) + later, repeat: false };
@@ -655,7 +656,7 @@ describe('on fresh pages', { concurrency: 2 }, () => {
       out.again = both((eyes) => frame(made(eyes), eyes, 0, true, 0.4));
       out.stillLive = both((eyes) => frame(live[eyes], eyes, 0.3, false, 0.4));
       return out;
-    }, { dream, chair: { seed, blinks, from } });
+    }, { dream, chair: { seed, blinks, from }, set: LIDS });
     const there = [chair.name, dream.name];
     assert.deepEqual(got, { before: [null, null], save: there, live: [null, null], none: [null, null], again: there, stillLive: [null, null] });
     await page.close();
@@ -708,7 +709,7 @@ describe('on fresh pages', { concurrency: 2 }, () => {
     await page.route('**/scenes/things/**', async (route) => { await held; await route.continue(); });
     await giveThings(page);
     // One instance each for all the frames: the pictures come between the second frame and the third.
-    const drawing = page.evaluate(async ({ open, closed }) => {
+    const drawing = page.evaluate(async ({ open, closed, lids }) => {
       const { createGpu } = await import('./lib/gpu.js');
       const people = await import('./lib/people.js');
       const { THINGS } = await import('./lib/things.js');
@@ -718,7 +719,6 @@ describe('on fresh pages', { concurrency: 2 }, () => {
       gpu.upload(input, 64, 36, new Uint8Array(4 * 64 * 36).fill(150));
       const made = tools.map((t, i) => t.default.create(gpu, { seed: i ? closed.seed : open.seed }));
       const blinks = (await import('./effects/blinks.js')).default.create(gpu, { seed: open.blinks });
-      const lids = { closed: 1, every: 20, uneven: 0.35, close: 0.6, shut: 6, lids: 1, first: 6 };
       const frame = (i, at) => {
         const base = { seconds: at, repeat: false };
         const info = i ? { ...base, spell: 1000000, shutFor: at, scene: input } : { ...base, ...blinks.shutOf(lids, base), shuts: (a, b) => blinks.shutsOf(lids, base, a, b) };
@@ -737,6 +737,7 @@ describe('on fresh pages', { concurrency: 2 }, () => {
     }, {
       open: { seed, blinks, times: [from + 0.5, from + 5, from + 6, next - 0.1, next + 0.1, last - 1] },
       closed: { seed: pair[0], times: [changeAt(pair[0], PRESSED, pair[1]) + 0.5, changeAt(pair[0], PRESSED, pair[1]) + 3, changeAt(pair[0], PRESSED, pair[1]) + 4, changeAt(pair[0], PRESSED, pair[1] + 1) - 0.1, changeAt(pair[0], PRESSED, pair[1] + 1) + 3] },
+      lids: LIDS,
     });
     await page.waitForFunction(() => window.drawnFirst);
     go();

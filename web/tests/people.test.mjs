@@ -175,7 +175,9 @@ test('the schedule: its times, at most two on, and one of them early enough for 
     const early = people.events.find((e) => e.s === 1);
     assert.ok(early.start >= 1 && early.start <= 6);
     for (const e of people.events) {
-      assert.ok(e.fin >= 2 && e.fin <= 4 && e.hold >= 4 && e.hold <= 9 && e.fout >= 1.5 && e.fout <= 3 && e.gap >= 1 && e.gap <= 5);
+      // Fitted to blinks 15 seconds apart (DR-25): the next of the first stream comes soon, and the second stream's later, so that no more are there at once.
+      const [soonest, latest] = e.s === 0 ? [1, 2] : [4.5, 5.5];
+      assert.ok(e.fin >= 2 && e.fin <= 4 && e.hold >= 5 && e.hold <= 7.5 && e.fout >= 1.5 && e.fout <= 3 && e.gap >= soonest && e.gap <= latest);
       const next = people.events.find((o) => o.s === e.s && o.n === e.n + 1);
       if (next) assert.ok(Math.abs(next.start - e.end - e.gap) < 1e-9);
     }

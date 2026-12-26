@@ -69,6 +69,7 @@
 // An ordinary thing (FX-99): `things` puts a chair that nobody put there to one side of the view, near and cut off by the lower edge as the
 // people are, in the light of the room (lib/things.js). It is there or not, and comes and goes in the middle of a full shut of the
 // lids and at no other time: `chairOf` says in which stretches between two shuts, and `Stretches` keeps what was so at a stretch's first frame.
+// In an upright frame it takes a third of the width at most and stands farther off, to one side, its feet and the shade under it in view (DR-25).
 //
 // Flashing: nothing but an insect (under 0.04 of the height) comes or goes in under 0.4 seconds.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
@@ -1553,12 +1554,16 @@ function readyShapes(people, seconds, cross, narrow, opening) {
 /** The streams of people, numbered after those of STREAMS, and so the most on at once. */
 export const PEOPLE_STREAMS = 2;
 
-/** The times of person `n` of stream `s` (0 or 1) and the gap after it (seconds), and its own numbers, all from the hash. */
+/**
+ * The times of person `n` of stream `s` (0 or 1) and the gap after it (seconds), and its own numbers, all from the hash. The holds and gaps are fitted to
+ * blinks 15 seconds apart (DR-25, guessed; held 4 to 9 with gaps of 1 to 5 before, for 20 seconds): the first stream's next person comes soon after the
+ * one before, so that somebody is there when the lids open again, and the second stream waits 3.5 seconds longer, so that no more are there at once.
+ */
 export function personOf(seed, s, n) {
   const u = (f) => hashOf(seed, STREAMS.length + s, n, f);
   return {
     seed, s, n,
-    fin: 2 + 2 * u(401), hold: 4 + 5 * u(402), fout: 1.5 + 1.5 * u(403), gap: 1 + 4 * u(404), p: u(405),
+    fin: 2 + 2 * u(401), hold: 5 + 2.5 * u(402), fout: 1.5 + 1.5 * u(403), gap: 1 + u(404) + (s === 1 ? 3.5 : 0), p: u(405),
     build: 5 * u(406) < 2 ? Math.floor(3 * u(431)) : Math.min(Math.floor(5 * u(406)), 4) - 2, // FX-93: who had a hat or a hood has one of the others
     common: u(432),
     who: u(433),
@@ -1942,7 +1947,9 @@ function peopleNow({ people, stands, levels, seed, seconds, values, moved, width
     }
     if (!stands.has(key)) {
       // The last of them and not the first: one who is about to go and one who comes with `e` can both be there, and `e` stands beside the second.
-      const before = narrow ? null : people.events.findLast((o) => o !== e && spanOf(o)[0] <= start && spanOf(o)[1] > start && (spanOf(o)[0] < start || o.s < e.s));
+      // Nor, where the slider has moved the shuts and so whose turn it is, in the place of one who already stands (DR-25).
+      const already = (o) => o !== e && keptOf(o) && !keptOf(o).walks && keptOf(o).start <= seconds && keptOf(o).end > seconds;
+      const before = narrow ? null : people.events.findLast((o) => o !== e && spanOf(o)[0] <= start && spanOf(o)[1] > start && (spanOf(o)[0] < start || o.s < e.s)) ?? people.events.findLast(already);
       const there = before ? placeFor(before) : null;
       const other = there && !there.walks ? { x: carry(there.at, moved, there.place, width, height).x, half: there.place.half } : null;
       stands.set(key, { start, end, place: litBy(standOf(e, places(), width, height, other, moved.y), light, places), at: moved, stir: values.stir ?? 0, walks: false, stay: stay(e) });
@@ -2032,10 +2039,12 @@ const PLACES_IN = [0.12, 0.18, 0.24, 0.3, 0.35];
  * Where the chair stands across, in pixels, and as it reaches `reach` ([to the left, to the right], pixels) from there: of its own place on both sides and of PLACES_IN,
  * each held so that the whole of it is in the frame, the one that `people` cover least of over its stay. They are all who stand while it is there, [{ x, half, on }], `on`
  * the parts of its stay between which they do ([0, 1] all of it), so that somebody of its last seconds counts little. Of those as clear, the side farther from them, and then nearest its own place.
+ * With `aside`, for an upright frame (DR-25), it is held to one side of the frame's middle fifth as well.
  */
-export function chairAcross(chair, people, reach, width) {
+export function chairAcross(chair, people, reach, width, aside = false) {
   // In a frame too narrow for it, its middle and not its feet are in the middle.
-  const held = (x) => (reach[0] + reach[1] > width ? (width + reach[0] - reach[1]) / 2 : Math.min(Math.max(x, reach[0]), width - reach[1]));
+  const inFrame = (x) => (reach[0] + reach[1] > width ? (width + reach[0] - reach[1]) / 2 : Math.min(Math.max(x, reach[0]), width - reach[1]));
+  const held = (x) => (!aside ? inFrame(x) : x < width / 2 ? Math.max(Math.min(x, 0.4 * width - reach[1]), reach[0]) : Math.min(Math.max(x, 0.6 * width + reach[0]), width - reach[1]));
   const onOf = ({ on = [0, 1] }) => on;
   // Between two of these moments the same people stand there.
   const moments = [...new Set([0, 1, ...people.flatMap(onOf)])].filter((t) => t >= 0 && t <= 1).sort((a, b) => a - b);
@@ -2076,9 +2085,19 @@ export function chairOf(seed, n, things) {
   return { home, name: CHAIRS[u(452) < 0.5 ? 0 : 1], facing: u(453) < 0.5 ? -1 : 1, left: u(454) < 0.5, in: 0.2 + 0.1 * u(455), stays: home === n && chairStays(seed, n) && !chairComes(seed, n + 1, things) };
 }
 
-/** A chair's height and the row of its feet, in pixels, before the scene moves it: by the people's camera, a man standing there is (FEET - line) / (0.975 EYES) of the frame's height tall. */
-export function chairSize(line, height) {
-  return { y: FEET * height, size: ((FEET - line) / (0.975 * EYES)) * (CHAIR_TALL / MAN_TALL) * height };
+/** The most of an upright frame's width a chair takes (DR-25, guessed). */
+const WIDEST = 1 / 3;
+
+/**
+ * A chair's height and the row of its feet, in pixels, before the scene moves it: by the people's camera, a man standing there is (FEET - line) / (0.975 EYES) of the frame's height tall.
+ * In a frame narrower than it is high, `name` takes WIDEST of the width at most (DR-25): it is smaller, and so farther off, and its feet are higher by the same camera.
+ */
+export function chairSize(line, width, height, name) {
+  const size = ((FEET - line) / (0.975 * EYES)) * (CHAIR_TALL / MAN_TALL) * height;
+  const [left, right] = THINGS[name].sides;
+  const most = (WIDEST * width) / (left + right);
+  if (width >= height || size <= most) return { y: FEET * height, size };
+  return { y: line * height + 0.975 * EYES * (MAN_TALL / CHAIR_TALL) * most, size: most };
 }
 
 const middleOfShut = ([a, b]) => (a + b) / 2;
@@ -2454,15 +2473,16 @@ export default {
         const next = info.shuts(seconds, seconds + 120).map(middleOfShut).filter((m) => m > seconds);
         const until = next[chair.stays ? 1 : 0] ?? seconds + 60;
         const people = standing(chair.from, until, { values, shuts: info.shuts, width, height, places });
-        const seat = chairSize(eyeLineOf(seed), height);
+        const seat = chairSize(eyeLineOf(seed), width, height, chair.name);
         const [near, far] = chair.facing > 0 ? THINGS[chair.name].sides : [...THINGS[chair.name].sides].reverse();
-        const x = chairAcross(chair, people, [near * seat.size, far * seat.size], width);
+        const x = chairAcross(chair, people, [near * seat.size, far * seat.size], width, width < height);
         seats.set(chair.from, { until, x, at: moved, ...seat });
       }
       const seat = seats.get(chair.from);
       const { turn, zoom } = carried(seat.at, moved);
       const { x, y } = carry(seat.at, moved, seat, width, height);
-      return { ...chair, x, y: Math.max(y, LEAST_FEET * height), size: seat.size * zoom, turn };
+      // In an upright frame it stands farther off, with its feet in view.
+      return { ...chair, x, y: width < height ? y : Math.max(y, LEAST_FEET * height), size: seat.size * zoom, turn };
     };
 
     let warm = false;
@@ -2638,7 +2658,7 @@ export default {
         if (chair) { // behind the people, who are nearer, and over what is on the wall behind it
           const target = near.length ? gpu.acquire(width, height, 'rgba16f') : output;
           if (near.length) temps.push(target);
-          furniture.draw({ image: from, ground, target, lit, name: chair.name, x: chair.x, y: chair.y, size: chair.size, facing: chair.facing, turn: chair.turn, shadow: false });
+          furniture.draw({ image: from, ground, target, lit, name: chair.name, x: chair.x, y: chair.y, size: chair.size, facing: chair.facing, turn: chair.turn, shadow: width < height });
           from = target;
         }
         near.forEach((d, i) => {
