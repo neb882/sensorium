@@ -166,7 +166,11 @@ test('answers are not lost to a page left too soon: it asks while any is unsaved
     // This browser shares no files: the words say where to look, and the text is there to copy.
     assert.equal(await page.locator('#saved').innerText(), `Your browser was asked to save ${name}. Look for it before you close this page. If it is not there, press Save again.`);
     assert.equal(await page.locator('#share').isVisible(), false);
+    assert.equal(await page.locator('#copy').isVisible(), true);
     assert.deepEqual(JSON.parse(await page.locator('#copy-text').inputValue()), data);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const [[done], [saving]] = [await boxes(page, '#done'), await boxes(page, '#saving')];
+    assert.equal(saving[0], done[0], 'and stands under the button on a wide screen as well');
   } finally {
     await context.close();
   }
@@ -210,7 +214,8 @@ for (const [when, frame] of [['while the second substance is made ready', 0], ['
       await comment(page, 'kept');
       await page.evaluate((n) => { window.failAt = n; }, frame);
       await page.locator('#between-start').tap();
-      await page.locator('#done').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => !document.getElementById('done').hidden || document.getElementById('status').dataset.state === 'failed');
+      assert.equal(await page.locator('#save').isVisible(), true, await page.locator('#status').innerText());
       assert.match(await page.locator('#ended-early').innerText(), /Something went wrong.*Your answers so far can be saved/);
       for (const id of ['#pick', '#preparing']) assert.equal(await page.locator(id).isVisible(), false);
       assert.doesNotMatch(await pageText(page), /made-up fault/, 'an error of the api names effects and is not shown');

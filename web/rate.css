@@ -36,7 +36,7 @@ body {
   color: var(--text);
   font: 16px/1.5 system-ui, sans-serif;
 }
-header, main, #status, #preparing, #saving { max-width: 62rem; margin: 0 auto; }
+header, main, #status, #preparing { max-width: 62rem; margin: 0 auto; }
 h1 { margin: 0 0 4px; font-size: 1.5rem; }
 h2 { margin: 0 0 12px; font-size: 1.25rem; overflow-wrap: anywhere; }
 p { overflow-wrap: anywhere; }
