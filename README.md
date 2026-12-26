@@ -59,7 +59,7 @@ artists' replications, and nobody has rated them.
 ## Have you been there?
 
 If you know one of these states, you can help more than any code can. The
-[rating page](https://neb882.github.io/sensorium/rate.html) shows short clips in pairs and asks which is closer, without
+[rating page](https://neb882.github.io/sensorium/rate.html) shows five short clips and asks which is closest, without
 saying which is which. It saves a file on your device and sends nothing. No rating has been handed in yet.
 [`docs/RATING.md`](docs/RATING.md) says how they are counted.
 

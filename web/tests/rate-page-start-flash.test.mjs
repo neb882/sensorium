@@ -200,7 +200,7 @@ test('the real first screen, for every listed set, names no profile, effect, fil
     for (const name of SET_NAMES) {
       const set = readSet(path.join(WEB, 'rate/sets', `${name}.json`));
       const used = new Set();
-      for (const profile of Object.keys(set.profiles)) for (const use of JSON.parse(fs.readFileSync(path.join(WEB, 'rate/sets', name, `${profile}.json`), 'utf8')).effects) used.add(use.effect);
+      for (const profile of Object.keys(set.profiles)) for (const use of JSON.parse(fs.readFileSync(path.join(WEB, 'rate/sets', set.copies ?? name, `${profile}.json`), 'utf8')).effects) used.add(use.effect);
       const words = [name, 'draft', '0.5', 'parity.png', 'sets/', ...Object.keys(set.profiles), ...Object.keys(set.profiles).map((p) => `${p}.json`), ...Object.keys(set.sides)];
       for (const effect of effects.filter((e) => used.has(e.name))) words.push(effect.name, effect.title);
       // A prototype is in no web/effects.json: its name and the title its module carries are banned too (WB-44).

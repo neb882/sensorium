@@ -11,13 +11,59 @@ design). It is not linked from the main page yet: that link waits for the orches
 page's Content Security Policy word for word, and it sends nothing anywhere and stores nothing: it reads its own files by
 relative addresses, and the one thing it writes is the file the rater saves through the browser's own download.
 
-- **The list of sets.** `rate/sets/index.json` lists the sets the page offers, in order, by name (`["ketamine-2", "psilocybin-1", "lsd-1", "dmt-1", "deliriants-1"]` since WB-44), and
+Since WB-74 the page reads two kinds of set. The five it lists are of `format` 2: five clips, of which the rater picks one. The
+sets of pairs, of `format` 1, stay on disk with their code and tests, and are off the list.
+
+### A set of the drafts together
+
+- **The set.** `make_set.py --drafts` writes the five and the folder they share, `rate/sets/drafts-1/`. `sides` gives each side's
+  draft, `without` and `intensity`; `places` the sha256 of each scene's photograph; `levels` the strengths of the second question.
+  `loadSet` refuses a set whose copy or photograph has changed. `placeFrame` gives a scene's frame at the set's size, 640 by 360,
+  as the main page's own clip slides it.
+- **Before the first question** of a substance the page draws the parity frame, and then one frame of each of its five clips out of
+  sight (`warmUp`), with "Getting the clips ready: 2 of 5." on show. The files are then in the browser's own store and the shaders
+  made. Each clip is disposed of at once: `lib/people.js` lets its sheets go after a minute. The profile's `closed` list is left out
+  (`openEyed`), since no eye closes. There is no count.
+- **A question** (`#pick`) has one canvas, up to 640 across, a line that says what to do now, and two rows of fixed places. "Play"
+  has a letter for each clip. "Closest" has the same letters and "None" ("Cannot tell" in the second question). An answer takes one
+  tap, plays nothing and stays filled whatever plays. A letter whose clip has been seen is underlined. The rows fit at 320 across. In
+  a low, wide window the clip stands at the left and both rows at the right. In a narrow one lower than 760, which is a phone with its
+  browser's bars on show, the words over the rows are for a screen reader alone, the clip's letter lies on the picture and "Next" stays on
+  show. "I do not know this one well enough" ends the substance at the first question (`withdraw`). The page's opening paragraph is hidden while a question is open, and one line under the answers says that every clip is an
+  approximation and none is right. In a window of 390 by 844 a question fits without scrolling.
+- **Pictures that do not come.** After a clip's `ready()` the page asks `lacked()` of `lib/people.js`. Where a sheet is missing the clip is
+  let go of and not drawn. In `warmUp` that opens "Some pictures did not come", with "Try again", and "Stop here" where there is
+  something to save. At a play the line under the clip says so, with "Stop here" under it (`stopForPictures`), and a press asks again.
+- **A press meant for the last screen.** Every screen that a press opens is opened by `openScreen`, and for half a second after it
+  `holdStill` takes presses of buttons away.
+- **A clip** is one `clip()` session with its own `version`, `settle: true` and `guard` under "Reduce flashing". It waits for
+  `made.ready` with the canvas blank, and for two frames of the screen after it, so that the new letter over a blank picture is on
+  show before the first drawing holds the page up. Then it plays by the clock: a frame the device is too slow for is passed over. It is
+  counted while it plays (`FlashCounter`).
+- **When a clip has ended.** Only when its time is up. Another letter or a hidden page stops it, and a letter pressed while the
+  page is hidden does not begin. Where the graphics are lost under it, it begins again from its first frame once they are back.
+  The answers open when each clip has ended once.
+- **By lot.** `firstQuestion` and `secondQuestion` draw the scene, the order, the versions and the strengths from `order_seed`.
+- **The file** is of `format` 3 for both kinds of set (`docs/RATING.md`, "The file a sitting saves"). `codeSha` reads the page's
+  own scripts and lists again when the sitting begins, for `code`.
+- **Saving.** The page is not told whether a browser kept a download, so it says where to look and offers the device's own share
+  sheet, where `navigator.canShare` takes the file, or else the text to copy. `beforeunload` asks while `unsaved()`, from the first clip that has ended. The link to the
+  main page comes back once Save was pressed at the end. Any error in a clip, the parity frame or `warmUp` ends the sitting with
+  its answers (`endEarly`). `fail()` is for where there is nothing to save.
+- **Tests.** `tests/rate-picks.test.mjs` and `tests/rate-keep.test.mjs`, on made-up sets of light profiles (`ratepicktools.mjs`), and `tests/rate-frames.test.mjs`, on the real ones.
+
+### Both kinds, and the pairs
+
+What follows was written for the pairs. The list, where clips are drawn, the words, the sitting and the hooks hold for both.
+
+- **The list of sets.** `rate/sets/index.json` lists the sets the page offers, in order, by name (`["ketamine-3", "psilocybin-2", "lsd-2", "dmt-2", "deliriants-2"]` since WB-74), and
   `rate.js` names no set (WB-41). The page reads the list and each set it names and checks each as one set was checked (the
-  sha256 of each copy and of the photograph). A set that fails is left out with one plain line that names no file and no
+  sha256 of each copy and of the photograph). A set of which a file did not come (`NotLoaded`) is asked for once more, and if it fails again
+  the page says to reload. A set that fails its check is left out with one plain line that names no file and no
   set ("The clips for part 2 of 3 could not be prepared and are left out", or the substance's name in place of "part 2 of 3" when the set can be read that far), and
   the others are still offered. A list that is missing, is not a list or is empty, or of which every set fails, ends as a
   failed set did: the page says the clips could not be prepared.
-- **The set.** `rate/sets/ketamine-2.json` (and `psilocybin-1.json` and `lsd-1.json`) says what a sitting shows: two scenes of the photograph, five sides (a profile of
+- **A set of pairs.** `rate/sets/ketamine-2.json` (and `psilocybin-1.json` and `lsd-1.json`) says what a sitting shows: two scenes of the photograph, five sides (a profile of
   `profiles/` or `tests/profiles/`, the effects taken out of it, an intensity) under neutral ids, four comparisons of two sides, the seeds of each
   side, and the Python's count of each clip's flashing. It keeps its own copy of each profile it shows, exactly as the file of `profiles/` was when the set was made
   (`rate/sets/ketamine-2/PROFILE.json` for `rate/sets/ketamine-2.json`, WB-35), and names each copy, and the photograph, with
@@ -64,13 +110,13 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   for which side is on the left at the first showing (the second showing swaps them), and then the order of the 16 trials by
   a Fisher-Yates shuffle. The page's text, attributes, title, console and the saved file's name never name a profile, a
   draft, an effect, a file, a side or an intensity; the substance's word is the one name it says. Its errors are generic.
-- **The words before the first trial.** "Which is closer?", with no substance and no count of pairs in it; that both clips are
-  approximations and neither is right; the flash warning, which says the clips move and some can flash more than 3 times a second, with two radio buttons of one group that must be chosen to go on, asked once for the whole
+- **The words before the first trial.** "Which is closest?", with no substance in it; that every clip is an
+  approximation and none is right; the flash warning, which says the clips move and some can flash more than 3 times a second, with two radio buttons of one group that must be chosen to go on, asked once for the whole
   sitting: "Show the clips as made" (`#flash-as-made`) and "Reduce flashing" (`#flash-reduced`), the second chosen at first where the device asks for reduced motion; that the count is not checked against an established flash tester and does not look for saturated red; that
   nothing leaves the device; then, after a sentence that "my own memory" in the saved file is a statement about the rater and
   that the file is theirs to keep or hand on, one row for each set that passed its check (WB-41): the substance's name (the
-  set's `substance`), how many pairs it has and about how long it takes (its trials times the clip's seconds, times 1.5 for
-  choosing, in whole minutes, at least one; the 1.5 is a guess), and four choices, "Rather not say" chosen at first: "My own
+  set's `substance`), how many questions or pairs it has and about how long it takes (for a set of drafts each clip twice, for pairs its trials times the clip's seconds, times 1.5 for
+  choosing, in whole minutes, at least one; both are guesses), and four choices, "Skip" chosen at first (WB-74): "My own
   memory", "What I have read or watched", "Rather not say" and "Skip: I do not know this one". The start button is off, with
   a line that says why, while every substance is skipped. An optional name or label for the file, which the owner asked for
   on 2026-12-03 so that the files can be told apart; and the photograph's credit, whose address breaks only after a slash, a colon
@@ -81,13 +127,13 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   seeded order. After a substance's last trial a screen with a heading that names it, a text box (`textarea`, at most 2,000
   characters, with its label tied to it) and "Go on": the words say that what is written is saved in the file and nowhere
   else, and ask for no amounts and nothing that says who wrote it. Between two substances the page says which comes next and
-  offers "Start it", "Skip it" and "Stop here and save"; a stop, or a skip of the last, goes to the end screen with the save
+  offers "Start it", "Skip it", "Stop here" and "Save so far"; a stop, or a skip of the last, goes to the end screen with the save
   button. The page offers a stop only between substances.
 - **The parity frame.** After the count the page renders `rise` at 6 seconds through the set's first side and gives the largest
   and the mean difference from the set's own parity frame (`rate/sets/NAME/parity.png`), the Python's render of the same frame.
-- **The saved file.** `rating-<sitting>.json`, through an object address and `<a download>`, of `format` 2 (WB-41):
-  `kind`, `format`, `sitting`, `label` (the rater's own label or `null`), `flashing` (`"as-made"` or `"reduced"`), `shown_size` and `sets`, one entry for each set that
-  passed its check, in the list's order. A rated substance holds `set`, `set_sha256`, `basis`, `order_seed`, `parity`,
+- **The saved file.** `rating-<sitting>.json`, through an object address and `<a download>`, of `format` 3 (WB-74):
+  `kind`, `format`, `sitting`, `label` (the rater's own label or `null`), `flashing` (`"as-made"` or `"reduced"`), `seen_page`, `code`, `shown_size` and `sets`, one entry for each set that
+  passed its check, in the list's order. A rated set of pairs holds `set`, `set_sha256`, `basis`, `order_seed`, `parity`,
   `refused`, `differs` (WB-44), `trials` and `comment` (trimmed, or `null`); a skipped one `set`, `set_sha256` and `"basis": "skipped"`; one not
   reached `"basis": "not-reached"`. `docs/RATING.md`, "The file a sitting saves", has a whole example. No time of day, no
   browser or graphics card name.
@@ -99,7 +145,7 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   for the bold psilocybin draft, whose ten effects add up past 2 at a few pixels though each alone is within 1, at most
   0.1% of the values more than 2 levels off and 0.5 on average; with `SENSORIUM_RATE_FULL=1` frames 143 and 287 too, which
   takes the Python about 14 minutes of one core. They run only with `SENSORIUM_RATE_COUNT=1` or `SENSORIUM_RATE_FULL=1`.
-  On CI they run in jobs of their own, `rate-count`, one for each set of the list and each of its two scenes (`SENSORIUM_RATE_SET`, which `ratetools.mjs` reads; the first set of the list when it is not set; the step runs the file of its scene, WB-44), since with them the browser job
+  On CI they run in jobs of their own, `rate-count`, one for each of the two scenes of `ketamine-2` alone since WB-74 (`SENSORIUM_RATE_SET`, which `ratetools.mjs` reads; `ketamine-2` when it is not set; the step runs the file of its scene, WB-44), since with them the browser job
   ran past its 15 minutes on 2026-12-03, though they passed. They and the rating page's own tests run nightly on `main`, and on a
   push that changes a file of the site, the Python renderer, the tests' own tools or what installs and runs them on CI
   (`is_rating` in `tools/ci_passed.py`): they open the main page as well as the rating page. A night on which they fail voids the pass on record, so that the next push runs them. Run them locally after a change to a profile of the set, to an

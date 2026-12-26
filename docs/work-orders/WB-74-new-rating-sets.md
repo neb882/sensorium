@@ -1,6 +1,6 @@
 # WB-74: new rating sets, in which a rater picks one of the five drafts of today
 
-> **Status 2026-12-26:** built (43d5ab9), mended in round 2 (aa00ea8, `docs/reports/WB-74.md`) and reviewed again by two readers. **Round 3 is the last section, and the last round: build that, on the same branch.** Where it differs from what stands above, it holds.
+> **Status 2026-12-26:** built in three rounds, reviewed and merged. `docs/reports/WB-74.md` ends with what the last review mended and what is left. The five sets are made once more when the drafts of DR-23, DR-24 and DR-25 have landed.
 
 **Branch:** `wb-74`, from the session branch. **For:** a builder in a cloud session of its own. **Budget:** three hours. Commit after each step.
 

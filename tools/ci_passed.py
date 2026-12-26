@@ -14,7 +14,7 @@ passed can fail later, at night or in a run by hand: such a run leaves `failed-c
 of the same digest is no pass.
 
 The rating page's tests and counts have a digest of their own (`is_rating`), and run where it has no record, and nightly.
-On the branch of one order (`is_order_branch`) they do not run: they are 12 of a run's 25 jobs, GitHub runs about 15 at once,
+On the branch of one order (`is_order_branch`) they do not run: they are 4 of a run's 21 jobs, GitHub runs about 15 at once,
 and with nine builders at work a run waited two hours for its turn. The branch an order is merged into runs them, and so
 does main, before it publishes, for any files that have no record.
 
