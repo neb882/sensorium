@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 09:21 Live on `main` at 31d2850: DMT's way down and its covered changes (FX-111), and the deliriants' paper page and changed things (FX-109). CI passed on 600a3a0, the deploy passed, and the published files equal `main`'s
 - 08:59 The README's pictures drawn again, with every draft as it is now, and two of the substance buttons. The tool holds the eyes open for the page's own picture, which had come out as what is behind closed lids. FX-112 written: DMT's place opens in each version's own colours, and wider sooner
 - 08:42 FX-109 merged, with a mend from its second review: the deliriants' page on the wall is a sheet of paper that hangs on bare wall, says something else after each blink, and thins out on the way down. A thing changed by a blink keeps more of its shape, and less of the room is seen mirrored at the picture's edge
 - 08:41 FX-111 merged: where one place of DMT's top changes into another the drawing stays in sight, gold and white in a flare and dim lines in a fall to black, instead of a blank frame. The way down begins higher: after the short black the scene comes back under beads and swirls of colour, which leave one after the other. The sound of the way down follows; the owner has a clip of it and has not answered yet
