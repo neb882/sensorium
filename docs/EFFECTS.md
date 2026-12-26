@@ -377,8 +377,16 @@ its full size. It is seen two and three times over, and then everything but its 
 out from its own picture. A small one, a bulb, keeps its soft edge and is there three times, with thin wavy lines of its own
 colour that drift slowly off it. A large one, a window or a sky, keeps its true edge and faintly lights what is beside it. What
 stands before it is seen dark against it and doubled, its second and third picture dissolve before their edges, and it has hardly
-any lines. The ketamine draft shows it in about a third of its versions. Parameters: `split`, `solid`, `dark`, `lights`, `trails`,
-`float`, `mute`. Missing: two pictures that drift against each other as two eyes' do, and a blur along the radius.
+any lines. The ketamine draft shows it in about a third of its versions.
+
+Under a large sky that left flat black (DR-21, page only, built, guessed: no source shows this place outdoors). Where one bright light
+holds the top of the frame and nearly nothing else is lit, two things are added. With `under` the ground keeps a few small lights of
+its own, apart from one another: what stands out from the ground round it, dim, each seen two or three times, with no lines. With
+`falls` thin wavy lines in the sky's own light leave the skyline, lean each its own way, sink and are gone after about 0.4 of the
+height. With either all of the sky stays, a darker side of it too. A dim wall that reaches the top of the frame is not taken for a sky,
+and neither is a dusk that is as dim.
+
+Parameters: `split`, `solid`, `dark`, `lights`, `trails`, `float`, `mute`, `under`, `falls`. Missing: two pictures that drift against each other as two eyes' do, and a blur along the radius.
 
 ### `apparitions`
 
@@ -394,7 +402,7 @@ turns to the viewer. They are pictures of three-dimensional figures set in the l
 profile's `blinks` shut the view fully, one who stands comes and goes while the lids are shut, if they are near that moment, and
 otherwise within a third of a second. `people` says how many of them come and not how solid they are: whoever is there is
 whole, and as it moves each comes or goes in 0.3 seconds (FX-105, the owner's word that these look like reality; the seconds are
-guessed). One who walks is drawn from 24 pictures a stride and what lies between them. The eyes of all who stand or walk in one version are on about one line, and they stand where
+guessed). Of two over one another the nearer hides the other. One who walks is drawn from 24 pictures a stride and what lies between them. The eyes of all who stand or walk in one version are on about one line, and they stand where
 the head is told from what is behind it. That both kinds are seen, and that people are gone on a second look, is described
 (`docs/research/people-who-are-not-there.md`); their height on show is described by a second model; how many of each, how they are
 lit, their clothes, times and places are guessed. With `things` (FX-99) an ordinary chair that nobody put there stands to one side,

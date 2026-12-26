@@ -10,6 +10,20 @@ const NEAR = 0.045;        // the width of the blur the trails follow, in frame 
 const FAR = 0.08;          // the width of the blur a large light lights its surroundings by, in frame heights
 const HALO = 0.07;         // the width of the blur that says how near a brighter thing is, in frame heights
 const [ACROSS, DOWN] = [32, 18];
+const FALLING = 5;         // the lines that sink from the skyline
+const DEEP = 0.38;         // how far under it a line is when it is gone, in frame heights
+
+const NOISE = `
+float hash(vec2 p) {
+  p = fract(p * vec2(0.1031, 0.1137));
+  p += dot(p, p.yx + 33.33);
+  return fract((p.x + p.y) * p.x);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
+}`;
 
 const SMALL = `
 uniform sampler2D uImage;
@@ -69,9 +83,132 @@ void main() {
   outColour = vec4(at, most, over(at, 0.74, 1.12), 1.0);
 }`;
 
+// Under a large sky (DR-21). Where one light holds the top of the frame and nearly nothing else is lit, the level above leaves that light
+// alone hanging over flat black. There the ground is measured by its own light, and lines come off the skyline.
+// The sky of each cell: how far it is lit, and how far every cell over it is too, up to the top of the frame.
+const SKY = `
+uniform sampler2D uCells, uLevel, uSmall;
+out vec4 outColour;
+float litAt(ivec2 i) {
+  return smoothstep(0.4, 0.5, texelFetch(uCells, i, 0).r / max(texelFetch(uLevel, ivec2(0), 0).r, 1e-6));
+}
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  float sky = 1.0;
+  for (int y = 0; y <= here.y; y++) sky *= litAt(ivec2(here.x, y));
+  // How much of the cell is lit, point by point: a thing that moves over it changes this little by little, where the cell's mean
+  // passes from unlit to lit within a tenth of its width.
+  ivec2 size = textureSize(uSmall, 0);
+  vec2 cell = vec2(size) / vec2(${ACROSS}.0, ${DOWN}.0);
+  ivec2 a = ivec2(floor(cell * vec2(here))), b = max(a + 1, ivec2(floor(cell * vec2(here + 1))));
+  float level = max(texelFetch(uLevel, ivec2(0), 0).r, 1e-6), sum = 0.0, n = 0.0;
+  for (int y = a.y; y < min(b.y, size.y); y++) for (int x = a.x; x < min(b.x, size.x); x++) {
+    vec3 c = texelFetch(uSmall, ivec2(x, y), 0).rgb;
+    sum += smoothstep(0.4, 0.5, max(c.r, max(c.g, c.b)) / level); n += 1.0;
+  }
+  outColour = vec4(texelFetch(uCells, here, 0).r, litAt(here), sky, sum / max(n, 1.0));
+}`;
+
+// Whether it is so (red): the top edge is lit, nothing else is, and the sky is no dim wall. And the level of the ground (green).
+const JUDGE = `
+uniform sampler2D uSky;
+uniform float uKeep;
+out vec4 outColour;
+void main() {
+  float top = 0.0, rest = 0.0, ground = 0.0, light = 0.0, low = 0.0, high = 1.0;
+  for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) {
+    vec4 c = texelFetch(uSky, ivec2(x, y), 0);
+    if (y == 0) top += c.a / ${ACROSS}.0;
+    rest += c.g * (1.0 - c.b);
+    ground += 1.0 - c.b;
+    light += c.r * c.b;
+  }
+  light /= max(${ACROSS * DOWN}.0 - ground, 1e-3);
+  float acts = smoothstep(0.75, 0.85, top) * (1.0 - smoothstep(0.05, 0.1, rest / max(ground, 1.0))) * smoothstep(0.17, 0.24, light);
+  if (acts > 0.0) for (int k = 0; k < 12; k++) {
+    float middle = 0.5 * (low + high), over = 0.0;
+    // A cell just under the sky has some of the sky's light in it, and is no part of the ground.
+    for (int y = 1; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) {
+      over += (1.0 - texelFetch(uSky, ivec2(x, y - 1), 0).b) * smoothstep(0.9, 1.1, texelFetch(uSky, ivec2(x, y), 0).r / max(middle, 1e-6));
+    }
+    if (over > uKeep * ground) low = middle; else high = middle;
+  }
+  outColour = vec4(acts, 0.5 * (low + high), 0.0, 1.0);
+}`;
+
+// The sky of each column of the small picture: its light, and how far down it goes, as a part of the frame's height.
+const COLUMN = `
+uniform sampler2D uSoft, uLevel, uJudged;
+out vec4 outColour;
+void main() {
+  outColour = vec4(0.0);
+  if (texelFetch(uJudged, ivec2(0), 0).r <= 0.0) return;
+  int x = int(gl_FragCoord.x), high = textureSize(uSoft, 0).y;
+  float level = max(texelFetch(uLevel, ivec2(0), 0).r, 1e-6), sky = 1.0;
+  for (int y = 0; y < high; y++) {
+    vec3 c = texelFetch(uSoft, ivec2(x, y), 0).rgb;
+    sky *= smoothstep(0.35, 0.5, max(c.r, max(c.g, c.b)) / level);
+    if (sky < 1e-3) break;
+    outColour += vec4(sky * c, sky) / float(high);
+  }
+}`;
+
+// The skyline: of the columns near, the deep ones count for most, so that a trunk before the sky is no gap in it.
+const SKYLINE = `
+uniform sampler2D uColumn, uJudged;
+uniform float uSigma;
+out vec4 outColour;
+void main() {
+  outColour = vec4(0.0);
+  if (texelFetch(uJudged, ivec2(0), 0).r <= 0.0) return;
+  int here = int(gl_FragCoord.x), across = textureSize(uColumn, 0).x, wide = int(ceil(2.5 * uSigma));
+  vec4 sum = vec4(0.0);
+  float deep = 0.0, weigh = 0.0;
+  for (int k = -wide; k <= wide; k++) {
+    vec4 c = texelFetch(uColumn, ivec2(clamp(here + k, 0, across - 1), 0), 0);
+    float w = exp(-0.5 * float(k * k) / (uSigma * uSigma)), d = w * c.a * c.a * c.a * c.a;
+    sum += w * c;
+    deep += d * c.a;
+    weigh += d;
+  }
+  outColour = vec4(sum.rgb / max(sum.a, 1e-6), deep / max(weigh, 1e-9));
+}`;
+
+// The lines that sink from the skyline, a row each: how far down it is in each column, how strong, and how wide straight down.
+const LINES = `
+uniform sampler2D uSkyline, uJudged;
+uniform float uTime, uSeed, uAspect;
+out vec4 outColour;
+${NOISE}
+float skyAt(float x) {
+  int across = textureSize(uSkyline, 0).x;
+  float q = clamp(x / uAspect + 0.5, 0.0, 1.0) * float(across) - 0.5, i = floor(q);
+  return mix(texelFetch(uSkyline, ivec2(clamp(int(i), 0, across - 1), 0), 0).a, texelFetch(uSkyline, ivec2(clamp(int(i) + 1, 0, across - 1), 0), 0).a, q - i);
+}
+// It starts as the skyline and grows straight as it sinks, leans its own way, and waves.
+float downAt(float x, float age, float own, float lean, float middle) {
+  float wave = noise(vec2(x * 2.3 + own, uTime * 0.05 + own)) - 0.5 + 0.45 * (noise(vec2(x * 7.0 - own, uTime * 0.11)) - 0.5) + 0.1 * (noise(vec2(x * 17.0 + own, uTime * 0.19)) - 0.5);
+  return mix(skyAt(x), middle, 0.25 + 0.5 * age) + 0.03 + ${DEEP} * age + lean * x + (0.05 + 0.15 * age) * wave;
+}
+void main() {
+  outColour = vec4(0.0);
+  if (texelFetch(uJudged, ivec2(0), 0).r <= 0.0) return;
+  int n = int(gl_FragCoord.y);
+  float x = (gl_FragCoord.x / float(textureSize(uSkyline, 0).x) - 0.5) * uAspect, middle = 0.0;
+  for (int k = 0; k < 8; k++) middle += 0.125 * skyAt(((float(k) + 0.5) / 8.0 - 0.5) * uAspect);
+  float turn = uTime / 26.0 + uSeed + float(n) / ${FALLING}.0, age = fract(turn), own = 11.3 * float(n) + 5.3 * mod(floor(turn), 50.0);
+  float lean = (n % 2 == 0 ? 1.0 : -1.0) * mix(0.06, 0.2, hash(vec2(own, 3.0)));
+  float down = downAt(x, age, own, lean, middle), slope = (downAt(x + 0.01, age, own, lean, middle) - down) / 0.01;
+  // Here it is thin and bright, there wide and faint, and there gone.
+  float wisp = noise(vec2(x * 4.5 + own, own + uTime * 0.07));
+  float strong = smoothstep(0.4, 0.85, wisp) * smoothstep(0.0, 0.12, age) * (1.0 - age);
+  outColour = vec4(down, strong, mix(0.007, 0.0024, wisp) * (1.0 + age) * sqrt(1.0 + slope * slope), 1.0);
+}`;
+
 // The fourth power of the light. A blur of it is ruled by the brightest thing near, and yet moves smoothly with it.
 const POWER = `
-uniform sampler2D uSoft;
+uniform sampler2D uSoft, uSkyline;
+uniform float uUnder;
 out vec4 outColour;
 void main() {
   ivec2 first = ivec2(gl_FragCoord.xy) * 2, top = textureSize(uSoft, 0) - 1;
@@ -82,17 +219,42 @@ void main() {
     sum += l * l * l * l;
   }
   outColour = vec4(0.25 * sum);
+  // The same without the sky (green), or the sky would put out what lies under it.
+  if (uUnder > 0.0) outColour.g *= smoothstep(0.02, 0.05, float(first.y) / float(top.y) - texelFetch(uSkyline, ivec2(min(first.x, textureSize(uSkyline, 0).x - 1), 0), 0).a);
 }`;
 
 // The level at each place: near a brighter thing it is a part of that thing's light, so that a wall which a lamp lights is no light.
 // Further off it is the frame's own, so that a window goes on hanging there when a lamp is lit across the room.
+// Under a large sky (DR-21) all of the sky stays (alpha). The ground's level is its own: what stands out from the ground round it is a light
+// there, in a few places that lie apart, so that a slope which is lit all over is not left whole.
 const PLACES = `
-uniform sampler2D uPower, uLevel;
+uniform sampler2D uPower, uLevel, uJudged, uSkyline;
+uniform float uUnder, uTime, uSeed;
+uniform bool uLarge;
 out vec4 outColour;
+${NOISE}
 void main() {
   vec3 level = texelFetch(uLevel, ivec2(0), 0).rgb;
-  float near = 3.0 * sqrt(sqrt(texelFetch(uPower, ivec2(gl_FragCoord.xy), 0).r));
-  outColour = vec4(max(level.r, 0.28 * min(near, level.g)), level.gb, 1.0);
+  vec2 power = texelFetch(uPower, ivec2(gl_FragCoord.xy), 0).rg;
+  float near = 3.0 * sqrt(sqrt(power.r)), own = level.r, sky = 0.0;
+  if (uLarge) {
+    vec2 judged = texelFetch(uJudged, ivec2(0), 0).rg, size = vec2(textureSize(uPower, 0)), at = gl_FragCoord.xy / size;
+    float below = at.y - texelFetch(uSkyline, ivec2(at.x * float(textureSize(uSkyline, 0).x), 0), 0).a, ground = uUnder * judged.r * smoothstep(0.0, 0.05, below);
+    sky = judged.r * (1.0 - smoothstep(-0.01, 0.015, below));
+    if (ground > 0.0) {
+      float beside = 3.0 * sqrt(sqrt(power.g));
+      // The places: one in each square of a grid, whose columns lie at any height beside one another. Each has its own middle, its own size
+      // and its own slow time, so that nothing of the grid is seen.
+      vec2 p = (gl_FragCoord.xy - 0.5 * size) / min(size.x, size.y) / 0.36 + 7.0 + uSeed;
+      p.y += 9.0 * hash(vec2(floor(p.x), 5.0));
+      vec2 cell = floor(p), off = vec2(hash(cell + 11.0), hash(cell + 47.0)) - 0.5;
+      float here = 1.0 - smoothstep(0.14, 0.37, length(fract(p) - 0.5 - 0.3 * off) / (0.85 + 0.3 * hash(cell + 29.0)));
+      here *= smoothstep(0.11, 0.19, below); // none hangs on the ridge
+      own = mix(own, min(1.15 * own, max(0.6 * judged.g, 0.37 * beside) * mix(5.0, 1.0, here) * (1.0 + 0.08 * sin(uTime * 0.3 + 40.0 * off.x))), ground); // what is a light without the rule stays one with it
+      near = mix(near, beside, ground);
+    }
+  }
+  outColour = vec4(max(own, 0.28 * min(near, level.g)), level.gb, sky);
 }`;
 
 const READS = `
@@ -134,8 +296,9 @@ ${READS}
 void main() {
   vec3 lit = texelFetch(uSmall, ivec2(gl_FragCoord.xy), 0).rgb;
   vec2 size = vec2(textureSize(uSmall, 0));
-  float aspect = size.x / size.y, level = readAt(uLevel, (gl_FragCoord.xy / size - 0.5) * vec2(aspect, 1.0), aspect).r;
-  float k = smoothstep(0.74, 1.12, strongest(lit) / max(level, 1e-4));
+  float aspect = size.x / size.y, k;
+  vec4 level = readAt(uLevel, (gl_FragCoord.xy / size - 0.5) * vec2(aspect, 1.0), aspect);
+  k = max(smoothstep(0.74, 1.12, strongest(lit) / max(level.r, 1e-4)), level.a);
   outColour = vec4(lit * k, k);
 }`;
 
@@ -241,23 +404,14 @@ void main() {
 }`;
 
 const FRAGMENT = `
-uniform sampler2D uImage, uSmall, uStays, uGround, uNear;
+uniform sampler2D uImage, uSmall, uStays, uGround, uNear, uJudged, uSkyline, uLines;
 uniform vec2 uSize;
-uniform float uDark, uTrails, uFloat, uTime, uMute, uSeed, uSwell;
+uniform float uDark, uTrails, uFloat, uTime, uMute, uSeed, uSwell, uUnder, uFalls;
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${READS}
 ${PICTURES}
-float hash(vec2 p) {
-  p = fract(p * vec2(0.1031, 0.1137));
-  p += dot(p, p.yx + 33.33);
-  return fract((p.x + p.y) * p.x);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
-}
+${NOISE}
 vec3 lightAt(ivec2 i) {
   ivec2 size = ivec2(uSize);
   i = clamp(size - 1 - abs(size - 1 - abs(i)), ivec2(0), size - 1); // past a side the picture is its own mirror
@@ -287,6 +441,12 @@ vec4 groundAt(vec2 p, float aspect, out float slope) {
   slope = length(rise) * float(size.y);
   return sum;
 }
+// A table with a column for each of the small picture's, read between them.
+vec4 acrossAt(sampler2D from, float x, float aspect, int row) {
+  int across = textureSize(from, 0).x;
+  float q = clamp(x / aspect + 0.5, 0.0, 1.0) * float(across) - 0.5, i = floor(q);
+  return mix(texelFetch(from, ivec2(clamp(int(i), 0, across - 1), row), 0), texelFetch(from, ivec2(clamp(int(i) + 1, 0, across - 1), row), 0), q - i);
+}
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uSize) / uSize.y;
   float aspect = uSize.x / uSize.y;
@@ -296,32 +456,42 @@ void main() {
   // The lights are looked for in each of the three pictures. As the scene sinks, the three are no longer a mean: each point is
   // shared by the lights that lie there, so that no light is thinned by the dark beside it.
   float dark = 1.0 - uDark, rest = dark * dark * sqrt(dark); // everything that is no light sinks together
+  float acts = uUnder + uFalls > 0.0 ? texelFetch(uJudged, ivec2(0), 0).r : 0.0, below = 0.0, soil = 0.0;
+  vec4 skyline = vec4(0.0);
+  if (acts > 0.0) {
+    skyline = acrossAt(uSkyline, at.x, aspect, 0);
+    below = at.y + 0.5 - skyline.a;
+    soil = acts * uUnder * smoothstep(0.02, 0.08, below);
+  }
   float total = 0.0, held = 0.0, k = 0.0, first = 1.0;
   vec3 sum = vec3(0.0);
   for (int j = 0; j < 3; j++) {
-    vec2 q = at + apart(j);
+    vec2 q = at + apart(j) * mix(1.0, 0.6 * min(aspect, 1.0), soil); // its things are small, and upright their copies would lie half the width apart
     float w = solidAt(j, q, aspect);
     if (w <= 0.0) continue;
     vec4 stays = readAt(uStays, q, aspect);
     // The second and third picture of a large light dissolve, and over what is black in the first they are fainter: a smudge there is of nothing.
     if (j == 0) first = stays.a; else w *= mix(1.0, stays.b * mix(0.3, 1.0, first), uDark * stays.r);
+    if (j == 2) w *= 1.0 - 0.5 * soil;
     total += w;
     held += w * stays.a;
     k = max(k, stays.a * w);
     float left = mix(rest, 1.0, stays.a);
     if (left < 1e-5) continue; // black already: most of the frame, at the top
     vec3 soft = readAt(uSmall, q, aspect).rgb;
-    float blurred = max(0.75 * uDark, j == 0 ? 0.0 : 0.4) * (1.0 - 0.8 * uDark * stays.r);
+    float blurred = max(0.75 * uDark, j == 0 ? 0.0 : 0.4) * (1.0 - 0.8 * uDark * stays.r) * (1.0 - 0.7 * soil); // what is left of the ground is small, and has to be told
     vec3 one = mix(sceneAt(q), soft, blurred);
     // What stands before a large light is drawn darker against it, or three pictures of it over one another would wash it out.
-    float against = clamp(weighed(one) / max(stays.g, 1e-4), 0.02, 1.5);
+    float against = clamp(weighed(one) / max(stays.g, 1e-4), 0.02, mix(1.5, 1.0, acts));
     one *= pow(against, uDark * stays.r * stays.b) * left;
     sum += w * one;
   }
   vec3 lit = sum / mix(total, max(1.0, held), smoothstep(0.2, 0.8, uDark));
   lit = mix(lit, vec3(weighed(lit)), 0.35 * uMute * uDark) * (1.0 - 0.2 * uMute * uDark);
+  // The ground is dark: once the rest of it has sunk its lights get a little more than their own light.
+  lit *= 1.0 + 0.9 * soil * smoothstep(0.8, 0.97, uDark);
   // No line is ever further than the wave from ground that has a colour: the black far from every light is left at once.
-  if (uTrails > 0.0 && uDark > 0.25 && readAt(uNear, at, aspect).a > 1e-5) {
+  if (uTrails > 0.0 && uDark > 0.25 && soil < 1.0 && readAt(uNear, at, aspect).a > 1e-5) {
     vec2 wave = vec2(noise(at * 9.0 + vec2(uTime * 0.11, uSeed)) - 0.5, noise(at * 9.0 + vec2(7.7, uSeed - uTime * 0.13)) - 0.5);
     wave += 0.45 * vec2(noise(at * 21.0 + vec2(uSeed, uTime * 0.2)) - 0.5, noise(at * 21.0 + vec2(3.1 - uTime * 0.2, uSeed)) - 0.5);
     float slope;
@@ -333,7 +503,17 @@ void main() {
     float line = exp(-f * f / (wide * wide)) * smoothstep(0.25, 0.8, wisp);
     // Where the lines of two lights meet the ground is level, and a line there would be a blot: both fade.
     line *= smoothstep(0.15, 0.5, slope);
-    lit += ground.rgb * (0.42 * line * (1.0 - smoothstep(0.03, 0.3, k)) + 0.012 * (1.0 - k)) * uTrails * smoothstep(0.25, 0.9, uDark);
+    lit += ground.rgb * (0.42 * line * (1.0 - smoothstep(0.03, 0.3, k)) + 0.012 * (1.0 - k)) * uTrails * smoothstep(0.25, 0.9, uDark) * (1.0 - soil);
+  }
+  // The lines that sink from the skyline have the light of the sky over them. None is seen before it is clear of the ridge.
+  if (uFalls * acts > 0.0 && uDark > 0.25 && below > 0.12) {
+    float line = 0.0;
+    for (int n = 0; n < ${FALLING}; n++) {
+      vec3 one = acrossAt(uLines, at.x, aspect, n).rgb;
+      float f = (at.y + 0.5 - one.r) / max(one.b, 1e-4);
+      if (abs(f) < 3.0) line += exp(-f * f) * one.g;
+    }
+    lit += skyline.rgb * line * 0.34 * uFalls * acts * smoothstep(0.12, 0.18, below) * (1.0 - smoothstep(0.03, 0.3, k)) * smoothstep(0.25, 0.9, uDark);
   }
   float dither = (hash(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;
   outColour = vec4(clamp(linearToSrgb(clamp(lit, 0.0, 1.0)) + dither * uDark, 0.0, 1.0), 1.0);
@@ -358,10 +538,12 @@ export default {
     { name: 'trails', low: 0, high: 2, default: 1, does: 'How strong the lines are that drift off the lights.' },
     { name: 'float', low: 0, high: 1, default: 1, does: 'How far the lights float from their places.' },
     { name: 'mute', low: 0, high: 1, default: 1, does: 'How far the lights lose their colour and their strength.' },
+    { name: 'under', low: 0, high: 1, default: 0, does: 'How far, under a large sky, the ground keeps a few small lights of its own.' },
+    { name: 'falls', low: 0, high: 2, default: 0, does: 'How strong the lines are that leave the skyline of a large sky and sink.' },
   ],
   create(gpu, { seed = 0 } = {}) {
-    const programs = Object.entries({ linear: TO_LINEAR, small: SMALL, cells: CELLS, level: LEVEL, power: POWER, places: PLACES, lights: LIGHTS, fewer: FEWER, blur: BLUR4, seen: SEEN, large: LARGE, stays: STAYS, ground: GROUND, draw: FRAGMENT });
-    const { linear, small, cells, level, power, places, lights, fewer, blur, seen, large, stays, ground, draw } = Object.fromEntries(programs.map(([name, code]) => [name, gpu.program(`hanging-lights/${name}`, code)]));
+    const programs = Object.entries({ linear: TO_LINEAR, small: SMALL, cells: CELLS, level: LEVEL, sky: SKY, judge: JUDGE, column: COLUMN, skyline: SKYLINE, falling: LINES, power: POWER, places: PLACES, lights: LIGHTS, fewer: FEWER, blur: BLUR4, seen: SEEN, large: LARGE, stays: STAYS, ground: GROUND, draw: FRAGMENT });
+    const { linear, small, cells, level, sky, judge, column, skyline, falling, power, places, lights, fewer, blur, seen, large, stays, ground, draw } = Object.fromEntries(programs.map(([name, code]) => [name, gpu.program(`hanging-lights/${name}`, code)]));
     const own = (seed % 9973) / 9973 * 2 * Math.PI;
     return {
       apply({ input, output, values, info, width, height }) {
@@ -384,9 +566,18 @@ export default {
         soften(scene, b, spare, EDGE); // so that a dot of a few pixels does not count as a lamp
         gpu.pass({ program: cells, inputs: { uSmall: b }, target: grid });
         gpu.pass({ program: level, inputs: { uCells: grid }, uniforms: { uKeep: values.lights }, target: one });
-        gpu.pass({ program: power, inputs: { uSoft: b }, target: c });
+        // Under a large sky (DR-21): whether it is so, the skyline, and the lines that sink from it. All five are small.
+        const under = values.under + values.falls > 0, [heavens, judged, columns, edge] = [take(ACROSS, DOWN), take(1, 1), take(scene.width, 1), take(scene.width, 1)], sinking = take(scene.width, FALLING);
+        if (under) {
+          gpu.pass({ program: sky, inputs: { uCells: grid, uLevel: one, uSmall: b }, target: heavens });
+          gpu.pass({ program: judge, inputs: { uSky: heavens }, uniforms: { uKeep: values.lights }, target: judged });
+          gpu.pass({ program: column, inputs: { uSoft: b, uLevel: one, uJudged: judged }, target: columns });
+          gpu.pass({ program: skyline, inputs: { uColumn: columns, uJudged: judged }, uniforms: { uSigma: (0.05 * height) / step }, target: edge });
+          if (values.falls > 0) gpu.pass({ program: falling, inputs: { uSkyline: edge, uJudged: judged }, uniforms: { uTime: seconds, uSeed: own, uAspect: width / height }, target: sinking });
+        }
+        gpu.pass({ program: power, inputs: { uSoft: b, uSkyline: edge }, uniforms: { uUnder: values.under }, target: c });
         soften(c, c, spare2, HALO, 2);
-        gpu.pass({ program: places, inputs: { uPower: c, uLevel: one }, target: lie }); // lie: the level at each place, until the lines need it
+        gpu.pass({ program: places, inputs: { uPower: c, uLevel: one, uJudged: judged, uSkyline: edge }, uniforms: { uUnder: values.under, uLarge: under, uTime: seconds, uSeed: own }, target: lie }); // lie: the level at each place, until the lines need it
         gpu.pass({ program: lights, inputs: { uSmall: scene, uLevel: lie }, target: b });
         soften(b, b, spare, EDGE);
         gpu.pass({ program: seen, inputs: { uSoft: b }, target: a }); // a: what is seen of the lights
@@ -406,8 +597,10 @@ export default {
         };
         gpu.pass({
           program: draw,
-          inputs: { uImage: full, uSmall: scene, uStays: b, uGround: lie, uNear: glow },
+          inputs: { uImage: full, uSmall: scene, uStays: b, uGround: lie, uNear: glow, uJudged: judged, uSkyline: edge, uLines: sinking },
           uniforms: {
+            uUnder: values.under,
+            uFalls: values.falls,
             ...pictures,
             uSize: [width, height],
             uDark: values.dark,

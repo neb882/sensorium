@@ -1990,7 +1990,7 @@ function peopleNow({ people, stands, levels, seed, seconds, values, moved, width
     const here = lateShare(gpu, name, (kept.late ??= {}), seconds, still);
     const sheet = has(name) ? name : null;
     found.push({
-      e, key: `${e.s} ${e.n}`, x: at.x, y: at.y, top, size, turn, slim: built.slim, come, lum: kept.place.light, lit: kept.place.lit,
+      e, key: `${e.s} ${e.n}`, x: at.x, y: at.y, top, size, near: built.size / (TALL[e.who] ?? 1), turn, slim: built.slim, come, lum: kept.place.light, lit: kept.place.lit,
       share: (crossing ? crossing.share : hazeShare(come)) * there * here * (sheet ? body : body * e.solid),
       absent: here === 0,
       sheet,
@@ -2540,7 +2540,8 @@ export default {
         seen.placed = [];
         levels.begin(info, seconds, values.people ?? 0);
         const all = peopleNow({ people, stands, levels, seed, seconds, values, moved, width, height, light, places: cameIn, shuts: info?.shuts?.(seconds, seconds) ? info.shuts : null, gpu, still: info?.repeat === true });
-        const near = all.filter((d) => !d.absent);
+        // The nearest is drawn last, so that whoever is farther off passes behind. Nearness goes by the size they came with, so that two never change places.
+        const near = all.filter((d) => !d.absent).sort((a, b) => a.near - b.near);
         seen.people = near;
         // Whoever is still to come keeps their place, so that nothing else stands in it by then.
         const boxes = all.map((d) => ({ x: d.x, half: d.size / 8, top: d.top }));

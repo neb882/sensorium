@@ -1,6 +1,6 @@
 # DR-21: ketamine's place of lights, where the picture has a large sky
 
-> **Status 2026-12-26:** the trial is done (03829ff, `docs/reports/DR-21.md`). The main session chose A and B together. **What is to be built is in the last section, "The choice".**
+> **Status 2026-12-26:** the trial is done (03829ff, `docs/reports/DR-21.md`). The main session chose A and B together. **Built (541b41f), in one round, and merged with the reviewer's mend:** the picture jumped where a pale car or a widening pole brought the rule in or out (a block by 182 levels of 255 in one frame, now 17). What was built is in the last section, "The choice".
 
 **Branch:** `dr-21`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **This is a trial:** three ways are tried and drawn. The main session looks at the pictures and chooses. Nothing is built to last until then.
 

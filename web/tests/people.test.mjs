@@ -10,8 +10,8 @@
 //   - It comes over 2 seconds or more with no share growing by over 0.15 a frame; its lower end stays under the frame's
 //     lower edge when the scene is carried up; nobody has eyes that glow (FX-93).
 //   - Those who walk (`cross`): from outside one edge to outside the other within 8 seconds, whole wherever they are in the
-//     frame, legs under the coat, a planted foot still on the floor, some stopping once and turning to the viewer; one who passes before another
-//     hides them. In the deliriant draft at 1 a person walks in the first 15 seconds of most versions.
+//     frame, legs under the coat, a planted foot still on the floor, some stopping once and turning to the viewer; of two over one another the nearer
+//     hides the other (which is nearer: whole-people.test.mjs). In the deliriant draft at 1 a person walks in the first 15 seconds of most versions.
 //     In a tall frame a walker comes within 24 seconds as well.
 //   - Its head turns, it breathes and leans with `stir`, its folds are just told, it is slimmer where `buildOf` says, it grows
 //     with the scene's zoom, and other things keep clear of it.
@@ -439,7 +439,7 @@ test('who walks: nobody at cross 0, the second stream\'s first wherever it is ab
   }
 });
 
-test('as drawn, a walker\'s middle goes from one side of the frame to the other within 9 seconds, and one who passes before another hides them', async () => {
+test('as drawn, a walker\'s middle goes from one side of the frame to the other within 9 seconds, and of two over one another the nearer hides the other', async () => {
   const got = await session.page.evaluate(({ seeds }) => seeds.map((seed) => window.drawPeople(
     { seed, width: 320, height: 180, set: { people: 1, cross: 0.01 }, times: Array.from({ length: 75 }, (_, i) => 1 + i / 5) },
     (bytes, seen) => {
@@ -461,7 +461,8 @@ test('as drawn, a walker\'s middle goes from one side of the frame to the other 
     const ends = [on[0], on.at(-1)];
     assert.ok(Math.min(...ends.map((f) => f.drawn)) < 0.25 * 320 && Math.max(...ends.map((f) => f.drawn)) > 0.75 * 320, `seed ${seed}: drawn from ${ends[0].drawn} to ${ends[1].drawn}`);
     assert.ok(ends[1].t - ends[0].t < 9);
-    assert.ok(mostOf(frames.map((f) => f.most)) < 0.97, `seed ${seed}: two people over one another take ${mostOf(frames.map((f) => f.most))} of the light`);
+    // The nearer hides the other: 0.971 at the most in these ten. Drawn through one another they take 0.991 or more in every one.
+    assert.ok(mostOf(frames.map((f) => f.most)) < 0.98, `seed ${seed}: two people over one another take ${mostOf(frames.map((f) => f.most))} of the light`);
   });
 });
 
