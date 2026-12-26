@@ -2,7 +2,8 @@
 // the page: a photo that the browser's own H.264 encoder fails on, and a clip whose encoder fails at once, at a late frame or as it ends,
 // are saved whole as a WebM with their sound, and the words say why; AAC that fails on a tenth of a second of silence makes a WebM with Opus;
 // so does AAC that gives nothing, never answers or fails on two channels; AAC that fails later gives an MP4 without sound and words that are true; "Stop" ends a save at once while its sound is read and while an
-// encoder does not answer, or the voices' readings are loaded; a WebM reads its sound only at the end. The encoders that fail are stand-ins, but for the first. Each test was
+// encoder does not answer, or the voices' readings are loaded; a WebM reads its sound only at the end; an encoder of the picture that ends with no error and gave nothing makes an
+// MP4 a WebM and ends a WebM in words, before any sound is made (WB-73). The encoders that fail are stand-ins, but for the first. Each test was
 // seen to fail with its mend taken out (docs/reports/WB-72.md). Everything shown is synthetic.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -89,13 +90,13 @@ Image.fromarray((np.random.default_rng(1).integers(0, 2, (240, 320, 3)) * 255).a
 
 /**
  * Has the H.264 encoder fail as it is configured, with an error told ('configure') or thrown ('throws'), at the frame `at`, while its queue is
- * full ('full'), or as it is flushed ('end'). The others are the browser's own, or fail too where `all` is true. `window.__encoders` counts them.
+ * full ('full'), or as it is flushed ('end'), or give nothing at all with no error ('nothing'). The others are the browser's own, or fail too where `all` is true. `window.__encoders` counts them.
  */
 const pictureFails = (page, at, all = false) => page.evaluate(({ when, all }) => {
   const Own = window.VideoEncoder;
   window.__encoders = 0;
   window.VideoEncoder = class extends Own {
-    constructor(calls) { super(calls); window.__encoders += 1; this.calls = calls; this.frames = 0; }
+    constructor(calls) { super({ ...calls, output: (...given) => { if (!(this.h264 && when === 'nothing')) calls.output(...given); } }); window.__encoders += 1; this.calls = calls; this.frames = 0; }
     fail() { super.close(); setTimeout(() => this.calls.error(new DOMException('The encoder is gone.', 'EncodingError'))); }
     get encodeQueueSize() { return this.h264 && when === 'full' ? 3 : super.encodeQueueSize; }
     addEventListener(...args) { if (this.h264 && when === 'full') this.fail(); else super.addEventListener(...args); } // no frame is ever taken
@@ -105,7 +106,7 @@ const pictureFails = (page, at, all = false) => page.evaluate(({ when, all }) =>
   };
 }, { when: at, all });
 
-for (const [when, words] of [['configure', 'as it is configured'], ['throws', 'by throwing as it is configured'], [20, 'at frame 20'], ['full', 'while its queue is full'], ['end', 'as it ends']]) {
+for (const [when, words] of [['configure', 'as it is configured'], ['throws', 'by throwing as it is configured'], [20, 'at frame 20'], ['full', 'while its queue is full'], ['end', 'as it ends'], ['nothing', 'by giving no picture and no error']]) {
   pageTest(`an H.264 encoder that says that it can and fails ${words}: the clip is saved whole as a WebM of its own size, with its sound, and the words say why`, async (page) => {
     await standInAac(page);
     await pictureFails(page, when);
@@ -125,6 +126,20 @@ pageTest('where the H.264 encoder and the WebM\'s both fail the save ends in wor
   assert.equal(ended.state, 'failed');
   assert.equal(ended.words, 'The video could not be saved: The encoder is gone.');
   assert.equal(await page.evaluate(() => window.__encoders), 2);
+  assert.equal(await page.locator('#save-video').isDisabled(), false);
+});
+
+pageTest('where no encoder gives a picture, and none an error, the save ends in words before any sound is made, and offers no file', async (page) => {
+  await pictureFails(page, 'nothing', true);
+  await page.evaluate(() => {
+    window.__sounds = 0;
+    const { decodeAudioData } = OfflineAudioContext.prototype;
+    OfflineAudioContext.prototype.decodeAudioData = function (...args) { window.__sounds += 1; return decodeAudioData.apply(this, args); };
+  });
+  const ended = await saveAndWait(page, 240000, 'webm');
+  assert.deepEqual(ended, { state: 'failed', words: 'The browser\'s encoder gave no picture, so no file was made.' });
+  assert.equal(await page.evaluate(() => window.__sounds), 0, 'no sound was read');
+  assert.equal(await page.locator('#save-video-link').isVisible(), false);
   assert.equal(await page.locator('#save-video').isDisabled(), false);
 });
 

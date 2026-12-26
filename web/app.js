@@ -3148,6 +3148,12 @@ async function startSave() {
         waiting = now;
         saveBox('saving', now ? SAVE_WAIT_WORDS : progressWords);
       },
+      // After the last frame (WB-73). The line stays until the file is offered or the save ends.
+      onSound: () => {
+        if (state.saving !== controller) return;
+        progressWords = 'Making the sound.';
+        if (!waiting) saveBox('saving', progressWords);
+      },
     });
     if (state.saving !== controller) return; // given up: something else was loaded meanwhile
     if (lost()) throw new GraphicsLost();

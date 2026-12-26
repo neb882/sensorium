@@ -7,7 +7,7 @@
 // into the file as it is, in time (decoded with `decodeAudioData` and encoded with `AudioEncoder`), where the
 // browser can. Where the profile changes the sound and the visitor has not turned that off (WB-28), the sound put in the
 // file is the changed sound, made from the decoded sound cut to the picture's length by the same modules that make what is
-// heard (lib/sound/render.js and its loudness guard), and written `LOSSY_MARGIN` down, as the command line writes Opus.
+// heard (lib/sound/render.js and its loudness guard; lib/sound/save-sound.js, in a worker of the save's own, WB-73), and written `LOSSY_MARGIN` down, as the command line writes Opus.
 // Where "Level the sound" is ticked (AU-16) the cut sound is levelled first, at its own rate, by the same function
 // (lib/sound/guard.js, `level`), and the caps are the levelled sound's; its gain is not held to the playing track's, since
 // the span and the rate differ. Levelled sound is written `LOSSY_MARGIN` down too.
@@ -68,9 +68,9 @@ import { heardAt } from './sound/features.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
 import { Mp4Writer } from './mp4.js';
-import { renderSound, MOST_CHANNELS } from './sound/render.js';
+import { MOST_CHANNELS } from './sound/render.js';
+import { soundToWrite, readsSamples } from './sound/save-sound.js';
 import { readVoices, usesRecorded } from './sound/voices.js';
-import { level } from './sound/guard.js';
 import { readContainer, frameBytes } from './demux.js';
 import { sceneSound } from './sound/scenes.js';
 import { makeFrame, FPS as TEST_FPS, FRAMES as TEST_FRAMES, WIDTH as TEST_WIDTH, HEIGHT as TEST_HEIGHT } from './test-clip.js';
@@ -134,9 +134,7 @@ export const H264_BITS = 0.3; // bits for each pixel of each frame at 30 a secon
  * the dim wall at 0.03 flat or less, at 1.07 times the bytes on a moving hillside.]
  */
 export const DITHER = 1.15;
-// Changed sound is written this much under the guard's caps in a lossy file: 0.25 dB, the command line's `LOSSY_MARGIN`
-// (sensorium/io.py), measured once there to bring every Opus and AAC file it tried back under the caps.
-export const LOSSY_MARGIN = 10 ** (-0.25 / 20);
+export { soundToWrite, LOSSY_MARGIN } from './sound/save-sound.js';
 
 /** The save was stopped by the visitor. */
 export class Stopped extends Error {
@@ -155,7 +153,7 @@ class Dropped extends Error {
   }
 }
 
-/** The H.264 encoder said that it could and then failed: the save starts again as a WebM (WB-72). */
+/** The H.264 encoder said that it could and then failed, or gave no picture: the save starts again as a WebM (WB-72). */
 class PictureFailed extends Error {
   constructor(cause) {
     super(cause?.message ?? String(cause));
@@ -1485,24 +1483,29 @@ export function rateOf(times) {
 }
 
 /**
- * The samples to put in the file: the decoded sound's first `length` samples of at most two channels, as 32-bit planes,
- * levelled where `change.level` is true (AU-16; on unless it says false), and changed as `change` says ({ profile,
- * intensity, fixed, rise, fall, on, level }, the sound as the page plays it, over one pass: WB-38) where the profile changes the sound and `on` is true.
- * Returns { planes, changed, gain }: `changed` is 'changed' (by the profile), 'levelled' (levelling alone raised it) or
- * false, and `gain` the levelling's gain, 1 for none.
+ * What `soundToWrite` gives, made by a worker of the save's own (lib/sound/save-worker.js) so that the page goes on meanwhile (WB-73).
+ * "Stop" ends it at once with `Stopped`, and the worker is ended however this ends. Where no worker can be made, or it ends in an error,
+ * the sound is made here, on the page's thread: the same samples, with the page standing still while they are made.
  */
-export function soundToWrite(buffer, length, change, recordings = null) {
-  const channels = Math.min(MOST_CHANNELS, buffer.numberOfChannels);
-  const cut = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c).subarray(0, length));
-  if (buffer.numberOfChannels > MOST_CHANNELS || !length) return { planes: cut, changed: false, gain: 1 };
-  const levelled = (change?.level ?? true) ? level(cut.map((x) => Float64Array.from(x)), buffer.sampleRate) : { samples: null, gain: 1 };
-  const down = (samples) => samples.map((x) => Float32Array.from(x, (v) => v * LOSSY_MARGIN));
-  const plain = levelled.gain > 1 ? { planes: down(levelled.samples), changed: 'levelled', gain: levelled.gain } : { planes: cut, changed: false, gain: 1 };
-  if (!change?.on || !(change.profile?.sound?.length || change.profile?.closed?.sound?.length)) return plain;
-  const start = levelled.samples ?? cut.map((x) => Float64Array.from(x));
-  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [], version: change.version ?? 0, recordings, settle: change.profile.settle ?? null });
-  if (!result.changed) return plain;
-  return { planes: down(result.samples), changed: 'changed', gain: levelled.gain };
+async function makeSound(buffer, length, change, recordings, signal) {
+  let worker = null;
+  try {
+    const made = new Promise((resolve, reject) => {
+      worker = new Worker(new URL('./sound/save-worker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }) => resolve(data);
+      worker.onerror = (event) => { event.preventDefault(); reject(new Error(event.message)); };
+      worker.onmessageerror = () => reject(new Error('the worker\'s sound could not be read'));
+      // Copies, handed over: the decoded buffer's own memory belongs to it and cannot be.
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c).slice(0, length));
+      worker.postMessage({ channels, numberOfChannels: buffer.numberOfChannels, sampleRate: buffer.sampleRate, length, change, recordings }, channels.map((x) => x.buffer));
+    });
+    return await orStopped(made, signal);
+  } catch (error) {
+    if (error instanceof Stopped) throw error;
+  } finally {
+    worker?.terminate();
+  }
+  return soundToWrite(buffer, length, change, recordings);
 }
 
 /**
@@ -1595,16 +1598,18 @@ export async function makesAac(counts, signal = null) {
 /**
  * The first `seconds` of `buffer` (`readSound`) encoded as `codec`: { chunks, head, channels, changed } or, where there is none or the
  * browser cannot, { reason } (`none`, `cannot`, or `lost` where AAC failed and a WebM would keep the sound). `change` is the sound as the
- * page plays it (`soundToWrite`).
+ * page plays it (`soundToWrite`). `onSound` is called once where the sound has to be made, before it is.
  */
-async function encodeSound(buffer, codec, seconds, signal, change = null) {
+async function encodeSound(buffer, codec, seconds, signal, change = null, onSound = null) {
   if (!buffer) return { reason: 'none' };
   if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return { reason: 'cannot' };
   const length = Math.min(buffer.length, Math.round(seconds * SOUND_RATE));
   // The readings that the voices are cut from (AU-12). The page's player hands its own to its worker, so they are read
   // again here (the browser keeps them). Until 2026-12-04 a saved video was given none, and its voices were made in code.
   const recordings = await orStopped(recordingsFor(change), signal);
-  const { planes, changed } = soundToWrite(buffer, length, change, recordings);
+  const making = readsSamples(buffer, length, change);
+  if (making) onSound?.();
+  const { planes, changed } = making ? await makeSound(buffer, length, change, recordings, signal) : soundToWrite(buffer, length, change, recordings);
   // The planes to write, not the decoded buffer, say how many channels: `orbit` (AU-17) makes a mono sound two.
   const channels = planes.length;
   const without = async () => ({ reason: codec === 'aac' && await orStopped(encodesSound('opus', [channels]), signal) ? 'lost' : 'cannot' });
@@ -1746,6 +1751,8 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
       throw error instanceof Stopped ? error : failure ?? encoderError(error);
     }
     if (failure) throw failure;
+    // An encoder that ends with no error and no picture (WB-73): an MP4 starts again as a WebM, and a WebM ends here, before any sound is made.
+    if (times.length && !chunks.length) throw encoderError(new Error('The browser\'s encoder gave no picture, so no file was made.'));
   } finally {
     if (encoder.state !== 'closed') encoder.close();
     session.dispose();
@@ -1780,12 +1787,13 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
  * frame read late, HK-14). It is empty for the test video. `tries` is how many times the frames were gone through: 1, and 1 more
  * for each start again at half the speed after a frame that could not be gone back for.
  * A played save waits while the page is hidden (HK-16): `onWait(waiting)` is called with true once where a wait starts and with
- * false once where it ends. `waits` ({ stall, settle, brief, look }, milliseconds; WAITS for each not given) is set only by a test.
+ * false once where it ends. `onSound()` is called once, after the last frame, where the sound has to be levelled or changed, which a
+ * worker does (WB-73, `makeSound`): it takes seconds on a long clip. `waits` ({ stall, settle, brief, look }, milliseconds; WAITS for each not given) is set only by a test.
  * `reader` (WB-55) is 'auto' (decoded where `decodable` takes the file, and played otherwise), 'played' or 'decoded' (an error
  * where the file cannot be decoded); the result's `reader` says which made the file: 'decoded', 'played' (also where a decoder
  * failed and the save started again played), 'test' (the test video) or 'photo' (a chosen photo). A decoded save never waits and never calls `onWait`.
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS, reader = 'auto', format = 'webm', passBefore = 0 }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onWait = null, onSound = null, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0, waits = WAITS, reader = 'auto', format = 'webm', passBefore = 0 }) {
   if (!['webm', 'mp4'].includes(format)) throw new Error(`no such kind of file: ${format}`);
   if (!['auto', 'played', 'decoded'].includes(reader)) throw new Error(`no such reader: ${reader}`);
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
@@ -1870,7 +1878,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   // The picture lasts to the end of its last frame; a video of one frame lasts as long as the file says.
   const seconds = fps > 0 ? drawn.times.at(-1) + 1 / fps : Math.max(drawn.times.at(-1), duration || 0);
   if (buffer === undefined) buffer = await orStopped(readSound(source), signal);
-  const sound = await encodeSound(buffer, mp4 ? 'aac' : 'opus', seconds, signal, soundChange ? { ...soundChange, version } : null);
+  const sound = await encodeSound(buffer, mp4 ? 'aac' : 'opus', seconds, signal, soundChange ? { ...soundChange, version } : null, onSound);
   if (signal?.aborted) throw new Stopped();
 
   const writer = mp4 ? new Mp4Writer({
