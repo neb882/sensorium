@@ -7,6 +7,7 @@
   "web/tests/blinks-jolts.test.mjs": 12.9,
   "web/tests/blur.test.mjs": 4.9,
   "web/tests/camera-flip.test.mjs": 17.8,
+  "web/tests/camera-record.test.mjs": 150.0,
   "web/tests/camera.test.mjs": 24.0,
   "web/tests/chair-upright.test.mjs": 5.5,
   "web/tests/changed-things.test.mjs": 37.4,

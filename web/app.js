@@ -6,7 +6,7 @@ import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
 import { openTestClip, readPhoto, OPENING } from './lib/test-clip.js';
 import { StillClip } from './lib/still-clip.js';
-import { openCamera, cameraWords, askCamera, otherWish, videoInputs, facingOf, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
+import { openCamera, recordKind, Recording, RECORD_SECONDS, RECORD_LEAST, cameraWords, askCamera, otherWish, videoInputs, facingOf, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
 import { Schedule, closedness, firstStart, floorGap } from './effects/blinks.js';
 import { versionSeed } from './lib/seed.js';
 import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, tellingChoices, LEAST_COURSE } from './lib/profile.js';
@@ -15,7 +15,7 @@ import { Guard } from './lib/guard.js';
 import { createSettle, createEyes } from './lib/settle.js';
 import { onCome, owed } from './lib/people.js';
 import { prepareProfile } from './lib/prepare.js';
-import { saveVideo, PHOTO_SECONDS, Stopped, sizeFor, openingHeight, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
+import { saveVideo, canSave, PHOTO_SECONDS, Stopped, sizeFor, openingHeight, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
 import { makesSound } from './lib/sound/stream.js';
@@ -75,6 +75,9 @@ const state = {
   shownFrom: null, // the frame `shown` was drawn from, kept with it for "With the original beside it" (WB-46)
   shown: null, // the ImageData on the canvas, 'canvas' for a video's frame (read from the canvas when it is saved), or null while what is on it is not what these settings give
   listValue: '', // the entry of the profile list that is in use
+  reading: null, // {seq, done}: the file or scene being read last (WB-76), its number in `pictureSeq` and a promise of its end; null once it is over
+  recording: null, // the recording of the camera (WB-76), {clip, recorder, width, height, how, stopped, listeners}, from the press until what it gave is on show or it is let go of
+  recordingLine: '', // the line on a recording that came to nothing
   pictureSeq: 0, // each choice of a picture, a video, a scene or the camera takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
@@ -478,7 +481,7 @@ const hearingRoom = () => (state.clip?.live && state.microphone && !state.microp
 let seeingKey = null;
 function showSeeing(profile, values) {
   showVersionLine(); // before the early return below, so that the line changes with the version when the effects do not
-  const live = profile.effects.map((use, place) => ({ use, place })).filter(({ use, place }) => !isOff(use.effect, values[place]));
+  const live = state.recording ? [] : profile.effects.map((use, place) => ({ use, place })).filter(({ use, place }) => !isOff(use.effect, values[place])); // the camera is shown plain while it is recorded (WB-76)
   const key = `${profile.name}|${live.map(({ use }) => use.effect.name).join(',')}`;
   if (key === seeingKey) return;
   seeingKey = key;
@@ -673,7 +676,7 @@ function noteWarm(warming, figures) {
  * microphone's sound is never played, kept or sent (AU-20), and why the microphone stopped or could not be used, if it did.
  */
 function showCameraNote() {
-  const words = [state.warm?.done ? CAMERA_ON : CAMERA_WARM, state.flipNote, hearingRoom() ? MICROPHONE_HEARD : '', state.microphoneNote].filter(Boolean).join(' ');
+  const words = [state.warm?.done || state.recording ? CAMERA_ON : CAMERA_WARM, state.flipNote, hearingRoom() ? MICROPHONE_HEARD : '', state.microphoneNote].filter(Boolean).join(' ');
   if ($('camera-note').textContent !== words) $('camera-note').textContent = words; // not the same words each frame to a reader of the screen
 }
 
@@ -948,6 +951,7 @@ function draw(fromFrame = false) {
   if (!profile) return;
   if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
   if (api.gpu.lost) return; // `graphicsBack` draws once they are back (WB-68)
+  if (state.recording) { drawRecorded(); return; }
   if (state.compare) { drawInput(); return; }
   if (!state.flashMode) { drawUnanswered(); return; } // the flash notice is up: the input as it is, and no effect (FL-07)
   const gate = needsFlashBox(profile);
@@ -1077,11 +1081,7 @@ async function graphicsBack() {
   delete $('stage').dataset.graphics;
   dropSession(true);
   if (state.clip) state.guard.jump();
-  if (state.clip?.live && !state.warm?.done) {
-    // The room was not counted to the end of the warm-up, so that starts again before any effect is drawn over it (WB-33).
-    state.warm = null;
-    state.warmFrom = state.clip.frameTime;
-  }
+  warmAgain();
   draw();
   if (!state.flashMode) { prepareAhead(); return; }
   const clip = resumeClip;
@@ -1093,6 +1093,13 @@ async function graphicsBack() {
   if (state.clip !== clip || !clip.paused || state.saving) return;
   try { await clip.play(); } catch { /* the browser wants a press first: Play is on the picture */ }
   showPosition();
+}
+
+/** A camera whose warm-up was cut short: the room was not counted to its end, so it starts again before any effect is drawn over it (WB-33). */
+function warmAgain() {
+  if (!state.clip?.live || state.warm?.done) return;
+  state.warm = null;
+  state.warmFrom = state.clip.frameTime;
 }
 
 /** The focus of a button that goes away moves to Play, or, over a picture that has none, to the first button on the picture. While the flash notice hides those it goes to the notice. */
@@ -1247,8 +1254,13 @@ async function prepareAhead(most = null) {
  * Where the device asks for reduced motion it waits, drawn, for a press of Play.
  */
 function playStill() {
+  if (state.clip?.still) playOpened();
+}
+
+/** Plays what the page has just opened, a chosen picture or a recording of the camera (WB-76), as `playStill` says. */
+function playOpened() {
   const { clip } = state;
-  if (!clip?.still || !clip.paused || !state.flashMode || reducedMotion()) return;
+  if (!clip?.paused || !state.flashMode || reducedMotion()) return;
   if (api.gpu.lost) resumeClip = clip; else clip.play(); // unseen, it would run on under a dark picture (WB-68)
   showPosition();
 }
@@ -2025,7 +2037,7 @@ function wakeFull(live = true) {
   if (live) { dataset.live = 'true'; view.waking = false; }
   clearTimeout(view.timer);
   view.timer = setTimeout(function rest() {
-    if (sliding.size) { view.timer = setTimeout(rest, FULL_STAY); return; } // a finger rests on a slider
+    if (sliding.size || state.recording) { view.timer = setTimeout(rest, FULL_STAY); return; } // a finger rests on a slider, or the camera is recorded and one tap is to stop it (WB-76)
     dataset.active = 'false';
     dataset.live = 'false';
   }, FULL_STAY);
@@ -2045,6 +2057,7 @@ function setFull(on) {
   turnFull();
   measureHeld();
   keepLit();
+  showRecording(); // its note says where "Save" is
   if (on) { wakeFull(); return; }
   clearTimeout(view.timer);
   view.waking = false;
@@ -2553,9 +2566,21 @@ const NOT_EITHER = 'This file is not a picture or a video that this browser can 
 
 /**
  * Takes a chosen or dropped file, a picture or a video, and shows it. A file that is neither is refused with a message. `back` is true
- * where the page itself puts the file back, as the camera goes: that brings no new version (WB-75).
+ * where the page itself puts the file back, as the camera goes: that brings no new version (WB-75). `whole`, if given, looks at a video
+ * before it is shown, and one it finds broken is not (WB-76). `quiet` leaves the words on a file that cannot be read to the caller.
+ * Resolves 'shown', 'failed', or 'late' where something else was chosen meanwhile.
  */
-async function loadPicture(blob, { back = false } = {}) {
+function loadPicture(blob, options) { return asReading(readPicture(blob, options)); }
+
+/** Notes what is being read, under the number it has just taken, until it is over: a recording of the camera waits for it (WB-76). */
+function asReading(work) {
+  const reading = { seq: state.pictureSeq, done: null };
+  reading.done = work.finally(() => { if (state.reading === reading) state.reading = null; });
+  state.reading = reading;
+  return reading.done;
+}
+
+async function readPicture(blob, { back = false, whole = null, quiet = false } = {}) {
   const mine = ++state.pictureSeq;
   const kind = blob.type.startsWith('video/') ? 'video' : blob.type.startsWith('image/') ? 'picture' : 'unknown';
   let image = null;
@@ -2565,29 +2590,35 @@ async function loadPicture(blob, { back = false } = {}) {
       image = await decodePicture(blob);
     } catch {
       if (kind === 'picture') {
-        if (mine === state.pictureSeq) showMessage('This file could not be read as a picture.', 'picture');
-        return;
+        if (mine !== state.pictureSeq) return 'late';
+        showMessage('This file could not be read as a picture.', 'picture');
+        return 'failed';
       }
     }
   }
   if (!image) {
     try {
       clip = await openVideo(blob);
+      if (whole && !(await whole(clip))) { clip.dispose(); throw new Error('not whole'); }
     } catch {
-      if (mine === state.pictureSeq) showMessage(kind === 'video' ? CANNOT_PLAY : NOT_EITHER, 'picture');
-      return;
+      if (mine !== state.pictureSeq) return 'late';
+      if (!quiet) showMessage(kind === 'video' ? CANNOT_PLAY : NOT_EITHER, 'picture');
+      return 'failed';
     }
   }
-  if (mine !== state.pictureSeq) { clip?.dispose(); return; } // a later file was chosen while this one was being read
+  if (mine !== state.pictureSeq) { clip?.dispose(); return 'late'; } // a later file was chosen while this one was being read
   show(null, clip ?? new StillClip(image, blob), false, { fresh: !back });
   playStill(); // a picture is a clip of one frame, and moves (WB-66)
+  return 'shown';
 }
 
 /**
  * Loads the test video (lib/test-clip.js) of a place (WB-60), as `loadPicture` loads a video: the newest choice wins, whether it is this or
  * a file chosen while the photograph is read, and what was loaded before is let go of. `back` as for `loadPicture`.
  */
-async function loadTestVideo(place, { back = false } = {}) {
+function loadTestVideo(place, options) { return asReading(readTestVideo(place, options)); }
+
+async function readTestVideo(place, { back = false } = {}) {
   const mine = ++state.pictureSeq;
   let clip;
   try {
@@ -2638,6 +2669,7 @@ async function loadOpening() {
 function show(image, clip, test, { fresh = false } = {}) {
   if (fresh) dealVersion();
   forgetSave();
+  dropRecording(); // of the camera that goes: what comes on show is that recording, or was chosen in its place (WB-76)
   stopHearing(); // the microphone goes with the camera (AU-20)
   releaseClip();
   resetGuard();
@@ -2665,7 +2697,7 @@ function show(image, clip, test, { fresh = false } = {}) {
   $('transport').hidden = !clip;
   showSaveSizes(saveHeight());
   showRise();
-  // The camera's video is not saved in this order (WB-33): "Save picture" saves the frame on show.
+  // The camera itself is not saved as a video: ten seconds of it are recorded and opened as one (WB-76). "Save picture" saves the frame on show.
   $('save-video-note').hidden = !hasLength();
   $('save-video').hidden = !hasLength() && !still;
   $('save-video').textContent = still ? `Save a ${PHOTO_SECONDS}-second video` : 'Save video'; // a chosen photo has no length of its own (WB-72)
@@ -2688,10 +2720,11 @@ function show(image, clip, test, { fresh = false } = {}) {
     state.microphoneNote = '';
     state.flipNote = '';
     showCameraNote();
-    clip.onEnded = () => { if (state.clip === clip) stopCamera('The camera stopped.'); };
+    clip.onEnded = () => { if (state.clip === clip) stopCamera(CAMERA_STOPPED); };
     state.cameraTracks = clip.stream.getTracks();
     showFlip();
   }
+  showRecording();
   $('stage').dataset.playing = String(playing());
   keepLit();
   $('test-video-note').hidden = !test;
@@ -2709,8 +2742,9 @@ function show(image, clip, test, { fresh = false } = {}) {
 
 // ---- the camera (WB-33) ----
 
+const CAMERA_STOPPED = 'The camera stopped.';
 const CAMERA_WARM = `The camera's first ${WARM} seconds are shown as they are, while the page counts how much the room itself flashes. The effects come after. The camera's picture never leaves this device unless you share it.`;
-const CAMERA_ON = 'The camera\'s picture is drawn on this device and never leaves it unless you share it. Nothing is recorded or sent.';
+const CAMERA_ON = 'The camera\'s picture is drawn on this device and never leaves it unless you share it. Nothing is recorded unless you press Record, and nothing is sent.';
 
 /** Asks for the camera and shows it in place of what was on show. Refused or missing, one line says so and nothing else changes. */
 async function startCamera() {
@@ -2750,7 +2784,7 @@ async function showFlip() {
   try { inputs = await videoInputs(); } catch { /* no list: nothing to flip to */ }
   if (state.clip !== clip) return;
   state.cameras = inputs;
-  $('flip-camera').hidden = inputs.length < 2;
+  $('flip-camera').hidden = inputs.length < 2 || Boolean(state.recording);
 }
 
 /**
@@ -2763,7 +2797,7 @@ async function showFlip() {
  */
 async function flipCamera() {
   const clip = state.clip;
-  if (!clip?.live || state.flipping) return;
+  if (!clip?.live || state.flipping || state.recording) return;
   let wish;
   try {
     wish = otherWish(clip.track, state.cameras);
@@ -2870,9 +2904,13 @@ function stopHearing() {
   showPlayRoom();
 }
 
-/** Stops the camera, ending its tracks, and goes back to what was on show before it. `why`, if given, is said in a line. */
+/**
+ * Stops the camera, ending its tracks, and goes back to what was on show before it. `why`, if given, is said in a line. A recording under
+ * way is ended first, and opened in place of going back (WB-76).
+ */
 async function stopCamera(why = '') {
   if (!state.clip?.live) return;
+  if (state.recording) { await endRecording('camera', why); return; }
   const before = state.before;
   if (before?.file) {
     await loadPicture(before.file, { back: true });
@@ -2886,6 +2924,195 @@ async function stopCamera(why = '') {
   if (state.clip?.live) { ++state.pictureSeq; show(null, null, false); }
   if (why) showMessage(why, 'picture');
   if (!before) await loadOpening(); // the camera came before anything else was on show
+}
+
+// ---- ten seconds of the camera (WB-76) ----
+
+const RECORD_PLAIN = 'Recording the camera as it is, without sound. The effects come on when it plays.';
+const RECORD_SHORT = 'That was too short to keep.';
+const RECORD_FAILED = 'The camera could not be recorded.';
+/** What the note says first of a recording that ended before its ten seconds and not by a press of its button, by what ended it. */
+const RECORD_ENDED = {
+  left: 'The recording ended when you left the page. ',
+  camera: 'The recording ended when the camera stopped. ',
+  shape: 'The recording ended when the picture changed shape. ',
+};
+const RECORD_LOOK = 20000; // milliseconds the move to the last frame of a recording may take
+
+/** The files that are recordings of the camera, each with what ended it early (RECORD_ENDED) or ''. It holds no file: one that is let go of leaves it. */
+const recordings = new WeakMap();
+
+/** The note on the recording that is on show. */
+function recordedWords(clip) {
+  const seconds = Math.max(1, Math.round(clip.duration));
+  const where = isFull() ? 'leave full screen, press "Save", then "Save video"' : 'press "Save" under the picture, then "Save video"';
+  return `${recordings.get(clip.file)}Your recording: ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, without sound. It is in this page only, and goes when you close the page or choose something else. To keep or share it, ${where}.`;
+}
+
+/** The button, the seconds beside it, "Flip camera", the note and the bar, as the recording stands. */
+function showRecording() {
+  const { clip, recording } = state;
+  const button = $('record');
+  const on = Boolean(recording) && !recording.how; // it is still recording
+  button.hidden = !(clip?.live && recordKind() && canSave());
+  const words = on ? 'Stop recording' : `Record ${RECORD_SECONDS} seconds`;
+  if (button.title !== words) {
+    button.title = words;
+    button.setAttribute('aria-label', words);
+    button.querySelector('.words').textContent = words;
+  }
+  button.dataset.recording = String(on);
+  $('record-count').hidden = !on;
+  if (on) $('record-seconds').textContent = String(Math.min(RECORD_SECONDS, Math.floor(recording.recorder.seconds)));
+  $('flip-camera').hidden = !clip?.live || state.cameras.length < 2 || Boolean(recording);
+  $('stage').dataset.recording = String(Boolean(recording));
+  const said = on ? RECORD_PLAIN : clip?.file && recordings.has(clip.file) ? recordedWords(clip) : state.recordingLine;
+  const note = $('recording-note');
+  if (note.textContent !== said) note.textContent = said;
+  note.hidden = !said;
+}
+
+/** The picture while the camera is recorded: as it is, with no effect. A picture of another size ends the recording at once. */
+function drawRecorded() {
+  if (shapeChanged()) endRecording('shape');
+  const { clip } = state;
+  if (!clip?.live) return;
+  updateSliders(clip.frameTime); // what is set meanwhile is what the recording opens with
+  drawInput();
+  if (state.shown) state.shownFrom = clip.last; // "Save picture" saves the plain frame, beside itself
+}
+
+/** Whether the camera gives a picture of another size than at the press. The clip's own width is read only at a start and a flip. */
+function shapeChanged() {
+  const { recording } = state;
+  if (!recording) return false;
+  const { video } = recording.clip;
+  return video.videoWidth !== recording.width || video.videoHeight !== recording.height;
+}
+
+/** The press of the button: it starts a recording of the camera, or ends the one under way. During a flip it does nothing. */
+function pressRecord() {
+  if (state.recording) { endRecording('press'); return; }
+  const { clip } = state;
+  if (!clip?.live || state.flipping) return;
+  state.recordingLine = '';
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const { track, video } = clip;
+  let recorder;
+  try {
+    recorder = new Recording(track, recordKind(), { onFull: () => endRecording('full'), onOver: (failed) => (failed ? endRecording('failed') : endRecording('camera', track.readyState === 'ended' ? CAMERA_STOPPED : null)) });
+  } catch {
+    state.recordingLine = RECORD_FAILED;
+    showRecording();
+    return;
+  }
+  state.recording = { clip, recorder, width: video.videoWidth, height: video.videoHeight, how: null, stopped: null, listeners };
+  if (eyes.held) setEyes(false);
+  video.addEventListener('resize', () => { if (shapeChanged()) endRecording('shape'); }, { signal }); // it comes for the first size too
+  track.addEventListener('mute', () => endRecording(document.hidden ? 'left' : 'camera'), { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) endRecording('left'); }, { signal });
+  const counting = setInterval(showRecording, 100);
+  signal.addEventListener('abort', () => clearInterval(counting));
+  showRecording();
+  showCameraNote();
+}
+
+/** Lets go of the recording under way, or of the one that waits to be opened, and gives the button and the bar back. */
+function dropRecording() {
+  const { recording } = state;
+  state.recordingLine = '';
+  if (!recording) return;
+  state.recording = null;
+  recording.listeners.abort();
+  recording.recorder.drop();
+}
+
+/**
+ * The recording ends, by `how`: 'full', 'press', 'left' (the page), 'camera', 'shape' or 'failed'. What there is opens as a video the
+ * visitor chose, in the version and with the settings of that moment, and plays; the camera goes as it comes on show. One that is
+ * shorter than RECORD_LEAST is let go of and the camera goes on, unless it was stopped (`stop` is the line for that, and null where it was
+ * not): then the page goes back to what was before it.
+ */
+async function endRecording(how, stop = null) {
+  const { recording } = state;
+  if (!recording) return;
+  const { clip, recorder } = recording;
+  if (stop !== null) recording.stopped = recording.stopped || stop;
+  if (recording.how) { // it has ended already, and waits for what is still being read
+    if (recording.file && recording.stopped !== null) clip.letGo();
+    return;
+  }
+  recording.how = how;
+  recording.listeners.abort();
+  const short = recorder.seconds < RECORD_LEAST;
+  if (how === 'failed' || short) { await leaveRecording(how === 'failed' ? RECORD_FAILED : RECORD_SHORT); return; }
+  showRecording();
+  const file = await recorder.stop();
+  if (state.recording !== recording) return; // something else came on show
+  if (!file) { await leaveRecording(RECORD_FAILED); return; }
+  recording.file = file;
+  recordings.set(file, RECORD_ENDED[how] ?? '');
+  if (recording.stopped !== null) clip.letGo(); // the camera is off at once, and the picture keeps its last frame
+  let result = 'late';
+  let keepFocus = false;
+  while (result === 'late') {
+    // A file or a scene still being read was chosen before the recording was there, and wins, unless it comes to nothing.
+    while (document.hidden || state.reading?.seq === state.pictureSeq) await (document.hidden ? pageShown() : state.reading.done.catch(() => {}));
+    if (state.recording !== recording) return;
+    const at = document.activeElement;
+    keepFocus = at !== document.body && at !== $('record') && !$('own').contains(at); // the visitor is at another control
+    const said = messageFrom === 'picture' ? $('message').textContent : ''; // why a file chosen meanwhile did not come
+    result = await loadPicture(file, { back: true, quiet: true, whole: how === 'shape' ? playsToEnd : null });
+    if (result === 'shown' && said) showMessage(said, 'picture');
+    if (result !== 'shown' && state.recording !== recording) return;
+  }
+  if (result === 'failed') { await leaveRecording(RECORD_FAILED); return; }
+  if (isFull()) wakeFull(); // the note is seen for as long as the controls
+  playOpened();
+  if (!keepFocus) focusPicture();
+}
+
+/** The recording under way is let go of, with a line. The camera is drawn on as after "Hold to compare", or, stopped meanwhile, goes. */
+async function leaveRecording(line) {
+  const { clip, stopped } = state.recording;
+  dropRecording();
+  if (stopped !== null) {
+    await stopCamera(stopped);
+    if (line === RECORD_SHORT) return; // as a camera stopped with no recording
+  } else {
+    state.guard.jump();
+    dropSession();
+    warmAgain();
+    showCameraNote();
+    draw();
+  }
+  if (state.clip === clip || stopped !== null) state.recordingLine = line;
+  showRecording();
+}
+
+/** Resolves once the page is shown. */
+function pageShown() {
+  return new Promise((resolve) => {
+    const look = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', look);
+      resolve();
+    };
+    document.addEventListener('visibilitychange', look);
+    look();
+  });
+}
+
+/** Whether a video can be read to its last frame. A recording whose picture changed size on the way ends in a decode error, which `seek` does not tell. */
+async function playsToEnd(clip) {
+  const { video } = clip;
+  const until = performance.now() + RECORD_LOOK;
+  await clip.seek(Math.max(0, clip.duration - 0.001)); // at the length itself a video that loops goes to its start
+  while (video.seeking && !video.error && performance.now() < until) await new Promise((resolve) => { setTimeout(resolve, 50); });
+  if (video.error || video.seeking) return false;
+  await clip.seek(0);
+  return !video.error;
 }
 
 // ---- saving a chosen picture (WB-66) ----
@@ -3049,6 +3276,7 @@ const SOUND_WORDS = {
   cannot: () => 'Without sound: this browser cannot encode sound.',
   lost: () => 'Without sound: this browser could not put the sound into the MP4. Saved as a WebM, the file keeps it.',
   photo: () => 'Without sound: a photo has none.',
+  recording: () => 'Without sound: a recording of the camera has none.',
 };
 
 /** Said where an MP4 was asked for and the browser could not make the whole of it (WB-72). */
@@ -3116,7 +3344,7 @@ function offerSaved() {
   $('save-video-share').hidden = !(allowed && canShare(saved.file));
   $('save-video-share-status').textContent = '';
   $('save-video-warning').hidden = !(allowed && over);
-  const sound = SOUND_WORDS[saved.photo ? 'photo' : saved.sound](saved.scene ? 'the scene\'s' : 'the video\'s');
+  const sound = SOUND_WORDS[saved.photo ? 'photo' : saved.recording ? 'recording' : saved.sound](saved.scene ? 'the scene\'s' : 'the video\'s');
   const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${sound}${saved.asked === 'mp4' && saved.format === 'webm' ? WEBM_INSTEAD : ''}`;
   if (!over) saveBox('done', `The video is ready: ${made}`);
   else if (allowed) saveBox('offered', `The video is ready, and it flashes: ${made}`);
@@ -3220,7 +3448,7 @@ async function startSave() {
     if (state.saving !== controller) return; // given up: something else was loaded meanwhile
     if (lost()) throw new GraphicsLost();
     const file = new File([result.blob], `sensorium${version ? `-v${version}` : ''}.${result.format}`, { type: result.blob.type });
-    state.saved = { ...result, file, version, asked, photo: Boolean(clip.still), scene: !clip.still && !clip.file, url: URL.createObjectURL(file) };
+    state.saved = { ...result, file, version, asked, photo: Boolean(clip.still), scene: !clip.still && !clip.file, recording: recordings.has(clip.file), url: URL.createObjectURL(file) };
     $('save-video-progress').value = 1;
     offerSaved();
   } catch (error) {
@@ -3570,6 +3798,7 @@ async function start() {
   for (const button of document.querySelectorAll('#places [data-place]')) button.addEventListener('click', () => loadTestVideo(button.dataset.place));
   $('camera').addEventListener('click', () => (state.clip?.live ? stopCamera() : startCamera()));
   $('flip-camera').addEventListener('click', () => flipCamera());
+  $('record').addEventListener('click', pressRecord);
   // A camera joined or taken away while the camera runs: "Flip camera" is shown or hidden again (WB-54).
   navigator.mediaDevices?.addEventListener?.('devicechange', () => showFlip());
   $('hear-room').addEventListener('change', () => ($('hear-room').checked ? startHearing() : stopHearing()));
