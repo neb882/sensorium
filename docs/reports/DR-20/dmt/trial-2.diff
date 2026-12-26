@@ -1,0 +1,11 @@
+--- a/web/profiles/dmt-draft.json
++++ b/web/profiles/dmt-draft.json
+@@ -2820,7 +2820,7 @@
+     }
+   ],
+   "comedown": {
+-    "from": 0.25,
++    "from": 0.5,
+     "dip": 0.12
+   },
+   "comeup": {

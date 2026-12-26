@@ -1,6 +1,6 @@
 # FX-105: deliriants, people who look solid and nothing pasted on
 
-> **Status 2026-12-26:** built on `fx-105` to 6dcf6a9 and reviewed. "Round 2" at the end says what is still to do, and overrides the steps above it where they differ. Not merged.
+> **Status 2026-12-26:** built in two rounds, reviewed twice and merged, with the second review's one fault mended (two people in one place after the slider is moved). Left: pages of writing still read as grey sheets, which is FX-109; how much light falls on the dark people waits for the owner.
 
 **Branch:** `fx-105`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** six hours. Commit after each step.
 

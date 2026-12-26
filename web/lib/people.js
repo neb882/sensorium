@@ -9,7 +9,9 @@
 //   holds them (`ready` until `letGo`), and comes from the browser's own store the next time. Nothing is fetched while the page only makes its shaders ready (`info.preparing`, lib/prepare.js).
 // - Between two frames of a sheet every point is moved along its own way (`uReach` and the sheet's last part), so that a slow
 //   walk does not go by jerks. Where the two frames do not agree on where a point goes, as at a fast hand or a thin edge, only the
-//   nearer of them is drawn, so that no hand is seen twice.
+//   nearer of them is drawn, so that no hand is seen twice. A walk has 24 frames a stride since FX-105 (12 until then): the two are half as far apart,
+//   and where an arm or a leg passes the body far less tears. A stride takes 1.07 to 1.7 seconds on the page, so the nearest frame alone would be held
+//   for up to 0.07 seconds while the body moves on, and the planted leg would slide forward and jump back.
 // - The light (`lightOf`) is the picture itself, 64 by 36 texels of it in linear light, spread over about a third of the frame's height and more
 //   to each side, so that a dark thing right behind somebody does not darken them and the light changes slowly along a walk. What is
 //   bright counts for more in it than what is dark: it is things that are dark and not the light. A person's colour is multiplied by
@@ -66,19 +68,19 @@ export function lightRound(at) {
  * length of a stride, in parts of the cell; how much their dark parts are lifted; and the frame of a walk in which the legs pass.
  */
 export const SHEETS = {
-  'man-jumper-walk': {"cell":[298,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.969,"head":0.0131,"middle":0.4601,"reach":0.1649,"tone":3.5,"stride":0.7874,"still":6},
+  'man-jumper-walk': {"cell":[306,512],"columns":8,"frames":24,"seconds":1.0667,"feet":0.9686,"head":0.0131,"middle":0.4681,"reach":0.0835,"tone":3.5,"stride":0.7872,"still":12},
   'man-jumper-stand': {"cell":[250,704],"columns":4,"frames":8,"seconds":5,"feet":0.974,"head":0.0133,"middle":0.495,"reach":0.0191,"tone":3.5},
   'man-jumper-sit': {"cell":[310,512],"columns":4,"frames":8,"seconds":5,"feet":0.9866,"head":0.0162,"middle":0.292,"reach":0.0877,"tone":3.5},
-  'man-shirt-walk': {"cell":[312,512],"columns":6,"frames":12,"seconds":1.0667,"feet":0.9662,"head":0.0138,"middle":0.4571,"reach":0.18,"tone":3.5,"stride":0.77,"still":6},
+  'man-shirt-walk': {"cell":[318,512],"columns":8,"frames":24,"seconds":1.0667,"feet":0.966,"head":0.0138,"middle":0.4483,"reach":0.0943,"tone":3.5,"stride":0.7698,"still":13},
   'man-shirt-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.962,"head":0.0123,"middle":0.5202,"reach":0.01,"tone":3.3},
-  'man-denim-walk': {"cell":[290,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9616,"head":0.0125,"middle":0.4424,"reach":0.1721,"tone":1.75,"stride":0.6386,"still":0},
+  'man-denim-walk': {"cell":[290,512],"columns":8,"frames":24,"seconds":1.2,"feet":0.9614,"head":0.0125,"middle":0.4425,"reach":0.0885,"tone":1.75,"stride":0.6386,"still":0},
   'man-denim-stand': {"cell":[244,704],"columns":4,"frames":8,"seconds":5,"feet":0.9711,"head":0.0137,"middle":0.4608,"reach":0.0123,"tone":1.8},
-  'woman-shirt-walk': {"cell":[320,512],"columns":6,"frames":12,"seconds":1.2,"feet":0.9711,"head":0.0142,"middle":0.4647,"reach":0.2161,"tone":2.7,"stride":0.7988,"still":0},
+  'woman-shirt-walk': {"cell":[320,512],"columns":8,"frames":24,"seconds":1.2,"feet":0.9699,"head":0.0142,"middle":0.4639,"reach":0.1088,"tone":2.7,"stride":0.7976,"still":0},
   'woman-shirt-stand': {"cell":[208,704],"columns":4,"frames":8,"seconds":5,"feet":0.9712,"head":0.0147,"middle":0.4566,"reach":0.0373,"tone":2.4},
-  'woman-cardigan-walk': {"cell":[318,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9718,"head":0.013,"middle":0.4865,"reach":0.2015,"tone":2.95,"stride":0.8776,"still":0},
+  'woman-cardigan-walk': {"cell":[322,512],"columns":8,"frames":24,"seconds":1.2333,"feet":0.971,"head":0.0136,"middle":0.4869,"reach":0.105,"tone":2.95,"stride":0.8745,"still":0},
   'woman-cardigan-stand': {"cell":[210,704],"columns":4,"frames":8,"seconds":5,"feet":0.9722,"head":0.0148,"middle":0.48,"reach":0.016,"tone":2.85},
   'woman-cardigan-sit': {"cell":[260,512],"columns":4,"frames":8,"seconds":5,"feet":1.0239,"head":0.0174,"middle":0.3981,"reach":0.0205,"tone":2.9},
-  'woman-tee-walk': {"cell":[314,512],"columns":6,"frames":12,"seconds":1.2333,"feet":0.9765,"head":0.0131,"middle":0.4993,"reach":0.1939,"tone":0,"stride":0.8942,"still":6},
+  'woman-tee-walk': {"cell":[318,512],"columns":8,"frames":24,"seconds":1.2333,"feet":0.9769,"head":0.0131,"middle":0.4921,"reach":0.0982,"tone":0,"stride":0.8925,"still":12},
   'woman-tee-stand': {"cell":[220,704],"columns":4,"frames":8,"seconds":5,"feet":0.9598,"head":0.0195,"middle":0.5528,"reach":0.0545,"tone":0},
 };
 
@@ -108,7 +110,7 @@ const relied = new Set(); // the sheets those have waited for, there or failed
 
 /** The milliseconds a sheet is kept after it was last asked for, and those it has to come in. */
 export const KEPT_FOR = 60000;
-/** How many sheets are kept beside those asked for now: one is about 10 MB unpacked. */
+/** How many sheets are kept beside those asked for now: one is about 10 MB unpacked, a walk's 20. */
 export const MANY = 5;
 const WAIT = 20000;
 /** How often a picture that stands still asks again by itself for a sheet that failed. */
