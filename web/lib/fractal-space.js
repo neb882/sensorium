@@ -4,6 +4,8 @@
 // than SPACE_ROWS rows and read back smoothly by geometry's own shader, which keeps the disc that opens on it, the change
 // of place and the cover. Every figure is guessed: the DMT references show rooms, wheels and beings made of nested,
 // jewelled, never-still pattern, and no source gives a shape.
+// FX-113: nothing on a wall is drawn finer than the pixel it falls on. The scene there is read sharp, soft or as its mean, by how much of it a pixel covers,
+// and the light on folds finer than a pixel is their mean. Before that the finest walls were a grain of coloured dots.
 import { BEING_EYE, BEING_FIELD, BEING_STREAM, beingOf, levelOf } from './being.js';
 import { grainHash } from './hash.js';
 
@@ -619,7 +621,7 @@ ${being ? `float beadSeen; // FX-113: how far the bead of somebody here is wide 
 // 12 frames of the DMT draft, as the figures by whole below are); by how much a wall's own colour comes back where the scene is its mean alone; and from
 // how much of the scene to a pixel on, and by where, it is that.
 const vec2 LIGHT_GONE = vec2(0.3, 1.2);
-const float GRAZED = 0.07, OWN = 0.6, MEAN_FROM = 0.03, MEAN_TO = 0.09;
+const float GRAZED = 0.07, OWN = 0.6, MEAN_FROM = 0.03, MEAN_TO = 0.09, SOFT_LIT = 0.55;
 float shares[FOLDS]; // of the light here, how much each fold has as the last that is seen
 struct Gems { vec4 trap; vec2 pods; float high; float small; float turn; };
 Gems wall;       // the pattern here
@@ -785,6 +787,8 @@ vec3 laidAt(vec2 q, float fine) {
   float soft = smoothstep(0.003, 0.009, fine), gone = smoothstep(MEAN_FROM, MEAN_TO, fine);
   if (gone >= 1.0) return texelFetch(uMean, ivec2(0), 0).rgb;
   vec3 c = soft > 0.0 ? readAt(uSoft, q) : vec3(0.0);
+  // Light and dark cells side by side come out darker than their mean, since bright light is rolled off: read as it is, the soft copy made yellow rims cream.
+  c *= mix(SOFT_LIT, 1.0, uPainted * uPainted * uPainted);
   if (soft < 1.0) c = mix(sceneAt(q), c, soft);
   return gone > 0.0 ? mix(c, texelFetch(uMean, ivec2(0), 0).rgb, gone) : c;
 }

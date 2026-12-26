@@ -3161,7 +3161,7 @@
       {
         "effect": "visual-acuity-enhancement",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are drawn by `shards` below 0.8 (FX-88). No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are drawn by `shards` below 0.8 (FX-88). FX-113 (2026-12-26): `amount` 0.3, for 1, since it doubled the grain of the finest walls; the shards looked no worse for it. No rating.",
         "params": {
           "amount": [
             [
@@ -3170,7 +3170,7 @@
             ],
             [
               0.2,
-              1
+              0.3
             ]
           ]
         }
