@@ -339,7 +339,8 @@ pageTest('another substance chosen while the graphics are lost does not go on wi
   await page.waitForTimeout(500);
   const second = await drawnBy(() => page.evaluate(() => window.graphics.restoreContext()));
   assert.notEqual(second.effects, first.effects, 'the other substance is on');
-  assert.ok(second.look?.last.spell !== first.look.last.spell, JSON.stringify({ first: first.look, second: second.look }));
+  // Told by when each began: what goes on keeps its `from`. The blinks' numbers were compared until DR-23, whose `first` made both the same.
+  assert.ok(second.look?.from !== first.look.from, JSON.stringify({ first: first.look, second: second.look }));
 }, { flashing: 'made' });
 
 for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eyes ${shut ? 'held shut' : 'open'}: the first frame after the loss has them as before (FX-93)`, async (page) => {
