@@ -174,8 +174,9 @@ Missing: the Index's morphing kind, strokes that follow the picture's edges, and
 [Index](https://effectindex.com/effects/symmetrical-texture-repetition). Built, guessed. Python and page. Rough
 textures are mirrored into rosettes, one in each cell of a loose grid, where the picture is textured and, if asked,
 toward its edges. The cells are still on the screen in the Python. Parameters: `solidity`, `cell`, `folds`, `share`,
-`scatter`, `spin`, `texture`, `outward`. Missing: rosettes held to a surface in depth, other cell shapes and
-patterns, and the Index's levels.
+`scatter`, `spin`, `texture`, `outward`, `alike`. `alike` holds a cell back where the light round a place and the light
+round the place it would mirror differ, so that no chip of pale wall or sky sticks to a dark thing. Missing: rosettes held
+to a surface in depth, other cell shapes and patterns, and the Index's levels.
 
 ### `environmental-patterning`
 
@@ -300,8 +301,8 @@ surfaces.
 eyes-closed clips (`docs/REFERENCES.md`, "Behind closed eyes"). It is a second effect under the entry for geometry, made
 for the `closed` lists of the psilocybin and LSD drafts: flat patterns that fill the view with colour from edge to edge.
 `amount` brings in dim mottled clouds, then forms that gather and part, then a whole field of them, then depth, fine
-detail and a faster layer in front. `round` is the look: soft petals with eyes, honeycombs and vines at 1, crisp feathers,
-stars and thin straight straps that interlock at 0. The seed picks among six arrangements (a mandala, tiles, arches, a vortex, a fan, a
+detail and a faster layer in front. `round` is the look: soft petals with eyes, round cells with rings of seeds, tiles with
+round openings and vines at 1, crisp feathers, stars and thin straight straps that interlock at 0. The seed picks among six arrangements (a mandala, tiles, arches, which close into rings at 1, a vortex, a fan, a
 weave), and one grows out of another every 15 seconds. Missing: forms that follow the scene, and depth beyond flat
 layers. The afterimage of the scene that the psilocybin clip opens with is `after-images`, below.
 
@@ -467,14 +468,17 @@ turn at sharp corners: nests of hexagons and diamonds where the whorls would be,
 straight lids, and one line of cyan, magenta, violet or gold on each crest (described of reference video 19). It sticks to the scene and dims a little on a fast move. `swell`
 lets each patch of the scene sink to nearly plain and rise again in its own time, one rise and fall every `breath`
 seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
-paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. A plain sky
+paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. `skyline`
+keeps the round ridges clear of a sky: they fade over the last ridge before it, and so off a bare stem that stands before
+one, so that the skyline stays one line. A sky here is a plain place at least 1.55 times as light as the ground, or 1.15 times
+where it is blue: a pale wall keeps its ridges, and a grey sky over snow or in mist has no fade before it. A plain sky
 takes no ridges, in any light, between trees, and over snow or pale ground. Where a wall and a sky cannot be told apart the
 place is left clean, since a sky full of coils is seen at once. So a pale plain wall much lighter than its floor stays clean
 unless the frame shows a room by four things together: the wall runs down past the middle, the floor is smooth, the top is
 broken by hangings, and the wall's colour differs from side to side. A pale wall over a rough floor of its own light, or a
 grey or white one over any pale floor, stays clean too.
 Parameters: `amount`, `size`, `whorls`, `corners`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`,
-`breath`, `gaze`, `adapt`. Missing: ridges that follow a surface's depth.
+`breath`, `gaze`, `skyline`, `adapt`. Missing: ridges that follow a surface's depth.
 
 ### `surface-geometry`
 

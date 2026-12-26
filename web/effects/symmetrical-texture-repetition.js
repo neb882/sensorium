@@ -10,6 +10,9 @@
 // edges (`outward`, the place weight of lib/place-glsl.js, turned over). `solidity` times the result is the share of the
 // mirrored picture in the pixel. Where that share is 0 the pixel is the input's own texel.
 //
+// `alike` above 0 (FX-106) lets the share fall where the light round the pixel and the light round the point it reads differ. That
+// light is the mean of the gate's `g` over a box an eighth of a cell to either side, in two passes that run only then.
+//
 // The gate is four passes into 32-bit float textures (the Python's `texture_gate`): the relative luminance in linear
 // light, `g = log(L + 0.02)`, is boxed across by `kf` pixels each side (g is worked out inside the pass, from the
 // input), then down, and `abs(g - boxed g)` is boxed across and down by `kc`, with the picture's edge repeated (each
@@ -46,6 +49,9 @@ const GATE_LOW = 0.03;
 const GATE_WIDTH = 0.07;
 // LUMINANCE_FLOOR in the Python: added to the luminance before its logarithm, so that black is not at minus infinity.
 const LUMINANCE_FLOOR = 0.02;
+// ROUND and UNLIKE in the Python: the box of `alike` as a part of a cell, and the factor at which 1 leaves nothing.
+const ROUND = 0.125;
+const UNLIKE = 2;
 
 /** `max(1, round(part * height))`, Python's round: the half width of a box. */
 const boxHalfWidth = (part, height) => Math.max(1, roundHalfEven(part * height));
@@ -131,6 +137,8 @@ uniform float uSpin;
 uniform float uSolidity;
 uniform float uTexture;
 uniform float uOutward;
+uniform float uAlike;
+uniform sampler2D uAround; // the light round each pixel, in its red channel; read only where uAlike is above 0
 uniform vec2 uMoved;       // the scene's move since the run's first frame, in pixels (FX-55)
 uniform int uTurned;       // 1 where the scene has turned or zoomed since the run's first frame (FX-75)
 uniform vec2 uMap;         // the total's map: its zoom times the cosine and sine of its turn
@@ -176,6 +184,15 @@ void main() {
     vec2 r = (cell.centre + folded) * uScale + middle - uCentre;
     read = uCentre + vec2(uMap.x * r.x - uMap.y * r.y, uMap.y * r.x + uMap.x * r.y) + uMoved;
   }
+  if (uAlike > 0.0) {
+    float apart = abs(texelFetch(uAround, here, 0).r - sampleMirrored(uAround, read).r);
+    float q = min(uAlike * apart / ${Math.log(UNLIKE)}, 1.0);
+    share *= 1.0 - q * q * (3.0 - 2.0 * q);
+    if (!(share > 0.0)) {
+      outColour = vec4(own, 1.0);
+      return;
+    }
+  }
   vec3 reflected = sampleMirrored(uLinear, read);
   vec3 linear = texelFetch(uLinear, here, 0).rgb;
   outColour = vec4(clamp(linearToSrgb((1.0 - share) * linear + share * reflected), 0.0, 1.0), 1.0);
@@ -220,6 +237,17 @@ export default {
       return fourth;
     }
 
+    /** The light round each pixel (light_round in the Python), in the red channel. The caller releases it. */
+    function lightRound(input, width, height, scale) {
+      const k = Math.max(1, roundHalfEven(ROUND * scale));
+      const first = gpu.acquire(width, height, 'rgba32f');
+      gpu.pass({ program: across, inputs: { uImage: input }, uniforms: { uK: k }, target: first });
+      const second = gpu.acquire(width, height, 'rgba32f');
+      gpu.pass({ program: box, inputs: { uSource: first }, uniforms: { uK: k, uDirection: [0, 1], uFinish: false }, target: second });
+      gpu.release(first);
+      return second;
+    }
+
     return {
       gate,
       apply({ input, output, values, info, width, height }) {
@@ -230,9 +258,11 @@ export default {
         const linear = gpu.acquire(width, height, 'rgba32f');
         gpu.pass({ program: toLinear, inputs: { uImage: input }, target: linear });
         const gated = values.texture > 0 ? gate(input, width, height) : null;
+        const alike = values.alike ?? 0;
+        const around = alike > 0 ? lightRound(input, width, height, values.cell * height) : null;
         gpu.pass({
           program,
-          inputs: { uImage: input, uLinear: linear, uGate: gated ?? linear },
+          inputs: { uImage: input, uLinear: linear, uGate: gated ?? linear, uAround: around ?? linear },
           uniforms: {
             uSize: [width, height],
             uSeed: seed,
@@ -244,6 +274,7 @@ export default {
             uSolidity: values.solidity,
             uTexture: values.texture,
             uOutward: values.outward,
+            uAlike: alike,
             uMoved: shiftOf(info),
             ...mapUniforms(info, width, height),
           },
@@ -251,6 +282,7 @@ export default {
         });
         gpu.release(linear);
         if (gated) gpu.release(gated);
+        if (around) gpu.release(around);
       },
       dispose() {},
     };
