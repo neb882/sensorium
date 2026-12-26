@@ -106,7 +106,8 @@ export function placeFactor(places, point) {
   let p;
   let w;
   let c = 1;
-  if (at.other && at.mix > 0 && at.mix < 1) {
+  // FX-111: a flare and a fall to black mix their places in the picture too. Here they keep the rush and the drop of their cover.
+  if (at.kind === 'dissolve' && at.mix > 0 && at.mix < 1) {
     // As the picture takes them (geometry.js): `place` is the place before until the middle, then the place after.
     const [from, to] = at.mix < 0.5 ? [at.place, at.other] : [at.other, at.place];
     p = f(placeName(from)) * (1 - at.mix) + f(placeName(to)) * at.mix;

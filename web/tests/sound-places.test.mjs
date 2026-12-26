@@ -70,7 +70,7 @@ function expectedFactor(at, q) {
   let p = f(at.place);
   let w = at.cover;
   let c = at.kind ? FACTORS[at.kind] : 1;
-  if (at.other && at.mix > 0 && at.mix < 1) {
+  if (at.kind === 'dissolve' && at.mix > 0 && at.mix < 1) { // FX-111: a flare and a fall to black have a mix too, and keep their cover here
     const [from, to] = at.mix < 0.5 ? [at.place, at.other] : [at.other, at.place];
     p = f(from) * (1 - at.mix) + f(to) * at.mix;
     w = 4 * at.mix * (1 - at.mix);
@@ -102,7 +102,7 @@ test('a parameter\'s factor follows the places the test works out itself, at ver
       const got = points.drone[k];
       assert.ok(Math.abs(got - want) <= 1e-12, `version ${version} at ${times[k]} s: the drone is ${got}, not ${want} (${WHOS[at.place.who]}, ${at.kind ?? 'no change'}, cover ${at.cover}, mix ${at.mix ?? '-'})`);
       shown.add(WHOS[at.place.who]);
-      if (at.other && at.mix > 0 && at.mix < 1) {
+      if (at.kind === 'dissolve' && at.mix > 0 && at.mix < 1) {
         mixes += 1;
         kinds.add('dissolve');
       } else if (at.cover > 0) {
@@ -123,6 +123,25 @@ test('a parameter\'s factor follows the places the test works out itself, at ver
   assert.deepEqual([...shown].sort(), [...WHOS].sort(), 'all five places are shown');
 });
 
+test('over a flare and a fall to black the factor is what the cover alone gives, though the picture mixes the two places (FX-111)', () => {
+  const seconds = 40;
+  const times = controlTimes(seconds);
+  const mixed = { flare: 0, black: 0 };
+  for (const version of [0, 3]) {
+    const profile = parse(placesProfile());
+    const seed = versionSeed(version, 0, 'geometry');
+    const points = atPoints(profile.sound[0], 1, times, 0, {}, 0, seconds, null, null, null, version, placesAt(profile.effects, 1, times, { length: seconds, version }));
+    for (let k = 0; k < times.length; k++) {
+      const at = placeAt({ places: 1, visits: 2, rooms: 0.35 }, { seconds: times[k] }, seed);
+      if (!(at.kind in mixed) || !(at.mix > 0 && at.mix < 1)) continue;
+      mixed[at.kind] += 1;
+      const want = Math.max(0, FACTORS[WHOS[at.place.who].replace(/ /g, '-')] + (FACTORS[at.kind] - 1) * at.cover);
+      assert.ok(Math.abs(points.drone[k] / DRONE - want) <= 1e-9, `version ${version} at ${times[k]} s, a ${at.kind}, cover ${at.cover}, mix ${at.mix}: ${points.drone[k] / DRONE}, not ${want}`);
+    }
+  }
+  assert.ok(mixed.flare > 5 && mixed.black > 5, `points inside the mix: ${JSON.stringify(mixed)}`);
+});
+
 test('a dissolve runs from the place before to the place after', () => {
   const seconds = 40;
   const times = controlTimes(seconds);
@@ -133,7 +152,7 @@ test('a dissolve runs from the place before to the place after', () => {
     let crossed = 0;
     for (let k = 1; k < times.length - 1; k++) {
       const at = placeAt({ places: 1, visits: 2, rooms: 0.35 }, { seconds: times[k] }, seed);
-      if (!(at.other && at.mix > 0 && at.mix < 1)) continue;
+      if (!(at.kind === 'dissolve' && at.mix > 0 && at.mix < 1)) continue;
       // Early in the dissolve the factor is near the place before's (the place shown until the middle).
       if (at.mix < 0.02) {
         const from = FACTORS[WHOS[at.place.who].replace(/ /g, '-')];

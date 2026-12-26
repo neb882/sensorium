@@ -2,7 +2,7 @@
 // the five worlds and their looks (check 1), the first stay drawn at places 1 (check 2), no hall under 12 folds (check 3),
 // the dissolve between places (check 4), the being that shows what is behind it (check 5), today's pixels kept at places 0,
 // in the draft at 0.8 and in FX-44's turns against the module as it was (geometry-places-before.mjs, held by its hash;
-// check 6), and repeatable frames (check 7). Every figure the code uses is guessed; these tests say only that the code does
+// check 6), and repeatable frames (check 7). FX-111: a flare and a fall to black keep the drawing in sight and mix their two places. Every figure the code uses is guessed; these tests say only that the code does
 // what the order asks. Nothing here is shown to a person.
 //
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): At `places` 0, in
@@ -49,7 +49,7 @@ after(async () => {
 
 /** A profile of geometry alone: its strengths rise from 0 at intensity 0 to their value at 1, the rest hold. */
 function geometryProfile(values) {
-  const STRENGTH = ['amount', 'takeover', 'bloom', 'neon', 'face', 'wheel'];
+  const STRENGTH = ['amount', 'takeover', 'bloom', 'neon', 'face', 'wheel', 'space'];
   const params = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, [[0, STRENGTH.includes(k) ? 0 : v], [1, v]]]));
   return { format: 1, name: 'made-for-a-test', class: 'test', about: 'x', effects: [{ effect: 'geometry', standing: 'guessed', source: 'x', params }] };
 }
@@ -243,19 +243,17 @@ function meanInLinear(a, b) {
   return { width: a.width, height: a.height, rgb: a.rgb.map((v, k) => toSrgb((toLinear(v) + toLinear(b.rgb[k])) / 2)) };
 }
 
-test('FX-57: at the middle of a dissolve the frame is the mean in linear light of the two places\' own frames, not a flat field; a flare or black change is still one', async () => {
+test('FX-57: at the middle of a dissolve the frame is the mean in linear light of the two places\' own frames, not a flat field', async () => {
   const values = { places: 1, visits: 14 };
   let dissolve = null;
-  let covered = null;
-  for (let seed = 1; seed < 400 && !(dissolve && covered); seed++) {
+  for (let seed = 1; seed < 400 && !dissolve; seed++) {
     const { list, starts, lengths } = stays(seed, 14, 84);
     if (list.length < 3 || JSON.stringify(list[1]) === JSON.stringify(list[2])) continue;
     const kind = changeKind(seed, 2, worldOf(seed));
     const cover = Math.min(1.2, lengths[2] / 3);
     if (kind === 'dissolve' && !dissolve) dissolve = { seed, start: starts[2], ease: 2 * cover, middle: starts[2] + cover, before: starts[1] + lengths[1] / 2, after: starts[2] + lengths[2] / 2, list };
-    if (kind !== 'dissolve' && !covered) covered = { seed, kind, middle: starts[2] + cover / 2 };
   }
-  assert.ok(dissolve && covered, 'no seed up to 399 whose second change is a dissolve, or whose second change is a flare or black');
+  assert.ok(dissolve, 'no seed up to 399 whose second change is a dissolve');
   const at = placeAt(values, { sinceTop: dissolve.middle, topLasts: 84 }, dissolve.seed);
   assert.ok(Math.abs(at.mix - 0.5) < 1e-9 && at.cover === 0, `the middle of the dissolve: ${JSON.stringify({ mix: at.mix, cover: at.cover })}`);
   const seconds = 40;
@@ -266,12 +264,10 @@ test('FX-57: at the middle of a dissolve the frame is the mean in linear light o
   let worst = 0;
   for (let k = 0; k < mixed.rgb.length; k++) worst = Math.max(worst, Math.abs(mixed.rgb[k] - wanted.rgb[k]));
   const open = spread(mixed);
-  const flat = spread(await drawGeometry(TOP, seconds, covered.seed, { sinceTop: covered.middle, topLasts: 84 }));
-  console.log(`dissolve: seed ${dissolve.seed} (${WHOS[dissolve.list[1].who]} into ${WHOS[dissolve.list[2].who]}), worst ${worst.toFixed(2)} levels from the mean, spread ${open.toFixed(1)}; ${covered.kind}: seed ${covered.seed}, spread ${flat.toFixed(1)}`);
+  console.log(`dissolve: seed ${dissolve.seed} (${WHOS[dissolve.list[1].who]} into ${WHOS[dissolve.list[2].who]}), worst ${worst.toFixed(2)} levels from the mean, spread ${open.toFixed(1)}`);
   assert.ok(meanDifference(a, b) > 12, `the two places differ by only ${meanDifference(a, b).toFixed(1)} levels`);
   assert.ok(worst <= 2, `the middle of the dissolve is ${worst.toFixed(2)} levels from the mean of the two places at its worst pixel`);
   assert.ok(open > 20, `the middle of the dissolve is a flat field: a spread of ${open.toFixed(1)} levels`);
-  assert.ok(flat < 6, `the middle of a ${covered.kind} change is not a flat field: a spread of ${flat.toFixed(1)} levels`);
   // Its direction: a tenth of the way in the frame is near the place before, nine tenths in near the place after.
   const early = await drawGeometry(TOP, seconds, dissolve.seed, { sinceTop: dissolve.start + 0.1 * dissolve.ease, topLasts: 84 });
   const late = await drawGeometry(TOP, seconds, dissolve.seed, { sinceTop: dissolve.start + 0.9 * dissolve.ease, topLasts: 84 });
@@ -299,6 +295,68 @@ function seedOf(name) {
 
 /** How far a look leans to red over blue: the sum over its three colours of red less blue, encoded. */
 const redOverBlue = (look) => look.colours.reduce((a, [r, , b]) => a + r ** (1 / 2.2) - b ** (1 / 2.2), 0);
+
+/** A frame under a cover as FX-111 has it, written here apart from the shader: the frame's own bytes, in linear light, mixed by `cover`
+ *  toward the drawing in yellow and white (a flare), or toward its brightest lines, dim (a fall to black). */
+function underCover({ rgb, ...rest }, kind, cover) {
+  const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const encoded = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+  const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const [dark, light] = [[1, 0.55, 0.04], [1, 0.97, 0.8]];
+  const out = new Array(rgb.length);
+  for (let k = 0; k < rgb.length; k += 3) {
+    const c = [0, 1, 2].map((i) => linear(rgb[k + i] / 255));
+    const y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const s = kind === 'flare' ? step(0.03, 0.45, y) : 0.35 * step(0.12, 0.6, y);
+    for (let i = 0; i < 3; i++) {
+      const veil = kind === 'flare' ? dark[i] + (light[i] - dark[i]) * s : c[i] * s;
+      out[k + i] = 255 * encoded(Math.min(1, Math.max(0, c[i] + (veil - c[i]) * cover)));
+    }
+  }
+  return { ...rest, rgb: out };
+}
+
+test('FX-111: at the middle of a flare and of a fall to black the drawing is in sight, one place gives way to the other from 0.35 to 0.65 of the change, and nothing jumps', async () => {
+  const values = { places: 1, visits: 14 };
+  // The places as the page draws them at the top since FX-77, as spaces, with nobody in them.
+  const SPACES = { ...TOP, space: 1, painted: 0.35 };
+  const seconds = 40;
+  const found = {};
+  for (let seed = 1; seed < 400 && !(found.flare && found.black); seed++) {
+    const { list, starts, lengths } = stays(seed, 14, 84);
+    if (list.length < 3 || JSON.stringify(list[1]) === JSON.stringify(list[2])) continue;
+    const kind = changeKind(seed, 2, worldOf(seed));
+    if (kind !== 'dissolve') found[kind] ??= { seed, start: starts[2], ease: Math.min(1.2, lengths[2] / 3), before: starts[1] + lengths[1] / 2, after: starts[2] + lengths[2] / 2 };
+  }
+  for (const kind of ['flare', 'black']) {
+    const { seed, start, ease, before, after } = found[kind];
+    // The frame's own seconds are held, so that between two frames the change alone moves.
+    const draw = (sinceTop) => drawGeometry(SPACES, seconds, seed, { sinceTop, topLasts: 84 });
+    const at = (x) => draw(start + x * ease);
+    const [a, b, middle] = [await draw(before), await draw(after), await at(0.5)];
+    const mean = (got, i) => { let sum = 0; for (let k = i; k < got.rgb.length; k += 3) sum += got.rgb[k]; return (3 * sum) / got.rgb.length; };
+    const light = (got) => 0.2126 * mean(got, 0) + 0.7152 * mean(got, 1) + 0.0722 * mean(got, 2);
+    const [red, green, blue] = [0, 1, 2].map((i) => mean(middle, i));
+    const open = spread(middle);
+    console.log(`${kind}: seed ${seed}, spread ${open.toFixed(1)}, red ${red.toFixed(0)}, green ${green.toFixed(0)}, blue ${blue.toFixed(0)}; lightness ${light(middle).toFixed(0)}, the places alone ${light(a).toFixed(0)} and ${light(b).toFixed(0)}`);
+    assert.ok(meanDifference(a, b) > 12, `${kind}: the two places differ by only ${meanDifference(a, b).toFixed(1)} levels`);
+    assert.ok(open > 15, `the middle of a ${kind} is a flat field: a spread of ${open.toFixed(1)} levels`);
+    if (kind === 'flare') {
+      assert.ok(red > green && green > blue, `the flare is not yellow and white: ${red}, ${green}, ${blue}`);
+      assert.ok(light(middle) > Math.max(light(a), light(b)), 'the flare is no lighter than the places');
+    } else assert.ok(light(middle) < Math.min(light(a), light(b)), 'the fall to black is no darker than the places');
+    for (const [x, alone, what] of [[0.349, a, 'before'], [0.651, b, 'after']]) {
+      const { cover } = placeAt(values, { sinceTop: start + x * ease, topLasts: 84 }, seed);
+      const off = meanDifference(await at(x), underCover(alone, kind, cover));
+      console.log(`  at ${x} of it ${off.toFixed(2)} levels from the place ${what} alone, under the cover`);
+      assert.ok(off < 1, `${kind}: at ${x} the frame is ${off.toFixed(2)} levels from the place ${what} alone`);
+    }
+    const [early, near, past] = [await at(0.496), await at(0.499), await at(0.501)];
+    const [step, over] = [meanDifference(early, near), meanDifference(near, past)];
+    console.log(`  over the middle ${over.toFixed(2)} levels, just before it ${step.toFixed(2)}`);
+    assert.ok(over <= 1.5 * step + 1, `${kind}: the frame jumps by ${over.toFixed(2)} levels at the middle, for ${step.toFixed(2)} just before`);
+  }
+});
 
 test('FX-57: the open list\'s frames take their world\'s looks: a cold run is blue and an ember run red, as their looks say', async () => {
   const values = { ...TOP, restyle: 0 };
