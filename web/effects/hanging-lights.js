@@ -8,6 +8,7 @@ const ROWS = 180;          // the rows of the small picture the lights are found
 const EDGE = 0.011;        // the width of the blur that softens the lights' edges, in frame heights
 const NEAR = 0.045;        // the width of the blur the trails follow, in frame heights
 const FAR = 0.08;          // the width of the blur a large light lights its surroundings by, in frame heights
+const HALO = 0.07;         // the width of the blur that says how near a brighter thing is, in frame heights
 const [ACROSS, DOWN] = [32, 18];
 
 const SMALL = `
@@ -41,23 +42,57 @@ void main() {
   outColour = vec4(sum / max(n, 1.0), most, 0.0, 1.0);
 }`;
 
-// The light over which a thing is one of the scene's lights: 'uKeep' of the frame lies above it, and it is never under a part of
-// the brightest there is.
+// The light over which a thing is one of the scene's lights: 'uKeep' of the frame lies above it. Where something in the picture is far
+// brighter than its middle cell, as a lamp in a lit room is, it is never under a multiple of that middle, so that a bare wall is no
+// light. How bright the brightest is does not matter once it is far above, or a flame would switch the other lights on and off.
 const LEVEL = `
 uniform sampler2D uCells;
 uniform float uKeep;
 out vec4 outColour;
-void main() {
-  float most = 0.0, low = 0.0, high = 1.0;
-  for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) most = max(most, texelFetch(uCells, ivec2(x, y), 0).g);
+float over(float level, float from, float to) {
+  float sum = 0.0;
+  for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) sum += smoothstep(from, to, texelFetch(uCells, ivec2(x, y), 0).r / max(level, 1e-6));
+  return sum / ${ACROSS * DOWN}.0;
+}
+float under(float part) { // the level that 'part' of the cells lie above
+  float low = 0.0, high = 1.0;
   for (int k = 0; k < 12; k++) {
-    float middle = 0.5 * (low + high), over = 0.0;
-    for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) over += smoothstep(0.9 * middle, 1.1 * middle, texelFetch(uCells, ivec2(x, y), 0).r);
-    if (over / ${ACROSS * DOWN}.0 > uKeep) low = middle; else high = middle;
+    float middle = 0.5 * (low + high);
+    if (over(middle, 0.9, 1.1) > part) low = middle; else high = middle;
   }
-  float at = max(0.5 * (low + high), 0.24 * most), over = 0.0;
-  for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) over += smoothstep(0.74, 1.12, texelFetch(uCells, ivec2(x, y), 0).r / max(at, 1e-4));
-  outColour = vec4(at, most, over / ${ACROSS * DOWN}.0, 1.0);
+  return 0.5 * (low + high);
+}
+void main() {
+  float most = 0.0, middle = under(0.5);
+  for (int y = 0; y < ${DOWN}; y++) for (int x = 0; x < ${ACROSS}; x++) most = max(most, texelFetch(uCells, ivec2(x, y), 0).g);
+  float at = max(under(uKeep), 2.3 * middle * smoothstep(2.0, 8.0, most / max(middle, 1e-4)));
+  outColour = vec4(at, most, over(at, 0.74, 1.12), 1.0);
+}`;
+
+// The fourth power of the light. A blur of it is ruled by the brightest thing near, and yet moves smoothly with it.
+const POWER = `
+uniform sampler2D uSoft;
+out vec4 outColour;
+void main() {
+  ivec2 first = ivec2(gl_FragCoord.xy) * 2, top = textureSize(uSoft, 0) - 1;
+  float sum = 0.0;
+  for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
+    vec3 c = texelFetch(uSoft, min(first + ivec2(x, y), top), 0).rgb;
+    float l = max(c.r, max(c.g, c.b));
+    sum += l * l * l * l;
+  }
+  outColour = vec4(0.25 * sum);
+}`;
+
+// The level at each place: near a brighter thing it is a part of that thing's light, so that a wall which a lamp lights is no light.
+// Further off it is the frame's own, so that a window goes on hanging there when a lamp is lit across the room.
+const PLACES = `
+uniform sampler2D uPower, uLevel;
+out vec4 outColour;
+void main() {
+  vec3 level = texelFetch(uLevel, ivec2(0), 0).rgb;
+  float near = 3.0 * sqrt(sqrt(texelFetch(uPower, ivec2(gl_FragCoord.xy), 0).r));
+  outColour = vec4(max(level.r, 0.28 * min(near, level.g)), level.gb, 1.0);
 }`;
 
 const READS = `
@@ -98,7 +133,8 @@ out vec4 outColour;
 ${READS}
 void main() {
   vec3 lit = texelFetch(uSmall, ivec2(gl_FragCoord.xy), 0).rgb;
-  float level = texelFetch(uLevel, ivec2(0), 0).r;
+  vec2 size = vec2(textureSize(uSmall, 0));
+  float aspect = size.x / size.y, level = readAt(uLevel, (gl_FragCoord.xy / size - 0.5) * vec2(aspect, 1.0), aspect).r;
   float k = smoothstep(0.74, 1.12, strongest(lit) / max(level, 1e-4));
   outColour = vec4(lit * k, k);
 }`;
@@ -138,7 +174,7 @@ out vec4 outColour;
 void main() {
   vec4 soft = texelFetch(uSoft, ivec2(gl_FragCoord.xy), 0);
   float seen = smoothstep(0.06, 0.8, soft.a);
-  outColour = vec4(soft.rgb / max(soft.a, 1e-6) * seen, seen);
+  outColour = vec4(soft.rgb / max(soft.a, 1e-6) * seen * seen, seen); // twice, so that a light hardly seen has lines as faint
 }`;
 
 // Where a light is large: in the middle of a window the wide blur is full, and in a bulb it never is. Beside it how much light there is,
@@ -170,7 +206,7 @@ void main() {
   float beside = smoothstep(0.0, 0.48, spread.b);
   // What is nearly as bright as the light goes with it further out, or a darker cloud would be a hole in the sky.
   // The light is a mean of the nine points round it, so that the edge this draws has no stairs.
-  vec3 level = texelFetch(uLevel, ivec2(0), 0).rgb, near = vec3(0.0);
+  vec3 level = readAt(uLevel, p, aspect).rgb, near = vec3(0.0);
   for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) {
     near += float((2 - abs(x)) * (2 - abs(y))) / 16.0 * texelFetch(uSmall, clamp(here + ivec2(x, y), ivec2(0), size - 1), 0).rgb;
   }
@@ -260,14 +296,15 @@ void main() {
   // The lights are looked for in each of the three pictures. As the scene sinks, the three are no longer a mean: each point is
   // shared by the lights that lie there, so that no light is thinned by the dark beside it.
   float dark = 1.0 - uDark, rest = dark * dark * sqrt(dark); // everything that is no light sinks together
-  float total = 0.0, held = 0.0, k = 0.0;
+  float total = 0.0, held = 0.0, k = 0.0, first = 1.0;
   vec3 sum = vec3(0.0);
   for (int j = 0; j < 3; j++) {
     vec2 q = at + apart(j);
     float w = solidAt(j, q, aspect);
     if (w <= 0.0) continue;
     vec4 stays = readAt(uStays, q, aspect);
-    if (j > 0) w *= mix(1.0, stays.b, uDark * stays.r);
+    // The second and third picture of a large light dissolve, and over what is black in the first they are fainter: a smudge there is of nothing.
+    if (j == 0) first = stays.a; else w *= mix(1.0, stays.b * mix(0.3, 1.0, first), uDark * stays.r);
     total += w;
     held += w * stays.a;
     k = max(k, stays.a * w);
@@ -296,7 +333,7 @@ void main() {
     float line = exp(-f * f / (wide * wide)) * smoothstep(0.25, 0.8, wisp);
     // Where the lines of two lights meet the ground is level, and a line there would be a blot: both fade.
     line *= smoothstep(0.15, 0.5, slope);
-    lit += ground.rgb * (0.42 * line * (1.0 - smoothstep(0.1, 0.6, k)) + 0.012 * (1.0 - k)) * uTrails * smoothstep(0.25, 0.9, uDark);
+    lit += ground.rgb * (0.42 * line * (1.0 - smoothstep(0.03, 0.3, k)) + 0.012 * (1.0 - k)) * uTrails * smoothstep(0.25, 0.9, uDark);
   }
   float dither = (hash(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;
   outColour = vec4(clamp(linearToSrgb(clamp(lit, 0.0, 1.0)) + dither * uDark, 0.0, 1.0), 1.0);
@@ -323,8 +360,8 @@ export default {
     { name: 'mute', low: 0, high: 1, default: 1, does: 'How far the lights lose their colour and their strength.' },
   ],
   create(gpu, { seed = 0 } = {}) {
-    const programs = Object.entries({ linear: TO_LINEAR, small: SMALL, cells: CELLS, level: LEVEL, lights: LIGHTS, fewer: FEWER, blur: BLUR4, seen: SEEN, large: LARGE, stays: STAYS, ground: GROUND, draw: FRAGMENT });
-    const { linear, small, cells, level, lights, fewer, blur, seen, large, stays, ground, draw } = Object.fromEntries(programs.map(([name, code]) => [name, gpu.program(`hanging-lights/${name}`, code)]));
+    const programs = Object.entries({ linear: TO_LINEAR, small: SMALL, cells: CELLS, level: LEVEL, power: POWER, places: PLACES, lights: LIGHTS, fewer: FEWER, blur: BLUR4, seen: SEEN, large: LARGE, stays: STAYS, ground: GROUND, draw: FRAGMENT });
+    const { linear, small, cells, level, power, places, lights, fewer, blur, seen, large, stays, ground, draw } = Object.fromEntries(programs.map(([name, code]) => [name, gpu.program(`hanging-lights/${name}`, code)]));
     const own = (seed % 9973) / 9973 * 2 * Math.PI;
     return {
       apply({ input, output, values, info, width, height }) {
@@ -344,9 +381,13 @@ export default {
         const fewerOf = (from, to) => gpu.pass({ program: fewer, inputs: { uImage: from }, uniforms: { uEvery: 2 }, target: to });
         gpu.pass({ program: linear, inputs: { uImage: input }, target: full });
         gpu.pass({ program: small, inputs: { uImage: full }, uniforms: { uStep: step }, target: scene });
-        gpu.pass({ program: cells, inputs: { uSmall: scene }, target: grid });
+        soften(scene, b, spare, EDGE); // so that a dot of a few pixels does not count as a lamp
+        gpu.pass({ program: cells, inputs: { uSmall: b }, target: grid });
         gpu.pass({ program: level, inputs: { uCells: grid }, uniforms: { uKeep: values.lights }, target: one });
-        gpu.pass({ program: lights, inputs: { uSmall: scene, uLevel: one }, target: b });
+        gpu.pass({ program: power, inputs: { uSoft: b }, target: c });
+        soften(c, c, spare2, HALO, 2);
+        gpu.pass({ program: places, inputs: { uPower: c, uLevel: one }, target: lie }); // lie: the level at each place, until the lines need it
+        gpu.pass({ program: lights, inputs: { uSmall: scene, uLevel: lie }, target: b });
         soften(b, b, spare, EDGE);
         gpu.pass({ program: seen, inputs: { uSoft: b }, target: a }); // a: what is seen of the lights
         fewerOf(a, c);
@@ -354,7 +395,7 @@ export default {
         gpu.pass({ program: large, inputs: { uGlow: glow }, target: c });
         fewerOf(c, e);
         soften(e, e, spare4, FAR, 4); // e: how large they are, carried outward
-        gpu.pass({ program: stays, inputs: { uSmall: scene, uSeen: a, uGlow: glow, uLarge: e, uLevel: one }, target: b }); // b: what stays
+        gpu.pass({ program: stays, inputs: { uSmall: scene, uSeen: a, uGlow: glow, uLarge: e, uLevel: lie }, target: b }); // b: what stays
         gpu.pass({ program: ground, inputs: { uGlow: glow, uStays: b }, uniforms: { uMute: values.mute }, target: lie });
         // The three pictures turn slowly about one another.
         const turn = 0.2 + 0.35 * Math.sin(2 * Math.PI * (seconds / 17) + own), { split, solid } = values;

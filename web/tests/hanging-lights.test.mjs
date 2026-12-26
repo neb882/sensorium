@@ -5,13 +5,20 @@
 //   3. at `dark` 1 all but the lamps and their lines is black; each lamp keeps its hue, muted; its lines are of its hue, lie near it
 //      and nowhere else, and without `trails` are not there;
 //   4. the lines go outward, always, and slowly;
-//   5. as `dark` rises the light only falls, with no step, and over 20 seconds no frame jumps;
+//   5. as `dark` rises the light only falls, with no step, and over 20 seconds no frame of the three pictures jumps; with `float` a lamp
+//      leaves its place and without it stays there;
 //   6. a lamp is there once, twice or three times, each as large as the first, and the doubled scene is as light as the input;
 //   7. a large light keeps its true edge and lights what is beside it, a thing before it is dark against it, the second picture of it
 //      has no edge inside the first, and no line runs across it;
+//      it goes on to the frame's side, a darker cloud is no hole in it, and the second picture has no edge where it ends at a side;
 //   8. black stays black, a white picture keeps a soft patch, and an upright picture and one of one pixel are drawn;
 //   9. the ketamine draft's third place: each strength is 0 at intensity 0 and none falls from 0.5 to 1, the room has sunk at the top
-//      and not before 0.4, no hall or slices are in it, and at intensity 0 it is the input.
+//      and not before 0.4, no hall or slices are in it, and at intensity 0 it is the input;
+//  10. a lamp drawn into a dim room, a dot, a lamp that slides in and a flame that flickers leave the room's other lights as they are;
+//  11. a blue bulb beside a yellow one is a light and a wall that a lamp lights is not, a lamp hardly seen has faint lines, and where the
+//      lines of two lamps meet they fade.
+// Not held here, and seen by eye alone: the dither, the mean of nine points at a large light's edge, that the inside of a large light
+// is drawn from the sharp picture and not from the small one, and that a line stops where a large light is only half seen. Not met: a lamp in a dim room most of which is lit wall puts the wall out.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -145,10 +152,16 @@ test('5. the light only falls as the dark rises, and nothing jumps as time goes'
   const steps = lights.slice(1).map((v, i) => v - lights[i]);
   assert.ok(Math.max(...steps) <= 0.1, `the light rises by ${Math.max(...steps)}`);
   assert.ok(Math.min(...steps) >= -3, `the light falls by ${-Math.min(...steps)} in a step`);
-  const film = await drawn(ROOM, range(240, (i) => ({ values: { dark: 1 }, seconds: i / 12 })));
+  const film = await drawn(ROOM, range(240, (i) => ({ values: { dark: 1, split: 0.12, solid: 0.7 }, seconds: i / 12 })));
   const moves = film.slice(1).map((p, i) => compare(film[i], p).mean);
   const worst = Math.max(...moves.map((v, i) => v / median(moves.slice(Math.max(0, i - 5), i + 6))));
   assert.ok(worst < 1.5, `a step of ${worst} times the median of those round it`);
+  /** The middle of a lamp's light, in frame heights. */
+  const middleOf = (p) => { let [n, u, v] = [0, 0, 0]; for (let i = 0; i < W * H; i++) { const l = top3(p, i); if (l < 40) continue; n += l; u += l * (i % W); v += l * Math.floor(i / W); } return [u / n / H, v / n / H]; };
+  const places = (await drawn(ONE, [[1, 3], [1, 6], [0, 3], [0, 6]].map(([float, seconds]) => ({ values: { dark: 1, trails: 0, float }, seconds })))).map(middleOf);
+  const gone = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  assert.ok(gone(places[0], places[1]) > 0.008, `it floats by ${gone(places[0], places[1])} in three seconds`);
+  assert.ok(gone(places[2], places[3]) < 0.001, `without float it moves by ${gone(places[2], places[3])}`);
 });
 
 test('6. a lamp is seen once, twice or three times, and the doubled scene is as light as it was', async () => {
@@ -181,7 +194,7 @@ test('6. a lamp is seen once, twice or three times, and the doubled scene is as 
 
 test('7. a window keeps its edge and what stands before it, lights what is beside it, and has no line across it', async () => {
   // A pane of 0.8 by 0.6 with a dark cord down its middle, on a wall that is at 80 levels all over.
-  const pane = (cord) => made((x, y) => (Math.abs(x) < 0.4 && Math.abs(y) < 0.3 ? (cord && Math.abs(x) < 0.008 ? [70, 65, 60] : [225, 220, 210]) : [80, 80, 80]));
+  const pane = (cord, level = 65) => made((x, y) => (Math.abs(x) < 0.4 && Math.abs(y) < 0.3 ? (cord && Math.abs(x) < 0.008 ? [level, level, level] : [225, 220, 210]) : [80, 80, 80]));
   const values = { dark: 1, ...STILL }, seconds = 5;
   const [lit, bare] = await drawn(pane(true), [{ values, seconds }, { values: { ...values, trails: 0 }, seconds }]);
   const [plain] = await drawn(pane(false), [{ values: { ...values, trails: 0, split: 0.12, solid: 0.7 }, seconds }]);
@@ -196,6 +209,19 @@ test('7. a window keeps its edge and what stands before it, lights what is besid
   for (let i = 0; i < W * H; i++) most = Math.max(most, top3(lit, i) - top3(bare, i));
   assert.ok(across <= 2, `a line of ${across} levels across the pane`);
   assert.ok(most > 2, 'and beside it there is one');
+  // A cord only a little darker than the pane is still seen with three pictures of it over one another.
+  const [thrice] = await drawn(pane(true, 170), [{ values: { ...values, trails: 0, split: 0.12, solid: 0.7 }, seconds }]);
+  assert.ok(at(thrice, 0.05, 0) - at(thrice, 0, 0) >= 15, `of three pictures the cord is at ${at(thrice, 0, 0)} levels before ${at(thrice, 0.05, 0)}`);
+  // Beside the pane the first picture is black, and what is left there of the second is faint.
+  assert.ok(at(plain, -0.47, 0) < 115, `beside the pane the second picture is at ${at(plain, -0.47, 0)} levels`);
+  // A sky over the upper half, with a darker cloud of 0.16 in it.
+  const [sky] = await drawn(made((x, y) => (y > 0 ? [40, 40, 40] : Math.hypot(x - 0.3, y + 0.25) < 0.16 ? [165, 165, 165] : [215, 215, 215])), [{ values: { ...values, trails: 0 }, seconds }]);
+  assert.ok(at(sky, -0.4, -0.49) > 0.9 * at(sky, -0.4, -0.25), `the sky is at ${at(sky, -0.4, -0.49)} levels at the top and ${at(sky, -0.4, -0.25)} under it`);
+  assert.ok(at(sky, 0.3, -0.25) > 60, `the cloud is at ${at(sky, 0.3, -0.25)} levels`);
+  // A bright strip at the right: the second picture of it lies further left and ends where its own frame does.
+  const [ends] = await drawn(made((x) => (x > 0.815 ? [240, 240, 240] : [20, 20, 20])), [{ values: { split: 0.12, solid: 0.7 }, seconds }]);
+  const end = range(Math.round(0.07 * H), (i) => at(ends, 0.73 + i / H, 0)), cut = Math.max(...end.slice(2).map((v, i) => Math.abs(v - end[i])));
+  assert.ok(end[0] - end.at(-1) > 30 && cut <= 45, `the second picture ends by ${cut} levels in two pixels: ${end}`);
 });
 
 test('8. black stays black, white keeps a soft patch, and any shape of frame draws', async () => {
@@ -239,4 +265,83 @@ test('9. the ketamine draft has the place in about a third of the versions, and 
     assert.ok(now['hanging-lights.solid'] >= 0.6 - 1e-9);
   }
   samePixels(await pageRender(session.page, ONE, versionedWith(draft, 1, entries, () => true, null, sound).profile, 0, undefined, { seconds: 7 }), ONE);
+});
+
+// The draft's own values of this place at 0.7 and at 1.
+const TWO = [{ dark: 0.8, split: 0.1, solid: 0.65 }, { dark: 1, split: 0.12, solid: 0.7 }];
+const one = async (picture, values, seconds = 8) => (await drawn(picture, [{ values, seconds }]))[0];
+/** `picture` with a round light of `r` pixels at `level`. */
+function withLamp(picture, x0, y0, r, level = 255) {
+  const rgb = Uint8Array.from(picture.rgb);
+  for (let y = Math.max(0, y0 - r); y <= Math.min(H - 1, y0 + r); y++) for (let x = Math.max(0, x0 - r); x <= Math.min(W - 1, x0 + r); x++) if (Math.hypot(x - x0, y - y0) < r) rgb.fill(level, 3 * (y * W + x), 3 * (y * W + x) + 3);
+  return { ...picture, rgb };
+}
+/** The mean of the strongest channel over the pixels that `part` takes. */
+const lightIn = (p, part) => { let [sum, n] = [0, 0]; for (let i = 0; i < W * H; i++) if (part(i % W, Math.floor(i / W))) { sum += top3(p, i); n++; } return sum / n; };
+/** The largest change from one to the next, as a part of the first of the two. */
+const change = (list) => Math.max(...list.slice(1).map((v, i) => Math.abs(v - list[i]) / Math.max(list[i], 1)));
+/** The page's own bedroom at 0.4 of its levels. */
+async function dimRoom() {
+  const text = await session.page.evaluate(async () => {
+    const T = await import('./lib/test-clip.js'), rgba = T.frameAt(await T.readPhoto('room'), 640, 360, 'test-video', 0);
+    let text = '';
+    for (let i = 0; i < rgba.length; i += 8192) text += String.fromCharCode(...rgba.subarray(i, i + 8192));
+    return btoa(text);
+  });
+  return { width: W, height: H, rgb: rgbaToRgb(Buffer.from(text, 'base64')).map((v) => 0.4 * v) };
+}
+// A window at 100 levels on a dark wall, and its middle.
+const DIM = made((x, y) => (Math.abs(x + 0.39) < 0.22 && Math.abs(y) < 0.22 ? [100, 100, 100] : [20, 20, 20])), middle = (x, y) => Math.abs(x - 180) < 15 && Math.abs(y - 180) < 15;
+
+test('10a. a lamp drawn into a dim bedroom leaves it at least half of its light', async () => {
+  const room = await dimRoom();
+  for (const values of TWO) for (const [x, y] of [[80, 60], [560, 250]]) {
+    const far = (u, v) => Math.hypot(u - x, v - y) > 60, [without, lit] = [await one(room, values), await one(withLamp(room, x, y, 9), values)].map((p) => lightIn(p, far));
+    assert.ok(lit > 0.5 * without, `a lamp at ${x}, ${y}: the room falls from ${without} to ${lit}`);
+  }
+});
+
+test('10b. a flame that flickers changes the window across the room by at most a fifth', async () => {
+  for (const values of TWO) {
+    const flame = [];
+    for (let i = 0; i < 12; i++) flame.push(lightIn(await one(withLamp(DIM, 450, 160, 12, Math.round(194.5 + 12.5 * Math.sin((2 * Math.PI * 4 * i) / 24))), values, 8 + i / 24), middle));
+    assert.ok(Math.min(...flame) > 40 && change(flame) <= 0.2, `the window's middle is at ${flame}`);
+  }
+});
+
+test('10c. a lamp that slides in changes the rest of the dim bedroom by at most a tenth a frame', async () => {
+  const room = await dimRoom();
+  for (const values of TWO) {
+    const slid = [];
+    for (let i = 0; i < 12; i++) slid.push(lightIn(await one(withLamp(room, 655 - 5 * i, 200, 14), values, 8 + i / 24), (x) => x < 480));
+    assert.ok(slid[0] > 5 && change(slid) <= 0.1, `the rest of the room is at ${slid}`);
+  }
+});
+
+test('10d. a dot of two pixels changes the window beside it by at most a tenth', async () => {
+  for (const values of TWO) {
+    const [plain, dotted] = [await one(DIM, values), await one(withLamp(DIM, 330, 160, 2), values)].map((p) => lightIn(p, middle));
+    assert.ok(plain > 40 && Math.abs(dotted - plain) <= 0.1 * plain, `the window goes from ${plain} to ${dotted}`);
+  }
+});
+
+test('11. a blue bulb beside a yellow one is a light, and no line is drawn where the lines of two lamps meet', async () => {
+  const values = { dark: 1, ...STILL };
+  const pair = (gap, left, right) => made((x, y) => (Math.hypot(x + gap / 2, y) < 0.03 ? left : Math.hypot(x - gap / 2, y) < 0.03 ? right : [20, 20, 20]));
+  const [bulbs] = await drawn(pair(0.12, [40, 60, 255], [255, 230, 150]), [{ values: { ...values, trails: 0 }, seconds: 5 }]);
+  assert.ok(at(bulbs, -0.06, 0) > 120, `the blue bulb is at ${at(bulbs, -0.06, 0)} levels`);
+  // A lamp so narrow that it is hardly seen has faint lines.
+  const [faint, dull] = await drawn(made((x, y) => (Math.abs(x) < 0.09 && Math.abs(y) < 0.006 ? [255, 255, 255] : [10, 10, 10])), [{ values, seconds: 5 }, { values: { ...values, trails: 0 }, seconds: 5 }]);
+  let [lamp, line] = [0, 0];
+  for (let i = 0; i < W * H; i++) { lamp = Math.max(lamp, top3(dull, i)); line = Math.max(line, top3(faint, i) - top3(dull, i)); }
+  assert.ok(line > 2 && line < 0.3 * lamp, `its lines are at ${line} levels and the lamp at ${lamp}`);
+  // A wall that a lamp lights is no light.
+  const glow = (d) => Math.round(20 + 110 * Math.exp(-((d / 0.12) ** 2)));
+  const [halo] = await drawn(made((x, y) => { const d = Math.hypot(x, y); return d < 0.03 ? [255, 255, 255] : [glow(d), glow(d), glow(d)]; }), [{ values: { ...values, trails: 0 }, seconds: 5 }]);
+  assert.ok(at(halo, 0.06, 0) <= 8, `the lit wall beside a lamp is at ${at(halo, 0.06, 0)} levels`);
+  // Half way between two lamps, over 24 seconds, and about as far off on the other side of one of them.
+  const film = await drawn(pair(0.16, [255, 230, 150], [255, 230, 150]), range(48, (i) => ({ values, seconds: i / 2 })));
+  const meanIn = (x0) => { let [sum, n] = [0, 0]; for (const p of film) for (let y = -0.01; y <= 0.01; y += 1 / H) for (let x = -0.01; x <= 0.01; x += 1 / H) { sum += at(p, x0 + x, y); n++; } return sum / n; };
+  const [between, beside] = [meanIn(0), meanIn(-0.16)];
+  assert.ok(between < 1.5 * beside, `half way ${between} levels in the mean, on the far side ${beside}`);
 });
