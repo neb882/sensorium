@@ -802,7 +802,8 @@ void main() {
     // A flat front between two sides; or a round one, darkest a little off its middle, with the furrows of its bark along it.
     float face = smoothstep(0.13, 0.16, u) * (1.0 - smoothstep(0.84, 0.87, u));
     float post = mix(1.5, 0.94 + 0.12 * cos(6.0 * u), face);
-    float round = 0.75 + 1.0 * pow(abs(2.0 * u - 1.1), 2.0);
+    float off = 2.0 * u - 1.1;
+    float round = 0.75 + off * off;
     float bend = 0.4 * noise(vec2(2.0 * p.y, 3.5), 3);
     float bark = 0.65 * noise(vec2(13.0 * (u + 0.1 * bend), 2.6 * p.y), 4) + 0.35 * noise(vec2(29.0 * (u + 0.1 * bend), 7.0 * p.y), 5);
     vec3 wood = mix(lit, dot(lit, vec3(0.3333)) * vec3(1.1, 1.0, 0.86), 0.6);
