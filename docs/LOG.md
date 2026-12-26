@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 08:59 The README's pictures drawn again, with every draft as it is now, and two of the substance buttons. The tool holds the eyes open for the page's own picture, which had come out as what is behind closed lids. FX-112 written: DMT's place opens in each version's own colours, and wider sooner
 - 08:42 FX-109 merged, with a mend from its second review: the deliriants' page on the wall is a sheet of paper that hangs on bare wall, says something else after each blink, and thins out on the way down. A thing changed by a blink keeps more of its shape, and less of the room is seen mirrored at the picture's edge
 - 08:41 FX-111 merged: where one place of DMT's top changes into another the drawing stays in sight, gold and white in a flare and dim lines in a fall to black, instead of a blank frame. The way down begins higher: after the short black the scene comes back under beads and swirls of colour, which leave one after the other. The sound of the way down follows; the owner has a clip of it and has not answered yet
 - 08:10 FX-111 reviewed at 7ba023d: the pictures and the sound are right, and five small faults go back, four of them tests that pass with the code broken. The save's third round is not landed: in Firefox some turned videos no longer saved, and long clips of uneven steps took half as long again. A fourth is being built
