@@ -10,6 +10,7 @@ what is held is a stair. `holds` counts how many frames of a run are not equal t
 """
 
 import glob
+import itertools
 import sys
 
 import numpy as np
@@ -30,7 +31,10 @@ def sheet(out, columns, tiles):
 
 
 def frames(prefix):
-    return [np.asarray(Image.open(f).convert("RGB")) for f in sorted(glob.glob(prefix + "-f*.png"))]
+    return [
+        np.asarray(Image.open(f).convert("RGB"))
+        for f in sorted(glob.glob(prefix + "-f*.png"))
+    ]
 
 
 what, *rest = sys.argv[1:]
@@ -40,7 +44,15 @@ if what == "strip":
     for pair in pairs:
         label, path = pair.split("=", 1)
         picture = Image.open(path).convert("RGB")
-        tiles.append((label, picture.resize((int(width), round(picture.height * int(width) / picture.width)), Image.LANCZOS)))
+        tiles.append(
+            (
+                label,
+                picture.resize(
+                    (int(width), round(picture.height * int(width) / picture.width)),
+                    Image.LANCZOS,
+                ),
+            )
+        )
     sheet(out, int(columns), tiles)
 elif what == "slit":
     out, row, *pairs = rest
@@ -48,10 +60,21 @@ elif what == "slit":
     for pair in pairs:
         label, prefix = pair.split("=", 1)
         lines = np.stack([f[int(float(row) * f.shape[0])] for f in frames(prefix)])
-        tiles.append((label, Image.fromarray(np.repeat(np.minimum(lines.astype(int) * 2, 255).astype("uint8"), 4, axis=0))))
+        tiles.append(
+            (
+                label,
+                Image.fromarray(
+                    np.repeat(
+                        np.minimum(lines.astype(int) * 2, 255).astype("uint8"),
+                        4,
+                        axis=0,
+                    )
+                ),
+            )
+        )
     sheet(out, 2, tiles)
 else:
     for prefix in rest:
         run = frames(prefix)
-        new = [bool((a != b).any()) for a, b in zip(run, run[1:], strict=False)]
+        new = [bool((a != b).any()) for a, b in itertools.pairwise(run)]
         print(f"{prefix}: {sum(new)} of {len(new)} frames differ from the one before")
