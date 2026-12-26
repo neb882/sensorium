@@ -387,8 +387,8 @@ test('9. the course, its intensity set at 0.95, is one picture where a frame\'s 
 });
 
 test('17. the intensity set by hand across 0.8 inside a visit changes the place no more than with nobody there', async () => {
-  // Below the first places the draft draws the first stay in the rainbow's colours whatever the version, so versions of that world and a
-  // moment in their first stay leave nothing else to change. In blocks of 8 pixels: the view does tip by a hair, and with it the speckle
+  // Below the first places the draft draws the first stay, in the world's own colours since FX-112. Versions of the rainbow's world, whose
+  // looks are the ones drawn with no places, and a moment in their first stay leave nothing else to change. In blocks of 8 pixels: the view does tip by a hair, and with it the speckle
   // of forms finer than a pixel, which is no cut.
   for (const version of [10, 17]) {
     const [visit] = visitsOf(version);
