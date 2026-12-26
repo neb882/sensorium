@@ -1,6 +1,6 @@
 # FX-109: deliriants, what a blink changes keeps its shape, and a page on a wall is paper
 
-> **Status 2026-12-26:** built on `fx-109` to e00cb5b and reviewed: no blocker, seven faults. "Round 2" at the end says what is still to do, and overrides the steps above it where they differ. Not merged.
+> **Status 2026-12-26:** done and merged at 8815f49 with a small mend from the second review: after a stall with the eyes open no page comes or goes, a paused picture keeps its page while the slider goes down and up, and a session begun on the way up hangs none before the first blink.
 
 **Branch:** `fx-109`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** five hours. Commit after each step.
 

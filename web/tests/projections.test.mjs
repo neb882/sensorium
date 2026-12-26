@@ -24,6 +24,7 @@
 //   a ring round them, and its ink is pale on dark boards and dark on light ones; the room is a wall; in
 //   the whole draft over the forest the first page has the place projections alone gives it; the whole draft at 0
 //   is the forest unchanged.
+// - FX-109: the draft's values are read with `paper` 0, which is what these tests judge; paper.test.mjs holds `paper` 1.
 // No flash test: flashing is warned of, not capped (the owner's word of 2026-12-04).
 //
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
@@ -507,6 +508,8 @@ function draftValues() {
     const curve = Array.isArray(param) ? param : param.curve;
     values[name] = curve.at(-1)[1];
   }
+  // FX-109: the draft's pages are paper now (paper.test.mjs). What is held here is the page the effect draws without it.
+  values.paper = 0;
   return { values, seed: defaultSeed(position, 'projections') };
 }
 
@@ -687,6 +690,7 @@ test('in the whole deliriant draft over the forest, the first page has the place
   await fresh(session.page);
   const alone = (await fx71Draw(session.page, { picture: pictures.forest, values, seed })).place;
   const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'web', 'profiles', 'deliriants-draft.json'), 'utf8'));
+  draft.effects.find((e) => e.effect === 'projections').params.paper = [[0, 0]]; // as `values`
   const whole = await session.page.evaluate(async ({ picture, draft }) => {
     const { createApi } = await import('./lib/api.js');
     const { createGpu } = await import('./lib/gpu.js');
