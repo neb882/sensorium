@@ -64,6 +64,7 @@
   "web/tests/kaleidoscope.test.mjs": 8.3,
   "web/tests/keep-settings.test.mjs": 35.7,
   "web/tests/keepup.test.mjs": 0.1,
+  "web/tests/large-sky.test.mjs": 70.0,
   "web/tests/live-sound.test.mjs": 90.8,
   "web/tests/live.test.mjs": 1.1,
   "web/tests/long-shadows.test.mjs": 11.4,

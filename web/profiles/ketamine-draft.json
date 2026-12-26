@@ -946,7 +946,7 @@
     {
       "effect": "hanging-lights",
       "standing": "guessed",
-      "source": "Three replications by one maker as a second model described them (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D): the room sinks into black and only its lights hang there, seen two or three times, with wavy lines of their own colour (described); and the Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection), whose high levels end in a dark void (described). FX-104 (2026-12-25): a third place beside the hall and the endless dark, taken by about a third of the versions through the choice `place`; `dark` and `split` are 0 in the draft as written, which is the hall. Every figure is guessed; nobody has rated them.",
+      "source": "Three replications by one maker as a second model described them (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D): the room sinks into black and only its lights hang there, seen two or three times, with wavy lines of their own colour (described); and the Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection), whose high levels end in a dark void (described). FX-104 (2026-12-25): a third place beside the hall and the endless dark, taken by about a third of the versions through the choice `place`; `dark` and `split` are 0 in the draft as written, which is the hall. Every figure is guessed; nobody has rated them. DR-21 (2026-12-26): `under` and `falls`, 1 in this place, act only where one bright sky holds the top of the frame and nearly nothing under it is lit, as on the page's hillside. There all but the sky was flat black. The ground now keeps a few small lights of its own, and thin wavy lines leave the skyline and sink: both are built to the same description of lights that hang in the black with lines of their own drifting off them. No source shows this place outdoors. Every figure is guessed; nobody has rated them.",
       "params": {
         "split": [
           [
@@ -988,6 +988,18 @@
           [
             0,
             1
+          ]
+        ],
+        "under": [
+          [
+            0,
+            0
+          ]
+        ],
+        "falls": [
+          [
+            0,
+            0
           ]
         ]
       }
@@ -1288,7 +1300,28 @@
     }
   ],
   "closed": {
-    "light": 0,
+    "light": [
+      [
+        0,
+        0
+      ],
+      [
+        0.1,
+        0
+      ],
+      [
+        0.2,
+        0.04
+      ],
+      [
+        0.45,
+        0.04
+      ],
+      [
+        0.6,
+        0
+      ]
+    ],
     "arrive": 1.5,
     "effects": [
       {
@@ -1744,6 +1777,26 @@
                   }
                 ]
               }
+            },
+            {
+              "effect": "hanging-lights",
+              "param": "under",
+              "value": [
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            {
+              "effect": "hanging-lights",
+              "param": "falls",
+              "value": [
+                [
+                  0,
+                  1
+                ]
+              ]
             },
             {
               "effect": "colour-suppression",
