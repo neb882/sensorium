@@ -1,0 +1,58 @@
+--- a/web/effects/projections.js
++++ b/web/effects/projections.js
+@@ -354,7 +354,7 @@
+ /** Blue less red over their sum with green, from which a cell counts as blue, where it is no darker than BLUE_LIGHT of the lower half; and the share of
+  *  such cells that makes an even surface a sky. The greenest wall looked at has 0.10, a clouded sky 0.17, a clear one 0.2 to 0.3. */
+ const BLUE = 0.13;
+-const BLUE_LIGHT = 0.85;
++const BLUE_LIGHT = 0.6;
+ const BLUE_SHARE = 0.1;
+ 
+ const NEXT_TO = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+@@ -392,7 +392,8 @@
+       met[j] = 1;
+       surface.push(j);
+     }
+-    if (surface.filter(blue).length < BLUE_SHARE * surface.length) for (const j of surface) bare[j] = 1;
++    const reaches = surface.some((j) => j < gw || j % gw === 0 || j % gw === gw - 1);
++    if (reaches && surface.filter(blue).length < BLUE_SHARE * surface.length) for (const j of surface) bare[j] = 1;
+   }
+   return { rough, bare, light: mean, ground, gw, gh };
+ }
+@@ -1163,6 +1164,7 @@
+     // Paper (FX-109): number -> { rect, at, cuts, says }, the sheets that hang, each with what it says; whether a frame has been seen; and the last spell taken.
+     const sheets = new Map();
+     let opened = false;
++    let looked = -Infinity;
+     let taken = null;
+     let saying = -1; // the spell the sheets speak from, -1 before the first
+ 
+@@ -1183,13 +1185,12 @@
+       }
+       const spell = info?.spell ?? null;
+       const shut = info?.repeat !== true && (info?.shut ?? 0) >= SHUT && spell !== null && spell !== taken;
+-      if (shut) {
+-        taken = spell;
+-        saying = spell;
+-      }
+-      if (!first && !shut && spell !== null) return true;
+-      const wanted = Math.min(Math.round(values.panels), MOST_SHEETS);
++      if (shut) taken = spell;
++      if (first || shut) saying = (info?.shuts?.(0, info.seconds ?? 0)?.length ?? 0) - 1; // the blinks so far, which a session begun late counts too
+       const cuts = info?.moved?.cuts ?? 0;
++      const cut = [...sheets.values()].some((k) => k.cuts !== cuts); // another picture: what hung in the one before is not carried into it
++      if (!first && !shut && !cut && (spell !== null || info?.repeat === true)) return true;
++      const wanted = Math.min(Math.round(values.panels), MOST_SHEETS);
+       let map = null;
+       for (let i = 0; i < MOST_SHEETS; i++) {
+         const k = sheets.get(i);
+@@ -1197,6 +1198,9 @@
+       }
+       for (let i = 0; i < wanted; i++) {
+         if (!sheets.has(i)) {
++          const now = info?.seconds ?? 0;
++          if (!first && !shut && !cut && now >= looked && now - looked < 1) continue; // with no blinks, once a second and not at every frame
++          looked = map ? looked : now;
+           map ??= sheetMap(input, size.width, size.height);
+           const others = [...sheets.values()].map((k) => sheetBox(k, values));
+           if (values.drawing > 0 && kept) others.push(drawnRect(7));
