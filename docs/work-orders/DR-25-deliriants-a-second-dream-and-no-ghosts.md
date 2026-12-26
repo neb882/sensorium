@@ -1,6 +1,6 @@
 # DR-25: deliriants: a second dream in most courses, no ghost between two places, a chair that fits a phone
 
-> **Status 2026-12-26:** read and mended, not started.
+> **Status 2026-12-26:** part 1 built and taken; part 3 decided (no chair in an upright frame); part 2 under way.
 
 **Branch:** `dr-25`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. Parts 1 and 3 are built to last. **Part 2 is a trial:** drawn and reported, and the main session chooses. All three are done, whatever comes of one of them. Every figure is guessed.
 
@@ -67,6 +67,8 @@ In a frame narrower than it is high the chair takes at most a third of the width
 The open-eyed scene has no known floor, so a farther chair can stand on furniture. Look for it in the pictures (the rack in the bedroom, the sofa and the table in the living room) and say how often it is wrong. If it is wrong more often than today, say so first: no chair in an upright frame is then the better answer, and the main session chooses.
 
 Pictures: the bedroom, the living room and the hillside upright, four versions, before and after.
+
+**Decided on 2026-12-26, from the report's sheets:** indoors the farther chair stood on the sofa, the table or the rack in all 8 frames, and today's in none. So there is **no chair in a frame narrower than it is high.** What only the smaller chair needed comes out again, nobody keeps clear of a chair that is not drawn, and a square frame keeps its chair. The checks above give way to these: no chair at 390 by 844 and two more upright sizes over versions 0 to 63 at 0.7 and 1, and the same chair as before, to the byte, at 640 by 360 and 960 by 540.
 
 ## Draw
 
