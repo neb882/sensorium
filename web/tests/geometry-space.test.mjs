@@ -40,7 +40,7 @@
 //  25. the accents come in evenly from `restyle` 1.7 to 2.5, and the gold world takes them on its smaller forms alone, from 1 to 1.7 with its
 //      look's colours (FX-103), while its other drawings wait for 1.7;
 //  26. a yellow in the shade goes to red where it is the redder and to green where it is the greener;
-//  27. FX-112: with `places` at 0, as below 0.8 on the draft's slider, the space is in the colours of the run's own world.
+//  28. FX-112: with `places` at 0, as below 0.8 on the draft's slider, the space is in the colours of the run's own world.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createHash } from 'node:crypto';
@@ -830,7 +830,7 @@ test('11. each stay is drawn as its own space, in the colours of the run\'s worl
   }
 });
 
-test('27. with `places` at 0 the space has the colours of the run\'s own world, and not the rainbow\'s (FX-112)', async () => {
+test('28. with `places` at 0 the space has the colours of the run\'s own world, and not the rainbow\'s (FX-112)', async () => {
   const values = { ...TOP, places: 0 };
   const infos = [{ seconds: 3.1, stays: [0] }];
   const seeds = ['ember', 'cold'].map((name) => { let seed = 0; while (worldOf(seed).name !== name) seed += 1; return seed; });
