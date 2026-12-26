@@ -207,7 +207,8 @@ test('by the schedule alone: over 200 versions, how many never shut the eyes in 
   assert.deepEqual(counted, NEVER);
 });
 
-for (const [draft, shutFor] of [['ketamine', 6.5], ['deliriants', 5.13]]) {
+// The deliriants' second blink begins at 24.0 and is open again at 25, as in one-course.test.mjs (DR-25; 5.13 before).
+for (const [draft, shutFor] of [['ketamine', 6.5], ['deliriants', 5.63]]) {
   test(`${draft} pressed on a chosen video of 30 seconds that was never played, and played: the lids are shut for the seconds of its own blinks`, { timeout: 120000 }, async () => {
     await ownVideo(30, async (page) => {
       await page.evaluate((name) => document.querySelector(`#substances [data-profile="${name}-draft"]`).click(), draft);

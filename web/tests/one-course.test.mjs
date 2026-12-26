@@ -18,13 +18,14 @@ after(async () => { await browser?.close(); await site?.close(); });
 const withDraft = (...given) => withPage(browser, site, ...given);
 
 // The seconds the lids are wholly shut in the 30, at versions 0, 1 and 2, by the drafts' own blinks (docs/work-orders/FX-100). Psilocybin
-// and LSD shut once, at about 12 seconds, since DR-23 gave their blinks a `first`: before, 3.0, 3.0 and 0.0, and 2.2, 5.3 and 2.8.
+// and LSD shut once, at about 12 seconds, since DR-23 gave their blinks a `first`: before, 3.0, 3.0 and 0.0, and 2.2, 5.3 and 2.8. The deliriants'
+// second blink comes within the 30 since DR-25, and the lids open again at 25, where the level on its way down no longer shuts them.
 const SHUT = {
   psilocybin: [3.0, 3.0, 3.0],
   lsd: [2.75, 2.75, 2.75],
   dmt: [5.9, 4.7, 5.9],
   ketamine: [5.3, 6.5, 5.3],
-  deliriants: [5.1, 5.1, 5.1],
+  deliriants: [5.6, 5.4, 8.7],
 };
 
 for (const [draft, seconds] of Object.entries(SHUT)) {

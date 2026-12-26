@@ -581,14 +581,6 @@ function heldOn(gpu) {
   return card.textures;
 }
 
-// Two lights mixed, and the same of how fine the two pictures are.
-const BETWEEN = `
-uniform sampler2D uImage;
-uniform sampler2D uNext;
-uniform float uGone;          // 0 for the first, 1 for the second
-out vec4 outColour;
-void main() { ivec2 here = ivec2(gl_FragCoord.xy); outColour = mix(texelFetch(uImage, here, 0), texelFetch(uNext, here, 0), uGone); }`;
-
 /** Takes off a card what it holds of sheets that have been let go of. */
 function drop(gpu) {
   const held = heldOn(gpu);
@@ -601,7 +593,6 @@ export function createPeople(gpu) {
   const spread = gpu.program('people/spread', SPREAD);
   const fine = gpu.program('people/fine', FINE);
   const lay = gpu.program('people/ordinary', ORDINARY);
-  const between = gpu.program('people/between', BETWEEN);
   if (!CARDS.has(gpu)) {
     CARDS.set(gpu, { generation: gpu.generation, textures: new Map() });
     cards.add(() => { if (!gpu.lost) drop(gpu); });
@@ -654,18 +645,8 @@ export function createPeople(gpu) {
     return { light, detail, release: () => { gpu.release(light); gpu.release(detail); } };
   };
 
-  /** The light of two pictures, `was` and `now`, mixed by `gone`, how far the one has become the other: for somebody who stays while the place changes. */
-  const lightBetween = (was, now, gone) => {
-    const [a, b] = [lightOf(was), lightOf(now)];
-    const [light, detail] = [gpu.acquire(LIGHT_W, LIGHT_H, 'rgba16f'), gpu.acquire(1, 1, 'rgba16f')];
-    for (const [key, target] of [['light', light], ['detail', detail]]) gpu.pass({ program: between, inputs: { uImage: a[key], uNext: b[key] }, uniforms: { uGone: gone }, target });
-    for (const lit of [a, b]) lit.release();
-    return { light, detail, release: () => { gpu.release(light); gpu.release(detail); } };
-  };
-
   return {
     lightOf,
-    lightBetween,
     /** The textures of a sheet that is there, for what draws things. */
     texturesOf,
     /**

@@ -1,6 +1,6 @@
 # DR-23: LSD and mushrooms show what they are where the page opens
 
-> **Status 2026-12-26:** steps 1 to 3 done on `dr-23`; step 4 ordered from its sheets.
+> **Status 2026-12-26:** steps 1 to 4 done on `dr-23` and reviewed; step 5, the mends after the review, ordered.
 
 **Branch:** `dr-23`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **Step 1 is built to last.** **Step 2 is a trial:** drawn and reported, and the main session chooses. Every figure here is guessed.
 
@@ -107,6 +107,53 @@ If a third is needed, the share of the frame that is the tiles' may change, or t
 | The other drafts | the same bytes |
 
 If full cover makes the top a crowded picture in which neither pattern can be picked out, stop where it is best and say so: what matters is that both can be picked out and that no large part is bare. Draw the four sheets at 0.75 and 1 again.
+
+## Step 5: nothing flickers when the camera moves
+
+Added on 2026-12-26 from a review of `e74de75`, and tried by a second reader. The page's own two scenes are far steadier than on today's page, and the top is covered. A clip held in the hand is not steady, and that is what a visitor brings. `docs/work-orders/DR-23/move.mjs` draws and counts it (its head says how; it needs this branch's `web/tests/slidetools.mjs`): the two effects alone, 640 by 360, the Park Service's room from second 28, two seconds at 24 frames.
+
+| Blocks that change by over 10 levels in a frame, mean and worst, in percent | Today | `e74de75` | Tried: parts 1 and 2 below |
+|---|---|---|---|
+| 0.5, version 0 | 0.37; 3.5 | 0.61; 5.1 | 0.45; 4.4 |
+| 0.5, version 1 | 0.39; 3.5 | 0.64; 4.5 | 0.46; 4.5 |
+| 0.5, version 2 | 0.37; 3.5 | 0.92; 7.0 | 0.42; 4.1 |
+| 0.6, version 0 | 0.50; 4.1 | 1.18; 7.5 | 0.48; 4.5 |
+| 0.75, version 0 | 0.71; 4.5 | 0.91; 6.8 | not counted |
+| 1, version 0 | 1.24; 12.1 | 0.71; 5.3 | 0.64; 4.7 |
+
+**Merge the session branch first.** It has the tool, and the mend of the test that failed on your last run ("Save picture", in `still-clip.test.mjs`: the test's own fault, not yours). `one-course.test.mjs` and `paused-people.test.mjs` conflict: the deliriants' figures are the session branch's, and LSD's and psilocybin's are yours. What "the same bytes" means below is this merge before your first change.
+
+**1. `lead` does not fall back with a move.** `settle` reads every effect at 0.7 to 1 times the level, and `lead` climbs from 0.5 to 0.7. So at 0.75 a moving camera held it at 0.19 to 0.61 for ten seconds, and ridges lay over tiles again, both half there. `settledValues` (`web/lib/profile.js`) reads `lead` at `now`, as it reads the blinks, and all else as before. The parameter says so itself, by a key beside `steady` that you name, and not by its name in the loader. Do not give the key a default in `prototypeEntries` (`prototype.test.mjs` compares the entries whole). `settledValues` returns early where a profile has no `blinks`: that condition changes too. The page, the save and `window.sensorium.clip` all go by it, so none needs a change of its own. `lead` still climbs with the come-up. Say it in `docs/PROFILES.md` where `settle` is described and in the head of `web/lib/settle.js`. A test in node holds it: with `open` under `now`, `lead` is read at the one and `amount` at the other, with `blinks` in the profile and without.
+
+**2. No nest goes by the grain.** A nest that did changed its mind in front of the viewer: on the clip at 1 a chevron became a hexagon from one frame to the next, and in the room at 0.5 a nest on the curtain came and went nearly every other frame in version 5. The slide test did not see it, since it draws one seed. In `FIGURES` (`surface-relief.js`) every figure goes by its hash, `back` is 0, and the long lozenges and what only they need go. The ridges still turn along a grain by `across` in `figureAt`. The main session looked at the two side by side at 0.5: nothing is missed.
+
+The test "with corners the ridges lie along a strong grain" then gives 0.480 at 30 degrees for a bar of 0.6. That is what `across` does alone. Try its weight (0.7 of `FIGURE`) at 1.0 and 1.4: take the greatest that keeps the clip at 0.5 within 0.5 percent in versions 0, 1 and 2, and set the bars a little under what it gives, but clearly over what the test gives with `across` at 0. Say in the test and in the report that the claim is less than it was, and why.
+
+**3. A black picture keeps its ridges.** At 1 the tiles draw nothing on black, and the ridges have given way to them: 59 percent of a black frame is bare, for none today. The reviewer's mend, in `STANDING`: `mix(1.0, ridgesKeep(...), smoothstep(0.02, 0.1, near.a))`. None is bare with it, and a dark room keeps its pixels. A test holds it: a black frame at 1, by the measure of step 4.
+
+**4. The tests see it.** The slide test reads the draft's own `lead` and no longer sets it to 0. [At 1 with `lead` 0 it judged eyes that `gaze` closes and opens, 0.83 percent in version 1, which the draft does not show.] It draws the seeds of versions 0 to 5 at 0.5 on 360 rows with 16 frames, and at 1 on 720 rows with 6, and seed 7 as now. Split the file if it passes 400 seconds. And each of these breaks went unnoticed. Each is to fail a test, one test for several where that can be:
+
+| Break | Where |
+|---|---|
+| a patch turns at `lead` 0.15 with no fade | `surface-geometry.js` |
+| `lead` rounded to 0 or 1 | `surface-geometry.js` |
+| the front as wide as it was before step 4 | `surface-geometry.js` |
+| no `shared` handed over, so that every version has one field | `web/lib/render.js` |
+| a `shared` of its own for each effect, so that the two fields do not match | `web/lib/render.js` |
+
+`cost.test.mjs` still lets LSD read 545 texels a pixel, and it read 375: set the bar about a tenth over what is built.
+
+| Check | How it is held |
+|---|---|
+| The clip at 0.5, 0.6, 0.75 and 1, versions 0, 1 and 2 | `move.mjs`: the table above with a column for what is built. At 0.75 and 1 `lead` is 1 throughout. Look at the frames in order, not at the figures alone |
+| The top is not barer than the middle in motion either | on the clip's frames, by the measure of step 4: 0.75 and 1 cover no less than 0.5. [Tried: 81 percent at 0.75 for 76 at 0.5.] |
+| The page's own scenes | the slide test, the moving hillside, and step 4's shares: no share falls by over two points from step 4's |
+| Psilocybin and the other three drafts | the same bytes |
+| Intensity 0 | the input |
+
+Draw one sheet: the hillside, the moss path and the room at 0.5 in versions 0 and 5, before this step above and after it below.
+
+**Not in this step:** the straight bare strips between two patches of tiles on a plain surface. They stand there, and are more than "the seam where a patch changes its tiling": let the report say so.
 
 ## Report
 

@@ -1,4 +1,4 @@
-// The internal-hallucination module as it was before FX-99, byte for byte but for the address of an import and this line: things.test.mjs holds the frames with no thing to its pixels.
+// The internal-hallucination module as it was before FX-99, byte for byte but for the address of an import, the light of somebody carried over a change (that of the next place: what mixed the two is gone since DR-25) and this line: things.test.mjs holds the frames with no thing to its pixels.
 // Internal hallucination (FX-91), a page prototype (HK-02): a waking dream behind closed eyes. The whole frame is one lit
 // place that could be real, with somebody in it who is not there, one thing in it that is not right, and after a few
 // seconds the viewer is somewhere else. Effect Index entry: internal hallucination (docs/EFFECTS.md links it), which this
@@ -837,7 +837,7 @@ export default {
           const { person, spot, t, sheet, here } = found;
           const target = take(width, height, 'rgba16f');
           if (sheet) {
-            const lit = places.length > 1 ? crowd.lightBetween(...places, gone) : crowd.lightOf(ground);
+            const lit = crowd.lightOf(places.at(-1));
             const [, shift, phase] = person.breath;
             crowd.draw({
               image: ground, ground, target, lit, name: sheet, x: spot.x, y: spot.y - 0.8 * spot.size, size: spot.size, slim: spot.slim ?? 1, longer: spot.longer ?? 1, loop: spot.loop, facing: spot.facing, shade: !person.ordinary,

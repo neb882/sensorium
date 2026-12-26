@@ -1,6 +1,6 @@
 # FX-113: DMT's finest walls without a grain of coloured dots
 
-> **Status 2026-12-26:** step 1 done on `fx-113` and taken; step 2 ordered from it.
+> **Status 2026-12-26:** done, reviewed, mended and merged (`docs/reports/FX-113.md`).
 
 **Branch:** `fx-113`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **Step 1 is a trial.** Step 2 is built after the main session's answer.
 
@@ -56,6 +56,29 @@ Rewritten on 2026-12-26 from the report of step 1 (`docs/reports/FX-113.md` on t
 Then the tests of "What must stay", `node tools/sweep.mjs dmt-draft`, `docs/EFFECTS.md` if a sentence there is no longer true, the comment at the head of `fractal-space.js`, the report brought up to date, one push, and the CI run read on your head commit.
 
 Draw for the owner, today beside new, each 640 wide or more: versions 13 and 15 at second 17 and version 7 at second 11 with the eyes open, and version 12 at second 17 behind the lids.
+
+## Step 3: the mends after the review
+
+A reviewer drew 32 versions and every shape of picture. The change is sound and is taken. These are left.
+
+**1. The panes keep the scene.** In the drawing of flat steps (`uDrawn.z`) the walls turn into one flat, stronger colour at level 1: version 6 at second 19 has a chroma of 0.319 where today's shader at 9 rays a pixel has 0.200, and is 21.1 levels off that in blocks of 8 by 8, where today's page is 8.6 off. `OWN` works there through `tint`, twice, over colours that are flat already. In both places that draw the panes `tint` becomes `uPainted`. The reviewer tried it: 0.245 and 11.2, the other drawings to the byte, the dots as few. Draw versions 6 at 19, 0 at 11, 5 at 17 and 3 at 17 at level 1, on the still hillside, before and after, and look.
+
+**2. The fold is written twice, so a test holds the two together.** `seenAt` folds the space again for the light. With its line for `OPEN` taken out, the walls that face the view are lit wrongly by up to 22 levels and no test notices. The test puts this in place of the last line of the program and asks for black, with a wall that faces the view among the places it draws, and fails with the line taken out:
+
+```
+vec3 at = from + along * t; float a = 0.25 * seenAt(at).x, b = distanceAt(at);
+outColour = vec4(vec3(abs(a - b) > 1e-6 * max(b, 1e-3) ? 1.0 : 0.0), 1.0);
+```
+
+Give the function a name of its own: `being.js` has a `seenAt` too.
+
+**3. Tests that miss their part.** The colour at level 1 has an upper bar as well (version 6 at second 19, between the mended and the built figure, room on both sides). A bead of somebody fails with the two sides of `beadLaid`'s mix changed over. The small target of the mean goes back to the pool: a further frame makes no new texture. The closed list's 0.3 is held.
+
+**4. Words.** A wall reads the scene soft or as its mean, and practically never sharp: line 7 and the comment by `OWN` in `fractal-space.js` and `docs/page/prototypes.md` say more than that. "Nothing on a wall is drawn finer than a pixel" is true of the scene and the light, and not of the outlines and bands: `docs/EFFECTS.md`, `prototypes.md`, line 7.
+
+**5. A guard.** `pow(1.0 - abs(dot(n, along)), 3.0)` takes `max(0.0, ...)`: a hair below nought is no number on some cards.
+
+Then the tests of "What must stay", the report brought up to date (what is worse than today: the panes' colour, and a very bright picture a little darker on the finest walls), one push, and the CI run read on your head commit.
 
 ## Report
 
