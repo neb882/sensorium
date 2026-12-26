@@ -3,6 +3,7 @@
 // clip is committed.
 import { rgbaToRgb } from './pagetools.mjs';
 import { ONE_STEP } from './support.mjs';
+import { encodeClip } from './savetools.mjs';
 
 /**
  * Records a canvas of `width` by `height` for `seconds`, as WebM, and returns the file's bytes. A square moves
@@ -52,6 +53,30 @@ export async function makeClip(browser, { width = 160, height = 90, seconds = 2,
   } finally {
     await page.close();
   }
+}
+
+/**
+ * The clip of `makeClip`, made frame by frame at exact times and not recorded at real time (`encodeClip`; `page` must be on the
+ * site). For a test that reads the clip's own frames: on a loaded runner the recorder can miss a third of a second and more, and no
+ * seek finds a frame that is not in the file.
+ */
+export function exactClip(page, { width = 160, height = 90, seconds = 2, fps = 30 } = {}) {
+  const side = Math.round(height / 3);
+  const count = Math.round(seconds * fps);
+  const rgb = Array.from({ length: count }, (_, i) => {
+    const out = new Uint8Array(width * height * 3);
+    const left = Math.round((i / count) * (width - side));
+    const top = Math.round(height * 0.5);
+    for (let y = 0, k = 0; y < height; y++) {
+      for (let x = 0; x < width; x++, k += 3) {
+        const inside = x >= left && x < left + side && y >= top && y < top + side;
+        const [r, g, b] = inside ? [0xd8, 0xa0, 0x30] : y < Math.round(height * 0.4) ? [0x3a, 0x78, 0xc8] : [0x7a, 0x6a, 0x4a];
+        out[k] = r; out[k + 1] = g; out[k + 2] = b;
+      }
+    }
+    return out;
+  });
+  return encodeClip(page, { count, width, height, rgb }, { fps });
 }
 
 /** Gives the page's file chooser a clip, as a file from the device. */

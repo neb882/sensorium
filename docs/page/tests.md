@@ -35,6 +35,9 @@ drawn, and in software on CI one drawing of a heavy draft has taken 15 seconds.
   20 ms of the page's clock finds few of them while the page draws, and a count of the looks then judges the machine.
 - Where a test judges a number of draws, sleep for what has to pass and then wait for the number. A sleep alone gives a slow machine
   too few of them, and a check of every one of none passes.
+- A test that reads a clip's own frames makes the clip with `exactClip` (`tests/videotools.mjs`), frame by frame at exact times.
+  `makeClip` records at real time, and on a busy machine the recorder can leave a hole in the file that no wait and no second try
+  fills. [CI's run 51936092913: no frame between 0 and 0.361 seconds.] `makeClip` is for a test that only needs a video to play.
 - A wait whose failure is caught and passed over costs its whole limit in every run. Wait for what does come.
 - Take the count of draws just before the action whose draw you want, and wait with `drawnAfter`. A count taken earlier may be passed
   already, and the test then reads the picture before. Before the first draw there is no count: read it as 0, as `draws` does.
