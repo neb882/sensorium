@@ -458,7 +458,8 @@ lets each patch of the scene sink to nearly plain and rise again in its own time
 seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
 paler ring, a small light. They open slowly, look about, now and then blink, and close back into a coil. `skyline`
 keeps the round ridges clear of a sky: they fade over the last ridge before it, and so off a bare stem that stands before
-one, so that the skyline stays one line. A plain sky
+one, so that the skyline stays one line. A sky here is a plain place at least 1.55 times as light as the ground, or 1.15 times
+where it is blue: a pale wall keeps its ridges, and a grey sky over snow or in mist has no fade before it. A plain sky
 takes no ridges, in any light, between trees, and over snow or pale ground. Where a wall and a sky cannot be told apart the
 place is left clean, since a sky full of coils is seen at once. So a pale plain wall much lighter than its floor stays clean
 unless the frame shows a room by four things together: the wall runs down past the middle, the floor is smooth, the top is

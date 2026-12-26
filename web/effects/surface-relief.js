@@ -34,7 +34,8 @@
 // what follows it says how. Steps 3 and 4 are then left out, and between 0 and 1 both are drawn and mixed. At 0 nothing of it runs.
 //
 // The skyline. A stroke at the edge of a sky took in sky and ground by turns, and tore the edge into scraps. With `skyline` the
-// round ridges fade out over the last ridge before a sky, and so off a thin stem that stands before one (SKY and what follows it). At 0 nothing of it runs. The straight ridges have a rule of their own (STANDING).
+// round ridges fade out over the last ridge before a sky, and so off a thin stem that stands before one (SKY and what follows
+// it). At 0 nothing of it runs. The straight ridges have a rule of their own (STANDING).
 //
 // The swell. With `swell` the height is scaled by a level that rises and falls every `breath` seconds, in patches of PATCH of
 // the height that each have their own time. The times are spread evenly, so the frame as a whole never sinks. Low, the wave
@@ -352,14 +353,23 @@ void main() {
 
 // How far the ridges keep clear of a sky, for `skyline`: four small maps at half the field's size, with a blur between them.
 // SKY says where the sky is (g) and where it is plain besides (r): a light stone on the ground is as light as a sky, and is not
-// plain. A sky is never plain close to its own edge, so CLEAN takes it on from its plain part, blurred, to what is as light
+// plain. It asks for more than `standing` does, since what is taken for a sky here loses its ridges for a ridge's width all round:
+// 1.55 to 1.75 times the ground's lightness, or 1.15 to 1.35 where it is blue. The pale walls of rooms are at 1.3 to 1.6 and none
+// of them blue; most skies are at 1.7 to 2.5, and dim ones blue. A grey sky over snow or in mist has no fade before it.
+// A sky is never plain close to its own edge, so CLEAN takes it on from its plain part, blurred, to what is as light
 // beside it. CLEAR reads that, blurred over half a ridge: 1 where the ridges may stand, 0 at the edge.
 const SKY = `
+uniform sampler2D uNear;
+uniform sampler2D uTextured;
+uniform sampler2D uGround;
 out vec4 outColour;
-${STAND_GLSL}
+${TEXTURED_AT}
 void main() {
   ivec2 here = min(2 * ivec2(gl_FragCoord.xy), textureSize(uNear, 0) - 1);
-  float sky = standing(here).y;
+  vec4 frame = texelFetch(uGround, ivec2(0), 0);
+  vec4 near = texelFetch(uNear, here, 0);
+  float blue = smoothstep(0.12, 0.22, (near.b - near.r) / (near.r + near.g + near.b + 1e-6)), least = mix(1.55, 1.15, blue);
+  float sky = smoothstep(least, least + 0.2, near.a / frame.r) * (1.0 - frame.a);
   outColour = vec4(sky * (1.0 - smoothstep(0.5, 1.0, texturedAt(uTextured, vec2(here) + 0.5))), sky, 0.0, 1.0);
 }`;
 
@@ -1108,7 +1118,7 @@ export default {
             const { sky, clean, clear: last } = skyPrograms();
             const [half, spare, plain] = [0, 1, 2].map(() => take(Math.ceil(fw / 2), Math.ceil(fh / 2)));
             clear = take(Math.ceil(fw / 2), Math.ceil(fh / 2));
-            gpu.pass({ program: sky, inputs: { uNear: near, uTextured: textured, uGround: ground }, uniforms: stand, target: half });
+            gpu.pass({ program: sky, inputs: { uNear: near, uTextured: textured, uGround: ground }, target: half });
             blur(half, spare, plain, 0.35 * wave);
             gpu.pass({ program: clean, inputs: { uSky: half, uPlain: plain }, target: clear });
             blur(clear, spare, plain, 0.25 * wave);
