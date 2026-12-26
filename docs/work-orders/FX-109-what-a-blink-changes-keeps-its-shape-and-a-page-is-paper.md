@@ -1,6 +1,6 @@
 # FX-109: deliriants, what a blink changes keeps its shape, and a page on a wall is paper
 
-> **Status 2026-12-26:** written, read twice, started on `fx-109` once FX-105 and FX-106 were on the session branch: FX-105 changed the same draft and `projections.js`, and the rule for a sky is FX-106's.
+> **Status 2026-12-26:** built on `fx-109` to e00cb5b and reviewed: no blocker, seven faults. "Round 2" at the end says what is still to do, and overrides the steps above it where they differ. Not merged.
 
 **Branch:** `fx-109`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** five hours. Commit after each step.
 
@@ -72,3 +72,43 @@ At full size, at 0.7 and 1: versions 0 to 7 at seconds 8, 16 and 22 on the hills
 ## Left alone
 
 The chair, the people, the insects, the light, where the dream hangs its page. What `twitches`, `drifting` and `long-shadows` do to edges.
+
+## Round 2 (2026-12-26, after the review of e00cb5b)
+
+**Budget:** two hours. Merge the session branch into `fx-109` first: ketamine's FX-110 is on it. The same files as above, and `web/tests/changed-things.test.mjs` and `web/tests/paper.test.mjs`.
+
+`docs/work-orders/FX-109/round-2.diff` has the reviewer's mends for 1, 4 (its first half), 5, 6 and 7. It applies to e00cb5b, and `paper.test.mjs` passed with it. Take it as a start and read it before you keep it.
+
+| # | What a visitor sees at e00cb5b | After this round |
+|---|---|---|
+| 1 | A clip cuts from a room to a hillside, and the page hangs on in the open sky for 13 to 22 seconds | At a cut a page is let go in that frame, and hung on the new picture's wall if it has a bare one |
+| 2 | On the default course a page goes in one frame, in full view, on nearly every way down. Of a ten-second way up at 0.7, 12 versions of 32 never have a page, and 25 at 0.6 | Every version has a page at every level of the slider from 0.55 up, and no page goes in one frame in the open but at a cut |
+| 3 | The wider ring reads past the picture's edge: a strip deeper than 0.02 of the height is mirrored at 82 to 98 blinks of 192 on wide pictures, where it was 1 to 31. In the upright room the luggage stand has an X at the edge | The strip is rare again |
+| 4 | "Save picture" of a paused photo writes another text on the page than the screen shows. So does every new session: a change of the drawing's size, a seek, graphics lost and back | The same text. And the same place, as far as the drawing's size allows |
+| 5 | A page on the chest of a plain shirt, on a large smooth oval of one tone, and in the blue sky over snow | None there |
+| 6 | Pause as the lids close: a page pops up in the paused picture | It does not |
+| 7 | With the blinks off and no bare wall the graphics card is read back at every frame | At most once a second |
+
+How:
+
+- **2.** The draft's `panels` becomes `[[0, 0], [0.15, 0], [0.35, 0.5], [0.6, 1], [1, 1.5]]`. A page is hung only where `panels` rounds to one or more. One that hangs stays until the next fully shut frame, where the count is taken again. While `panels` is under 0.5 a page that still hangs thins out with it, shadow and marks too, by `panels / 0.5`. So on the way down it goes at a blink if one comes, and otherwise thins out over the levels from 0.35 to 0.15. That goes back on "never a fainter one" and "at once when `panels` falls to 0" of step 2, on purpose, for the way down only: at a level that stays, a page is solid or is not there. The first frame of a session, and a frame after a jump, hang by the same rule. Say so in the entry's `source`. Worked out on the blinks' own schedule, 32 versions over 30 seconds, for the quick and the slow way up at 0.55, 0.6, 0.7, 0.85 and 1: every version has a page, and it thins out over 1.3 to 2.5 seconds, by at most 0.03 of its strength a frame at 24 frames a second. Nobody has drawn it: look at it, and say so if it looks wrong.
+- **3.** In `freshOf`: where a thing's middle is within two of its half-sides of an edge of the picture, the part of its shift that points toward that edge is turned away from it. The reviewer worked it out and drew nothing: the counts fall to between 17 and 62 of 192. Look at the frames. Where a tilt alone still mirrors a strip deeper than 0.04, make the tilt smaller, but keep check 2.
+- **4.** The text goes by the number of blinks so far, as the diff has it. The place moves because the cells follow the drawing's size: 10 to 19 of 32 versions between 640 and 480 wide, 0 to 9 between 1280 and 960. Try finding the wall on a copy of the picture with a set number of lines, whatever the drawing's size. If that has not worked within half an hour, leave it and give the figures.
+- **5.** A bare surface has to touch the top or a side of the picture, and `BLUE_LIGHT` becomes 0.6. The upright and the square room lose the page on the blind: that is wanted. An even grey sky over dark ground stays as it is.
+- **The words.** `projections`' `summary` and the note on `panels` are shown under Tune, and still tell of pages that scroll and glow. Say what `paper` does.
+- **The report.** Its line "the likely cause, not traced" is wrong: the first blink comes near second 6, while the level is still under 0.5, and the next after the top. Put that right.
+
+Tests, each broken once to see it fail:
+
+1. A cut lets a page go in the same frame (1).
+2. Over a course of ten seconds up and ten down at 0.6, 0.7 and 1, versions 0 to 31, by the blinks' own schedule and without drawing: every version has a page; none goes in the open at `panels` 0.5 or more. And one drawn case where a page thins out (2).
+3. The depth of the mirrored strip over 192 blinks on the hillside and the upright room: at most 45 deeper than 0.02 on the first and 70 on the second, and none deeper than 0.06 (3). If that cannot be met together with check 2, give the figures and set the bar at what you reach.
+4. A second session begun at the same second says the same (4).
+5. A smooth oval and a shirt, both drawn by the test, and a blue sky over snow have no page. The four rooms keep theirs in 24 versions or more (5).
+6. A paused redraw as the lids close hangs nothing (6). A redraw takes no blink.
+7. No more than one read of the card in a second with the blinks off (7).
+8. What no test noticed when the reviewer broke it: the rule for uneven light, the one for too light a place, where a page's foot may be, two pages that overlap, a page that turns with the camera, "comes and goes at once with no blinks", that both the writing and the grid of days occur, zones that meet in `object-alteration`, and its second thing never drawn.
+
+Checks 1 to 6 of the table above hold as before: measure 1, 2, 4 and 6 again.
+
+Look at, at full size: the way down at 0.7 and 1 in the room and the waiting room, versions 0 to 3, twelve frames a second over the last ten seconds, for how a page leaves; the edge cases of 3 on the room, the street and the upright room, before and after; a cut from the room to the hillside and to the waiting room. In the report: one sheet of a page leaving, and one of the edges.

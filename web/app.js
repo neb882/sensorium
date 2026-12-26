@@ -9,7 +9,7 @@ import { StillClip } from './lib/still-clip.js';
 import { openCamera, cameraWords, askCamera, otherWish, videoInputs, facingOf, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED, HEADPHONES, NO_SOUND_OF_ITS_OWN } from './lib/camera.js';
 import { Schedule, closedness, firstStart, floorGap } from './effects/blinks.js';
 import { versionSeed } from './lib/seed.js';
-import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
+import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, tellingChoices, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { createSettle, createEyes } from './lib/settle.js';
@@ -1335,11 +1335,13 @@ function eyesNow() {
 
 /**
  * One version of a profile's raw data, parsed (PF-02): its choices taken and its spreads applied (`versionedWith` of
- * lib/profile.js), checked against `fileName` as the data itself is. Gives `{ parsed, taken }`. It refuses what `api.parse` refuses.
+ * lib/profile.js), checked against `fileName` as the data itself is. Gives `{ parsed, taken }`, `taken` without the choices
+ * that change nothing in this version (`tellingChoices`). It refuses what `api.parse` refuses.
  */
 function versionParse(raw, version, fileName = null) {
   const { profile, taken } = api.versionOf(raw, version, fileName);
-  return { parsed: api.parse(profile, fileName), taken };
+  const parsed = api.parse(profile, fileName);
+  return { parsed, taken: tellingChoices(raw, parsed, taken) };
 }
 
 /**

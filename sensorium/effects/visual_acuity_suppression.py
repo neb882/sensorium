@@ -14,8 +14,10 @@ middle and its outer part as the only places: it uses the weight from the centre
 Standing: described (the entry). The outer part blurred while the middle stays sharper was seen in the same video's
 sink.
 
-How it works, in linear light. The standard deviation along `angle` is `blur` times the height, and across it
-`across` times that. A round blur over the whole frame (`across` 1, `place` 0) is two passes of one Gaussian, down
+How it works, in linear light. The standard deviation along `angle` is a part of the picture's shorter side, set by
+`blur`, and across it `across` times that. (Until FX-110 it was a part of the height, so that an upright picture was
+blurred more against its width than the same picture held wide.) A round blur over the whole frame
+(`across` 1, `place` 0) is two passes of one Gaussian, down
 and then across, as it was before the blur could be stretched or placed. A blur at an angle of exactly 0, 90 or
 180 degrees is the same two passes, each with its own standard deviation. At any other angle it is two line passes
 (`blur_line`): the picture moved along the angle by each whole number of pixels within the Gaussian's reach, each
@@ -25,7 +27,7 @@ are about six times slower than the passes down and across (2.0 to 2.5 seconds a
 mixed with the input by the place weight, and where the weight is 0 the input's own numbers come back.
 
 How `blur` is read (FX-38). The standard deviation grows faster as `blur` rises: it is `spread(blur)` of the
-height, 0 at 0, 0.05 at 0.05, and in between `0.05 * (exp(3.5 * blur / 0.05) - 1) / (exp(3.5) - 1)`. Before, it was
+shorter side, 0 at 0, 0.05 at 0.05, and in between `0.05 * (exp(3.5 * blur / 0.05) - 1) / (exp(3.5) - 1)`. Before, it was
 `blur` itself, and a quarter of the range already made 69 percent of the mean change to the photograph that the top
 makes (`docs/EFFECTS.md`, "Faults seen by a second model", fault 6). With the bend, a quarter, a half and three
 quarters of the range make 25, 59 and 78 percent of it on the photograph (`web/photo.png`). The bend 3.5 was fitted to
@@ -55,7 +57,7 @@ BLUR_BEND = 3.5
 
 
 def spread(blur: float) -> float:
-    """The standard deviation, as a part of the height, that the parameter `blur` asks for."""
+    """The standard deviation, as a part of the shorter side, that the parameter `blur` asks for."""
     return even_steps(blur, 0.05, BLUR_BEND)
 
 
@@ -170,8 +172,9 @@ class VisualAcuitySuppression(Effect):
             0.05,
             0.0,
             "How much the picture is blurred. At 0.05 the standard deviation of the Gaussian blur along its long "
-            "axis is 0.05 of the picture's height. Below it the blur's size grows slowly at first and faster near "
-            "the top, so that equal steps make near-equal changes to a photograph. Raising it spreads each point "
+            "axis is 0.05 of the picture's shorter side, so that a picture held upright is blurred as much as the same "
+            "picture held wide. Below it the blur's size grows slowly at first and faster near the top, so that equal "
+            "steps make near-equal changes to a photograph. Raising it spreads each point "
             "of the picture over a wider spot and takes more detail from it.",
             strength=True,
         ),
@@ -206,7 +209,7 @@ class VisualAcuitySuppression(Effect):
             return frame
         blur = spread(values["blur"])
         height, width = frame.shape[:2]
-        sigma = blur * height  # in pixels; a fraction of the height looks the same at any size
+        sigma = blur * min(height, width)  # in pixels; a part of the shorter side looks the same at any size
         across, angle, place = values["across"], values["angle"], values["place"]
         if across == 1.0 and place == 0.0:
             # The round blur over the whole frame, as it was before it could be stretched or placed.

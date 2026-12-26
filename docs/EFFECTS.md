@@ -120,7 +120,8 @@ Parameters: `separation`, `angle`, `balance`. Missing: sway of the effect's own.
 
 [Index](https://effectindex.com/effects/visual-acuity-suppression). Built, described (the stretch and the placing are
 guessed). Python and page. The frame is blurred by a Gaussian in linear light, round or stretched along one
-direction, over the whole frame, its middle or its outer part. Parameters: `blur`, `across`, `angle`, `place`.
+direction, over the whole frame, its middle or its outer part. `blur` is a part of the picture's shorter side (FX-110), so that a
+picture held upright is blurred as much as the same picture held wide. Parameters: `blur`, `across`, `angle`, `place`.
 Missing: a blur that changes direction across the frame, other parts of the frame, and the disc shape of a real
 out-of-focus lens.
 
@@ -357,7 +358,7 @@ that walks forward, a moving drawing, content that matches the scene, and a way 
 
 Built to [visual disconnection](https://effectindex.com/effects/visual-disconnection), with a plain name, as `receding` is.
 Page only, built, guessed (FX-96); what it holds, a dark without an end, dim clouds and great shapes, is described there and on
-PsychonautWiki's page of the same name. The dark closes in from the frame's edges, and then the scene grows smaller and hangs
+PsychonautWiki's page of the same name. The dark closes in from the frame's edges, evenly at first and torn as it closes (FX-110), and then the scene grows smaller and hangs
 in it, turning slowly, seen through an uneven round opening that dissolves at its edge. Very large dim clouds drift behind, and
 enormous blurred pillars, slabs, rings and stairs pass by, lit on the side that faces the scene and black on the other, with one
 more of them near the top. The ketamine draft shows it
@@ -459,6 +460,8 @@ Built to [visual disconnection](https://effectindex.com/effects/visual-disconnec
 built, guessed. The scene draws away to the far end of a long dark hall and is its only light, glowing on the walls
 and a wet floor, with rows of columns sliding past toward it. The scene keeps its size up to a `distance` of about 0.11,
 while the walls come in from outside the frame, so no edge of it is seen twice; its light on the hall is near grey (DR-16).
+The view tilts and drifts slowly, in a way that hangs on the seed, so each version has its own (FX-110). `ribs` 0 is a bare
+vault with no columns. With shallow columns or none the floor mirrors only what stands upright. The ketamine draft has three halls of it.
 Parameters: `distance`, `walls`, `ribs`, `pace`, `sway`, `round`, `soft`. Missing: walls that turn or branch. Another place is `adrift`.
 
 ### `tunnel`

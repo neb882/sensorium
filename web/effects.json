@@ -1468,7 +1468,7 @@
         "low": 0.0,
         "high": 0.05,
         "default": 0.0,
-        "does": "How much the picture is blurred. At 0.05 the standard deviation of the Gaussian blur along its long axis is 0.05 of the picture's height. Below it the blur's size grows slowly at first and faster near the top, so that equal steps make near-equal changes to a photograph. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
+        "does": "How much the picture is blurred. At 0.05 the standard deviation of the Gaussian blur along its long axis is 0.05 of the picture's shorter side, so that a picture held upright is blurred as much as the same picture held wide. Below it the blur's size grows slowly at first and faster near the top, so that equal steps make near-equal changes to a photograph. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
         "strength": true,
         "steady": false
       },
