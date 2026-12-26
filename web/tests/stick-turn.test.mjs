@@ -107,7 +107,7 @@ before(async () => {
 
     /**
      * Draws `frames` through one new Session of `renderer` ('now' or 'before'). A frame is { index, seconds, repeat } with
-     * either `window` ([x, y], `windowAt`) or `turned` ({ turn, zoom }, `turnedAt`), and `fed` ({ x, y, turn, zoom }) where
+     * `faint` where the window is drawn at an eighth of its contrast, and either `window` ([x, y], `windowAt`) or `turned` ({ turn, zoom }, `turnedAt`), and `fed` ({ x, y, turn, zoom }) where
      * the test stands for the follow. Returns for each { digest, equal, moved, place, stroke }; `keep` names a frame's change.
      */
     const run = ({ data, frames, renderer = 'now', intensity = 1, seeds = [] }) => {
@@ -117,6 +117,7 @@ before(async () => {
       try {
         return frames.map((f) => {
           const image = f.window ? windowAt(f.window[0], f.window[1]) : turnedAt(f.turned);
+          if (f.faint) for (let i = 0; i < image.data.length; i++) if (i % 4 < 3) image.data[i] = 110 + 0.125 * (image.data[i] - 110);
           const values = profileValues(profile, f.intensity ?? intensity, {}, f.seconds);
           feeding.moved = f.fed ?? null;
           const out = made.frame(image, values, { index: f.index, seconds: f.seconds, repeat: f.repeat ?? false }, { show: false });
@@ -200,6 +201,8 @@ test('4. with no turn and no zoom fed, each of the three draws today\'s pixels o
   const frames = Array.from({ length: 24 }, (_, i) => ({ window: [400 + 2 * i, 250 + i], index: i, seconds: i / FPS, fed: { x: -2 * i, y: -i, turn: 0, zoom: 1 } }));
   for (const [name, effect] of [['projections', EVERY], ['drifting', DRIFTING], ['symmetry', SYMMETRY]]) {
     const data = profileOf(name, [effect]);
+    // Since FX-105 no page is drawn on ground as rough as the forest: the pages are on a faint copy of it, as smooth as a papered wall.
+    for (const f of frames) f.faint = name === 'projections';
     const now = await run({ data, frames });
     const was = await run({ data, frames, renderer: 'before' });
     assert.ok(now.every((f) => !f.equal), `${name}: every frame is changed`);
