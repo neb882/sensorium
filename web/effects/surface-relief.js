@@ -58,6 +58,7 @@ import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { meanLightness } from '../lib/adapt.js';
+import { LEAD_GLSL } from '../lib/lead.js';
 import { AT_GLSL, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
@@ -715,7 +716,12 @@ const STANDING = `
 uniform sampler2D uEye;
 uniform float uWave;
 uniform bool uGazing;
+uniform float uHigh;
+uniform float uOff;        // from the middle of a field pixel to that of one of 360 rows, in heights, as surface-geometry has it
 out vec4 outColour;
+${HASH_GLSL}
+${SCENE_GLSL}
+${LEAD_GLSL}
 ${STAND_GLSL}
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
@@ -740,6 +746,8 @@ void main() {
   mask *= 1.0 - (1.0 - frame.a) * smoothstep(0.15, 0.6, thin);
   float eye = uGazing ? texelFetch(uEye, here, 0).b : 0.0;
   if (eye > 0.0) mask += 0.5 * eye * (1.0 - mask) * (1.0 - stand.y) * smoothstep(0.0, 0.3, mask);
+  // Where the tiles of surface-geometry lead, the ridges give way.
+  if (uLead > 0.0) mask *= ridgesKeep(scenePoint(vec2(here)) / uHigh + uOff);
   outColour = vec4(mask, 0.0, 0.0, 1.0);
 }`;
 
@@ -1028,8 +1036,9 @@ export default {
     { name: 'gaze', low: 0, high: 1, default: 0, does: 'How many whorls close into eyes made of the surface\'s own ridges and light. At 0 none do, at 1 about one in five.', strength: false },
     { name: 'skyline', low: 0, high: 1, default: 0, does: 'How far the round ridges keep clear of a sky, so that its edge stays one line: they fade over the last ridge before it, and so off a thin stem that stands before one. At 0 they run up to it.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },
+    { name: 'lead', low: 0, high: 1, default: 0, does: 'How far the straight ridges give way in the patches that the tiles of surface-geometry lead in, which has the same parameter. At 0 they run on under them; round ridges always do.', strength: false },
   ],
-  create(gpu, { seed }) {
+  create(gpu, { seed, shared = 0 }) {
     const programs = {
       field: gpu.program('textured/field', FIELD),
       blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
@@ -1157,7 +1166,7 @@ export default {
           gpu.pass({ program: straight.figures, inputs: { uSlope: slope, uSoft: soft }, uniforms: { ...scene, ...nests, uSeed: seed, uHigh: high, uWhorls: values.whorls, uSeconds: info.seconds }, target: figures });
           nearest = gpu.acquire(fw, fh, 'rgba32f');   // whole numbers up to MOST_CELLS squared
           gpu.pass({ program: straight.nearest, inputs: { uFigures: figures, uSoft: soft, uSlope: slope }, uniforms: { ...scene, ...nests, uWave: wave, uHigh: high }, target: nearest });
-          gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near }, uniforms: { ...stand, uWave: wave, uGazing: eye !== null }, target: standing });
+          gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near }, uniforms: { ...scene, ...stand, uWave: wave, uGazing: eye !== null, uHigh: high, uOff: 0.5 / high - 0.5 / Math.min(height, 360), uLead: values.lead ?? 0, uShared: shared }, target: standing });
           gpu.pass({ program: straight.height, inputs: { uRound: b, uStanding: standing, uSwelling: swelling ?? near, uEye: eye ?? near }, uniforms: { uCorners: corners, uSwell: swell, uGazing: eye !== null }, target: spare });
           relief = spare;
         }

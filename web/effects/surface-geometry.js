@@ -46,6 +46,7 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { ADAPT_GLSL, meanLightness } from '../lib/adapt.js';
+import { LEAD_GLSL } from '../lib/lead.js';
 import { AT_GLSL, BLUR_PAIRS, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
@@ -240,6 +241,7 @@ uniform float uSize;
 uniform float uLine;
 uniform float uTime;       // seconds at \`speed\`
 ${HASH_GLSL}
+${LEAD_GLSL}
 ${SCENE_GLSL}
 const float PI = 3.14159265, PATCH = ${PATCH.toFixed(3)};
 const float CROSSING = 12.0, REACH = 0.8;   // seconds, and how far from its middle a patch goes, in heights
@@ -319,6 +321,13 @@ vec2 figure(Laid l, Tile t) {
   // By \`amount\`, a figure is there faintly and whole before it is strong: never as a stub.
   float shown = l.strength * smoothstep(0.75 * mine, 0.75 * mine + 0.2, l.share);
   shown *= smoothstep(0.0, 0.008, room);
+  // Where the ridges lead no figure stands: judged at its middle and at six places round it, so that none is cut.
+  if (uLead > 0.0) {
+    float keep = tilesKeep(at_);
+    for (int k = 0; k < 6; k++) keep = min(keep, tilesKeep(inScene(l, t.middle + 0.6 * t.off * vec2(cos(float(k) * PI / 3.0), sin(float(k) * PI / 3.0)))));
+    if (keep <= 0.0) return vec2(0.0);
+    shown *= keep;
+  }
   // The surface under the whole figure: its middle and six places round it.
   float stand = 0.0, clear = 1.0, sum = 0.0, squares = 0.0;
   for (int k = 0; k < 7; k++) {
@@ -641,8 +650,9 @@ export default {
     { name: 'ceiling', low: 0, high: 1, default: 0.85, does: 'The lightness above which the lines on surfaces fade out.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },
     { name: 'lift', low: 0, high: 1, default: 0, does: 'How far the lines leave the surfaces: one large pattern of 6 to 12 folds about the middle, over the air too, coming in from the frame\'s edges.', strength: true },
+    { name: 'lead', low: 0, high: 1, default: 0, does: 'How far the tiles keep to patches of their own and leave the others to the ridges of surface-relief, which has the same parameter. At 0 they stand everywhere.', strength: false },
   ],
-  create(gpu, { seed }) {
+  create(gpu, { seed, shared = 0 }) {
     const programs = {
       field: gpu.program('textured/field', FIELD),
       even: gpu.program('surface-geometry/even', EVEN),
@@ -693,7 +703,7 @@ export default {
         const { base, count } = patchesSeen(scene, fw, fh, high, off);
         const patches = gpu.acquire(9 * count[0], count[1], 'rgba32f');   // places, which a half float rounds
         gpu.pass({ program: programs.patches, inputs: { uSlope: slope }, uniforms: { ...scene, uBase: base, uHigh: high, uOff: off, uShare: share, uSeed: seed }, target: patches });
-        const laid = { ...scene, uBase: base, uSeed: seed, uScale: scale, uHigh: high, uOff: off, uAmount: values.amount, uSize: values.size, uLine: values.line, uTime: values.speed * info.seconds };
+        const laid = { ...scene, uBase: base, uSeed: seed, uScale: scale, uHigh: high, uOff: off, uAmount: values.amount, uSize: values.size, uLine: values.line, uTime: values.speed * info.seconds, uLead: values.lead ?? 0, uShared: shared };
         // Half the widest tile, on the screen: no figure that the frame shows has its middle further out.
         const edge = Math.min(96, Math.ceil(1.05 * values.size * high * moved.zoom) + 2);
         const figures = values.amount > 0 ? gpu.acquire(Math.ceil(fw / 2) + edge, Math.ceil(fh / 2) + edge, 'rgba32f') : null;   // places, which a half float rounds
