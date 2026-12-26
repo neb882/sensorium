@@ -1,6 +1,6 @@
 # FX-110: ketamine's far world is grey and soft, and its places glide
 
-> **Status 2026-12-26:** written, read twice, started.
+> **Status 2026-12-26:** built in two rounds, reviewed and merged. Left: in the endless dark at its farthest the world on an upright picture is too small to be told (its size and its doubled copies, not the blur); outdoors the place of lights is mostly empty black; with the eyes shut by the button at 0.4 the picture is wholly black.
 
 **Branch:** `dr-20-ketamine`, on which the look was done: the same session goes on with it, since its trials and its tools are there. **For:** a builder in a cloud session, on Opus 5.6. **Budget:** four hours. Commit after each step.
 
@@ -80,3 +80,31 @@ Drawn with `look.mjs` as the report did, blinks off unless said. The figures und
 ## Report
 
 As `.claude/agents/sn-builder.md` has it, in `docs/reports/FX-110.md`. Say what got worse, first. Do not say whether anything is like the real thing.
+
+## Round 2 (2026-12-26)
+
+The main session read the report and the diff, looked at every sheet, and had the branch reviewed. The four findings are met on wide pictures, and nothing drawn is broken. Six things are left. Merge the session branch first: FX-105 is on it.
+
+**May touch as well:** `web/app.js` (the version line only), `web/lib/profile.js` (only if the version line needs it), `web/effects/visual-acuity-suppression.js`, `sensorium/effects/visual_acuity_suppression.py`, their tests (`web/tests/acuity.test.mjs`, `web/tests/blur.test.mjs`, `tests/test_visual_acuity_suppression.py`), `web/tests/versions.test.mjs`, `web/effects.json` by its command, and the paragraph on that effect in `docs/EFFECTS.md`.
+
+| # | What a visitor sees at 884afa3 | Do |
+|---|---|---|
+| 1 | On a picture held upright, near the top, the world in the endless dark and in the bare tunnel is a pale smudge. At 390 by 844, level 1, second 15, versions 2 and 14, `web/scenes/dream/living-room.jpg`: before this order one saw a lamp and a sofa. The blur is a part of the height, and in an upright picture the world is as wide as the width lets it be | The blur of `visual-acuity-suppression` is a part of the shorter side, in Python and on the page, as `drifting` and `chromatic-aberration` have it since FX-108. In a picture no taller than wide every byte stays, and no hash in `tests/golden/` moves. The deliriants draft has the effect too, and its upright pictures get clearer: that is meant. Say so in the parameter's text. `visual-acuity-enhancement` borrows nothing of this: leave it |
+| 2 | "What am I seeing" says "place: adrift; vault: arches" in two versions of three, and there is no hall in them | The line leaves out a choice that changes nothing in this version: where every effect that any of its options sets is off at every level of the version as dealt. By that rule, and not by the names `vault` and `place`. The other drafts' lines stay as they are: show the lines of versions 0 to 20 of all five drafts, before and after |
+| 3 | Nothing yet. No test holds the grey, soft far world. With `visual-acuity-suppression` back before the places, `greyness` back at 0.35, `blur` back at 0.0135, or the `blur` of `lights` taken out, everything passes | Tests on the draft's own order and values, without the blinks and on a small picture: the colour and the step of the world's window at 0.5 and 1 in the hall, and that the place of lights has its own blur. Each of the four breaks fails one |
+| 4 | Nothing yet. `beams` with the floor's old mirror (`n = outward(q)`) passes test 13, since at 0.91 the mirrored vault lies just off the frame. At 0.97 it draws a ring that rises 14 levels over the row above, against about 1 | Test 13 looks at `beams` at a `distance` of 0.97 as well |
+| 5 | In the bare tunnel the first touch of the slider `ribs` draws broken rings of light: at 0.05, version 14 | A column fades in by how much of a pixel its lit edge covers, or by any way that leaves no broken line between 0 and the first whole column. At 1 and at the draft's three values the frames stay as they are, to the byte. If that cannot be had in an hour, leave it and say so |
+| 6 | The `source` of `adrift` says "about half of the versions" | A third |
+
+Not held by any test either, and worth one where it costs little: `vaulted` always 0, and the floor's fade at `ribs` 1 (both change the arches); one swing of four moved by the seed; the drift without its seed; the tear growing by `uGone` and not by its square. Say which are held now and which are left.
+
+**Left alone:** the pale streak on the floor at the left foot of the wall on the hillside; the clouds of the endless dark, which are violet and blue; the pictures of the README, which the main session draws again once the other drafts are merged.
+
+**Done when:**
+
+1. At 390 by 844 and at 540 by 960, level 1, seconds 15 and 22, versions 0, 2 and 14, on the living room, the street and the bedroom: a sheet of today's page, 884afa3 and this round, and a line for each on whether a stranger could say what the world is. If one still cannot be told, say which, and what blur would do it. Wide pictures of the hall and the endless dark at 0.5, 0.7 and 1: the same bytes as at 884afa3.
+2. The preview and the shared card are drawn again only if their bytes would change.
+3. Each new test is broken once to see it fail, passes on a machine six times slower, and has its seconds in the report.
+4. The tests that read the draft, the deliriants draft or the effect pass in CI's browser, the quick Python tests pass, and CI passed on your head commit.
+
+The report gets a section "Round 2". What got worse comes first.
