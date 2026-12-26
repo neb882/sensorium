@@ -35,6 +35,37 @@ void main() {
   outColour = vec4(sum, lightness);
 }`;
 
+// The lightness of the picture (a) alone, for a grain that has to stand still as the camera moves. Each pixel takes the picture's over
+// twice its own width, less the further off they are. [FIELD holds one or two of the picture's by turns where the copy is two thirds as
+// high, and a grain read off that pulses by several degrees with every pixel that a camera moves.] The squares of the channels stand for
+// their light, which is near enough here.
+export const EVEN = `
+uniform sampler2D uImage;
+uniform sampler2D uMean;
+uniform float uAdapt;
+uniform float uScale;
+out vec4 outColour;
+${COLOUR_GLSL}
+${ADAPT_GLSL}
+void main() {
+  ivec2 size = textureSize(uImage, 0);
+  vec2 middle = gl_FragCoord.xy * uScale;
+  ivec2 first = max(ivec2(0), ivec2(ceil(middle - uScale - 0.5))), last = min(size, ivec2(floor(middle + uScale + 0.5)));
+  float sum = 0.0, total = 0.0;
+  for (int y = first.y; y < last.y; y++) {
+    float down = 1.0 - abs(float(y) + 0.5 - middle.y) / uScale;
+    for (int x = first.x; x < last.x; x++) {
+      float w = max(0.0, down * (1.0 - abs(float(x) + 0.5 - middle.x) / uScale));
+      vec3 c = texelFetch(uImage, ivec2(x, y), 0).rgb;
+      sum += w * dot(c * c, LUMINANCE);
+      total += w;
+    }
+  }
+  float lightness = pow(max(sum / max(total, 1e-6), 1e-9), 1.0 / 3.0);
+  if (uAdapt > 0.0) lightness *= adaptGain(texelFetch(uMean, ivec2(0), 0).r, uAdapt);
+  outColour = vec4(0.0, 0.0, 0.0, lightness);
+}`;
+
 // A Gaussian blur of all four channels along one axis, the edge repeated.
 export const BLUR = `
 uniform sampler2D uImage;

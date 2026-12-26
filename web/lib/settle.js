@@ -2,8 +2,8 @@
 // `settle` ({ build, floor, swell, period }, docs/PROFILES.md) is read by the page only. Nothing here draws: it is the
 // arithmetic, so that it runs in node for the tests.
 //
-// For each new frame the page reads every effect of the profile's `effects` list (but `blinks`) at `now * factor(t)` in place
-// of `now`, where
+// For each new frame the page reads every effect of the profile's `effects` list (but `blinks`, and a parameter that says `atNow`,
+// as `lead` does: `settledValues` of lib/profile.js) at `now * factor(t)` in place of `now`, where
 //
 //   factor(t) = (floor + (1 - floor) * rest) * (1 - swell * (1 - wave(t)))
 //

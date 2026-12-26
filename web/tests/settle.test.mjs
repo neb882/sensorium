@@ -316,3 +316,17 @@ test('blinks are read at the frame\'s own intensity and every other effect at th
   assert.equal(got[0].vividness, 0.8);
   assert.deepEqual(settledValues(profile, 0.8, 0.8), profileValues(profile, 0.8), 'open at now is profileValues itself');
 });
+
+test('a parameter that says `atNow` is read at the frame\'s own intensity, and the rest of its effect at the settled one, with blinks in the profile and without (DR-23)', () => {
+  const use = (effect, params) => ({ effect, standing: 'guessed', source: 'For a test.', params });
+  const relief = use('surface-relief', { amount: [[0, 0], [1, 1]], lead: [[0, 0], [1, 1]] });
+  const blinks = use('blinks', { closed: [[0, 0], [1, 1]], every: [[0, 4]], close: [[0, 0.3]], shut: [[0, 2]] });
+  const catalogue = [...EFFECTS, ...prototypeEntries(pageModules, EFFECTS)];
+  for (const effects of [[relief], [relief, blinks]]) {
+    const profile = parseProfile({ format: 1, name: 'read', class: 'test', about: 'For a test.', effects }, catalogue, () => true);
+    const [got] = settledValues(profile, 0.8, 0.4);
+    assert.deepEqual([got.lead, got.amount], [0.8, 0.4], `${effects.length} effects: lead at now, amount at open`);
+    assert.deepEqual(got, { ...profileValues(profile, 0.4)[0], lead: 0.8 }, 'and nothing else is read at now');
+  }
+  for (const name of ['surface-relief', 'surface-geometry']) assert.deepEqual(pageModules.find((m) => m.name === name).params.filter((p) => p.atNow).map((p) => p.name), ['lead'], name);
+});
