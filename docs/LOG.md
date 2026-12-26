@@ -6,6 +6,9 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 10:34 DR-21 written, a trial: ketamine's place of lights under a large sky, where all the ground falls to flat black. Its rule for when it acts was measured on ten pictures and mended by a second reading, since the hillside passed the first one by a single cell
+- 10:34 The deliriants have somebody in them where the page opens them. At 0.7 a third of the people due never showed, and in one version of seven nobody came with the eyes open after the first blink (39 of 256, counted; now 2). `people` is 0.6 there and not 0.4. A test holds it over 128 versions
+- 10:34 The browser tests' seconds measured again from four whole runs. The eight jobs come out even, about 18 minutes each by the record
 - 09:48 FX-112 merged: DMT between 0.62 and 0.8. The disc in the honeycomb opens sooner, and what is seen through it has the version's own colours from the first, where a held slider showed every version in the rainbow world's. Version 9 is paler there and most versions are a little darker. The top and closed eyes are as they were
 - 09:45 WB-74 written: new rating sets. A rater picks which of five unnamed clips is closest, then at which of three strengths, about two minutes a substance. A trial of all of it lies beside the order. Its checker found that two sets of one substance could be called "told apart", and that a clip drawn as a slide show would have counted: both are mended in the order
 - 09:21 Live on `main` at 31d2850: DMT's way down and its covered changes (FX-111), and the deliriants' paper page and changed things (FX-109). CI passed on 600a3a0, the deploy passed, and the published files equal `main`'s
