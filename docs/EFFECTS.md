@@ -523,7 +523,8 @@ grows out from its middle as `amount` rises, so that the figures that stand are 
 Plain places take less than textured ones, green foliage about as much as stone, and a sky none. `tint` lays cyan, magenta,
 violet and gold in the grooves. `lift` carries one large pattern of 6 to 12 folds in from the frame's edges, over the air
 too. `lead` keeps the tiles to patches of their own and leaves the others to the straight ridges of `surface-relief`. The tiles then keep a turn of
-their own and do not lie along a surface's grain, so that no patch fades and leaves its place bare. It sticks to
+their own and do not lie along a surface's grain, so that no patch fades and leaves its place bare. From `lead` 0.15 up they run on
+to the border of their patch and are cut there, where the next patch's begin, so that no bare strip stands between the two. It sticks to
 the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
 `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`, `lead`. Missing: patterns that follow a surface's depth, and a way to tell a
 wall nearly twice as light as the ground from a sky.
