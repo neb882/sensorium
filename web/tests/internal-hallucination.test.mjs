@@ -33,6 +33,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
@@ -40,7 +41,7 @@ import { openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.
 import { encodeClip } from './savetools.mjs';
 import { loadClip } from './videotools.mjs';
 import { versionSeed } from '../lib/seed.js';
-import { PLACES, WRONGS, CHANGE, work, changeAt, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame } from '../effects/internal-hallucination.js';
+import { PLACES, WRONGS, CHANGE, work, changeAt, stretchAt, placeOf, wrongOf, personOf, planOf, standsAt, viewOf, windowOf, toFrame, STAGE } from '../effects/internal-hallucination.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
 const seedOf = (version) => versionSeed(version, 0, 'closed internal-hallucination');
@@ -135,6 +136,11 @@ before(async () => {
 after(async () => {
   await browser?.close();
   await site?.close();
+});
+
+test('the dream\'s own page is drawn by the text it had before its paper was shared with projections (FX-109)', () => {
+  // The shader of a place, its page included, as at f6c44ea. A change of its text may move pixels of the dream: look at them, then write the new hash here.
+  assert.equal(crypto.createHash('sha256').update(STAGE).digest('hex'), 'a409617d57e2f11c34d98d7af767a5d190c0e71c894453c4971451e3d378a351');
 });
 
 test('the schedule: every place is reached, and no stretch has the place of the one before it', () => {

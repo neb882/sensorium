@@ -14,7 +14,7 @@
 //    again at the next fully shut frame and not before.
 // 6. With `paper` 0 the effect draws the bytes it drew before, on a wall (projections-before.mjs, of before FX-75: one page, since FX-105 leaves out rough places).
 // Broken to prove it: the bar on the mean of a place's cells, and the rule for a sky taken out, each fail 1; the paper's light
-// a constant fails 2; what it says drawn from the second fails the first half of 3, and drawn from `info.spell` alone the second.
+// a constant fails 2; what it says drawn from the second fails the first half of 3, and numbered by `info.spell` alone, from the first frame on, the second.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -215,14 +215,16 @@ test('what a sheet says holds still between two blinks and is new after each, th
     const [was, is] = [frames[spans[k - 1].at(-1)], frames[spans[k][0]]];
     assert.equal(was.each.length, is.each.length);
     was.each.forEach((sum, i) => assert.notEqual(sum, is.each[i], `sheet ${i} is the same after blink ${k}`));
+    // The light of the wall moves too at a blink, so the marks are asked for by themselves.
+    was.says.forEach((says, i) => assert.notEqual(says, is.says[i], `sheet ${i} says the same after blink ${k}`));
   }
 });
 
 test('a sheet comes and goes at a shut frame, and at once where panels falls to 0; two draws are the same', async () => {
-  const profile = profileOf([CHANGED, use('projections', { ...PAPER, panels: [[0, 0], [0.4, 0], [0.5, 1], [1, 2]] }), BLINKS]);
-  // Without a sheet to 5 s, two from there on by the slider, one from 9 s on, none from 12 s on. Blinks start at 3.2, 7.2 and 11.2 s.
-  const levels = Array.from({ length: 150 }, (_, i) => (i < 60 ? 0.3 : i < 108 ? 1 : i < 144 ? 0.5 : 0.3));
-  const [a, b] = [await played(profile, { frames: 150, levels }), await played(profile, { frames: 150, levels })];
+  const profile = profileOf([CHANGED, use('projections', { ...PAPER, panels: [[0, 0], [0.4, 0], [0.5, 1], [1, 2]] }), { ...BLINKS, params: { ...BLINKS.params, closed: [[0, 0], [0.2, 1]] } }]);
+  // Without a sheet to 5 s, two from there on by the slider, one from 9 s on, none from 12.7 s on, the eyes open. Blinks start at 3.2, 7.2 and 11.2 s.
+  const levels = Array.from({ length: 160 }, (_, i) => (i < 60 ? 0.3 : i < 108 ? 1 : i < 152 ? 0.5 : 0.3));
+  const [a, b] = [await played(profile, { frames: 160, levels }), await played(profile, { frames: 160, levels })];
   assert.deepEqual(a, b, 'two draws differ');
   const count = a.map((f) => f.says.length);
   const steps = count.flatMap((n, i) => (i && n !== count[i - 1] ? [{ at: i, from: count[i - 1], to: n, shut: a[i].shut }] : []));
@@ -233,7 +235,7 @@ test('a sheet comes and goes at a shut frame, and at once where panels falls to 
   assert.ok(steps.some((s) => s.from === 2 && s.to === 1), 'one of two goes where panels falls to 1');
   assert.equal(count.at(-1), 0);
   const gone = steps.find((s) => s.to === 0);
-  assert.equal(gone.at, 144, 'they are gone at once where panels is 0');
+  assert.ok(gone.at === 152 && gone.shut < 0.5, 'they are gone at once where panels is 0');
   for (const s of steps) if (s !== gone) assert.ok(s.shut >= 0.999, `the sheets change in number at ${s.at / 12} s with the eyes open`);
 });
 

@@ -348,8 +348,10 @@ videos 2 and 4. Up to three flat pages with made-up writing, diagrams or dim pla
 and growing with the scene, with a faint line drawing of a head and a row of pale wire carts on the floor. A page or the
 drawing whose place is too rough, as a hillside, moss or a curtain is, is not drawn (FX-105, the limit guessed). Smooth ground that is no wall, as a clear
 sky, an even road or the back of a chair can be, may still get one. Parameters:
-`panels`, `drawing`, `frames`, `solid`, `lean`, `scroll`. Missing: pages that follow a wall's real angle or a camera
-that walks forward, a moving drawing, and content that matches the scene.
+`panels`, `drawing`, `frames`, `solid`, `lean`, `scroll`, `paper`. With `paper`, as the deliriant draft has it, a page is
+a solid sheet of paper on a bare piece of wall, lit as the wall is and with its shadow, and says something else after each
+blink. Where no wall is bare there is none (FX-109, guessed). Missing: pages that follow a wall's real angle or a camera
+that walks forward, a moving drawing, content that matches the scene, and a way to tell an evenly grey sky from a wall.
 
 ### `adrift`
 
@@ -548,8 +550,10 @@ knowledge of what is a thing (a path between banks of moss is taken for one), th
 
 [Index](https://effectindex.com/effects/object-alteration). Page only, built, guessed. While a blink fully shuts the
 view, a few squares of the scene are tilted, stretched or moved, so a thing hangs crooked when the eyes open. Nothing
-moves while they are open, and a profile needs full blinks for it to act. Parameters: `amount`, `tilt`, `stretch`,
-`shift`, `patches`, `keep`, `least`, `smallest`, `largest`, `whole`. Missing: a patch that takes the shape of a thing.
+moves while they are open, and a profile needs full blinks for it to act. The change runs out over a wide ring round the
+thing and is held small enough that the picture never folds there (FX-109). Parameters: `amount`, `tilt`, `stretch`,
+`shift`, `patches`, `keep`, `least`, `smallest`, `largest`, `whole`. Missing: a patch that takes the shape of a thing. Until then what stands
+round a thing bends with it.
 
 ### `twitches`
 
