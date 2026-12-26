@@ -34,7 +34,7 @@ export function findFfmpeg() {
 export function decodeWebm(ffmpeg, file, folder) {
   fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(folder, { recursive: true });
-  const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-i', file, '-map', '0:v:0', '-an', '-vsync', '0', '-pix_fmt', 'rgb24', path.join(folder, '%04d.png')], { encoding: 'utf8' });
+  const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-i', file, '-map', '0:v:0', '-an', '-fps_mode', 'passthrough', '-pix_fmt', 'rgb24', path.join(folder, '%04d.png')], { encoding: 'utf8' });
   if (done.status !== 0) throw new Error(`ffmpeg could not decode ${file}: ${done.stderr}`);
   const video = done.stderr.split('\n').find((line) => /Stream #0:\d.*Video:/.test(line)) ?? '';
   const audio = done.stderr.split('\n').find((line) => /Stream #0:\d.*Audio:/.test(line)) ?? null;
@@ -44,7 +44,7 @@ export function decodeWebm(ffmpeg, file, folder) {
 
 /** The times in seconds of a video file's picture frames, in order, as ffmpeg reads them (its `showinfo` of each decoded frame). */
 export function frameTimes(ffmpeg, file) {
-  const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-i', file, '-map', '0:v:0', '-an', '-vsync', '0', '-vf', 'showinfo', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-i', file, '-map', '0:v:0', '-an', '-fps_mode', 'passthrough', '-vf', 'showinfo', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (done.status !== 0) throw new Error(`ffmpeg could not read the frame times of ${file}: ${done.stderr}`);
   return [...done.stderr.matchAll(/Parsed_showinfo.*pts_time:\s*(-?[\d.]+)/g)].map((m) => Number(m[1]));
 }
@@ -169,7 +169,7 @@ export const WALL_REGION = { x: 200, y: 96, width: 880, height: 520 };
  * it to RGB) spans 0.6 of a level or less, in frame `frame` of the video `file` (DR-05's measure, docs/reports/DR-05.md).
  */
 export function flatShare(ffmpeg, file, { frame = 25, region = WALL_REGION } = {}) {
-  const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-v', 'error', '-i', file, '-vf', `select=eq(n\\,${frame})`, '-vsync', '0', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 27 });
+  const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-v', 'error', '-i', file, '-vf', `select=eq(n\\,${frame})`, '-fps_mode', 'passthrough', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 27 });
   if (done.status !== 0) throw new Error(`ffmpeg could not read frame ${frame} of ${file}: ${done.stderr}`);
   const probe = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-i', file], { encoding: 'utf8' });
   const size = probe.stderr.match(/Video:.*?(\d{2,5})x(\d{2,5})/);
