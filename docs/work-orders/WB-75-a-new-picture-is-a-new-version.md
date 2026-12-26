@@ -1,6 +1,6 @@
 # WB-75: a new picture brings a new version
 
-> **Status 2026-12-26:** read and mended, not started.
+> **Status 2026-12-26:** done and merged (`docs/reports/WB-75.md`).
 
 **Branch:** `wb-75`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. Built to last.
 
