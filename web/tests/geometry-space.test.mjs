@@ -39,7 +39,8 @@
 //  24. the accents colour the look and not the scene: a red and a blue scene on the walls keep their hue, filled, outlined and in panes;
 //  25. the accents come in evenly from `restyle` 1.7 to 2.5, and the gold world takes them on its smaller forms alone, from 1 to 1.7 with its
 //      look's colours (FX-103), while its other drawings wait for 1.7;
-//  26. a yellow in the shade goes to red where it is the redder and to green where it is the greener.
+//  26. a yellow in the shade goes to red where it is the redder and to green where it is the greener;
+//  28. FX-112: with `places` at 0, as below 0.8 on the draft's slider, the space is in the colours of the run's own world.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createHash } from 'node:crypto';
@@ -781,13 +782,14 @@ test('10. the draft\'s space grows brighter with the sound, and with none it is 
 });
 
 /** The space geometry should draw for the stay shown at each of `infos`, worked out here from the seed: its place, world,
- *  cells and first equal stay, drawn straight from `spaceOf` and mixed where two are given. As the bytes written. */
-function straight(infos, seed, values) {
+ *  cells and first equal stay, drawn straight from `spaceOf` and mixed where two are given. As the bytes written. `world` stands in for
+ *  the seed's own. */
+function straight(infos, seed, values, world = worldOf(seed).name) {
   const list = infos.map(({ seconds, stays, mix = 0 }) => ({
     mix,
     spaces: stays.map((number) => {
       const place = placesOf(seed, values.places, number + 1, values.rooms)[number];
-      return spaceOf({ restyle: values.restyle ?? 0, look: looksAt(values.restyle ?? 0, seconds, seed), number: spaceStayOf(seed, values.places, values.rooms, number), folds: Math.round(stayValues(values, place).folds), world: worldOf(seed).name, seed, seconds });
+      return spaceOf({ restyle: values.restyle ?? 0, look: looksAt(values.restyle ?? 0, seconds, seed), number: spaceStayOf(seed, values.places, values.rooms, number), folds: Math.round(stayValues(values, place).folds), world, seed, seconds });
     }),
   }));
   return session.page.evaluate(async ({ list, w, h }) => {
@@ -825,6 +827,20 @@ test('11. each stay is drawn as its own space, in the colours of the run\'s worl
       const { max } = compare(frame, wanted[n]);
       assert.ok(max <= 1, `${FAMILIES[familyOf(seed, n)].name}, ${name} (seed ${seed}, stay ${n}): up to ${max} levels from its own space`);
     });
+  }
+});
+
+test('28. with `places` at 0 the space has the colours of the run\'s own world, and not the rainbow\'s (FX-112)', async () => {
+  const values = { ...TOP, places: 0 };
+  const infos = [{ seconds: 3.1, stays: [0] }];
+  const seeds = ['ember', 'cold'].map((name) => { let seed = 0; while (worldOf(seed).name !== name) seed += 1; return seed; });
+  for (const seed of seeds) {
+    const [got] = (await draw(RED, values, infos, seed)).drawn;
+    const own = compare(got, (await straight(infos, seed, values))[0]).max;
+    const rainbow = compare(got, (await straight(infos, seed, values, 'rainbow'))[0]).mean;
+    console.log(`${worldOf(seed).name} (seed ${seed}): at most ${own} levels from its own world's, ${rainbow.toFixed(1)} in the mean from the rainbow's`);
+    assert.ok(own <= 1, `${worldOf(seed).name} (seed ${seed}): up to ${own} levels from the space in its own world's colours`);
+    assert.ok(rainbow > 5, `${worldOf(seed).name} (seed ${seed}): ${rainbow} levels from the space in the rainbow's colours`);
   }
 });
 

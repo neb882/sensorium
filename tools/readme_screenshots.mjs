@@ -1,4 +1,4 @@
-// Makes the README's pictures that the page draws: node tools/readme_screenshots.mjs
+// Makes the README's pictures that the page draws: node tools/readme_screenshots.mjs [page]
 //
 // It serves this checkout's web/ folder and opens the page in the browser the page's tests use (software WebGL 2), as
 // the tests do (web/tests/support.mjs). Its input is docs/images/forest.png, one frame of a CC0 drone flight over a burnt
@@ -12,7 +12,8 @@
 //   page.jpg      the page at 1280 by 800, and
 //   phone.jpg     at 390 by 844: "Reduce flashing" chosen in the flash notice, the forest frame chosen as the picture, the
 //                 LSD draft picked and its intensity at 0.75, taken about 1.5 seconds into
-//                 its play: a chosen picture moves (WB-66), so its second differs a little from run to run.
+//                 its play: a chosen picture moves (WB-66), so its second differs a little from run to run. The eyes stay
+//                 open: the draft's blinks are held at nothing, or the picture could be of what is behind closed lids.
 //
 // Each JPEG is under 400,000 bytes (tests/test_file_sizes.py). The browser draws in software and is not held to the same
 // bytes from run to run. Nothing leaves the machine. Needs `npm ci` once and `uv sync --locked` (the frame is read with
@@ -109,6 +110,13 @@ async function screenshot(file, width, height) {
   const page = await context.newPage();
   page.setDefaultTimeout(120000);
   await openAtVersion(page); // version 0, so that the picture made again has the same chances
+  await page.route('**/profiles/lsd-draft.json', (route) => {
+    const draft = JSON.parse(fs.readFileSync(path.join(PROFILES, 'lsd-draft.json'), 'utf8'));
+    const blinks = draft.effects.find((use) => use.effect === 'blinks');
+    if (!blinks) throw new Error('lsd-draft has no blinks: take this route out');
+    blinks.params.closed = [[0, 0]];
+    return route.fulfill({ json: draft });
+  });
   await page.goto(site.url);
   await ready(page);
   await page.locator('#flash-reduce').click();
@@ -128,7 +136,7 @@ async function screenshot(file, width, height) {
 }
 
 try {
-  await makeProfiles();
+  if (!process.argv.includes('page')) await makeProfiles(); // `page` as the argument: the two pictures of the page alone
   await screenshot('page.jpg', 1280, 800);
   await screenshot('phone.jpg', 390, 844);
 } finally {
