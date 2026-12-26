@@ -20,7 +20,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, useOwn, BROWSER_FLAGS } from './support.mjs';
 import { compare, rgbaToRgb } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, loadTestVideo } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, loadTestVideo, pauseDrawn } from './uitools.mjs';
 import { canvasPixels, loadClip } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
@@ -163,8 +163,7 @@ async function chooseList(page, list, name) {
 async function playToLap(page, lap, from = 0) {
   await page.locator('#play').click();
   await page.waitForFunction(([want, at]) => { const c = window.sensorium.courseState(); return c.lap === want && c.seconds >= at; }, [lap, from], { timeout: 60000, polling: 50 });
-  await page.locator('#play').click();
-  await page.waitForTimeout(300);
+  await pauseDrawn(page);
 }
 
 const rgbOf = (pixels) => ({ width: pixels.width, height: pixels.height, rgb: rgbaToRgb(pixels.rgba) });
@@ -406,9 +405,9 @@ pageTest('the info: the camera\'s come-up, a course with no length, gives sinceT
   await chooseProfile(page, INFO, 'info-test.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
   await page.locator('#rise').selectOption('third');
-  await page.waitForFunction(() => window.infos.length > 5 && 'sinceTop' in window.infos.at(-1), null, { timeout: 20000 });
+  await page.waitForFunction(() => window.infos.length > 5 && 'sinceTop' in window.infos.at(-1));
   const info = await lastInfo(page);
   assert.ok(Math.abs(info.sinceTop - (info.seconds - 20)) < 1e-9, `sinceTop is the camera's seconds less its come-up of 20: ${JSON.stringify(info)}`);
   assert.equal('topLasts' in info, false, 'the camera has no length: no topLasts');
@@ -425,6 +424,6 @@ pageTest('the note under the two lists says the profile comes down by way of bla
   await chooseList(page, '#fall', 'third');
   assert.ok((await page.locator('#rise-note').textContent()).includes(sentence));
   await chooseProfile(page, example, 'example.json');
-  await page.waitForTimeout(500);
+  await page.waitForFunction((words) => !document.getElementById('rise-note').textContent.includes(words), sentence);
   assert.equal((await page.locator('#rise-note').textContent()).includes(sentence), false, 'a profile with no comedown');
 });

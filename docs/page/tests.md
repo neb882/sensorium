@@ -24,6 +24,18 @@ drawn, and in software on CI one drawing of a heavy draft has taken 15 seconds.
   where the test judges a time, and where the page would end the thing by itself later: it gives up on a chosen file or a camera after
   20 seconds and on a played save after 15. A longer wait passes on a page that stands still until then. [The first form of this rule
   did: with a step's 60 seconds, a save made to stand still for 20 passed the test that waits for its words.]
+  That is so where the test waits for the end itself. A wait for what the page's giving up never brings, such as the camera being on
+  or the chosen picture on show, may have a step's limit: a page that gave up fails it all the same.
+- A step's limit does not notice a page that is ten seconds late for no reason. Where a visitor would mind that, wait with `soon`
+  (`tests/uitools.mjs`). It counts the page's own time in turns of a timer, no turn for more than 50 ms, so that drawing and a slow machine
+  are not held against the page. It passes on a sixth of a core, and fails on a timer of 11 seconds put into the page.
+- A test of what the page does about slow drawing gives the page a clock of its own (`ownClock` in `tests/still-clip.test.mjs`): a
+  frame a turn, and what the test says a drawing took. By the machine's clock the page finds a slow runner slow, and is right.
+- Judge sound by the sound's own time. `tests/hear-room.test.mjs` takes each block the sound thread sends, late or not. A look every
+  20 ms of the page's clock finds few of them while the page draws, and a count of the looks then judges the machine.
+- Where a test judges a number of draws, sleep for what has to pass and then wait for the number. A sleep alone gives a slow machine
+  too few of them, and a check of every one of none passes.
+- A wait whose failure is caught and passed over costs its whole limit in every run. Wait for what does come.
 - Take the count of draws just before the action whose draw you want, and wait with `drawnAfter`. A count taken earlier may be passed
   already, and the test then reads the picture before. Before the first draw there is no count: read it as 0, as `draws` does.
 - Wait for the thing that is judged, not for a length of time. After a pause use `pauseDrawn`, since the redraw of a pause can come
@@ -34,6 +46,15 @@ drawn, and in software on CI one drawing of a heavy draft has taken 15 seconds.
 - Show the fault before mending it. Two delays do: an init script that calls every `requestAnimationFrame` callback half a second
   late while nothing plays, and a share of one core for the whole test, from 60 down to 16 percent. A third, `LATE_DRAFTS=2500` before the
   command, brings each draft's file 2.5 seconds late, as a slow line does.
+- The whole of a test, node, the browser and the Python helper together, on a sixth of a core, as root in a cloud container. Several
+  can run at once, each in a group of its own:
+
+  ```sh
+  mkdir /sys/fs/cgroup/cpu/slow
+  echo 16667 > /sys/fs/cgroup/cpu/slow/cpu.cfs_quota_us   # of 100000
+  ( echo $BASHPID > /sys/fs/cgroup/cpu/slow/cgroup.procs; CHROMIUM_HEADLESS_SHELL=playwright node --test --test-name-pattern='...' web/tests/NAME.test.mjs )
+  ```
+
 - After a load wait for the opening video with `openingVideo`, and after a press on a scene's button with `sceneShown` (`tests/pagetools.mjs`). The scene's
   note is in the page from the first paint, so that a wait for it alone waits for nothing.
 

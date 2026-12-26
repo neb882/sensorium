@@ -26,7 +26,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
-import { WEB, uv, serve, openPage, BROWSER_FLAGS, useOwn, tempFolder } from './support.mjs';
+import { ONE_STEP, WEB, uv, serve, openPage, BROWSER_FLAGS, useOwn, tempFolder } from './support.mjs';
 import { openAndWait, setSlider, draws, chooseProfile } from './uitools.mjs';
 import { throttle } from './guardtools.mjs';
 import { parseProfile } from '../lib/profile.js';
@@ -754,7 +754,7 @@ const cameraState = (page) => page.evaluate(() => window.sensorium.cameraState()
 
 /** Unticks or ticks by a press in the page and gives the seconds until `cameraState().playing.level` is 0 (at most 2). */
 const quietAfter = async (page, act) => {
-  await page.waitForFunction(() => (window.sensorium.cameraState().playing?.level ?? 0) > 0, null, { timeout: 10000 });
+  await page.waitForFunction(() => (window.sensorium.cameraState().playing?.level ?? 0) > 0);
   return quieted(page, act);
 };
 /**
@@ -793,14 +793,14 @@ async function silentAfter(page, act) {
       (${act})();
       resolve({ at: s.contextTime, was, late, passed: passed.length });
     };
-    const timer = setTimeout(() => { done(); resolve({ error: 'no fresh report that sounded in 10 seconds', passed }); }, 10000);
+    const timer = setTimeout(() => { done(); resolve({ error: 'no fresh report that sounded in ONE_STEP ms', passed }); }, ONE_STEP);
     const done = () => { clearTimeout(timer); player.port.removeEventListener('message', hear); };
     player.port.addEventListener('message', hear);
-  })`.replace('FRESH_SECONDS', String(FRESH)));
+  })`.replace('FRESH_SECONDS', String(FRESH)).replaceAll('ONE_STEP', String(ONE_STEP)));
   assert.equal(acted.error, undefined, `the act was not made: ${acted.error} (${JSON.stringify(acted.passed)})`);
   const { at, was } = acted;
   try {
-    await page.waitForFunction((t) => { const p = window.sensorium.cameraState().playing; return p.quietFrom !== null && p.quietFrom >= t - 0.05; }, at, { timeout: 10000 });
+    await page.waitForFunction((t) => { const p = window.sensorium.cameraState().playing; return p.quietFrom !== null && p.quietFrom >= t - 0.05; }, at);
   } catch (error) {
     const s = await cameraState(page);
     throw new Error(`no silent window from ${(at - 0.05).toFixed(3)} s on: the act at ${at.toFixed(3)} s of the audio clock, ${acted.late.toFixed(3)} s after the end of a report that sounded (${acted.passed} passed over), the player then ${JSON.stringify(was)}, now ${JSON.stringify(s.playing)} at ${s.contextTime?.toFixed(3)} s (${error.message})`);
@@ -825,27 +825,26 @@ const startWords = (playing) => `the page heard of it at ${playing?.firstSeen?.t
 
 async function startCamera(page) {
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
-  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
+  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done');
 }
 
 async function hearRoom(page) {
   await page.locator('#hear-room').check();
   // Heard: the listener's worklet is joined and its blocks come in.
-  await page.waitForFunction(() => window.sensorium.cameraState().heard?.samples > 0, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().heard?.samples > 0);
 }
 
 /**
  * Ticks the box and waits for the player's first sample that is not 0: the seconds of the audio clock from the tick to it, which
  * is what a listener hears, and from the context's start (`steps.clock.resumed`) to it, read in the same look, with the start
  * in words. [Until HK-18 the page took them by its own thread when the player's message reached it, which on a
- * busy runner waits behind the drawing: CI, 2026-12-08, 5.073 seconds.] `bound` is the most seconds the caller allows; the
- * wait is that and 10 seconds more, since the first sound is counted by the audio clock from the tick and the page can hear
- * of it seconds later, so that a slow tick fails on the caller's assertion, with the steps of the start in its message, and
- * not on the wait (HK-21: CI run 48090744883 failed on a wait of 10 seconds as long as the bound, and printed no figure).
+ * busy runner waits behind the drawing: CI, 2026-12-08, 5.073 seconds.] The wait is a step's,
+ * since the first sound is judged by the audio clock and the page can hear of it seconds later, so that a slow tick fails on the
+ * caller's assertion, with the steps of the start in its message, and not on the wait (HK-21: CI run 48090744883 failed on a wait of
+ * 10 seconds as long as the bound, and printed no figure; until HK-36 the wait was the bound and 10 seconds).
  */
-const WAIT_PAST = 10;
-async function playRoom(page, bound) {
+async function playRoom(page) {
   // The page keeps the last play's figures until a new stream starts, and a start waits on the worker: on a box ticked again
   // the first sound waited for is the new play's, and it is read in the same look (on CI's runner, 2026-12-08, the wait passed
   // on the old figure and the read after it found the new play's null). The new play is told by its own `steps`, a new object
@@ -857,7 +856,7 @@ async function playRoom(page, bound) {
   const got = await page.waitForFunction(() => {
     const playing = window.sensorium.cameraState().playing;
     return playing && playing.steps !== window.lastPlaySteps && playing.first != null ? playing : false;
-  }, null, { timeout: (bound + WAIT_PAST) * 1000 });
+  }, null, { timeout: ONE_STEP });
   const playing = await got.jsonValue();
   return { first: playing.first, fromResumed: playing.first - playing.steps.clock.resumed, words: startWords(playing) };
 }
@@ -903,17 +902,17 @@ test(`in a browser: at each of four ticks the box plays the deliriant draft's so
     assert.equal((await cameraState(page)).playing, null);
 
     // Ticked: the first sound within FIRST_AFTER_RESUMED of the context's start, from a player with no input; the gain of 0 and
-    // the player alone reach the speakers. `playRoom`'s wait is still 4 seconds from the tick and 10 more.
-    const first = await playRoom(page, 4.0);
+    // the player alone reach the speakers.
+    const first = await playRoom(page);
     judgeFirst(first, 'ticked');
     const playing = await graph(page);
     assert.deepEqual(playing.into, [['GainNode', 0], ['worklet 0 in', null]], JSON.stringify(playing));
     assert.equal(playing.fedPlayer, false, 'nothing feeds the player');
     assert.equal(playing.leaks, false, 'no node fed by the microphone reaches the speakers but through the gain of 0');
-    await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0);
     assert.match(await page.locator('#camera-note').textContent(), /It is never played, kept or sent\./);
     // The draft plays a voice: the readings reach this stream's worker, once, before the changes of settings below.
-    await page.waitForFunction(() => window.sensorium.cameraState().playing.readingsSent >= 1, null, { timeout: 30000 });
+    await page.waitForFunction(() => window.sensorium.cameraState().playing.readingsSent >= 1);
 
     // The intensity set to 0 while the sound plays, with the worker reading its settings 1.5 seconds late (busy): the page's
     // own message to the player drops what it holds, and it is silent within 0.1 seconds by the audio clock.
@@ -926,14 +925,14 @@ test(`in a browser: at each of four ticks the box plays the deliriant draft's so
     await page.waitForTimeout(1500); // the held settings have reached the worker
     await page.evaluate(() => { window.holdSettings = false; });
     await page.evaluate(`(${setIntensity(1)})()`);
-    await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0);
     // The page's sound box off, the same.
     const boxOff = await silentAfter(page, "() => document.getElementById('sound-on').click()");
     assert.ok(boxOff <= 0.1, `with the sound box off the player fell silent ${boxOff.toFixed(3)} s after (by the audio clock)`);
     await page.waitForTimeout(400);
     assert.equal((await cameraState(page)).playing.level, 0, 'and stays 0 with the sound box off');
     await page.evaluate(() => document.getElementById('sound-on').click());
-    await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0);
 
     // Four changes of settings later, the readings were posted to the worker once (HK-18: until then, at every change).
     assert.equal((await cameraState(page)).playing.readingsSent, 1, 'the readings were posted to the stream\'s worker once');
@@ -946,10 +945,10 @@ test(`in a browser: at each of four ticks the box plays the deliriant draft's so
     assert.equal((await cameraState(page)).playing.level, 0, 'and stays 0');
 
     // Ticked again, then the room's box unticked: the sound stops and the box goes.
-    const again = await playRoom(page, 10.0);
+    const again = await playRoom(page);
     // Every tick is held from the context's start, as the first is (HK-25). Until HK-25 a later tick was held to 10 seconds
     // from the tick (HK-21): CI's runner took 7.5 seconds for the third, and 10.977 for the fourth in the deploy of bdec320,
-    // 8.83 of them before `resumed`. `playRoom` still waits 10 seconds from the tick and 10 more.
+    // 8.83 of them before `resumed`.
     judgeFirst(again, 'ticked again');
     const deafened = await quietAfter(page, "() => document.getElementById('hear-room').click()");
     assert.ok(deafened <= 0.1, `the room's box unticked, the level was 0 after ${deafened} s`);
@@ -958,18 +957,18 @@ test(`in a browser: at each of four ticks the box plays the deliriant draft's so
 
     // Ticked again, then the camera stopped.
     await hearRoom(page);
-    const third = await playRoom(page, 10.0);
+    const third = await playRoom(page);
     const timings = (await cameraState(page)).playing;
     judgeFirst(third, 'ticked a third time');
     const stopped = await quietAfter(page, "() => document.getElementById('camera').click()");
     assert.ok(stopped <= 0.1, `the camera stopped, the level was 0 after ${stopped} s`);
-    await page.waitForFunction(() => !window.sensorium.cameraState().on, null, { timeout: 10000 });
+    await page.waitForFunction(() => !window.sensorium.cameraState().on);
     assert.equal((await graph(page)).into.length, 0, 'nothing reaches the speakers');
 
     // A change of the audio devices unticks the box.
     await startCamera(page);
     await hearRoom(page);
-    const fourth = await playRoom(page, 10.0);
+    const fourth = await playRoom(page);
     judgeFirst(fourth, 'ticked after a fresh start of the camera');
     const changed = await quietAfter(page, "() => navigator.mediaDevices.dispatchEvent(new Event('devicechange'))");
     assert.ok(changed <= 0.1, `a devicechange, the level was 0 after ${changed} s`);
@@ -1011,9 +1010,9 @@ test(`in a browser: the first sound is timed by the audio clock: with the page's
     if (checkError) throw checkError;
     // The page's part of the start is done once the listener has its port and the context runs; from there the sound thread,
     // the listener and the worker make and play the sound without the page's thread. It is then held for 4.5 seconds.
-    await page.waitForFunction(() => window.sensorium.cameraState().playing?.steps?.resumed != null, null, { timeout: 20000 });
+    await page.waitForFunction(() => window.sensorium.cameraState().playing?.steps?.resumed != null);
     await page.evaluate(() => { const end = performance.now() + 4500; while (performance.now() < end) { /* busy */ } });
-    await page.waitForFunction(() => window.sensorium.cameraState().playing.first != null, null, { timeout: (4.0 + WAIT_PAST) * 1000 });
+    await page.waitForFunction(() => window.sensorium.cameraState().playing.first != null, null, { timeout: ONE_STEP });
     const playing = (await cameraState(page)).playing;
     const words = startWords(playing);
     // The page's thread heard of it only after the hold, which began once `resumed` was seen.
