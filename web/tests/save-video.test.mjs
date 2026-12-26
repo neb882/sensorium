@@ -2,14 +2,11 @@
 // flashing and offers a WebM file. The saved files are decoded here by ffmpeg (savetools.mjs). The made-up flashing effect
 // (guardtools.mjs) flashes by design: its clips and saved files are only counted and decoded by the test, never shown to a
 // person.
-//
-// From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): With a later frame
-// ending the search, as in round 2, the both-sides and CI cases fail; with no 1-millisecond stop the narrow window
-// is hit by chance and its case fails; with no move half way between, the later-then-earlier case fails.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { serve, launch, openPage, tempFolder, ROOT, uv, useOwn, closedRead } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider, draws, drawnAfter, soon } from './uitools.mjs';
 import { loadClip, presentedFrameOf } from './videotools.mjs';
@@ -357,7 +354,7 @@ const unevenTimes = Array.from({ length: 48 }, (_, i) => {
   return Math.round(t * 1000) / 1000;
 });
 
-pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap check takes its long steps for skips and goes back, a move that shows another frame is searched from both sides, and the file has all 48 frames, each at its own time and within 3 levels of its own render', async (page) => {
+pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap check takes its long steps for skips and goes back, a frame that no move shows is played to, and the file has all 48 frames, each at its own time and within 3 levels of its own render', async (page) => {
   const uneven = await encodeClip(page, disc, { fps: FPS, repeat: 2, times: unevenTimes });
   const began = Date.now();
   const { ended, saved, moves } = await saveDecoded(page, uneven, 'disc-uneven');
@@ -631,6 +628,554 @@ pageTest('a clip with one step of 2 ms (HK-15), a known limit: frame 23, which t
   }
 }, { init: playedOnly(hideOneFrame) });
 
+/**
+ * Frames of 160 by 120 that carry their own number: frame `i` shows `i + 1` in ten blocks of light and dark, one for each binary
+ * digit. No frame is all dark, so a picture that was never drawn is no frame's.
+ */
+const NUMBERED = { width: 160, height: 120, across: 5, down: 2 };
+function numberedFrames(count) {
+  const { width, height, across, down } = NUMBERED;
+  const rgb = Array.from({ length: count }, (_, i) => {
+    const data = new Uint8Array(width * height * 3);
+    for (let p = 0; p < width * height; p++) {
+      const block = Math.floor(((p % width) * across) / width) + across * Math.floor((Math.floor(p / width) * down) / height);
+      data.fill(((i + 1) >> block) & 1 ? 220 : 30, p * 3, p * 3 + 3);
+    }
+    return data;
+  });
+  return { count, width, height, rgb };
+}
+
+/** The number a decoded frame shows, read in the middle of each block, or null where a block is neither light nor dark. */
+function numberOf(rgb) {
+  const { width, height, across, down } = NUMBERED;
+  let number = 0;
+  for (let block = 0; block < across * down; block++) {
+    const x = Math.floor((((block % across) + 0.5) * width) / across);
+    const y = Math.floor(((Math.floor(block / across) + 0.5) * height) / down);
+    const level = rgb[(y * width + x) * 3];
+    if (Math.abs(level - 220) > 40 && Math.abs(level - 30) > 40) return null;
+    if (level > 125) number |= 1 << block;
+  }
+  return number;
+}
+
+/** A clip of numbered frames at `ms` (milliseconds, whole), which ends `tail` milliseconds after the last. */
+function numberedClip(page, ms, tail) {
+  return encodeClip(page, numberedFrames(ms.length), { fps: (ms.length * 1000) / (ms.at(-1) + tail), times: ms.map((t) => t / 1000) });
+}
+
+/** The same frames in a file made by ffmpeg, which gives every frame a length of 1 ms. Chrome shows other frames after some moves of it. */
+function numberedByFfmpeg(ms) {
+  const file = path.join(folder, 'numbered.webm');
+  const times = ms.map((t, i) => `eq(N,${i})*${t}`).join('+');
+  const done = spawnSync(ffmpeg, ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${NUMBERED.width}x${NUMBERED.height}`, '-r', '1000', '-i', '-',
+    '-vf', `setpts='${times}'`, '-fps_mode', 'passthrough', '-pix_fmt', 'yuv420p', '-c:v', 'libvpx', '-b:v', '4M', file], { input: Buffer.concat(numberedFrames(ms.length).rgb) });
+  assert.equal(done.status, 0, String(done.stderr));
+  return fs.readFileSync(file);
+}
+
+/**
+ * Put in the page for the tests of a played save on a slow browser. Each part acts on the save's own video alone, and only where a
+ * test sets it:
+ * `window.held` { at, left }: the save is told of the frame at `at` milliseconds, presented in play, only as the next frame is
+ * presented, `left` times. `times` counts them.
+ * `window.skipped` { at, counted, above }: the save is told nothing of the frame at `at` milliseconds in play at the video's own speed,
+ * or at any speed over `above`. `counted` is the count that tells of it each time: 'dropped' (`droppedVideoFrames`), 'presented'
+ * (`presentedFrames`) or null.
+ * `window.astray` { from, to, shows, left }: a move to between `from` and `to` milliseconds goes to `shows`, `left` times.
+ * `window.noFirst`: the save is told nothing of the frame on show as the video loads.
+ * `window.lateEnd` { plays, before, from, shows, wait }: the play ends at the frame at `before` milliseconds, which stays on show, and
+ * the save is told nothing of the next one, at `from`, as many times as `plays`. A move to the video's end first shows the frame at
+ * `shows`, and the last one `wait` milliseconds later. The save is told of what that move shows `told` milliseconds late, where given.
+ * `window.stuck`: the video is never moved, and nothing says so.
+ * `window.late` milliseconds: the save is told that much late of every frame.
+ * `window.noTime` { at }: in the save's first try no `VideoFrame` can be made of its video while the frame it was told of last is the
+ * one at `at` milliseconds.
+ * `window.asked` { what, at } is what the save asked of its video last, 'a move' or 'a play', and when. `window.replays` holds
+ * the speed of each play at less than the video's own.
+ */
+function slowBrowser() {
+  const own = (video) => video instanceof HTMLVideoElement && !video.isConnected;
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  const request = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  const play = HTMLMediaElement.prototype.play;
+  const note = (what) => { window.asked = { what, at: performance.now() }; };
+  const quality = HTMLVideoElement.prototype.getVideoPlaybackQuality;
+  const past = new WeakSet(); // the save's videos that are past the frame skipped
+  let drops = 0; // how many times one has gone past it in play
+  const moved = new WeakSet();
+  let tellings = 0; // how many frames the save was told of
+  HTMLVideoElement.prototype.getVideoPlaybackQuality = function counted() {
+    const counts = quality.call(this);
+    if (!window.skipped || !own(this)) return counts;
+    return { droppedVideoFrames: window.skipped.counted === 'dropped' ? counts.droppedVideoFrames + drops : 0 };
+  };
+  const Frame = window.VideoFrame;
+  let told = null; // the time of the frame the save was told of last, in milliseconds
+  const ending = new WeakSet(); // the save's videos moved to their end, with nothing told of since
+  window.VideoFrame = class extends Frame {
+    constructor(source, init) {
+      const { noTime } = window;
+      if (noTime?.at === told && own(source) && (noTime.video ??= source) === source) throw new DOMException('no frame', 'InvalidStateError');
+      super(source, init);
+    }
+  };
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function asked(answer) {
+    const video = this;
+    const callback = (now, metadata) => {
+      const tell = () => {
+        told = Math.round(metadata.mediaTime * 1000);
+        tellings += 1;
+        answer(now, window.skipped ? { ...metadata, presentedFrames: tellings + (window.skipped.counted === 'presented' ? drops : 0) } : metadata);
+      };
+      const late = own(video) && ((ending.delete(video) && window.lateEnd?.told) || window.late);
+      if (late) setTimeout(tell, late); else tell();
+    };
+    return request.call(video, (now, metadata) => {
+      const ms = Math.round(metadata.mediaTime * 1000);
+      const { held, lateEnd, skipped } = window;
+      const playing = own(video) && !video.paused && !video.seeking;
+      if (own(video) && window.noFirst && !video.played.length && !moved.has(video)) return;
+      if (playing && ms >= skipped?.at && video.playbackRate > (skipped.above ?? 0.99)) {
+        if (!past.has(video)) drops += 1;
+        past.add(video);
+        if (ms === skipped.at) {
+          request.call(video, callback);
+          return;
+        }
+      }
+      if (playing && held?.left > 0 && ms === held.at) {
+        held.left -= 1;
+        held.times += 1;
+        request.call(video, (later) => callback(later, metadata));
+        return;
+      }
+      if (playing && lateEnd?.plays > 0 && ms >= lateEnd.from) {
+        lateEnd.plays -= 1;
+        video.pause();
+        video.addEventListener('seeked', () => video.dispatchEvent(new Event('ended')), { once: true });
+        time.set.call(video, (lateEnd.before + 1) / 1000);
+        return;
+      }
+      callback(now, metadata);
+    });
+  };
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    ...time,
+    set(seconds) {
+      if (own(this)) {
+        note('a move');
+        moved.add(this);
+        if (window.stuck) return;
+        const { astray, lateEnd } = window;
+        if (astray?.left > 0 && seconds * 1000 >= astray.from && seconds * 1000 < astray.to) {
+          astray.left -= 1;
+          time.set.call(this, astray.shows / 1000);
+          return;
+        }
+        if (lateEnd && seconds >= this.duration - 1e-6) {
+          ending.add(this);
+          setTimeout(() => time.set.call(this, seconds), lateEnd.wait);
+          time.set.call(this, (lateEnd.shows + 1) / 1000);
+          return;
+        }
+      }
+      time.set.call(this, seconds);
+    },
+  });
+  HTMLMediaElement.prototype.play = function played() {
+    if (own(this)) {
+      note('a play');
+      if (this.currentTime * 1000 < window.skipped?.at) past.delete(this); else past.add(this);
+      if (this.playbackRate < 1) window.replays.push(this.playbackRate);
+    }
+    return play.call(this);
+  };
+}
+
+/**
+ * Saves the clip `bytes` through the example profile at 0 with the played reader, the waits `waits` and what `set` sets of
+ * `slowBrowser`. With `stopIn` ('a move' or 'a play') Stop is pressed inside a wait: once the save has asked that of its video and then
+ * nothing more for a second, with no frame given. Gives { error, frames: [milliseconds, the number shown] of each frame of the
+ * saved file as ffmpeg decodes it, silent: the longest time between two frames given, in milliseconds, moves: the save's own
+ * record of its moves, tries, waited: the milliseconds from Stop to the save's end, or null with no Stop, times: how often a frame
+ * was held, replays: the speed of each stretch of the video that was played again, more slowly }.
+ */
+async function savePlayed(page, bytes, name, { waits = {}, set = {}, stopIn = null } = {}) {
+  const result = await page.evaluate(async ({ profileData, text, waits, set, stopIn, width, height }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { saveVideo } = await import('./lib/save-video.js');
+    const modules = (await import('./effects/index.js')).default;
+    const effects = await (await fetch('effects.json')).json();
+    const soundEffects = await (await fetch('sound-effects.json')).json();
+    const moduleMap = new Map(modules.map((m) => [m.name, m]));
+    const profile = parseProfile(profileData, effects, (name) => moduleMap.has(name), 'example', soundEffects);
+    const renderer = createRenderer(createGpu(document.createElement('canvas')), (name) => moduleMap.get(name));
+    const file = new File([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))], 'input.webm', { type: 'video/webm' });
+    Object.assign(window, { held: null, lateEnd: null, stuck: false, late: 0, skipped: null, astray: null, noFirst: false, noTime: null, asked: null, replays: [] }, set);
+    const stop = new AbortController();
+    let silent = 0;
+    let before = performance.now();
+    let stopped = null;
+    const onProgress = () => {
+      silent = Math.max(silent, performance.now() - before);
+      before = performance.now();
+    };
+    const watch = setInterval(() => {
+      const { asked } = window;
+      if (stopped !== null || !asked || asked.what !== stopIn || asked.at < before || performance.now() - asked.at < 1000) return;
+      stopped = performance.now();
+      stop.abort();
+    }, 50);
+    const rest = () => ({ silent: Math.round(silent), waited: stopped === null ? null : Math.round(performance.now() - stopped), times: window.held?.times ?? null, replays: window.replays });
+    try {
+      const saved = await saveVideo({ source: { file, width, height, duration: 2 }, renderer, profile, intensity: 0, overrides: {}, reader: 'played', waits, onProgress, signal: stop.signal });
+      const made = new Uint8Array(await saved.blob.arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < made.length; i += 8192) binary += String.fromCharCode(...made.subarray(i, i + 8192));
+      return { error: null, base64: btoa(binary), moves: saved.moves, tries: saved.tries, ...rest() };
+    } catch (error) {
+      return { error: error.message, base64: null, moves: [], tries: null, ...rest() };
+    } finally {
+      clearInterval(watch);
+    }
+  }, { profileData: example, text: bytes.toString('base64'), waits, set, stopIn, width: NUMBERED.width, height: NUMBERED.height });
+  const { base64, ...got } = result;
+  console.log(`# ${name}: ${JSON.stringify({ ...got, moves: byReason(got.moves) })}`);
+  got.frames = [];
+  if (base64 !== null) {
+    const file = path.join(folder, `${name}.webm`);
+    fs.writeFileSync(file, Buffer.from(base64, 'base64'));
+    const numbers = decodeWebm(ffmpeg, file, path.join(folder, name)).rgb.map(numberOf);
+    got.frames = frameTimes(ffmpeg, file).map((time, i) => [Math.round(time * 1000), numbers[i] ?? null]);
+  }
+  return got;
+}
+
+/** What `savePlayed` gives of a clip saved whole: each time once, in order, with its own frame's number. */
+const whole = (ms) => ms.map((time, i) => [time, i + 1]);
+const running = (first, steps) => steps.reduce((all, step) => [...all, all.at(-1) + step], [first]);
+
+// Frame 4 comes 1 ms after frame 3 and frame 5 comes 19 ms after it. A move shows frame 4 only at times 1 ms apart, so it is played to.
+const closeMs = [0, 40, 80, 81, 100, 140, 180, 220, 260, 300];
+
+pageTest('a frame that no move shows, with the next one close behind it, and the save told of it only once the next one is on show: every frame is saved at its own time with its own picture', async (page) => {
+  const clip = await numberedClip(page, closeMs, 33);
+  const got = await savePlayed(page, clip, 'close-held', { set: { held: { at: 81, left: 2, times: 0 } } });
+  assert.equal(got.times, 2, 'the save was told late of the frame at 81 ms, twice');
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(closeMs));
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a frame that the save is told of only once the next one is on show, every time: the save finds it by a move or ends in words, and never saves the next frame\'s picture in its place', async (page) => {
+  const clip = await numberedClip(page, closeMs, 33);
+  const got = await savePlayed(page, clip, 'close-always-held', { waits: { settle: 200 }, set: { held: { at: 81, left: 1e9, times: 0 } } });
+  assert.ok(got.times >= 1, 'the save was told late of the frame at 81 ms');
+  // Which of the two comes first is a matter of the browser's timing: a move shows this frame now and then.
+  if (got.error === null) assert.deepEqual(got.frames, whole(closeMs));
+  else assert.match(got.error, /kept skipping frames.*the frame at 0\.081 seconds was not shown/);
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a move that shows another frame than the one asked for does not hold the save up: with 10 seconds to wait after a move that shows nothing, no two frames are given as long as that apart', async (page) => {
+  // The first step makes every later one of 37 ms or more a gap, so the frames are gone back for. A move to the middle of the span
+  // of a frame that comes 3 ms after another shows the other one.
+  const ms = running(0, [10, 40, 40, 40, 3, 37, 40, 3, 37, 40, 40]);
+  const got = await savePlayed(page, await numberedClip(page, ms, 33), 'quick', { waits: { settle: 10000 } });
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+  assert.ok(got.silent < 10000, `the save was silent for ${got.silent} ms between two frames`);
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a last frame that no move shows, since the video ends with it, is saved with its own picture', async (page) => {
+  // The last step is shorter than the mean step and the video ends 0.1 ms after its last frame, so a move to its very end shows the
+  // frame before it. A recorded clip had such an end.
+  const ms = running(0, [55, 16, ...Array(20).fill(33), 28]);
+  const got = await savePlayed(page, await numberedClip(page, ms, 0.1), 'last-unshown');
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('steps of about a second between short uneven ones, and one as the very first step: the save has every frame after them with its own picture', async (page) => {
+  // After a long step Chrome takes every frame for longer than it is, so a move back from one frame passes over several.
+  const longFirst = [0, 1172, 1197, 1218, 1253, 1275, 1314, 1363, 1410];
+  for (const [name, ms, late = 0] of [
+    ['long-steps', [
+      0, 47, 90, 112, 1325, 1347, 1393, 1439, 1475, 1513, 1532, 1559, 1579, 1599, 1639, 1683, 1717,
+      2746, 2776, 2807, 2827, 2848, 2881, 2926, 2975, 3019, 3049, 3074, 3102, 3136,
+    ]],
+    ['long-first', longFirst],
+    // The save is told late of every frame, and is told nothing of a frame shown before it has asked for the next one.
+    ['long-first-late', longFirst, 52],
+  ]) {
+    const got = await savePlayed(page, await numberedClip(page, ms, 33), name, { set: { late } });
+    assert.equal(got.error, null, name);
+    assert.deepEqual(got.frames, whole(ms), name);
+  }
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a move to the video\'s end that shows an earlier frame first and the last one late, or never: the save has every frame', async (page) => {
+  const even = Array.from({ length: 12 }, (_, i) => i * 40);
+  const longStep = [...Array.from({ length: 11 }, (_, i) => i * 30), 800, 820];
+  for (const [name, ms, tail, lateEnd] of [
+    // One frame not played, and the frame given last on show again first.
+    ['end-late', even, 10, { plays: 1e9, before: 400, from: 440, shows: 400, wait: 400 }],
+    // One frame not played, on show at once, and the save told of it after it has stopped waiting.
+    ['end-told-late', even, 10, { plays: 1e9, before: 400, from: 440, shows: 440, wait: 0, told: 1500 }],
+    // The last frame on show as the play ends, with the save told nothing of it, and never shown by a move to the end.
+    ['end-on-show', even, 10, { plays: 1e9, before: 440, from: 440, shows: 400, wait: 60000 }],
+    // Two frames not played, and the first of them shown first.
+    ['end-earlier', even, 40, { plays: 1e9, before: 360, from: 400, shows: 400, wait: 400 }],
+    // One frame not played the first time, and never shown by a move to the end: in an even clip, and after a long step.
+    ['end-unshown-even', even, 33, { plays: 1, before: 400, from: 440, shows: 400, wait: 60000 }],
+    ['end-unshown', longStep, 33, { plays: 1, before: 800, from: 820, shows: 800, wait: 60000 }],
+    // The same with a video that ends just after its last frame.
+    ['end-unshown-close', longStep, 1, { plays: 1, before: 800, from: 820, shows: 800, wait: 60000 }],
+  ]) {
+    const got = await savePlayed(page, await numberedClip(page, ms, tail), name, { set: { lateEnd } });
+    assert.equal(got.error, null, name);
+    assert.deepEqual(got.frames, whole(ms), name);
+  }
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a video of 3 pictures a second apart that ends just after the last, saved from the page: all 3 are in the file, in less than the 15 seconds the save would wait for a frame', async (page) => {
+  const ms = [0, 1000, 2000];
+  await chooseProfile(page, example, 'example.json');
+  await loadClip(page, await numberedClip(page, ms, 1), 'slides.webm');
+  const began = Date.now();
+  const ended = await saveAndWait(page);
+  const took = Date.now() - began;
+  console.log(`# the save took ${took} ms: ${ended.words}`);
+  assert.equal(ended.state, 'done', ended.words);
+  assert.match(ended.words, /: 3 frames/);
+  const file = path.join(folder, 'slides.webm');
+  await download(page, file);
+  assert.deepEqual(frameTimes(ffmpeg, file).map((time) => Math.round(time * 1000)), ms);
+  assert.ok(took < 15000, `the save took ${took} ms`);
+}, { init: playedOnly() });
+
+pageTest('a frame that the browser skips in play, with either count of it or a step shorter than the others: the save goes back for it, and a move that shows nothing on the way is not waited on for long', async (page) => {
+  const between = [0, 40, 80, 100, 120, 160, 200]; // without the frame at 100 ms every step is 40 ms
+  // With no count, the frame at 79 ms is missed by the 18 ms from 66 to 84. Where a slow machine skips the one at 66 too, the 51 ms from 33 tell it.
+  for (const [name, ms, skipped] of [
+    ['skipped-first', [0, 1, 20, 60, 100, 140], { at: 1, counted: 'dropped' }],
+    ['skipped-later', closeMs, { at: 81, counted: 'dropped' }],
+    ['skipped-again', closeMs, { at: 81, counted: 'dropped', above: 0.1 }], // skipped in the first play for it too, at a fifth of the speed
+    ['skipped-dropped', between, { at: 100, counted: 'dropped' }],
+    ['skipped-presented', between, { at: 100, counted: 'presented' }],
+    ['skipped-uncounted', running(0, [33, 33, 13, 5, 33, 33, 33, 33]), { at: 79, counted: null }],
+  ]) {
+    const got = await savePlayed(page, await numberedClip(page, ms, 33), name, { waits: { settle: 5000 }, set: { skipped } });
+    assert.equal(got.error, null, name);
+    assert.deepEqual(got.frames, whole(ms), name);
+    assert.ok(got.silent < 5000, `${name}: the save was silent for ${got.silent} ms between two frames`);
+  }
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a frame that the save is told of in play only once the next one is on show, every time, and that the first move for it does not show: the save makes the move again, and does not start again', async (page) => {
+  const ms = running(0, Array(9).fill(40));
+  const got = await savePlayed(page, await numberedClip(page, ms, 40), 'again', { set: { held: { at: 160, left: 1e9, times: 0 }, astray: { from: 160, to: 190, shows: 130, left: 1 } } });
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+  assert.equal(got.tries, 1);
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a browser that tells nothing of the first frame, and of a later one only once the next is on show: each frame is saved with its own picture', async (page) => {
+  const ms = running(0, Array(9).fill(100));
+  const got = await savePlayed(page, await numberedClip(page, ms, 100), 'no-first', { set: { noFirst: true, held: { at: 400, left: 1, times: 0 } } });
+  assert.equal(got.times, 1);
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a frame that no move shows, on show for 12 ms, or 4 ms after the one before it, on a browser that tells of every frame late: the save finds it, and does not start again', async (page) => {
+  for (const [name, ms, late] of [
+    ['short-late', running(0, [60, 60, 60, 40, 12, 60, 60, 60]), 52],
+    // The frame at 84 ms is on show before the save is told of the one at 80 ms, even at the slowest speed, so it is never told of.
+    ['close-late', running(0, [40, 40, 4, 36, 40, 40]), 80],
+  ]) {
+    const got = await savePlayed(page, await numberedClip(page, ms, 60), name, { set: { late } });
+    assert.equal(got.error, null, name);
+    assert.deepEqual(got.frames, whole(ms), name);
+    assert.equal(got.tries, 1, name);
+    assert.ok(got.replays.some((speed) => speed > 0.0625), `${name}: a longer step is not played at the slowest speed: ${got.replays.join(', ')}`);
+  }
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('pictures that stand still, and a last one with room for a frame after it that is not there: the look for one does not end the save, however soon a play counts as stopped', async (page) => {
+  const ms = [0, 10, 1500, 3000];
+  const got = await savePlayed(page, await numberedClip(page, ms, 20), 'no-more', { waits: { stall: 3000 } });
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a picture that stands still for a second is moved to its middle, so that the save does not wait for all of it, and back to it where that is past the picture', async (page) => {
+  const ms = [0, 40, 1040, 2040, 2080, 2120, 2160];
+  const got = await savePlayed(page, await numberedClip(page, ms, 400), 'still', { waits: { brief: 1000 } });
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+  const moves = got.moves.filter(({ reason }) => reason === 'skip').map(({ to }) => Math.round(to * 1000));
+  assert.ok(moves.includes(1540), moves.join(', '));
+  assert.equal(moves[moves.indexOf(2540) + 1], 2044, moves.join(', '));
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a still that ends before the place it was moved ahead to, inside the video and at its end: the frames passed over by that move are saved too', async (page) => {
+  // The picture at 950 or 1000 ms is moved ahead by half the step before it, past the next frame or two.
+  for (const [name, ms] of [
+    ['leap', [0, 250, 950, 1200, 1233, 1933, 1966]],
+    ['leap-end', [0, 1000, 1300]],
+  ]) {
+    const got = await savePlayed(page, numberedByFfmpeg(ms), name);
+    assert.equal(got.error, null, name);
+    assert.deepEqual(got.frames, whole(ms), name);
+  }
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a last step shorter than the others, on a browser that tells of every frame late: the video has come to its end by the move for the frame before the last, and the last one is saved all the same', async (page) => {
+  // The step of 17 ms makes the last one, of 14 ms, no gap. The video ends 1 ms after its last frame.
+  const ms = running(0, [44, 17, 40, 48, 42, 14]);
+  const got = await savePlayed(page, await numberedClip(page, ms, 1), 'last-short', { set: { late: 52 } });
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a frame that the save is told of once the next one is on show, where the browser cannot say which one that is: the save starts again, and does not keep the next frame\'s picture', async (page) => {
+  const ms = running(0, Array(9).fill(40));
+  const got = await savePlayed(page, await numberedClip(page, ms, 40), 'no-time', { set: { held: { at: 160, left: 1, times: 0 }, noTime: { at: 160 } } });
+  assert.equal(got.times, 1);
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+  assert.equal(got.tries, 2);
+}, { init: playedOnly(slowBrowser) });
+
+/**
+ * An init script for a browser whose `VideoFrame`s of a video all have the time 0, as Firefox 155's have. As there, the save is
+ * told after a move of the time moved to, and not of the frame's own. In play it is told of the next frame while the one before
+ * it is still on show, and of the last one only just after the video's end. The first play after a move tells of the time moved
+ * to once more. `window.frozen` { ms, over, dumb } has the clip's times in milliseconds; the frame at `over` is passed over in
+ * play at the video's own speed, which `presentedFrames` counts, and the first move to the frame at `dumb` is told of by nothing.
+ */
+function frozenClock() {
+  const own = (video) => video instanceof HTMLVideoElement && !video.isConnected;
+  const Frame = window.VideoFrame;
+  window.VideoFrame = class extends Frame {
+    constructor(source, init) {
+      super(source, init);
+      this.ofVideo = own(source);
+    }
+
+    get timestamp() {
+      return this.ofVideo ? 0 : super.timestamp;
+    }
+  };
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  const request = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  const play = HTMLMediaElement.prototype.play;
+  const states = new WeakMap();
+  const stateOf = (video) => {
+    if (!states.has(video)) states.set(video, { asked: [], presented: 0, next: 0, moved: false, again: false, dumb: false });
+    return states.get(video);
+  };
+  const tell = (video, mediaTime, frames = 1) => {
+    const state = stateOf(video);
+    state.presented += frames;
+    for (const answer of state.asked.splice(0)) answer(performance.now(), { mediaTime, presentedFrames: state.presented });
+  };
+  /** Tells of the next frame of a play, a little later. */
+  const ahead = (video) => setTimeout(() => {
+    const { ms, over } = window.frozen;
+    const state = stateOf(video);
+    if (video.paused || !state.asked.length || state.next >= ms.length - 1) return;
+    const frames = ms[state.next] === over && video.playbackRate > 0.99 ? 2 : 1;
+    state.next += frames;
+    tell(video, ms[state.next - 1] / 1000, frames);
+  }, 10);
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function asked(answer) {
+    if (!own(this)) return request.call(this, answer);
+    stateOf(this).asked.push(answer);
+    if (!this.paused) ahead(this);
+    return request.call(this, (now, { mediaTime }) => {
+      const { moved, dumb } = stateOf(this);
+      if (this.paused && !dumb) tell(this, moved ? this.currentTime : mediaTime);
+    });
+  };
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    ...time,
+    set(seconds) {
+      if (own(this)) {
+        const state = stateOf(this);
+        state.moved = true;
+        state.again = true;
+        state.dumb = Math.abs(seconds * 1000 - window.frozen.dumb) < 1;
+        if (state.dumb) window.frozen.dumb = null;
+      }
+      time.set.call(this, seconds);
+    },
+  });
+  HTMLMediaElement.prototype.play = function played() {
+    if (own(this)) {
+      const { ms } = window.frozen;
+      const state = stateOf(this);
+      state.next = ms.filter((t) => t <= this.currentTime * 1000 + 0.1).length;
+      this.onended = () => setTimeout(() => { if (state.next === ms.length - 1) { state.next += 1; tell(this, ms.at(-1) / 1000); } }, 10);
+      const from = this.currentTime;
+      if (state.again) setTimeout(() => { if (!this.paused && state.asked.length) tell(this, from); }, 5); else ahead(this);
+      state.again = false;
+    }
+    return play.call(this);
+  };
+}
+
+pageTest('a browser whose VideoFrames all have the time 0, that tells of the time moved to after a move and of a frame in play before it is on show: every frame is saved once, with its own picture, one it passed over too', async (page) => {
+  // Even steps alone: Chromium shows the frame before a short one after a move to just after its time, which Firefox does not.
+  for (const [name, ms, over, dumb] of [
+    ['frozen-two', [0, 500]],
+    ['frozen-still', [0, 1200], null, 1200],
+    ['frozen-three', [0, 40, 80]],
+    ['frozen-5', running(0, Array(4).fill(200))],
+    ['frozen-25', running(0, Array(24).fill(40))],
+    ['frozen-over', running(0, Array(9).fill(100)), 500],
+  ]) {
+    const got = await savePlayed(page, numberedByFfmpeg(ms), name, { set: { frozen: { ms, over, dumb } } });
+    assert.equal(got.error, null, name);
+    assert.deepEqual(got.frames, whole(ms), name);
+    assert.equal(got.tries, 1, name);
+  }
+}, { init: playedOnly(frozenClock) });
+
+pageTest('one step of 17 ms early in a clip of 60 frames at 30 a second: every later step is longer, and the save plays fewer than half of them again', async (page) => {
+  const ms = Array.from({ length: 60 }, (_, i) => Math.round((i * 1000) / 30) - (i > 4 ? 16 : 0));
+  const got = await savePlayed(page, await numberedClip(page, ms, 33), 'one-short');
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+  assert.ok(got.replays.length < 30, `${got.replays.length} stretches were played again`);
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('a first step of 17 ms and then 6 pictures a second: each picture whose step is as long as the one before is moved to its middle, so that the save waits for half of it, and a short one after such a run is saved too', async (page) => {
+  const ms = running(0, [17, ...Array(8).fill(160), 40, 120, 160, 160]);
+  const got = await savePlayed(page, numberedByFfmpeg(ms), 'steady');
+  assert.equal(got.error, null);
+  assert.deepEqual(got.frames, whole(ms));
+  const moves = got.moves.filter(({ reason }) => reason === 'skip').map(({ to }) => Math.round(to * 1000));
+  // The second step of 160 ms is the first that is as long as the one before it.
+  for (const time of ms.slice(3, 10)) assert.ok(moves.includes(time + 80), `the picture at ${time} ms was not moved to its middle: ${moves.join(', ')}`);
+}, { init: playedOnly(slowBrowser) });
+
+pageTest('Stop ends a played save at once inside each of its waits: a picture that stands still, a move that never ends, and the wait after a move that shows nothing', async (page) => {
+  const even = Array.from({ length: 6 }, (_, i) => i * 40);
+  for (const [name, ms, stopIn, set] of [
+    ['stop-in-play', [...even, 30000], 'a play', {}],
+    ['stop-in-move', even, 'a move', { stuck: true }],
+    ['stop-after-move', even, 'a move', {}],
+  ]) {
+    const got = await savePlayed(page, await numberedClip(page, ms, 33), name, { waits: { settle: 20000, brief: 20000 }, set, stopIn });
+    assert.equal(got.error, 'Saving was stopped. No file was made.', name);
+    assert.ok(got.waited < 2000, `${name}: Stop took ${got.waited} ms`);
+  }
+}, { init: playedOnly(slowBrowser) });
+
 test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
   const { moveTargets } = await import('../lib/save-video.js');
   // Frames 4, 5 and 6 of a video at 24 frames a second with its times kept to the millisecond, after frame 3 was given.
@@ -646,78 +1191,6 @@ test('a frame gone back for is asked for at the middle of its span, clear of the
   // The last frame of the video: the move is never past the end.
   assert.equal(moveTargets([1.958], 1.917, 1.96)[0].to, 1.96);
   assert.equal(moveTargets([1.958], 1.917, 1.9)[0].to, 1.958, 'and never before the frame itself');
-});
-
-/**
- * Walks the search for the frame at `seconds` (HK-13) as the save makes it, over a model of the browser: `shows(t)` is the
- * frame a move to `t` shows. The first move is to `to`. Returns { found, moves: every move made, in order, the first included }.
- */
-async function walkSearch({ seconds, to, shows, step, before, mean, duration }) {
-  const { searchPlan, searchTarget } = await import('../lib/save-video.js');
-  const plan = searchPlan({ seconds, step, before, mean });
-  const moves = [to];
-  let shown = shows(to);
-  let lo = null;
-  let hi = null;
-  for (let tries = 0; Math.abs(shown - seconds) > 0.0005;) {
-    const next = searchTarget({ seconds, to, shown: [shown], lo, hi, ...plan, tries, duration });
-    if (next === null) {
-      // The sides as the search stopped, the last move's included.
-      if (shown < seconds) lo = lo === null ? to : Math.max(lo, to); else hi = hi === null ? to : Math.min(hi, to);
-      return { found: false, moves, lo, hi, plan };
-    }
-    ({ to, lo, hi } = next);
-    tries += 1;
-    moves.push(to);
-    shown = shows(to);
-  }
-  return { found: true, moves, lo, hi, plan };
-}
-
-/** A model of the browser: a move before `from` shows `earlier`, from `from` to before `until` the frame `seconds`, after that `later`. */
-const windowed = (earlier, from, seconds, until, later) => (t) => (t < from ? earlier : t < until ? seconds : later);
-const near = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-9);
-
-test('HK-13: a frame gone back for whose move shows another frame is searched for from both sides: later after an earlier frame, earlier after a later one, half way between once both are known, and the search stops short of a frame narrower than 1 ms', async () => {
-  const { searchPlan, searchTarget } = await import('../lib/save-video.js');
-  // The plan: half the smallest step, enough moves to cross twice the mean step, at most 16, none before a step ahead.
-  const plan = searchPlan({ seconds: 1.926, step: 0.019, before: 1.907, mean: 0.0415 });
-  assert.ok(Math.abs(plan.half - 0.0095) < 1e-12 && plan.most === 9 && Math.abs(plan.least - 1.907) < 1e-12, JSON.stringify(plan));
-  assert.deepEqual(searchPlan({ seconds: 0.081, step: null, before: 0.031, mean: null }), { half: 0.025, most: 4, least: 0.031 });
-  assert.equal(searchPlan({ seconds: 0, step: null, before: null, mean: null }), null, 'no frame given: no step known');
-  assert.equal(searchPlan({ seconds: 1, step: 0.001, before: 0.999, mean: 0.5 }).most, 16, 'at most 16 moves');
-
-  // The uneven clip's last frame, 1.926, after a frame of 19 ms: Chrome showed 1.907 up to past 1.9355, 1.926 at 1.95.
-  const last = await walkSearch({ seconds: 1.926, to: 1.9355, shows: windowed(1.907, 1.9485, 1.926, 1.9675, 1.992), step: 0.019, before: 1.907, mean: 0.0415, duration: 2 });
-  assert.ok(last.found && near(last.moves, [1.9355, 1.945, 1.9545]), `earlier frames, then the frame: ${last.moves}`);
-
-  // A run of earlier frames, then a later one, then the frame: a step of 25 ms passes over a window of 5.
-  const both = await walkSearch({ seconds: 1.0, to: 1.0, shows: windowed(0.95, 1.052, 1.0, 1.057, 1.1), step: 0.05, before: 0.95, mean: 0.075, duration: 2 });
-  assert.ok(both.found, `found: ${both.moves}`);
-  assert.ok(near(both.moves, [1.0, 1.025, 1.05, 1.075, 1.0625, 1.05625]), `earlier, earlier, earlier, later, then half way between: ${both.moves}`);
-
-  // The CI case of 2026-12-07: the move for the frame at 0.681 showed 0.697, the frame after it.
-  const ci = await walkSearch({ seconds: 0.681, to: 0.714, shows: windowed(0.664, 0.69, 0.681, 0.71, 0.697), step: 0.016, before: 0.664, mean: 0.033, duration: 1 });
-  assert.ok(ci.found && near(ci.moves, [0.714, 0.706]), `a later frame, then the frame: ${ci.moves}`);
-  // A later frame first, then an earlier one: half way between.
-  const back = await walkSearch({ seconds: 0.681, to: 0.714, shows: windowed(0.664, 0.703, 0.681, 0.705, 0.697), step: 0.016, before: 0.664, mean: 0.033, duration: 1 });
-  assert.ok(back.found && near(back.moves, [0.714, 0.706, 0.698, 0.702, 0.704]), `later, later, earlier, earlier, then the frame: ${back.moves}`);
-
-  // A frame shown only in a window of 0.2 ms: the search closes in from both sides and stops, before its cap, with the two
-  // moves either side less than 1 ms apart, and the save then fails as before, naming the frame.
-  const narrow = await walkSearch({ seconds: 0.5, to: 0.51, shows: windowed(0.49, 0.5047, 0.5, 0.5049, 0.52), step: 0.02, before: 0.48, mean: 0.05, duration: 1 });
-  assert.equal(narrow.found, false, `never shown: ${narrow.moves}`);
-  assert.ok(narrow.hi - narrow.lo < 0.001 && narrow.moves.length - 1 < narrow.plan.most, `stopped by the two sides, ${(1000 * (narrow.hi - narrow.lo)).toFixed(3)} ms apart, after ${narrow.moves.length - 1} moves of ${narrow.plan.most}: ${narrow.moves}`);
-
-  // The stops by themselves.
-  const base = { seconds: 1.926, half: 0.0095, least: 1.907, most: 9, duration: 2 };
-  assert.equal(searchTarget({ ...base, to: 1.9355, shown: [], tries: 0 }), null, 'a move that showed nothing');
-  assert.equal(searchTarget({ ...base, to: 1.9355, shown: [1.907], tries: 9 }), null, 'the moves have run out');
-  assert.equal(searchTarget({ ...base, to: 2, shown: [1.907], tries: 0 }), null, 'an earlier frame at the video\'s end');
-  assert.equal(searchTarget({ ...base, to: 1.999, shown: [1.907], tries: 0 }).to, 2, 'never past the end');
-  assert.equal(searchTarget({ ...base, to: 1.907, shown: [1.992], tries: 0 }), null, 'a later frame a step before the frame');
-  assert.equal(searchTarget({ ...base, to: 1.91, shown: [1.992], tries: 0 }).to, 1.907, 'never before a step ahead of it');
-  assert.equal(searchTarget({ ...base, to: 1.94, shown: [1.907, 1.992], tries: 0 }).hi, 1.94, 'the last frame shown is the one the move came to');
 });
 
 test('setVp9Colour writes BT.601 at limited range into a VP9 key frame of profile 0, and leaves the bytes alone for RGB, which profile 0 does not allow, and for a frame that is not a key frame', async () => {
