@@ -40,6 +40,12 @@ for (const width of [320, 360]) {
       await letters(page).nth(3).tap();
       assert.deepEqual(await marked(page), ['B'], 'the choice is on show while another clip plays');
       assert.deepEqual(await boxes(page, PLACES), at, 'nothing has moved');
+      // The line under the clip has room for all it can say: its longest words, and its shortest.
+      await page.evaluate(() => { window.hide(true); window.hide(false); });
+      for (const words of [null, 'This device took the graphics back. The clip starts again once they return.', 'Playing.', 'Playing. You choose once you have seen all 5.', 'The clip stopped. Press its letter under "Play" to play it again.']) {
+        if (words) await page.evaluate((text) => { document.getElementById('pick-note').textContent = text; }, words);
+        assert.deepEqual(await boxes(page, PLACES), at, `nothing has moved: ${words}`);
+      }
       const fits = await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, [...document.querySelectorAll('#pick button')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent)]);
       assert.deepEqual(fits, [true, []]);
       await page.locator('#pick-next').tap();
@@ -62,6 +68,7 @@ test('held sideways the whole picture and both rows are on show together, and up
       await question(page);
       for (const [width, height] of [[844, 390], [740, 360], [390, 844]]) {
         await page.setViewportSize({ width, height });
+        await page.evaluate(() => { document.getElementById('pick-note').textContent = 'Playing. You choose once you have seen all 5.'; });
         const found = await boxes(page, `#pick-view, #pick-question, ${PLACES}`);
         for (const [left, top, right, bottom] of found) assert.ok(left >= 0 && top >= 0 && right <= width && bottom <= height, `question ${ask + 1} at ${width} by ${height}: ${[left, top, right, bottom]}`);
         const [[left, top, right, bottom]] = await boxes(page, '#pick-view');

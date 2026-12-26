@@ -119,12 +119,14 @@
       <h2 id="pick-question"></h2>
       <button type="button" id="pick-withdraw">I do not know this one well enough</button>
     </div>
-    <figure class="clip">
-      <div class="frame"><canvas id="pick-view" width="640" height="360" aria-labelledby="pick-letter"></canvas></div>
-      <figcaption id="pick-letter"></figcaption>
-    </figure>
-    <div id="pick-rows">
+    <div id="pick-clip">
+      <figure class="clip">
+        <div class="frame"><canvas id="pick-view" width="640" height="360" aria-labelledby="pick-letter"></canvas></div>
+        <figcaption id="pick-letter"></figcaption>
+      </figure>
       <p id="pick-note" class="small" role="status"></p>
+    </div>
+    <div id="pick-rows">
       <p class="row-word" id="play-word">Play</p>
       <div class="letters" role="group" aria-labelledby="play-word" id="pick-clips"></div>
       <p class="row-word" id="closest-word">Closest</p>

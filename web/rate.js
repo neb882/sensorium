@@ -490,7 +490,7 @@ async function playPick(n) {
       $('pick-note').textContent = 'Getting the clip ready.';
       state.play = playOne(record, clip, playing);
       return state.play.done;
-    }, () => { if (mine()) $('pick-note').textContent = GRAPHICS_WAIT_WORDS; });
+    }, () => { if (mine()) $('pick-note').textContent = 'This device took the graphics back. The clip starts again once they return.'; });
   } catch (error) {
     // An error of the api names effects, so it is not shown or logged.
     if (!mine()) return;

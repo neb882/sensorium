@@ -119,6 +119,7 @@ progress { width: 100%; max-width: 32rem; height: 1rem; accent-color: var(--acce
 #pick .frame canvas { max-width: 640px; }
 #pick p { margin: 0 0 8px; }
 #pick h2 { margin: 0 0 8px; }
+#pick #pick-note { min-height: 3em; margin: 0 0 4px; } /* two lines, whatever it says: the rows under it stay where they are */
 #pick #pick-withdraw { margin: 0 0 8px; padding: 4px 12px; color: var(--muted); font-size: 0.9rem; }
 #pick .row-word { margin: 0 0 2px; font-weight: 600; }
 .letters { display: grid; grid-template-columns: repeat(var(--clips, 5), minmax(0, 1fr)) minmax(0, var(--last, 1.3fr)); gap: 6px; max-width: 640px; margin: 0 0 8px; }
@@ -134,7 +135,8 @@ progress { width: 100%; max-width: 32rem; height: 1rem; accent-color: var(--acce
   body.asking { padding: 8px 12px; }
   body.asking header { display: none; }
   #pick { display: grid; grid-template-columns: min(56vw, calc((100vh - 48px) * 16 / 9)) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 16px; margin: 0; }
-  #pick .clip { grid-column: 1; grid-row: 1 / 3; margin: 0; }
+  #pick-clip { grid-column: 1; grid-row: 1 / 3; }
+  #pick .clip { margin: 0; }
   #pick-ask { grid-column: 2; grid-row: 1; }
   #pick-rows { grid-column: 2; grid-row: 2; }
   #pick h2 { font-size: 1rem; line-height: 1.3; margin: 0 0 4px; }

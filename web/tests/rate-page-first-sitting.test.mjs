@@ -178,7 +178,7 @@ for (const width of [430, 320]) {
   });
 }
 
-test('WB-49: the link back to the page, "sensorium" to "./", is shown before a sitting, at least 40 pixels tall, hidden while a sitting is under way and shown again on the last screen', async () => {
+test('WB-49: the link back to the page, "sensorium" to "./", is shown before a sitting, at least 40 pixels tall, hidden while a sitting is under way and shown again on the last screen once Save was pressed', async () => {
   const { context, page, look } = await openRating();
   try {
     const home = page.locator('a#home');
@@ -192,7 +192,9 @@ test('WB-49: the link back to the page, "sensorium" to "./", is shown before a s
     assert.equal(await home.isVisible(), false, 'hidden through the comment screen');
     await comment(page);
     await page.locator('#done').waitFor({ state: 'visible' });
-    assert.equal(await home.isVisible(), true, 'shown again on the last screen');
+    assert.equal(await home.isVisible(), false, 'no way out before Save: nothing is stored (WB-74)');
+    await saveFile(page);
+    assert.equal(await home.isVisible(), true, 'shown again on the last screen once Save was pressed');
     assert.ok((await home.boundingBox()).height >= 40);
   } finally {
     await context.close();
