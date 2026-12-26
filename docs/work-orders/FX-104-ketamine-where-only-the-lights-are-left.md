@@ -1,6 +1,6 @@
 # FX-104: ketamine's third place, where only the lights are left
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-26:** built and reviewed; round 2 is under way (a lamp in a dim room, and checks that miss a break).
 
 **Branch:** `fx-104`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Commit after each step.
 
@@ -46,7 +46,7 @@ Take the whole folder out of the repository in your last commit. This order hold
 ### How it is made, and why so
 
 - **One new effect, `hanging-lights`, drawn by the page only.** It finds which parts of the picture are its lights, lets all the rest sink into black where it stands, floats the lights slowly off their places, mutes them, and draws the lines. [`receding` and `adrift` shrink the scene, which this must not.]
-- **A light is what stands out from its own picture.** The effect finds the level over which a set share of the frame lies (`lights`, 0.1), and never takes one under 0.24 of the brightest there is. It goes by the strongest of the three colours. [By brightness as the eye weighs it a blue bulb was lost, and with tiny lamps the lit wall counted as one.]
+- **A light is what stands out from its own picture.** The effect finds the level over which a set share of the frame lies (`lights`, 0.1), and never takes one under 0.24 of the brightest there is. **[Changed for round 2, 2026-12-26: that floor went by the brightest point alone, so a lamp put out every other light of a dim room, and a flame made them blink. A lamp drawn into a dim room now leaves at least half of the room's other light, and no light changes by over a fifth between two frames because another one flickers.]** It goes by the strongest of the three colours. [By brightness as the eye weighs it a blue bulb was lost, and with tiny lamps the lit wall counted as one.]
 - **The lines** follow the distance from the lights, read from a wide blur of the lights alone, and go slowly outward. They take their colour from that blur, so each light's lines are its own colour.
 - **The doubling is the effect's own,** up to three pictures of the scene, and the lights are looked for in each of them. So a bulb is there three times, each as large as the first. `stepped-copies` is 0 in this place. [The first trial left the doubling to it. Its half-solid copies fell under the level, so each bulb had a tail of shrinking blobs like a caterpillar.]
 - **Do not try the blur along the radius here.** One made of `stepped-copies` read as a camera out of focus on another profile (`docs/PROGRESS.json`, the dead ends).
