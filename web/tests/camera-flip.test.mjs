@@ -176,6 +176,22 @@ pageTest('with two cameras the button flips to the other, with one live picture 
   assert.deepEqual(await live(page), [other]);
 });
 
+// A camera that comes on brings a version of its own (WB-75), and a flip keeps it. The visit opens on 7: version 0 would stay whatever a flip did.
+pageTest('a flip that works brings no new version: the camera is on already', async (page) => {
+  const version = () => page.evaluate(() => [document.getElementById('app').dataset.version, document.getElementById('picture').dataset.drawnVersion].map(Number));
+  await cameraOn(page);
+  await drawnAfter(page, await draws(page));
+  const [before, drawn] = await version();
+  assert.ok(before > 0 && before !== 7, `the camera's version is ${before}`);
+  assert.equal(drawn, before);
+  const [start] = await live(page);
+  await flip(page);
+  const [now] = await live(page);
+  assert.ok(now && now !== start, 'the other camera is on');
+  await drawnAfter(page, await draws(page));
+  assert.deepEqual(await version(), [before, before], 'the version stays, and is the one drawn');
+}, { version: 7 });
+
 pageTest('a flip to a camera of another size draws on at the new size, in place', async (page) => {
   await cameraOn(page);
   const before = await cameraState(page);

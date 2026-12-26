@@ -1,6 +1,6 @@
 # DR-25: deliriants: a second dream in most courses, no ghost between two places, a chair that fits a phone
 
-> **Status 2026-12-26:** parts 1 and 3 built and taken; the trial of part 2 taken (`by_view`), and what is built of it is under "Part 2, after the trial".
+> **Status 2026-12-26:** done, reviewed, mended and merged (`docs/reports/DR-25.md`).
 
 **Branch:** `dr-25`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. Parts 1 and 3 are built to last. **Part 2 is a trial:** drawn and reported, and the main session chooses. All three are done, whatever comes of one of them. Every figure is guessed.
 

@@ -581,7 +581,6 @@ function heldOn(gpu) {
   return card.textures;
 }
 
-// Two lights mixed, and the same of how fine the two pictures are.
 /** Takes off a card what it holds of sheets that have been let go of. */
 function drop(gpu) {
   const held = heldOn(gpu);
