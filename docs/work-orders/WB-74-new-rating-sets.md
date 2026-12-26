@@ -1,6 +1,6 @@
 # WB-74: new rating sets, in which a rater picks one of the five drafts of today
 
-> **Status 2026-12-26:** built (43d5ab9, `docs/reports/WB-74.md`), then reviewed by two readers and by a third who tried to refute them. **Round 2 is the last section: build that, on the same branch.** Where it differs from what stands above, it holds.
+> **Status 2026-12-26:** built (43d5ab9), mended in round 2 (aa00ea8, `docs/reports/WB-74.md`) and reviewed again by two readers. **Round 3 is the last section, and the last round: build that, on the same branch.** Where it differs from what stands above, it holds.
 
 **Branch:** `wb-74`, from the session branch. **For:** a builder in a cloud session of its own. **Budget:** three hours. Commit after each step.
 
@@ -189,3 +189,67 @@ The second review also broke the code in ways that no test noticed. Hold these: 
 - Walk one sitting of two substances at 390 by 844 and one at 844 by 390 with the real sets, and look at every screen.
 - The report gets a part "Round 2": each row with its test and its break, the seconds of each test file, and what is still not good. Its standing: nobody has rated anything, and no real phone was tried.
 - Push once, read the CI run on your head, and stop.
+
+## Round 3, the last
+
+Two readers went over aa00ea8. One counted 22 made-up files with a tool of their own, and every figure agreed. The lots, the bars and the sets are sound, and none of the 21 rows has to be done again. What follows is what they saw go wrong. After this round, what is left is written down and not mended.
+
+### On the page
+
+| | Seen | Wanted |
+|---|---|---|
+| 1 | With the line cut after "Begin", or before a late replay, the deliriants' clip shows a dark drawn figure where the draft shows a woman in a green top. The page says "Ready.", and the file is the same as a good one. That clip is in every first question | **A clip that lacks a picture is not shown.** After the clip's `ready()`, the page asks `web/lib/people.js` whether any sheet it waited for did not come (`relied` without `has`: one new export). In the warm-up: "Some pictures did not come. Check your connection." with "Try again", which asks for them once more, and "Stop here", which goes to Save. Where there are no answers yet only "Try again" is shown. At a play: the clip does not start and has not ended, and the line under it says "The pictures of this clip did not come. Press its letter again." A press asks again. Under it stands "Stop here", which ends the sitting as `endEarly` does and keeps the answers given; with none given it goes back to the first screen. The clip that failed is disposed of before anything is asked for again: while any clip holds the people, `ready()` does not ask for a failed sheet a second time. The main page keeps its drawn figure |
+| 2 | Two taps on "Next" 90 milliseconds apart at question 2 pass over the comment screen, and with it the words that the device is too slow | A button of a screen that a press opened does nothing for the first half second. The first screen after a load is not one. One place for all screens, by the time the screen opened and not by a timer that could be left standing |
+| 3 | 390 by 844 is the glass of a phone and not its window. With the browser's bars on show, 390 by 664, "Next" ends at 730 and is off the screen. At 375 by 553 and 360 by 560 the answers are too | In a window no wider than 500 and lower than 760, while a question is open: no `h1`, the number of the question and the withdrawing button on one line, the question at 1rem, the words "Play" and "Closest" hidden from sight and not from a screen reader, the letter of the clip that plays laid on the picture, 8 pixels over and under the page, and buttons 44 pixels high. The picture, both rows and "Next" are on show together at 390 by 664, 375 by 553 and 360 by 560. [Tried on aa00ea8: "Next" then ends at 484 to 511.] The line of row 4 is left out only in a window lower than 600 |
+| 4 | "Every clip is an approximation, and none is right." stands right under the button "None" | "Every clip is only an approximation. Choose the nearest, even if it is not very near." It takes the old sentence's place on the first screen of a sitting as well, since a small phone does not show it beside the question |
+| 5 | The last screen says the file is "yours to keep or to hand on". A friend who saves it and closes the page has done all it asks. After "Save so far" there are two files of one name | "Save the file of your choices. If somebody asked you to do this, send it to them: nobody has your answers until you do." It keeps saying that the file is made on this device and that nothing is sent. "How many people chose what may be published once five or more have rated. No file, no comment and no name is." Where "Save so far" was pressed before: "This file holds everything. Send this one, and not the one you saved before." The words after a press name the button as it is written |
+| 6 | One lost request takes a substance off the first screen, and the words for it stand 2,264 pixels down | A set whose request failed is asked for once more. If it fails again: "The clips for LSD could not be loaded. Reload the page to try again.", above the rows. The name comes from what could be read, else "part 3 of 5" as now. A set that came and fails its check keeps today's words: to load it again would not help |
+| 7 | "I do not know this one well enough" at question 2 drops the first answer at one tap | The button is on show at question 1 only. At question 2 "Cannot tell" is the answer for it |
+| 8 | A reload after all five clips were watched, with no answer yet, loses them with no question | `beforeunload` asks from the first clip that has ended |
+
+### In the count
+
+A count is committed for anyone to read, and the raters are a few friends who can be guessed. So:
+
+| | Seen | Wanted |
+|---|---|---|
+| 9 | Five files, all from memory: "from their own memory: picked 5 of 5 times", unmarked, and in `--json` too. It says of each of the five what they remember | A split by `basis`, and the memory line, may be committed only where **two or more** bases were given, each in 5 files or more. Else the printed line is marked as not to be committed, and `--json` leaves it out |
+| 10 | Four new raters and one who knows the main page: the second group's line in `--json` is that one person's answers. Counting the group's files is not enough: five new raters answer one substance and one of them a second one, and the second's line is one person's | **`--json` is worked out from only some of the entries.** An entry of a set goes in where its first question counts (not slow, not apart by row 11) and 5 files or more of the same group had such an entry under the same sha256 of the set. Every figure, total and verdict in it comes from those entries alone. The slow, the ones apart, `closest_at_after_slow`, `withdrawn`, `skipped`, `not_reached` and the numbers of reduced and softened clips are printed and not in `--json`: each says something of one person. The old sets of pairs go by the same 5 files. It says how many entries were left out, and where none is in it holds that and the number of files. The printed page shows everything as now, with a line marked that `--json` leaves out. In `docs/RATING.md`, "Putting files together": this rule in one sentence, and that a count is committed again only where every set and group in it has gained five files or none (files with one label as one), since two counts one file apart give that file away |
+| 11 | A device that draws a clip wrongly is counted in full with no word. So is one that softened the clips | A question of a sitting whose parity frame is over **0.5 of a level on average** is counted apart, as a slow one is, with its own words and number. [0.5 is the limit of the page's own tests for the mean. The five sets give under 0.005 here in software. Of 41 effects left out one at a time, 30 give over 0.5 and 11 do not: trails, which one still frame hardly shows, and haze are among those. No graphics card was tried: the owner's own trial comes before anyone's, and the limit is looked at again if it passes it.] One whose parity is missing or no number counts apart too. The words say what it can see: the draft's effects that the Python draws, in one frame. A softened clip stays in the bars, since a visitor may see it so: "in N files flashing was reduced, and N first questions held a softened clip", printed |
+| 12 | `--sets` takes one folder in place of the usual one, so files from before and after a remake cannot be counted together | `--sets` may be given more than once, and `web/rate/sets/` is always read. Two sets of one name and different sha256 are two sets |
+| 13 | A whole number of 400 digits as a rate ends the tool. So does half an emoji in a comment, or a whole one where the output is not UTF-8 | A number that cannot be a float is no rate and no strength. The output escapes what it cannot write |
+| 14 | One person's three files with one label are "told apart" | Files with one label count as one towards the 3 files a word needs, and towards the 5 of rows 9 and 10 |
+| 15 | "not told apart" is said at 10 own picks of 25, twice what luck gives | One sentence beside the table in `docs/RATING.md`: the word means fewer right than someone right 6 times in 10 would get, and not that the picks were luck |
+
+### Tests
+
+Each row has a test that fails without it. Rows 4 and 5 need one test of the words together. And hold what the readers broke with no test noticing:
+
+- `damped` and `counted` in the saved file: one play with "Reduce flashing" on a made-up profile that flashes, and a second play that flashes less than the first;
+- 2 own and 4 none of 9 says "most said that none is close";
+- `may_be_split` counts files and not answers: one file with two sets of one substance beside 3 others, and a second basis in 5 files: not split;
+- of two saves of one sitting that differ only by the second question, the later is counted.
+
+For row 1 cut `/scenes/people` in the warm-up, then let it through and press "Try again"; and cut it for a replay more than 75 seconds after the first play (by `page.clock` or a real wait: a sheet is kept in memory for a minute after it was last asked for, and an earlier replay asks for nothing), on a server whose files are not kept by the browser. For row 3 the test asks at all three sizes whether each button's whole box lies in the window. For row 10 hold the three ways a reader found one person's answer: one of five who alone rated a second substance; five under one sha256 and one under another; one slow rater.
+
+**Older tests that change with their rows,** each named in the report with what it held before:
+
+| Row | Test |
+|---|---|
+| 2 | the helpers of `ratepagetools.mjs` and `ratepicktools.mjs` wait out the half second. So may `rate-page-two-sets` and `rate-page-set-skips` where they press a screen that a press opened |
+| 4 | `rate-picks.test.mjs` and `rate-page-first-sitting.test.mjs`, the old sentence |
+| 5 | `rate-keep.test.mjs`, "press Save again." |
+| 7 | `rate-keep.test.mjs`, "ends the substance at either question" |
+| 8 | `rate-keep.test.mjs`, that leaving asks nothing after the five clips were watched |
+| 9 | `test_the_split_by_basis_shows_at_5_in_a_cell_and_not_at_4` |
+| 10 | the tests of `--json` with fewer than 5 files: `test_it_runs_as_a_command`, `test_memory_alone_…`, `test_under_three_files_…`, `test_nones_are_told_…`, `test_the_picks_and_the_strengths_are_in_the_json`, `test_a_file_that_would_end_the_tool_…`. They get enough files, or read the printed page. None is dropped. `test_no_label_comment_sitting_or_file_name_is_printed_or_written` gets 5 files with labels and comments, or `--json` holds nothing it could write. `test_one_person_alone_on_a_substance_beside_five_and_five_is_not_given_away` and `test_a_split_that_would_give_one_person_away_by_subtraction_is_withheld`: `--json` now gives the split of the files it holds, and the printed page still withholds it |
+
+So "Done when" 6 no longer asks that `two-sets` and `set-skips` pass unchanged; `page-only` and `refuse` still do. **You may touch** those tests, and `web/lib/people.js` for the one export of row 1 and nothing else in it.
+
+### Then
+
+- Merge the session branch.
+- **Do not make the five sets again.** The deliriants' draft has changed since, ketamine's is about to, and others may. The main session makes them once, before anyone rates. If a test of yours needs today's drafts, say so in the report.
+- Walk one sitting of one substance at 390 by 664 with the real sets, and look at every screen.
+- The report gets a part "Round 3": each row with its test and its break, and what is still not good.
+- Run `rate-*` and the Python tests of the count yourself: CI does not run them on this branch. Push once, read the CI run on your head, and stop.
