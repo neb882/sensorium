@@ -1,0 +1,1480 @@
+diff --git a/.github/workflows/whole.yml b/.github/workflows/whole.yml
+index 08ae4cc..7d549cd 100644
+--- a/.github/workflows/whole.yml
++++ b/.github/workflows/whole.yml
+@@ -120,7 +120,7 @@ jobs:
+     strategy:
+       fail-fast: false
+       matrix:
+-        set: [ketamine-2, psilocybin-1, lsd-1, dmt-1, deliriants-1]
++        set: [ketamine-2]
+         scene: [rise, across]
+     timeout-minutes: 30
+     steps:
+diff --git a/tests/test_ci.py b/tests/test_ci.py
+index e6bc3ce..9d3d93a 100644
+--- a/tests/test_ci.py
++++ b/tests/test_ci.py
+@@ -53,15 +53,22 @@ def test_a_group_of_browser_tests_is_split_in_shards_that_cover_every_file(name)
+     assert run.group(1) == name and int(run.group(2)) == len(numbers), "the step's group or count is not the matrix's"
+ 
+ 
+-def test_the_rating_counts_run_one_job_for_each_set_of_the_list():
++def test_the_rating_counts_run_on_a_kept_set_with_python_figures_and_on_every_listed_set_that_has_them():
+     # WB-42: one job counted one set in about 7 minutes; with a set for each substance a job takes one set, named in the
+-    # environment variable that `sceneTests` in web/tests/ratetools.mjs reads, and the workflow names exactly the sets
+-    # of the list the rating page offers.
++    # environment variable that `sceneTests` in web/tests/ratetools.mjs reads. WB-74: the sets the page now lists are drawn
++    # by the page alone and hold no figure to count against, so one kept set of pairs with Python figures proves the page's count.
++    def figures(name):
++        return bool(json.loads((ROOT / f"web/rate/sets/{name}.json").read_text(encoding="utf8")).get("python"))
++
+     listed = json.loads((ROOT / "web/rate/sets/index.json").read_text(encoding="utf8"))
+     count = job("rate-count")
+     matrix = re.search(r"(?m)^\s+set: \[([\w, -]+)\]$", count)
+     assert matrix, "the rate-count job has no matrix of sets"
+-    assert [name.strip() for name in matrix.group(1).split(",")] == listed, "the workflow's sets are not the list's, in its order"
++    counted = [name.strip() for name in matrix.group(1).split(",")]
++    assert counted and all(figures(name) for name in counted), "a job counts a set with no Python figure"
++    assert [name for name in listed if figures(name) and name not in counted] == [], "a listed set has Python figures and no job counts it"
++    tools = (ROOT / "web/tests/ratetools.mjs").read_text(encoding="utf8")
++    assert f"export const COUNTED = '{counted[0]}';" in tools, "the counts' default is not the set the first job counts"
+     assert re.search(r"(?m)^\s+SENSORIUM_RATE_SET: \$\{\{ matrix\.set \}\}$", count), "each job is not given its set"
+     assert re.search(r'(?m)^\s+SENSORIUM_RATE_COUNT: "1"$', count), "the counts skip themselves without this"
+     # WB-44: a set with a side only the page draws takes 8 to 12 minutes a scene, so each job takes one scene as well.
+diff --git a/tests/test_count_ratings.py b/tests/test_count_ratings.py
+index 73ab211..8f8a475 100644
+--- a/tests/test_count_ratings.py
++++ b/tests/test_count_ratings.py
+@@ -367,3 +367,90 @@ def test_it_runs_as_a_command(world, tmp_path):
+     missing = subprocess.run([sys.executable, str(ROOT / "tools" / "count_ratings.py"), str(tmp_path / "nope")],
+                              capture_output=True, text=True)
+     assert missing.returncode == 2
++
++
++# ---- a set of the drafts together (format 2, WB-74): picks, and what they say ----
++
++DRAFTS = ("one", "two", "three", "four", "five")
++
++
++@pytest.fixture
++def picking(world):
++    """`world` with three sets of five drafts, each asking about its own."""
++    world["pick"] = {}
++    for own in DRAFTS[:3]:
++        order = [own, *(d for d in DRAFTS if d != own)]
++        raw = json.dumps({"format": 2, "name": f"set-{own}", "sides": {f"s{k}": {"profile": d} for k, d in enumerate(order, 1)}}).encode()
++        (world["sets"] / f"set-{own}.json").write_bytes(raw)
++        world["pick"][own] = sha(raw)
++    return world
++
++
++def test_slow_clips_and_the_states_of_the_code_are_told(picking, capsys):
++    slow = picked(picking, "one", "none")
++    slow["picks"][0]["clips"][0]["rate"] = 0.2
++    write(picking, fmt=3, entries=[slow], code={"files": 88, "sha256": "a"})
++    write(picking, fmt=3, entries=[picked(picking, "one", "none")], code={"files": 88, "sha256": "b"})
++    assert "clips drawn at under half their frames: 1 of 10; drawn by 2 state(s) of the page's code" in lines_of(picking, capsys)
++
++
++def picked(world, own, side, level=None, **extra):
++    """A rated entry: the clips shown in the order s5 to s1, `side` chosen (or "none"), then `level` chosen of the three."""
++    shown = [{"side": f"s{k}", "version": k, "intensity": 0.7, "plays": 1, "rate": 1.0, "damped": False, "counted": 0.5} for k in (5, 4, 3, 2, 1)]
++    answer = "none" if side == "none" else "ABCDE"[5 - int(side[1])]
++    picks = [{"question": "which", "place": "room", "clips": shown, "answer": answer, "ms": 1}]
++    if side != "none":
++        levels = [1, 0.5, 0.75]
++        picks.append({"question": "strength", "place": "room", "clips": [{**shown[0], "side": side, "intensity": v} for v in levels],
++                      "answer": "none" if level is None else "ABC"[levels.index(level)], "ms": 1})
++    return {"set": f"set-{own}", "set_sha256": world["pick"][own], "basis": "memory", "order_seed": 1, "parity": {"max": 1, "mean": 0.0}, "picks": picks, "comment": None, **extra}
++
++
++def lines_of(world, capsys):
++    assert tool.main([str(world["ratings"]), "--sets", str(world["sets"])]) == 0
++    return capsys.readouterr().out
++
++
++def test_picks_are_counted_by_the_side_the_letter_stands_for_and_the_strengths_of_the_own_draft_alone(picking, capsys):
++    write(picking, fmt=3, entries=[picked(picking, "one", "s1", 0.5), picked(picking, "two", "s3", 1)], seen_page="yes")
++    write(picking, fmt=3, entries=[picked(picking, "one", "none")], seen_page="yes")
++    out = lines_of(picking, capsys)
++    assert "picked its own draft 1 of 2; two 0, three 0, four 0, five 0, none of them 1" in out
++    assert "of those, closest at: 0.5 1\n" in out
++    assert "picked its own draft 0 of 1; one 0, three 1, four 0, five 0, none of them 0" in out, "s3 of the second set is `three`"
++    assert "closest at: 1 1" not in out, "a strength of another draft says nothing of this one"
++
++
++@pytest.mark.parametrize("asked, least, most", [([3, 3, 3], 6, 2), ([3, 3], 6, 1), ([1, 1, 1, 1, 1], 4, 0), ([9], None, 2), ([5, 2], None, 1)])
++def test_the_bars(asked, least, most):
++    assert (tool.told_from(asked), tool.not_told_to(asked)) == (least, most)
++
++
++def test_one_striking_clip_picked_whatever_is_asked_never_reaches_the_bar():
++    for substances in range(1, 6):
++        for each in range(1, 30):
++            assert tool.verdict(each, [each] * substances) != "told apart", (substances, each)
++
++
++def test_the_verdict_is_for_raters_new_to_the_main_page_apart_from_the_others(picking, capsys):
++    for _ in range(3):
++        write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "s1", 1) for own in DRAFTS[:3]])
++    write(picking, fmt=3, seen_page=None, entries=[picked(picking, own, "s2", 1) for own in DRAFTS[:3]])
++    out = lines_of(picking, capsys)
++    assert "raters new to the main page: the draft of the substance asked about was picked 9 of 9 times (told apart from 6, not told apart at 2 or fewer): told apart" in out
++    assert "the others: the draft of the substance asked about was picked 0 of 3 times" in out
++
++
++@pytest.mark.parametrize("change", [
++    lambda e: e["picks"][0].update(answer="F"),
++    lambda e: e["picks"][0]["clips"].pop(),
++    lambda e: e["picks"][1]["clips"][0].update(side="s4"),
++    lambda e: e["picks"].pop(0),
++    lambda e: e.update(set_sha256="0" * 64),
++])
++def test_a_pick_that_does_not_fit_its_set_sets_the_file_aside(picking, change):
++    made = picked(picking, "one", "s1", 1)
++    change(made)
++    write(picking, fmt=3, entries=[made])
++    aside, _, _ = tool.count(picking["ratings"], picking["sets"])
++    assert len(aside) == 1
+diff --git a/tests/test_make_set.py b/tests/test_make_set.py
+index 4b0bc52..3630467 100644
+--- a/tests/test_make_set.py
++++ b/tests/test_make_set.py
+@@ -184,3 +184,47 @@ def test_a_side_is_page_only_for_an_effect_that_sticks_or_dims_in_the_page():
+     assert make_set.page_only_names(profile) == ["drifting"]
+     assert make_set.page_only_names(profile, ["drifting"]) == []
+     assert make_set.page_only_names(PYTHON_PROFILE) == []
++
++
++# ---- the sets of the drafts together (WB-74) ----
++
++
++@pytest.fixture(scope="module")
++def drafts(tmp_path_factory):
++    folder = tmp_path_factory.mktemp("drafts")
++    make_set.make_drafts(folder)
++    return folder, {name: json.loads((folder / f"{name}.json").read_text()) for name in make_set.DRAFT_SETS}
++
++
++def test_a_set_of_the_drafts_shows_every_draft_the_page_lists_its_own_first(drafts):
++    listed = json.loads((ROOT / "web/profiles/index.json").read_text())
++    folder, sets = drafts
++    for name, made in sets.items():
++        shown = [side["profile"] for side in made["sides"].values()]
++        assert sorted(shown) == sorted(listed), name
++        assert shown[0] == make_set.DRAFT_SETS[name][1]
++        for draft, digest in made["profiles"].items():
++            assert make_set.sha256(folder / made["copies"] / f"{draft}.json") == digest == make_set.sha256(ROOT / f"web/profiles/{draft}.json")
++    assert len({made["sides"]["s1"]["profile"] for made in sets.values()}) == 5
++
++
++def test_each_side_is_at_the_level_the_pages_slider_opens_at_with_the_eyes_open(drafts):
++    for made in drafts[1].values():
++        for side in made["sides"].values():
++            profile = json.loads((ROOT / f"web/profiles/{side['profile']}.json").read_text())
++            assert side["intensity"] == profile.get("opens", make_set.OPENS)
++            assert side["without"] == ["blinks"]
++            assert "blinks" in [use["effect"] for use in profile["effects"]], "nothing is taken out that is not there"
++
++
++KEPT = {
++    "deliriants-1": "1fae2c3f4b4ada7959129b0a28a6bebd2c46225aea31d293309ea9559075517b", "dmt-1": "1cc995bbf29372b195c1ef2bd0dda896f941f3f374894ab9b09c748c82afde7a", "ketamine-2": "ac2da47bed72a911d55111b45a357a8c47f98f30568c8c3206b75fdc975ae39f", "lsd-1": "08c9f545851c9e868c0c0b5f7f490381258c5bc1c213b7bd023c89d79c4a3832", "psilocybin-1": "4c68113a9d157b89a03aed343a22838e736b8a4099b0bfd3cad7633d5344f54a",
++}
++
++
++def test_the_sets_of_pairs_stay_byte_for_byte():
++    for name, digest in KEPT.items():
++        file = ROOT / f"web/rate/sets/{name}.json"
++        assert make_set.sha256(file) == digest, name
++        for profile, held in json.loads(file.read_text())["profiles"].items():
++            assert make_set.sha256(ROOT / f"web/rate/sets/{name}/{profile}.json") == held
+diff --git a/tools/ci_seconds.json b/tools/ci_seconds.json
+index d64427a..86f9228 100644
+--- a/tools/ci_seconds.json
++++ b/tools/ci_seconds.json
+@@ -98,12 +98,13 @@
+   "web/tests/projections.test.mjs": 122.8,
+   "web/tests/prototype.test.mjs": 61.7,
+   "web/tests/pyhelper.test.mjs": 17.7,
+-  "web/tests/rate-frames.test.mjs": 11.8,
++  "web/tests/rate-frames.test.mjs": 48,
+   "web/tests/rate-page-first-sitting.test.mjs": 456.4,
+   "web/tests/rate-page-only.test.mjs": 11.4,
+   "web/tests/rate-page-set-skips.test.mjs": 866.6,
+   "web/tests/rate-page-start-flash.test.mjs": 465.9,
+   "web/tests/rate-page-two-sets.test.mjs": 554.2,
++  "web/tests/rate-picks.test.mjs": 25,
+   "web/tests/rate-refuse.test.mjs": 69.7,
+   "web/tests/receding.test.mjs": 178.3,
+   "web/tests/recursion.test.mjs": 12.2,
+diff --git a/tools/count_ratings.py b/tools/count_ratings.py
+index ba2c935..7af1cbe 100644
+--- a/tools/count_ratings.py
++++ b/tools/count_ratings.py
+@@ -23,6 +23,16 @@ swapped, so a comparison has four trials over two scenes):
+ 
+ `a` and `b` are the set's, where the set's own file is on hand (its `name` is the entry's `set` and the sha256 of its
+ bytes is the entry's `set_sha256`). Without it the lower number comes first (`s2` before `s10`).
++
++A set of the drafts together (`format` 2, WB-74) asks for a pick and not for pairs. Its first question, `which`, shows the five
++drafts: a sitting's pick is the side of the clip its `answer` names, or none of them. Its second, `strength`, shows the clip
++chosen at three levels, and is counted where the first pick was the substance's own draft (`s1`). The picks of every such set
++are then put together, in two groups that are never added up: raters who said they had not used the main page, and the others.
++The bars were fixed before any file was read (`verdict`): the drafts are told apart from `told_from` picks of the own draft on;
++not told apart at `not_told_to` or fewer, which a true six in ten would give less than one time in twenty; anything between is
++inconclusive. The chance held against is 1 in 4 and not 1 in 5, because a rater asked about a second substance may pass over a
++clip already given to the first. Where one substance holds more of the asks than that, its share is the chance: a rater who
++picks the same striking clip whatever is asked is right that often. So one substance alone can never be told apart.
+ """
+ 
+ import argparse
+@@ -64,6 +74,67 @@ def _choose(n, i):
+     return out
+ 
+ 
++PICK_CHANCE = 0.25  # docs/RATING.md: see the head of this file
++PICK_TRUE = 0.6
++
++
++def _above(k, n, p):
++    return sum(_choose(n, i) * p**i * (1 - p) ** (n - i) for i in range(k, n + 1))
++
++
++def chance(asked):
++    """The chance a pick is right by luck: 1 in 4, or the share of the asks that one substance holds, whichever is greater."""
++    return max(PICK_CHANCE, max(asked) / sum(asked))
++
++
++def told_from(asked):
++    """The fewest picks of the own draft that say the drafts are told apart, of asks as `asked` counts them, or None."""
++    n = sum(asked)
++    return next((k for k in range(1, n + 1) if _above(k, n, chance(asked)) < ALPHA), None)
++
++
++def not_told_to(asked):
++    """The most picks of the own draft that say they are not told apart, below `told_from`, or None."""
++    n, high = sum(asked), told_from(asked)
++    return max((k for k in range(high if high is not None else n) if 1 - _above(k + 1, n, PICK_TRUE) < ALPHA), default=None)
++
++
++def verdict(own, asked):
++    """What the picks of a group say: `own` picks of the draft asked about, of asks as `asked` counts them, one a substance."""
++    high, low = told_from(asked), not_told_to(asked)
++    if high is not None and own >= high:
++        return "told apart"
++    if low is not None and own <= low:
++        return "not told apart"
++    return "inconclusive"
++
++
++def _picks_of(picks, sides):
++    """A pick set's one sitting: (side picked or "none", level or "none" or None). Raises SetAside."""
++    found = {}
++    for pick in picks:
++        if not isinstance(pick, dict) or pick.get("question") not in ("which", "strength") or pick["question"] in found:
++            raise SetAside("a pick is not one of the two questions, or a question comes twice")
++        clips, answer = pick.get("clips"), pick.get("answer")
++        if not isinstance(clips, list) or not all(isinstance(c, dict) for c in clips):
++            raise SetAside("a pick with no clips")
++        if answer != "none" and answer not in list("ABCDE"[: len(clips)]):
++            raise SetAside("a pick's answer names no clip")
++        found[pick["question"]] = (clips, None if answer == "none" else clips["ABCDE".index(answer)])
++    if "which" not in found:
++        raise SetAside("a rated entry without its first question")
++    clips, chosen = found["which"]
++    if sorted(str(c.get("side")) for c in clips) != sorted(sides):
++        raise SetAside("a pick shows other sides than the set's")
++    level = None
++    if "strength" in found:
++        clips, at = found["strength"]
++        if chosen is None or any(c.get("side") != chosen["side"] for c in clips):
++            raise SetAside("the second question is not about the clip chosen")
++        level = "none" if at is None else at.get("intensity")
++    return ("none" if chosen is None else chosen["side"]), level
++
++
+ def load_sets(folder):
+     """{(name, sha256): [(comparison, a, b), ...]} for the set files in a folder."""
+     found = {}
+@@ -74,8 +145,11 @@ def load_sets(folder):
+             raw = path.read_bytes()
+             data = json.loads(raw)
+             name = data["name"]
+-            comps = [(str(c["id"]), str(c["a"]), str(c["b"])) for c in data["comparisons"]]
+-        except (OSError, ValueError, KeyError, TypeError):
++            if data.get("format") == 2:
++                comps = {side: str(entry["profile"]) for side, entry in data["sides"].items()}
++            else:
++                comps = [(str(c["id"]), str(c["a"]), str(c["b"])) for c in data["comparisons"]]
++        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+             continue
+         if isinstance(name, str):
+             found[(name, hashlib.sha256(raw).hexdigest())] = comps
+@@ -150,7 +224,7 @@ def entries_of(top, sets_index):
+     fmt = top.get("format")
+     if fmt == 1:
+         raw_entries = [top]
+-    elif fmt == 2:
++    elif fmt in (2, 3):
+         raw_entries = top.get("sets")
+         if not isinstance(raw_entries, list):
+             raise SetAside("format 2 with no list of sets")
+@@ -169,14 +243,22 @@ def entries_of(top, sets_index):
+             raise SetAside("a basis this tool does not know")
+         entry = {"key": key, "basis": basis, "comment": None, "votes": {}, "pairs": {}}
+         if basis in RATED:
+-            trials = raw.get("trials")
++            if isinstance(raw.get("picks"), list):
++                sides = sets_index.get(key)
++                if not isinstance(sides, dict):
++                    raise SetAside("picks of a set whose own file is not on hand")
++                entry["pick"] = _picks_of(raw["picks"], sides)
++                entry["new_to_it"] = top.get("seen_page") == "no"
++                entry["rates"] = [clip.get("rate") for pick in raw["picks"] for clip in pick["clips"]]
++                entry["code"] = (top.get("code") or {}).get("sha256")
++            trials = raw.get("trials") if "pick" not in entry else []
+             if not isinstance(trials, list):
+                 raise SetAside("a rated entry with no trials")
+             set_comps = None
+-            if key in sets_index:
++            if isinstance(sets_index.get(key), list):
+                 set_comps = {c: (a, b) for c, a, b in sets_index[key]}
+             entry["votes"], entry["pairs"] = _vote_of(trials, set_comps)
+-            comment = raw.get("comment") if fmt == 2 else None
++            comment = raw.get("comment") if fmt != 1 else None
+             if isinstance(comment, str) and comment.strip():
+                 entry["comment"] = comment.strip()
+         out.append(entry)
+@@ -187,7 +269,11 @@ class Tally:
+     def __init__(self, key, comps):
+         self.key = key
+         self.on_hand = comps is not None
+-        self.pairs = {c: (a, b) for c, a, b in comps} if comps else {}
++        self.sides = comps if isinstance(comps, dict) else None  # of a set of the drafts together
++        self.picks = {True: Counter(), False: Counter()}  # new to the page, or not -> side -> picks
++        self.levels = Counter()
++        self.rates, self.codes = [], set()
++        self.pairs = {c: (a, b) for c, a, b in comps} if comps and not self.sides else {}
+         self.sittings = 0
+         self.basis = Counter()
+         self.unrated = Counter()
+@@ -206,6 +292,13 @@ class Tally:
+             return
+         self.sittings += 1
+         self.basis[entry["basis"]] += 1
++        if "pick" in entry:
++            side, level = entry["pick"]
++            self.picks[entry["new_to_it"]][side] += 1
++            self.rates += entry["rates"]
++            self.codes.add(entry["code"])
++            if side == "s1" and level is not None:
++                self.levels[level] += 1
+         for comp, pair in entry["pairs"].items():
+             self.pairs.setdefault(comp, pair)
+         for comp, vote in entry["votes"].items():
+@@ -238,7 +331,7 @@ def count(folder, sets_folder):
+                 raise SetAside("not JSON")
+             if not isinstance(top, dict) or top.get("kind") != "sensorium-rating":
+                 raise SetAside("not a sensorium rating file")
+-            if top.get("format") not in (1, 2):
++            if top.get("format") not in (1, 2, 3):
+                 raise SetAside("a format this tool does not know")
+             sitting = top.get("sitting")
+             if not isinstance(sitting, str) or not sitting:
+@@ -282,6 +375,14 @@ def render(aside, total, tallies, with_comments=False):
+         lines.append(head)
+         if t.unrated:
+             lines.append("  not counted as sittings: " + ", ".join(f"{b.replace('-', ' ')} {t.unrated[b]}" for b in UNRATED if t.unrated[b]))
++        if t.sides:
++            both = t.picks[True] + t.picks[False]
++            lines.append(f"  picked its own draft {both['s1']} of {sum(both.values())}; " + ", ".join(f"{t.sides[s]} {both[s]}" for s in sorted(t.sides, key=natural) if s != "s1") + f", none of them {both['none']}")
++            if t.rates:
++                slow = sum(1 for rate in t.rates if not isinstance(rate, (int, float)) or rate < 0.5)
++                lines.append(f"  clips drawn at under half their frames: {slow} of {len(t.rates)}; drawn by {len(t.codes)} state(s) of the page's code")
++            if t.levels:
++                lines.append("  of those, closest at: " + ", ".join(f"{'cannot tell' if v == 'none' else v} {t.levels[v]}" for v in sorted(t.levels, key=str)))
+         for comp in sorted(t.pairs, key=natural):
+             a, b = t.pairs[comp]
+             c = t.counts.get(comp, Counter())
+@@ -301,6 +402,14 @@ def render(aside, total, tallies, with_comments=False):
+             lines.append("  comments (read on your own screen; not to be committed):")
+             for text in sorted(t.comments):
+                 lines.append("    - " + text.replace("\n", "\n      "))
++    for new, who in ((True, "raters new to the main page"), (False, "the others")):
++        asked = [sum(t.picks[new].values()) for t in tallies.values() if t.sides and t.picks[new]]
++        if asked:
++            own, high, low = sum(t.picks[new]["s1"] for t in tallies.values() if t.sides), told_from(asked), not_told_to(asked)
++            bars = f"told apart from {high}" if high is not None else "no number says told apart"
++            bars += f", not told apart at {low} or fewer" if low is not None else ", no number says not told apart"
++            lines.append("")
++            lines.append(f"{who}: the draft of the substance asked about was picked {own} of {sum(asked)} times ({bars}): {verdict(own, asked)}")
+     lines.append("")
+     lines.append(SITTINGS_NOT_PEOPLE)
+     return lines
+diff --git a/web/lib/sitting.js b/web/lib/sitting.js
+index 83b7e26..1198df2 100644
+--- a/web/lib/sitting.js
++++ b/web/lib/sitting.js
+@@ -16,7 +16,7 @@ import { createGpu, GraphicsLost } from './gpu.js';
+ import { createApi } from './api.js';
+ import { FlashCounter } from './flash.js';
+ import { decodePicture } from './image.js';
+-import { frameAt } from './test-clip.js';
++import { frameAt, PLACES, readPhoto } from './test-clip.js';
+ import modules from '../effects/index.js';
+ 
+ export const YIELD_EVERY = 12; // frames counted between two yields to the page, for the bar
+@@ -113,11 +113,13 @@ export async function loadSet(address, fetcher = fetch) {
+   } catch {
+     throw new SittingError('the set of clips could not be read');
+   }
+-  if (set?.format !== 1) throw new SittingError('the set of clips is of a kind this page does not read');
++  if (![1, 2].includes(set?.format)) throw new SittingError('the set of clips is of a kind this page does not read');
+   const profiles = {};
++  // The set's own frozen copies of the profiles, in the folder beside the set that has the set's name (WB-35), or, for a set of
++  // the drafts together (format 2, WB-74), in the one folder that such sets share.
++  const folder = set.copies ? address.replace(/[^/]*$/, encodeURIComponent(set.copies)) : address.replace(/\.json$/, '');
+   for (const [name, hash] of Object.entries(set.profiles)) {
+-    // The set's own frozen copy of the profile, in the folder beside the set that has the set's name (WB-35).
+-    const profileBytes = await bytesOf(fetcher, `${address.replace(/\.json$/, '')}/${encodeURIComponent(name)}.json`);
++    const profileBytes = await bytesOf(fetcher, `${folder}/${encodeURIComponent(name)}.json`);
+     if ((await sha256Hex(profileBytes)) !== hash) throw new SittingError('the set of clips no longer matches the files it was made from, so it must be made again');
+     profiles[name] = JSON.parse(new TextDecoder().decode(profileBytes));
+   }
+@@ -125,7 +127,20 @@ export async function loadSet(address, fetcher = fetch) {
+   if ((await sha256Hex(photoBytes)) !== set.photo.sha256) throw new SittingError('the set of clips no longer matches the photograph it was made from, so it must be made again');
+   const photo = await decodePicture(new Blob([photoBytes], { type: 'image/png' }));
+   const parity = await decodePicture(new Blob([await bytesOf(fetcher, `rate/${set.parity.file}`)], { type: 'image/png' }));
+-  return { set, sha256, profiles, photo, parity };
++  // The page's own opening scenes that a set of format 2 is seen in (WB-74): each photograph's bytes against the set's sha256.
++  const places = {};
++  for (const [name, hash] of Object.entries(set.places ?? {})) {
++    if (!Object.hasOwn(PLACES, name)) throw new SittingError('the set of clips names a scene this page does not have');
++    if ((await sha256Hex(await bytesOf(fetcher, PLACES[name].photo))) !== hash) throw new SittingError('the set of clips no longer matches the photograph it was made from, so it must be made again');
++    places[name] = await readPhoto(name);
++  }
++  return { set, sha256, profiles, photo, parity, places };
++}
++
++/** Frame `i` of one of the page's own scenes, as its clip slides it (`TestClip`), at the set's size (WB-74). */
++export function placeFrame(photo, set, i) {
++  const [width, height] = set.size;
++  return new ImageData(frameAt(photo, width, height, 'test-video', i / set.fps), width, height);
+ }
+ 
+ /** The profile a side draws, as data: the named profile with the effects in `without` taken out, or none for the unaltered clip. */
+diff --git a/web/rate.css b/web/rate.css
+index cbe891c..24bcd13 100644
+--- a/web/rate.css
++++ b/web/rate.css
+@@ -112,3 +112,10 @@ progress { width: 100%; max-width: 32rem; height: 1rem; accent-color: var(--acce
+ .field textarea { width: 100%; max-width: 40rem; min-height: 8rem; resize: vertical; }
+ #comment, #between { max-width: 44rem; }
+ #begin-why { margin: 8px 0 0; }
++
++/* A set of the drafts together (WB-74): one clip, and a letter for each. A letter whose clip has been seen has a line under it. */
++#pick .clip { max-width: 480px; margin: 0 0 8px; }
++#pick-next { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
++#pick-clips button { flex: 1 1 0; min-width: 0; padding: 6px 0; }
++#pick-clips button[aria-pressed="true"] { border: 2px solid var(--accent); font-weight: 600; }
++#pick-clips button.played { text-decoration: underline; text-underline-offset: 4px; }
+diff --git a/web/rate.html b/web/rate.html
+index dfdaeee..f94897e 100644
+--- a/web/rate.html
++++ b/web/rate.html
+@@ -4,12 +4,12 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'">
+-<title>sensorium: which is closer?</title>
+-<meta name="description" content="Two clips at a time, and one question: which is closer to what you remember? For rating an approximation that nobody has rated yet.">
++<title>sensorium: which is closest?</title>
++<meta name="description" content="A few short clips, and one question: which is closest to what you remember? For rating an approximation that nobody has rated yet.">
+ <meta property="og:type" content="website">
+ <meta property="og:site_name" content="sensorium">
+-<meta property="og:title" content="sensorium: which is closer?">
+-<meta property="og:description" content="Two clips at a time, and one question: which is closer to what you remember? For rating an approximation that nobody has rated yet.">
++<meta property="og:title" content="sensorium: which is closest?">
++<meta property="og:description" content="A few short clips, and one question: which is closest to what you remember? For rating an approximation that nobody has rated yet.">
+ <meta property="og:url" content="https://neb882.github.io/sensorium/rate.html">
+ <meta property="og:image" content="https://neb882.github.io/sensorium/share.jpg">
+ <meta property="og:image:width" content="1200">
+@@ -25,15 +25,15 @@
+ <header>
+   <a id="home" href="./">sensorium</a>
+   <h1>A blind comparison</h1>
+-  <p id="notice">This page shows pairs of short clips made from one photograph and asks which of each pair is closer to what you remember or know. Both clips of every pair are approximations built from people's reports, and neither is right. It gives no information on taking anything.</p>
++  <p id="notice">This page shows short clips and asks which is closest to what you remember or know. Every clip is an approximation built from people's reports, and none is right. It gives no information on taking anything.</p>
+ </header>
+ 
+ <p id="status" role="status">Starting.</p>
+ 
+ <main id="rate" hidden>
+   <section id="intro" aria-labelledby="intro-title">
+-    <h2 id="intro-title">Which is closer?</h2>
+-    <p>You will see pairs of clips, each 12 seconds long, side by side (one above the other on a narrow screen). For each pair, choose the clip that is closer to what you remember or know of the substance asked about, or say that you see no difference. Both clips are approximations, and neither is right. The page does not say what either clip is.</p>
++    <h2 id="intro-title">Which is closest?</h2>
++    <p>For each substance you choose below, you will see five clips of 7 seconds, one at a time, without sound. Choose the clip that is closest to what you remember or know of the substance asked about, or none of them. Then you see the clip you chose at three strengths and choose again. Every clip is an approximation, and none is right. The page does not say what any clip is.</p>
+     <p>Nothing you choose leaves this device: the page sends nothing anywhere and keeps nothing once it is closed. At the end you can save your choices as a file on this device. The file is yours to keep or to hand on.</p>
+ 
+     <fieldset class="gate" id="flashing-choice">
+@@ -41,7 +41,13 @@
+       <p>The clips move, and some of them can flash more than 3 times a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy. Choose one to begin.</p>
+       <label for="flash-as-made"><input type="radio" name="flashing" value="as-made" id="flash-as-made" autocomplete="off"> <span>Show the clips as made</span></label>
+       <label for="flash-reduced"><input type="radio" name="flashing" value="reduced" id="flash-reduced" autocomplete="off"> <span>Reduce flashing</span></label>
+-      <p class="small">With "Reduce flashing" the page turns a clip down when it starts to flash, so a softened clip is not quite the clip that was made. Before any clip is shown, the page draws every clip out of sight and counts how often each part of it flashes, and the count is saved with your answers. This count is the project's own first try: it has not been checked against an established flash tester, and it does not look for flashing saturated red.</p>
++      <p class="small">With "Reduce flashing" the page turns a clip down when it starts to flash, so a softened clip is not quite the clip that was made. The page counts how often each part of a clip flashes as it plays, and the count is saved with your answers. This count is the project's own first try: it has not been checked against an established flash tester, and it does not look for flashing saturated red.</p>
++    </fieldset>
++
++    <fieldset id="seen-page">
++      <legend>Have you used this project's main page before? (you may leave this)</legend>
++      <label class="choice" for="seen-no"><input type="radio" name="seen-page" value="no" id="seen-no" autocomplete="off"> No</label>
++      <label class="choice" for="seen-yes"><input type="radio" name="seen-page" value="yes" id="seen-yes" autocomplete="off"> Yes</label>
+     </fieldset>
+ 
+     <p class="small">If you choose "My own memory", the saved file says something about you: that you remember what is asked about. The file stays on this device, and it is yours to keep or to hand on.</p>
+@@ -54,9 +60,9 @@
+       <p class="small">It is written into the saved file only, so that whoever gathers the files can tell them apart. It is never sent.</p>
+     </div>
+ 
+-    <p class="credit">The clips are made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span></p>
++    <p class="credit">The clips are made in this page from a frame of a drone flight over a burnt hillside (CC0 1.0) and a frame of a National Park Service video of a guest room (public domain), both from archive.org. One more picture, never shown, checks how this device draws: "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span></p>
+ 
+-    <button type="button" id="begin" disabled>Count the clips and begin</button>
++    <button type="button" id="begin" disabled>Begin</button>
+     <p id="begin-why" class="small" role="status"></p>
+   </section>
+ 
+@@ -103,6 +109,22 @@
+     <button type="button" id="next" disabled>Next</button>
+   </section>
+ 
++  <section id="pick" aria-labelledby="pick-question" hidden>
++    <p id="pick-number" class="small"></p>
++    <h2 id="pick-question"></h2>
++    <figure class="clip">
++      <div class="frame"><canvas id="pick-view" width="480" height="270" aria-labelledby="pick-letter"></canvas></div>
++      <figcaption id="pick-letter"></figcaption>
++    </figure>
++    <p id="pick-note" class="small" role="status"></p>
++    <div class="row" role="group" aria-label="Play a clip" id="pick-clips"></div>
++    <div class="row" role="group" aria-label="Your answer">
++      <button type="button" class="answer" id="pick-this" disabled></button>
++      <button type="button" class="answer" id="pick-none" disabled></button>
++    </div>
++    <button type="button" id="pick-next" disabled>Next</button>
++  </section>
++
+   <section id="comment" aria-labelledby="comment-title" hidden>
+     <h2 id="comment-title"></h2>
+     <p class="small">What you write is saved in your file and nowhere else. Write no amounts and nothing that says who you are.</p>
+diff --git a/web/rate.js b/web/rate.js
+index add7998..1ae21eb 100644
+--- a/web/rate.js
++++ b/web/rate.js
+@@ -5,11 +5,13 @@
+ // Blinding: the page's words, attributes, title and console never name a profile, a draft, an effect, a file, a side
+ // or an intensity. The substance's own word is the one name it says. An error is shown in generic words: an error of
+ // the api, which names effects, is never passed on.
+-import { createCounting, loadSet, countClip, parityOf, sceneFrame, sideProfile, sideSeeds, sideIntensity, onWholeGraphics, SittingError } from './lib/sitting.js';
++import { createCounting, loadSet, countClip, parityOf, sceneFrame, placeFrame, sideProfile, sideSeeds, sideIntensity, onWholeGraphics, sha256Hex, SittingError } from './lib/sitting.js';
++import { FlashCounter } from './lib/flash.js';
+ import { GraphicsLost } from './lib/gpu.js';
+ 
+ const SETS = 'rate/sets/index.json'; // the sets the page offers, in order, by name
+ const NAME = /^[a-z0-9][a-z0-9-]*$/;
++const AGAIN = 2; // guessed: the same for a set of format 2, whose clips are played again before a choice (WB-74)
+ const GUESS = 1.5; // guessed (docs/RATING.md): the time of choosing, as a multiple of the clips' own seconds
+ const SECOND = 1000;
+ const GRAPHICS_WAIT_WORDS = 'This device took the graphics back. The page is waiting for them, and then this starts again from the first frame.';
+@@ -39,6 +41,9 @@ const state = {
+   firstEnded: 0, // performance.now() at the end of the trial's first play
+   holds: new Set(),
+   input: null, // the input frame on show, for "Hold to see the original"
++  next: null, // the stream of numbers of a set of format 2 (WB-74), from its order seed
++  shown: 0, // which of a question's clips is on show, in a set of format 2
++  code: null, // the sha256 of the scripts and lists the page drew with, for the file
+ };
+ 
+ function fail(text) {
+@@ -62,6 +67,7 @@ function endWithoutGraphics() {
+   if (!state.parts.some((one) => one.status === 'rated')) return false;
+   $('counting').hidden = true;
+   $('trial').hidden = true;
++  $('pick').hidden = true;
+   $('ended-early').hidden = false;
+   finish();
+   return true;
+@@ -317,6 +323,186 @@ function next() {
+   showComment();
+ }
+ 
++// ---- a set of the drafts together (format 2, WB-74): one clip at a time, and which is closest ----
++
++const LETTERS = 'ABCDE';
++
++function shuffled(list, next) {
++  const out = [...list];
++  for (let i = out.length - 1; i > 0; i--) {
++    const j = Math.floor(next() * (i + 1));
++    [out[i], out[j]] = [out[j], out[i]];
++  }
++  return out;
++}
++
++/**
++ * The first question of a set of format 2 from its stream: the scene by lot, the set's sides in an order by lot, and each in a
++ * version by lot, from 0 to 2147483647 as a visit to the page draws its own.
++ */
++export function firstQuestion(next, set) {
++  const names = Object.keys(set.places);
++  const place = names[Math.floor(next() * names.length)];
++  const clips = shuffled(Object.keys(set.sides), next).map((side) => ({ side, version: Math.floor(next() * 2 ** 31), intensity: sideIntensity(set, side) }));
++  return { question: 'which', place, clips };
++}
++
++/** The second: the clip chosen, in the same scene and version, at the set's levels in an order by lot. It names nothing the rater did not choose. */
++export function secondQuestion(next, set, { place }, { side, version }) {
++  return { question: 'strength', place, clips: shuffled(set.levels, next).map((intensity) => ({ side, version, intensity })) };
++}
++
++const WORDS = {
++  which: { ask: (what) => `Which of the five is closest to what you remember or know of ${what}?`, none: 'None of them' },
++  strength: { ask: (what) => `The clip you chose, at three strengths. Which is closest to what you remember or know of ${what}?`, none: 'I cannot tell' },
++};
++
++/** Plays one clip by the clock: a frame the device is too slow to draw is passed over, as the page's own video passes it. */
++function playOne(record, clip) {
++  const { set, places, profiles } = state.loaded;
++  const made = state.counting.api.clip(sideProfile(set, clip.side, profiles), { version: clip.version, settle: true, allowFlicker: true, blocks: true, guard: state.flashing === 'reduced' });
++  const counter = new FlashCounter();
++  let stopped = false;
++  const waiting = new AbortController();
++  const handle = { stop() { stopped = true; waiting.abort(); } };
++  handle.done = (async () => {
++    let drawn = 0;
++    let damped = false;
++    let last = -1;
++    let began = null;
++    try {
++      await made.ready({ signal: waiting.signal });
++      while (!stopped) {
++        const i = began === null ? 0 : Math.floor(((performance.now() - began) / SECOND) * set.fps + 1e-9);
++        if (i >= set.frames) break;
++        if (i !== last) {
++          const image = made.frame(placeFrame(places[record.place], set, i), clip.intensity, {}, { seconds: i / set.fps });
++          paint($('pick-view'), image);
++          counter.push(image.blocks, i / set.fps);
++          damped ||= image.damp < 1;
++          if (!state.shownSize) {
++            const box = $('pick-view').getBoundingClientRect();
++            state.shownSize = [Math.round(box.width), Math.round(box.height)];
++          }
++          began ??= performance.now();
++          last = i;
++          drawn += 1;
++        }
++        await nextFrame();
++      }
++      return stopped ? null : { rate: drawn / set.frames, damped, counted: counter.worst.output.worstBlock };
++    } finally {
++      made.dispose();
++    }
++  })();
++  return handle;
++}
++
++const pickButtons = () => [...$('pick-clips').children];
++
++async function playPick(n) {
++  stopPlay();
++  const record = state.trial;
++  const clip = record.clips[n];
++  state.shown = n;
++  $('pick-letter').textContent = `Clip ${LETTERS[n]}`;
++  $('pick-note').textContent = 'Playing.';
++  showPickAnswer();
++  let handle = null;
++  let result = null;
++  const mine = () => state.trial === record && state.play === handle;
++  try {
++    result = await onWholeGraphics(state.counting.gpu, () => {
++      if (handle && !mine()) return null; // another clip was pressed while the page waited
++      handle = playOne(record, clip);
++      state.play = handle;
++      return handle.done;
++    }, () => { if (mine()) $('pick-note').textContent = GRAPHICS_WAIT_WORDS; });
++  } catch (error) {
++    if (!mine()) return;
++    stopPlay();
++    if (error instanceof GraphicsLost && endWithoutGraphics()) return;
++    fail('Something went wrong drawing the clips, so this sitting cannot go on. Nothing was sent anywhere.');
++    return;
++  }
++  if (!result || !mine()) return;
++  state.play = null;
++  clip.plays += 1;
++  clip.rate = clip.rate === null ? result.rate : Math.min(clip.rate, result.rate);
++  clip.damped ||= result.damped;
++  clip.counted = Math.max(clip.counted ?? 0, result.counted);
++  pickButtons()[n].classList.add('played');
++  if (!$('pick-none').disabled || record.clips.some((one) => !one.plays)) {
++    const left = record.clips.filter((one) => !one.plays).length;
++    $('pick-note').textContent = left ? `The clip has ended. ${left} still to see.` : 'The clip has ended.';
++    return;
++  }
++  state.firstEnded = performance.now();
++  $('pick-this').disabled = false;
++  $('pick-none').disabled = false;
++  $('pick-note').textContent = 'You have seen them all. Play any of them again, then choose.';
++}
++
++function showPickAnswer() {
++  const { answer: given } = state.trial;
++  const letter = LETTERS[state.shown];
++  pickButtons().forEach((button, n) => button.setAttribute('aria-pressed', String(n === state.shown)));
++  $('pick-this').textContent = `Clip ${letter} is the closest`;
++  $('pick-this').setAttribute('aria-pressed', String(given === letter));
++  $('pick-none').setAttribute('aria-pressed', String(given === 'none'));
++  $('pick-next').disabled = given === null;
++}
++
++function pickAnswer(given) {
++  if (!state.trial || $('pick-none').disabled) return;
++  state.trial.answer = given;
++  state.trial.ms = Math.round(performance.now() - state.firstEnded);
++  showPickAnswer();
++}
++
++function showQuestion({ question, place, clips }) {
++  const { set } = state.loaded;
++  state.trial = { question, place, clips: clips.map((clip) => ({ ...clip, plays: 0, rate: null, damped: false, counted: null })), answer: null, ms: null };
++  $('pick-number').textContent = `Question ${state.records.length + 1} of 2.`;
++  $('pick-question').textContent = WORDS[question].ask(set.substance);
++  $('pick-none').textContent = WORDS[question].none;
++  $('pick-this').disabled = true;
++  $('pick-none').disabled = true;
++  $('pick-clips').replaceChildren(...clips.map((_, n) => {
++    const button = document.createElement('button');
++    button.type = 'button';
++    button.textContent = LETTERS[n];
++    button.setAttribute('aria-label', `Play clip ${LETTERS[n]}`);
++    button.addEventListener('click', () => playPick(n));
++    return button;
++  }));
++  $('pick').hidden = false;
++  playPick(0);
++}
++
++function pickNext() {
++  const record = state.trial;
++  if (!record || record.answer === null) return;
++  stopPlay();
++  state.records.push(record);
++  state.trial = null;
++  if (record.question === 'which' && record.answer !== 'none') {
++    showQuestion(secondQuestion(state.next, state.loaded.set, record, record.clips[LETTERS.indexOf(record.answer)]));
++    return;
++  }
++  $('pick').hidden = true;
++  showComment();
++}
++
++/** The sha256 of every script and list the page has read by now, in the order of their names: which code drew a file's clips. */
++async function codeSha() {
++  const here = new URL('.', location.href).href;
++  const names = [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name.split('?')[0]))]
++    .filter((name) => name.startsWith(here) && /\.(js|json)$/.test(name) && !name.includes('/rate/sets/')).map((name) => name.slice(here.length)).sort();
++  const lines = await Promise.all(names.map(async (name) => `${name} ${await sha256Hex(await (await fetch(name, { cache: 'force-cache' })).arrayBuffer())}`));
++  return { files: names.length, sha256: await sha256Hex(new TextEncoder().encode(lines.join('\n'))) };
++}
++
+ // ---- after a substance, between two, the end ----
+ 
+ function showComment() {
+@@ -423,6 +609,12 @@ function watchHold() {
+   const letGo = () => { release('key'); release('pointer'); };
+   window.addEventListener('blur', letGo);
+   document.addEventListener('visibilitychange', letGo);
++  // A clip played by the clock would run on unseen while the page is hidden, and count as watched: it stops instead (WB-74).
++  document.addEventListener('visibilitychange', () => {
++    if (!document.hidden || !state.play || !state.trial?.clips) return;
++    stopPlay();
++    $('pick-note').textContent = 'The clip stopped. Press its letter to play it again.';
++  });
+ }
+ 
+ // ---- the file ----
+@@ -432,15 +624,18 @@ function sittingFile() {
+   const label = $('label').value.trim();
+   return {
+     kind: 'sensorium-rating',
+-    format: 2,
++    format: 3,
+     sitting: state.sitting,
+     label: label || null,
+     flashing: state.flashing,
++    seen_page: document.querySelector('input[name="seen-page"]:checked')?.value ?? null,
++    code: state.code,
+     shown_size: state.shownSize,
+     sets: state.parts.map((part) => {
+       const entry = { set: part.loaded.set.name, set_sha256: part.loaded.sha256 };
+       if (part.status === 'skipped') return { ...entry, basis: 'skipped' };
+       if (part.status !== 'rated') return { ...entry, basis: 'not-reached' };
++      if (part.loaded.set.format === 2) return { ...entry, basis: part.basis, order_seed: part.orderSeed, parity: part.parity, picks: part.records, comment: part.comment };
+       return {
+         ...entry,
+         basis: part.basis,
+@@ -499,6 +694,18 @@ async function startPart(part) {
+   state.orderSeed = crypto.getRandomValues(new Uint32Array(1))[0];
+   const { set } = part.loaded;
+   for (const word of document.querySelectorAll('.substance')) word.textContent = set.substance;
++  if (set.format === 2) {
++    try {
++      state.parity = await onWholeGraphics(state.counting.gpu, () => parityOf(state.counting.api, state.loaded));
++    } catch (error) {
++      if (error instanceof GraphicsLost && endWithoutGraphics()) return;
++      fail('The clips could not be drawn in this browser, so none is shown. Nothing was sent anywhere.');
++      return;
++    }
++    state.next = mulberry32(state.orderSeed);
++    showQuestion(firstQuestion(state.next, set));
++    return;
++  }
+   $('count-progress').value = 0;
+   $('count-status').textContent = '';
+   $('counting').hidden = false;
+@@ -528,9 +735,10 @@ function begin() {
+   state.flashing = document.querySelector('input[name="flashing"]:checked').value;
+   for (const box of document.querySelectorAll('input[name="flashing"]')) box.disabled = true;
+   for (const part of state.parts) {
+-    part.basis = document.querySelector(`input[name="basis-${part.index}"]:checked`)?.value ?? 'rather-not-say';
++    part.basis = document.querySelector(`input[name="basis-${part.index}"]:checked`)?.value ?? 'skipped';
+     part.status = part.basis === 'skipped' ? 'skipped' : 'pending';
+   }
++  codeSha().then((code) => { state.code = code; }, () => {}); // null where it could not be read
+   $('intro').hidden = true;
+   $('home').hidden = true; // a sitting is under way, and nothing is stored: a stray tap would lose it
+   advance();
+@@ -542,7 +750,7 @@ function updateBegin() {
+   const chosen = Boolean(document.querySelector('input[name="flashing"]:checked'));
+   $('begin').disabled = !chosen || !rated;
+   $('begin-why').textContent = !chosen ? 'Choose how the clips are shown, as made or with flashing reduced, to begin.'
+-    : rated ? '' : 'Every substance is skipped, so there is nothing to rate. Choose another way for at least one to begin.';
++    : rated ? '' : 'Every substance is skipped, so there is nothing to rate. Choose another answer for at least one you know to begin.';
+ }
+ 
+ const CHOICES = [
+@@ -554,6 +762,10 @@ const CHOICES = [
+ 
+ /** The minutes a substance takes, about: its trials times each clip's seconds, times GUESS for choosing, in whole minutes (at least one). */
+ export function minutesOf(set) {
++  if (set.format === 2) {
++    const clips = Object.keys(set.sides).length + set.levels.length;
++    return { questions: 2, minutes: Math.max(1, Math.round((clips * (set.frames / set.fps) * AGAIN) / 60)) };
++  }
+   const trials = set.comparisons.length * set.scenes.length * 2;
+   return { trials, minutes: Math.max(1, Math.round((trials * (set.frames / set.fps) * GUESS) / 60)) };
+ }
+@@ -561,7 +773,7 @@ export function minutesOf(set) {
+ function showRows() {
+   const holder = $('substances');
+   for (const part of state.parts) {
+-    const { trials, minutes } = minutesOf(part.loaded.set);
++    const { trials, questions, minutes } = minutesOf(part.loaded.set);
+     const box = document.createElement('fieldset');
+     box.className = 'substance-row';
+     const legend = document.createElement('legend');
+@@ -569,7 +781,7 @@ function showRows() {
+     box.append(legend);
+     const note = document.createElement('p');
+     note.className = 'small';
+-    note.textContent = `${trials} pairs, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
++    note.textContent = `${questions ? `${questions} questions` : `${trials} pairs`}, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+     box.append(note);
+     for (const [value, words] of CHOICES) {
+       const id = `basis-${part.index}-${value}`;
+@@ -581,7 +793,7 @@ function showRows() {
+       input.name = `basis-${part.index}`;
+       input.id = id;
+       input.value = value;
+-      input.checked = value === 'rather-not-say';
++      input.checked = value === 'skipped';
+       input.autocomplete = 'off';
+       input.addEventListener('change', updateBegin);
+       label.append(input, ` ${words}`);
+@@ -658,6 +870,9 @@ async function start() {
+     box.addEventListener('change', () => { if (state.trial && box.checked) state.trial.close = Number(box.value); });
+   }
+   $('next').addEventListener('click', next);
++  $('pick-this').addEventListener('click', () => pickAnswer(LETTERS[state.shown]));
++  $('pick-none').addEventListener('click', () => pickAnswer('none'));
++  $('pick-next').addEventListener('click', pickNext);
+   $('save').addEventListener('click', save);
+   watchHold();
+   updateBegin();
+diff --git a/web/rate/sets/index.json b/web/rate/sets/index.json
+index 2b483e5..1420b04 100644
+--- a/web/rate/sets/index.json
++++ b/web/rate/sets/index.json
+@@ -1 +1 @@
+-["ketamine-2", "psilocybin-1", "lsd-1", "dmt-1", "deliriants-1"]
++["ketamine-3", "psilocybin-2", "lsd-2", "dmt-2", "deliriants-2"]
+diff --git a/web/tests/make_set.py b/web/tests/make_set.py
+index f2604e3..b97f454 100644
+--- a/web/tests/make_set.py
++++ b/web/tests/make_set.py
+@@ -58,7 +58,7 @@ import numpy as np
+ from PIL import Image
+ 
+ from sensorium import cli, flash, io
+-from sensorium.profile import load_profile
++from sensorium.profile import OPENS, load_profile
+ from sensorium.render import render
+ 
+ HERE = Path(__file__).resolve().parent
+@@ -85,6 +85,20 @@ SETS = {
+     "deliriants-1": {"substance": "deliriants", "s1": "deliriants-draft", "s2": "deliriants-1", "s5": "ketamine-draft"},
+ }
+ DEFAULT_SET = "ketamine-2"
++
++# The sets of the drafts together (format 2, WB-74): each asks about one substance, shows all five drafts, its own first, and
++# keeps no copy of its own: the sets of one making share the folder of copies DRAFTS_FOLDER.
++DRAFTS_FOLDER = "drafts-1"
++DRAFT_SETS = {
++    "ketamine-3": ("ketamine", "ketamine-draft"),
++    "psilocybin-2": ("psilocybin", "psilocybin-draft"),
++    "lsd-2": ("LSD", "lsd-draft"),
++    "dmt-2": ("DMT", "dmt-draft"),
++    "deliriants-2": ("deliriants", "deliriants-draft"),
++}
++PLACES = {"hillside": WEB / "scenes" / "hillside.jpg", "room": WEB / "scenes" / "room.jpg"}  # of PLACES in web/lib/test-clip.js
++DRAFT_FRAMES = 168  # 7 seconds
++DRAFT_LEVELS = [0.5, 0.75, 1.0]  # the second question's
+ SUBSTANCE = SETS[DEFAULT_SET]["substance"]
+ 
+ 
+@@ -379,6 +393,49 @@ def make(count, out_file, parity_file, name, row=None, parity_name=None):
+     return made
+ 
+ 
++def make_drafts(folder):
++    """Every set of DRAFT_SETS and the folder of copies they share, from the drafts as `web/profiles/` has them now. Each side is
++    a draft with its eyes kept open (`blinks` taken out) at the level the page's slider opens it at."""
++    folder = Path(folder)
++    noise_seed = _load("noise_seed")
++    frames = Frames()
++    drafts = [draft for _, draft in DRAFT_SETS.values()]
++    copies = folder / DRAFTS_FOLDER
++    copies.mkdir(parents=True, exist_ok=True)
++    data = {draft: json.loads(profile_path(draft).read_text()) for draft in drafts}
++    for draft in drafts:
++        (copies / f"{draft}.json").write_bytes(profile_path(draft).read_bytes())
++    for name, (substance, own) in DRAFT_SETS.items():
++        sides = {
++            f"s{k}": {"profile": draft, "without": ["blinks"], "intensity": data[draft].get("opens", OPENS)}
++            for k, draft in enumerate([own, *(d for d in drafts if d != own)], 1)
++        }
++        side = sides["s1"]
++        with tempfile.TemporaryDirectory(prefix="sensorium-set-") as work:
++            file = write_profile(work, "s1", side)
++            seeds = seeds_of(noise_seed, file, side, data[own])
++            picture = parity_frame(frames, side, side["intensity"], file, PARITY["seconds"])
++        Image.fromarray(picture).save(copies / f"{own}.png", optimize=True)
++        write_set(folder / f"{name}.json", {
++            "format": 2,
++            "name": name,
++            "substance": substance,
++            "copies": DRAFTS_FOLDER,
++            "seed": SEED,
++            "frames": DRAFT_FRAMES,
++            "fps": FPS,
++            "size": [WIDTH, HEIGHT],
++            "places": {place: sha256(file) for place, file in PLACES.items()},
++            "photo": {"file": "photo.png", "sha256": sha256(PHOTO)},
++            "profiles": {draft: sha256(profile_path(draft)) for draft in sorted(drafts)},
++            "sides": sides,
++            "levels": DRAFT_LEVELS,
++            "seeds": {"s1": seeds},
++            "parity": {**PARITY, "file": f"sets/{DRAFTS_FOLDER}/{own}.png", "without": page_only_names(data[own], side["without"])},
++        })
++    return f"wrote {', '.join(DRAFT_SETS)} and {copies}\n"
++
++
+ def add_page(set_file, figures_file):
+     """Step 2 of a set with a page-only side: adds `page` to the set's file from the figures the page counted
+     (`page_figures.mjs`), `{scene: {side: {output, input}}}`, and changes nothing else. Runs no render. Refuses figures that
+@@ -417,6 +474,7 @@ def add_page(set_file, figures_file):
+ 
+ def run(argv):
+     parser = argparse.ArgumentParser(prog="make_set.py", description=__doc__.split("\n")[0])
++    parser.add_argument("--drafts", action="store_true", help="make every set of the drafts together (DRAFT_SETS, format 2) from the drafts as they are now")
+     parser.add_argument("--set", default=None, choices=sorted(SETS), help="a row of SETS: the set's name, which also names its files under web/rate/sets/")
+     parser.add_argument("--frames", type=int, default=FRAMES, help="frames in each clip (288, 12 seconds, for a sitting)")
+     parser.add_argument("--out", default=None, help="the set's file (web/rate/sets/NAME.json for --set NAME)")
+@@ -424,6 +482,8 @@ def run(argv):
+     parser.add_argument("--page", default=None, help="step 2 of a set with a page-only side: the figures file of page_figures.mjs; adds `page` to the set's file and writes nothing else")
+     parser.add_argument("--name", default=None, help="the set's name (the --set name, or ketamine-2)")
+     args = parser.parse_args(argv)
++    if args.drafts:
++        return make_drafts(args.out or WEB / "rate" / "sets")
+     chosen = args.set or DEFAULT_SET
+     name = args.name or chosen
+     out = args.out or str(WEB / "rate" / "sets" / f"{name}.json")
+diff --git a/web/tests/rate-frames.test.mjs b/web/tests/rate-frames.test.mjs
+index 16c106a..f119689 100644
+--- a/web/tests/rate-frames.test.mjs
++++ b/web/tests/rate-frames.test.mjs
+@@ -8,7 +8,7 @@ import fs from 'node:fs';
+ import path from 'node:path';
+ import { serve, launch, openPage, readPng, tempFolder, uv, ROOT } from './support.mjs';
+ import { ready, samePixels, rgbaToRgb } from './pagetools.mjs';
+-import { readSet, SET_NAMES, isPageOnly } from './ratetools.mjs';
++import { readSet, SET_NAME, SET_NAMES, isPageOnly } from './ratetools.mjs';
+ 
+ const FRAMES = [0, 72, 144, 216, 287]; // 0, 3, 6, 9 and 287 / 24 seconds
+ 
+@@ -66,7 +66,10 @@ test('the two scenes differ: rise moves the view up and across moves it to the r
+   assert.deepEqual(moved, { startSame: true, riseMoves: true, acrossMoves: true });
+ });
+ 
+-for (const name of SET_NAMES) {
++/** The sets of pairs that are kept, listed or not: every set of format 1 in web/rate/sets. */
++const PAIRS = fs.readdirSync(path.join(ROOT, 'web/rate/sets')).filter((n) => n.endsWith('.json') && n !== 'index.json').map((n) => n.replace('.json', '')).filter((n) => readSet(path.join(ROOT, 'web/rate/sets', `${n}.json`)).format === 1);
++
++for (const name of PAIRS) {
+   test(`the page reads the set ${name}: every file matches its sha256, and the set names its sides by neutral ids`, async () => {
+     const set = readSet(path.join(ROOT, 'web/rate/sets', `${name}.json`));
+     const loaded = await session.page.evaluate(async (address) => {
+@@ -96,7 +99,9 @@ for (const name of SET_NAMES) {
+       }
+     }
+   });
++}
+ 
++for (const name of [...new Set([...PAIRS, ...SET_NAMES])]) {
+   test(`the parity frame of ${name}: the page's frame is within 2 levels of the Python's, 0.5 on average`, async () => {
+     const parity = await session.page.evaluate(async (address) => {
+       const sitting = await import('./lib/sitting.js');
+@@ -109,6 +114,47 @@ for (const name of SET_NAMES) {
+   });
+ }
+ 
++test('five sets of pairs are kept, and one of them is the counts\'', () => {
++  assert.equal(PAIRS.length, 5);
++  assert.ok(PAIRS.includes(SET_NAME));
++});
++
++for (const name of SET_NAMES) {
++  test(`the page reads the set ${name}: five drafts with the eyes open, its own first, each side draws in both scenes and in versions far apart`, async () => {
++    const set = readSet(path.join(ROOT, 'web/rate/sets', `${name}.json`));
++    assert.equal(set.format, 2);
++    assert.equal(set.name, name);
++    assert.equal(set.frames / set.fps, 7, 'the first screen says 7 seconds');
++    assert.deepEqual(Object.keys(set.sides), ['s1', 's2', 's3', 's4', 's5']);
++    assert.equal(new Set(Object.values(set.sides).map((side) => side.profile)).size, 5);
++    assert.deepEqual(Object.keys(set.places), ['hillside', 'room']);
++    for (const side of Object.values(set.sides)) {
++      const copy = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/rate/sets', set.copies, `${side.profile}.json`), 'utf8'));
++      assert.deepEqual(side.without, ['blinks']);
++      assert.equal(side.intensity, copy.opens ?? 0.5, `${side.profile} at the level its slider opens at`);
++    }
++    const drawn = await session.page.evaluate(async ({ address, frames }) => {
++      const sitting = await import('./lib/sitting.js');
++      const counting = await sitting.createCounting();
++      const { set, profiles, places } = await sitting.loadSet(address);
++      const out = [];
++      for (const [side, place, version] of frames) {
++        const clip = counting.api.clip(sitting.sideProfile(set, side, profiles), { version, settle: true, allowFlicker: true });
++        await clip.ready();
++        const image = sitting.placeFrame(places[place], set, 0);
++        const before = image.data.slice();
++        const got = clip.frame(image, sitting.sideIntensity(set, side), {}, { seconds: 0 });
++        clip.dispose();
++        let changed = 0;
++        for (let k = 0; k < before.length; k += 4) if (Math.abs(before[k] - got.data[k]) > 8) changed += 1;
++        out.push([side, place, changed]);
++      }
++      return out;
++    }, { address: `rate/sets/${name}.json`, frames: name === SET_NAMES[0] ? Object.keys(set.sides).flatMap((side) => [[side, 'hillside', 1], [side, 'room', 2 ** 31 - 1]]) : [['s1', 'room', 12345]] });
++    for (const [side, place, changed] of drawn) assert.ok(changed > 0.02 * 480 * 270, `${name} ${side} ${place}: ${changed} pixels changed`);
++  });
++}
++
+ test('a change to a page profile does not touch the set, which rates its own copies of the profiles (WB-35)', async () => {
+   const set = readSet();
+   const page = await browser.newPage();
+diff --git a/web/tests/rate-page-first-sitting.test.mjs b/web/tests/rate-page-first-sitting.test.mjs
+index 3d1bc58..c257fa0 100644
+--- a/web/tests/rate-page-first-sitting.test.mjs
++++ b/web/tests/rate-page-first-sitting.test.mjs
+@@ -31,18 +31,18 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and
+   try {
+     await look();
+     const intro = await page.locator('#intro').innerText();
+-    assert.match(intro, /Which is closer\?/);
++    assert.match(intro, /Which is closest\?/);
+     assert.match(intro, /the substance asked about/);
+     assert.match(await page.locator('#substances').innerText(), /ketamine[\s\S]*16 pairs, about 1 minute/);
+-    assert.equal(await page.title(), 'sensorium: which is closer?');
+-    assert.match(intro, /approximations, and neither is right/);
++    assert.equal(await page.title(), 'sensorium: which is closest?');
++    assert.match(intro, /Every clip is an approximation, and none is right/);
+     assert.match(intro, /photosensitive epilepsy/);
+     assert.match(intro, /not been checked against an established flash tester/);
+     assert.match(intro, /saturated red/);
+     assert.match(intro, /Nothing you choose leaves this device/);
+     assert.match(intro, /says something about you/);
+     assert.match(intro, /Path through moss into Gullmarsskogen ravine" by W\.carter, CC0 1\.0, commons\.wikimedia\.org/);
+-    assert.equal(await page.locator('#basis-0-rather-not-say').isChecked(), true, '"rather not say" is chosen until changed');
++    assert.equal(await page.locator('#basis-0-rather-not-say').isChecked(), true);
+     await choose(page, 0, 'read-or-watched');
+     await page.locator('#label').fill('first try');
+     await beginSitting(page, look);
+diff --git a/web/tests/rate-page-start-flash.test.mjs b/web/tests/rate-page-start-flash.test.mjs
+index 079a15b..1ca9e66 100644
+--- a/web/tests/rate-page-start-flash.test.mjs
++++ b/web/tests/rate-page-start-flash.test.mjs
+@@ -200,7 +200,7 @@ test('the real first screen, for every listed set, names no profile, effect, fil
+     for (const name of SET_NAMES) {
+       const set = readSet(path.join(WEB, 'rate/sets', `${name}.json`));
+       const used = new Set();
+-      for (const profile of Object.keys(set.profiles)) for (const use of JSON.parse(fs.readFileSync(path.join(WEB, 'rate/sets', name, `${profile}.json`), 'utf8')).effects) used.add(use.effect);
++      for (const profile of Object.keys(set.profiles)) for (const use of JSON.parse(fs.readFileSync(path.join(WEB, 'rate/sets', set.copies ?? name, `${profile}.json`), 'utf8')).effects) used.add(use.effect);
+       const words = [name, 'draft', '0.5', 'parity.png', 'sets/', ...Object.keys(set.profiles), ...Object.keys(set.profiles).map((p) => `${p}.json`), ...Object.keys(set.sides)];
+       for (const effect of effects.filter((e) => used.has(e.name))) words.push(effect.name, effect.title);
+       // A prototype is in no web/effects.json: its name and the title its module carries are banned too (WB-44).
+diff --git a/web/tests/ratepagetools.mjs b/web/tests/ratepagetools.mjs
+index fcd42c0..8c846e1 100644
+--- a/web/tests/ratepagetools.mjs
++++ b/web/tests/ratepagetools.mjs
+@@ -22,7 +22,7 @@ export async function stop() {
+ }
+ 
+ export const TRIAL_FIELDS = ['comparison', 'scene', 'left', 'right', 'answer', 'chosen', 'close', 'ms', 'plays', 'rate', 'damped', 'counted'];
+-export const FILE_FIELDS = ['kind', 'format', 'sitting', 'label', 'flashing', 'shown_size', 'sets'];
++export const FILE_FIELDS = ['kind', 'format', 'sitting', 'label', 'flashing', 'seen_page', 'code', 'shown_size', 'sets'];
+ export const RATED_FIELDS = ['set', 'set_sha256', 'basis', 'order_seed', 'parity', 'refused', 'differs', 'trials', 'comment'];
+ export const LONG = 120000; // a sitting's count and plays in software
+ 
+@@ -115,9 +115,9 @@ export async function openFlashing(extra = {}) {
+ /**
+  * A page of its own context with the sets given by routes: the list names them in order (`index` gives a list of its own),
+  * each set's bytes are served as given and the folder of its profile copies from web/tests. Collects the console, errors and
+- * every request, with the body of each.
++ * every request, with the body of each. A set that shares a folder of copies names it in `copies` (WB-74).
+  */
+-export async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false, sets = null, index = null, indexStatus = 200, expectReady = true, reducedMotion = 'no-preference' } = {}) {
++export async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false, sets = null, index = null, indexStatus = 200, expectReady = true, basis = 'rather-not-say', reducedMotion = 'no-preference' } = {}) {
+   sets ??= [{ ...KETAMINE, bytes: setBytes }];
+   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, acceptDownloads: true, reducedMotion });
+   const page = await context.newPage();
+@@ -134,7 +134,7 @@ export async function openRating({ width = 1280, height = 800, setBytes = shortB
+     await page.route(`**/rate/sets/${set.name}.json`, (route) => route.fulfill({ body: set.bytes, contentType: 'application/json' }));
+     // The set's own copies of the profiles are read from the folder beside it (WB-35), so the short sets' are given too.
+     if (set.folder || set.files) {
+-      await page.route(`**/rate/sets/${set.name}/*.json`, (route) => {
++      await page.route(`**/rate/sets/${set.copies ?? set.name}/*.json`, (route) => {
+         const name = new URL(route.request().url()).pathname.split('/').pop();
+         if (set.files?.[name]) return route.fulfill({ body: set.files[name], contentType: 'application/json' });
+         return route.fulfill({ body: fs.readFileSync(path.join(WEB, 'tests', set.folder, name)), contentType: 'application/json' });
+@@ -144,6 +144,8 @@ export async function openRating({ width = 1280, height = 800, setBytes = shortB
+   await page.goto(`${site.url}rate.html`);
+   await page.waitForSelector('#status[data-state]', { state: 'attached' });
+   if (expectReady) assert.equal(await page.locator('#status').getAttribute('data-state'), 'ready', await page.locator('#status').innerText());
++  // Every substance is skipped at first (WB-74): `basis` is chosen for each here, or null leaves them as a visitor finds them.
++  if (expectReady && basis) for (let n = 0; n < await page.locator('#substances fieldset').count(); n++) await choose(page, n, basis);
+   const look = async () => seen.texts.push(await pageText(page));
+   return { context, page, seen, look };
+ }
+@@ -237,7 +239,9 @@ export function checkTop(name, data, { label, entries, flashing = 'as-made' }) {
+   assert.match(name, /^rating-[0-9a-f]{16}\.json$/);
+   assert.deepEqual(Object.keys(data), FILE_FIELDS, 'the top of the file is exactly the table\'s');
+   assert.equal(data.kind, 'sensorium-rating');
+-  assert.equal(data.format, 2);
++  assert.equal(data.format, 3);
++  assert.ok(['yes', 'no', null].includes(data.seen_page));
++  assert.ok(data.code.files > 50 && /^[0-9a-f]{64}$/.test(data.code.sha256), `the file says which code drew its clips: ${JSON.stringify(data.code)}`);
+   assert.equal(name, `rating-${data.sitting}.json`);
+   assert.match(data.sitting, /^[0-9a-f]{16}$/);
+   assert.equal(data.label, label);
+diff --git a/web/tests/ratetools.mjs b/web/tests/ratetools.mjs
+index fccf4ad..f5d5760 100644
+--- a/web/tests/ratetools.mjs
++++ b/web/tests/ratetools.mjs
+@@ -7,9 +7,10 @@ import { ROOT } from './support.mjs';
+ import { rgbaToRgb } from './pagetools.mjs';
+ 
+ // The sets on record are the names of web/rate/sets/index.json. A count test takes one of them: SENSORIUM_RATE_SET names it
+-// (CI runs one job a set), and the first of the list is the default (WB-42).
++// (CI runs one job a set and a scene), and the default is the set of pairs that is kept for the counts (WB-74).
++export const COUNTED = 'ketamine-2';
+ export const SET_NAMES = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/rate/sets/index.json'), 'utf8'));
+-export const SET_NAME = process.env.SENSORIUM_RATE_SET || SET_NAMES[0];
++export const SET_NAME = process.env.SENSORIUM_RATE_SET || COUNTED;
+ export const SET_FILE = path.join(ROOT, 'web/rate/sets', `${SET_NAME}.json`);
+ export const SHORT_SET_FILE = path.join(ROOT, 'web/tests/rate-set-24.json');
+ // The short sets name `parity.png`, which the page reads as `rate/parity.png`; no such file is in the site since WB-42, so
+diff --git a/web/tests/rate-picks.test.mjs b/web/tests/rate-picks.test.mjs
+new file mode 100644
+index 0000000..55efe14
+--- /dev/null
++++ b/web/tests/rate-picks.test.mjs
+@@ -0,0 +1,256 @@
++// The rating page's sets of the drafts together (WB-74): which clips a question shows and how, what is asked next, what the
++// file holds, and that nothing on the page tells the clips apart by name. The set is made up here, of five light profiles and
++// clips of one second, and served by routes. A wrapper round the page's own `clip` writes down what the page drew.
++import { test, before, after } from 'node:test';
++import assert from 'node:assert/strict';
++import crypto from 'node:crypto';
++import fs from 'node:fs';
++import path from 'node:path';
++import { WEB } from './support.mjs';
++import { start, stop, browser, site, openRating, checkSeen, saveFile, comment, choose, pageText, shortSet, FILE_FIELDS } from './ratepagetools.mjs';
++
++const sha = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
++const use = (effect, params, extra = {}) => ({ effect, standing: 'guessed', source: 'For a test.', params, ...extra });
++const EFFECTS = {
++  one: use('brightness-alteration', { stops: [[0, 0], [1, -1]] }),
++  two: use('colour-suppression', { greyness: [[0, 0], [1, 1]] }),
++  three: use('contrast', { amount: [[0, 0], [1, 0.5]] }),
++  four: use('visual-haze', { density: [[0, 0], [1, 0.5]] }),
++  five: use('colour-enhancement', { vividness: [[0, 0], [1, 0.8]] }),
++};
++const OPENS = { one: 0.7, two: 0.5, three: 0.95, four: 0.6, five: 0.8 };
++const PROFILES = Object.fromEntries(Object.keys(EFFECTS).map((name) => [name, Buffer.from(JSON.stringify({
++  format: 1, name, class: 'test', about: 'A light profile, for a test.', opens: OPENS[name],
++  effects: [EFFECTS[name], use('blinks', { closed: [[0, 0], [1, 1]] })],
++}))]));
++
++function pickSet(name, substance, own, change = {}) {
++  const order = [own, ...Object.keys(PROFILES).filter((n) => n !== own)];
++  const set = {
++    format: 2, name, substance, copies: 'together', seed: 0, frames: 24, fps: 24, size: [480, 270],
++    places: Object.fromEntries(['hillside', 'room'].map((place) => [place, sha(fs.readFileSync(path.join(WEB, 'scenes', `${place}.jpg`)))])),
++    photo: shortSet.photo, profiles: Object.fromEntries(Object.entries(PROFILES).map(([n, bytes]) => [n, sha(bytes)])),
++    sides: Object.fromEntries(order.map((profile, k) => [`s${k + 1}`, { profile, without: ['blinks'], intensity: OPENS[profile] }])),
++    levels: [0.5, 0.75, 1], seeds: { s1: [null, null] }, parity: { file: 'parity.png', scene: 'rise', side: 's1', seconds: 0.5, without: [] }, ...change,
++  };
++  return { name, bytes: Buffer.from(JSON.stringify(set)), set, copies: set.copies, files: Object.fromEntries(Object.entries(PROFILES).map(([n, bytes]) => [`${n}.json`, bytes])) };
++}
++const FIRST = pickSet('first-3', 'the first test substance', 'one');
++const SECOND = pickSet('second-3', 'the second test substance', 'four');
++
++before(start);
++after(stop);
++
++/** A page with the two sets, whose every clip is written down: the effects, the options, and each frame's level and time. */
++async function open(extra = {}) {
++  const opened = await openRating({ width: 390, height: 844, touch: true, sets: [FIRST, SECOND], basis: null, ...extra });
++  const { page } = opened;
++  await page.evaluate(() => {
++    const { api } = window.rating;
++    const { clip } = api;
++    window.drawn = [];
++    window.slow = 0;
++    api.clip = (profile, options = {}) => {
++      const made = clip(profile, options);
++      const record = { effects: profile.effects.map((e) => e.effect), version: options.version ?? 0, settle: options.settle ?? false, guard: options.guard ?? false, frames: [], began: null, ended: null };
++      window.drawn.push(record);
++      const { frame } = made;
++      made.frame = (image, intensity, overrides, info) => {
++        const until = performance.now() + window.slow;
++        const out = frame(image, intensity, overrides, info);
++        while (performance.now() < until);
++        record.began ??= performance.now();
++        record.ended = performance.now();
++        record.frames.push([intensity, info.seconds]);
++        return out;
++      };
++      return made;
++    };
++  });
++  return opened;
++}
++
++const letters = (page) => page.locator('#pick-clips button');
++/** Waits for a question, and fails at once with the page's own words where it stopped instead. */
++async function question(page) {
++  await page.waitForFunction(() => !document.getElementById('pick').hidden || document.getElementById('status').dataset.state === 'failed');
++  assert.equal(await page.locator('#pick').isVisible(), true, await page.locator('#status').innerText());
++}
++const ended = (page, n) => page.waitForFunction((k) => document.getElementById('pick-clips').children[k]?.classList.contains('played'), n);
++async function begin(page, { rows = [0], how = 'as-made' } = {}) {
++  await page.locator(how === 'reduced' ? '#flash-reduced' : '#flash-as-made').check();
++  for (const n of rows) await choose(page, n, 'read-or-watched');
++  await page.locator('#begin').click();
++}
++/** Watches every clip of the question on show, and holds that no answer is open before the last has ended. */
++async function watchAll(page, look = null) {
++  await question(page);
++  const count = await letters(page).count();
++  for (let k = 0; k < count; k++) {
++    assert.equal(await page.locator('#pick-this').isDisabled(), true, `no answer before clip ${k + 1} of ${count} has been seen`);
++    assert.equal(await page.locator('#pick-none').isDisabled(), true);
++    if (k) await letters(page).nth(k).tap();
++    await ended(page, k);
++    if (look) await look();
++  }
++  return count;
++}
++const pick = async (page, n) => {
++  await letters(page).nth(n).tap();
++  await page.locator('#pick-this').tap();
++  await page.locator('#pick-next').tap();
++};
++
++test('a sitting of two substances: five clips at their own levels with the eyes open, then the one chosen at three', async () => {
++  const { context, page, seen, look } = await open();
++  try {
++    await begin(page, { rows: [0, 1] });
++    assert.equal(await watchAll(page, look), 5);
++    assert.match(await page.locator('#pick-question').innerText(), /^Which of the five is closest to what you remember or know of the first test substance\?$/);
++    const parity = await page.evaluate(() => window.drawn.splice(0, window.drawn.length - 5).length); // what was drawn before a clip is the parity frame's
++    assert.ok(parity <= 1);
++    // A clip that is not the substance's own draft, so that a second question about the own draft is told from one about the clip chosen.
++    const n = await page.evaluate(() => window.drawn.slice(-5).findIndex((d, k) => k > 0 && d.effects[0] !== 'brightness-alteration'));
++    await pick(page, n);
++    assert.equal(await watchAll(page, look), 3);
++    await pick(page, 0);
++    await comment(page, 'a word');
++    await page.locator('#between-start').click();
++    assert.equal(await watchAll(page), 5);
++    await page.locator('#pick-none').tap();
++    await page.locator('#pick-next').tap();
++    await comment(page);
++    await page.locator('#done').waitFor({ state: 'visible' });
++    const { name, data } = await saveFile(page);
++    checkSeen(seen, name);
++    for (const text of [...seen.texts, await pageText(page)]) assert.doesNotMatch(text, /together|first-3|\bs[1-5]\b|"room"|brightness|haze|0\.75/i, 'the page names no side, scene, level or effect');
++    assert.deepEqual(Object.keys(data).sort(), [...FILE_FIELDS].sort());
++    assert.equal(data.format, 3);
++    assert.match(data.code.sha256, /^[0-9a-f]{64}$/);
++    assert.deepEqual(data.shown_size, [358, 201]);
++    const [one, two] = data.sets;
++    assert.deepEqual(Object.keys(one), ['set', 'set_sha256', 'basis', 'order_seed', 'parity', 'picks', 'comment']);
++    assert.equal(one.set_sha256, sha(FIRST.bytes));
++    const [which, strength] = one.picks;
++    assert.deepEqual(which.clips.map((c) => c.side).sort(), ['s1', 's2', 's3', 's4', 's5']);
++    for (const clip of which.clips) assert.equal(clip.intensity, FIRST.set.sides[clip.side].intensity, `${clip.side} at the level its slider opens at`);
++    assert.equal(new Set(which.clips.map((c) => c.version)).size, 5, 'each clip has a version of its own');
++    assert.equal(which.answer, 'ABCDE'[n]);
++    assert.equal(strength.place, which.place);
++    for (const clip of strength.clips) assert.deepEqual([clip.side, clip.version], [which.clips[n].side, which.clips[n].version], 'the second question shows the clip that was chosen');
++    assert.deepEqual(strength.clips.map((c) => c.intensity).sort(), [0.5, 0.75, 1]);
++    assert.deepEqual(two.picks.map((p) => [p.question, p.answer]), [['which', 'none']], 'none of them ends the substance');
++    // What the file says is what the page drew, replays included.
++    const drawn = (await page.evaluate(() => window.drawn)).filter((d) => d.frames.length > 1);
++    for (const clip of [...which.clips, ...strength.clips]) {
++      const found = drawn.filter((d) => d.version === clip.version && d.frames[0][0] === clip.intensity);
++      assert.ok(found.length >= clip.plays, `${clip.side} at ${clip.intensity} was drawn`);
++      for (const d of found) assert.deepEqual([d.effects, d.settle, d.guard], [[EFFECTS[FIRST.set.sides[clip.side].profile].effect], true, false], 'the side as the main page plays it, with no blinks');
++      assert.ok(clip.rate > 0 && clip.rate <= 1 && clip.counted >= 0 && clip.damped === false);
++    }
++  } finally {
++    await context.close();
++  }
++});
++
++test('a device too slow for every frame passes frames over, so a clip keeps its length', async () => {
++  const { context, page } = await open();
++  try {
++    await page.evaluate(() => { window.slow = 200; });
++    await begin(page);
++    await question(page);
++    await ended(page, 0);
++    const clip = (await page.evaluate(() => window.drawn)).at(-1);
++    assert.ok(clip.ended - clip.began < 1500, `a clip of one second took ${clip.ended - clip.began} ms`);
++    assert.ok(clip.frames.length >= 3 && clip.frames.length <= 7, `${clip.frames.length} frames`);
++  } finally {
++    await context.close();
++  }
++});
++
++test('a clip whose page is hidden stops and is not counted as seen, and one pressed again before its end is not either', async () => {
++  const { context, page } = await open();
++  try {
++    await begin(page, { how: 'reduced' });
++    await page.waitForFunction(() => window.drawn.at(-1)?.frames.length > 2);
++    assert.equal(await page.evaluate(() => window.drawn.at(-1).guard), true, '"Reduce flashing" plays the clip through the guard');
++    await page.evaluate(() => {
++      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
++      document.dispatchEvent(new Event('visibilitychange'));
++      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
++    });
++    assert.match(await page.locator('#pick-note').innerText(), /stopped/);
++    await page.waitForTimeout(1500);
++    assert.equal(await page.locator('#pick-clips .played').count(), 0);
++    await letters(page).nth(1).tap();
++    await page.waitForTimeout(200);
++    await letters(page).nth(2).tap();
++    await ended(page, 2);
++    assert.equal(await page.locator('#pick-clips .played').count(), 1);
++  } finally {
++    await context.close();
++  }
++});
++
++test('the order, the scene and the versions are drawn from the order seed: every side comes first, and both scenes are used', async () => {
++  const { context, page } = await open();
++  try {
++    const got = await page.evaluate(async (set) => {
++      const { firstQuestion, secondQuestion, mulberry32 } = await import(new URL('rate.js', location.href).href);
++      const firsts = {}; const places = {}; const levels = {}; let high = 0;
++      for (let seed = 0; seed < 2000; seed++) {
++        const next = mulberry32(seed);
++        const q = firstQuestion(next, set);
++        firsts[q.clips[0].side] = (firsts[q.clips[0].side] ?? 0) + 1;
++        places[q.place] = (places[q.place] ?? 0) + 1;
++        high = Math.max(high, ...q.clips.map((c) => c.version));
++        const two = secondQuestion(next, set, q, q.clips[0]);
++        levels[two.clips[0].intensity] = (levels[two.clips[0].intensity] ?? 0) + 1;
++      }
++      const again = [7, 7].map((seed) => JSON.stringify(firstQuestion(mulberry32(seed), set)));
++      return { firsts, places, levels, high, same: again[0] === again[1] };
++    }, FIRST.set);
++    for (const n of Object.values(got.firsts)) assert.ok(Math.abs(n - 400) < 90, JSON.stringify(got.firsts));
++    assert.equal(Object.keys(got.firsts).length, 5);
++    for (const n of Object.values(got.places)) assert.ok(Math.abs(n - 1000) < 120, JSON.stringify(got.places));
++    assert.equal(Object.keys(got.places).length, 2);
++    for (const n of Object.values(got.levels)) assert.ok(Math.abs(n - 667) < 110, JSON.stringify(got.levels));
++    assert.ok(got.high > 2 ** 30 && got.high < 2 ** 31);
++    assert.equal(got.same, true, 'the same seed gives the same question');
++  } finally {
++    await context.close();
++  }
++});
++
++test('every substance is skipped until the rater says otherwise', async () => {
++  const { context, page } = await open();
++  try {
++    await page.locator('#flash-as-made').check();
++    assert.equal(await page.locator('#basis-0-skipped').isChecked(), true);
++    assert.equal(await page.locator('#begin').isDisabled(), true);
++    await choose(page, 1, 'rather-not-say');
++    assert.equal(await page.locator('#begin').isDisabled(), false);
++  } finally {
++    await context.close();
++  }
++});
++
++for (const [what, address] of [['a copy of a profile', '**/rate/sets/together/three.json'], ['a scene', '**/scenes/room.jpg']]) {
++  test(`a set is refused when ${what} has changed by one byte`, async () => {
++    const { context, page } = await open();
++    try {
++      await page.route(address, async (route) => {
++        const body = address.includes('three') ? PROFILES.three : fs.readFileSync(path.join(WEB, 'scenes/room.jpg'));
++        await route.fulfill({ body: Buffer.concat([body, Buffer.from(' ')]) });
++      });
++      const words = await page.evaluate(async () => {
++        const { loadSet } = await import('./lib/sitting.js');
++        try { await loadSet('rate/sets/first-3.json'); return null; } catch (error) { return error.message; }
++      });
++      assert.match(words, /must be made again/);
++      assert.doesNotMatch(words, /three|room/);
++    } finally {
++      await context.close();
++    }
++  });
++}
