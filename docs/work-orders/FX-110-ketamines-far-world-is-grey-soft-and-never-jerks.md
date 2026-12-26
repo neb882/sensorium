@@ -1,6 +1,6 @@
 # FX-110: ketamine's far world is grey and soft, and its places glide
 
-> **Status 2026-12-26:** written, not started.
+> **Status 2026-12-26:** written, read twice, started.
 
 **Branch:** `dr-20-ketamine`, on which the look was done: the same session goes on with it, since its trials and its tools are there. **For:** a builder in a cloud session, on Opus 5.6. **Budget:** four hours. Commit after each step.
 
@@ -36,7 +36,7 @@ May not touch: `hanging-lights.js`, `visual-acuity-suppression.js`, `colour-supp
 
 1. **The place glides.** `frame-rate-suppression` moves to just before `receding`, as in `docs/reports/DR-20/ketamine/trial-2.diff`. Its values stay.
 2. **The far world.** `visual-acuity-suppression` moves to just after `adrift`, as in `trial-1.diff`. Trial 1 was not enough: the world was still easily read. So give the hall and the endless dark a wider blur as well as more grey:
-   - The draft's own `greyness` of `colour-suppression` and `blur` of `visual-acuity-suppression` take the new values. Start from trial 1's grey at 0.5 and 0.7 (0.3 and 0.45), from 0.72 at 1, and from a blur half as wide again as today's from 0.5 up, and turn both until check 2 holds. The order's reader tried 0.65 with that blur: the steps passed (3.6 and 2.3) and the colour did not (9.5 and 14.7).
+   - The draft's own `greyness` of `colour-suppression` and `blur` of `visual-acuity-suppression` take the new values. Start from a grey of 0.3 at 0.5, 0.5 at 0.7 and 0.78 at 1, and from a blur half as wide again as today's from 0.5 up, and turn both until check 2 holds. The order's reader drew these at 1: the colour came to 7.5 and 11.5 and the steps to 3.6 and 2.3. With 0.65 the colour was 9.5 and 14.7.
    - The option `lights` of the choice `place` sets `blur` to today's curve. It sets `greyness` already.
    - The blur now falls on the hall too. If its walls lose their grain, less blur and more grey is the better trade: look at both.
    - The report tells of an early version that was too grey at 1 (`docs/reports/PR-01.md`). It had no hall. Keep enough colour that the red chair is still told from the curtains by its colour.
@@ -53,17 +53,17 @@ Moving entries deals every version anew: which clouds and shapes it has, and the
 Drawn with `look.mjs` as the report did, blinks off unless said. The figures under "today" are the report's.
 
 1. **The place glides.** Room, 14 to 18 s at 24 a second, 640 wide, version 0: all 96 frames are new, at 0.7 and at 1 (25 and 20 today). A test in `receding.test.mjs` or `adrift.test.mjs`, on the draft's own order: with a still picture at 1, every frame of a second at 24 a second differs from the one before in the hall and in the endless dark. Break: put `frame-rate-suppression` back.
-2. **The far world.** In the world's window of the hall (960 by 540, x 310 to 670, y 190 to 375, version 0, 22 s, level 1), on `web/scenes/dream/street.jpg` and `web/scenes/dream/living-room.jpg`. The colour is the report's measure, by `sheets.py`. The step is the mean difference in lightness from a pixel to the next one to its right:
+2. **The far world.** In the world's window of the hall (960 by 540, x 310 to 670, y 190 to 375, version 0, 22 s, level 1), on `web/scenes/dream/street.jpg` and `web/scenes/dream/living-room.jpg`. The colour is the largest channel less the smallest, the mean over the window. The step is the mean difference in lightness from a pixel to the next one to its right:
 
    | | Colour today | Trial 1 | Hold it to | Step from pixel to pixel today | Trial 1 | Hold it to |
    |---|---|---|---|---|---|---|
    | Street | 16.0 | 9.8 | 4 to 8 | 9.0 | 5.9 | under 4.5 |
    | Living room | 24.8 | 15.2 | 6 to 12 | 4.1 | 3.1 | under 2.6 |
 
-   At 0.7 both fall too, by at least a quarter. The step of the world does not rise from 0.5 to 0.7 to 1 where the world's window is the same share of the scene: say how you took it. The bars are guessed. If the world cannot be told at a bar, stop short of it and say where.
+   At 0.7 both fall too, by at least a quarter. At second 22 the step of the world does not rise from 0.5 to 0.7 to 1, in pixels of the frame and with nothing resampled, in a window that is the same share of the scene at each level (the scene is 0.80, 0.66 and 0.43 of the frame there). Today it rises: 7.95, 7.99, 9.48 on the street and 3.13, 3.25, 4.20 in the living room. The bars are guessed. If the world cannot be told at a bar, stop short of it and say where.
    A stranger could still say what the world is: a street, a sitting room, a bedroom. Say so frame by frame, and show the sheet.
-3. **Three halls.** Version 0 has `arches`, 5, 8, 9 and 11 have `beams`, and 14 is the first with `bore`, if the choice is named `vault` and its shares are near equal. The sheet shows 0, 14 and 5 on the room at 0.7 and 1, 15 s, and beside them 8 and 9, which share a hall and differ by their sway.
-   A test draws the three options at one seed, one second and one picture, and any two differ by more than a bar that you set from what you measure, at no more than half of the least difference you find. Break: give two options the same values. Another test: the same `values`, seconds and picture with two seeds give two pictures, and the seed 0 gives what the effect gives today, to the byte. Break: leave the seed out.
+3. **Three halls.** Version 0 has `arches`, 5, 8, 9 and 11 have `beams`, and 14 is the first hall with `bore` (3, 6 and 10 are dealt it and end elsewhere), if the choice is named `vault` and its shares are near equal. The sheet shows 0, 14 and 5 on the room at 0.7 and 1, 15 s, and beside them 8 and 9, which share a hall and differ by their sway.
+   A test draws the three options at one seed, one second and one picture, and any two differ by more than a bar that you set from what you measure, at no more than half of the least difference you find. Break: give two options the same values. Another test: the same `values`, seconds and picture with two seeds give two pictures. Break: leave the seed out. That the seed 0 gives what the effect gives today, to the byte, is shown once in the report, against today's module from git, since no test in the tree could hold it.
    Nothing in the hall jumps in the first three minutes in any of the three halls: test 8 of `receding.test.mjs`, for all three options, at 0.5 and 1.
 4. **The first of the dark.** For each corner's square of 90 pixels (of a frame 960 wide) take its mean level as a share of the same square's with `distance` of `adrift` at `[[0, 0]]`.
    - The room, 15 s, versions 2, 4, 6, 7 and 10, at 0.35: the four shares lie within 0.08 of one another and none is under 0.9. The reader's try gave 0.03 and 0.97, and the torn dark of today 0.13 and 0.87.

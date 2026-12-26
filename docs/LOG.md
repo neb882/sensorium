@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 04:13 DMT's walls opened on the published page in four versions with no error. FX-110 read a second time, its measure and starting greys mended, and started
 - 04:05 DMT's walls on `main` at 3c9ba7b, after the whole suite passed on 2185878: the places at its top have patterned walls where they were bare (FX-103). FX-110 mended before a builder has it: its reader found two checks that could not be met, a test that the slow hall would fail, and two documents left out
 - 03:42 DR-20's ketamine half merged: a report with pictures, nothing on the page. In the hall and the endless dark the far world is the sharpest and most coloured thing in the frame, both places move in jerks, the hall is one picture in every version, and the dark begins as a smudge in a corner. FX-110 written from it. The empty black outdoors in the place of lights waits
 - 03:32 Psilocybin live on `main` at bd9bec1 (FX-106): the whole suite had passed on the same files, the published files equal `main`, and the published page drew four frames at 1 with no error: hills keep one edge against the sky, eyes and curls lie over the ground out to the sides. DR-20 started for ketamine, which does not wait for DMT's walls
