@@ -1,6 +1,6 @@
 # DR-23: LSD and mushrooms show what they are where the page opens
 
-> **Status 2026-12-26:** done in five steps, reviewed and merged (`docs/reports/DR-23.md`). Left: the straight bare strips between two patches of tiles on a plain wall.
+> **Status 2026-12-26:** done: steps 1 to 6 merged (`docs/reports/DR-23.md`).
 
 **Branch:** `dr-23`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **Step 1 is built to last.** **Step 2 is a trial:** drawn and reported, and the main session chooses. Every figure here is guessed.
 
@@ -163,6 +163,41 @@ The bars become 0.58, 0.60, 0.50 and 0.58. Say in the test and in the report tha
 Draw one sheet: the hillside, the moss path and the room at 0.5 in versions 0 and 5, before this step above and after it below.
 
 **Not in this step:** the straight bare strips between two patches of tiles on a plain surface. They stand there, and are more than "the seam where a patch changes its tiling": let the report say so.
+
+## Step 6: no bare strip between two patches of tiles
+
+Added on 2026-12-26. On a plain wall at 0.75 and 1 a bare strip, up to about a twelfth of the height wide, runs along the border of two patches of tiles, where ridges stood on the page before. The main session took three parts away one at a time on the Park Service's room, versions 0 and 2 at 1:
+
+| Taken away | What the strips did |
+|---|---|
+| the front between an old tiling and a new one | stayed |
+| the shared field, in the tiles alone (`tilesKeep` as 1) | stayed |
+| `roomOf`'s border, so that a figure stands up to the border and is cut there | went |
+
+So it is the rule that no figure is cut (`roomOf`, `bare` and the small stars in `web/effects/surface-geometry.js`). It was made when ridges stood under the seam, and with `lead` none do. The picture beside this order (`DR-23/step6-as-built-left-tried-right.jpg`) shows both. The tried change is one line, in `roomOf`: `return uLead > ${TURNS} ? 1.0 : border - 0.004 - 0.003 * turnOf(1.9 * t.middle + 1.7);`. (The figures here are from the same line with `> 0.0`, which at these levels is the same code path.) By `move.mjs` it flickers as what is built does: 0.58, 0.61 and 0.56 at 0.75, 0.67, 0.78 and 0.71 at 1 (built: 0.58, 0.61, 0.56, 0.66, 0.77, 0.70).
+
+**What to build.** With `lead`, the tiles of two patches meet with no bare strip. Two ways, in this order:
+
+1. **Cut at the border,** as tried. Slivers of a figure stand against the next patch's. Look at the border enlarged, on a pale wall and on a dark one, at 360 and 720 rows. [A second reader saw a few flat, pale half-shapes on the pale wall at 360 rows, and at full size read them as tiling. The dark wall and 720 rows were not looked at.]
+2. **Only if the slivers catch the eye at full size:** a figure stands whole where its middle is in its own patch, and the next patch's give way to it there. This reads two patches near a border, so watch the cost.
+
+The switch stands at `TURNS`, `lead` 0.15: every tile is gone there, since a patch turns there, so nothing steps. A switch at 0 does step (a block of 20 pixels changes by 32 to 36 levels, for 3.9 with the switch at `TURNS`), and a slope in its place makes the small stars pop (13 to 18). Where `lead` is 0 every byte stays, and so do the other drafts.
+
+| Check | How it is held |
+|---|---|
+| No bare strip, a test | on a plain grey picture at `lead` 1, versions 0 to 5: the share of pixels changed by over 3 levels within 0.05 of the height of a border, over the same share beyond 0.1 of it, is at least 0.9. Only pixels where `leadAt` is at least 0.55 count. The borders come from `grainHash` with the effect's seed, as in "no line stands on the border of two patches". [Tried: 0.42 to 0.49 as built, 0.97 to 1.04 with the change. Counted by blocks of 20 pixels it passes as built in two versions.] |
+| No bare strip, the clip | the share of blocks of 20 pixels changed by over 3 levels, against the input as the browser decodes it (another decoder differs by about 8 levels, and then every block counts as covered). [Tried, versions 0, 1 and 2: at 0.75 from 90.5, 81.7 and 86.8 percent to 95.1, 83.6 and 89.7; at 1 from 97.8, 90.7 and 95.6 to 99.0, 91.6 and 96.7.] It rises in each |
+| Nothing flickers more | `move.mjs` at 0.6, 0.75 and 1, versions 0, 1 and 2: no mean over 0.05 above what is built. The two slide tests draw the ridges alone and say nothing of this |
+| By degrees | the test in `lead.test.mjs` takes steps of 0.01 too, and no block of 20 pixels changes by 8 levels or more in one. [As it stands it passes with a switch at 0.] Break it with that switch |
+| The page's own scenes | the hillside and the room at 0.75 and 1, versions 0, 1, 2 and 11, looked at before and after: both patterns can still be picked out. ["Both patterns" in `lead.test.mjs` rises to 2.5 to 3.6 percent, for a bar of 4.] |
+| Cost | texture reads by `cost.test.mjs`: within its bar. [Tried: 377 a pixel for 376.3.] |
+| 0.5 and below, psilocybin and the other three drafts, intensity 0 | the same bytes |
+
+Merge the session branch first. It splits the slide test in two (`relief-slide.test.mjs`, `relief-slide-large.test.mjs`, with `reliefslides.mjs`), since on GitHub's machine it took 15 minutes. Leave both as they are.
+
+Sentences that become false with it: the head of `web/lib/lead.js` ("drawn whole or not at all"), the head of `surface-geometry.js` ("Whole figures"), items 9 and 15 in the head of its test, the effect's part of `docs/EFFECTS.md` if it says so, and the draft's `source`. "No line stands on the border" and "every figure is whole" run at `lead` 0 and stay.
+
+**Not in this step:** pale surfaces on which the ridges are faint, as the lit wall by the lamp, and the bare spot beside it in version 2, which no border makes. Add a "Step 6" of at most fifteen lines to the report, with one sheet.
 
 ## Report
 

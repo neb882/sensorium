@@ -1,6 +1,7 @@
 // One field of patches that two effects share, so that in each patch of a surface one pattern leads and the other gives way (DR-23).
 // `surface-relief` draws its ridges where the field is low and `surface-geometry` its tiles where it is high. Between the two the ridges fade as
-// the tiles come, so that no strip is bare; a figure is drawn whole or not at all, so the two overlap by about a figure there.
+// the tiles come, so that no strip is bare; the ridges cut no figure of the tiles, so the two overlap by about a figure there.
+// Where two patches of tiles meet, their figures are cut at the border instead, since no ridges fill a bare strip there.
 //
 // The field is smooth noise in the scene, about CELL of the height from one patch to the next. Its seed is the same for every effect of a
 // render: the renderer hands it to each beside the effect's own (`shared` in lib/render.js), made from the version.

@@ -32,6 +32,8 @@
 // One that lies over two surfaces of different light stands back. Where a tile would be cut by its patch's border, small stars
 // stand in its place, each whole too and on none of the tiles that stand (FX-92). `amount` says how far a patch has grown out from
 // its middle as well as how solid its figures are: at any `amount` the figures that stand are joined, and at 1 all stand (FX-107).
+// With `lead` past 0.15 no ridges lie under the tiles, so the tiles run on to the patch's border and are cut there against the next patch's, and
+// there are no small stars: whole figures left a bare strip along it (DR-23, step 6). No figure lies over two surfaces there either.
 //
 // A life. A tiling holds for 24 to 36 seconds. Then a front crosses the patch: ahead of it the old figures withdraw one after
 // another, behind it those of the next tiling draw themselves, each line from the middle of its tile's edge until it meets the
@@ -254,7 +256,10 @@ vec2 inScene(Laid l, vec2 p) { p = turned(p * l.tile, l.corner); p.x *= l.stretc
 
 vec4 borders[8];   // of the pixel's patch, from the table
 // How far a tile lies inside its patch's nearest border, in heights, less what a figure wants for itself: above 0 the figure stands.
+// Once \`lead\` is past TURNS every one stands and is cut at the border, for no ridges fill a bare strip there. Every tile is gone at TURNS itself, so
+// that none is seen to switch. [At 0 in its place a block of 20 pixels changes by 36 levels in a step of 0.01, and a slope makes the small stars pop.]
 float roomOf(Laid l, Tile t) {
+  if (uLead > ${TURNS}) return 1.0;
   vec2 d = inScene(l, t.middle) - l.origin;
   float border = 1e9, reach = t.off * l.tile;
   for (int k = 0; k < 8; k++) border = min(border, PATCH * borders[k].z - dot(d, borders[k].xy) - reach * borders[k].w);
@@ -283,7 +288,7 @@ float drawnBy(Laid l, Tile t) {
 }
 
 // How far the figure in a tile has been drawn, 0 to 1, less what the surface under it holds back (y). A figure stands only
-// where the whole of it lies inside its own patch and off the sky, so none is cut and no two patches overlap.
+// where the whole of it lies inside its own patch and off the sky, so none is cut and no two patches overlap; past TURNS its patch's border cuts it.
 vec2 figure(Laid l, Tile t) {
   if (l.all) return vec2(l.grown, 1.0);
   vec2 at_ = inScene(l, t.middle);
@@ -299,7 +304,7 @@ vec2 figure(Laid l, Tile t) {
   // By \`amount\`, a figure is there faintly and whole before it is strong: never as a stub.
   float shown = l.strength * smoothstep(0.75 * mine, 0.75 * mine + 0.2, l.share);
   shown *= smoothstep(0.0, 0.008, room);
-  // Where the ridges lead no figure stands: judged at its middle and at six places round it, so that none is cut.
+  // Where the ridges lead no figure stands: judged at its middle and at six places round it, so that the ridges cut none.
   if (uLead > 0.0) {
     float keep = tilesKeep(at_);
     for (int k = 0; k < 6; k++) keep = min(keep, tilesKeep(inScene(l, t.middle + 0.6 * t.off * vec2(cos(float(k) * PI / 3.0), sin(float(k) * PI / 3.0)))));

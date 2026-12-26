@@ -9,7 +9,7 @@
 //   8. `amount` brings the figures in a few at a time, each joined to two others at least that stand, and no pixel jumps as it rises; at 1
 //      it is the picture that a lot for each figure gave (FX-107);
 //   9. figures are whole: every point of each tiling lies inside the tile it is given to, and no line stands on the border
-//      of two patches, where it would be cut;
+//      of two patches, where it would be cut (9 and 15 with `lead` at 0: past 0.15 a border cuts them, lead.test.mjs);
 //  10. a groove's strongest step is within the 25 to 45 levels read from video 21, the tiles are seen by their tones, and the
 //      surface's own texture runs on under them;
 //  11. `speed` is one value for a whole clip;
