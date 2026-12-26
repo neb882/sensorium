@@ -1,6 +1,6 @@
 # FX-113: DMT's finest walls without a grain of coloured dots
 
-> **Status 2026-12-26:** read and mended, not started.
+> **Status 2026-12-26:** step 1 done on `fx-113` and taken; step 2 ordered from it.
 
 **Branch:** `fx-113`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **Step 1 is a trial.** Step 2 is built after the main session's answer.
 
@@ -34,7 +34,28 @@ Then stop, with one push, and the report. Say whether you would take it. The mai
 
 ## Step 2: built to last
 
-After the answer: the figure from step 1 becomes a test on the worst place, which fails with the fade off; versions 12 and 13 at second 14 differ from today by at most 2 levels in the mean over blocks of 8 by 8 pixels, unless the answer says otherwise.
+Rewritten on 2026-12-26 from the report of step 1 (`docs/reports/FX-113.md` on the branch) and its six sheets, which the main session looked at. **The trial is taken as it stands:** the walls hold their shapes and the colours are kept. Four things are left.
+
+**1. The sharpening behind the lids.** `visual-acuity-enhancement` in the draft's closed list goes from 1 to 0.3. `web/profiles/dmt-draft.json` is yours for this one entry, with its `source`. The entry keeps its place in the list. Below 0.8 that list draws `shards` and not the space, so look at closed eyes at 0.3, 0.5, 0.7 and 0.95, two versions each, before and after, at 640 wide. If the shards are worse for it, they keep 1 and the space takes 0.3, by points at 0.7999 and 0.8, as `geometry` and `shards` have theirs. If a rule of the profile tests forbids that, say so and choose the better single figure.
+
+**2. Colour that the mean takes.** The rims of version 13 are creamier in motion. Hold 12 frames of three places with pale rims against today's shader at 16 rays a pixel. Where the new walls are paler than that by over 0.02 of chroma, give more of the wall's own colour back (`OWN`). Where they are not, leave it and say so.
+
+**3. How bare the walls are.** 0.024 for 0.017 is taken. Look at version 4 at second 16 at full size: if a wall there reads as empty to the eye, say what it would take and do not build it.
+
+**4. Tests,** in a file of their own or in `geometry-walls.test.mjs`, each shown to fail with its part taken out:
+
+| Check | How it is held |
+|---|---|
+| The dots of the space alone in versions 13 and 15 at second 17, eyes open | under 0.05 (today 0.26, the trial 0.02) |
+| The dots of the same behind the lids, version 12 at second 17, the space alone | between the trial's figure and today's 0.109, with room on both sides |
+| The colour of those frames | `chroma` no lower than the trial's by over 0.01 |
+| Versions 12 and 13 at second 14, blocks of 8 by 8 | write the figures down; no test |
+| `uMean` | it is the mean of the scene put in: a scene of one colour gives that colour, and the part for a bead is the part a bead reads |
+| The time | the new file takes under 90 seconds on four cores, or says why not |
+
+Then the tests of "What must stay", `node tools/sweep.mjs dmt-draft`, `docs/EFFECTS.md` if a sentence there is no longer true, the comment at the head of `fractal-space.js`, the report brought up to date, one push, and the CI run read on your head commit.
+
+Draw for the owner, today beside new, each 640 wide or more: versions 13 and 15 at second 17 and version 7 at second 11 with the eyes open, and version 12 at second 17 behind the lids.
 
 ## Report
 

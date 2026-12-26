@@ -1,6 +1,6 @@
 # DR-25: deliriants: a second dream in most courses, no ghost between two places, a chair that fits a phone
 
-> **Status 2026-12-26:** part 1 built and taken; part 3 decided (no chair in an upright frame); part 2 under way.
+> **Status 2026-12-26:** parts 1 and 3 built and taken; the trial of part 2 taken (`by_view`), and what is built of it is under "Part 2, after the trial".
 
 **Branch:** `dr-25`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. Parts 1 and 3 are built to last. **Part 2 is a trial:** drawn and reported, and the main session chooses. All three are done, whatever comes of one of them. Every figure is guessed.
 
@@ -50,6 +50,27 @@ Whoever is there is either solid all the way through or gone before it begins. N
 **There are two kinds of change:** the first of a spell goes from the viewer's own scene to a place, and the later ones from place to place. Draw both, with the button held (`--shut 8`), in versions 39, 0, 3 and 13 at 0.7; the seconds come from `changeAt`. A frame every half second through the change, today and each way, each frame at least 480 wide, and one clip of 8 seconds of each in `out/`, watched frame by frame.
 
 In a blink of its own the lids are shut for about 5 seconds and the change begins 2 to 3 seconds in, so a slow way does not fit there as it stands. Say how the way you would take fits a blink. Say whether any is better than today. Stop there: the main session answers in this session.
+
+## Part 2, after the trial: what is built
+
+Added on 2026-12-26 from the report and its sheets, which the main session looked at. **`by_view` is taken:** the view goes past something near and dark, and the next place is behind it. In every frame of it both places look real and everybody is solid. It becomes the way every change is made, with no parameter. The dissolve, `by_things` and `by_one` go out of the code, their shaders and `mapOf` with them.
+
+- **How long:** 2 seconds in a blink's own spell and 3 with the button held.
+- **Not always the same one.** From the version's own chances: which side it comes from (as now), how wide it is (about 0.2 to 0.4 of the frame), and its tone in the light of the two places. Never so wide or so dark that a frame reads as a black one.
+- **Where the place that is left lies outdoors,** a door frame has nothing to belong to. Try a near tree trunk out of focus there: the same thing with edges that waver a little and round shading in place of a flat front. If it does not read as a trunk, leave the post and say so.
+- Somebody who is carried over goes out of sight with the one place and stands in the next, as in the trial.
+- What shows for a moment as the lids open (`linger`) stays as it is.
+
+| Check | How it is held |
+|---|---|
+| No double exposure | in every frame of a change, blinks and button, each pixel clear of the dark thing's soft edges is the one place's or the other's as drawn alone and moved, never a mixture; in three versions, the first change of a spell and a later one |
+| It fits a blink | over the 512 spells of the report: the change is over before the lids begin to open, at 0.7 and at 1; at 0.5 write down in how many |
+| No black | the darkest frame of a change keeps at least half of the mean light of the darker of the two places |
+| It varies | over versions 0 to 31, both sides, and widths that spread over at least 0.15 of the frame |
+| Elsewhere nothing moved | outside of a change the bytes are today's |
+| The time of a frame in a change | no more than a tenth above today's |
+
+`docs/EFFECTS.md` says how a place changes now. Pictures for the owner: a change today beside the new one, six moments each, indoors and from the hillside, 480 wide or more.
 
 ## Part 3: the chair on a phone
 

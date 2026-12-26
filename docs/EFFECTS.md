@@ -365,7 +365,8 @@ PsychonautWiki's page of the same name. The dark closes in from the frame's edge
 in it, turning slowly, seen through an uneven round opening that dissolves at its edge. Very large dim clouds drift behind, and
 enormous blurred pillars, slabs, rings and stairs pass by, lit on the side that faces the scene and black on the other, with one
 more of them near the top. The ketamine draft shows it
-in about a third of its versions, in place of the hall. Parameters: `distance`, `drift`, `clouds`, `shapes`, `soft`. Missing: a
+in about a third of its versions, in place of the hall, and sets `shapes` to 0, so none of the great shapes is there (DR-24,
+guessed). Parameters: `distance`, `drift`, `clouds`, `shapes`, `soft`. Missing: a
 drift that turns right round, and shapes seen from more than one side.
 
 ### `hanging-lights`
