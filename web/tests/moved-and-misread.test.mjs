@@ -1,5 +1,6 @@
 // Things moved and things misread are seen (FX-65), in the deliriant draft (web/profiles/deliriants-draft.json), read from
-// the draft's own entries so that the test follows the draft. Every figure here is guessed.
+// the draft's own entries so that the test follows the draft, but for the misreading's `amount`, which is 0 in the draft since FX-105 and is set
+// here to the 0.8 at intensity 1 it had until then. Every figure here is guessed.
 // 1. Moved, measured. Over a made wall with a framed picture, a door and a rail at its foot, 640 by 360 and 1280 by 720,
 //    through the draft's drifting, its blur, `object-alteration` and `blinks` (the draft's values and order), a still clip
 //    at 24 frames a second with seeds 3, 5, 7 and 9: a second after the first blink reopens, the frame differs from the same
@@ -73,6 +74,8 @@ const DARKER = 12;
 const MARGIN = 0.025;
 
 const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/deliriants-draft.json'), 'utf8'));
+// The draft draws no misreading since FX-105. The effect stays for other profiles, and is held here at the 0.8 the draft had at 1.
+draft.effects.find((e) => e.effect === 'peripheral-information-misinterpretation').params.amount = [[0, 0], [1, 0.8]];
 const entry = (name) => structuredClone(draft.effects.find((e) => e.effect === name));
 const profileOf = (effects) => ({ format: 1, name: 'moved-and-misread-check', class: 'test', about: 'Made by a test.', effects });
 /** `list` with `name`'s parameters `values` set to flat curves. */

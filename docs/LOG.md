@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 05:13 FX-105 merged after two reviews: on the deliriants draft whoever is there is solid at every level and comes or goes in 0.3 seconds, walks are twice as finely drawn, the face outline and the dark head at the edge are gone, writing keeps off rough places, and the middle of the view is clearer than its edges. Mended at the merge: two people could stand in one place after the slider was moved down.
 - 04:39 DR-20's DMT half merged: a report with pictures, nothing on the page. In 19 of 32 versions the top goes to one flat cream or black sheet for about a third of a second as a place changes, the way down is the dullest part of the course and alike in every version, from about second 6 to 20 the visitor's own picture leaves only a little of its light, and from 0.65 to 0.8 the slider changes little in the twelve versions that open at once. Two trials mend the first two and are ordered next.
 - 04:13 DMT's walls opened on the published page in four versions with no error. FX-110 read a second time, its measure and starting greys mended, and started
 - 04:05 DMT's walls on `main` at 3c9ba7b, after the whole suite passed on 2185878: the places at its top have patterned walls where they were bare (FX-103). FX-110 mended before a builder has it: its reader found two checks that could not be met, a test that the slow hall would fail, and two documents left out
