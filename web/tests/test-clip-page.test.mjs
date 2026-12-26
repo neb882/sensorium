@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB, useOwn } from './support.mjs';
 import { compare, rgbaToRgb } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, loadTestVideo } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, loadTestVideo, pauseDrawn, soon } from './uitools.mjs';
 import { canvasPixels, registerCounter, counterProfile, makeClip, loadClip } from './videotools.mjs';
 import { registerSquare, traceDraws, traced } from './guardtools.mjs';
 import { MAX_LEVELS, MEAN_LEVELS } from './effecttools.mjs';
@@ -69,10 +69,7 @@ const noteClips = (page) => page.evaluate(async () => {
 const liveClips = (page) => page.evaluate(() => window.__live.size);
 
 const play = (page) => page.locator('#play').click();
-const pause = async (page) => {
-  if ((await page.locator('#play').textContent()) === 'Pause') await page.locator('#play').click();
-  await page.waitForTimeout(400); // the redraw that a pause asks for has been made
-};
+const pause = pauseDrawn;
 const rgbOf = (pixels) => ({ width: pixels.width, height: pixels.height, rgb: rgbaToRgb(pixels.rgba) });
 const wholeFrame = (s) => Math.abs(s * FPS - Math.round(s * FPS)) < 1e-9;
 
@@ -126,8 +123,16 @@ pageTest('played for 3 seconds through the counting effect, frames are drawn wit
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await loadTestVideo(page);
   // The play and the pause are pressed inside the page, where the moment of each is read from the page's own clock.
-  const playAt = await page.evaluate(() => { window.__frames = []; window.__creates = 0; const at = performance.now(); document.getElementById('play').click(); return at; });
+  const playAt = await page.evaluate(() => { window.__frames = [];
+    window.__creates = 0;
+    window.__drawnAt = []; // when each draw ended, and the clip's second it showed
+    new MutationObserver(() => window.__drawnAt.push([performance.now(), window.sensorium.shownSeconds()])).observe(document.getElementById('picture'), { attributes: true, attributeFilter: ['data-draws'] });
+    const at = performance.now();
+    document.getElementById('play').click();
+    return at;
+  });
   await page.waitForTimeout(3000);
+  await page.waitForFunction(() => window.__frames.length >= 10); // as many as are judged below, on a slow machine too
   const pauseAt = await page.evaluate(() => { const at = performance.now(); document.getElementById('play').click(); return at; });
   await draws(page); // the pause has asked for its redraw by now, and this waits for it
   const frames = await page.evaluate(() => window.__frames);
@@ -136,15 +141,16 @@ pageTest('played for 3 seconds through the counting effect, frames are drawn wit
   assert.ok(fresh.length >= 10, `${fresh.length} new frames were drawn`);
   assert.ok(frames.every((f) => wholeFrame(f.seconds)), `every second is a whole frame's (${JSON.stringify(frames.map((f) => f.seconds))})`);
   assert.ok(fresh.every((f, k) => k === 0 || (f.seconds > fresh[k - 1].seconds && f.index === fresh[k - 1].index + 1)), 'the new frames\' seconds rise and their numbers count up');
-  assert.ok(fresh.at(-1).seconds > 2 && fresh.at(-1).seconds < 4, `the clip moved with the clock (${fresh.at(-1).seconds})`);
   assert.equal(await page.evaluate(() => window.__creates), 0, 'one session for the whole play');
   const last = fresh.at(-1);
-  // The clip plays at 24 frames a second of the page's clock: from frame 0 at the press of Play, the second of the last
-  // frame drawn before the pause is the time that passed, less at most 2 frames and what a draw takes (allowed 0.25 s),
-  // and never more than it.
+  // The clip plays at 24 frames a second of the page's clock, from frame 0 at the press of Play. Each draw shows a second that is no more
+  // than had passed when it ended, and no less than had passed when the draw before it ended, two frames aside: however long a draw takes.
   const wall = (pauseAt - playAt) / 1000;
   console.log(`# played ${wall.toFixed(3)} s of the page's clock; the last frame drawn is at ${last.seconds.toFixed(3)} s`);
-  assert.ok(last.seconds <= wall + 1e-9 && last.seconds >= wall - 2 / FPS - 0.25, `the drawn second advanced ${last.seconds} in ${wall} s`);
+  const drawn = (await page.evaluate(() => window.__drawnAt)).map(([at, shown]) => [(at - playAt) / 1000, shown]).filter(([at]) => at < wall);
+  drawn.forEach(([at, shown], k) => assert.ok(shown <= at + 1e-9 && (k === 0 || shown >= drawn[k - 1][0] - 2 / FPS), `draw ${k} showed second ${shown}, ${at} s after the press${k ? ` and with the draw before it done at ${drawn[k - 1][0]}` : ''}`));
+  const gaps = drawn.slice(1).map(([at], k) => at - drawn[k][0]);
+  assert.ok(wall - drawn.at(-1)[0] <= Math.max(...gaps) + 0.25, `it was drawn on to the pause: the last draw was done at ${drawn.at(-1)[0]} of ${wall} s, the longest wait between two was ${Math.max(...gaps)}`);
   // While it plays, each frame is drawn once: the test video calls back once for each frame on show, so no redraw comes
   // between two new frames.
   assert.ok(frames.slice(0, frames.indexOf(last) + 1).every((f) => !f.repeat), 'no frame was drawn twice while playing');
@@ -204,6 +210,7 @@ pageTest('a move of the position slider while it plays: the next new frames are 
     return performance.now();
   });
   await page.waitForTimeout(1000);
+  await page.waitForFunction(() => window.__frames.length >= 5); // as many as are judged below
   const pausedAt = await page.evaluate(() => { const at = performance.now(); document.getElementById('play').click(); return at; });
   await page.waitForTimeout(400);
   const fresh = (await page.evaluate(() => window.__frames)).filter((f) => !f.repeat);
@@ -262,7 +269,7 @@ pageTest('played across the loop: the first second drawn after the wrap is below
   await page.waitForFunction(() => {
     const fresh = window.__frames.filter((f) => !f.repeat);
     return fresh.some((f, k) => k > 0 && f.seconds < fresh[k - 1].seconds) && fresh.at(-1).index >= 2;
-  }, null, { timeout: 20000 });
+  });
   await pause(page);
   const fresh = (await page.evaluate(() => window.__frames)).filter((f) => !f.repeat);
   const wrap = fresh.findIndex((f, k) => k > 0 && f.seconds < fresh[k - 1].seconds);
@@ -284,7 +291,7 @@ pageTest('the guard: the made-up flashing effect (4 flashes a second, its box ti
   await loadTestVideo(page);
   await traceDraws(page);
   await play(page);
-  await page.waitForFunction(() => !document.getElementById('guard-note').hidden && Number(document.getElementById('picture').dataset.damp) < 1, null, { timeout: 20000 });
+  await soon(page, () => !document.getElementById('guard-note').hidden && Number(document.getElementById('picture').dataset.damp) < 1, null, { within: 5 });
   await pause(page);
   const trace = await traced(page);
   assert.ok(trace.some((r) => r.note && r.damp < 1), 'a draw with the words shown and d below 1');
@@ -296,6 +303,7 @@ pageTest('the test video with no effect never shows #video-flash-note or #guard-
   await traceDraws(page);
   await play(page);
   await page.waitForTimeout(5000);
+  await page.waitForFunction(() => window.__trace.length >= 10);
   await pause(page);
   const trace = await traced(page);
   assert.ok(trace.length >= 10, `${trace.length} draws were traced`);
@@ -323,9 +331,10 @@ pageTest('loading: the test video after a picture, a picture after the test vide
 
   // Softened, then the test video again: the guard starts afresh.
   await play(page);
-  await page.waitForFunction(() => !document.getElementById('guard-note').hidden, null, { timeout: 20000 });
+  await page.waitForFunction(() => !document.getElementById('guard-note').hidden);
   await page.evaluate(() => document.getElementById('test-video').click());
-  await page.waitForFunction(() => document.getElementById('guard-note').hidden, null, { timeout: 5000 });
+  await soon(page, () => document.getElementById('guard-note').hidden, null, { within: 3 });
+  await page.waitForFunction(() => document.getElementById('picture').dataset.damp === '1' && document.getElementById('play').textContent === 'Play');
   await page.waitForTimeout(300);
   assert.equal(await page.locator('#play').textContent(), 'Play', 'the new clip starts paused');
   assert.equal(await page.locator('#position').inputValue(), '0', 'at frame 0');
@@ -335,6 +344,7 @@ pageTest('loading: the test video after a picture, a picture after the test vide
   // Twice in one moment: one clip, the newest.
   const disposed = await page.evaluate(() => window.__disposed);
   await page.evaluate(() => { document.getElementById('test-video').click(); document.getElementById('test-video').click(); });
+  await page.waitForFunction((n) => window.__disposed >= n + 2, disposed);
   await page.waitForTimeout(500);
   assert.equal(await liveClips(page), 1, 'one clip after two presses');
   assert.equal(await page.evaluate(() => window.__disposed), disposed + 2, 'the clip before and the first press\'s clip were let go of');

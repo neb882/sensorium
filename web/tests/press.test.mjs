@@ -19,7 +19,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, ROOT, WEB } from './support.mjs';
+import { ONE_STEP, serve, launch, openPage, pressControl, ROOT, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { canvasPixels, loadClip } from './videotools.mjs';
 import { encodedClip } from './playtools.mjs';
@@ -78,7 +78,7 @@ async function visit(body, { profiles = {}, drafts = false, flashing = 'made', r
   };
   const opened = await openPage(wrapped, site, { flashing, tune: false, course: null, start: null, init });
   const { page } = opened;
-  page.setDefaultTimeout(45000);
+  page.setDefaultTimeout(ONE_STEP);
   try {
     await ready(page);
     if (flashing && !reduced) await playing(page, true);
@@ -89,12 +89,13 @@ async function visit(body, { profiles = {}, drafts = false, flashing = 'made', r
   }
 }
 
-/** An init script: `window.__asked` keeps each sound the page asks its worker for, and the course's second then. */
+/** An init script: `window.__asked` keeps each sound the page asks its worker for, and the course's second then. At ask number `__slowAt` the clock is slowed (`fastClock`). */
 function spyOnAsks() {
   window.__asked = [];
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (message, ...rest) {
     if (message.type === 'render') window.__asked.push({ rise: message.rise, start: message.start, at: window.sensorium.courseState().at });
+    if (window.__asked.length === window.__slowAt) window.__speed = 0.001;
     return post.call(this, message, ...rest);
   };
 }
@@ -115,6 +116,8 @@ const drawnSince = async (page, what) => {
   await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before);
   await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
 };
+/** Past the quarter second in which the eyes shut or open, and until what was asked for by then is drawn: a slow page draws it later than any sleep. */
+const pastRamp = async (page) => { await page.waitForTimeout(600); await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); })); };
 const moveTo = (page, seconds) => page.locator('#position').evaluate((input, at) => { input.value = String(at); input.dispatchEvent(new Event('input', { bubbles: true })); }, seconds);
 
 /** Notes every frame drawn from now on in `window.__frames`, with the substance in use, the course and how light the picture is. */
@@ -197,12 +200,12 @@ test('a press over a paused video is drawn at the intensity set with the blinks 
     assert.notEqual(drawn.hash, input, 'and it is changed');
     await press(page, 'lsd');
     const mean = (picture) => picture.rgba.reduce((sum, v) => sum + v, 0) / picture.rgba.length;
-    await page.locator('#closed-eyes').click();
-    await page.waitForTimeout(600);
+    await pressControl(page, '#closed-eyes');
+    await pastRamp(page);
     const shut = await canvasPixels(page);
     assert.ok(mean(shut) < 0.75 * mean(open), `the visitor's own button shuts the eyes: ${mean(shut)} of ${mean(open)}`);
-    await page.locator('#closed-eyes').click();
-    await page.waitForTimeout(600);
+    await pressControl(page, '#closed-eyes');
+    await pastRamp(page);
     assert.equal((await canvasPixels(page)).hash, open.hash, 'and opens them');
     await trace(page);
     await pressPlay(page, true);
@@ -327,7 +330,7 @@ test('where the visitor\'s own come-up is shorter than the short one it is their
     await press(page, 'lsd');
     const { rise, span } = await course(page);
     assert.deepEqual([rise, span.length], [2, 10]);
-    await page.waitForFunction(() => !window.sensorium.courseState().quick, null, { timeout: 30000 });
+    await page.waitForFunction(() => !window.sensorium.courseState().quick);
     await page.waitForFunction(() => window.sensorium.courseState().at > 3); // well after the turn, where the other sound would be asked for
     assert.deepEqual((await page.evaluate(() => window.__asked)).map((ask) => ask.rise), [2], 'the sound was asked for once, and not again as the next round began');
   }, { profiles: { lsd: SOUNDING }, init: spyOnAsks, memory: { profile: 'psilocybin-draft', intensity: 0.5, byHand: true, rise: 'fifth', fall: 'none', course: 2 } });
@@ -358,8 +361,7 @@ test('at intensity 0 the picture after a press on LSD, DMT and the deliriants is
     for (const name of ['lsd', 'dmt', 'deliriants']) {
       await press(page, name);
       await page.waitForFunction(() => window.sensorium.courseState().at > 1.2);
-      await pressPlay(page, false);
-      await page.waitForTimeout(300);
+      await drawnSince(page, () => pressPlay(page, false)); // the redraw a pause asks for
       const { seconds } = await course(page);
       const drawn = await canvasPixels(page);
       const same = await page.evaluate(async ([i, hash]) => {
@@ -383,7 +385,7 @@ test('the page asks for the sound of the short come-up at the press, and for tha
     /** The video is put on a new round's first seconds and `name` pressed; gives the course's start. */
     const pressed = async (name) => {
       await settled();
-      await speed(page, 0.05); // however slow the machine, the press comes in the loop's first second
+      await speed(page, 0.001); // however slow the machine, the press comes in the loop's first second
       await moveTo(page, 0.2);
       await page.waitForFunction(() => window.sensorium.courseState().seconds < 1);
       await settled(); // the move may have begun the course again, with a sound of its own
@@ -400,15 +402,18 @@ test('the page asks for the sound of the short come-up at the press, and for tha
     await page.waitForTimeout(500);
     assert.deepEqual(await page.evaluate(() => window.__asked), [await newest()], 'nothing more is asked for on the climb');
     const later = from - lap * 10 + 9.6; // of the video: a little before the end of the slow come-up
+    // The clock all but stands from the ask itself, so that the video does not go round before the move back, however slow the machine: it has
+    // less than a second to go, and a look from here came after that on a sixth of a core.
+    await page.evaluate(() => { window.__slowAt = 2; });
     await moveTo(page, later);
-    // The clock all but stands from there, so that the video does not go round before the move back, however slow the machine.
-    await page.waitForFunction(() => { if (window.__asked.length !== 2) return false; window.__speed = 0.05; return true; }, null, { timeout: 20000 });
+    await page.waitForFunction(() => window.__asked.length === 2);
     await settled();
     const slow = await newest();
     assert.deepEqual([slow.rise, slow.start], [10, from]);
     assert.ok(slow.at >= 10 && slow.at < 14, `asked for at ${slow.at} s of the course`);
     await moveTo(page, later - 5);
-    await page.waitForFunction(() => window.__asked.length === 3, null, { timeout: 20000 });
+    await page.waitForFunction(() => window.__asked.length === 3);
+    await page.evaluate(() => { window.__slowAt = 0; });
     await speed(page, 1);
     assert.equal((await newest()).rise, 3, 'back on the climb, its own sound is asked for again');
     // Where the sound follows the picture's places it is another one all through the top.
@@ -501,7 +506,7 @@ test('the worker passes by a blink that begins before `held`: through it the tra
     return (await ask({ type: 'track', which: 'made' })).samples;
   };
   // The first blink begins at 3 and the next long after it.
-  const [passed, heard, open] = [await made(4, { first: 3 }), await made(0, { first: 3 }), await made(4, { first: 3, closed: 0 })];
+  const [passed, heard, open] = [await made(4, { first: 3, uneven: 0 }), await made(0, { first: 3, uneven: 0 }), await made(4, { first: 3, uneven: 0, closed: 0 })];
   const part = (track) => track.map((x) => x.subarray(0, 14 * RATE));
   assert.ok(alike(part(passed), part(open)), 'passed by, the blink is not in the sound');
   assert.ok(!alike(part(heard), part(open)), 'and with no `held` it is');

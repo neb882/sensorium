@@ -210,7 +210,7 @@ async function openWith(profile, hash = '', { init = null, more = [] } = {}) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(site.url).origin });
   await page.goto(`${site.url}${hash}`);
   await ready(page);
-  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 30000 });
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
   return { page, problems };
 }
 

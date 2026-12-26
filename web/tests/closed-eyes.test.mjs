@@ -21,9 +21,9 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, uv, tempFolder, ROOT } from './support.mjs';
+import { serve, launch, openPage, pressControl, uv, tempFolder, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { openAndWait, chooseProfile, choosePicture, setSlider, draws } from './uitools.mjs';
+import { openAndWait, chooseProfile, choosePicture, setSlider, draws, drawnAfter } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
 import { Schedule, floorGap } from '../effects/blinks.js';
@@ -208,7 +208,7 @@ const realNow = (page) => page.evaluate(() => window.__realNow());
 /** Waits for two more draws of the page, so that the canvas is drawn at the clock as it is now. */
 async function settle(page) {
   const start = await draws(page);
-  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 2, start, { timeout: 20000 });
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 2, start);
 }
 const allNear = (rgba, level, by = 2) => { let most = 0; for (let i = 0; i < rgba.length; i++) if (i % 4 !== 3) most = Math.max(most, Math.abs(rgba[i] - level)); return most <= by ? true : most; };
 
@@ -236,7 +236,7 @@ test('the button over a paused video: the scene is gone 0.3 seconds after the pr
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const open = await canvasPixels(page);
     assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'false');
-    await page.locator('#closed-eyes').click();
+    await pressControl(page, '#closed-eyes');
     assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('#closed-eyes').getAttribute('aria-label'), 'Open your eyes');
     await setClock(page, t0 + 300);
@@ -252,8 +252,9 @@ test('the button over a paused video: the scene is gone 0.3 seconds after the pr
     assert.ok(off.most <= 2, `once arrive has passed it is the closed picture: ${off.most} levels off at most`);
     await page.keyboard.press('e'); // the E key opens them again
     assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'false');
-    await setClock(page, there + 300);
-    await settle(page).catch(() => {}); // the redraws stop once p is back at 0
+    // The redraws stop once p is back at 0: one drawn after the clock was moved, which is counted in the same turn, shows it.
+    const drawn = await page.evaluate((ms) => { window.__frozen = ms; return Number(document.getElementById('picture').dataset.draws || 0); }, there + 300);
+    await drawnAfter(page, drawn);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const back = await canvasPixels(page);
     assert.ok(worst(back.rgba, open.rgba).most <= 2, '0.3 seconds after the release it is the open picture again');
@@ -281,7 +282,7 @@ test('the button on a still: two frames a second apart differ while held, and th
     await setClock(page, t0);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const before = await canvasPixels(page);
-    await page.locator('#closed-eyes').click();
+    await pressControl(page, '#closed-eyes');
     await setClock(page, t0 + 1000);
     await settle(page);
     const a = await canvasPixels(page);
@@ -290,7 +291,7 @@ test('the button on a still: two frames a second apart differ while held, and th
     const b = await canvasPixels(page);
     assert.ok(worst(a.rgba, b.rgba).differ > 0, 'two frames a second apart differ while held');
     assert.ok(worst(a.rgba, before.rgba).most > 20, 'the still is gone while held');
-    await page.locator('#closed-eyes').click();
+    await pressControl(page, '#closed-eyes');
     await setClock(page, t0 + 2400);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
     const afterwards = await canvasPixels(page);
@@ -647,16 +648,16 @@ test('WB-50: over a still the page keeps drawing through the button\'s linger, a
     await page.emulateMedia({ reducedMotion: 'reduce' }); // a photo that plays is drawn by its own frames; so that the photo waits at second 0 (WB-66)
     const start = await draws(page);
     await choosePicture(page, still);
-    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, start, { timeout: 20000 });
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, start);
     await setSlider(page, '#intensity', 1);
     const t0 = await realNow(page);
     await setClock(page, t0);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const before = await canvasPixels(page);
-    await page.locator('#closed-eyes').click();
+    await pressControl(page, '#closed-eyes');
     await setClock(page, t0 + 1000);
     await settle(page);
-    await page.locator('#closed-eyes').click(); // let go: p falls to 0 by 0.25 seconds, and the linger runs to 1.5
+    await pressControl(page, '#closed-eyes'); // let go: p falls to 0 by 0.25 seconds, and the linger runs to 1.5
     await setClock(page, t0 + 1600);
     await settle(page); // the draws go on past p's fall: this waits for two of them
     const lingering = await canvasPixels(page);

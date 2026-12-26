@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { serve, openPage, BROWSER_FLAGS, ROOT, useOwn, tempFolder } from './support.mjs';
-import { openAndWait, setSlider, draws, drawnAfter, chooseProfile } from './uitools.mjs';
+import { openAndWait, setSlider, draws, drawnAfter, chooseProfile, soon } from './uitools.mjs';
 
 const HEARD = 'The microphone\'s sound is heard on this device to move the picture. It is never played, kept or sent.';
 
@@ -79,6 +79,16 @@ function spyOnConnections() {
   const connect = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function (target, ...rest) {
     window.connections.push({ from: this, to: target });
+    // Each 5 ms block the sound thread hands the page, by the sound's own time (a sample of the features is 10 ms): the page takes in every one of them, but late while it
+    // draws, so that a look every 20 ms of the page's clock found few on a slow machine, and too few to judge.
+    if (this instanceof MediaStreamAudioSourceNode && target instanceof AudioWorkletNode) {
+      const got = [];
+      window.listened = got;
+      target.port.addEventListener('message', ({ data }) => {
+        const h = data.whole && window.sensorium.cameraState().heard;
+        if (h) got.push({ t: h.samples / 100, energy: h.energy, level: h.level });
+      });
+    }
     return connect.call(this, target, ...rest);
   };
 }
@@ -88,8 +98,8 @@ const slider = (page) => page.locator('.param[data-place="0"][data-param="vividn
 
 async function cameraOn(page) {
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
-  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
+  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done');
 }
 
 async function tick(page) {
@@ -97,7 +107,7 @@ async function tick(page) {
   await page.waitForFunction(() => {
     const s = window.sensorium.cameraState();
     return s.listening === 'running' && s.tracks.some((t) => t.kind === 'audio' && t.state === 'live');
-  }, null, { timeout: 20000 });
+  });
 }
 
 /**
@@ -163,24 +173,15 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
   assert.deepEqual([deaf.damp, deaf.warm, deaf.slider], ['1', 'done', 0.5], `unticked (${JSON.stringify(deaf)})`);
 
   // Ticked: the picture's track and the microphone's, both live, and the context running.
-  const ticked = Date.now();
   await tick(page);
   const on = await cameraState(page);
   assert.deepEqual(on.tracks.map((t) => [t.kind, t.state]), [['video', 'live'], ['audio', 'live']]);
   assert.equal(on.listening, 'running');
   assert.match(await page.locator('#camera-note').textContent(), new RegExp(HEARD.replace(/[.']/g, '\\$&')));
 
-  // Following the tone: 14 seconds of what is heard, read every 20 ms.
-  const heard = await page.evaluate(() => new Promise((resolve) => {
-    const got = [];
-    const start = performance.now();
-    const timer = setInterval(() => {
-      const h = window.sensorium.cameraState().heard;
-      if (h) got.push({ t: (performance.now() - start) / 1000, energy: h.energy, level: h.level });
-      if (performance.now() - start > 14000) { clearInterval(timer); resolve(got); }
-    }, 20);
-  }));
-  const after = (Date.now() - ticked) / 1000 - 14; // the seconds from the tick to the start of the reading, about
+  // Following the tone: the first 14.5 seconds of what is heard, every block of it.
+  await page.waitForFunction(() => (window.listened.at(-1)?.t ?? 0) > 14.5);
+  const heard = await page.evaluate(() => window.listened.slice());
   const loud = (h) => h.energy > 1e-3; // the tone's energy is about 0.03, the silence's about 0
   // An edge is a change that holds for HOLD seconds of readings. `energy` is one 5 ms block's, so one empty or dropped block
   // of the test's microphone in the middle of the tone reads as silence for one reading; counted as a fall, it put "0.5 to
@@ -199,7 +200,7 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
       edges.push({ t: heard[i].t, rising: state });
     } else blips.push(+heard[i].t.toFixed(3));
   }
-  const counted = edges.filter((e) => e.t + after > 4);
+  const counted = edges.filter((e) => e.t > 4);
   let checked = 0;
   for (let i = 0; i < counted.length - 1; i++) {
     if (!counted[i].rising || counted[i + 1].rising) continue;
@@ -243,7 +244,7 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
 
   // Unticking: the microphone's track ends, nothing is heard, and the frames are those of the box unticked from the next on.
   await page.locator('#hear-room').uncheck();
-  await page.waitForFunction(() => window.sensorium.cameraState().listening === 'closed', null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.cameraState().listening === 'closed', null, { within: 3 });
   const off = await cameraState(page);
   assert.deepEqual(off.tracks.map((t) => [t.kind, t.state]), [['video', 'live'], ['audio', 'ended']]);
   assert.equal(off.heard, null);
@@ -266,15 +267,15 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
   // Intensity 0 with the box ticked is the camera's frame unchanged.
   await chooseProfile(page, profileWith([[0, 0], [1, 0.5]]), 'hear-room.json');
   await setSlider(page, '#intensity', 0);
-  await page.waitForFunction(`(${IN_TONE})(window.sensorium.cameraState())`, null, { timeout: 10000 });
+  await page.waitForFunction(`(${IN_TONE})(window.sensorium.cameraState())`);
   await drawnAfter(page, await draws(page));
   const zero = await againstCamera(page);
   assert.equal(zero.differ, 0, `at intensity 0 the canvas is the camera's frame (${JSON.stringify(zero)})`);
 
   // Stopping the camera ends both tracks and closes the context.
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => !window.sensorium.cameraState().on, null, { timeout: 10000 });
-  await page.waitForFunction(() => window.sensorium.cameraState().listening === 'closed', null, { timeout: 10000 });
+  await soon(page, () => !window.sensorium.cameraState().on, null, { within: 3 });
+  await soon(page, () => window.sensorium.cameraState().listening === 'closed', null, { within: 3 });
   const stopped = await cameraState(page);
   assert.deepEqual(stopped.tracks.map((t) => [t.kind, t.state]), [['video', 'ended'], ['audio', 'ended']]);
   assert.equal(stopped.heard, null);
@@ -284,13 +285,13 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
 pageTest('a refused microphone unticks the box and says why, and the camera runs on', async (page) => {
   await cameraOn(page);
   await page.locator('#hear-room').click(); // unticked again at once, so not `check()`, which waits for it to stay ticked
-  await page.waitForFunction(() => !document.getElementById('hear-room').checked, null, { timeout: 10000 });
+  await soon(page, () => !document.getElementById('hear-room').checked, null, { within: 3 });
   assert.match(await page.locator('#camera-note').textContent(), /The microphone was not allowed, so the picture does not hear the room\.$/);
   const state = await cameraState(page);
   assert.equal(state.on, true);
   assert.deepEqual(state.tracks.map((t) => [t.kind, t.state]), [['video', 'live']]);
   assert.equal(state.heard, null);
-  await page.waitForFunction(() => window.sensorium.cameraState().listening === 'closed', null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.cameraState().listening === 'closed', null, { within: 3 });
   await drawnAfter(page, await draws(page)); // the camera is still drawn
 }, {
   init: () => {
@@ -303,9 +304,9 @@ pageTest('a microphone track that ends by itself unticks the box and says so', a
   await cameraOn(page);
   await tick(page);
   await page.evaluate(() => window.microphoneStream.getAudioTracks()[0].dispatchEvent(new Event('ended')));
-  await page.waitForFunction(() => !document.getElementById('hear-room').checked, null, { timeout: 10000 });
+  await soon(page, () => !document.getElementById('hear-room').checked, null, { within: 3 });
   assert.match(await page.locator('#camera-note').textContent(), /The microphone stopped, so the picture no longer hears the room\.$/);
-  await page.waitForFunction(() => window.sensorium.cameraState().listening === 'closed', null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.cameraState().listening === 'closed', null, { within: 3 });
   const state = await cameraState(page);
   assert.equal(state.on, true);
   assert.deepEqual(state.tracks.map((t) => [t.kind, t.state]), [['video', 'live'], ['audio', 'ended']]);

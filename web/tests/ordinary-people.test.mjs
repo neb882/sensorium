@@ -37,7 +37,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, WEB } from './support.mjs';
+import { ONE_STEP, serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { versionSeed } from '../lib/seed.js';
 import { People, standOf, personOf as apparitionOf, buildOf, eyeLineOf, crossingOf, walksAcross, stayOf, thereAt, SHOULDERS, NEAR, QUICK } from '../effects/apparitions.js';
@@ -1106,7 +1106,7 @@ test('a first visit on any of the other four drafts fetches no person, the makin
     const before = await drawsOf();
     await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 5, before);
     if (others.includes(name)) { assert.deepEqual(persons(requests), [], `${name}: once it plays`); continue; }
-    const deadline = Date.now() + 20000;
+    const deadline = Date.now() + ONE_STEP;
     while (!persons(requests).length && Date.now() < deadline) await page.waitForTimeout(100);
     assert.ok(persons(requests).length >= 1, 'the deliriant draft fetches them once it is drawn for the visitor');
   }

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT, uv, useOwn, closedRead } from './support.mjs';
-import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uitools.mjs';
+import { openAndWait, chooseProfile, setSlider, draws, drawnAfter, soon } from './uitools.mjs';
 import { loadClip, presentedFrameOf } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { registerSquare, greyClip, flashingClip, exactFlashingClip } from './guardtools.mjs';
@@ -871,7 +871,7 @@ pageTest('stopping a save leaves no file and the page usable: the test video, st
   let downloads = 0;
   page.on('download', () => { downloads += 1; });
   await page.locator('#save-video-stop').click();
-  await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 30000 });
+  await soon(page, () => document.getElementById('save-video-box').dataset.state !== 'saving', null, { within: 5 }); // a save the page gave up by itself is not "stopped"
   assert.equal(await page.locator('#save-video-box').getAttribute('data-state'), 'stopped');
   assert.match(await page.locator('#save-video-status').textContent(), /stopped\. No file was made/);
   assert.equal(await page.locator('#save-video-link').isVisible(), false);

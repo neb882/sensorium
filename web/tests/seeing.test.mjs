@@ -136,6 +136,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
       'colour-cells': null,
       corridor: null,
       geometry: 'https://effectindex.com/effects/geometry',
+      'hanging-lights': 'https://effectindex.com/effects/visual-disconnection',
       insects: null,
       'internal-hallucination': 'https://effectindex.com/effects/internal-hallucination',
       'long-shadows': null,

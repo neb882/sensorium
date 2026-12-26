@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { compare, pageRender } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, setSlider } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, soon } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels, drawnFrame, notePresented } from './videotools.mjs';
 import { profileOf, use } from './wavetools.mjs';
 
@@ -59,7 +59,7 @@ async function seekTo(page, seconds) {
   // the page first draws the frame already on show (300 ms after the move), and the new frame when it comes. Wait for
   // the frame near `seconds` to be presented and for a draw made after that (it failed so in CI once, run 46803411336).
   await page.waitForFunction((t) => window.__presented !== undefined && Math.abs(window.__presented - t) < 0.15
-    && Number(document.getElementById('picture').dataset.draws || 0) > window.__presentedDraws, seconds, { timeout: 20000 });
+    && Number(document.getElementById('picture').dataset.draws || 0) > window.__presentedDraws, seconds);
   await draws(page); // every draw that is waiting for its frame has been made
   return page.evaluate(() => window.__presented);
 }
@@ -176,14 +176,11 @@ pageTest('a slider held by hand keeps its value at both times, and the render us
 pageTest('while the video plays the slider of the wave\'s parameter moves, and it stays inside the swing', async (page) => {
   await open(page, waving, 'wavy');
   await page.locator('#play').click();
-  const seen = new Set();
-  const began = Date.now();
-  while (Date.now() - began < 2200 && seen.size < 4) {
-    seen.add(await sliderText(page));
-    await page.waitForTimeout(100);
-  }
+  await page.evaluate(() => { window.__seen = new Set(); });
+  await soon(page, () => window.__seen.add(document.querySelector('.param[data-param="stops"] output').textContent).size >= 4, null, { within: 4 });
+  const seen = await page.evaluate(() => [...window.__seen]);
   await page.locator('#play').click(); // pause
-  assert.ok(seen.size >= 3, `the slider showed ${seen.size} different numbers while the video played: ${[...seen]}`);
+  assert.ok(seen.length >= 3, `the slider showed ${seen.length} different numbers while the video played: ${[...seen]}`);
   for (const text of seen) assert.ok(Math.abs(Number(text)) <= 0.5 + 1e-9, `${text} is inside the swing of the wave at this intensity`);
 });
 

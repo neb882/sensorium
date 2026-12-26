@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { compare, rgbaToRgb, ready } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, loadTestVideo } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, loadTestVideo, pauseDrawn } from './uitools.mjs';
 import { canvasPixels, loadClip } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
@@ -131,8 +131,7 @@ async function intensityLabel(page) {
 async function playToLap(page, lap, from = 0) {
   await page.locator('#play').click();
   await page.waitForFunction(([want, at]) => { const c = window.sensorium.courseState(); return c.lap === want && c.seconds >= at; }, [lap, from], { timeout: 60000, polling: 50 });
-  await page.locator('#play').click();
-  await page.waitForTimeout(300);
+  await pauseDrawn(page);
 }
 
 const sliderText = (page, param) => page.locator(`.param[data-param="${param}"] output`).textContent();
@@ -183,7 +182,7 @@ pageTest('a first visit to a video starts with a third up and a third down, whic
   await page.goto('about:blank');
   await page.goto(`${site.url}#p=ketamine-draft&i=0.4&up=fifth`);
   await ready(page);
-  await page.waitForFunction(() => document.getElementById('app').dataset.link === 'applied', null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('app').dataset.link === 'applied');
   assert.equal(await page.locator('#rise').inputValue(), 'fifth');
   assert.equal(await page.locator('#fall').inputValue(), 'none', 'a link with no `down` has no come-down');
   // And it draws as it did before WB-38: with no come-down the climb is a fifth of each pass of the video, 2 of its 10 seconds.
@@ -193,7 +192,7 @@ pageTest('a first visit to a video starts with a third up and a third down, whic
   await page.goto('about:blank');
   await page.goto(`${site.url}#p=ketamine-draft&i=0.4`);
   await ready(page);
-  await page.waitForFunction(() => document.getElementById('app').dataset.link === 'applied', null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('app').dataset.link === 'applied');
   assert.equal(await page.locator('#rise').inputValue(), 'none', 'nor one with neither');
   assert.equal(await page.locator('#fall').inputValue(), 'none');
 }, { course: null });
@@ -263,8 +262,9 @@ pageTest('a profile\'s comeup: a frame inside the slowed stretch is the Python\'
   const without = compare(shown, pythonAt(167, 10, 10));
   assert.ok(without.max > MAX_LEVELS, `the frame is not the one of the profile without the key (${without.max}), so the check can tell them apart`);
   // Intensity 0 with a course and a comeup is the input.
+  const count = await draws(page);
   await setSlider(page, '#intensity', 0);
-  await page.waitForTimeout(600);
+  await drawnAfter(page, count);
   const zero = compare(rgbOf(await canvasPixels(page)), readPng(pythonFrame(167)));
   assert.ok(zero.max <= MAX_LEVELS, `at intensity 0 the picture is the input (${zero.max})`);
 });
@@ -411,10 +411,13 @@ pageTest('Tune\'s names mark the part in view when the visitor scrolls, at a pho
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await page.waitForTimeout(500);
   const marked = () => page.evaluate(() => [...document.querySelectorAll('#tune .tabs button')].filter((b) => b.getAttribute('aria-current') === 'true').map((b) => b.dataset.part));
+  /** The mark comes a frame or more after the scroll. */
+  const comes = (part) => page.waitForFunction((name) => { const on = [...document.querySelectorAll('#tune .tabs button')].filter((b) => b.getAttribute('aria-current') === 'true'); return on.length === 1 && on[0].dataset.part === name; }, part);
   const scrollTo = async (id, block = 'start') => {
     await page.evaluate(([part, where]) => document.getElementById(part).scrollIntoView({ block: where }), [id, block]);
     await page.waitForTimeout(300);
   };
+  await comes('tune-effects');
   assert.deepEqual(await marked(), ['tune-effects']);
   await scrollTo('tune-sound');
   const { top, row, held } = await page.evaluate(() => {
@@ -422,16 +425,20 @@ pageTest('Tune\'s names mark the part in view when the visitor scrolls, at a pho
     return { top: box('#tune-sound').top, row: box('#tune .tabs'), held: box('#output').bottom };
   });
   assert.ok(Math.abs(row.top - held) < 2 && top >= row.bottom - 1 && top < row.bottom + 10, `Sound stopped under the row of names (${top}), and the row under the held picture (${row.top} to ${row.bottom}, ${held}), so the check below means something`);
+  await comes('tune-sound');
   assert.deepEqual(await marked(), ['tune-sound'], 'a scroll to Sound marks Sound');
   await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
   await page.waitForTimeout(300);
+  await comes('tune-save');
   assert.deepEqual(await marked(), ['tune-save'], 'at the end of the page the last part is marked');
   await scrollTo('tune-effects');
+  await comes('tune-effects');
   assert.deepEqual(await marked(), ['tune-effects'], 'back at the top, Effects');
   // A press of a name marks it, and its own scroll does not take the mark away; the visitor's scroll after it does.
   await page.locator('#tune .tabs button[data-part="tune-playback"]').click();
   await page.waitForTimeout(1500);
   assert.deepEqual(await marked(), ['tune-playback'], 'the name pressed stays marked through its own scroll');
   await scrollTo('tune-effects');
+  await comes('tune-effects');
   assert.deepEqual(await marked(), ['tune-effects'], 'the visitor scrolled back up: the mark follows');
 });
