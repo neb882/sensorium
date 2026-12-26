@@ -391,7 +391,9 @@ test('9. the ketamine draft is the hall in version 0 and adrift in about a third
   const [hall, dark] = [version(0).profile, version(afloat).profile];
   assert.ok(curve(hall, 'adrift').every(([, y]) => y === 0) && curve(hall, 'receding').some(([, y]) => y > 0.5));
   assert.ok(curve(dark, 'receding').every(([, y]) => y === 0));
-  assert.deepEqual(curve(dark, 'adrift'), [[0, 0], [0.3, 0], [0.5, 0.35], [0.75, 0.72], [1, 1]]);
+  // DR-24: the scene is larger than FX-96 had it, half its size at 1, or it is a scrap at the top; and no great shape hides it.
+  assert.deepEqual(curve(dark, 'adrift'), [[0, 0], [0.3, 0], [0.5, 0.35], [0.75, 0.6], [1, 0.78]]);
+  assert.deepEqual(dark.effects.find((use) => use.effect === 'adrift').params.shapes, [[0, 0]], 'the draft leaves the great shapes out');
   // Drawn without the blinks: the hall's floor and walls take the light that the dark leaves out.
   const open = (profile) => ({ ...profile, effects: profile.effects.filter((use) => use.effect !== 'blinks') });
   const edge = ({ width, height, rgb }) => { let sum = 0, n = 0; for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (x < 0.15 * width || x > 0.85 * width) { sum += rgb[3 * (y * width + x) + 1]; n++; } return sum / n; };
