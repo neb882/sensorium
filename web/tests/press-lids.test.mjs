@@ -236,6 +236,8 @@ test('over a video of 60 seconds, pressed at second 22, the picture is shut and 
     await page.waitForFunction(() => { const c = window.sensorium.courseState(); return c.seconds >= 22 && c.seconds < 30; });
     await page.evaluate(() => document.querySelector('#substances [data-profile="lsd-draft"]').click());
     await page.waitForFunction(() => document.getElementById('profile-title').textContent.startsWith('LSD'));
+    // The sound is asked for a tenth of a second after the press, or once the one before is made. A frame before that is still of the sound before.
+    await page.waitForFunction(() => window.askedSound.at(-1)?.start === window.sensorium.courseState().from);
     const from = await page.evaluate(() => {
       window.told.length = 0;
       window.sensorium.videoElement().playbackRate = 6; // the frames are not drawn, and each is told its own second
