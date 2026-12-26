@@ -83,9 +83,10 @@ function measure({ draft, scene: on, recordings }) {
   const { place, blinks: laid } = blinksIn(profile, intensity, seconds);
   for (const { start, close, shut } of laid) {
     near.push([start - 0.7, start + close + shut + Math.max(close, linger) + 0.7]);
-    // At 0, as the course climbs and comes down, a blink does not shut the view.
-    const { intensity: now } = courseDark(intensity, start + close + arrive, { ...COURSE, length: seconds }, profile.comedown, profile.comeup);
-    if (start < 0 || !(valuesOf(profile.effects[place], now, {}, start, intensity).closed >= 0.5)) continue;
+    // At 0, as the course climbs and comes down, a blink does not shut the view; nor does one hold it to its end where the level falls too low on the way (the deliriants'
+    // second, from 24 seconds, is open again at 25: DR-25). What is measured is what is heard while the lids are shut, from one end to the other.
+    const shuts = (at) => valuesOf(profile.effects[place], courseDark(intensity, at, { ...COURSE, length: seconds }, profile.comedown, profile.comeup).intensity, {}, start, intensity).closed >= 0.5;
+    if (start < 0 || !shuts(start + close + arrive) || !shuts(start + close + shut)) continue;
     const cut = (sound) => sound.map((x) => x.subarray(Math.round((start + close + arrive) * RATE), Math.round(Math.min(seconds, start + close + shut) * RATE)));
     const [a, b] = [cut(open.samples), cut(both.value.samples)];
     found.push({ from: start + close, to: start + close + shut, open: dB(rms(a)), closed: dB(rms(b)), apart: difference(cells(a), cells(b)) });

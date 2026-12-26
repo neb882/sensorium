@@ -2,7 +2,8 @@
 // button or a drop, presses another scene of the page, or turns the camera on; one that was chosen ("Another version", "Back to the one
 // before", a link) stays, and so does version 0; and nothing else deals one. These tests hold that, that the new picture is drawn in its
 // version from its first frame and no more often than in a version that stays, that the version is the drawn one and not a number on the page alone,
-// and that a new video's sound is made once, for its version. The pages are opened as a visitor opens them (`version: null`), with a
+// that a new video's sound is made once, for its version, that the sliders a visitor moved stay, that a new version is never the one in use, and
+// that a save of what was on show before ends or is offered no longer. The pages are opened as a visitor opens them (`version: null`), with a
 // chance that gives another number at each call. Every draft is answered with one light profile made here, whose spreads and choice are the
 // only things a version changes. Nothing here is shown to a person. What was broken to prove each: docs/reports/WB-75.md.
 import { test, before, after } from 'node:test';
@@ -14,6 +15,7 @@ import { serve, openPage, tempFolder, useOwn, pressControl, BROWSER_FLAGS, ONE_S
 import { openAndWait, chooseProfile, choosePicture, setSlider, draws, drawnAfter } from './uitools.mjs';
 import { exactClip, chooseClip, canvasPixels } from './videotools.mjs';
 import { soundClip, soundMark, soundSettled } from './soundtools.mjs';
+import { saveAndWait } from './savetools.mjs';
 import { ready, openingVideo } from './pagetools.mjs';
 
 const use = (effect, params) => ({ effect, standing: 'guessed', source: 'For a test.', params });
@@ -77,7 +79,8 @@ const CLIP = '160x90';
 /** In the page before it starts: another number at each call for chance, and each draw noted with its version and what it was of. */
 function watchDraws() {
   let calls = 0;
-  crypto.getRandomValues = (array) => { calls += 1; array[0] = 1000 + 7 * calls; return array; };
+  window.__chances = []; // the numbers a test wants next, before the usual ones
+  crypto.getRandomValues = (array) => { calls += 1; array[0] = window.__chances.shift() ?? 1000 + 7 * calls; return array; };
   window.__drawn = [];
   document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('picture');
@@ -160,16 +163,16 @@ const drop = (page, file) => page.evaluate((base64) => {
 }, fs.readFileSync(file).toString('base64'));
 const pick = async (page, name) => { const count = await draws(page); await page.locator('#profile-list').selectOption(name); await drawnAfter(page, count); };
 
-/** What `window.sensorium.render` draws of a photo at a version, as bytes of RGBA. */
-const rendered = (page, file, version) => page.evaluate(async ({ base64, version, profile }) => {
+/** What `window.sensorium.render` draws of a photo at a version, with the sliders of `moved` (`{ place: { parameter: value } }`), as bytes of RGBA. */
+const rendered = (page, file, version, { profile = light('psilocybin-draft'), moved = {} } = {}) => page.evaluate(async ({ base64, version, profile, moved }) => {
   const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
   const flat = document.createElement('canvas');
   Object.assign(flat, { width: bitmap.width, height: bitmap.height });
   const context = flat.getContext('2d');
   context.drawImage(bitmap, 0, 0);
-  const out = await window.sensorium.render(context.getImageData(0, 0, flat.width, flat.height), profile, 1, {}, { version });
+  const out = await window.sensorium.render(context.getImageData(0, 0, flat.width, flat.height), profile, 1, moved, { version });
   return Array.from(out.data);
-}, { base64: fs.readFileSync(file).toString('base64'), version, profile: light('psilocybin-draft') });
+}, { base64: fs.readFileSync(file).toString('base64'), version, profile, moved });
 /** How often the photo on show, which stands, has been drawn since it came: read past the half second after which it may be drawn sharp. */
 async function drawsOf(page, of) {
   await page.waitForTimeout(800);
@@ -330,10 +333,10 @@ pageTest('the camera off brings no version: what was on show before is put back 
   await keeps(page, A, () => useOwn(page, '#camera'), 'the photo put back');
 }, { start: null });
 
-/** `watchDraws`, with every track the page asks its sound worker for noted by its version. */
-const watchSound = `(${watchDraws})(); window.__tracks = [];
+/** `watchDraws`, with every track the page asks its sound worker for noted by its version, and the sound sliders moved by hand it is made with. */
+const watchSound = `(${watchDraws})(); window.__tracks = []; window.__fixed = [];
   window.Worker = class extends window.Worker {
-    postMessage(message, transfer) { if (message?.type === 'render') window.__tracks.push(message.version); return super.postMessage(message, transfer); }
+    postMessage(message, transfer) { if (message?.type === 'render') { window.__tracks.push(message.version); window.__fixed.push(message.fixed); } return super.postMessage(message, transfer); }
   };`;
 pageTest('the sound of a new video is made once, in its version', async (page) => {
   await chooseProfile(page, SOUNDING, 'sounding.json');
@@ -350,3 +353,63 @@ pageTest('the sound of a new video is made once, in its version', async (page) =
   await hear(heardA, '64x36', 'one video');
   await hear(heardB, '80x48', 'a second');
 }, { init: { content: watchSound } });
+
+pageTest('the sliders a visitor moved stay with a new picture: an effect\'s is drawn with, and a sound effect\'s heard with', async (page) => {
+  await chooseProfile(page, SOUNDING, 'sounding.json');
+  await page.waitForFunction(() => document.getElementById('profile-list').value === '#file');
+  await setSlider(page, '#intensity', 1);
+  await setSlider(page, '#param-0-vividness', 0.2);
+  await setSlider(page, '#sound-0-amount', 0.3);
+  const values = () => page.evaluate(() => ['param-0-vividness', 'sound-0-amount'].map((id) => Number(document.getElementById(id).value)));
+  const set = await values();
+  const version = await deals(page, B, () => choosePicture(page, photoB), 'a photo');
+  assert.deepEqual(await values(), set, 'both sliders stand where they were put');
+  const canvas = bytes((await canvasPixels(page)).rgba); // before `render`, which draws on the same canvas
+  const [held, free] = [bytes(await rendered(page, photoB, version, { profile: SOUNDING, moved: { 0: { vividness: set[0] } } })), bytes(await rendered(page, photoB, version, { profile: SOUNDING }))];
+  assert.notEqual(held, free, 'the slider can be told in the picture');
+  assert.equal(canvas, held, 'the photo is drawn with the slider');
+  const mark = await soundMark(page);
+  await deals(page, '80x48', () => chooseClip(page, heardB), 'a video');
+  await soundSettled(page, mark);
+  assert.deepEqual(await values(), set, 'and they stand there still');
+  assert.deepEqual(await page.evaluate(() => window.__fixed.at(-1)), [{ amount: set[1] }], 'its sound is made with the slider');
+}, { reduced: true, init: { content: watchSound } });
+
+pageTest('a new version is never the one in use, though chance gives that number twice: a new picture\'s and "Another version"\'s', async (page) => {
+  const again = async (then) => {
+    const version = await versionNow(page);
+    await page.evaluate(([same, other]) => { window.__chances = [same, same, other]; }, [version - 1, then - 1]); // a version is one more than the number given
+  };
+  await again(500);
+  assert.equal(await deals(page, A, () => choosePicture(page, photoA), 'a photo'), 500);
+  await again(600);
+  await pressControl(page, '#another');
+  assert.equal(await versionNow(page), 600);
+});
+
+/** What the Save panel shows of a video's save. */
+const saving = (page) => page.evaluate(() => {
+  const [box, link] = ['save-video-box', 'save-video-link'].map((id) => document.getElementById(id));
+  return { hidden: box.hidden, offered: !link.hidden || link.hasAttribute('href') };
+});
+const NOTHING = { hidden: true, offered: false };
+
+pageTest('a photo put in while a video is being saved ends the save: its box goes and no file is offered', async (page) => {
+  await deals(page, A, () => choosePicture(page, photoA), 'a photo'); // whose video is of some hundreds of frames: the save is far from its end when the next photo comes
+  await page.locator('#save-format').selectOption('webm');
+  await pressControl(page, '#save-video');
+  await page.waitForFunction(() => /^Saving: frame [1-9]/.test(document.getElementById('save-video-status').textContent));
+  await deals(page, B, () => choosePicture(page, photoB), 'a second photo');
+  assert.deepEqual(await saving(page), NOTHING);
+  await drawnAfter(page, await draws(page) + 10); // the photo plays on, and nothing of the save comes back
+  assert.deepEqual(await saving(page), NOTHING, 'ten frames later');
+});
+
+pageTest('a photo put in after a video was saved: its file is offered no longer', async (page) => {
+  await deals(page, CLIP, () => chooseClip(page, clip), 'a video');
+  const { state, words } = await saveAndWait(page);
+  assert.equal(state, 'done', words);
+  assert.deepEqual(await saving(page), { hidden: false, offered: true });
+  await deals(page, A, () => choosePicture(page, photoA), 'a photo');
+  assert.deepEqual(await saving(page), NOTHING);
+});

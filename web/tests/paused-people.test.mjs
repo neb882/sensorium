@@ -339,7 +339,9 @@ pageTest('another substance chosen while the graphics are lost does not go on wi
   await page.waitForTimeout(500);
   const second = await drawnBy(() => page.evaluate(() => window.graphics.restoreContext()));
   assert.notEqual(second.effects, first.effects, 'the other substance is on');
-  assert.ok(second.look?.last.spell !== first.look.last.spell, JSON.stringify({ first: first.look, second: second.look }));
+  // The blink it is in is told by its number and how long the lids had been shut as the button was pressed. The number alone may be the same in both: a blink of each draft can come at the same time (DR-25).
+  const blinkOf = ({ look }) => ({ spell: look?.spell, shutFor: look?.shutFor });
+  assert.notDeepEqual(blinkOf(second), blinkOf(first), JSON.stringify({ first: first.look, second: second.look }));
 }, { flashing: 'made' });
 
 for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eyes ${shut ? 'held shut' : 'open'}: the first frame after the loss has them as before (FX-93)`, async (page) => {

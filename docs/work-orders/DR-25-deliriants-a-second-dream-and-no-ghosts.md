@@ -1,6 +1,6 @@
 # DR-25: deliriants: a second dream in most courses, no ghost between two places, a chair that fits a phone
 
-> **Status 2026-12-26:** parts 1 and 3 built and taken; the trial of part 2 taken (`by_view`), and what is built of it is under "Part 2, after the trial".
+> **Status 2026-12-26:** done, reviewed, mended and merged (`docs/reports/DR-25.md`).
 
 **Branch:** `dr-25`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. Parts 1 and 3 are built to last. **Part 2 is a trial:** drawn and reported, and the main session chooses. All three are done, whatever comes of one of them. Every figure is guessed.
 
@@ -58,7 +58,7 @@ Added on 2026-12-26 from the report and its sheets, which the main session looke
 - **How long:** 2 seconds in a blink's own spell and 3 with the button held.
 - **Not always the same one.** From the version's own chances: which side it comes from (as now), how wide it is (about 0.2 to 0.4 of the frame), and its tone in the light of the two places. Never so wide or so dark that a frame reads as a black one.
 - **Where the place that is left lies outdoors,** a door frame has nothing to belong to. Try a near tree trunk out of focus there: the same thing with edges that waver a little and round shading in place of a flat front. If it does not read as a trunk, leave the post and say so.
-- Somebody who is carried over goes out of sight with the one place and stands in the next, as in the trial.
+- Somebody who is carried over goes out of sight with the one place and stands in the next, as in the trial. (Taken back in part 4.)
 - What shows for a moment as the lids open (`linger`) stays as it is.
 
 | Check | How it is held |
@@ -90,6 +90,23 @@ The open-eyed scene has no known floor, so a farther chair can stand on furnitur
 Pictures: the bedroom, the living room and the hillside upright, four versions, before and after.
 
 **Decided on 2026-12-26, from the report's sheets:** indoors the farther chair stood on the sofa, the table or the rack in all 8 frames, and today's in none. So there is **no chair in a frame narrower than it is high.** What only the smaller chair needed comes out again, nobody keeps clear of a chair that is not drawn, and a square frame keeps its chair. The checks above give way to these: no chair at 390 by 844 and two more upright sizes over versions 0 to 63 at 0.7 and 1, and the same chair as before, to the byte, at 640 by 360 and 960 by 540.
+
+## Part 4, after the review: mends
+
+Added on 2026-12-26. A reviewer drew 40 changes in five shapes of frame and found the moving view right in all of them. These are to be mended.
+
+1. **Nobody is carried over a change of place.** The two places move apart by about 0.7 of the width, so whoever is carried is seen on both sides of the post at once, the same person twice, for up to 0.69 seconds. On an upright phone that is every one of them (about 1 change in 25), in a wide frame a few. Whoever is there goes out of sight with their place, and the next place has its own people. `whoIn`'s `carried` and all that only it needs come out of the code, its head and its tests. The test "nobody is there twice through a change of place" must be able to see the fault: `leaving` tells truly who is drawn in the place that is left, and the test looks in an upright frame too.
+2. **The post does not turn from a trunk into a door frame and back.** For the viewer's own scene the choice is read at 32 places, and as a camera moves these come upon the edges of things: the share of a trunk went 0.91, 0.27, 0.82, 0.21, 0.80, 0.03 in one change. Read all of the upper half. A grey picture of any light, and a nearly black one with a camera's noise, give a door frame (today a grey one gives 0.16 of a trunk, and noise anything from 0 to 1). The page's hillside still gives a whole trunk, and its room none.
+3. **Tests that see it.** Three breaks were noticed by nobody: always a door frame (or `OUTDOORS` emptied); the post four times as light, though the head of `dream-change.test.mjs` says it is no lighter than what is round it; and `WAVE` at 0.03.
+4. **Documents.** `docs/page/prototypes.md` still has the people "held 4 to 9" and "1 to 5 between". It, `docs/EFFECTS.md` and the `does` text of `things` in `apparitions.js` do not say that an upright frame has no chair. After a change of that text `web/effects.json` is not touched (it holds the Python's effects only).
+5. **Left over.** `lightBetween` and the `BETWEEN` shader in `web/lib/people.js` are used by nobody and still made for every card: take them out. `LONGEST` is 11.5 and a stretch with the button can last 12.
+
+| Check | How it is held |
+|---|---|
+| Nobody twice | over versions 0 to 63, 390 by 844 and 640 by 360, blinks and button: in no frame of a change is one person drawn in both places; it fails with the carrying put back |
+| The post keeps its kind | a cold-lit room (red 0.9, blue 1.1) panned by a quarter of its width in 2 seconds: the share of a trunk moves by no more than 0.06 between two frames a 24th of a second apart |
+| Which it is | the hillside a trunk; the page's room, a grey picture at 0.02, 0.2 and 0.8, and a nearly black one with noise a door frame |
+| Elsewhere nothing moved | outside of a change, where nobody was carried, the bytes are those of 47c1f9e |
 
 ## Draw
 
