@@ -444,17 +444,17 @@ test('the whole of the chair is in the frame, in every shape of frame and whiche
   assert.equal(chairAcross({ in: 0.2, left: true }, [], [30, 10], 100), 30);
   assert.equal(chairAcross({ in: 0.2, left: false }, [], [10, 30], 100), 70);
   assert.equal(chairAcross({ in: 0.2, left: true }, [{ x: 10, half: 10 }], [70, 50], 100), 60, 'too narrow for it: its middle in the middle');
-  // As it is drawn, its reach turned with it.
+  // As it is drawn, its reach turned with it, in the narrowest frame that has one (DR-25).
   const met = new Map();
   for (let version = 0; version < 40; version++) {
     const { seed, blinks } = seedsOf(version);
-    const got = await draw({ seed, blinks, width: 90, height: 160, values: { people: 1, ordinary: 0.5, cross: 0.4, things: 1 }, frames: Array.from({ length: 23 }, (_, i) => 4 * i) });
+    const got = await draw({ seed, blinks, width: 160, height: 160, values: { people: 1, ordinary: 0.5, cross: 0.4, things: 1 }, frames: Array.from({ length: 23 }, (_, i) => 4 * i) });
     for (const { thing } of got.filter((f) => f.thing)) {
       const { sides } = THINGS[thing.name];
       const [near, far] = thing.facing > 0 ? sides : [sides[1], sides[0]];
       const [l, r] = [thing.x - near * thing.size, thing.x + far * thing.size];
-      assert.ok(l >= -1e-3 && r <= 90 + 1e-3, `version ${version}: from ${l} to ${r} of 90, facing ${thing.facing}`);
-      if (Math.min(l, 90 - r) < 1e-3) met.set(`${l < 1e-3 ? 'left' : 'right'} ${thing.name} ${thing.facing}`, true);
+      assert.ok(l >= -1e-3 && r <= 160 + 1e-3, `version ${version}: from ${l} to ${r} of 160, facing ${thing.facing}`);
+      if (Math.min(l, 160 - r) < 1e-3) met.set(`${l < 1e-3 ? 'left' : 'right'} ${thing.name} ${thing.facing}`, true);
     }
   }
   const ways = [...met.keys()].map((k) => k.split(' '));

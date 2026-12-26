@@ -1,7 +1,6 @@
-// The chair that nobody put there, in an upright frame (DR-25): `chairSize`, `chairAcross` and `chairNow` of web/effects/apparitions.js.
-//   - At 390 by 844, 390 by 664 and 540 by 960, over 64 versions, with people and without: the whole chair is in the frame, takes at most a third of its
-//     width, and is clear of the middle fifth.
-//   - It stands where its size says: its feet are where the people's camera puts a chair of that size.
+// The chair that nobody put there, in an upright frame (DR-25): `chairNow` of web/effects/apparitions.js.
+//   - At 390 by 844, 390 by 664 and 540 by 960 there is none, over versions 0 to 63 at 0.7 and at 1, with the draft's own people and share of things.
+//   - A square frame has its chair.
 //   - At 640 by 360 and 960 by 540 every chair has the size and the feet it had, and with nobody there its place.
 //
 // The effect runs with a stand-in for the graphics card and the real pictures, and what it would draw is read: nothing is drawn. Broken to prove it:
@@ -12,14 +11,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
+import { draftAt } from './scenetools.mjs';
+import { valuesOf } from '../lib/profile.js';
 import { versionSeed } from '../lib/seed.js';
 import { eyeLineOf } from '../effects/apparitions.js';
 import { THINGS } from '../lib/things.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
 const seedOf = (version, name) => versionSeed(version, DRAFT.effects.findIndex((e) => e.effect === name), name);
-const top = (written) => (written.curve ?? written).at(-1)[1];
-const LIDS = Object.fromEntries(Object.entries(DRAFT.effects.find((e) => e.effect === 'blinks').params).map(([name, written]) => [name, top(written)]));
+const PARSED = draftAt('deliriants');
+/** The draft's own values of an effect at a level. */
+const valuesAt = (name, level) => valuesOf(PARSED.effects.find((use) => use.effect.name === name), level, {}, 0, level);
 
 let site, browser, session;
 before(async () => {
@@ -39,10 +41,9 @@ before(async () => {
       readFloats: (t) => new Float32Array(4 * t.width * t.height).fill(0.4), readback: (t) => new Uint8Array(4 * t.width * t.height).fill(170),
     };
     /** The chairs of a version's first 60 seconds, one for each time one comes. */
-    window.chairsOf = ({ seeds, lids, width, height, people }) => {
+    window.chairsOf = ({ seeds, lids, width, height, values }) => {
       const [effect, made] = [apparitions.create(gpu, { seed: seeds.people }), blinks.create(gpu, { seed: seeds.blinks })];
       const [input, output] = [{ width, height }, { width, height }];
-      const values = { figures: 0, walkers: 0, spiders: 0, insects: 0, busy: 1, blur: 0, dark: 0, stir: 0, cross: 0.4, scuttle: 0, against: 0, ordinary: 0.5, people, things: 1 };
       const found = new Map();
       for (let seconds = 0; seconds < 60; seconds += 1) {
         const info = { seconds, repeat: false };
@@ -60,35 +61,30 @@ after(async () => {
   await site?.close();
 });
 
-/** Every chair of 64 versions in a frame, with its version's eye line and where its sides are. */
-async function chairsIn(width, height, people) {
-  const jobs = Array.from({ length: 64 }, (_, version) => ({ version, seeds: { people: seedOf(version, 'apparitions'), blinks: seedOf(version, 'blinks') }, lids: LIDS, width, height, people }));
+/** Every chair of 64 versions in a frame at a level, with its version's eye line, how far it reaches and its own place. */
+async function chairsIn(width, height, level, over = {}) {
+  const [lids, values] = [valuesAt('blinks', level), { ...valuesAt('apparitions', level), ...over }];
+  const jobs = Array.from({ length: 64 }, (_, version) => ({ seeds: { people: seedOf(version, 'apparitions'), blinks: seedOf(version, 'blinks') }, lids, width, height, values }));
   const got = await session.page.evaluate((all) => all.map((job) => window.chairsOf(job)), jobs);
   return got.flatMap((chairs, i) => chairs.map((chair) => {
     const { sides } = THINGS[chair.name];
     const [near, far] = chair.facing > 0 ? sides : [sides[1], sides[0]];
-    return { ...chair, words: `version ${i} at ${width} by ${height}, from ${chair.from}`, line: eyeLineOf(jobs[i].seeds.people), reach: [near * chair.size, far * chair.size], left: chair.x - near * chair.size, right: chair.x + far * chair.size, own: chair.left ? chair.in : 1 - chair.in };
+    return { ...chair, words: `version ${i} at ${width} by ${height}, from ${chair.from}`, line: eyeLineOf(jobs[i].seeds.people), reach: [near * chair.size, far * chair.size], own: chair.left ? chair.in : 1 - chair.in };
   }));
 }
 const close = (a, b, words) => assert.ok(Math.abs(a - b) < 1e-6, `${words}: ${a} and not ${b}`);
 
-for (const [width, height] of [[390, 844], [390, 664], [540, 960]]) test(`at ${width} by ${height} the chair takes a third of the width at most, to one side, on the floor its size says`, async () => {
-  for (const people of [0, 1]) {
-    const chairs = await chairsIn(width, height, people);
-    assert.ok(chairs.length >= 40, `${chairs.length} chairs`);
-    assert.equal(new Set(chairs.map((c) => c.name)).size, 2);
-    for (const c of chairs) {
-      assert.ok(c.left >= -1e-6 && c.right <= width + 1e-6, `${c.words}: from ${c.left} to ${c.right}`);
-      assert.ok(c.right - c.left <= width / 3 + 1e-6, `${c.words}: ${c.right - c.left} wide`);
-      assert.ok(c.right <= 0.4 * width + 1e-6 || c.left >= 0.6 * width - 1e-6, `${c.words}: from ${c.left} to ${c.right}, in the middle fifth`);
-      close(c.y, c.line * height + ((0.975 * 0.932 * 1.75) / 1.1) * c.size, `${c.words}: its feet`);
-    }
+test('in a frame narrower than it is high there is no chair, at 0.7 and at 1, where a square one has some', async () => {
+  for (const level of [0.7, 1]) {
+    for (const [width, height] of [[390, 844], [390, 664], [540, 960]]) assert.deepEqual((await chairsIn(width, height, level)).map((c) => c.words), []);
+    const square = await chairsIn(540, 540, level);
+    assert.ok(square.length >= 20, `${square.length} chairs in a square frame at ${level}`);
   }
 });
 
 test('at 640 by 360 and 960 by 540 every chair has the place and size it had', async () => {
   for (const [width, height] of [[640, 360], [960, 540]]) for (const people of [0, 1]) {
-    const chairs = await chairsIn(width, height, people);
+    const chairs = await chairsIn(width, height, 1, { people });
     assert.ok(chairs.length >= 40, `${chairs.length} chairs`);
     for (const c of chairs) {
       close(c.y, 1.1 * height, `${c.words}: its feet`);
