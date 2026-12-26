@@ -45,7 +45,7 @@
   "web/tests/geometry-rooms-walk.test.mjs": 261.6,
   "web/tests/geometry-rooms.test.mjs": 285.2,
   "web/tests/geometry-space.test.mjs": 723.9,
-  "web/tests/geometry-walls.test.mjs": 75.8,
+  "web/tests/geometry-walls.test.mjs": 96.9,
   "web/tests/geometry-worlds.test.mjs": 127.5,
   "web/tests/geometry.test.mjs": 0.1,
   "web/tests/guard-clip.test.mjs": 93.8,
