@@ -1,6 +1,6 @@
 # DR-24: ketamine's endless dark without tubes, and more depth behind the lids
 
-> **Status 2026-12-26:** read and mended, not started.
+> **Status 2026-12-26:** done and merged. The figures are in `docs/reports/DR-24.md`.
 
 **Branch:** `dr-24`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. Built to last. Every figure here is guessed.
 
