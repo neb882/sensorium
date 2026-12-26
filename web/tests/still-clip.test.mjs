@@ -411,9 +411,10 @@ async function pickEffect(page) {
 const holdClock = (page) => page.evaluate(() => { const now = performance.now(); performance.now = () => now; });
 
 pageTest('"Save picture" gives the picture on show: at the second on show, in the version on show, in a blink, and with the eyes closed; the canvas is as it was', async (page) => {
-  await page.locator('#profile-list').selectOption('ketamine-draft'); // it blinks, and it has no settle, which a saved picture leaves out
-  await page.locator('#intensity').waitFor({ state: 'visible' });
-  await setSlider(page, '#intensity', 0.7);
+  // The ketamine draft blinks, and it has no settle, which a saved picture leaves out. Version 5 is chosen, by a link: one the visit opened on
+  // would go with the photo, which brings its own (WB-75).
+  await page.evaluate(() => { location.hash = '#p=ketamine-draft&i=0.7&v=5'; });
+  await page.waitForFunction(() => document.getElementById('app').dataset.link === 'applied');
   await choose(page, small);
   await pauseNow(page);
   const pictures = [];
@@ -439,7 +440,7 @@ pageTest('"Save picture" gives the picture on show: at the second on show, in th
   await drawnAfter(page, await draws(page));
   await check('with the eyes closed');
   assert.ok(compare(pictures[0], pictures[1]).max > 20 && compare(pictures[1], pictures[2]).max > 20, 'and they are three pictures');
-}, { version: 5 });
+});
 
 pageTest('a size chosen in the Save panel is the size the photo is drawn at: no texture is larger; the canvas is left alone', async (page) => {
   await pickEffect(page);

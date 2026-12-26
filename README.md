@@ -40,8 +40,9 @@ artists' replications, and nobody has rated them.
 - **Hear it.** Over a video, each draft changes the sound or adds to it: a wavering pitch, echoes, a ringing, voices with no
   words, knocks, a heartbeat. The sound can move the picture too.
 - **Close your eyes.** A button shuts the view on what the draft draws behind the eyelids.
-- **Never see the same one twice.** Every visit is a version of its own, and a button takes another: where the patterns and
-  figures fall, which way the DMT draft goes in and what it finds there. A copied link brings a version back.
+- **Never see the same one twice.** Every visit is a version of its own, and so is each new picture or video you put in. A button
+  takes another: where the patterns and figures fall, which way the DMT draft goes in and what it finds there. A copied link
+  brings a version back.
 - **Ask what you are seeing.** A fold under the picture names the effects changing it now, each with a link to its entry in
   the [Effect Index](https://effectindex.com) where it has one.
 - **Save it**, as a picture or a video with sound, with the original beside it if you like. A photo can be saved as a 10-second video.

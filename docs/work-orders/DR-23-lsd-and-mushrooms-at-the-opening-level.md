@@ -1,6 +1,6 @@
 # DR-23: LSD and mushrooms show what they are where the page opens
 
-> **Status 2026-12-26:** steps 1 and 2 done on `dr-23`; step 3 ordered from the trial.
+> **Status 2026-12-26:** steps 1 to 3 done on `dr-23`; step 4 ordered from its sheets.
 
 **Branch:** `dr-23`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **Step 1 is built to last.** **Step 2 is a trial:** drawn and reported, and the main session chooses. Every figure here is guessed.
 
@@ -87,6 +87,26 @@ Added on 2026-12-26 from the report of steps 1 and 2 (`docs/reports/DR-23.md` on
 **3. `lead` in LSD's draft.** `lead` in both effects 0 up to 0.5 and 1 from 0.7; the tiles' `tone` 0.45 up to 0.5 and 0.9 from 0.7, their `edge` 1.4 up to 0.5 and 1.7 from 0.7, as tried. The tiles keep their size. Look at 0.6 as well, where both are half there, and at the way up from 0.5 to 1 in motion, 3 seconds at 24 a second: patches must not be seen to switch. If they do, spread the change wider and say how. `sweep.mjs` shows no loss from 0.5 to 1. `docs/EFFECTS.md` has the two parameters, and `web/effects.json` or `web/prototypes.json` whatever a new parameter asks of them.
 
 Draw again with the finished draft, for the owner: LSD at 0.5, 0.75 and 1 on `play:hillside` and `play:room`, versions 0, 1, 2 and 11, today beside new, each at least 640 wide.
+
+## Step 4: the top is not barer than the middle
+
+Added on 2026-12-26 from the six sheets of step 3, which the main session looked at. At 0.5 LSD is right: nests of straight ridges cover the hill, the chair, the carpet and the pale wall. The rest of step 3 is taken as built. But at 0.75 and 1 less of the scene has a pattern than at 0.5, and what ridges are left are fainter. It shows on the hill in versions 0 and 2 (the middle and the right), on the chair in version 0 and its left side in version 11, and on the red carpet in versions 2 and 11. Somebody who moves the slider up sees the pattern go away. `sweep.mjs` cannot see this, since the drifting and the colour grow meanwhile.
+
+Two causes, to be tried in this order:
+
+1. **The bare border** (`web/lib/lead.js`): the ridges are gone from 0.5 of the field and the tiles are whole only from 0.65, and a figure is judged at seven places. Let the one begin where the other ends, or let them overlap by about the width of a ridge. `lead.test.mjs` may take a new limit for "both", as small as it can be; say what it was and is.
+2. **The ridges grow faint towards 1:** from 0.5 their `texture` rises from 0.2 to 0.45 and their `tint` falls from 0.6 to 0.45. Hold both at the figures of 0.5. `amount` may rise a little if they are still fainter than at 0.5.
+
+If a third is needed, the share of the frame that is the tiles' may change, or the tiles' `amount` at 0.75.
+
+| Check | How it is held |
+|---|---|
+| The pattern never covers less as the slider goes up | the frame drawn with the draft, and with the strengths of `surface-relief` and `surface-geometry` at `[[0, 0]]`: the share of blocks of 20 pixels under the skyline whose mean difference is over a level you choose, so that the bare places seen in the sheets count as bare. At 0.6, 0.75 and 1 it is no less than at 0.5, on the hillside and in the room, in versions 0, 1, 2 and 11. Write down the shares before and after. A test holds it for one scene and two versions |
+| Nothing jumps | step 3's slide test and moving hillside, with the new figures |
+| Below 0.5 and at 0.5 | the same bytes as step 3 |
+| The other drafts | the same bytes |
+
+If full cover makes the top a crowded picture in which neither pattern can be picked out, stop where it is best and say so: what matters is that both can be picked out and that no large part is bare. Draw the four sheets at 0.75 and 1 again.
 
 ## Report
 
