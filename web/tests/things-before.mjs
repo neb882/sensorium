@@ -1,4 +1,4 @@
-// The apparitions module as it was before FX-99, byte for byte but for the address of an import, the order in which two people are drawn (the nearer last, since 2026-12-26) and this line: things.test.mjs holds the frames with no thing to its pixels.
+// The apparitions module as it was before FX-99, byte for byte but for the address of an import, the order in which two people are drawn (the nearer last, since 2026-12-26), the times of the people (DR-25) and this line: things.test.mjs holds the frames with no thing to its pixels.
 // Apparitions (FX-40), a page prototype (HK-02): things that come and go in a dim room. Dark standing figures, small
 // dark figures walking away, pale spiders and small dark insects, each drawn by this module's own code. Effect Index
 // entry: external hallucination (docs/EFFECTS.md links it); this is a plain name for the things of the deliriant
@@ -1554,7 +1554,7 @@ export function personOf(seed, s, n) {
   const u = (f) => hashOf(seed, STREAMS.length + s, n, f);
   return {
     seed, s, n,
-    fin: 2 + 2 * u(401), hold: 4 + 5 * u(402), fout: 1.5 + 1.5 * u(403), gap: 1 + 4 * u(404), p: u(405),
+    fin: 2 + 2 * u(401), hold: 5 + 2.5 * u(402), fout: 1.5 + 1.5 * u(403), gap: 1 + u(404) + (s === 1 ? 3.5 : 0), p: u(405),
     build: 5 * u(406) < 2 ? Math.floor(3 * u(431)) : Math.min(Math.floor(5 * u(406)), 4) - 2, // FX-93: who had a hat or a hood has one of the others
     common: u(432),
     who: u(433),

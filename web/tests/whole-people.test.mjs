@@ -1,7 +1,7 @@
 // People who are whole (FX-105): `apparitions` and lib/people.js, for the owner's word that these hallucinations look and feel like reality.
 //   - At a level of the draft held still nobody is half there but in the 0.3 seconds of their own coming or going, or while they walk in or out
 //     beyond the frame's edge: 200 versions at 0.6, 0.7, 0.85 and 1.
-//   - As the level goes from 0 to 1, stays and goes back, 10 seconds each as on the page, and as a hand moves it between 0.7 and 1, 30 frames a second, over 160 versions, version 128 among them, nobody comes or goes
+//   - As the level goes from 0 to 1, stays and goes back, 10 seconds each as on the page, and as a hand moves it between 0.7 and 1, 30 frames a second, over 200 versions, version 128 among them (160 until DR-25: with blinks 15 seconds apart more of them go behind the lids), nobody comes or goes
 //     in one frame before open eyes, for whatever reason: their weight, their time, or a walk or a stay that the level would have changed. They take
 //     0.3 seconds and two frames at the most, one way. Behind shut lids it is at once. A frame after a jump back in time, and a paused one drawn again,
 //     has everybody at the end of their way. At intensity 0 the frame is the input at once.
@@ -80,13 +80,13 @@ before(async () => {
      * their own coming, going and walk at these values, and `apart`, how much of them their walk in or out or the haze alone would show, so that `share / apart`
      * is how far they are there. Where neither has a strength the effect only watches, as it does on the page.
      */
-    window.playPeople = ({ seeds, frames, width = 640, height = 360, every = () => 20 }) => {
+    window.playPeople = ({ seeds, frames, width = 640, height = 360, every = null }) => {
       const gpu = window.noCard();
       const [effect, lids] = [apparitions.create(gpu, { seed: seeds.people }), blinks.create(gpu, { seed: seeds.blinks })];
       const [input, output] = [{ width, height }, { width, height }];
       const told = frames.map(([seconds, level, repeat = false, set = level]) => {
         const lidsAt = (at) => valuesAt(seeds.version, 'blinks', at);
-        const [values, own] = [valuesAt(seeds.version, 'apparitions', level), { ...lidsAt(set), closed: lidsAt(level).closed, every: every(set) }];
+        const [values, own] = [valuesAt(seeds.version, 'apparitions', level), { ...lidsAt(set), closed: lidsAt(level).closed, ...(every ? { every: every(set) } : {}) }]; // the draft's own rhythm but where a test moves it
         const info = { seconds, repeat };
         const shuts = (from, to) => lids.shutsOf(own, info, from, to);
         const shut = shuts(seconds, seconds)?.length ? 1 : Math.min(lids.shutOf(own, info).shut, 0.99); // 1 where they are fully shut, and only there
@@ -136,7 +136,7 @@ test('at a level held still nobody is half there but for the 0.3 seconds of a co
 });
 
 test('as the level moves nobody comes or goes in one frame before open eyes, whatever the reason, and each takes 0.3 seconds, one way; behind shut lids, after a jump back and on a paused frame it is at once', async () => {
-  const versions = Array.from({ length: 160 }, (_, version) => seedsOf(version));
+  const versions = Array.from({ length: 200 }, (_, version) => seedsOf(version));
   const got = await session.page.evaluate(({ versions, frame, quick }) => {
     // The page's own course, and a hand on the slider: from 1 to 0.7 and back every 4 seconds, with blinks that come sooner at 0.7, as another
     // profile's may: the lids are then open at a moment somebody was to go behind them.
@@ -146,7 +146,7 @@ test('as the level moves nobody comes or goes in one frame before open eyes, wha
     for (const [course, levelAt] of courses.entries()) for (const seeds of versions) {
       const wrong = (...what) => tally.wrong.push([course, seeds.version, ...what]);
       const frames = Array.from({ length: 901 }, (_, i) => [i * frame, levelAt(i * frame), false, course ? levelAt(i * frame) : 1]);
-      const every = course ? (level) => (level < 0.9 ? 14 : 20) : undefined;
+      const every = course ? (level) => (level < 0.9 ? 10.5 : 15) : undefined; // the draft's own 15 at the top
       const told = window.playPeople({ seeds, frames, every });
       const ways = new Map(); // who is on the way -> since when, and which way
       let midway = null;
@@ -348,8 +348,8 @@ test('a walk glides: at the pace the page gives, the front of the planted leg ne
   const got = await session.page.evaluate(async ({ seeds }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const people = await import('./lib/people.js');
-    // Version 1 in a frame of 960 by 540, from 21.6 seconds of the course on, 60 frames a second: somebody walks across to the right.
-    const told = window.playPeople({ seeds, width: 960, height: 540, frames: Array.from({ length: 100 }, (_, i) => [21.6 + i / 60, 1]) });
+    // Version 23 in a frame of 960 by 540, from 6 seconds of the course on (until DR-25 moved who comes when, version 1 from 21.6), 60 frames a second: somebody walks across to the right.
+    const told = window.playPeople({ seeds, width: 960, height: 540, frames: Array.from({ length: 100 }, (_, i) => [6 + i / 60, 1]) });
     const walk = told.map(({ people: all }) => all.find((p) => p.walks)).filter(Boolean);
     const [W, H] = [480, 540];
     const gpu = createGpu(document.createElement('canvas'));
@@ -366,7 +366,7 @@ test('a walk glides: at the pace the page gives, the front of the planted leg ne
     });
     const back = [0, 1].map((row) => Math.max(...fronts.slice(1).map((f, i) => fronts[i][row] - f[row])));
     return { frames: walk.length, back, gone: fronts.at(-1)[1] - fronts[0][1], seconds: 1 / (60 * (walk[1].at.loop - walk[0].at.loop)) };
-  }, { seeds: seedsOf(1) });
+  }, { seeds: seedsOf(23) });
   console.log(`# a stride in ${got.seconds.toFixed(2)} seconds, ${got.frames} frames: the front of the legs goes back by ${got.back.map((b) => b.toFixed(1)).join(' and ')} pixels at the most, at the knee and the shin`);
   assert.ok(got.frames === 100 && got.gone > 200 && got.seconds > 1.5, JSON.stringify(got));
   assert.ok(Math.max(...got.back) <= 4, JSON.stringify(got));

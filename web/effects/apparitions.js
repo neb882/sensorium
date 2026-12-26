@@ -69,6 +69,7 @@
 // An ordinary thing (FX-99): `things` puts a chair that nobody put there to one side of the view, near and cut off by the lower edge as the
 // people are, in the light of the room (lib/things.js). It is there or not, and comes and goes in the middle of a full shut of the
 // lids and at no other time: `chairOf` says in which stretches between two shuts, and `Stretches` keeps what was so at a stretch's first frame.
+// In a frame narrower than it is high there is none (DR-25): it filled most of the width, and one small enough for it stood on the furniture.
 //
 // Flashing: nothing but an insect (under 0.04 of the height) comes or goes in under 0.4 seconds.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
@@ -1553,12 +1554,16 @@ function readyShapes(people, seconds, cross, narrow, opening) {
 /** The streams of people, numbered after those of STREAMS, and so the most on at once. */
 export const PEOPLE_STREAMS = 2;
 
-/** The times of person `n` of stream `s` (0 or 1) and the gap after it (seconds), and its own numbers, all from the hash. */
+/**
+ * The times of person `n` of stream `s` (0 or 1) and the gap after it (seconds), and its own numbers, all from the hash. The holds and gaps are fitted to
+ * blinks 15 seconds apart (DR-25, guessed; held 4 to 9 with gaps of 1 to 5 before, for 20 seconds): the first stream's next person comes soon after the
+ * one before, so that somebody is there when the lids open again, and the second stream waits 3.5 seconds longer, so that no more are there at once.
+ */
 export function personOf(seed, s, n) {
   const u = (f) => hashOf(seed, STREAMS.length + s, n, f);
   return {
     seed, s, n,
-    fin: 2 + 2 * u(401), hold: 4 + 5 * u(402), fout: 1.5 + 1.5 * u(403), gap: 1 + 4 * u(404), p: u(405),
+    fin: 2 + 2 * u(401), hold: 5 + 2.5 * u(402), fout: 1.5 + 1.5 * u(403), gap: 1 + u(404) + (s === 1 ? 3.5 : 0), p: u(405),
     build: 5 * u(406) < 2 ? Math.floor(3 * u(431)) : Math.min(Math.floor(5 * u(406)), 4) - 2, // FX-93: who had a hat or a hood has one of the others
     common: u(432),
     who: u(433),
@@ -1942,7 +1947,9 @@ function peopleNow({ people, stands, levels, seed, seconds, values, moved, width
     }
     if (!stands.has(key)) {
       // The last of them and not the first: one who is about to go and one who comes with `e` can both be there, and `e` stands beside the second.
-      const before = narrow ? null : people.events.findLast((o) => o !== e && spanOf(o)[0] <= start && spanOf(o)[1] > start && (spanOf(o)[0] < start || o.s < e.s));
+      // Nor, where the slider has moved the shuts and so whose turn it is, in the place of one who already stands (DR-25).
+      const already = (o) => o !== e && keptOf(o) && !keptOf(o).walks && keptOf(o).start <= seconds && keptOf(o).end > seconds;
+      const before = narrow ? null : people.events.findLast((o) => o !== e && spanOf(o)[0] <= start && spanOf(o)[1] > start && (spanOf(o)[0] < start || o.s < e.s)) ?? people.events.findLast(already);
       const there = before ? placeFor(before) : null;
       const other = there && !there.walks ? { x: carry(there.at, moved, there.place, width, height).x, half: there.place.half } : null;
       stands.set(key, { start, end, place: litBy(standOf(e, places(), width, height, other, moved.y), light, places), at: moved, stir: values.stir ?? 0, walks: false, stay: stay(e) });
@@ -2388,7 +2395,7 @@ export default {
     { name: 'people', low: 0, high: 1, default: 0, does: 'People in clothes who are not there, near and cut off by the lower edge of the frame, in the place of the standing and crossing figures: at 1 only people stand.', strength: true },
     { name: 'ordinary', low: 0, high: 1, default: 0, does: 'The share of those people who are ordinary men and women in the light of the room. The others are in deep shade, without a face. All are seen from the side or from behind.', steady: true },
     { name: 'against', low: 0, high: 1, default: 0, does: 'The share of standing figures that stand where they show, before a wall, a window, a gap in the trees or a skyline, smaller the farther off, and not in the darkest place.' },
-    { name: 'things', low: 0, high: 1, default: 0, does: 'How often a chair that nobody put there stands to one side, near and cut off by the lower edge of the frame: at 1 after about a third of the blinks. It comes and goes only while the lids are shut.', strength: true },
+    { name: 'things', low: 0, high: 1, default: 0, does: 'How often a chair that nobody put there stands to one side, near and cut off by the lower edge of the frame: at 1 after about a third of the blinks. It comes and goes only while the lids are shut. A frame narrower than it is high has none.', strength: true },
   ],
   create(gpu, { seed = 0 } = {}) {
     const coarseLight = coarseLightOf(gpu);
@@ -2445,10 +2452,10 @@ export default {
         }));
     };
 
-    /** The chair as it is drawn at a frame, or null. Its place is found at the first frame it is drawn on, away from whoever stands while it is there. */
+    /** The chair as it is drawn at a frame, or null, as in every frame narrower than it is high. Its place is found at the first frame it is drawn on, away from whoever stands while it is there. */
     const chairNow = ({ values, info, seconds, width, height, places }) => {
       const chair = stretches.at(info, seconds, values.things ?? 0);
-      if (!chair) return null;
+      if (!chair || width < height) return null;
       for (const [from, kept] of seats) if (from > seconds || kept.until < seconds - 60) seats.delete(from);
       if (!seats.has(chair.from)) {
         const next = info.shuts(seconds, seconds + 120).map(middleOfShut).filter((m) => m > seconds);
