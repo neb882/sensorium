@@ -506,7 +506,7 @@ test('the worker passes by a blink that begins before `held`: through it the tra
     return (await ask({ type: 'track', which: 'made' })).samples;
   };
   // The first blink begins at 3 and the next long after it.
-  const [passed, heard, open] = [await made(4, { first: 3 }), await made(0, { first: 3 }), await made(4, { first: 3, closed: 0 })];
+  const [passed, heard, open] = [await made(4, { first: 3, uneven: 0 }), await made(0, { first: 3, uneven: 0 }), await made(4, { first: 3, uneven: 0, closed: 0 })];
   const part = (track) => track.map((x) => x.subarray(0, 14 * RATE));
   assert.ok(alike(part(passed), part(open)), 'passed by, the blink is not in the sound');
   assert.ok(!alike(part(heard), part(open)), 'and with no `held` it is');

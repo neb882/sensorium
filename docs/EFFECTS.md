@@ -353,8 +353,20 @@ PsychonautWiki's page of the same name. The dark closes in from the frame's edge
 in it, turning slowly, seen through an uneven round opening that dissolves at its edge. Very large dim clouds drift behind, and
 enormous blurred pillars, slabs, rings and stairs pass by, lit on the side that faces the scene and black on the other, with one
 more of them near the top. The ketamine draft shows it
-in about half of its versions, in place of the hall. Parameters: `distance`, `drift`, `clouds`, `shapes`, `soft`. Missing: a
+in about a third of its versions, in place of the hall. Parameters: `distance`, `drift`, `clouds`, `shapes`, `soft`. Missing: a
 drift that turns right round, and shapes seen from more than one side.
+
+### `hanging-lights`
+
+Built to [visual disconnection](https://effectindex.com/effects/visual-disconnection), with a plain name, as `receding` is.
+Page only, built, guessed (FX-104), to a second model's description of three replications by one maker
+(`docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md`, part D). The scene stays where it is and at
+its full size. It is seen two and three times over, and then everything but its lights sinks into black. A light is what stands
+out from its own picture. A small one, a bulb, keeps its soft edge and is there three times, with thin wavy lines of its own
+colour that drift slowly off it. A large one, a window or a sky, keeps its true edge and faintly lights what is beside it. What
+stands before it is seen dark against it and doubled, its second and third picture dissolve before their edges, and it has hardly
+any lines. The ketamine draft shows it in about a third of its versions. Parameters: `split`, `solid`, `dark`, `lights`, `trails`,
+`float`, `mute`. Missing: two pictures that drift against each other as two eyes' do, and a blur along the radius.
 
 ### `apparitions`
 
@@ -471,12 +483,13 @@ the scene, and this is inlaid in it. Page only, built, guessed. Tiles of stars, 
 surfaces of the scene. Each tile is a lighter, darker or slightly more vivid tone of the surface's own colour, and the
 surface's texture runs on under it. The groove between two tiles has a lit and a shaded edge; grooves pass over and under
 each other. Every figure is whole, and small whole stars stand at a patch's edge where a tile would be cut. Each patch slowly
-turns from stars to crosses and swells, and now and then a front crosses it, behind which it has another tiling. A larger
-`amount` brings more figures. Plain places take less than textured ones, green foliage about as much as stone, and a sky
-none. `tint` lays cyan, magenta, violet and gold in the grooves. `lift` carries one large pattern of 6 to 12
-folds in from the frame's edges, over the air too. It sticks to the scene and dims a little on a fast move. Parameters:
-`amount`, `size`, `line`, `depth`, `tone`, `edge`, `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns
-that follow a surface's depth, and a way to tell a wall nearly twice as light as the ground from a sky.
+turns from stars to crosses and swells, and now and then a front crosses it, behind which it has another tiling. A patch
+grows out from its middle as `amount` rises, so that the figures that stand are joined at any `amount`, and all stand at 1.
+Plain places take less than textured ones, green foliage about as much as stone, and a sky none. `tint` lays cyan, magenta,
+violet and gold in the grooves. `lift` carries one large pattern of 6 to 12 folds in from the frame's edges, over the air
+too. It sticks to the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
+`tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns that follow a surface's depth, and a way to tell a
+wall nearly twice as light as the ground from a sky.
 
 ### `climbing-figures`
 

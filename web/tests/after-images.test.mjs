@@ -22,6 +22,7 @@ import { ready } from './pagetools.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.mjs';
 import { Schedule, floorGap } from '../effects/blinks.js';
 import { defaultSeed } from '../lib/seed.js';
+import { takeOut } from '../lib/sitting.js';
 
 const W = 160, H = 90;
 const CLOSE = 0.3, SHUT = 5, STAYS = 2.5;
@@ -422,7 +423,7 @@ test('in the drafts that have it the bright side is the darker one behind the li
     const draft = JSON.parse(fs.readFileSync(path.join(ROOT, `web/profiles/${name}-draft.json`), 'utf8'));
     assert.equal(draft.closed.effects.at(-1).effect, 'after-images', `${name}: last, so that it moves no other's seed`);
     // Without its own blinks, whose linger would lie over the button's first moment.
-    const shut = await last({ ...draft, effects: draft.effects.filter((one) => one.effect !== 'blinks') }, held([0.25]), intensity);
+    const shut = await last(takeOut(draft, ['blinks']), held([0.25]), intensity);
     const [left, right] = [light(mean(shut, LEFT)), light(mean(shut, RIGHT))];
     assert.ok(left > 5 && left < right - 1 && right < 60, `${name}: ${left} on the bright side, ${right} on the dark one`);
     const [red, , blue] = mean(shut, RIGHT);
