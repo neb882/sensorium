@@ -2,8 +2,9 @@
 // 1. Where the sheets go, for the draft's `projections` in versions 0 to 31, two sheets each, by `barePlace` over the cells the
 //    effect reads from each picture: on the page's room and the dream's waiting room, living room and stairs each sheet lies
 //    wholly in one of the rectangles of bare wall written here by hand, and at least 24 versions have one. The dim room (the
-//    room at 0.12 of its light) is held to the same rectangles, and so keeps clear of its armchair. None hangs on the moss path,
-//    the street, the hillside, on the upper half of the last two, which is mostly sky, nor on the lower half of the street, mostly road.
+//    room at 0.12 of its light) is held to the same rectangles, and so keeps clear of its armchair. Two sheets never overlap. None hangs on the moss path,
+//    the street, the hillside, on the upper half of the last two, which is mostly sky, nor on the lower half of the street, mostly road, nor on an
+//    oval of one tone, the chest of a shirt and a deep blue sky over snow, drawn here. When they come and go is in paper-moments.test.mjs.
 // 2. The effect hangs them there, and each is lit as its wall is: the mean level of the whole sheet, its marks included, is
 //    1.0 to 1.5 times that of a ring of the picture outside it, and no level of it is over 0.9. On those five pictures.
 // 3. Through `object-alteration`, `projections` and `blinks` on a still scene that plays: the open frames between two blinks are
@@ -12,9 +13,12 @@
 // 4. A sheet comes and goes only at a fully shut frame, or at once where `panels` falls to 0; two draws are the same.
 // 5. With the camera moving, a sheet moves with its wall and holds still in what it says; carried off the frame, it is placed
 //    again at the next fully shut frame and not before.
-// 6. With `paper` 0 the effect draws the bytes it drew before, on a wall (projections-before.mjs, of before FX-75: one page, since FX-105 leaves out rough places).
+// 6. At a cut a page is let go in that frame, and hung on the wall of the new picture where it has a bare one. On the way down a page thins out with its shadow and
+//    marks. A page turned by the camera is drawn turned. At another size of the drawing it hangs in the same place, in all but 3 versions of 32.
+// 7. With `paper` 0 the effect draws the bytes it drew before, on a wall (projections-before.mjs, of before FX-75: one page, since FX-105 leaves out rough places).
 // Broken to prove it: the bar on the mean of a place's cells, and the rule for a sky taken out, each fail 1; the paper's light
-// a constant fails 2; what it says drawn from the second fails the first half of 3, and numbered by `info.spell` alone, from the first frame on, the second.
+// a constant fails 2; what it says drawn from the second fails the first half of 3, and numbered by `info.spell` alone, from the first frame on, the second. Sheets
+// kept over a cut, `uThere` always 1, the turn left out of the drawing and cells of whole pixels each fail their part of 6; `taken` ignored, `reaches` left out and BLUE_LIGHT 0.85 each fail 1.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -39,6 +43,8 @@ const PICTURES = {
   'the sky over the street': [`${DREAM}street.jpg`, 0, 0.5, 1, null],
   'the road': [`${DREAM}street.jpg`, 0.5, 1, 1, null],
 };
+/** Three pictures drawn here that have an even surface and no wall (`drawn` in the page): nothing hangs in them. */
+const MADE = ['an oval', 'a shirt', 'a blue sky over snow'];
 const [W, H] = [960, 540];
 const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/deliriants-draft.json'), 'utf8'));
 const place = draft.effects.findIndex((e) => e.effect === 'projections');
@@ -78,15 +84,30 @@ before(async () => {
       if (share < 1) for (let i = 0; i < image.data.length; i++) if (i % 4 < 3) image.data[i] = level(image.data[i]);
       images[name] = image;
     }
+    // Speckled ground, as rough as leaves, with an even thing on it; or a deep blue sky over bright snow.
+    const drawn = (levelOf) => {
+      const image = new ImageData(W, H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) image.data.set([...levelOf(x, y), 255], 4 * (y * W + x));
+      return image;
+    };
+    const speck = (x, y) => { const h = Math.imul((x >> 2) * 374761393 + (y >> 2) * 668265263, 1274126177) >>> 0; return 60 + 130 * ((h ^ (h >>> 15)) % 1000) / 1000; };
+    const grey = (v) => [v, v, v];
+    images['an oval'] = drawn((x, y) => (((x - 480) / 230) ** 2 + ((y - 250) / 200) ** 2 < 1 ? [196, 188, 176] : grey(speck(x, y))));
+    images['a shirt'] = drawn((x, y) => {
+      if (((x - 480) / 60) ** 2 + ((y - 90) / 75) ** 2 < 1) return grey(110 + 0.3 * speck(x, y)); // a head, with hair and a face's detail
+      const half = 60 + Math.min(Math.max(y - 160, 0) * 1.6, 130);
+      return y > 160 && y < 480 && Math.abs(x - 480) < half ? [84 + y / 40, 128 + y / 40, 150 + y / 40] : grey(speck(x, y));
+    });
+    images['a blue sky over snow'] = drawn((x, y) => (y < 300 ? [40 + y / 12, 95 + y / 10, 175 + y / 20] : grey(222 + 0.12 * speck(x, y))));
     const sheetMap = tools.sheetMapOf(gpu);
     window.paper = {
       kept, images, now: apiOf(tools.default), before: apiOf(old.default),
       cellsOf(name) {
         const texture = gpu.acquire(W, H, 'rgba8');
         gpu.upload(texture, W, H, images[name].data);
-        const { cells, cell } = sheetMap(texture, W, H);
+        const cells = sheetMap(texture, W, H);
         gpu.release(texture);
-        return { cell, cells: { ...cells, rough: [...cells.rough], bare: [...cells.bare], light: [...cells.light] } };
+        return { ...cells, rough: [...cells.rough], bare: [...cells.bare], light: [...cells.light] };
       },
       /** A picture of the room's size cut from a larger, faintly marked wall at (x, y), so that a camera can move over it. */
       wallAt(x, y) {
@@ -110,15 +131,16 @@ after(async () => {
 const within = (r, walls) => walls.some(([x0, y0, x1, y1]) => r.x0 >= x0 && r.y0 >= y0 && r.x1 <= x1 && r.y1 <= y1);
 
 test('a sheet hangs on bare wall or not at all: four rooms and a dim one, open ground, sky and road, versions 0 to 31', async () => {
-  for (const [name, [, , , , walls]] of Object.entries(PICTURES)) {
-    const { cells, cell } = await session.page.evaluate((n) => window.paper.cellsOf(n), name);
+  for (const [name, [, , , , walls]] of [...Object.entries(PICTURES), ...MADE.map((name) => [name, []])]) {
+    const cells = await session.page.evaluate((n) => window.paper.cellsOf(n), name);
     let hung = 0;
     let two = 0;
     for (let version = 0; version < 32; version++) {
-      const first = barePlace(seedOf(version), 0, cells, cell, W, H);
-      const second = barePlace(seedOf(version), 1, cells, cell, W, H, first ? [first] : []);
+      const first = barePlace(seedOf(version), 0, cells, W, H);
+      const second = barePlace(seedOf(version), 1, cells, W, H, first ? [first] : []);
       hung += Boolean(first);
       two += Boolean(second);
+      if (second) assert.ok(second.x0 >= first.x1 || second.x1 <= first.x0 || second.y0 >= first.y1 || second.y1 <= first.y0, `${name}, version ${version}: two sheets overlap`);
       for (const rect of [first, second].filter(Boolean)) {
         const where = `${name}, version ${version}: a sheet at ${rect.x0}, ${rect.y0} to ${rect.x1}, ${rect.y1}`;
         assert.ok(walls, where);
@@ -268,6 +290,103 @@ test('a sheet moves with its wall, keeps what it says, and once off the frame is
   assert.ok(got.slice(21, off).every((f) => f.says === got[21].says), 'it says something else while the eyes are open');
   assert.ok(again > off && got[again].shut >= 0.999, 'it is hung again at a shut frame');
   assert.ok(got[again].at >= 0 && got[again].right <= 480, 'and wholly in the frame');
+});
+
+test('at a cut a page is let go in that frame, and hung on the new wall if there is one', async () => {
+  const got = await session.page.evaluate((profile) => {
+    const { kept, images, now } = window.paper;
+    const clip = now.clip(profile, { allowFlicker: true, seeds: [3, 5] });
+    const out = [];
+    const names = [...Array(6).fill('room'), ...Array(6).fill('hillside'), ...Array(6).fill('waiting room')];
+    try {
+      names.forEach((name, i) => {
+        const { data, moved } = clip.frame(images[name], 1, {}, { seconds: 0.5 + i / 24 });
+        const { sheets } = kept.at(-1);
+        out.push({ name, cut: moved.cut, sheets, same: data.every((v, k) => v === images[name].data[k]) });
+      });
+    } finally {
+      clip.dispose();
+    }
+    return out;
+  }, profileOf([use('projections', PAPER), { ...BLINKS, params: { ...BLINKS.params, first: [[0, 20]] } }]));
+  assert.deepEqual(got.map((f) => f.cut), got.map((_, i) => i === 6 || i === 12), 'the follow sees the two cuts');
+  got.forEach((f, i) => {
+    if (f.name === 'hillside') assert.ok(!f.sheets.length && f.same, `frame ${i}: a page of the room hangs over the hillside`);
+    else assert.ok(f.sheets.length >= 1 && f.sheets.every((s) => within(s, PICTURES[f.name][4])), `frame ${i}: no page on the wall of the ${f.name}`);
+  });
+});
+
+test('on the way down a page thins out with its shadow and its marks, evenly', async () => {
+  const got = await session.page.evaluate(({ profile, W }) => {
+    const { kept, images, now } = window.paper;
+    const image = images['waiting room'];
+    const clip = now.clip(profile, { allowFlicker: true, seeds: [3, 5] });
+    const out = [];
+    try {
+      for (let i = 0; i <= 28; i++) {
+        const { data } = clip.frame(image, i < 4 ? 0.5 : 0.5 - (i - 4) / 48, {}, { seconds: 1 + i / 24 });
+        const [s] = kept.at(-1).sheets;
+        let sum = 0;
+        if (s) for (let y = Math.floor(s.y0); y < s.y1 + 6; y++) for (let k = 4 * (y * W + Math.floor(s.x0)); k < 4 * (y * W + Math.ceil(s.x1) + 6); k++) sum += Math.abs(data[k] - image.data[k]);
+        out.push(sum);
+      }
+    } finally {
+      clip.dispose();
+    }
+    return out;
+  }, { profile: profileOf([use('projections', { ...PAPER, panels: [[0, 0], [1, 1]] }), { ...BLINKS, params: { ...BLINKS.params, first: [[0, 20]] } }]), W });
+  const share = got.map((v) => v / got[0]);
+  console.log(`# of the page there is ${share.map((v) => v.toFixed(2)).join(' ')}`);
+  assert.ok(got[0] > 1e5 && share.slice(0, 5).every((v) => v === 1), 'at a half it is whole');
+  for (let i = 5; i < share.length; i++) assert.ok(share[i] < share[i - 1] && share[i - 1] - share[i] < 0.08, `frame ${i}: from ${share[i - 1]} to ${share[i]}`);
+  assert.ok(Math.abs(share[16] - 0.5) < 0.05, `half way down ${share[16]} of it is there`);
+  assert.ok(share.at(-1) < 0.02, `${share.at(-1)} is left at the end`);
+});
+
+test('a page turned by the camera is drawn turned, and hangs in the same place at every size of the drawing', async () => {
+  const got = await session.page.evaluate(async ({ seeds, W, H }) => {
+    const tools = await import('./effects/projections.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const { images } = window.paper;
+    const gpu = createGpu(document.createElement('canvas'));
+    const map = tools.sheetMapOf(gpu);
+    const whole = new OffscreenCanvas(W, H);
+    whole.getContext('2d').putImageData(images['waiting room'], 0, 0);
+    const texture = gpu.acquire(W, H, 'rgba8');
+    gpu.upload(texture, W, H, images['waiting room'].data);
+    const [output, bytes] = [gpu.acquire(W, H, 'rgba32f'), gpu.acquire(W, H, 'rgba8')];
+    const copy = gpu.program('test/copy', 'uniform sampler2D uImage;\nout vec4 outColour;\nvoid main() { outColour = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0); }');
+    const made = tools.default.create(gpu, { seed: seeds[0] });
+    const values = { panels: 1, drawing: 0, frames: 0, paper: 1, lean: 0, solid: 0.4, scroll: 0 };
+    for (const [i, turn] of [0, 0.3].entries()) made.apply({ input: texture, output, values, info: { seconds: i / 24, repeat: false, shut: 0, spell: 0, moved: { x: 0, y: 0, turn, zoom: 1, cuts: 0 } }, width: W, height: H });
+    gpu.pass({ program: copy, inputs: { uImage: output }, target: bytes });
+    const drawn = gpu.readback(bytes);
+    const [s] = made.sheets;
+    // Where the paper's own pale yellow is: in the turned frame of the sheet, and out of it.
+    let [inside, missed, outside] = [0, 0, 0];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const k = 4 * (y * W + x);
+      const [dx, dy] = [x + 0.5 - (s.x0 + s.x1) / 2, y + 0.5 - (s.y0 + s.y1) / 2];
+      const [u, v] = [Math.abs(Math.cos(s.turn) * dx + Math.sin(s.turn) * dy) - (s.x1 - s.x0) / 2, Math.abs(-Math.sin(s.turn) * dx + Math.cos(s.turn) * dy) - (s.y1 - s.y0) / 2];
+      const lighter = drawn[k] - images['waiting room'].data[k] > 8;
+      if (Math.max(u, v) < -2 && Math.max(u, v) > -7) { inside++; missed += !lighter; } else if (Math.max(u, v) > 2) outside += lighter;
+    }
+    const spots = [[1280, 720], [960, 540], [854, 480], [640, 360]].map(([w, h]) => {
+      const context = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(whole, 0, 0, w, h);
+      const small = gpu.acquire(w, h, 'rgba8');
+      gpu.upload(small, w, h, context.getImageData(0, 0, w, h).data);
+      const cells = map(small, w, h);
+      gpu.release(small);
+      return seeds.map((seed) => { const r = tools.barePlace(seed, 0, cells, w, h); return r && [r.x0 / w, r.y0 / h, r.x1 / w, r.y1 / h].map((v) => Math.round(v * 200)).join(' '); });
+    });
+    return { turn: s.turn, inside, missed, outside, moved: spots.map((spot) => spot.filter((at, i) => at !== spots[1][i]).length) };
+  }, { seeds: Array.from({ length: 32 }, (_, v) => seedOf(v)), W, H });
+  console.log(`# turned by ${got.turn}: of ${got.inside} points just inside its edge ${got.missed} are bare, and ${got.outside} outside it are not; at 1280, 960, 854 and 640 wide ${got.moved.join(', ')} of 32 versions hang elsewhere than at 960`);
+  assert.equal(got.turn, 0.3);
+  assert.ok(got.inside > 500 && got.missed < 0.05 * got.inside && got.outside === 0, 'the page is not drawn where it is turned to');
+  assert.ok(got.moved.every((n) => n <= 3), `${got.moved} versions hang elsewhere at another size`);
 });
 
 test('with paper 0 the effect draws what it drew before, to the byte', async () => {

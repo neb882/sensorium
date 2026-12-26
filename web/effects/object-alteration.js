@@ -34,7 +34,8 @@
 // ring is wide (ZONE), and the tilt, stretch and shift of a thing are made smaller together (`held`) until the picture is
 // nowhere drawn more than twice as large as it is, nor smaller than 1 / 1.6 of it (`sizesOf`, SIZES). The limit is the
 // effect's, so no profile can fold a picture. A wide zone leaves room for fewer things: one or two at a blink, one in an
-// upright picture.
+// upright picture. The wide ring reaches the picture's edge more often, and what is read beyond it is the picture mirrored: `besideEdge`
+// turns the shift of a thing near an edge toward it, and makes its tilt less where that is not enough.
 //
 // Between spells it holds still: every other frame draws the warps of the last spell as they were set, each middle carried
 // by the session's one follow (`info.moved`, lib/follow.js, WB-52; handed on every frame, to `observe` as well), so a patch rides with the scene as a
@@ -208,11 +209,44 @@ export function held(patch) {
   return at(low);
 }
 
+/** How deep a strip a patch has mirrored at the picture's edge, a part of the height: how far beyond the picture it reads at the most, along the four edges. */
+export function stripOf(patch, width, height) {
+  let deep = 0;
+  const reach = ZONE * patch.h;
+  const at = (x, y) => {
+    if (Math.hypot(x - patch.x, y - patch.y) >= reach) return;
+    const [u, v] = readAt(patch, x, y);
+    deep = Math.max(deep, -u, -v, u - (width - 1), v - (height - 1));
+  };
+  const step = Math.max(patch.h / 12, 1);
+  for (let k = -reach; k <= reach; k += step) {
+    for (const y of [0, height - 1]) if (patch.x + k >= 0 && patch.x + k <= width - 1) at(patch.x + k, y);
+    for (const x of [0, width - 1]) if (patch.y + k >= 0 && patch.y + k <= height - 1) at(x, patch.y + k);
+  }
+  return deep / height;
+}
+
+/** How near an edge a thing's middle is, in half-sides, for its shift to go toward that edge and not away from it. */
+const BESIDE = 2;
+/** The deepest strip that is left as it is (of the height); a deeper one takes from the tilt, down to LEAST_TILT of it. */
+const STRIP = 0.02;
+const LEAST_TILT = 0.4;
+
+/** A patch that reads less beyond the picture (FX-109, round 2). A thing that moves away from an edge near it leaves a strip there with nothing to show,
+ *  which is filled by the picture mirrored: a leg that crosses itself. So near an edge the shift goes toward it, and where the tilt alone leaves a deep
+ *  strip the tilt is less. */
+export function besideEdge(patch, width, height) {
+  const toward = (shift, before, behind) => (Math.min(before, behind) >= BESIDE * patch.h ? shift : (before <= behind ? -1 : 1) * Math.abs(shift));
+  let out = { ...patch, dx: toward(patch.dx, patch.x, width - 1 - patch.x), dy: toward(patch.dy, patch.y, height - 1 - patch.y) };
+  for (let k = 0.9; k >= LEAST_TILT - 1e-9 && stripOf(out, width, height) > STRIP; k -= 0.1) out = { ...out, tilt: k * patch.tilt };
+  return out;
+}
+
 /** The new patches of spell `spell` over the coarse light `grid`, beside those `kept`: [{ x, y, h, tilt, stretch, axis, dx, dy }]. */
 export function freshOf(grid, width, height, values, seed, spell, kept = []) {
   const count = Math.min(MOST, Math.max(1, Math.round(values.patches))) - kept.length;
   const places = choose(candidatesOf(grid, width, height, values.largest ?? LARGEST, values.whole ?? 0, values.smallest ?? SMALLEST), count, kept, seed, spell);
-  return places.map((place, i) => held({ ...place, ...numbersOf(seed, spell, i, values, height) }));
+  return places.map((place, i) => held(besideEdge({ ...place, ...numbersOf(seed, spell, i, values, height) }, width, height)));
 }
 
 /** For the tests and the sheets: the last frame drawn, { shut, spell, patches: [{ x, y, h, tilt, stretch, axis, dx, dy }] }

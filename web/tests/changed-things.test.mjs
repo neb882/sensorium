@@ -10,15 +10,18 @@
 //    things of ten the middle is carried 0.03 of the height or more, or the thing turns by 6 degrees or more. On every picture
 //    and in every version of the draft at least one thing changes at a blink.
 // 4. The copy reads where the shader reads: over a picture whose colours say where each pixel is, within 0.05 pixel.
+// 5. What is read beyond the picture is the picture mirrored. Over the 192 blinks of the draft at 1, the strip of it at an edge is deeper than 0.02 of the
+//    height at 45 blinks or fewer on the hillside and 70 on the upright room, and nowhere deeper than 0.06. Round 1 had 113 and 102.
+// 6. The zones of two things of one blink never meet, and both of them are drawn (in 4, with two things).
 // Broken to prove it: ZONE at 1.6 with `held` taken out fails 1 and 2; SIZES at 0.625 and 1.375, a quarter where today's is
-// about a third, fails 3; the shader's weight read from 1.1 half-sides on fails 4.
+// about a third, fails 3; the shader's weight read from 1.1 half-sides on fails 4; `besideEdge` left out fails 5; `meet` that says no fails 6, and the shader's second thing left out fails 4.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { ZONE, freshOf, readAt } from '../effects/object-alteration.js';
+import { ZONE, freshOf, readAt, stripOf } from '../effects/object-alteration.js';
 import { versionSeed } from '../lib/seed.js';
 
 const PICTURES = [['hillside', './scenes/hillside.jpg'], ['room', './scenes/room.jpg'], ['moss path', './photo.png'], ['street', './scenes/dream/street.jpg'], ['upright room', './scenes/room.jpg', 540, 960]];
@@ -136,35 +139,66 @@ test('nine things of ten are carried 0.03 of the height or turned by 6 degrees, 
   }
 });
 
+test('the strip mirrored at the picture\'s edge is rare and never deep', () => {
+  for (const [name, most] of [['hillside', 45], ['upright room', 70]]) {
+    const picture = grids.find((g) => g.name === name);
+    const deepest = new Map();
+    for (const { version, spell, patch } of thingsOf(picture, draftAt(1))) {
+      const key = `${version} ${spell}`;
+      deepest.set(key, Math.max(deepest.get(key) ?? 0, stripOf(patch, picture.width, picture.height)));
+    }
+    const deep = [...deepest.values()].filter((d) => d > 0.02).length;
+    console.log(`# ${name}: a strip deeper than 0.02 of the height at ${deep} of ${deepest.size} blinks, the deepest ${Math.max(...deepest.values()).toFixed(3)}`);
+    assert.equal(deepest.size, VERSIONS.length * SPELLS.length);
+    assert.ok(deep <= most, `${name}: ${deep} blinks have a strip deeper than 0.02`);
+    assert.ok(Math.max(...deepest.values()) <= 0.06, `${name}: a strip of ${Math.max(...deepest.values())}`);
+  }
+});
+
+test('the zones of two things of one blink never meet', () => {
+  let pairs = 0;
+  for (const picture of grids) {
+    const blinks = new Map();
+    for (const { version, spell, patch } of thingsOf(picture, draftAt(1))) blinks.set(`${version} ${spell}`, [...(blinks.get(`${version} ${spell}`) ?? []), patch]);
+    for (const [key, [a, b]] of blinks) {
+      if (!b) continue;
+      pairs++;
+      assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= ZONE * (a.h + b.h) - 1e-6, `${picture.name}, ${key}: two zones meet`);
+    }
+  }
+  assert.ok(pairs > 500, `${pairs} blinks change two things`);
+});
+
 test('the JavaScript copy of the map reads where the shader reads', async () => {
-  const [width, height] = [320, 180];
+  const [width, height] = [480, 180];
   const got = await session.page.evaluate(async ({ width, height }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const tools = await import('./effects/object-alteration.js');
     const { COLOUR_GLSL } = await import('./lib/colour-glsl.js');
     const gpu = createGpu(document.createElement('canvas'));
-    // Red and green are in linear light the pixel's own place, with a dark and a light square for the effect to choose.
-    const where = gpu.program('test/where', `out vec4 outColour;\n${COLOUR_GLSL}\nvoid main() { vec2 p = gl_FragCoord.xy; bool thing = abs(p.x - 100.0) < 24.0 && abs(p.y - 80.0) < 24.0; outColour = vec4(linearToSrgb(vec3(p.x / ${width}.0, p.y / ${height}.0, thing ? 1.0 : 0.0)), 1.0); }`);
+    // Red and green are in linear light the pixel's own place, with two light squares for the effect to choose.
+    const where = gpu.program('test/where', `out vec4 outColour;\n${COLOUR_GLSL}\nvoid main() { vec2 p = gl_FragCoord.xy; bool thing = (abs(p.x - 100.0) < 24.0 || abs(p.x - 370.0) < 24.0) && abs(p.y - 90.0) < 24.0; outColour = vec4(linearToSrgb(vec3(p.x / ${width}.0, p.y / ${height}.0, thing ? 1.0 : 0.0)), 1.0); }`);
     const back = gpu.program('test/back', `uniform sampler2D uImage;\nout vec4 outColour;\n${COLOUR_GLSL}\nvoid main() { outColour = vec4(srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb), 1.0); }`);
     const [input, output, linear] = [0, 1, 2].map(() => gpu.acquire(width, height, 'rgba32f'));
     gpu.pass({ program: where, target: input });
     const made = tools.default.create(gpu, { seed: 5 });
-    made.apply({ input, output, width, height, info: { repeat: false, shut: 1, spell: 0, moved: { x: 0, y: 0, turn: 0, zoom: 1 } }, values: { amount: 1, tilt: 12, stretch: 0.2, shift: 0.05, patches: 1, keep: 0, least: 0.75, smallest: 0.24, largest: 0.3, whole: 0 } });
+    made.apply({ input, output, width, height, info: { repeat: false, shut: 1, spell: 0, moved: { x: 0, y: 0, turn: 0, zoom: 1 } }, values: { amount: 1, tilt: 12, stretch: 0.2, shift: 0.05, patches: 2, keep: 0, least: 0.75, smallest: 0.24, largest: 0.3, whole: 1 } });
     gpu.pass({ program: back, inputs: { uImage: output }, target: linear });
     return { patches: tools.seen.patches, read: [...gpu.readFloats(linear)] };
   }, { width, height });
-  assert.equal(got.patches.length, 1);
-  const [patch] = got.patches;
-  let [worst, n] = [0, 0];
+  assert.equal(got.patches.length, 2);
+  let worst = 0;
+  const carried = [0, 0];
   for (let y = 2; y < height - 2; y += 3) for (let x = 2; x < width - 2; x += 3) {
-    const [u, v] = Math.hypot(x - patch.x, y - patch.y) < ZONE * patch.h ? readAt(patch, x, y) : [x, y];
+    const i = got.patches.findIndex((p) => Math.hypot(x - p.x, y - p.y) < ZONE * p.h);
+    const [u, v] = i >= 0 ? readAt(got.patches[i], x, y) : [x, y];
     if (u < 1 || v < 1 || u > width - 2 || v > height - 2) continue; // mirrored at the edge
     const k = 4 * (y * width + x);
     worst = Math.max(worst, Math.hypot(got.read[k] * width - 0.5 - u, got.read[k + 1] * height - 0.5 - v));
-    n += Math.hypot(u - x, v - y) > 1;
+    if (i >= 0) carried[i] += Math.hypot(u - x, v - y) > 1;
   }
-  console.log(`# the two differ by at most ${worst.toFixed(4)} pixel; ${n} of the points read are carried more than a pixel`);
-  assert.ok(n > 500, `${n} points are carried`);
+  console.log(`# the two differ by at most ${worst.toFixed(4)} pixel; ${carried.join(' and ')} of the points read are carried more than a pixel`);
+  assert.ok(Math.min(...carried) > 300, `${carried} points are carried`);
   assert.ok(worst < 0.05, `the copy is ${worst} pixels off the shader`);
 });
 
