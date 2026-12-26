@@ -36,7 +36,7 @@ body {
   color: var(--text);
   font: 16px/1.5 system-ui, sans-serif;
 }
-header, main, #status { max-width: 62rem; margin: 0 auto; }
+header, main, #status, #preparing { max-width: 62rem; margin: 0 auto; }
 h1 { margin: 0 0 4px; font-size: 1.5rem; }
 h2 { margin: 0 0 12px; font-size: 1.25rem; overflow-wrap: anywhere; }
 p { overflow-wrap: anywhere; }
@@ -112,3 +112,13 @@ progress { width: 100%; max-width: 32rem; height: 1rem; accent-color: var(--acce
 .field textarea { width: 100%; max-width: 40rem; min-height: 8rem; resize: vertical; }
 #comment, #between { max-width: 44rem; }
 #begin-why { margin: 8px 0 0; }
+
+/* A set of the drafts together (WB-74): one clip, and a letter for each. A letter whose clip has been seen has a line under it. */
+#pick .clip { max-width: 640px; margin: 0 0 8px; }
+#pick .frame canvas { max-width: 640px; }
+#pick .row { max-width: 640px; }
+#pick p { margin: 0 0 8px; }
+#pick-next { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+#pick-clips button { flex: 1 1 0; min-width: 0; padding: 6px 0; }
+#pick-clips button[aria-pressed="true"] { border: 2px solid var(--accent); font-weight: 600; }
+#pick-clips button.played { text-decoration: underline; text-underline-offset: 4px; }

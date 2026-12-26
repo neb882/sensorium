@@ -2,14 +2,20 @@
 // before the first is shown, and one file of the rater's choices saved on their own device. Nothing is sent anywhere and
 // nothing is stored: the page reads its own files by relative addresses and writes nothing but the file the rater saves.
 //
+// Since WB-74 the sets it lists ask otherwise (format 2): five clips one at a time, of which the rater picks one, and then that
+// one at three strengths. Those clips play by the clock and are counted while they play. The pairs' code stays: a pair with one
+// effect in and out is still the way an effect is rated.
+//
 // Blinding: the page's words, attributes, title and console never name a profile, a draft, an effect, a file, a side
 // or an intensity. The substance's own word is the one name it says. An error is shown in generic words: an error of
 // the api, which names effects, is never passed on.
-import { createCounting, loadSet, countClip, parityOf, sceneFrame, sideProfile, sideSeeds, sideIntensity, onWholeGraphics, SittingError } from './lib/sitting.js';
+import { createCounting, loadSet, countClip, parityOf, sceneFrame, placeFrame, sideProfile, sideSeeds, sideIntensity, onWholeGraphics, sha256Hex, SittingError } from './lib/sitting.js';
+import { FlashCounter } from './lib/flash.js';
 import { GraphicsLost } from './lib/gpu.js';
 
 const SETS = 'rate/sets/index.json'; // the sets the page offers, in order, by name
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
+const AGAIN = 2; // guessed: how often each clip of a set of format 2 is played before a choice (WB-74)
 const GUESS = 1.5; // guessed (docs/RATING.md): the time of choosing, as a multiple of the clips' own seconds
 const SECOND = 1000;
 const GRAPHICS_WAIT_WORDS = 'This device took the graphics back. The page is waiting for them, and then this starts again from the first frame.';
@@ -39,6 +45,10 @@ const state = {
   firstEnded: 0, // performance.now() at the end of the trial's first play
   holds: new Set(),
   input: null, // the input frame on show, for "Hold to see the original"
+  next: null, // the stream of numbers of a set of format 2 (WB-74), from its order seed
+  turn: null, // the press of a letter under way in a set of format 2: another press, or a stop, puts another or null here
+  shown: 0, // which of a question's clips is on show, in a set of format 2
+  code: null, // the sha256 of the scripts and lists the page drew with, for the file
 };
 
 function fail(text) {
@@ -62,6 +72,7 @@ function endWithoutGraphics() {
   if (!state.parts.some((one) => one.status === 'rated')) return false;
   $('counting').hidden = true;
   $('trial').hidden = true;
+  closeQuestion();
   $('ended-early').hidden = false;
   finish();
   return true;
@@ -317,6 +328,230 @@ function next() {
   showComment();
 }
 
+// ---- a set of the drafts together (format 2, WB-74): one clip at a time, and which is closest ----
+
+const LETTERS = 'ABCDE';
+
+function shuffled(list, next) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * The first question of a set of format 2 from its stream: the scene by lot, the set's sides in an order by lot, and each in a
+ * version by lot, from 0 to 2147483647 as a visit to the page draws its own.
+ */
+export function firstQuestion(next, set) {
+  const names = Object.keys(set.places);
+  const place = names[Math.floor(next() * names.length)];
+  const clips = shuffled(Object.keys(set.sides), next).map((side) => ({ side, version: Math.floor(next() * 2 ** 31), intensity: sideIntensity(set, side) }));
+  return { question: 'which', place, clips };
+}
+
+/** The second: the clip chosen, in the same scene and version, at the set's levels in an order by lot. It names nothing the rater did not choose. */
+export function secondQuestion(next, set, { place }, { side, version }) {
+  return { question: 'strength', place, clips: shuffled(set.levels, next).map((intensity) => ({ side, version, intensity })) };
+}
+
+const WORDS = {
+  which: { ask: (what) => `Which of the five is closest to what you remember or know of ${what}?`, none: 'None of them' },
+  strength: { ask: (what) => `The clip you chose, at three strengths. Which is closest to what you remember or know of ${what}?`, none: 'I cannot tell' },
+};
+
+/**
+ * Plays one clip by the clock: a frame the device is too slow to draw is passed over, as the page's own video passes it. Resolves
+ * with `{ rate, damped, counted }` when the clip's time is up, or with null when stopped. `onFirst` is called at its first frame.
+ */
+function playOne(record, clip, onFirst) {
+  const { set, places, profiles } = state.loaded;
+  const made = state.counting.api.clip(sideProfile(set, clip.side, profiles), { version: clip.version, settle: true, allowFlicker: true, blocks: true, guard: state.flashing === 'reduced' });
+  const counter = new FlashCounter();
+  let stopped = false;
+  const waiting = new AbortController();
+  const handle = { stop() { stopped = true; waiting.abort(); } };
+  handle.done = (async () => {
+    let drawn = 0;
+    let damped = false;
+    let last = -1;
+    let began = null;
+    try {
+      await made.ready({ signal: waiting.signal }); // the pictures the clip shows have come before its first frame
+      while (!stopped) {
+        const i = began === null ? 0 : Math.floor(((performance.now() - began) / SECOND) * set.fps + 1e-9);
+        if (i >= set.frames) break;
+        if (i !== last) {
+          const image = made.frame(placeFrame(places[record.place], set, i), clip.intensity, {}, { seconds: i / set.fps });
+          paint($('pick-view'), image);
+          counter.push(image.blocks, i / set.fps);
+          damped ||= image.damp < 1;
+          if (!state.shownSize) {
+            const box = $('pick-view').getBoundingClientRect();
+            state.shownSize = [Math.round(box.width), Math.round(box.height)];
+          }
+          if (began === null) {
+            began = performance.now();
+            onFirst();
+          }
+          last = i;
+          drawn += 1;
+        }
+        await nextFrame();
+      }
+      return stopped ? null : { rate: drawn / set.frames, damped, counted: counter.worst.output.worstBlock };
+    } finally {
+      made.dispose();
+    }
+  })();
+  return handle;
+}
+
+const pickButtons = () => [...$('pick-clips').children];
+const answersOpen = () => state.trial.clips.every((clip) => clip.plays > 0);
+
+/** What to do now, in one line under the clip. */
+function sayNext(ended = null) {
+  const { clips, answer: given } = state.trial;
+  const left = clips.findIndex((clip) => !clip.plays);
+  const said = ended === null ? '' : `Clip ${LETTERS[ended]} has ended. `;
+  if (left >= 0) $('pick-note').textContent = `${said}Now press ${LETTERS[left]}.`;
+  else if (given === null) $('pick-note').textContent = 'Now choose. A letter plays its clip again.';
+  else $('pick-note').textContent = given === 'none' ? `You chose "${$('pick-none').textContent}".` : `You chose clip ${given}.`;
+}
+
+const STOPPED = 'The clip stopped. Press its letter to play it again.';
+
+/** Stops the clip that plays, or waits to: it has not ended, and does not count as seen. */
+function stopPick(words) {
+  stopPlay();
+  state.turn = null;
+  $('pick-note').textContent = words;
+}
+
+async function playPick(n) {
+  stopPlay();
+  const record = state.trial;
+  const clip = record.clips[n];
+  const turn = {};
+  state.turn = turn;
+  state.shown = n;
+  const view = $('pick-view');
+  view.getContext('2d', { colorSpace: 'srgb' }).clearRect(0, 0, view.width, view.height); // no clip's last frame under another's letter
+  $('pick-letter').textContent = `Clip ${LETTERS[n]}`;
+  showPickAnswer();
+  if (document.hidden) { // the clock would run on with nothing drawn, and the clip would count as seen
+    stopPick(STOPPED);
+    return;
+  }
+  const mine = () => state.turn === turn;
+  const playing = () => { $('pick-note').textContent = answersOpen() ? 'Playing.' : `Playing. You choose once you have seen all ${record.clips.length}.`; };
+  let result = null;
+  try {
+    // The clip is played again from its first frame where the graphics were lost under it (WB-68): until then it has not ended.
+    result = await onWholeGraphics(state.counting.gpu, () => {
+      if (!mine()) return null; // another clip was pressed, or this one stopped, while the page waited
+      $('pick-note').textContent = 'Getting the clip ready.';
+      state.play = playOne(record, clip, playing);
+      return state.play.done;
+    }, () => { if (mine()) $('pick-note').textContent = GRAPHICS_WAIT_WORDS; });
+  } catch (error) {
+    // An error of the api names effects, so it is not shown or logged.
+    if (!mine()) return;
+    stopPlay();
+    if (error instanceof GraphicsLost && endWithoutGraphics()) return;
+    fail('Something went wrong drawing the clips, so this sitting cannot go on. Nothing was sent anywhere.');
+    return;
+  }
+  if (!result || !mine()) return;
+  state.play = null;
+  state.turn = null;
+  const before = answersOpen();
+  clip.plays += 1;
+  clip.rate = clip.rate === null ? result.rate : Math.min(clip.rate, result.rate);
+  clip.damped ||= result.damped;
+  clip.counted = Math.max(clip.counted ?? 0, result.counted);
+  pickButtons()[n].classList.add('played');
+  if (!before && answersOpen()) {
+    state.firstEnded = performance.now();
+    $('pick-this').disabled = false;
+    $('pick-none').disabled = false;
+  }
+  sayNext(n);
+}
+
+function showPickAnswer() {
+  const { answer: given } = state.trial;
+  const letter = LETTERS[state.shown];
+  pickButtons().forEach((button, n) => button.setAttribute('aria-pressed', String(n === state.shown)));
+  $('pick-this').textContent = `Clip ${letter} is the closest`;
+  $('pick-this').setAttribute('aria-pressed', String(given === letter));
+  $('pick-none').setAttribute('aria-pressed', String(given === 'none'));
+  $('pick-next').disabled = given === null;
+}
+
+function pickAnswer(given) {
+  if (!state.trial || !answersOpen()) return;
+  state.trial.answer = given;
+  state.trial.ms = Math.round(performance.now() - state.firstEnded);
+  showPickAnswer();
+  sayNext();
+}
+
+function showQuestion({ question, place, clips }) {
+  const { set } = state.loaded;
+  state.trial = { question, place, clips: clips.map((clip) => ({ ...clip, plays: 0, rate: null, damped: false, counted: null })), answer: null, ms: null };
+  $('pick-number').textContent = `Question ${state.records.length + 1} of 2.`;
+  $('pick-question').textContent = WORDS[question].ask(set.substance);
+  $('pick-none').textContent = WORDS[question].none;
+  $('pick-this').disabled = true;
+  $('pick-none').disabled = true;
+  $('pick-clips').replaceChildren(...clips.map((_, n) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = LETTERS[n];
+    button.setAttribute('aria-label', `Play clip ${LETTERS[n]}`);
+    button.addEventListener('click', () => playPick(n));
+    return button;
+  }));
+  [$('pick-view').width, $('pick-view').height] = set.size;
+  $('notice').hidden = true; // one line under the answers says it while a question is open, so that the clip stands higher
+  $('pick').hidden = false;
+  window.scrollTo(0, 0);
+  playPick(0);
+}
+
+function closeQuestion() {
+  $('pick').hidden = true;
+  $('notice').hidden = false;
+}
+
+function pickNext() {
+  const record = state.trial;
+  if (!record || record.answer === null) return;
+  stopPlay();
+  state.turn = null;
+  state.records.push(record);
+  state.trial = null;
+  if (record.question === 'which' && record.answer !== 'none') {
+    showQuestion(secondQuestion(state.next, state.loaded.set, record, record.clips[LETTERS.indexOf(record.answer)]));
+    return;
+  }
+  closeQuestion();
+  showComment();
+}
+
+/** The sha256 of every script and list the page has read by now, in the order of their names: which code drew a file's clips. */
+async function codeSha() {
+  const here = new URL('.', location.href).href;
+  const names = [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name.split('?')[0]))]
+    .filter((name) => name.startsWith(here) && /\.(js|json)$/.test(name) && !name.includes('/rate/sets/')).map((name) => name.slice(here.length)).sort();
+  const lines = await Promise.all(names.map(async (name) => `${name} ${await sha256Hex(await (await fetch(name, { cache: 'force-cache' })).arrayBuffer())}`));
+  return { files: names.length, sha256: await sha256Hex(new TextEncoder().encode(lines.join('\n'))) };
+}
+
 // ---- after a substance, between two, the end ----
 
 function showComment() {
@@ -423,24 +658,31 @@ function watchHold() {
   const letGo = () => { release('key'); release('pointer'); };
   window.addEventListener('blur', letGo);
   document.addEventListener('visibilitychange', letGo);
+  // A clip played by the clock would run on unseen while the page is hidden, and count as watched: it stops instead (WB-74).
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state.turn) stopPick(STOPPED);
+  });
 }
 
 // ---- the file ----
 
-/** The saved file's object (format 2): the sitting's own fields and one entry for each set that passed its check. */
+/** The saved file's object (format 3): the sitting's own fields and one entry for each set that passed its check. */
 function sittingFile() {
   const label = $('label').value.trim();
   return {
     kind: 'sensorium-rating',
-    format: 2,
+    format: 3,
     sitting: state.sitting,
     label: label || null,
     flashing: state.flashing,
+    seen_page: document.querySelector('input[name="seen-page"]:checked')?.value ?? null,
+    code: state.code,
     shown_size: state.shownSize,
     sets: state.parts.map((part) => {
       const entry = { set: part.loaded.set.name, set_sha256: part.loaded.sha256 };
       if (part.status === 'skipped') return { ...entry, basis: 'skipped' };
       if (part.status !== 'rated') return { ...entry, basis: 'not-reached' };
+      if (part.loaded.set.format === 2) return { ...entry, basis: part.basis, order_seed: part.orderSeed, parity: part.parity, picks: part.records, comment: part.comment };
       return {
         ...entry,
         basis: part.basis,
@@ -499,6 +741,21 @@ async function startPart(part) {
   state.orderSeed = crypto.getRandomValues(new Uint32Array(1))[0];
   const { set } = part.loaded;
   for (const word of document.querySelectorAll('.substance')) word.textContent = set.substance;
+  if (set.format === 2) {
+    $('preparing').hidden = false;
+    try {
+      state.parity = await onWholeGraphics(state.counting.gpu, () => parityOf(state.counting.api, state.loaded));
+    } catch (error) {
+      $('preparing').hidden = true;
+      if (error instanceof GraphicsLost && endWithoutGraphics()) return;
+      fail('The clips could not be drawn in this browser, so none is shown. Nothing was sent anywhere.');
+      return;
+    }
+    $('preparing').hidden = true;
+    state.next = mulberry32(state.orderSeed);
+    showQuestion(firstQuestion(state.next, set));
+    return;
+  }
   $('count-progress').value = 0;
   $('count-status').textContent = '';
   $('counting').hidden = false;
@@ -528,9 +785,10 @@ function begin() {
   state.flashing = document.querySelector('input[name="flashing"]:checked').value;
   for (const box of document.querySelectorAll('input[name="flashing"]')) box.disabled = true;
   for (const part of state.parts) {
-    part.basis = document.querySelector(`input[name="basis-${part.index}"]:checked`)?.value ?? 'rather-not-say';
+    part.basis = document.querySelector(`input[name="basis-${part.index}"]:checked`)?.value ?? 'skipped';
     part.status = part.basis === 'skipped' ? 'skipped' : 'pending';
   }
+  codeSha().then((code) => { state.code = code; }, () => {}); // null where it could not be read
   $('intro').hidden = true;
   $('home').hidden = true; // a sitting is under way, and nothing is stored: a stray tap would lose it
   advance();
@@ -542,7 +800,7 @@ function updateBegin() {
   const chosen = Boolean(document.querySelector('input[name="flashing"]:checked'));
   $('begin').disabled = !chosen || !rated;
   $('begin-why').textContent = !chosen ? 'Choose how the clips are shown, as made or with flashing reduced, to begin.'
-    : rated ? '' : 'Every substance is skipped, so there is nothing to rate. Choose another way for at least one to begin.';
+    : rated ? '' : 'Every substance is skipped, so there is nothing to rate. Choose another answer for at least one you know to begin.';
 }
 
 const CHOICES = [
@@ -554,6 +812,10 @@ const CHOICES = [
 
 /** The minutes a substance takes, about: its trials times each clip's seconds, times GUESS for choosing, in whole minutes (at least one). */
 export function minutesOf(set) {
+  if (set.format === 2) {
+    const clips = Object.keys(set.sides).length + set.levels.length;
+    return { questions: 2, minutes: Math.max(1, Math.round((clips * (set.frames / set.fps) * AGAIN) / 60)) };
+  }
   const trials = set.comparisons.length * set.scenes.length * 2;
   return { trials, minutes: Math.max(1, Math.round((trials * (set.frames / set.fps) * GUESS) / 60)) };
 }
@@ -561,7 +823,7 @@ export function minutesOf(set) {
 function showRows() {
   const holder = $('substances');
   for (const part of state.parts) {
-    const { trials, minutes } = minutesOf(part.loaded.set);
+    const { trials, questions, minutes } = minutesOf(part.loaded.set);
     const box = document.createElement('fieldset');
     box.className = 'substance-row';
     const legend = document.createElement('legend');
@@ -569,7 +831,7 @@ function showRows() {
     box.append(legend);
     const note = document.createElement('p');
     note.className = 'small';
-    note.textContent = `${trials} pairs, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+    note.textContent = `${questions ? `${questions} questions` : `${trials} pairs`}, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
     box.append(note);
     for (const [value, words] of CHOICES) {
       const id = `basis-${part.index}-${value}`;
@@ -581,7 +843,7 @@ function showRows() {
       input.name = `basis-${part.index}`;
       input.id = id;
       input.value = value;
-      input.checked = value === 'rather-not-say';
+      input.checked = value === 'skipped';
       input.autocomplete = 'off';
       input.addEventListener('change', updateBegin);
       label.append(input, ` ${words}`);
@@ -658,6 +920,9 @@ async function start() {
     box.addEventListener('change', () => { if (state.trial && box.checked) state.trial.close = Number(box.value); });
   }
   $('next').addEventListener('click', next);
+  $('pick-this').addEventListener('click', () => pickAnswer(LETTERS[state.shown]));
+  $('pick-none').addEventListener('click', () => pickAnswer('none'));
+  $('pick-next').addEventListener('click', pickNext);
   $('save').addEventListener('click', save);
   watchHold();
   updateBegin();

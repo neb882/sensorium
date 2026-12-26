@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'">
-<title>sensorium: which is closer?</title>
-<meta name="description" content="Two clips at a time, and one question: which is closer to what you remember? For rating an approximation that nobody has rated yet.">
+<title>sensorium: which is closest?</title>
+<meta name="description" content="A few short clips, and one question: which is closest to what you remember? For rating an approximation that nobody has rated yet.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="sensorium">
-<meta property="og:title" content="sensorium: which is closer?">
-<meta property="og:description" content="Two clips at a time, and one question: which is closer to what you remember? For rating an approximation that nobody has rated yet.">
+<meta property="og:title" content="sensorium: which is closest?">
+<meta property="og:description" content="A few short clips, and one question: which is closest to what you remember? For rating an approximation that nobody has rated yet.">
 <meta property="og:url" content="https://neb882.github.io/sensorium/rate.html">
 <meta property="og:image" content="https://neb882.github.io/sensorium/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -25,15 +25,16 @@
 <header>
   <a id="home" href="./">sensorium</a>
   <h1>A blind comparison</h1>
-  <p id="notice">This page shows pairs of short clips made from one photograph and asks which of each pair is closer to what you remember or know. Both clips of every pair are approximations built from people's reports, and neither is right. It gives no information on taking anything.</p>
+  <p id="notice">This page shows short clips and asks which is closest to what you remember or know. Every clip is an approximation built from people's reports, and none is right. It gives no information on taking anything.</p>
 </header>
 
 <p id="status" role="status">Starting.</p>
+<p id="preparing" role="status" hidden>Getting the clips ready.</p>
 
 <main id="rate" hidden>
   <section id="intro" aria-labelledby="intro-title">
-    <h2 id="intro-title">Which is closer?</h2>
-    <p>You will see pairs of clips, each 12 seconds long, side by side (one above the other on a narrow screen). For each pair, choose the clip that is closer to what you remember or know of the substance asked about, or say that you see no difference. Both clips are approximations, and neither is right. The page does not say what either clip is.</p>
+    <h2 id="intro-title">Which is closest?</h2>
+    <p>For each substance you choose below, you will see five clips of 7 seconds, one at a time, without sound. Choose the clip that is closest to what you remember or know of the substance asked about, or none of them. Then you see the clip you chose at three strengths and choose again. Every clip is an approximation, and none is right. The page does not say what any clip is.</p>
     <p>Nothing you choose leaves this device: the page sends nothing anywhere and keeps nothing once it is closed. At the end you can save your choices as a file on this device. The file is yours to keep or to hand on.</p>
 
     <fieldset class="gate" id="flashing-choice">
@@ -41,7 +42,13 @@
       <p>The clips move, and some of them can flash more than 3 times a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy. Choose one to begin.</p>
       <label for="flash-as-made"><input type="radio" name="flashing" value="as-made" id="flash-as-made" autocomplete="off"> <span>Show the clips as made</span></label>
       <label for="flash-reduced"><input type="radio" name="flashing" value="reduced" id="flash-reduced" autocomplete="off"> <span>Reduce flashing</span></label>
-      <p class="small">With "Reduce flashing" the page turns a clip down when it starts to flash, so a softened clip is not quite the clip that was made. Before any clip is shown, the page draws every clip out of sight and counts how often each part of it flashes, and the count is saved with your answers. This count is the project's own first try: it has not been checked against an established flash tester, and it does not look for flashing saturated red.</p>
+      <p class="small">With "Reduce flashing" the page turns a clip down when it starts to flash, so a softened clip is not quite the clip that was made. The page counts how often each part of a clip flashes as it plays, and the count is saved with your answers. This count is the project's own first try: it has not been checked against an established flash tester, and it does not look for flashing saturated red.</p>
+    </fieldset>
+
+    <fieldset id="seen-page">
+      <legend>Have you used this project's main page before? (you may leave this)</legend>
+      <label class="choice" for="seen-no"><input type="radio" name="seen-page" value="no" id="seen-no" autocomplete="off"> No</label>
+      <label class="choice" for="seen-yes"><input type="radio" name="seen-page" value="yes" id="seen-yes" autocomplete="off"> Yes</label>
     </fieldset>
 
     <p class="small">If you choose "My own memory", the saved file says something about you: that you remember what is asked about. The file stays on this device, and it is yours to keep or to hand on.</p>
@@ -54,9 +61,9 @@
       <p class="small">It is written into the saved file only, so that whoever gathers the files can tell them apart. It is never sent.</p>
     </div>
 
-    <p class="credit">The clips are made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span></p>
+    <p class="credit">The clips are made in this page from a frame of a drone flight over a burnt hillside (CC0 1.0) and a frame of a National Park Service video of a guest room (public domain), both from archive.org. One more picture, never shown, checks how this device draws: "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span></p>
 
-    <button type="button" id="begin" disabled>Count the clips and begin</button>
+    <button type="button" id="begin" disabled>Begin</button>
     <p id="begin-why" class="small" role="status"></p>
   </section>
 
@@ -101,6 +108,23 @@
       </div>
     </fieldset>
     <button type="button" id="next" disabled>Next</button>
+  </section>
+
+  <section id="pick" aria-labelledby="pick-question" hidden>
+    <p id="pick-number" class="small"></p>
+    <h2 id="pick-question"></h2>
+    <figure class="clip">
+      <div class="frame"><canvas id="pick-view" width="640" height="360" aria-labelledby="pick-letter"></canvas></div>
+      <figcaption id="pick-letter"></figcaption>
+    </figure>
+    <p id="pick-note" class="small" role="status"></p>
+    <div class="row" role="group" aria-label="Play a clip" id="pick-clips"></div>
+    <div class="row" role="group" aria-label="Your answer">
+      <button type="button" class="answer" id="pick-this" disabled></button>
+      <button type="button" class="answer" id="pick-none" disabled></button>
+    </div>
+    <p id="pick-about" class="small">Every clip is an approximation, and none is right.</p>
+    <button type="button" id="pick-next" disabled>Next</button>
   </section>
 
   <section id="comment" aria-labelledby="comment-title" hidden>

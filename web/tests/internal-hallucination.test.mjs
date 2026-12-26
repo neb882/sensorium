@@ -732,11 +732,15 @@ test('a clip waits: `ready` is done once the photographs have come, and the rati
   } finally {
     await page.close();
   }
-  // The two ways the rating page draws a clip, read as text: neither asks for a frame before it has waited.
-  for (const file of ['rate.js', 'lib/sitting.js']) {
-    const code = fs.readFileSync(path.join(WEB, file), 'utf8');
-    const wait = code.search(/await (made\.ready\(\)|Promise\.all\(clips\.map\(\(made\) => made\.ready\()/);
-    assert.ok(wait > 0 && wait < code.search(/made\.frame\(/) && wait > code.search(/api\.clip\(/), `${file} waits between making a clip and its first frame`);
+  // Each way the rating page draws a clip, read as text: none asks for a frame before it has waited (the pairs and, since WB-74,
+  // one clip at a time in rate.js; the count in lib/sitting.js).
+  for (const [file, ways] of [['rate.js', 2], ['lib/sitting.js', 1]]) {
+    const parts = fs.readFileSync(path.join(WEB, file), 'utf8').split(/api\.clip\(/).slice(1);
+    assert.equal(parts.length, ways, `${file} makes a clip in ${ways} places`);
+    for (const [n, part] of parts.entries()) {
+      const wait = part.search(/await (made\.ready\(|Promise\.all\(clips\.map\(\(made\) => made\.ready\()/);
+      assert.ok(wait > 0 && wait < part.search(/made\.frame\(/), `${file} waits between making clip ${n + 1} and its first frame`);
+    }
   }
 });
 
