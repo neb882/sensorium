@@ -471,12 +471,13 @@ the scene, and this is inlaid in it. Page only, built, guessed. Tiles of stars, 
 surfaces of the scene. Each tile is a lighter, darker or slightly more vivid tone of the surface's own colour, and the
 surface's texture runs on under it. The groove between two tiles has a lit and a shaded edge; grooves pass over and under
 each other. Every figure is whole, and small whole stars stand at a patch's edge where a tile would be cut. Each patch slowly
-turns from stars to crosses and swells, and now and then a front crosses it, behind which it has another tiling. A larger
-`amount` brings more figures. Plain places take less than textured ones, green foliage about as much as stone, and a sky
-none. `tint` lays cyan, magenta, violet and gold in the grooves. `lift` carries one large pattern of 6 to 12
-folds in from the frame's edges, over the air too. It sticks to the scene and dims a little on a fast move. Parameters:
-`amount`, `size`, `line`, `depth`, `tone`, `edge`, `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns
-that follow a surface's depth, and a way to tell a wall nearly twice as light as the ground from a sky.
+turns from stars to crosses and swells, and now and then a front crosses it, behind which it has another tiling. A patch
+grows out from its middle as `amount` rises, so that the figures that stand are joined at any `amount`, and all stand at 1.
+Plain places take less than textured ones, green foliage about as much as stone, and a sky none. `tint` lays cyan, magenta,
+violet and gold in the grooves. `lift` carries one large pattern of 6 to 12 folds in from the frame's edges, over the air
+too. It sticks to the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
+`tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`. Missing: patterns that follow a surface's depth, and a way to tell a
+wall nearly twice as light as the ground from a sky.
 
 ### `climbing-figures`
 

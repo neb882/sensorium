@@ -1,6 +1,6 @@
 # FX-107: LSD, sharp to the edges and whole from the middle of the slider
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-26:** done and merged (`docs/reports/FX-107.md`).
 
 **Branch:** `fx-107`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Commit after each step.
 

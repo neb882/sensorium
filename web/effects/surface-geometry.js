@@ -30,8 +30,8 @@
 // Whole figures. A tile's star stands only where all of it lies inside its own patch and off the sky, and it is as strong as the
 // surface under the whole of it, so that no star is cut, by a patch's border or by a thing's, and no two patches overlap.
 // One that lies over two surfaces of different light stands back. Where a tile would be cut by its patch's border, small stars
-// stand in its place, each whole too and on none of the tiles that stand (FX-92). `amount` says how many stand as well as how
-// solid they are.
+// stand in its place, each whole too and on none of the tiles that stand (FX-92). `amount` says how far a patch has grown out from
+// its middle as well as how solid its figures are: at any `amount` the figures that stand are joined, and at 1 all stand (FX-107).
 //
 // A life. A tiling holds for 24 to 36 seconds. Then a front crosses the patch: ahead of it the old figures withdraw one after
 // another, behind it those of the next tiling draw themselves, each line from the middle of its tile's edge until it meets the
@@ -311,8 +311,11 @@ vec2 figure(Laid l, Tile t) {
   if (room <= 0.0 || (l.small && !bare(l, t))) return vec2(0.0);
   float drawn = drawnBy(l, t);
   if (drawn <= 0.0) return vec2(0.0);
-  float mine = turnOf(2.3 * t.middle + 0.7);
-  if (t.sides < 5.0) mine = 0.55 + 0.45 * mine;   // the small squares fill in after the stars they join
+  // A patch grows out from its middle, ring by ring, as \`amount\` rises, so that what stands is joined. A square, and a hexagon between
+  // twelve-sided shapes, comes a little after its place would have it: else it would stand at the rim on one neighbour alone. The
+  // lot moves a figure by less than that.
+  float late = t.sides < 5.0 ? 0.37 : l.kind == 2 && t.sides < 7.0 ? 0.3 : 0.0;
+  float mine = min((length(at_ - l.origin) + l.tile * (late + 0.05 * turnOf(2.3 * t.middle + 0.7))) / REACH, 1.0);
   // By \`amount\`, a figure is there faintly and whole before it is strong: never as a stub.
   float shown = l.strength * smoothstep(0.75 * mine, 0.75 * mine + 0.2, l.share);
   shown *= smoothstep(0.0, 0.008, room);
@@ -358,7 +361,7 @@ void laidAt(vec2 p, float soft, out Laid l, out vec2 on_, out float px, out floa
   l.grown = 1.0;
   l.front = front;
   l.kind = l.whole = int(3.0 * chance(cell, life, 4));
-  // The first few figures come at a small \`amount\`, the rest as it rises.
+  // Every patch begins at a small \`amount\` of its own, and grows as it rises.
   l.share = uAmount * 1.15 - 0.12 * chance(cell, life, 12);
   swell = sin(2.0 * PI * (uTime / mix(4.0, 6.0, chance(cell, 0, 5)) + chance(cell, 0, 6)));
   // The surface's grain at the patch's middle, on the screen, then turned back into the scene.
@@ -626,7 +629,7 @@ export default {
   dims: 0.33,   // pinned to the scene, as surface-relief is
   summary: 'Inlaid tiles of stars, diamonds and hexagons in tones of the surface\'s own colour, with thin grooves between them, in patches on the surfaces of the scene.',
   params: [
-    { name: 'amount', low: 0, high: 1, default: 0, does: 'How many figures stand on the surfaces and how strongly they show. At 0 there are none.', strength: true },
+    { name: 'amount', low: 0, high: 1, default: 0, does: 'How far each patch of figures has grown out from its middle and how strongly it shows. At 0 there are none.', strength: true },
     { name: 'size', low: 0.04, high: 0.3, default: 0.15, does: 'The width of one tile of the pattern, as a part of the height. Each patch is a little larger or smaller.', strength: false },
     { name: 'line', low: 0.001, high: 0.01, default: 0.0036, does: 'The width of a groove, as a part of the height. It is never drawn under nine tenths of a pixel.', strength: false },
     { name: 'depth', low: 0, high: 1, default: 0.2, does: 'How strongly a smaller pattern stands inside the stars, where they are drawn large enough to hold it. At 0 there is none.', strength: false },

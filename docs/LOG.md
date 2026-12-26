@@ -4,6 +4,10 @@ What happened, newest first, one line for each landing (`docs/PIPELINE.md`, "Lan
 it was written. The log up to 2026-12-12 is `docs/history/LOG-to-2026-12-12.md`; a document that gives a date and a time
 from before then means that file.
 
+## 2026-12-26 (the main session)
+
+- 00:17 FX-107 merged: LSD. Behind closed eyes at the middle of the slider the pattern stands whole and sharp, where it was coloured fog with pieces of pattern in it. At 1 the lines of the pattern are single out to the frame's sides: the colour fringe now lies under them, and no longer splits each into a red, a green and a blue one. At 0.5 the tiles stand on a wall in a few joined patches that grow out from their middles, and not as single stars strewn over it. Every version's open view is laid out anew. Still weak: the hillside's own twigs near the sides are parted into red and blue, and a thin trunk there can have a purer coloured side than before. The main session read the diff and looked at the sheets; nobody has rated it.
+
 ## 2026-12-25 (the main session)
 
 - 23:50 FX-108 merged. A photo taken upright now gets the colour fringe and the drift of the same photo taken wide: until now they went by the plain height, and at 390 by 844 both were 2.2 times too strong, so that at 1 LSD drew every trunk in red and blue doubles. And LSD and psilocybin take their brightening off what is bright already, so a cloudy sky keeps its clouds at 1: in LSD the part of the hillside's sky that was burnt to white falls from 0.62 to 0.06. Pictures no higher than wide are the same to the byte but for that. What it cost: LSD's bedroom is 3.8 percent darker at 1. Left: psilocybin's ridges and most of the other effects still go by the plain height in an upright picture (the report has the list).
