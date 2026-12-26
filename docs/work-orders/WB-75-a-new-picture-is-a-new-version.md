@@ -1,6 +1,6 @@
 # WB-75: a new picture brings a new version
 
-> **Status 2026-12-26:** written, not started.
+> **Status 2026-12-26:** read and mended, not started.
 
 **Branch:** `wb-75`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. Built to last.
 
@@ -8,30 +8,35 @@
 
 A visitor who puts in a second photo of their own gets the same film again. On DMT the picture is gone from about second 6 to second 20, and what is seen there depends on the version alone: frames at 12 and 17 seconds were the same picture over a shop and over a car park. It looks like a fault. `loadPicture` and `show` in `web/app.js` never touch the version.
 
-The owner asked that no two renders be the same unless the seed is (2026-12-06), and for a new version with each visit (2026-12-23). `docs/PROGRESS.json` says what follows from it since 2026-12-26: a new picture is dealt a new version, unless the visitor chose the one in use.
+The owner asked that no two renders be the same unless the seed is (2026-12-06), and for a new version with each visit (2026-12-23). `docs/PROGRESS.json` says what follows from it.
 
 ## The rule
 
-- **A version nobody chose is dealt anew** when the visitor puts another picture or video of their own in, chooses another of the page's scenes, or turns the camera on.
-- **A version that was chosen stays.** It was chosen where it came with a link or with a settings file that carries one, where "Another version" or "Back to the one before" was pressed, or where a picture or a video was saved with it, since the file's name holds the number. A visitor who likes a version and puts their own photo into it must get that version.
-- Nothing else deals one: a change of substance, of intensity, of size, a graphics loss, a file that fails to open, the picture put back after a loss or after the camera is turned off, a loop, Compare.
-- The new number is drawn as "Another version" draws its own (`crypto.getRandomValues`, never 0, never the one in use), and before the first frame of the new picture, so that no frame of the new picture is drawn in the old version and the picture is not drawn twice.
-- The line under the profile's words stays hidden, as at the opening of a visit: nothing was pressed. "Back to the one before" does not lead to a version that was dealt so. The hash on the address and the page's memory go on as they are.
-- A saved picture or video is named for the version it was drawn with, as now.
-- The sound is made once, for the new version, and not twice.
+- **A version nobody chose is dealt anew** when a picture or video of the visitor's own opens, by a file or a drop, the same file again too; when they press a scene of the page other than the one on show; and when the camera comes on.
+- **A version that was chosen stays.** It is chosen by "Another version", by "Back to the one before" and by a link that was applied, one with no `v` too. Nothing else chooses one. A save or "Copy link" does not: photo, save, next photo would give the same film again, which is the fault above, and the visitor would not see why.
+- **Version 0 is never dealt away.** It is the profile as written, and a visit draws it by itself once in 2,147,483,648 times. So every test that opens on it (`openAtVersion` in `web/tests/support.mjs`) goes on as it is.
+- Nothing else deals one: the scene on show pressed again (it starts over), a change of substance, of intensity or of size, a graphics loss, a file that fails to open, the picture put back when the camera goes off, stops by itself or fails to flip, a loop, Compare, "Copy link", and a settings file (it carries no version).
+- **What the page remembers of the last visit chooses nothing.** `applyRemembered` goes through the link's own function (`readAndApply(..., true)`), which also reads `state.version` before it waits for a file and writes it back after: a picture put in meanwhile must keep what it was dealt.
+- The new number is drawn as "Another version" draws its own (`crypto.getRandomValues`, never 0, never the one in use). The profile is taken from the file again under it, as `setVersion` does, so that its spreads and choices are the new version's too. All of it before the first frame of the new picture: none is drawn in the old version, and none is drawn twice.
+- The line under the profile's words stays hidden, as at the opening of a visit: nothing was pressed. Dealing adds nothing to the list that "Back to the one before" goes through. After "Another version" on a dealt version, "Back" returns to that one, and it then counts as chosen.
+- A saved picture or video is named for the version it was drawn with, as now. The sound is made once, for the new version.
 
 ## Done when
+
+Each case below opens the page with `{ version: null }`, since on version 0 it would pass whatever the code does. A test that stands in for chance gives a different number at each call.
 
 | Check | How it is held |
 |---|---|
 | Two photos one after the other: two versions, neither 0 | a page test, by `#app`'s `data-version` |
-| The same through a drop, a paste where the page takes one, a scene button and the camera | the same test, a case each |
-| After "Another version", after "Back", after a link with `v`, after a link with none, after a settings file that carries one, and after a save: the version stays through two pictures | a case each |
-| None of the "nothing else" list deals one | a case each for: a substance, a file that is no picture, the camera off, a graphics loss (`lost-graphics` has the way to make one) |
-| The first frame drawn of the new picture is in the new version, and nothing of it is drawn before | count the draws and their version, as `version.test.mjs` does |
+| The version is the drawn one and not a number on the page alone | with a light profile that has a spread and a choice: the second photo's canvas is byte for byte what `window.sensorium.render` draws of it at that version |
+| The same for a video, a drop, a scene button and the camera | a case each. The page takes no pasted picture: add none |
+| After "Another version", after "Back", after a link with `v` and after one without: the version stays through two pictures | a case each |
+| A second visit with a remembered substance, then two photos: two versions | a case |
+| None of the "nothing else" list deals one | a case each for: the scene on show pressed again, a substance, a file that is no picture, a save, a graphics loss (`lost-graphics` has the way to make one), and the camera off, once after a file of the visitor's and once after a scene (`stopCamera` puts these back through `loadPicture` and `loadTestVideo`, which must not deal then) |
+| The first frame of the new picture is in the new version, and nothing of it is drawn before | put the version of each draw on the canvas beside `data-draws`, and watch both |
 | The sound of a video is made once for a new video | count the worker's jobs, as the sound tests do |
-| Every other test on the page still opens on the version it asks for | the tests make a visit open on version 0 (`openAtVersion` in `web/tests/support.mjs`) and then load pictures of their own. That visit's version counts as chosen, by the way the tests set it. Say how you did it. **No test may start to pass because its version changed under it** |
-| The documents | `docs/page/versions.md`, and the sentence in the About panel or `web/README.md` if either says that a visit is one version |
+| No test on the page starts to pass because its version changed under it | nothing in `web/tests/support.mjs` changes, and the whole suite passes |
+| The documents | `docs/page/versions.md`: its first sentence, "goes back one version a press, to the one the visit opened on", and the sentence that chance enters in two places, which is also a comment in `web/app.js`. `docs/PROGRESS.json` is changed already |
 
 Break the code each new test covers and say which test failed. A machine six times slower than yours must pass each new test (`docs/page/tests.md`). Use a light profile, not a draft.
 
