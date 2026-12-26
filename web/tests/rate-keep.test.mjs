@@ -111,6 +111,15 @@ test('no clip asks for a file once the first question is open, the pictures behi
   try {
     await page.goto(`${own.url}rate.html`);
     await page.waitForSelector('#status[data-state="ready"]', { state: 'attached' });
+    // The order is by lot. Here it is one in which the clip with the people comes last, so that its files are asked for before the
+    // question only where every clip is made ready.
+    await page.evaluate(async (given) => {
+      const { firstQuestion, mulberry32 } = await import(new URL('rate.js', location.href).href);
+      let seed = 0;
+      while (firstQuestion(mulberry32(seed), given).clips.at(-1).side !== 's5') seed += 1;
+      const random = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (into) => (into instanceof Uint32Array && into.length === 1 ? into.fill(seed) : random(into));
+    }, set.set);
     const load = own.asked.length;
     await begin(page);
     await question(page);

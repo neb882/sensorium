@@ -17,6 +17,7 @@ test('a sitting of two substances: five clips at their own levels with the eyes 
   const { context, page, seen, look } = await open();
   try {
     assert.equal(await page.locator('#notice').isVisible(), true);
+    await page.evaluate(() => { window.slow = 60; }); // 17 of 24 frames at most, so that `rate` is a share to be told
     await begin(page, { rows: [0, 1] });
     await question(page);
     assert.equal(await page.locator('#notice').isVisible(), false, 'the opening paragraph gives way while a question is open');
@@ -29,7 +30,8 @@ test('a sitting of two substances: five clips at their own levels with the eyes 
     assert.deepEqual(warmed.slice(-5).map((d) => [d.effects, d.version]), played, 'and they were the clips of the question');
     // A clip that is not the substance's own draft, so that a second question about the own draft is told from one about the clip chosen.
     const n = await page.evaluate(() => window.drawn.slice(-5).findIndex((d, k) => k > 0 && d.effects[0] !== 'brightness-alteration'));
-    await letters(page).nth(n).tap(); // a second play of the clip chosen
+    await page.evaluate(() => { window.slow = 0; });
+    await letters(page).nth(n).tap(); // a second play of the clip chosen, with more of its frames where the machine can
     await page.waitForFunction(() => /Now choose/.test(document.getElementById('pick-note').textContent));
     await pick(page, n);
     assert.equal(await watchAll(page, look), 3);
