@@ -151,7 +151,7 @@ test('a choice in "Come up" after a press moves the course, and what was drawn b
 
 test('a pause outside a blink leaves the lids their schedule, and inside one the eyes are held open', { timeout: 120000 }, async () => {
   // The last is while the lids are open again and the closed picture lingers, which is held open as well.
-  // At second 13 version 0 of LSD has its eyes open.
+  // The lids of LSD in version 1 are shut from about second 10.7 to 13.5.
   for (const [draft, second, shut, lingers, version = 0] of [['deliriants', 8, true, false], ['deliriants', 14, false, false], ['dmt', 16, false, true], ['lsd', 13, true, false, 1]]) {
     await withDraft(draft, version, { drawing: false }, async (page) => {
       await go(page, second * FPS, { stride: 5, wait: false });
@@ -190,7 +190,8 @@ async function ownVideo(seconds, body) {
 
 // By the drafts' own schedules, with a press on a paused video, which stands at 3.05 of the course: in how many of the versions 0 to 199 the
 // eyes never shut in its first round of 30 seconds. With the hold to 6.05 it was 18, 5, 23, 133 and 61.
-const NEVER = { psilocybin: 15, lsd: 0, dmt: 7, ketamine: 0, deliriants: 0 };
+// Psilocybin's was 15 until DR-23 gave its blinks a `first` of about 12 seconds.
+const NEVER = { psilocybin: 0, lsd: 0, dmt: 7, ketamine: 0, deliriants: 0 };
 
 test('by the schedule alone: over 200 versions, how many never shut the eyes in the first round after a press on a paused video', { timeout: 60000 }, () => {
   const counted = Object.fromEntries(Object.keys(NEVER).map((draft) => {

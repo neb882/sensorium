@@ -514,7 +514,7 @@ test('the copy it works on has one of three heights, and as many rows as fine ri
   const { low, high } = relief.params.find((p) => p.name === 'size');
   const rows = Array.from({ length: 200 }, (_, k) => fieldRows(low + ((high - low) * k) / 199));
   assert.deepEqual([...new Set(rows)], [...FIELD_HEIGHTS].reverse(), 'the heights met as ridges widen');
-  assert.deepEqual([0.016, 0.024, 0.03].map(fieldRows), [360, 288, 240], 'the heights of the three drafts at 1');
+  assert.deepEqual([0.016, 0.024, 0.026, 0.03].map(fieldRows), [360, 288, 288, 240], 'the heights of LSD\'s ridges until DR-23, of psilocybin\'s, of LSD\'s since and of DMT\'s, at 1');
 });
 
 test('no zoom or turn leaves out an eye that the frame may show, or asks for more than can be drawn', () => {
