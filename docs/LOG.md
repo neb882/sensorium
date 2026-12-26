@@ -6,6 +6,8 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 10:43 DR-22 is written, read twice and mended: on the hillside a blink changes nothing, since nothing there is a thing by the effect's own score (0.0455 at most, 0.067 or more in every room), and indoors a changed thing by its own outline is tried
+- 10:40 Live on `main` at 76fe650: DMT between 0.62 and 0.8 (FX-112), and the README's and the buttons' new pictures. CI passed on b2a5f09, the deploy passed, the published files equal `main`'s, and the published page drew DMT at 0.7 with no error
 - 10:34 DR-21 written, a trial: ketamine's place of lights under a large sky, where all the ground falls to flat black. Its rule for when it acts was measured on ten pictures and mended by a second reading, since the hillside passed the first one by a single cell
 - 10:34 The deliriants have somebody in them where the page opens them. At 0.7 a third of the people due never showed, and in one version of seven nobody came with the eyes open after the first blink (39 of 256, counted; now 2). `people` is 0.6 there and not 0.4. A test holds it over 128 versions
 - 10:34 The browser tests' seconds measured again from four whole runs. The eight jobs come out even, about 18 minutes each by the record
