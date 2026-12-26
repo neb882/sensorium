@@ -1,6 +1,6 @@
 # FX-113: DMT's finest walls without a grain of coloured dots
 
-> **Status 2026-12-26:** steps 1 and 2 done on `fx-113`, reviewed; step 3, the mends after the review, ordered.
+> **Status 2026-12-26:** done, reviewed, mended and merged (`docs/reports/FX-113.md`).
 
 **Branch:** `fx-113`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **Step 1 is a trial.** Step 2 is built after the main session's answer.
 

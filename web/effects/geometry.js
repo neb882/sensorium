@@ -76,7 +76,7 @@
 // flat floor under the walls, columns standing on it that come nearer with the walls' travel, a chamber always walked
 // forward, and a far end at about a sixth of the near light. Never the first stay and never two in a row. At
 // `rooms` 0 nothing here changes a pixel. Every figure is guessed.
-import { SCENE_ROWS, spaceOf, spaceProgram, spaceSize } from '../lib/fractal-space.js';
+import { SCENE_ROWS, meanProgram, spaceOf, spaceProgram, spaceSize } from '../lib/fractal-space.js';
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 import { grainHash } from '../lib/hash.js';
@@ -2187,6 +2187,7 @@ export default {
         // the whole of the place, the wheel, the being, the hall and the chamber under it are left undrawn.
         const kept = [];
         let scene = null;
+        let mean = null;
         const under = solid >= 1 ? { uWheel: 0, uFace: 0, uBurst: 0, uHall: 0, uChamber: 0 } : {};
         const drawSpace = (place, number) => {
           if (!(solid > 0) || (values.iris ?? 1) <= 0) return light;
@@ -2196,6 +2197,9 @@ export default {
             scene = gpu.acquire(Math.ceil(width / by), Math.ceil(height / by), 'rgba32f');
             gpu.pass({ program: toSmall, inputs: { uImage: input }, uniforms: { uStep: by }, target: scene });
             kept.push(scene);
+            mean = gpu.acquire(2, 1, 'rgba32f');
+            gpu.pass({ program: meanProgram(gpu), inputs: { uImage: scene }, target: mean });
+            kept.push(mean);
           }
           if (values.beings > 0 && somebody === null) {
             // FX-102: drawn once on a few pixels nobody sees, with the first place, so that the frame somebody comes in waits
@@ -2220,7 +2224,7 @@ export default {
           const uniforms = spaceOf({ beings: somebody ? values.beings : 0, aspect: width / height, visit: somebody ? visitOf(values, info, placeSeed, number) : null, number: spaceStayOf(placeSeed, Math.min(1, Math.max(0, values.places ?? 0)), values.rooms ?? 0, number), folds: Math.round(stay.folds), world: (at?.world ?? worldOf(placeSeed)).name, seed: placeSeed, seconds, morph, shine: values.shine, restyle: values.restyle ?? 0, look: looksAt(values.restyle ?? 0, seconds, placeSeed) });
           gpu.pass({
             program: uniforms.uBeingAt ? somebody : spaces,
-            inputs: { uScene: scene, uSoft: light },
+            inputs: { uScene: scene, uSoft: light, uMean: mean },
             uniforms: { ...uniforms, uSize: [size.width, size.height], uCentre: [values.x * size.width, (1 - values.y) * size.height], uPainted: values.painted ?? 0 },
             target,
           });

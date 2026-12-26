@@ -429,7 +429,8 @@ pageTest('"Save picture" gives the picture on show: at the second on show, in th
   };
   // From a later second: a move back starts the session afresh. [Paused on its first frame by a slow runner, the photo went forward to this one, and
   // `frame-rate-suppression` held the first on the canvas, which a file does not (run 51648897333).]
-  await moveTo(page, 1);
+  // And not from the second it was paused at, where a move draws nothing: a slow runner paused it at 1 (run 51985546414).
+  await moveTo(page, (await seconds(page)) === 1 ? 2 : 1);
   await moveTo(page, 1 / 24); // the first blink's lids have only begun to open
   await check('in a blink');
   await moveTo(page, 9);
