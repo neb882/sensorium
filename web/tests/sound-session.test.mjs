@@ -70,8 +70,8 @@ async function visit(kind, body) {
   const { page } = opened;
   try {
     await ready(page);
-    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 30000 });
-    await page.waitForFunction(() => window.sensorium.soundState().context === 'suspended', null, { timeout: 30000 });
+    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
+    await page.waitForFunction(() => window.sensorium.soundState().context === 'suspended');
     await page.waitForTimeout(1000); // the player asks for its sound here too, with no press
     await body(page);
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
@@ -80,11 +80,11 @@ async function visit(kind, body) {
   }
 }
 const types = (page) => page.evaluate(() => [...window.__types]);
-const running = (page) => page.waitForFunction(() => window.sensorium.soundState().context === 'running', null, { timeout: 20000 });
-const hears = (page, on) => page.waitForFunction((want) => (window.sensorium.cameraState().heard !== null) === want, on, { timeout: 30000 });
+const running = (page) => page.waitForFunction(() => window.sensorium.soundState().context === 'running');
+const hears = (page, on) => page.waitForFunction((want) => (window.sensorium.cameraState().heard !== null) === want, on);
 async function cameraOn(page) {
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
 }
 
 test('nothing is said as the page loads, `playback` at the press that starts the sound, `play-and-record` while the room is heard and `playback` after it', { timeout: 180000 }, async () => {
@@ -104,7 +104,7 @@ test('nothing is said as the page loads, `playback` at the press that starts the
     await page.locator('#hear-room').check();
     assert.equal((await types(page)).at(-1), 'play-and-record');
     await page.evaluate(() => document.getElementById('camera').click());
-    await page.waitForFunction(() => !window.sensorium.cameraState().on, null, { timeout: 30000 });
+    await page.waitForFunction(() => !window.sensorium.cameraState().on);
     assert.equal((await types(page)).at(-1), 'playback', 'after the camera');
   });
 });
@@ -117,7 +117,7 @@ for (const [kind, words] of [['none', 'no `audioSession`'], ['throws', 'an `audi
       await running(page);
       await cameraOn(page);
       await page.locator('#hear-room').check();
-      await page.waitForFunction(() => window.sensorium.cameraState().tracks.some((t) => t.kind === 'audio' && t.state === 'live'), null, { timeout: 20000 });
+      await page.waitForFunction(() => window.sensorium.cameraState().tracks.some((t) => t.kind === 'audio' && t.state === 'live'));
       await hears(page, true);
       await page.locator('#hear-room').uncheck();
       await hears(page, false);

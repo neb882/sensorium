@@ -1,6 +1,6 @@
 # FX-106: psilocybin, clear to the edges and round behind the lids
 
-> **Status 2026-12-25:** written, not started.
+> **Status 2026-12-26:** built in two rounds and merged (`docs/reports/FX-106.md`). Not met: rosettes that can be made out on the moss path.
 
 **Branch:** `fx-106`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** five hours. Commit after each step.
 

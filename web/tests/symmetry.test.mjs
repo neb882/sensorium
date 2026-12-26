@@ -74,6 +74,7 @@ const CASES = [
   ...[0, 0.5].map((v) => ['spin', v, 1]),
   ...[0, 0.5].map((v) => ['texture', v, 1]),
   ...[0.5, 1].map((v) => ['outward', v, 0]),
+  ...[0, 0.5, 1].map((v) => ['alike', v, v === 0 ? 1 : 0]),
 ];
 // The page's render of each case, for the comparisons after the loop.
 const rendered = {};

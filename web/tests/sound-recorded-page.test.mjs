@@ -222,7 +222,7 @@ pageTest('PF-05: while the readings are on their way the track comes without voi
   const wanted = (data, recordings) => renderSound(input, rate, parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS), 1, { recordings }).samples;
   /** Waits until the newest track asked for has come in, with the readings still on their way or not. */
   const heard = async (mark) => {
-    await page.waitForFunction((before) => { const s = window.sensorium.soundState(); return s.asked > before && s.done >= s.asked && s.heard?.serial === s.made?.serial; }, mark, { timeout: 30000, polling: 50 });
+    await page.waitForFunction((before) => { const s = window.sensorium.soundState(); return s.asked > before && s.done >= s.asked && s.heard?.serial === s.made?.serial; }, mark, { polling: 50 });
     return page.evaluate(() => window.sensorium.soundState());
   };
   const both = structuredClone(RECORDED);
@@ -242,7 +242,7 @@ pageTest('PF-05: while the readings are on their way the track comes without voi
   await chooseProfile(page, both, 'recorded-voices.json');
   const { made: before } = await heard(mark);
   release();
-  await page.waitForFunction(() => !window.sensorium.soundState().busy, null, { timeout: 30000, polling: 50 });
+  await page.waitForFunction(() => !window.sensorium.soundState().busy, null, { polling: 50 });
   const after = await page.evaluate(() => window.sensorium.soundState());
   assert.ok(after.made.serial > before.serial && after.heard.serial === after.made.serial, 'the track was made again, and is the one heard');
   const readings = pythonReadings().each;

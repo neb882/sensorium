@@ -1,6 +1,8 @@
 """Symmetrical texture repetition: the numbers behind its one-line summary."""
 
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -464,6 +466,28 @@ def test_odd_shapes_come_back_with_their_shape_and_finite_values(shape):
         out = mirrored(frame, solidity=1.0, share=1.0, **changes)
         assert out.shape == frame.shape and np.isfinite(out).all()
         assert out.min() >= 0.0 and out.max() <= 1.0
+
+
+def test_alike_keeps_pale_chips_off_a_dark_bar_and_leaves_a_rough_wall_its_rosettes():
+    # A pale rough wall, and a dark bar before it, at the psilocybin draft's values. Without `alike` the mirrored cells lay pieces
+    # of the wall on the bar.
+    draft = json.loads((Path(__file__).parents[1] / "web/profiles/psilocybin-draft.json").read_text(encoding="utf-8"))
+    params = next(use["params"] for use in draft["effects"] if use["effect"] == "symmetrical-texture-repetition")
+    alike = params["alike"][-1][1]
+    values = {"solidity": 0.2, **{name: params[name][-1][1] for name in ("cell", "folds", "share", "texture", "outward")}}
+    height, width = 360, 480
+    wall = np.repeat((190 + 30 * (2 * np.random.default_rng(1).random((height, width, 1)) - 1)) / 255, 3, axis=2)
+
+    def change(frame, **more):
+        return np.abs(mirrored(frame, **values, **more) - frame) * 255
+
+    for wide in (6, 9):
+        barred = wall.copy()
+        bar = np.s_[:, width // 4 : width // 4 + wide]
+        barred[bar] = 35 / 255
+        assert change(barred)[bar].mean() > 12, f"a bar of {wide} takes no chips without `alike`, so it proves nothing"
+        assert change(barred, alike=alike)[bar].mean() < 5, f"pale chips on a bar of {wide}"
+    assert change(wall, alike=alike).mean() >= 0.9 * change(wall).mean(), "the wall lost its rosettes"
 
 
 def test_it_does_not_flash_by_itself():

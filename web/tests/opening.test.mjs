@@ -14,7 +14,8 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { serve, launch, openPage, useOwn, BROWSER_FLAGS, WEB } from './support.mjs';
+import { ONE_STEP, serve, launch, openPage, useOwn, BROWSER_FLAGS, WEB } from './support.mjs';
+import { soon } from './uitools.mjs';
 import { ready, openingVideo, sceneShown } from './pagetools.mjs';
 import { makeClip, chooseClip } from './videotools.mjs';
 
@@ -30,7 +31,7 @@ after(async () => {
 });
 
 const KEPT = 'sensorium.settings';
-const playing = (page) => page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 20000 });
+const playing = (page) => soon(page, () => document.getElementById('play').textContent === 'Pause', null, { within: 6 }); // the effects are made ready first
 
 /** A visit after the first: the answer to the flash notice kept, the page as a visitor sees it. */
 async function later(body, { reduced = false, init = null, course = 'none' } = {}) {
@@ -54,7 +55,7 @@ test('a later visit opens on the test video and plays it at once, drawn through 
   await later(async (page, { requests }) => {
     assert.equal(await page.locator('#flash-notice').isVisible(), false, 'the answer was kept: nothing is asked');
     await playing(page);
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3);
     assert.ok(!requests.some((url) => url.endsWith('/sample.png')), 'the sample picture is not asked for');
     assert.equal(await page.locator('#transport').isVisible(), true);
   });
@@ -86,7 +87,7 @@ test('WB-62: a visit opens on the burnt hillside, says so, marks its button and 
     }, from);
     const hillside = await quarters('scenes/hillside.jpg');
     const off = (a) => Math.max(...a.map((v, k) => Math.abs(v - hillside[k])));
-    const deadline = Date.now() + 15000;
+    const deadline = Date.now() + ONE_STEP;
     let on = await quarters(null);
     while (off(on) > 16 && Date.now() < deadline) { await page.waitForTimeout(100); on = await quarters(null); }
     assert.ok(off(on) <= 16, `on show ${on}, the hillside ${hillside}`);
@@ -119,7 +120,7 @@ test('a tab that asks for the still picture opens on the sample picture, as the 
   const { page } = opened;
   try {
     await ready(page);
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     assert.equal(await page.locator('#test-video-note').isVisible(), false);
     assert.equal(await page.locator('#transport').isVisible(), false);
     assert.ok(opened.requests.some((url) => url.endsWith('/sample.png')));
@@ -235,7 +236,7 @@ function question() {
     window.__refuse = () => reject(new DOMException('refused for a test', 'NotAllowedError'));
   });
 }
-const cameraOn = (page) => page.waitForFunction(() => document.getElementById('camera').getAttribute('aria-pressed') === 'true', null, { timeout: 20000 });
+const cameraOn = (page) => page.waitForFunction(() => document.getElementById('camera').getAttribute('aria-pressed') === 'true');
 
 /** Runs `body` with a browser whose camera is the browser's own test picture. */
 async function withCamera(body) {
@@ -351,7 +352,7 @@ for (const later of [false, true]) {
 
 test('with reduced motion a later visit\'s test video waits on its first frame, drawn, until Play is pressed', async () => {
   await later(async (page) => {
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     await page.waitForTimeout(800);
     assert.equal(await page.locator('#play').textContent(), 'Play', 'it waits for a press');
     assert.equal(await page.evaluate(() => window.sensorium.shownSeconds()), 0, 'on its first frame');
@@ -384,11 +385,11 @@ function holdSoundBack() {
 test('the sound starts with the visitor\'s first press anywhere on the page, not only on Play', async () => {
   await later(async (page) => {
     await playing(page);
-    await page.waitForFunction(() => window.sensorium.soundState().context === 'suspended', null, { timeout: 20000 });
+    await page.waitForFunction(() => window.sensorium.soundState().context === 'suspended');
     await page.waitForTimeout(1500); // the player's own restarts, which ask for the sound outside a press, are held back
     assert.equal(await page.evaluate(() => window.sensorium.soundState().context), 'suspended', 'no sound before a press');
     await page.locator('h1.mark').click(); // the page's name: a press that does nothing else
-    await page.waitForFunction(() => window.sensorium.soundState().context === 'running', null, { timeout: 10000 });
+    await soon(page, () => window.sensorium.soundState().context === 'running', null, { within: 3 });
     assert.equal(await page.locator('#play').textContent(), 'Pause', 'the press did not stop the video');
   }, { init: holdSoundBack });
 });
@@ -400,7 +401,7 @@ test('the course is on by default for everyone once: a memory without the mark g
     await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [KEPT, memory]);
     await page.reload();
     await ready(page);
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     return [await page.locator('#rise').inputValue(), await page.locator('#fall').inputValue()];
   };
   try {

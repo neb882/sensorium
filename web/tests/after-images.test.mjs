@@ -17,11 +17,12 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, ROOT } from './support.mjs';
+import { serve, launch, openPage, pressControl, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.mjs';
 import { Schedule, floorGap } from '../effects/blinks.js';
 import { defaultSeed } from '../lib/seed.js';
+import { takeOut } from '../lib/sitting.js';
 
 const W = 160, H = 90;
 const CLOSE = 0.3, SHUT = 5, STAYS = 2.5;
@@ -405,9 +406,9 @@ test('on the page: another size keeps the view, a loss of the graphics takes no 
     }));
     assert.deepEqual(await until((v) => v.entered.length > 1), { taken: 1, entered: [true, false], letGo: 0 }, 'after a loss: none');
     // The eyes open and shut again, so that a view is held, and then the profile is changed.
-    await page.locator('#closed-eyes').click();
+    await pressControl(page, '#closed-eyes');
     await page.clock.runFor(600);
-    await page.locator('#closed-eyes').click();
+    await pressControl(page, '#closed-eyes');
     assert.equal((await until((v) => v.taken > 1)).taken, 2, 'the next time the eyes shut');
     await chooseProfile(page, { ...lasting, about: 'Another.' }, 'after-test.json');
     assert.deepEqual(await until((v) => v.taken > 2), { taken: 3, entered: [true, false], letGo: 1 }, 'another profile: its own view, and the old one let go');
@@ -422,7 +423,7 @@ test('in the drafts that have it the bright side is the darker one behind the li
     const draft = JSON.parse(fs.readFileSync(path.join(ROOT, `web/profiles/${name}-draft.json`), 'utf8'));
     assert.equal(draft.closed.effects.at(-1).effect, 'after-images', `${name}: last, so that it moves no other's seed`);
     // Without its own blinks, whose linger would lie over the button's first moment.
-    const shut = await last({ ...draft, effects: draft.effects.filter((one) => one.effect !== 'blinks') }, held([0.25]), intensity);
+    const shut = await last(takeOut(draft, ['blinks']), held([0.25]), intensity);
     const [left, right] = [light(mean(shut, LEFT)), light(mean(shut, RIGHT))];
     assert.ok(left > 5 && left < right - 1 && right < 60, `${name}: ${left} on the bright side, ${right} on the dark one`);
     const [red, , blue] = mean(shut, RIGHT);

@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { serve, launch, openPage, tempFolder, ROOT, uv, useOwn } from './support.mjs';
-import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
+import { openAndWait, chooseProfile, setSlider, soon } from './uitools.mjs';
 import { loadClip, makeClip } from './videotools.mjs';
 import { saveAndWait, download } from './savetools.mjs';
 import { soundClip, soundState, soundMark, soundSettled, pageTrack, pythonTrack, largestDifference, browserDecode, soundFile } from './soundtools.mjs';
@@ -161,21 +161,22 @@ pageTest('the tick box: on for a profile that changes the sound, its line, and o
 pageTest('playing, the track keeps in step with the video: on play, after a move of the position, and after a change of the settings', async (page) => {
   await loadWithSound(page);
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.soundState().playing);
   const inStep = async (what) => {
     // The two times are read together in the page.
     const state = await soundState(page);
     assert.ok(state.playing, `${what}: the track plays`);
     assert.ok(Math.abs(state.position - state.videoTime) <= 0.05, `${what}: the track is at ${state.position} and the video at ${state.videoTime}`);
   };
+  const movedTo = (value) => page.locator('#position').evaluate((input, to) => { input.value = to; input.dispatchEvent(new Event('input', { bubbles: true })); return window.sensorium.videoElement().currentTime; }, value);
   await page.waitForTimeout(700);
   await inStep('after play');
-  await page.locator('#position').evaluate((input) => { input.value = '3'; input.dispatchEvent(new Event('input', { bubbles: true })); });
-  await page.waitForFunction(() => window.sensorium.soundState().videoTime >= 3, null, { timeout: 10000 });
+  assert.equal(await movedTo('3'), 3, 'the video is moved there at once: played on, it would come there too');
+  await page.waitForFunction(() => window.sensorium.soundState().videoTime >= 3);
   await page.waitForTimeout(400);
   await inStep('after a move to 3 seconds');
-  await page.locator('#position').evaluate((input) => { input.value = '0.5'; input.dispatchEvent(new Event('input', { bubbles: true })); });
-  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.videoTime < 2; }, null, { timeout: 10000 });
+  assert.equal(await movedTo('0.5'), 0.5, 'the video is moved there at once: played on, it would come there too');
+  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.videoTime < 2; });
   await page.waitForTimeout(400);
   await inStep('after a move back to 0.5 seconds');
   const mark = await soundMark(page);
@@ -184,7 +185,7 @@ pageTest('playing, the track keeps in step with the video: on play, after a move
   await page.waitForTimeout(300);
   await inStep('after the settings changed');
   await page.locator('#play').click();
-  await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
+  await soon(page, () => !window.sensorium.soundState().playing, null, { within: 2 });
 });
 
 /**
@@ -204,8 +205,8 @@ async function changeWhilePlaying(page, what, change, { within = 2, loops = 0 } 
   const timeBefore = before.videoTime;
   await change();
   // The video's time when the new track is made, read in the same look as the serial (a bare number can be 0, which is falsy).
-  const made = await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made && s.made.serial > n ? { at: s.videoTime } : null; }, newer, { timeout: 30000, polling: 25 });
-  const madeAt = (await made.jsonValue()).at;
+  await soon(page, (n) => { const s = window.sensorium.soundState(); if (!s.made || s.made.serial <= n) return false; window.__madeAt = s.videoTime; return true; }, newer, { within: 8 });
+  const madeAt = await page.evaluate(() => window.__madeAt);
   const wait = loops ? within + Math.max(0, loops - madeAt) + 0.05 : within;
   const seen = await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard && s.made && s.heard.serial === s.made.serial ? { at: s.heard.at, videoTime: s.videoTime } : null; }, null, { timeout: wait * 1000, polling: 25 })
     .catch(async () => { throw new Error(`${what}: the track made last (at ${madeAt} seconds of the video) was not heard within ${wait.toFixed(2)} seconds: ${JSON.stringify(await soundState(page))}`); });
@@ -233,7 +234,7 @@ pageTest('a change of the profile or of the intensity while a clip plays is hear
   await loadWithSound(page);
   await page.locator('#position').evaluate((input) => { input.value = '0.5'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.soundState().playing);
   const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound };
   // The clip is 6 seconds long and loops (WB-53): the track and the video are compared within its length, where 5.99 and 0.01
   // are near.
@@ -242,10 +243,10 @@ pageTest('a change of the profile or of the intensity while a clip plays is hear
   // waits for the loop (`bringIn`), so the second change gets the same start as the first: the clip is taken back to half a
   // second, still playing, and is seen to play from there before the slider moves.
   await page.locator('#position').evaluate((input) => { input.value = '0.5'; input.dispatchEvent(new Event('input', { bubbles: true })); });
-  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= 0.5 && s.videoTime < 2 && Math.abs(s.position - s.videoTime) <= 0.05; }, null, { timeout: 10000, polling: 25 });
+  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= 0.5 && s.videoTime < 2 && Math.abs(s.position - s.videoTime) <= 0.05; }, null, { polling: 25 });
   await changeWhilePlaying(page, 'the intensity slider', () => setSlider(page, '#intensity', 0.9), { loops: 6 });
   await page.locator('#play').click();
-  await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
+  await soon(page, () => !window.sensorium.soundState().playing, null, { within: 2 });
 });
 
 pageTest('the same on the test video, which loops: a change at 6 seconds of its 10 is heard within 2 seconds of the track being made (WB-30)', async (page) => {
@@ -256,7 +257,7 @@ pageTest('the same on the test video, which loops: a change at 6 seconds of its 
   await soundSettled(page, mark);
   await page.locator('#position').evaluate((element) => { element.value = '6'; element.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.soundState().playing);
   const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound };
   await changeWhilePlaying(page, 'another profile with a sound list', () => chooseProfile(page, voices, 'voices-test.json'), { loops: 10 });
   await changeWhilePlaying(page, 'the intensity slider', () => setSlider(page, '#intensity', 0.9), { loops: 10 });
@@ -331,10 +332,10 @@ pageTest('after two substances are pressed one after the other, the round that f
     await soundSettled(page, mark);
   }
   if (!(await soundState(page)).playing) await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.soundState().playing);
   for (const name of ['lsd', 'ketamine']) {
     // Pressed part of the way through a round, so that there is an old part to come back.
-    await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.videoTime > 2 && s.videoTime < 7; }, null, { timeout: 30000, polling: 50 });
+    await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.videoTime > 2 && s.videoTime < 7; }, null, { polling: 50 });
     mark = await soundMark(page);
     await press(name);
     await soundSettled(page, mark);
@@ -427,7 +428,7 @@ async function playLong(page, from = 10) {
   await loadWithSound(page, long);
   await page.locator('#position').evaluate((input, at) => { input.value = String(at); input.dispatchEvent(new Event('input', { bubbles: true })); }, from);
   await page.locator('#play').click();
-  await page.waitForFunction((at) => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= at && Math.abs(s.position - s.videoTime) <= 0.05; }, from, { timeout: 10000, polling: 25 });
+  await page.waitForFunction((at) => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= at && Math.abs(s.position - s.videoTime) <= 0.05; }, from, { polling: 25 });
 }
 
 const fallbacks = async (page) => (await soundState(page)).fallbacks;
@@ -452,17 +453,17 @@ slowTest('on a slow device, with each switch answered 0.4 seconds late, a change
   await soundSettled(page, mark);
   await page.locator('#position').evaluate((element) => { element.value = '1'; element.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#play').click();
-  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= 1 && s.videoTime < 3; }, null, { timeout: 10000, polling: 25 });
+  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= 1 && s.videoTime < 3; }, null, { polling: 25 });
   const before = await fallbacks(page);
   await slowBy(page, { delay: 0.4 });
   // Made before 5 seconds of the 10: a track made later can take the loop's path (`bringIn`), which this test is not about.
   const madeAt = await page.evaluate(() => window.sensorium.soundState().made.serial).then(async (serial) => {
     await setSlider(page, '#intensity', 0.9);
-    const got = await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made.serial > n ? { at: s.videoTime } : null; }, serial, { timeout: 30000, polling: 25 });
+    const got = await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made.serial > n ? { at: s.videoTime } : null; }, serial, { polling: 25 });
     return (await got.jsonValue()).at;
   });
   assert.ok(madeAt < 5, `the track was made at ${madeAt} seconds of the test video, not before 5`);
-  const seen = await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard.serial === s.made.serial ? { at: s.heard.at, videoTime: s.videoTime } : null; }, null, { timeout: 3200, polling: 25 })
+  const seen = await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard.serial === s.made.serial ? { at: s.heard.at, videoTime: s.videoTime } : null; }, null, { timeout: 3200, polling: 25 }) // judged
     .catch(async () => { throw new Error(`the track made last (at ${madeAt} seconds of the test video) was not heard within 3.2 seconds: ${JSON.stringify(await soundState(page))}`); });
   const heard = await seen.jsonValue();
   assert.ok(heard.videoTime - madeAt <= 3.2 + 0.05, `heard only at ${heard.videoTime}, made at ${madeAt}`);
@@ -496,9 +497,9 @@ slowTest('on a device too slow for any lead, with every switch taking 3.5 second
   await slowBy(page, { answerTime: 3.5 });
   const serial = (await soundState(page)).made.serial;
   await setSlider(page, '#intensity', 0.9);
-  const made = await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made.serial > n ? { at: s.videoTime } : null; }, serial, { timeout: 30000, polling: 25 });
+  const made = await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made.serial > n ? { at: s.videoTime } : null; }, serial, { polling: 25 });
   const madeAt = (await made.jsonValue()).at;
-  const seen = await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard.serial === s.made.serial ? { videoTime: s.videoTime } : null; }, null, { timeout: 15000, polling: 25 })
+  const seen = await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard.serial === s.made.serial ? { videoTime: s.videoTime } : null; }, null, { timeout: 15000, polling: 25 }) // judged
     .catch(async () => { throw new Error(`the track made last (at ${madeAt} seconds of the video) was not heard within 15 seconds: ${JSON.stringify(await soundState(page))}`); });
   const heard = await seen.jsonValue();
   assert.ok(heard.videoTime - madeAt <= 15, `heard at ${heard.videoTime}, made at ${madeAt}`);
@@ -553,7 +554,7 @@ const droppingTest = (name, body) => pageTest(name, body, { init: hearWorker });
 const told = (page, type) => page.evaluate((t) => window.__told.filter((m) => m.type === t), type);
 /** Waits until the page has asked for a render past the first `count`, then for over 100 ms (`updateSound` waits that long). */
 async function rendering(page, count) {
-  await page.waitForFunction((n) => window.__told.filter((m) => m.type === 'render').length > n, count, { timeout: 30000, polling: 10 });
+  await page.waitForFunction((n) => window.__told.filter((m) => m.type === 'render').length > n, count, { polling: 10 });
   await page.waitForTimeout(120);
 }
 /** The track the page made last is the sound list's over the sound the effects start from, at `intensity`. */
@@ -612,8 +613,8 @@ droppingTest('another video chosen while the readings of the voices are waited f
   await reading;
   const mark = await soundMark(page);
   await loadClip(page, clip, 'sound.webm');
-  await page.waitForFunction(() => window.__told.filter((m) => m.type === 'load').length >= 2, null, { timeout: 30000 });
-  await page.waitForFunction((before) => { const s = window.sensorium.soundState(); return s.asked > before && s.state === 'ready'; }, mark, { timeout: 30000 });
+  await page.waitForFunction(() => window.__told.filter((m) => m.type === 'load').length >= 2);
+  await page.waitForFunction((before) => { const s = window.sensorium.soundState(); return s.asked > before && s.state === 'ready'; }, mark);
   await page.waitForTimeout(300); // the new video has asked for its track, and waits for the one that waits for the readings
   release();
   const state = await soundSettled(page, mark);
@@ -702,7 +703,7 @@ pageTest('a course: the page\'s track runs over 5 loops of the 6-second clip and
   await soundSettled(page, mark);
   await page.locator('#position').evaluate((element) => { element.value = '0.5'; element.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.soundState().playing);
   await changeWhilePlaying(page, 'the come-up changed', () => page.locator('#rise').selectOption('half'));
   const half = await pageTrack(page, 'made');
   assert.ok(largestDifference(half.channels, pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 15, 10, loops).channels) <= 1e-5, 'the new track is the Python\'s with a rise of 15 seconds and a fall of 10');
@@ -810,7 +811,7 @@ async function sceneInNode(place, rate) {
 }
 
 pageTest('the hillside every visit opens on plays its own sound, levelled (AU-25)', async (page) => {
-  await page.waitForFunction(() => window.sensorium.soundState().state === 'ready', null, { timeout: 20000 });
+  await soon(page, () => window.sensorium.soundState().state === 'ready', null, { within: 8 });
   const mark = await soundMark(page);
   await chooseProfile(page, example, 'example.json');
   const state = await soundSettled(page, mark);
@@ -853,7 +854,7 @@ pageTest('the test video plays its place\'s sound, and a profile\'s sound list c
   // Played from 8.5 seconds, the track is in step with the clip's clock before and after the loop at 10.
   await page.locator('#position').evaluate((element) => { element.value = '8.5'; element.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.soundState().playing);
   const inStep = async (what) => {
     const s = await soundState(page);
     let apart = Math.abs(s.position - s.videoTime);
@@ -863,7 +864,7 @@ pageTest('the test video plays its place\'s sound, and a profile\'s sound list c
   };
   await page.waitForTimeout(500);
   await inStep('before the loop');
-  await page.waitForFunction(() => window.sensorium.soundState().videoTime < 5, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.sensorium.soundState().videoTime < 5);
   await page.waitForTimeout(500);
   await inStep('after the loop');
   await page.locator('#play').click();
@@ -872,7 +873,7 @@ pageTest('the test video plays its place\'s sound, and a profile\'s sound list c
 pageTest('the track follows another video element, with the sound already read', async (page) => {
   await loadWithSound(page);
   await page.locator('#play').click();
-  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await soon(page, () => window.sensorium.soundState().playing);
   // A second element playing the same file from 2 seconds, as a rendered copy would play in the page's own one's place.
   await page.evaluate(async () => {
     const main = window.sensorium.videoElement();
@@ -900,7 +901,7 @@ pageTest('the track follows another video element, with the sound already read',
   assert.equal(found.otherMuted, true, 'the element followed is muted');
   assert.equal(found.mainMuted, false, 'the element let go of is unmuted');
   await page.evaluate(() => document.getElementById('other-video').pause());
-  await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
+  await soon(page, () => !window.sensorium.soundState().playing, null, { within: 2 });
 });
 
 pageTest('the voices: the page\'s track is the modules\' own render with the seed of lib/seed.js, and under the caps', async (page) => {
@@ -929,17 +930,19 @@ pageTest('the voices: the page\'s track is the modules\' own render with the see
 
 pageTest('the wait for the sound waits for the track asked for, though the profile file is read late (CI run 47025809288)', async (page) => {
   await loadClip(page, clip, 'sound.webm');
-  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.state === 'ready' && !s.busy; }, null, { timeout: 30000 });
-  // The page reads a profile file 1.5 seconds late, as a slow machine might be slow to.
+  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.state === 'ready' && !s.busy; });
+  // The page reads a profile file only once the test lets it, 1.5 seconds after the old wait has been met.
   await page.evaluate(() => {
     const text = Blob.prototype.text;
-    Blob.prototype.text = function late() { return new Promise((done) => setTimeout(done, 1500)).then(() => text.call(this)); };
+    Blob.prototype.text = function late() { return new Promise((done) => { window.__read = done; }).then(() => text.call(this)); };
   });
   const mark = await soundMark(page);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
   // The old wait, "read and not busy", is met at once, before the page has the profile: no track has been made yet.
-  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.state !== 'decoding' && !s.busy; }, null, { timeout: 5000, polling: 50 });
+  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.state !== 'decoding' && !s.busy; }, null, { polling: 50 });
   assert.equal((await soundState(page)).made, null, 'the old wait reads the state before the page has asked');
+  await page.waitForFunction(() => Boolean(window.__read));
+  await page.evaluate(() => { setTimeout(window.__read, 1500); });
   const state = await soundSettled(page, mark);
   assert.equal(state.made?.used, true, 'the wait from the mark ends on the profile\'s track');
   assert.equal(state.mode, 'web');
@@ -1036,7 +1039,7 @@ pageTest('the time to make the track for a 60-second stereo clip in the page (me
   const again = Date.now();
   await chooseProfile(page, { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound }, 'voices-test.json');
   // The profile is in use once its sliders are; the intensity is set after it, so that the track waited for is at 1.
-  await page.locator('.sound-param[data-param="voices"]').waitFor({ state: 'attached', timeout: 10000 });
+  await page.locator('.sound-param[data-param="voices"]').waitFor({ state: 'attached' });
   mark = await soundMark(page);
   await setSlider(page, '#intensity', 1);
   const voiced = await soundSettled(page, mark, 120000);

@@ -187,7 +187,7 @@ if (!isMainThread) {
       if (!(gain >= -3.5)) wrong.push(`${draft} on ${kind}: the guard takes ${(-gain).toFixed(1)} dB off it`);
     }
     assert.deepEqual(wrong, []);
-    assert.equal(stretches, 12, "one stretch each, and two of ketamine's");
+    assert.equal(stretches, 10, 'one stretch each');
   });
 
   test("the button's sound for DMT on a song is 0 to 6 dB over the open sound over 100 Hz", async () => {

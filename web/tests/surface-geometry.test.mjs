@@ -6,7 +6,8 @@
 //   5. textured green ground, as leaves and moss are, takes at least 0.8 of what the same ground in grey takes;
 //   6. the surface keeps its hue between the lines, to 3 degrees;
 //   7. it sticks to the scene: a wall that `info.moved` says moved, turned and zoomed carries its lines with it;
-//   8. `amount` brings the figures in a few at a time;
+//   8. `amount` brings the figures in a few at a time, each joined to two others at least that stand, and no pixel jumps as it rises; at 1
+//      it is the picture that a lot for each figure gave (FX-107);
 //   9. figures are whole: every point of each tiling lies inside the tile it is given to, and no line stands on the border
 //      of two patches, where it would be cut;
 //  10. a groove's strongest step is within the 25 to 45 levels read from video 21, the tiles are seen by their tones, and the
@@ -469,7 +470,8 @@ test('a patch turns only while it is faded: as stripes grow, and as they turn by
 });
 
 test('on photographs that pan, roll and come nearer no patch turns while it stands, whatever the seed', async () => {
-  const seeds = seedsOf(3, 'surface-geometry');
+  // Its place in the LSD draft: the fifth since FX-107, which laid the fringe before the ridges.
+  const seeds = seedsOf(4, 'surface-geometry');
   const cases = [['scenes/hillside.jpg', 'slide'], ['scenes/hillside.jpg', 'roll'], ['scenes/hillside.jpg', 'zoom'], ['scenes/room.jpg', 'slide'], ['photo.png', 'roll']]
     .map(([picture, name]) => ({ picture, name, move: MOVES[name], frames: 12 }));
   const all = await tables(cases, LSD, seeds);
@@ -488,7 +490,7 @@ test('on photographs that pan, roll and come nearer no patch turns while it stan
 const LSD = { ...DEFAULTS, size: 0.062, line: 0.0022, depth: 0, tone: 0.45, edge: 1.4, tint: 0.45, texture: 0.4 };
 
 test('on a photograph that pans, rolls or comes nearer the picture does not jump', async () => {
-  const seeds = seedsOf(3, 'surface-geometry');
+  const seeds = seedsOf(4, 'surface-geometry');
   for (const [picture, move, seed] of [['scenes/hillside.jpg', 'slide', seeds[0]], ['scenes/hillside.jpg', 'zoom', seeds[3]], ['scenes/room.jpg', 'roll', seeds[1]], ['photo.png', 'slide', seeds[3]]]) {
     const { share, most } = await slide(session.page, { effect: 'surface-geometry', values: LSD, picture, move: MOVES[move], seed, frames: 12 });
     console.log(`${picture}, ${move}: ${(100 * share).toFixed(2)} percent of the blocks change by over 10 levels in a frame; the most ${most.toFixed(1)}`);
@@ -555,6 +557,90 @@ test('every figure is whole, beside a border and beside a front, and a front tak
   assert.ok(whole > 1000 && cut <= 0.01 * whole, `${cut} figures are cut, against ${whole} whole`);
   assert.ok(small > 60, `only ${small} small figures`);
   assert.ok(crossed > 0.12 * patches, `a front was met in ${crossed} of ${patches} patches: it is over too soon`);
+});
+
+// The line of the shader that says when a figure comes, as it was before FX-107: by a lot, wherever it lay in its patch.
+const BY_LOT = 'float mine = turnOf(2.3 * t.middle + 0.7);\n  if (t.sides < 5.0) mine = 0.55 + 0.45 * mine;';
+const GROWS = /float mine = min\(\(length\(at_ - l\.origin\)[^;]*;/;
+// At one pixel: which figure it is in (its middle and patch), and how many figures that share an edge with it stand at over half; -1 where it
+// does not itself, and 100 beside a front or its patch's border, where it is not judged.
+const NEIGHBOURS = `Tile one_ = tileOf(on_, l.kind); vec2 own_ = figure(l, one_); int near_ = 0; bool out_ = l.small || own_.x < 1.0;
+      for (int k = 0; k < int(one_.sides); k++) {
+        float a_ = one_.way + 2.0 * PI * float(k) / one_.sides;
+        Tile next_ = tileOf(one_.middle + 1.02 * one_.off * vec2(cos(a_), sin(a_)), l.kind);
+        if (roomOf(l, next_) <= 0.008 || drawnBy(l, next_) < 1.0) out_ = true;
+        if (figure(l, next_).y > 0.5) near_++;
+      }
+      outColour = vec4(floor(one_.middle * 64.0 + 0.5), float(l.cell.x + 50) + 100.0 * float(l.cell.y + 50), own_.y <= 0.5 ? -1.0 : out_ ? 100.0 : float(near_)); return;`;
+
+/** The module served under another name with its text changed by `change`, which has to change it. */
+async function served(name, change) {
+  const text = fs.readFileSync(new URL('../effects/surface-geometry.js', import.meta.url), 'utf8'), made = change(text);
+  assert.notEqual(made, text, `nothing was changed for ${name}`);
+  await session.page.route(`**/effects/surface-geometry-${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', body: made }));
+}
+
+test('the figures that stand are joined: at any amount each has two neighbours at least that stand', async () => {
+  await served('neighbours', (text) => text.replace(/laidAt\(p, stand\.g[^;]*;/, (whole) => `${whole}\n${NEIGHBOURS}\n`));
+  for (const amount of [0.3, 0.5, 0.7]) {
+    // On a plain wall in versions 0 to 39 of the draft. Counted in the page: the numbers are too many to send here.
+    const { near, least } = await session.page.evaluate(async ({ values, width, height }) => {
+      const { createGpu } = await import('./lib/gpu.js');
+      const { versionSeed } = await import('./lib/seed.js');
+      const module = (await import('./effects/surface-geometry-neighbours.js')).default;
+      const gpu = createGpu(document.createElement('canvas'));
+      const source = gpu.acquire(width, height, 'rgba8'), output = gpu.acquire(width, height, 'rgba32f');
+      gpu.upload(source, width, height, new Uint8Array(width * height * 4).map((_, k) => (k % 4 === 3 ? 255 : 120)));
+      const near = {};
+      let least = Infinity;
+      for (let version = 0; version < 40; version++) {
+        const instance = module.create(gpu, { width, height, seed: versionSeed(version, 4, 'surface-geometry') });
+        instance.apply({ input: source, output, values, info: { seconds: 14 }, width, height });
+        const out = gpu.readFloats(output), found = new Map();
+        for (let y = 1; y < height; y += 3) for (let x = 1; x < width; x += 3) {
+          const k = (y * width + x) * 4;
+          if (out[k + 3] >= 0) found.set(`${out[k]},${out[k + 1]},${out[k + 2]}`, out[k + 3]);
+        }
+        for (const n of found.values()) near[n] = (near[n] ?? 0) + 1;
+        least = Math.min(least, found.size);
+        instance.dispose();
+      }
+      return { near, least };
+    }, { values: { ...LSD, texture: 0, amount }, width: WIDTH, height: HEIGHT });
+    console.log(`amount ${amount}: figures by how many neighbours stand ${JSON.stringify(near)} (100: at a border or a front); at least ${least} stand in a version`);
+    const judged = Object.entries(near).filter(([n]) => n !== '100').reduce((sum, [, count]) => sum + count, 0);
+    assert.ok(judged > 1000, `only ${judged} figures to judge by at ${amount}`);
+    assert.equal((near[0] ?? 0) + (near[1] ?? 0), 0, `figures with one neighbour or none at ${amount}`);
+    if (amount === 0.5) assert.ok(least > 100, `only ${least} figures stand in a version at 0.5`);
+  }
+});
+
+test('as `amount` rises no pixel jumps, and at 1 the picture is the one that a lot for each figure gave', async () => {
+  await served('by-lot', (text) => text.replace(GROWS, BY_LOT));
+  const { most, apart, drawn } = await session.page.evaluate(async ({ values, width, height }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const [gpu, other] = [0, 1].map(() => createGpu(document.createElement('canvas')));   // a program is kept by its name
+    const on = async (gpu, name) => {
+      const module = (await import(`./effects/${name}.js`)).default;
+      const source = gpu.acquire(width, height, 'rgba8'), output = gpu.acquire(width, height, 'rgba8');
+      gpu.upload(source, width, height, new Uint8Array(width * height * 4).map((_, k) => (k % 4 === 3 ? 255 : 120)));
+      const instance = module.create(gpu, { width, height, seed: 7 });
+      return (amount) => { instance.apply({ input: source, output, values: { ...values, amount }, info: { seconds: 14 }, width, height }); return gpu.readback(output).slice(); };
+    };
+    const [now, before] = [await on(gpu, 'surface-geometry'), await on(other, 'surface-geometry-by-lot')];
+    let most = 0, last = now(0);
+    for (let i = 1; i <= 200; i++) {
+      const next = now(i / 200);
+      for (let k = 0; k < next.length; k++) most = Math.max(most, Math.abs(next[k] - last[k]));
+      last = next;
+    }
+    const was = before(1);
+    return { most, apart: last.filter((v, k) => v !== was[k]).length, drawn: last.filter((v, k) => k % 4 !== 3 && Math.abs(v - 120) > 4).length };
+  }, { values: { ...LSD, texture: 0 }, width: WIDTH, height: HEIGHT });
+  console.log(`the largest step of a pixel over 200 steps of amount: ${most} levels; at 1 ${apart} values differ from those by lot, of ${drawn} drawn`);
+  assert.ok(drawn > 10000, 'nothing was drawn to judge by');
+  assert.ok(most <= 30, `a pixel jumped by ${most} levels in one of 200 steps (15 is what it draws in version 0, and 51 is what a lot gave)`);
+  assert.equal(apart, 0, 'values that differ at amount 1');
 });
 
 test('the lines have four colours of their own', async () => {
