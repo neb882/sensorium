@@ -4,8 +4,9 @@
 // than SPACE_ROWS rows and read back smoothly by geometry's own shader, which keeps the disc that opens on it, the change
 // of place and the cover. Every figure is guessed: the DMT references show rooms, wheels and beings made of nested,
 // jewelled, never-still pattern, and no source gives a shape.
-// FX-113: nothing on a wall is drawn finer than the pixel it falls on. The scene there is read sharp, soft or as its mean, by how much of it a pixel covers,
-// and the light on folds finer than a pixel is their mean. Before that the finest walls were a grain of coloured dots.
+// FX-113: neither the scene on a wall nor the light on it is finer than the pixel it falls on. The scene is read by its soft copy or as its mean, by how much
+// of it a pixel covers (sharp only on a wall so near that a pixel covers under a hundredth of it, which hardly comes about), and the light on folds finer than
+// a pixel is their mean. Before that the finest walls were a grain of coloured dots. The outlines and the bands can still be finer than a pixel.
 import { BEING_EYE, BEING_FIELD, BEING_STREAM, beingOf, levelOf } from './being.js';
 import { grainHash } from './hash.js';
 
@@ -618,8 +619,8 @@ float wallScale; // how much finer the fourth fold is here than the place
 float slant = 1.0; // how squarely the wall faces the view: 1 where it does, less at a flat angle
 ${being ? `float beadSeen; // FX-113: how far the bead of somebody here is wide enough to show its part of the scene, and not that part's mean alone
 ` : ''}// FX-113: from how many units of a fold's cell to a pixel on its part of the light is left out; what the graze is in the mean where it is (measured over
-// 12 frames of the DMT draft, as the figures by whole below are); by how much a wall's own colour comes back where the scene is its mean alone; and from
-// how much of the scene to a pixel on, and by where, it is that.
+// 12 frames of the DMT draft, as the figures by whole below are); by how much a wall's own colour comes back where the scene is its mean alone, but in the flat panes; from
+// how much of the scene to a pixel on, and by where, it is that, and not its soft copy; and how much of its light the soft copy keeps.
 const vec2 LIGHT_GONE = vec2(0.3, 1.2);
 const float GRAZED = 0.07, OWN = 0.6, MEAN_FROM = 0.03, MEAN_TO = 0.09, SOFT_LIT = 0.55;
 float shares[FOLDS]; // of the light here, how much each fold has as the last that is seen
@@ -752,7 +753,7 @@ void ringed(float pixel) {
 }
 
 // FX-113: the distance to the surface, and the same as far as a pixel sees it: each fold's own, by its share of the light at the point that is lit.
-vec2 seenAt(vec3 at) {
+vec2 foldsAt(vec3 at) {
   vec3 p = folded(at);
   float scale = 1.0, sum = 0.0, skin = 0.0;
   for (int i = 0; i < FOLDS; i++) {
@@ -867,7 +868,7 @@ ${being ? `    if (its) h *= 2.0;
       int axis = k / 2;
       float way = k % 2 == 0 ? 1.0 : -1.0;
       vec3 to = vec3(axis == 0, axis == 1, axis == 2) * way;
-      vec2 d = ${being ? 'its ? vec2(distanceAt(p + h * to)) : ' : ''}seenAt(p + h * to);
+      vec2 d = ${being ? 'its ? vec2(distanceAt(p + h * to)) : ' : ''}foldsAt(p + h * to);
       n += to * d.x;
       whole += to * d.y;
     }
@@ -897,7 +898,7 @@ ${being ? `    if (its) h *= 2.0;
     }
     float hollow = clamp(2.2 * tr.w, 0.0, 1.0);
     hollow *= hollow * (1.0 - 0.55 * min(crowd / CROWDED, 1.0));
-    float graze = mix(pow(1.0 - abs(dot(n, along)), 3.0), GRAZED, rough);
+    float graze = mix(pow(max(0.0, 1.0 - abs(dot(n, along))), 3.0), GRAZED, rough);
     // A slow wave of colour runs down the way toward the view.
     float hue = uHueAt + 0.8 * tr.x + 0.55 * tr.y - 0.35 * tr.z + 0.08 * sin(PI * p.z + uPulse) + walled * wall.turn;
 ${being ? `    if (its) hue = uHueAt + 0.17 * bead.z + 0.13 * grain.z + 0.08 * bead.w;
@@ -989,8 +990,8 @@ ${being ? `    if (its) { first *= 0.6; second *= 0.25; }
         vec3 taken = turn < 0.5 ? asLight(uSecond, pane) : turn > 1.5 ? richer(pane, 1.5) : uAccent.x > 0.0 ? asLight(uThird, pane) : pane * GARNET;
         pane = mix(pane, taken * (turn < 1.5 ? 1.3 : 1.0), uAccent.y);
       }
-      pane = mix(pane, seen, tint);
-      pane = (turn < 0.5 ? 0.09 * pane : turn < 1.5 ? 0.3 * pane : mix(max(pane * led.x, rim * led.y), seen, 0.6 * tint)) * (0.55 + 0.45 * shape) + 0.03 * mix(uEdgeLight, uSecond, uAccent.y);
+      pane = mix(pane, seen, uPainted); // by the whole of the scene's share: a pane is one flat colour, and more of its own made whole walls one
+      pane = (turn < 0.5 ? 0.09 * pane : turn < 1.5 ? 0.3 * pane : mix(max(pane * led.x, rim * led.y), seen, 0.6 * uPainted)) * (0.55 + 0.45 * shape) + 0.03 * mix(uEdgeLight, uSecond, uAccent.y);
       other += uDrawn.z * mix(pane * 0.12, pane, mix(1.0, seam, close));
     }
     c = c * (1.0 - uDrawn.x - uDrawn.y - uDrawn.z) + other;
