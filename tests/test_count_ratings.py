@@ -367,3 +367,168 @@ def test_it_runs_as_a_command(world, tmp_path):
     missing = subprocess.run([sys.executable, str(ROOT / "tools" / "count_ratings.py"), str(tmp_path / "nope")],
                              capture_output=True, text=True)
     assert missing.returncode == 2
+
+
+# ---- a set of the drafts together (format 2, WB-74): picks, and what they say ----
+
+DRAFTS = ("one", "two", "three", "four", "five")
+
+
+def add_set(world, own, name=None):
+    """A set of five drafts that asks about the substance `own`, whose draft has the same name."""
+    order = [own, *(d for d in DRAFTS if d != own)]
+    name = name or f"set-{own}"
+    raw = json.dumps({"format": 2, "name": name, "substance": f"substance {own}", "levels": [0.5, 0.75, 1.0],
+                      "sides": {f"s{k}": {"profile": d} for k, d in enumerate(order, 1)}}).encode()
+    (world["sets"] / f"{name}.json").write_bytes(raw)
+    world["pick"][name] = sha(raw)
+
+
+@pytest.fixture
+def picking(world):
+    """`world` with five sets of five drafts, each asking about its own."""
+    world["pick"] = {}
+    for own in DRAFTS:
+        add_set(world, own)
+    return world
+
+
+def picked(world, own, side, level=None, slow=(), basis="memory", name=None):
+    """A rated entry: the clips shown in the order s5 to s1, `side` chosen (or "none"), then `level` chosen of the three. The
+    first clip of each question that `slow` names was drawn at 0.4 of its frames."""
+    def clips(question, shown):
+        shown = [{"side": s, "version": k, "intensity": v, "plays": 1, "rate": 1.0, "damped": False, "counted": 0.5} for k, (s, v) in enumerate(shown)]
+        if question in slow:
+            shown[0]["rate"] = 0.4
+        return shown
+
+    name = name or f"set-{own}"
+    answer = "none" if side == "none" else "ABCDE"[5 - int(side[1])]
+    picks = [{"question": "which", "place": "room", "clips": clips("which", [(f"s{k}", 0.7) for k in (5, 4, 3, 2, 1)]), "answer": answer, "ms": 1}]
+    if side != "none":
+        levels = [1, 0.5, 0.75]
+        picks.append({"question": "strength", "place": "room", "clips": clips("strength", [(side, v) for v in levels]),
+                      "answer": "none" if level is None else "ABC"[levels.index(level)], "ms": 1})
+    return {"set": name, "set_sha256": world["pick"][name], "basis": basis, "order_seed": 1, "parity": {"max": 1, "mean": 0.0}, "picks": picks, "comment": None}
+
+
+def lines_of(world, capsys, *more):
+    assert tool.main([str(world["ratings"]), "--sets", str(world["sets"]), *more]) == 0
+    return capsys.readouterr().out
+
+
+def test_picks_are_counted_by_the_side_the_letter_stands_for_and_the_strengths_of_the_own_draft_alone(picking, capsys):
+    write(picking, fmt=3, entries=[picked(picking, "one", "s1", 0.5), picked(picking, "two", "s3", 1)], seen_page="yes")
+    write(picking, fmt=3, entries=[picked(picking, "one", "none")], seen_page="yes")
+    out = lines_of(picking, capsys)
+    assert "picked its own draft 1 of 2; two 0, three 0, four 0, five 0, none of them 1" in out
+    assert "its own draft is closest at: 0.5 1\n" in out
+    assert "picked its own draft 0 of 1; one 0, three 1, four 0, five 0, none of them 0" in out, "s3 of the second set is `three`"
+    assert out.count("closest at") == 1, "a strength of another draft says nothing of this one"
+
+
+@pytest.mark.parametrize("asked, least, most", [([3, 3, 3], 6, 2), ([3, 3], 6, 1), ([1, 1, 1, 1, 1], 4, 0), ([2, 2, 2, 2, 2], 6, 2), ([9], None, 2), ([5, 2], None, 1)])
+def test_the_bars(asked, least, most):
+    assert (tool.told_from(asked), tool.not_told_to(asked)) == (least, most)
+
+
+def test_one_striking_clip_picked_whatever_is_asked_never_reaches_the_bar():
+    for substances in range(1, 6):
+        for each in range(1, 30):
+            assert tool.verdict(each, [each] * substances) != "told apart", (substances, each)
+
+
+def test_the_verdict_is_for_raters_new_to_the_main_page_apart_from_the_others(picking, capsys):
+    for _ in range(3):
+        write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "s1", 1) for own in DRAFTS[:3]])
+    write(picking, fmt=3, seen_page=None, entries=[picked(picking, own, "s2", 1) for own in DRAFTS[:3]])
+    out = lines_of(picking, capsys)
+    assert "raters new to the main page: the draft of the substance asked about was picked 9 of 9 times (told apart from 6, not told apart at 2 or fewer): told apart" in out
+    assert "the others: the draft of the substance asked about was picked 0 of 3 times" in out
+
+
+def test_two_sets_of_one_substance_are_one_substance_for_the_bars(picking, capsys):
+    # Keyed by set this is 6 of 6 with half the questions each: "told apart", from one substance.
+    add_set(picking, "one", name="set-one-again")
+    for n in range(3):
+        write(picking, fmt=3, seen_page="no", code={"files": 80, "sha256": "ab" * 32 if n else "cd" * 32},
+              entries=[picked(picking, "one", "s1", 1), picked(picking, "one", "s1", 1, name="set-one-again")])
+    out = lines_of(picking, capsys)
+    assert "picked 6 of 6 times (no number says told apart, not told apart at 1 or fewer): inconclusive (substance one 6 of 6)" in out
+    assert ": told apart" not in out
+    assert f"substance one: 2 sets among its sittings: set-one (sha256 {picking['pick']['set-one'][:12]}) in file 1, 2, 3; set-one-again" in out
+    assert "substance one: 2 states of the page's code among its sittings: abababababab in file 2, 3; cdcdcdcdcdcd in file 1" in out
+
+
+def test_a_question_with_a_slow_clip_enters_no_bar_and_is_counted_apart(picking, capsys):
+    for _ in range(2):
+        write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "s1", 1) for own in DRAFTS[:3]])
+    write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "s2", 1, slow=("which",)) for own in DRAFTS[:3]])
+    write(picking, fmt=3, seen_page="no", entries=[picked(picking, "four", "s1", 0.5, slow=("strength",))])
+    out = lines_of(picking, capsys)
+    assert "3 of 10 first questions had a clip drawn at under half its frames" in out
+    assert "picked 7 of 7 times" in out
+    assert "picked its own draft 2 of 2; two 0" in out
+    assert "drawn at under half its frames: the first question 1, the strengths 0" in out
+    assert "drawn at under half its frames: the first question 0, the strengths 1" in out
+    assert "0.5 1" not in out, "a slow second question gives no strength"
+
+
+def test_memory_alone_has_a_line_of_its_own_that_is_not_to_be_committed_where_a_cell_is_small(picking, capsys, tmp_path):
+    def sittings(n, basis):
+        for _ in range(n):
+            write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "s1" if basis == "memory" else "s2", 1, basis=basis) for own in DRAFTS])
+
+    def line():
+        file = tmp_path / "counts.json"
+        out = lines_of(picking, capsys, "--json", str(file))
+        found = [text for text in out.splitlines() if "from their own memory alone" in text]
+        return out, found, json.loads(file.read_text())["together"][0]
+
+    sittings(4, "read-or-watched")
+    assert line()[1] == [], "nobody answered from memory"
+    sittings(5, "memory")
+    out, (memory,), kept = line()
+    assert "picked 25 of 45 times" in out, "the verdict is for every basis"
+    assert "picked 25 of 25 times" in memory
+    assert "not to be committed" in memory, "4 sittings from reading could be told by taking one line from the other"
+    assert kept["memory"] is None and kept["all"]["own"] == 25
+    sittings(1, "read-or-watched")
+    _, (memory,), kept = line()
+    assert "not to be committed" not in memory and kept["memory"]["own"] == 25
+
+
+def test_a_basis_is_counted_by_files_and_not_by_substances(picking, capsys):
+    # One person's five substances from memory are five rated sittings of one person: the line stays with the owner.
+    write(picking, fmt=3, seen_page="no", entries=[picked(picking, own, "s1", 1) for own in DRAFTS])
+    assert "not to be committed" in lines_of(picking, capsys)
+
+
+def _fits_no_set(e):
+    e.pop("picks")
+    e["trials"] = []
+
+
+@pytest.mark.parametrize("change", [
+    lambda e: e["picks"][0].update(answer="F"),
+    lambda e: e["picks"][0]["clips"].pop(),
+    lambda e: e["picks"][1]["clips"][0].update(side="s4"),
+    lambda e: e["picks"][1]["clips"][0].update(intensity=0.6),
+    lambda e: e["picks"].pop(0),
+    lambda e: e.update(set_sha256="0" * 64),
+    _fits_no_set,
+])
+def test_a_pick_that_does_not_fit_its_set_sets_the_file_aside(picking, change):
+    made = picked(picking, "one", "s1", 1)
+    write(picking, fmt=3, entries=[made])
+    assert tool.count(picking["ratings"], picking["sets"])[0] == []
+    change(made)
+    write(picking, fmt=3, entries=[made])
+    aside, _, _ = tool.count(picking["ratings"], picking["sets"])
+    assert len(aside) == 1
+
+
+@pytest.mark.parametrize("code", [None, "a word", {"files": 3}, {"sha256": 4}])
+def test_a_file_that_does_not_say_which_code_drew_it_is_still_counted(picking, capsys, code):
+    write(picking, fmt=3, entries=[picked(picking, "one", "s1", 1)], code=code)
+    assert "picked its own draft 1 of 1" in lines_of(picking, capsys)
