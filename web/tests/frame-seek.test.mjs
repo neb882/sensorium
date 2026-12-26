@@ -2,7 +2,7 @@
 // videotools.mjs). Since WB-23 a read is taken only in the `requestVideoFrameCallback` whose `mediaTime` is the frame
 // asked for: before, the tools drew after 'seeked' until a pixel was opaque, and on CI's loaded runners that drew the
 // frame the video held before now and then (WB-21's 5 ms offset alone did not hold: 1 frame in 90 on main's deploy of
-// 2309cb0). This holds the read to every presented frame of a recorded clip, as it is and with the page's processor
+// 2309cb0). This holds the read to every presented frame of a clip, as it is and with the page's processor
 // slowed 8 times (CDP), where the first callback after a seek was the wrong frame 4 times in 89 when measured.
 //
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Each retry is printed
@@ -10,7 +10,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
-import { makeClip, presentedFrameOf } from './videotools.mjs';
+import { exactClip, presentedFrameOf } from './videotools.mjs';
+import { readContainer } from '../lib/demux.js';
 
 let site, browser, session, clip;
 let scanned; // the clip's frames as the scan found them, once for every test: `presented`
@@ -18,7 +19,9 @@ before(async () => {
   site = await serve();
   browser = await launch();
   session = await openPage(browser, site);
-  clip = await makeClip(browser, { seconds: 3 }); // 160 by 90, 30 frames a second, a square moving across
+  // 160 by 90, 30 frames a second, a square moving across. Made at exact times: recorded at real time, run 51936092913 (2026-12-26)
+  // had no frame between 0 and 0.361 seconds in its file, and a recorder held up for 0.34 seconds gives the same failure here.
+  clip = await exactClip(session.page, { seconds: 3 });
   scanned = await presented(session.page, clip);
 });
 after(async () => {
@@ -39,8 +42,9 @@ const hash = (base64) => {
  * report times a seek never lands on: 0.609 where every seek near it presented 0.585, on this machine).
  *
  * A seek that presents nothing that fits in 3 seconds is tried again with a new <video>, and once more after a longer pause, as the reads
- * do (HK-04), and the scan goes on with that one. [HK-36: on CI's run 51857502346 one <video> let go of every seek of the first 0.4
- * seconds, so that there was nothing to read.] After RENEWALS new ones a seek is let go at once: a decoder that stands still for good
+ * do (HK-04), and the scan goes on with that one. [HK-36: on CI's run 51857502346 every seek of the first 0.4 seconds was let go, so
+ * that there was nothing to read. The clip was then recorded at real time, and a hole in the file may have been the cause there too:
+ * nobody kept the file.] After RENEWALS new ones a seek is let go at once: a decoder that stands still for good
  * does not hold the file for an hour. `window.__stallScanVideos` makes that many <video>s, the next ones, present nothing. `until` ends
  * the scan early.
  */
@@ -119,6 +123,12 @@ async function readAll(page, frames) {
   }
   return { wrong, drawnUnlike };
 }
+
+test('the clip holds every one of its 90 frames, a thirtieth of a second apart', async () => {
+  const { frames } = await readContainer(new Blob([clip]));
+  assert.equal(frames.length, 90);
+  frames.forEach((frame, i) => assert.ok(Math.abs(frame.time - i / 30) < 0.001, `frame ${i} is at ${frame.time}`));
+});
 
 test('every frame a seek presents is read as the frame of its own time, with the pixels drawn when it was presented', async () => {
   const frames = scanned;
