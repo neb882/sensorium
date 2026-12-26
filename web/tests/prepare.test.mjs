@@ -12,7 +12,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, WEB } from './support.mjs';
+import { serve, launch, openPage, pressControl, WEB } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { setSlider } from './uitools.mjs';
 
@@ -202,7 +202,7 @@ test('a later visit makes a few ready, and then plays; a render there is the sam
   await ready(later.page);
   await later.page.waitForFunction(() => document.getElementById('play').textContent === 'Pause');
   assert.ok(await prepared(later.page) >= 1, 'at least one was made ready before the video played');
-  await later.page.locator('#play').click();
+  await pressControl(later.page, '#play'); // a heavy draft plays (docs/page/tests.md)
   const still = await openPage(browser, site, { tune: false });
   await ready(still.page);
   assert.equal(await prepared(still.page), 0, 'a page that opens on the still picture makes none ready');

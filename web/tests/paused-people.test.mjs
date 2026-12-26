@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, ROOT } from './support.mjs';
+import { serve, launch, openPage, pressControl, ROOT } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, draws } from './uitools.mjs';
 import { canvasPixels } from './videotools.mjs';
 
@@ -129,7 +129,7 @@ pageTest('the same under Auto, which draws a paused photo once more, larger: who
   const count = await draws(page);
   await setSlider(page, '#intensity', 1);
   await drawnAfter(page, count);
-  await page.waitForFunction(() => document.getElementById('picture').width > 320, null, { timeout: 30000 });
+  await page.waitForFunction(() => document.getElementById('picture').width > 320);
   assert.equal(await draws(page), count + 1, 'shown larger with no draw of the play\'s own');
   const saved = async () => {
     const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('save').click())]);
@@ -224,7 +224,7 @@ for (const [name, size, shut] of [['at a size chosen by hand', '640', false], ['
   await noteWho(page);
   await page.locator('#profile-list').selectOption('deliriants-draft');
   await setSlider(page, '#intensity', 1);
-  if (shut) await page.locator('#closed-eyes').click();
+  if (shut) await pressControl(page, '#closed-eyes');
   await drawnAfter(page, await draws(page) - 1);
   await page.waitForTimeout(1500);
   assert.deepEqual(await page.evaluate(() => window.met.filter(([, , share]) => share > 0)), [], 'nobody before their sheet');
@@ -243,7 +243,8 @@ for (const [name, size, shut] of [['at a size chosen by hand', '640', false], ['
     assert.ok(await page.evaluate(whole), `nobody wholly there in 200 frames of a quarter of a second; met: ${met.join('; ') || 'nobody'}`);
   } else await page.waitForFunction(whole, null, { timeout: 100000 });
   if (!shut) {
-    await page.waitForTimeout(1500); // under Auto the sharper picture has come by then
+    if (size === 'auto') await page.waitForFunction(() => document.getElementById('picture').width === 896); // the photo's own size, the sharper picture
+    await page.waitForTimeout(1500);
     const on = [await who(), (await canvasPixels(page)).hash];
     const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('save').click())]);
     await file.path();
@@ -273,7 +274,7 @@ test('on a paused photo whose sheets fail for minutes they are asked for again b
   fails = false;
   assert.deepEqual(await page.evaluate(() => window.met), [], 'nobody');
   await wait80(page);
-  await page.waitForFunction(() => window.met.length > 0, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.met.length > 0);
   assert.ok((await page.evaluate(() => window.met)).every(([, sheet, share]) => sheet && share > 0));
   await page.close();
 });
@@ -297,7 +298,7 @@ pageTest('eyes shut in the middle of a blink go on with what the blink showed, t
   const behind = () => page.evaluate(async () => { const { seen } = await import('./effects/internal-hallucination.js'); return { spell: seen.spell, shutFor: seen.shutFor, stretch: seen.stretch, sheet: seen.person?.sheet, whole: seen.change === 1 }; });
   const { spell } = await behind();
   assert.ok(spell < 1000000, 'a blink of the photo\'s own');
-  await page.locator('#closed-eyes').click();
+  await pressControl(page, '#closed-eyes');
   await standStill(page);
   // On past the blink's own length, until somebody of a later stretch is there.
   const there = async () => { const now = await behind(); return now.stretch > 0 && now.whole && now.sheet; };
@@ -317,7 +318,7 @@ pageTest('eyes shut in the middle of a blink go on with what the blink showed, t
 pageTest('another substance chosen while the graphics are lost does not go on with the first one\'s blink (FX-93)', async (page) => {
   await page.clock.install();
   await pausedInBlink(page);
-  await page.locator('#closed-eyes').click();
+  await pressControl(page, '#closed-eyes');
   // What the page's own session holds behind the eyelids, at each frame.
   await page.evaluate(async () => {
     const { Session } = await import('./lib/render.js');
@@ -351,7 +352,7 @@ for (const shut of [false, true]) pageTest(`a paused photo with somebody on, eye
   if (shut) {
     // Every sheet held until somebody is on: one whose sheet is late, as on a slow machine, comes later than their time.
     await page.evaluate(async () => { await (await import('./lib/people.js')).ready(); });
-    await page.locator('#closed-eyes').click();
+    await pressControl(page, '#closed-eyes');
     // The eyes' own seconds stand still, so that two frames can be held against each other, and go on by steps until somebody is there from their sheet, in a photograph, which is a texture that goes with the loss too.
     await standStill(page);
     const there = () => page.evaluate(async () => { const { seen: now } = await import('./effects/internal-hallucination.js'); return Boolean(now.person?.sheet) && now.place !== 'own' && now.change === 1; });

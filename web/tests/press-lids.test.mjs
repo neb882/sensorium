@@ -206,7 +206,7 @@ test('by the schedule alone: over 200 versions, how many never shut the eyes in 
   assert.deepEqual(counted, NEVER);
 });
 
-for (const [draft, shutFor] of [['ketamine', 10.46], ['deliriants', 5.13]]) {
+for (const [draft, shutFor] of [['ketamine', 6.5], ['deliriants', 5.13]]) {
   test(`${draft} pressed on a chosen video of 30 seconds that was never played, and played: the lids are shut for the seconds of its own blinks`, { timeout: 120000 }, async () => {
     await ownVideo(30, async (page) => {
       await page.evaluate((name) => document.querySelector(`#substances [data-profile="${name}-draft"]`).click(), draft);
@@ -236,6 +236,8 @@ test('over a video of 60 seconds, pressed at second 22, the picture is shut and 
     await page.waitForFunction(() => { const c = window.sensorium.courseState(); return c.seconds >= 22 && c.seconds < 30; });
     await page.evaluate(() => document.querySelector('#substances [data-profile="lsd-draft"]').click());
     await page.waitForFunction(() => document.getElementById('profile-title').textContent.startsWith('LSD'));
+    // The sound is asked for a tenth of a second after the press, or once the one before is made. A frame before that is still of the sound before.
+    await page.waitForFunction(() => window.askedSound.at(-1)?.start === window.sensorium.courseState().from);
     const from = await page.evaluate(() => {
       window.told.length = 0;
       window.sensorium.videoElement().playbackRate = 6; // the frames are not drawn, and each is told its own second

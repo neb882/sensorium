@@ -1305,6 +1305,15 @@
         "does": "How far the effect keeps away from the middle of the frame. At 0 it is everywhere. At 1 there is none at the centre and all of it at the edges.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "alike",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far a cell keeps from mirroring light things onto dark ones and dark onto light. At 0 it mirrors whatever is there. At 1 nothing is mirrored between places whose light differs by a factor of two.",
+        "strength": false,
+        "steady": false
       }
     ]
   },

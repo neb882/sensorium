@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { serve, openPage, readPng, tempFolder, useOwn, uv, BROWSER_FLAGS } from './support.mjs';
+import { serve, openPage, readPng, tempFolder, pressControl, useOwn, uv, ONE_STEP, BROWSER_FLAGS } from './support.mjs';
 import { choosePicture, chooseProfile, draws, drawnAfter, messageOf, openAndWait, registerFlasher, setSlider } from './uitools.mjs';
 import { canvasPixels } from './videotools.mjs';
 import { compare, rgbaToRgb, samePixels, sceneShown } from './pagetools.mjs';
@@ -203,7 +203,7 @@ pageTest('paused, it stands at the second it was paused on; Left and Right move 
   const press = async (key, wanted) => {
     const count = await draws(page);
     await page.keyboard.press(key);
-    await page.waitForFunction((s) => Math.abs(window.sensorium.shownSeconds() - s) < 1e-6, wanted, { timeout: 5000 });
+    await page.waitForFunction((s) => Math.abs(window.sensorium.shownSeconds() - s) < 1e-6, wanted);
     await drawnAfter(page, count);
   };
   for (let i = 1; i <= 3; i++) await press('ArrowRight', at + 5 * i);
@@ -319,11 +319,11 @@ pageTest('after the camera is stopped the photo is back from its start, playing;
   await choose(page, small);
   await playsPast(page, 1);
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
   assert.equal(await clips(page), 0);
   const count = await draws(page);
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.__stills.length === 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__stills.length === 1);
   assert.ok((await page.evaluate(() => window.__stills[0].start)) === 0, 'its clock started from second 0');
   await drawnAfter(page, count);
   await playsPast(page, 0.2);
@@ -433,7 +433,7 @@ pageTest('"Save picture" gives the picture on show: at the second on show, in th
   await check('in a blink');
   await moveTo(page, 9);
   await check('at second 9');
-  await page.locator('#closed-eyes').click();
+  await pressControl(page, '#closed-eyes');
   await page.waitForTimeout(1500);
   await holdClock(page);
   await drawnAfter(page, await draws(page));
@@ -536,7 +536,7 @@ async function pickSlow(page) {
         create(gpu) {
           const program = gpu.program('test-slow', 'uniform sampler2D uImage; out vec4 outColour; void main() { outColour = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0); }');
           return {
-            apply({ input, output, width }) { const until = performance.now() + (window.__slowAt?.[width] ?? window.__slow); while (performance.now() < until); gpu.pass({ program, inputs: { uImage: input }, target: output }); },
+            apply({ input, output, width }) { const takes = window.__slowAt?.[width] ?? window.__slow; if (window.__spend) window.__spend(takes); else { const until = performance.now() + takes; while (performance.now() < until); } gpu.pass({ program, inputs: { uImage: input }, target: output }); },
             dispose() {},
           };
         },
@@ -548,22 +548,39 @@ async function pickSlow(page) {
 }
 const width = (page) => page.evaluate(() => document.getElementById('picture').width);
 
+/**
+ * Gives the page a clock of the test's own in place of `performance.now`: it goes on by one frame of the photo at each animation frame,
+ * and by what `pickSlow`'s effect says a drawing took. Auto then judges those times and not the machine's. [A runner slow enough makes
+ * Auto step down over any photo, and is right to.]
+ */
+const ownClock = (page) => page.evaluate(() => {
+  let now = performance.now();
+  performance.now = () => now;
+  window.__spend = (ms) => { now += ms; };
+  const tick = () => { now += 1000 / 24; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+});
+const clock = (page) => page.evaluate(() => performance.now());
+
 pageTest('Auto counts a slow save as nothing, and steps down over a photo that is slow to draw', async (page) => {
   await pickSlow(page);
+  await ownClock(page);
   await choose(page, middle);
   assert.equal(await width(page), 500);
   await playsPast(page, 1.5);
   await page.locator('#save-size').selectOption('360');
   await page.evaluate(() => { window.__slowAt = { 480: 4000 }; }); // the save alone, which is 480 wide: the photo plays at 500
-  const began = performance.now();
+  const began = await clock(page);
   assert.equal((await save(page)).width, 480);
-  assert.ok(performance.now() - began > 4000, 'the save was slow');
+  assert.ok(await clock(page) - began > 4000, 'the save was slow');
   await page.evaluate(() => { window.__slowAt = null; });
   const at = await seconds(page);
   await playsPast(page, at + 5);
   assert.equal(await width(page), 500, 'the photo is as sharp after a slow save');
   await page.evaluate(() => { window.__slow = 250; });
-  await page.waitForFunction(() => document.getElementById('picture').width === 480, null, { timeout: 30000 });
+  const slow = await clock(page);
+  const stepped = await (await page.waitForFunction(() => document.getElementById('picture').width === 480 && performance.now())).jsonValue();
+  assert.ok(stepped - slow < 10000, `Auto stepped down ${((stepped - slow) / 1000).toFixed(1)} seconds of the page's clock after the drawing had become slow`);
 });
 
 pageTest('a photo\'s alpha is dropped before it is made smaller: a transparent part keeps its colour', async (page) => {
@@ -587,7 +604,7 @@ const shrinkTo = async (page, side) => {
   await page.evaluate((s) => window.__stills.at(-1).limit(s), side);
   await becomes(page, side); // the width itself, not the next draw: a frame between a count and the limit was taken for the smaller one (run 51634195783)
 };
-const becomes = (page, wide, timeout = 15000) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
+const becomes = (page, wide, timeout = ONE_STEP) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
 
 /** Keeps the width of every texture that is held, in `window.__held`. */
 const noteTextures = (page) => page.evaluate(() => {
@@ -606,7 +623,7 @@ pageTest('a photo that Auto made smaller as it played is drawn at 1280 within tw
   await choose(page, large);
   await becomes(page, 960, 60000);
   await page.evaluate(() => { window.__slow = 0; document.getElementById('play').click(); });
-  await becomes(page, 1280, 2000);
+  await becomes(page, 1280, 2000); // judged
   assert.equal(await playWords(page), 'Play');
   const count = await draws(page);
   await page.locator('#play').click();
@@ -711,9 +728,9 @@ for (const [how, refuse] of Object.entries({
     await shrinkTo(page, 250);
     await page.evaluate(refuse);
     await pauseNow(page);
-    await page.waitForFunction(() => window.__tries > 0, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.__tries > 0);
     const tries = await page.evaluate(() => window.__tries);
-    await page.waitForFunction(() => document.getElementById('graphics-note').hidden && !document.getElementById('save').disabled, null, { timeout: 15000 });
+    await page.waitForFunction(() => document.getElementById('graphics-note').hidden && !document.getElementById('save').disabled);
     const count = await draws(page);
     await setSlider(page, '#param-0-vividness', 0.6);
     await drawnAfter(page, count);
@@ -825,7 +842,7 @@ pageTest('a saved photo\'s closed-eyes picture is that of the second on show, wh
   await setSlider(page, '#intensity', 1);
   await choose(page, small);
   await pauseNow(page);
-  await page.locator('#closed-eyes').click();
+  await pressControl(page, '#closed-eyes');
   await page.waitForTimeout(1500);
   await holdClock(page);
   const files = [];
@@ -1131,7 +1148,7 @@ pageTest('the place for the words of a save takes room for a chosen photo, and n
   await choose(page, small);
   assert.ok(await room() > 10, 'a chosen photo again');
   await useOwn(page, '#camera');
-  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.sensorium.cameraState().on);
   assert.equal(await room(), 0, 'the camera');
 });
 

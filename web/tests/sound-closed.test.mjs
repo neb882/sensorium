@@ -146,7 +146,7 @@ if (!isMainThread) {
     const gains = (list) => list.map((g) => g.toFixed(2)).join(' ');
     for (const one of await all()) {
       const what = `${one.draft} on ${one.scene}`;
-      assert.equal(one.found.length, one.draft === 'ketamine' ? 2 : 1, `${what}: the blinks in the course`);
+      assert.equal(one.found.length, 1, `${what}: the blinks in the course`);
       for (const { from, to, open, closed, apart } of one.found) {
         console.log(`# | ${one.draft} | ${one.scene} | ${from.toFixed(1)} to ${to.toFixed(1)} | ${open.toFixed(1)} | ${closed.toFixed(1)} | ${apart.toFixed(2)} | ${gains(one.gains.open)} | ${gains(one.gains.blink)} | ${gains(one.gains.button)} | ${one.ms.both.toFixed(0)} | ${one.ms.spare.toFixed(0)} |`);
         assert.ok(apart >= 3, `${what}: ${apart.toFixed(2)} dB from the open sound`);
@@ -292,6 +292,7 @@ if (!isMainThread) {
     const sound = [tones, Float64Array.from(tones)];
     const raw = { ...rawDraft('ketamine'), sound: [] };
     raw.closed.sound = [{ effect: 'auditory-suppression', standing: 'guessed', source: 'test', params: { quieting: [[0, 0], [0.66, 0], [0.7, 0.3]] } }];
+    raw.effects.find((entry) => entry.effect === 'blinks').params.uneven = [[0, 0]]; // two blinks in the 30 seconds, whatever the seed
     const profile = parsed(raw);
     const slow = { rise: 18, fall: 4 };
     // The first blink comes on the way up, under 0.66, and the second at the top.

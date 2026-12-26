@@ -252,7 +252,7 @@ pageTest('HK-16: a save started with the button and hidden for 2 seconds says it
   await page.locator('#save-video').click();
   await savingFrames(page);
   await page.evaluate(() => window.tab.hide());
-  await page.waitForFunction((words) => new RegExp(words).test(document.getElementById('save-video-status').textContent), WAIT_WORDS.source, { timeout: 5000 });
+  await page.waitForFunction((words) => new RegExp(words).test(document.getElementById('save-video-status').textContent), WAIT_WORDS.source, { timeout: 5000 }); // judged: the words come as the tab is hidden, long before the page's own 15 seconds
   await page.waitForTimeout(2000);
   const during = await page.locator('#save-video-status').textContent();
   assert.match(during, WAIT_WORDS, 'the waiting sentence while hidden');
@@ -273,9 +273,9 @@ async function stopWhileHidden(page) {
   await page.locator('#save-video').click();
   await savingFrames(page);
   await page.evaluate(() => window.tab.hide());
-  await page.waitForFunction((words) => new RegExp(words).test(document.getElementById('save-video-status').textContent), WAIT_WORDS.source, { timeout: 5000 });
+  await page.waitForFunction((words) => new RegExp(words).test(document.getElementById('save-video-status').textContent), WAIT_WORDS.source, { timeout: 5000 }); // judged: the words come as the tab is hidden, long before the page's own 15 seconds
   await page.locator('#save-video-stop').click();
-  await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 10000 });
+  await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 10000 }); // under the 15 seconds after which the page gives a save up by itself
   assert.equal(await page.locator('#save-video-box').getAttribute('data-state'), 'stopped');
   assert.match(await page.locator('#save-video-status').textContent(), /stopped\. No file was made/);
   assert.equal(await page.locator('#save-video-link').isVisible(), false, 'no file is offered');

@@ -11,11 +11,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { openAndWait, chooseProfile, setSlider, registerGrid, messageOf } from './uitools.mjs';
+import { openAndWait, chooseProfile, setSlider, registerGrid, messageOf, soon } from './uitools.mjs';
 import { makeClip, loadClip } from './videotools.mjs';
 
 const LIST = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/index.json'), 'utf8'));
 const LEVELS = { 'psilocybin-draft': 0.5, 'lsd-draft': 0.5, 'dmt-draft': 0.95, 'ketamine-draft': 0.7, 'deliriants-draft': 0.7 };
+const EXAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const KEPT = 'sensorium.settings';
 
 let site, browser;
@@ -28,10 +29,25 @@ after(async () => {
   await site?.close();
 });
 
+/**
+ * Pages of `from` (the browser, or a context of it) whose drafts come as their files hold them, but with one light effect for the open
+ * picture, and without the `choices`, which name the effects that are gone. Ketamine's own test has the whole draft. What is judged is where the slider stands. [Making DMT's effects ready took more than a minute of a slow machine at a time.]
+ */
+const light = (from) => ({
+  async newPage(options) {
+    const page = await from.newPage(options);
+    await page.route('**/profiles/*-draft.json', (route) => {
+      const { choices, ...draft } = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles', new URL(route.request().url()).pathname.split('/').at(-1)), 'utf8'));
+      return route.fulfill({ json: { ...draft, effects: EXAMPLE.effects } });
+    });
+    return page;
+  },
+});
+
 /** A test with its own page (its own storage), closed afterwards, that must end with no console errors. */
-function pageTest(name, body, { url = (at) => at.url, ...options } = {}) {
+function pageTest(name, body, { url = (at) => at.url, whole = false, ...options } = {}) {
   test(name, { timeout: 300000 }, async () => {
-    const opened = await openAndWait(browser, { url: url(site) }, openPage, options);
+    const opened = await openAndWait(whole ? browser : light(browser), { url: url(site) }, openPage, options);
     try {
       await body(opened.page);
       assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
@@ -46,7 +62,7 @@ async function press(page, name) {
   const chip = page.locator(`#substances .chip[data-profile="${name}"]`);
   const label = (await chip.textContent()).trim();
   await chip.click();
-  await page.waitForFunction((title) => document.getElementById('profile-title').textContent === title, `${label}, a draft.`, { timeout: 30000 });
+  await soon(page, (title) => document.getElementById('profile-title').textContent === title, `${label}, a draft.`, { within: 5 });
 }
 
 /** The slider, the number beside it and the share of it that is filled all say `level`. */
@@ -67,7 +83,7 @@ async function visit(page, memory = null) {
   await page.goto('about:blank');
   await page.goto(site.url);
   await ready(page);
-  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 30000 });
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
 }
 
 test('the drafts of the list are the five this file knows', () => {
@@ -80,7 +96,7 @@ for (const [name, level] of Object.entries(LEVELS)) {
     await standsAt(page, level, name);
     await page.waitForFunction(([key, name]) => JSON.parse(localStorage.getItem(key)).profile === name, [KEPT, name]);
     assert.equal((await memoryOf(page)).byHand, false);
-  });
+  }, { whole: name === 'ketamine-draft' });
 }
 
 pageTest('with no hand on the slider each substance opens at its own level, one after another; after a hand the next ones keep it', async (page) => {
@@ -144,8 +160,8 @@ pageTest('a memory from before the mark: 0.5, no intensity or one outside 0 to 1
 test('two tabs: one with no hand leaves the other\'s hand in the memory, and between two hands the last wins', { timeout: 300000 }, async () => {
   const context = await browser.newContext();
   try {
-    const { page: one } = await openAndWait(context, site, openPage);
-    const { page: two } = await openAndWait(context, site, openPage);
+    const { page: one } = await openAndWait(light(context), site, openPage);
+    const { page: two } = await openAndWait(light(context), site, openPage);
     const kept = async () => { const { profile, intensity, byHand } = await memoryOf(one); return { profile, intensity, byHand }; };
     await two.bringToFront();
     await press(two, 'lsd-draft');

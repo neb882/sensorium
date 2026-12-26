@@ -31,6 +31,30 @@ export async function pauseDrawn(page) {
   await draws(page); // where a last frame of the play came first, the pause's own redraw is the next
 }
 
+/**
+ * Waits as `waitForFunction` does until `done(arg)` holds, and fails where the page was longer than `within` seconds about it, by the
+ * page's own time: that is counted in turns of a timer, no turn for more than 50 ms. So the seconds in which the page draws, or a slow
+ * machine gives it no turn, are not held against it, and a page that waits for no reason is. For what a visitor would mind coming late.
+ * Not where the page's timers are a test's (`page.clock`). Gives those seconds.
+ */
+export async function soon(page, done, arg = null, { within = 3 } = {}) {
+  const took = await page.evaluate(`new Promise((resolve) => {
+    const done = ${done};
+    let [own, last] = [0, performance.now()];
+    const look = () => {
+      const now = performance.now();
+      own += Math.min(now - last, 50) / 1000;
+      last = now;
+      if (done(${JSON.stringify(arg)})) resolve(own);
+      else if (own > ${within}) resolve(Infinity);
+      else setTimeout(look, 20);
+    };
+    look();
+  })`);
+  if (took > within) throw new Error(`the page was more than ${within} seconds of its own late: ${done}`);
+  return took;
+}
+
 /** Opens the page's state to the point where the sample picture is on the canvas. */
 export async function openAndWait(browser, site, openPage, options) {
   const opened = await openPage(browser, site, options);

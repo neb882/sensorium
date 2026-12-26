@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, tempFolder, WEB, ROOT } from './support.mjs';
+import { ONE_STEP, serve, launch, openPage, tempFolder, WEB, ROOT } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, drawnAfter, draws, pauseDrawn } from './uitools.mjs';
 import { loadClip, notePresented } from './videotools.mjs';
 import { registerSquare, squareProfile, greyClip, exactFlashingClip, traceDraws, traceFigures, traced, throttle } from './guardtools.mjs';
@@ -88,7 +88,7 @@ const noteVideos = (page) => page.evaluate(() => {
  * `currentTime`, `paused` and `readyState` before the error (FL-05: on 2026-12-03 a run on CI stalled here for 15 seconds
  * in a test that takes about 1, and said nothing about why).
  */
-async function waitFor(page, fn, arg, timeout = 30000) {
+async function waitFor(page, fn, arg, timeout = ONE_STEP) {
   try {
     return await page.waitForFunction(fn, arg, { timeout });
   } catch (error) {
@@ -170,7 +170,7 @@ pageTest('a profile with a slider moved by hand is softened too: a slider the vi
 /** Plays until the guard has stayed down: the button shows. */
 async function playUntilStay(page) {
   await play(page);
-  await waitFor(page, () => window.__trace.some((r) => r.retry), null, 40000);
+  await waitFor(page, () => window.__trace.some((r) => r.retry), null);
 }
 
 pageTest('it stays down: three acts in a minute of drawn time keep d at 0, the page says so and shows the button, and a jump back does not clear it', async (page) => {
@@ -179,6 +179,7 @@ pageTest('it stays down: three acts in a minute of drawn time keep d at 0, the p
   await playUntilStay(page);
   const stayed = (await traced(page)).findIndex((r) => r.retry);
   await page.waitForTimeout(1200);
+  await waitFor(page, (n) => window.__trace.length > n + 20, stayed + 8); // enough draws to judge, however slowly they come
   let trace = await traced(page);
   assert.ok(trace.slice(stayed + 8).every((r) => r.damp === 0), 'after the fall, d stays at 0 while the video plays on');
   assert.ok(trace.slice(stayed + 8).every((r) => r.retry && r.note), 'the words and the button stay');
@@ -210,7 +211,7 @@ pageTest('"Try the effects again" lets d climb from the next new frames, and the
   });
   await page.locator('#guard-retry').click();
   assert.equal(await page.locator('#guard-retry').isVisible(), false, 'the button goes at once');
-  await waitFor(page, (n) => window.__trace.slice(n).some((r) => r.damp > 0.2), before, 20000);
+  await waitFor(page, (n) => window.__trace.slice(n).some((r) => r.damp > 0.2), before);
   const trace = (await traced(page)).slice(before);
   assert.ok(trace.every((r) => !r.retry || r.damp === 0), 'only the draws before the next new frame still show the button');
   // d climbs from 0 in steps of its own frames' time: CLIMB is 2 seconds, so each draw moves d by half the step of the
@@ -312,7 +313,7 @@ pageTest('paused with d part-way up a climb, the effect\'s strength slider moved
   // The window they filled makes the first new frame after them act: d falls from where it was.
   const at = (await traced(page)).length;
   await play(page);
-  await waitFor(page, ([n, held]) => window.__trace.slice(n).some((r) => r.damp < held - 0.05), [at, held], 15000);
+  await waitFor(page, ([n, held]) => window.__trace.slice(n).some((r) => r.damp < held - 0.05), [at, held]);
   await pauseDrawn(page);
 });
 
@@ -320,7 +321,7 @@ pageTest('a jump forward of the position slider keeps d: the first frame drawn a
   await withClip(page);
   await pickSquare(page);
   await play(page);
-  await waitFor(page, () => window.__trace.some((r, i, all) => i > 0 && r.damp > 0.3 && r.damp < 0.55 && r.damp > all[i - 1].damp && r.note), null, 30000);
+  await waitFor(page, () => window.__trace.some((r, i, all) => i > 0 && r.damp > 0.3 && r.damp < 0.55 && r.damp > all[i - 1].damp && r.note), null);
   // The d of the last draw before the slider's own input event is read in the page, in the same step as the event, so that
   // no frame is drawn between the two however slow the page is (read before a round trip, frames drawn in the meantime had
   // climbed further, and on a slow runner the check failed: CI on 2026-12-02, d 0.3165 then 0.4165).
@@ -515,7 +516,7 @@ pageTest('the page\'s video: a clip through the flashing effect, set to flash on
     new MutationObserver(() => window.__timed.push({ note: !document.getElementById('guard-note').hidden, seconds: window.__presented })).observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
   });
   await play(page);
-  await waitFor(page, () => window.__trace.some((r) => r.note) && window.__trace.some((r, i, all) => !r.note && all.slice(0, i).some((q) => q.note)), null, 30000);
+  await waitFor(page, () => window.__trace.some((r) => r.note) && window.__trace.some((r, i, all) => !r.note && all.slice(0, i).some((q) => q.note)), null);
   await page.waitForTimeout(700);
   await pauseDrawn(page);
   const trace = await traced(page);
