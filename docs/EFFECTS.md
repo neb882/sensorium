@@ -289,7 +289,9 @@ scene on the walls keeps its own colours (FX-98; guessed), though in the DMT dra
 light is all that is left. Where one place gives way to the next by a flare or a fall to black, the drawing stays in sight, in yellow
 and white or as its brightest lines (FX-111; guessed). The gold world takes its look's colours from a `restyle` of 1, whole at 1.7.
 A wall that the folds leave wide carries rings within rings with smaller ones in their middles, and so does the haze the
-way ends in; they swell and slide, and finer ones come in as the wall nears (FX-103; guessed, rated by nobody). With
+way ends in; they swell and slide, and finer ones come in as the wall nears (FX-103; guessed, rated by nobody). Nothing on
+a wall is drawn finer than a pixel: the scene there goes soft and then to its mean colour as its copies grow small, and the light on finer
+folds is their mean (FX-113; guessed). With
 `beings`, in that share of the stays somebody made of the place's own matter swells out of the depth, opens its eyes,
 looks aside and then at the viewer, blinks, turns from one face into another, shuts its eyes and goes back in (FX-102;
 guessed, rated by nobody). With `visits` and `places` the seed chooses a
