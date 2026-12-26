@@ -56,7 +56,24 @@
 //   figure is guessed.
 // - On rough ground nothing (FX-105). A panel or the drawing whose place is rougher than MOST_ROUGH, as open ground, a road and a curtain are, is not
 //   drawn. That is no test of a wall: a clear sky, an even road and the back of a chair can be smooth enough, and a page may lie there. The marks alone are left for even ground that is light or crossed by a seam.
+//
+// Paper (FX-109). With `paper` over 0 a page is none of the above but a sheet of paper, as the page of the dream behind closed
+// eyes is (lib/paper-glsl.js, FX-91): lit by the wall round it, with an edge, its shadow on the wall and dark marks. Written to
+// the owner's word of 2026-12-24 that these things look and feel like reality; every figure is guessed.
+// - It is solid. `panels` rounded, two at most, is how many there are. `solid` and `scroll` do nothing, and nothing fades.
+// - Where. A sheet is SHEET_LOW to SHEET_HIGH of the height tall and hangs on bare wall or not at all (`barePlace`): no cell of its
+//   place, nor of a cell's margin round it, is rougher than MOST_BARE; the light changes evenly across it, which it does not over
+//   a corner of the room (MOST_FOLD); it is neither much darker nor much lighter than the lower half of the picture (a seat, a
+//   window); its foot is over the lower quarter; and it is no part of a sky. A sky is as even as a wall. It is told by its
+//   blue, as FX-106 tells one (SKY in surface-relief.js), and by what it joins: an even surface that is blue in one part of it is sky in
+//   all of it, down to the pale and yellow light over the roofs. An evenly grey sky over dark ground passes for a wall here.
+// - When. It is there from the first frame, or comes at a fully shut blink, and goes at one, or at once where `panels` is 0. What it
+//   says is new at each blink: at every fully shut frame of a spell not taken yet, as `object-alteration` takes its things. A sheet
+//   the camera has carried off the frame, or that was placed before a cut, is placed again at such a frame. With no blinks (a
+//   still, or a profile without them) there is no such moment, and it comes and goes at once and says one thing.
+// - What it says: writing that is no writing, or a grid of days.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
+import { MARKS_GLSL, SHEET_EDGE_GLSL, SHEET_PAPER_GLSL } from '../lib/paper-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { movedOf, carry, carried } from '../lib/follow.js';
@@ -313,6 +330,132 @@ export function placeAll(seed, cost, mean, gw, gh, cell, width, height) {
   return { panels, drawing, frames };
 }
 
+// --- where a sheet of paper goes (FX-109) ------------------------------------------------------------------------------
+
+/** How tall a sheet is, parts of the height, and how wide, a part of that. */
+export const SHEET_LOW = 0.2;
+export const SHEET_HIGH = 0.34;
+export const SHEET_WIDE = 0.75;
+/** The most sheets there are. */
+export const MOST_SHEETS = 2;
+/** How shut the view is when a sheet comes, goes and says something else. */
+export const SHUT = 0.999;
+/** The most texture (spread and step of light over its mean) that any one cell of a sheet's place has. The walls of four rooms have places under 0.16. */
+export const MOST_BARE = 0.16;
+/** How unevenly the light may change across a sheet's place: the most that a step of two rows or columns differs from the step two further on.
+ *  Over the lit walls of four rooms it is up to 0.1, over the corner of the waiting room 0.2. */
+export const MOST_FOLD = 0.1;
+/** The lightness (the cube root of light) of a sheet's place against that of the picture's lower half: a red armchair in a dim room is at 0.65,
+ *  walls at 0.77 to 1.8, a white window at 1.97, a bright sky over dark ground at 2.3 and more. */
+const DARKEST = 0.75;
+const LIGHTEST = 1.9;
+/** The lowest a sheet's foot is, a part of the height. */
+const LOWEST = 0.75;
+/** Blue less red over their sum with green, from which a cell counts as blue, where it is no darker than BLUE_LIGHT of the lower half; and the share of
+ *  such cells that makes an even surface a sky. The greenest wall looked at has 0.10, a clouded sky 0.17, a clear one 0.2 to 0.3. */
+const BLUE = 0.13;
+const BLUE_LIGHT = 0.85;
+const BLUE_SHARE = 0.1;
+
+const NEXT_TO = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+/** What the cells say of a sheet's place, from SHEET_MAP's `floats` (the mean light, the mean of its square, the mean red and blue, linear, rows from
+ *  the top): { rough, bare, light, tall, gw, gh }, `bare` 1 for a cell a sheet may hang on, `light` its mean light, and `ground` the mean lightness of the
+ *  picture's lower half. */
+export function bareCells(floats, gw, gh) {
+  const n = gw * gh;
+  const mean = Float64Array.from({ length: n }, (_, i) => floats[4 * i]);
+  let ground = 0;
+  const from = gh >> 1;
+  for (let i = from * gw; i < n; i++) ground += Math.cbrt(mean[i]);
+  ground = Math.max(ground / ((gh - from) * gw), 1e-3);
+  const around = (i) => NEXT_TO.map(([dx, dy]) => [(i % gw) + dx, Math.floor(i / gw) + dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < gw && y < gh).map(([x, y]) => y * gw + x);
+  const rough = mean.map((m, i) => {
+    const near = around(i);
+    const step = near.reduce((sum, j) => sum + Math.abs(mean[j] - m), 0) / Math.max(near.length, 1);
+    return (Math.sqrt(Math.max(floats[4 * i + 1] - m * m, 0)) + step) / (m + 0.02);
+  });
+  const blue = (i) => {
+    const [r, b] = [floats[4 * i + 2], floats[4 * i + 3]];
+    const g = (mean[i] - 0.2126 * r - 0.0722 * b) / 0.7152;
+    return (b - r) / (r + g + b + 1e-6) > BLUE && Math.cbrt(mean[i]) > BLUE_LIGHT * ground;
+  };
+  // The even surfaces, each the cells that join: the whole of one is sky where enough of it is blue.
+  const bare = new Uint8Array(n);
+  const met = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (met[i] || rough[i] > MOST_BARE) continue;
+    const surface = [i];
+    met[i] = 1;
+    for (let k = 0; k < surface.length; k++) for (const j of around(surface[k])) {
+      if (met[j] || rough[j] > MOST_BARE) continue;
+      met[j] = 1;
+      surface.push(j);
+    }
+    if (surface.filter(blue).length < BLUE_SHARE * surface.length) for (const j of surface) bare[j] = 1;
+  }
+  return { rough, bare, light: mean, ground, gw, gh };
+}
+
+/** How unevenly the light changes over cells [x0, x1) by [y0, y1), across and down (MOST_FOLD). */
+function foldOf({ light, gw }, x0, y0, x1, y1) {
+  const rows = new Float64Array(y1 - y0);
+  const columns = new Float64Array(x1 - x0);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    rows[y - y0] += light[y * gw + x] / (x1 - x0);
+    columns[x - x0] += light[y * gw + x] / (y1 - y0);
+  }
+  let most = 0;
+  for (const line of [rows, columns]) {
+    const step = (i) => (line[i + 2] - line[i]) / ((line[i] + line[i + 2]) / 2 + 0.01);
+    for (let i = 0; i + 4 < line.length; i++) most = Math.max(most, Math.abs(step(i + 2) - step(i)));
+  }
+  return most;
+}
+
+/** Where sheet `item` of `seed` hangs, in pixels: { x0, y0, x1, y1, lean, rough }, `rough` its roughest cell, its margin's included, on the cells
+ *  `map` (`bareCells`) of `cell` pixels in a frame of `width` by `height`, clear of the rectangles of `taken` (pixels); or null where no bare wall holds it. */
+export function barePlace(seed, item, map, cell, width, height, taken = []) {
+  const { rough, bare, light, ground, gw, gh } = map;
+  const sizes = [];
+  for (let t = SHEET_LOW + (SHEET_HIGH - SHEET_LOW) * unit(seed, item, 2, 4); t > SHEET_LOW; t -= 0.03) sizes.push(t);
+  sizes.push(SHEET_LOW);
+  for (const tall of sizes) {
+    const h = Math.max(1, Math.round((tall * height) / cell));
+    const w = Math.max(1, Math.round((SHEET_WIDE * tall * height) / cell));
+    let best = null;
+    for (let y = 1; y + h + 1 <= gh && (y + h) * cell <= LOWEST * height; y++) {
+      for (let x = 1; x + w + 1 <= gw; x++) {
+        const rect = { x0: (x - 1) * cell, y0: (y - 1) * cell, x1: (x + w + 1) * cell, y1: (y + h + 1) * cell };
+        if (rect.x1 > width || rect.y1 > height || taken.some((t) => overlaps(rect, t))) continue;
+        let most = 0;
+        let sum = 0;
+        for (let cy = y - 1; cy < y + h + 1 && most < Infinity; cy++) for (let cx = x - 1; cx < x + w + 1; cx++) {
+          const i = cy * gw + cx;
+          if (!bare[i]) {
+            most = Infinity;
+            break;
+          }
+          most = Math.max(most, rough[i]);
+          sum += light[i];
+        }
+        if (most === Infinity) continue;
+        // The evenest place, with a little of the hash so that the seed moves it.
+        const even = most + 0.06 * unit(seed, item * 1000 + x, y, 3);
+        if (best && even >= best.cost) continue;
+        const lit = Math.cbrt(sum / ((w + 2) * (h + 2))) / ground;
+        if (lit < DARKEST || lit > LIGHTEST) continue;
+        const fold = foldOf(map, x - 1, y - 1, x + w + 1, y + h + 1);
+        const cost = even + fold;
+        if (fold > MOST_FOLD || (best && cost >= best.cost)) continue;
+        best = { cost, rough: most, x0: x * cell, y0: y * cell, x1: (x + w) * cell, y1: (y + h) * cell, lean: 0.6 + 0.4 * unit(seed, item, 1, 6) };
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
 // --- the projective map ---------------------------------------------------------------------------------------------
 
 /** The map from the unit square (s right, t down) to a quadrilateral [top left, top right, bottom right, bottom left],
@@ -408,6 +551,97 @@ void main() {
   }
   count = max(count, 1.0);
   outColour = vec4(sum / count, squares / count, 0.0, 1.0);
+}`;
+
+// The cells of a sheet's place: the mean light, the mean of its square, and the mean red and blue, linear. Row 0 is the top.
+const SHEET_MAP = `
+uniform sampler2D uImage;
+uniform int uCell;
+out vec4 outColour;
+${COLOUR_GLSL}
+void main() {
+  ivec2 size = textureSize(uImage, 0), corner = ivec2(gl_FragCoord.xy) * uCell;
+  vec4 sum = vec4(0.0);
+  float count = 0.0;
+  for (int y = 0; y < uCell; y++) for (int x = 0; x < uCell; x++) {
+    ivec2 at = corner + ivec2(x, y);
+    if (at.x >= size.x || at.y >= size.y) continue;
+    vec3 c = srgbToLinear(texelFetch(uImage, at, 0).rgb);
+    float l = dot(c, LUMINANCE);
+    sum += vec4(l, l * l, c.r, c.b);
+    count += 1.0;
+  }
+  outColour = sum / max(count, 1.0);
+}`;
+
+// The picture small, as it is (sRGB): the light a sheet hangs in, read between its texels.
+const SHEET_LIGHT = `
+uniform sampler2D uImage;
+uniform int uCell;
+out vec4 outColour;
+void main() {
+  ivec2 last = textureSize(uImage, 0) - 1, corner = ivec2(gl_FragCoord.xy) * uCell;
+  vec3 sum = vec3(0.0);
+  for (int y = 0; y < uCell; y++) for (int x = 0; x < uCell; x++) sum += texelFetch(uImage, min(corner + ivec2(x, y), last), 0).rgb;
+  outColour = vec4(sum / float(uCell * uCell), 1.0);
+}`;
+
+// One sheet over the picture, in sRGB as the dream draws its own. q is the place on the sheet, 0 to 1 across and down.
+const SHEET = `
+uniform sampler2D uImage;
+uniform sampler2D uLight;
+uniform int uCell;
+uniform vec3 uInv0;
+uniform vec3 uInv1;
+uniform vec3 uInv2;
+uniform vec2 uMiddle;         // the sheet's middle, pixels
+uniform vec2 uSheet;          // its width and height, pixels
+uniform int uWriting;         // what it says
+uniform bool uDays;           // a grid of days, and not writing
+out vec4 outColour;
+${HASH_GLSL}
+const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+${MARKS_GLSL}
+
+// A grid of days: a heading as the writing has, lines between seven columns and five or six rows, and in most of its squares a small mark.
+float days(vec2 q, float soft) {
+  if (q.y < 0.205) return writing(q, soft);
+  vec2 g = (q - vec2(0.08, 0.24)) / vec2(0.84, 0.69) * vec2(7.0, 6.0);
+  vec2 size = vec2(0.84 / 7.0, 0.69 / 6.0) * uSheet;
+  vec2 off = min(abs(g - floor(g + 0.5)) * size, 1e3);
+  bool within = g.x > -0.5 / size.x && g.y > -0.5 / size.y && g.x < 7.0 + 0.5 / size.x && g.y < 6.0 + 0.5 / size.y;
+  if (!within) return 0.0;
+  float line = 0.55 * (1.0 - smoothstep(0.0, 1.0, min(off.x, off.y) - 0.0016 * uSheet.y));
+  ivec2 at = clamp(ivec2(floor(g)), ivec2(0), ivec2(6, 5));
+  int first = int(grainHash(0, 0, 5, uWriting, 91) % 6u), day = at.y * 7 + at.x - first;
+  if (day < 0 || day > 30) return line;
+  vec2 p = (fract(g) * size / size.x - vec2(0.2)) / vec2(0.24, 0.34);
+  float d = 9.0;
+  uint h = grainHash(at.x, at.y, 6, uWriting, 91);
+  for (int k = 0; k < 3; k++) {
+    uint m = h >> (4 + 6 * k);
+    vec2 a = vec2(float(m & 1u), 0.5 * float((m >> 1) % 3u)), b = vec2(float((m >> 3) & 1u), 0.5 * float((m >> 4) % 3u));
+    d = min(d, stroke(p, a, b));
+  }
+  return max(line, 1.0 - smoothstep(0.08, 0.1 + soft, d));
+}
+
+void main() {
+  vec3 c = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb;
+  vec3 v = vec3(dot(uInv0, vec3(gl_FragCoord.xy, 1.0)), dot(uInv1, vec3(gl_FragCoord.xy, 1.0)), dot(uInv2, vec3(gl_FragCoord.xy, 1.0)));
+  vec2 q = v.xy / v.z, px = 1.0 / uSheet;
+  if (v.z > 0.0 && q.x > -0.1 && q.y > -0.1 && q.x < 1.15 && q.y < 1.15) {
+${SHEET_EDGE_GLSL}
+    if (inside > 0.0) {
+      vec2 small = float(uCell) * vec2(textureSize(uLight, 0));
+      vec3 light = 0.5 * texture(uLight, gl_FragCoord.xy / small).rgb + 0.5 * texture(uLight, uMiddle / small).rgb;
+${SHEET_PAPER_GLSL}
+      float soft = clamp(1.3 * 21.0 / 0.8 / uSheet.x, 0.06, 0.4);
+      paper *= 1.0 - 0.52 * (uDays ? days(q, soft) : writing(q, soft));
+      c = mix(c, paper, inside);
+    }
+  }
+  outColour = vec4(c, 1.0);
 }`;
 
 // One panel, the drawing or the row of frames, over the input. uMode 0 is a page, 1 the line drawing, 2 the frames.
@@ -836,6 +1070,20 @@ void main() {
   outColour = vec4(clamp(linearToSrgb(mix(scene, colour, share)), 0.0, 1.0), 1.0);
 }`;
 
+/** A gpu -> the function that reads a picture (a texture) into what `barePlace` goes by: { cells, cell }. */
+export function sheetMapOf(gpu) {
+  const program = gpu.program('projections/sheet-map', SHEET_MAP);
+  return (input, width, height) => {
+    const cell = Math.max(1, Math.round(height / CELLS_TALL));
+    const [gw, gh] = [Math.ceil(width / cell), Math.ceil(height / cell)];
+    const map = gpu.acquire(gw, gh, 'rgba32f');
+    gpu.pass({ program, inputs: { uImage: input }, uniforms: { uCell: cell }, target: map });
+    const cells = bareCells(gpu.readFloats(map), gw, gh);
+    gpu.release(map);
+    return { cells, cell };
+  };
+}
+
 export default {
   name: 'projections',
   // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
@@ -855,10 +1103,13 @@ export default {
     { name: 'solid', low: 0.15, high: 0.65, default: 0.35, does: 'How solid a page is over the wall behind it.' },
     { name: 'lean', low: 0, high: MAX_LEAN, default: 0.15, does: 'How much a page and the drawing lean with the wall: their far side is shorter by up to this share of their height.' },
     { name: 'scroll', low: 0, high: 0.05, default: 0.01, does: 'How fast the writing scrolls up, in heights of the frame a second.', steady: true },
+    { name: 'paper', low: 0, high: 1, default: 0, does: 'Over 0, a page is a solid sheet of paper on a bare piece of wall, lit as the wall is and with its shadow, or is not there where no wall is bare. `panels` rounded, two at most, is how many. It comes and goes at a blink and says something else after each. `solid` and `scroll` do nothing then (FX-109).' },
   ],
   create(gpu, { seed }) {
     const mapProgram = gpu.program('projections/wall-map', WALL_MAP);
     const draw = gpu.program('projections/draw', FRAGMENT);
+    const sheetMap = sheetMapOf(gpu);
+    const sheetPrograms = { light: gpu.program('projections/sheet-light', SHEET_LIGHT), draw: gpu.program('projections/sheet', SHEET) };
     let kept = null; // item number -> { rect, at, born }: the rectangle it was placed at, the follow's answer then, and the seconds it was placed again (null for the first frame's places)
     let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
 
@@ -892,9 +1143,9 @@ export default {
      *  was placed (FX-75), as `apparitions` carries a thing. The rectangle stays upright, its middle carried by `carry`
      *  and its width and height times the zoom since; `turn` (radians, clockwise on the screen) is the turn since. Where
      *  the turn since is exactly 0 and the zoom exactly 1, the rectangle is moved by the shift since, as before FX-75. */
-    function drawnRect(item) {
-      const k = kept.get(item);
-      if (!k.rect) return null;
+    const drawnRect = (item) => carriedRect(kept.get(item));
+    function carriedRect(k) {
+      if (!k?.rect) return null;
       const { turn, zoom } = carried(k.at, moved);
       if (turn === 0 && zoom === 1) {
         const dx = moved.x - k.at.x;
@@ -909,7 +1160,88 @@ export default {
     /** The lean of item `item` at `rect` (none for the row of frames). */
     const leanAt = (item, rect, values) => (item === 8 ? 0 : leanOf(rect, values.lean, size.width));
 
+    // Paper (FX-109): number -> { rect, at, cuts, says }, the sheets that hang, each with what it says; whether a frame has been seen; and the last spell taken.
+    const sheets = new Map();
+    let opened = false;
+    let taken = null;
+    let saying = -1; // the spell the sheets speak from, -1 before the first
+
+    /** The box round sheet `k` as it is drawn now. */
+    const sheetBox = (k, values) => {
+      const rect = carriedRect(k);
+      return boxOfPlace(rect, leanOf(rect, values.lean, size.width), size.width);
+    };
+    const onFrame = (box) => box.x1 > 0 && box.x0 < size.width && box.y1 > 0 && box.y0 < size.height;
+
+    /** The sheets of this frame, taken down, hung and written at the moments they may be. Returns whether `paper` is on. */
+    function hang(input, values, info) {
+      const first = !opened;
+      opened = true;
+      if (!(values?.paper > 0) || !(values.panels > 0)) {
+        sheets.clear();
+        return values?.paper > 0;
+      }
+      const spell = info?.spell ?? null;
+      const shut = info?.repeat !== true && (info?.shut ?? 0) >= SHUT && spell !== null && spell !== taken;
+      if (shut) {
+        taken = spell;
+        saying = spell;
+      }
+      if (!first && !shut && spell !== null) return true;
+      const wanted = Math.min(Math.round(values.panels), MOST_SHEETS);
+      const cuts = info?.moved?.cuts ?? 0;
+      let map = null;
+      for (let i = 0; i < MOST_SHEETS; i++) {
+        const k = sheets.get(i);
+        if (i >= wanted || (k && (k.cuts !== cuts || !onFrame(sheetBox(k, values))))) sheets.delete(i);
+      }
+      for (let i = 0; i < wanted; i++) {
+        if (!sheets.has(i)) {
+          map ??= sheetMap(input, size.width, size.height);
+          const others = [...sheets.values()].map((k) => sheetBox(k, values));
+          if (values.drawing > 0 && kept) others.push(drawnRect(7));
+          const rect = barePlace(seed, i, map.cells, map.cell, size.width, size.height, others.filter(Boolean));
+          if (!rect) continue;
+          sheets.set(i, { rect, at: moved, cuts });
+        }
+        const says = grainHash(saying + 1, i, 7, seed, STREAM);
+        Object.assign(sheets.get(i), { says: says & 0x7fffffff, days: unit(seed, saying + 1, i, 8) < 0.3 });
+      }
+      return true;
+    }
+
+    /** Draws the sheets over `input`. Returns the texture they are on (`input` itself with none), the caller's to release. */
+    function drawSheets(input, values, width, height) {
+      const there = [...sheets.values()].map((k) => ({ ...k, rect: carriedRect(k) })).filter(({ rect }) => onFrame(boxOfPlace(rect, leanOf(rect, values.lean, width), width)));
+      if (!there.length) return input;
+      const cell = Math.max(1, Math.round(height / CELLS_TALL));
+      const light = gpu.acquire(Math.ceil(width / cell), Math.ceil(height / cell), 'rgba16f');
+      gpu.pass({ program: sheetPrograms.light, inputs: { uImage: input }, uniforms: { uCell: cell }, target: light });
+      let current = input;
+      for (const { rect, says, days } of there) {
+        const inv = invert3(squareToQuad(turnedQuad(leaningQuad(rect, leanOf(rect, values.lean, width), width), rect, rect.turn)));
+        const target = gpu.acquire(width, height, 'rgba32f');
+        gpu.pass({
+          program: sheetPrograms.draw,
+          inputs: { uImage: current, uLight: light },
+          uniforms: {
+            uCell: cell, uInv0: inv[0], uInv1: inv[1], uInv2: inv[2],
+            uMiddle: [(rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2], uSheet: [rect.x1 - rect.x0, rect.y1 - rect.y0], uWriting: says, uDays: days,
+          },
+          target,
+        });
+        if (current !== input) gpu.release(current);
+        current = target;
+      }
+      gpu.release(light);
+      return current;
+    }
+
     return {
+      /** The sheets of paper as drawn on the last frame, for the tests: [{ x0, y0, x1, y1, turn, lean, rough, says, days }]. */
+      get sheets() {
+        return [...sheets.values()].map((k) => ({ ...carriedRect(k), says: k.says, days: k.days }));
+      },
       /** Where everything is drawn on the last frame (null before the first frame), for the tests. */
       get places() {
         if (!kept) return null;
@@ -921,18 +1253,20 @@ export default {
       },
       // FX-71: places are found on `source`, the frame as it came in before the effects (lib/render.js's `chain`), where
       // it is given, and on `input` where it is not (the effect called alone).
-      observe({ input, source, info, width, height }) {
+      observe({ input, source, values, info, width, height }) {
         moved = movedOf(info);
         size = { width, height };
-        place(source ?? input, width, height);
+        if (!hang(source ?? input, values, info)) place(source ?? input, width, height);
       },
       apply({ input, source, output, values, info, width, height }) {
         moved = movedOf(info);
         size = { width, height };
-        place(source ?? input, width, height);
+        const paper = values.paper > 0;
+        if (!paper || values.drawing > 0 || values.frames > 0) place(source ?? input, width, height);
+        hang(source ?? input, values, info);
         const seconds = info?.seconds ?? 0;
         const wanted = [];
-        [0, 1, 2].forEach((i) => {
+        if (!paper) [0, 1, 2].forEach((i) => {
           const share = Math.min(Math.max(values.panels - i, 0), 1);
           if (share > 0) wanted.push({ mode: 0, item: i, alpha: share * values.solid });
         });
@@ -969,12 +1303,14 @@ export default {
           const alpha = w.alpha * fade * fade * (3 - 2 * fade);
           if (alpha > 0) items.push({ ...w, rect, alpha, lean: w.mode === 2 ? 0 : leanOf(rect, values.lean, width) });
         }
+        const papered = paper ? drawSheets(input, values, width, height) : input;
         if (!items.length) {
-          gpu.pass({ program: draw, inputs: { uImage: input }, uniforms: { uInv2: [0, 0, -1], uAspect: 1 }, target: output });
+          gpu.pass({ program: draw, inputs: { uImage: papered }, uniforms: { uInv2: [0, 0, -1], uAspect: 1 }, target: output });
+          if (papered !== input) gpu.release(papered);
           return;
         }
-        let current = input;
-        const temps = [];
+        let current = papered;
+        const temps = papered !== input ? [papered] : [];
         items.forEach((it, n) => {
           const target = n === items.length - 1 ? output : gpu.acquire(width, height, 'rgba32f');
           if (target !== output) temps.push(target);
