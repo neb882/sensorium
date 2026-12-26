@@ -51,6 +51,9 @@ function clip(name, args) {
   return file;
 }
 
+/** ffmpeg's flags that tag a clip BT.709. The pictures are tagged and not the file: ffmpeg 8 leaves a file untagged that is asked for by `-colorspace` and its like. */
+const TAG_709 = ['-vf', 'setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709'];
+
 /** A test pattern of `size` (`W`x`H`) for `seconds`, as H.264 in an MP4 with `extra` flags. */
 const pattern = (name, size, seconds, extra = []) => fs.readFileSync(clip(name, ['-f', 'lavfi', '-i', `testsrc2=size=${size}:rate=24`, '-t', String(seconds), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...extra]));
 
@@ -133,7 +136,7 @@ pageTest('check 3: colour. Untagged clips (H.264 at 160 by 120 and 1280 by 720, 
     ['untagged-vp9-120.webm', '160x120', 'libvpx-vp9', []],
     ['untagged-vp9-720.webm', '1280x720', 'libvpx-vp9', []],
     ...(av1 ? [['untagged-av1-720.mp4', '1280x720', av1, av1 === 'libaom-av1' ? ['-cpu-used', '8'] : []]] : []),
-    ['tagged-709.mp4', '160x120', 'libx264', ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']],
+    ['tagged-709.mp4', '160x120', 'libx264', TAG_709],
   ];
   console.log(`# AV1 encoder of this ffmpeg: ${av1 ?? 'none'}`);
   for (const [name, size, codec, extra] of cases) {
@@ -145,6 +148,7 @@ pageTest('check 3: colour. Untagged clips (H.264 at 160 by 120 and 1280 by 720, 
     const look = decoded.look ? `chose ${decoded.look.chosen}, its two tries ${decoded.look.distances.map((d) => d.toFixed(3)).join(' and ')} levels from <video>` : 'tagged, nothing chosen';
     console.log(`# ${name}: ${decoded.frames.length} frames, worst ${worst.toFixed(3)} levels on average; ${look}`);
     if (!name.startsWith('tagged')) assert.ok(decoded.look, `${name}: an untagged track's colour is chosen by looking`);
+    else assert.equal(decoded.look, null, `${name}: the clip came without its tag, so its colour was chosen by looking`);
     sameFrames(decoded, played, { name, own: false });
   }
 });
@@ -187,6 +191,58 @@ pageTest('check 5: upright. A VP9 MP4 coded 160 by 80 with a red block at its co
   }
   sameFrames(decoded, played, { name: 'red-turned.mp4', own: false });
 });
+
+/**
+ * An init script for a browser that does not know the rotation and flip of WebCodecs' `VideoDecoderConfig`, as Firefox 155 does not:
+ * while `window.noTurns` is true, `isConfigSupported` takes the config and gives it back without them, and a decoder is not told of
+ * them. `window.turnsDropped` counts the decoders that were told of one all the same.
+ */
+function noTurns() {
+  const without = ({ rotation, flip, ...rest }) => rest;
+  const supported = VideoDecoder.isConfigSupported.bind(VideoDecoder);
+  const { configure } = VideoDecoder.prototype;
+  window.noTurns = false;
+  window.turnsDropped = 0;
+  VideoDecoder.isConfigSupported = (config) => supported(window.noTurns ? without(config) : config);
+  VideoDecoder.prototype.configure = function told(config) {
+    if (window.noTurns && (config.rotation || config.flip)) window.turnsDropped += 1;
+    return configure.call(this, window.noTurns ? without(config) : config);
+  };
+}
+
+pageTest('check 5: upright in a browser that does not know a rotation or a flip. H.264 clips turned by 90, 180 and 270 degrees, and mirrored too where the reader of the file is made to say so, are decoded there all the same, and every picture is within 1 level of the one where the browser turns it', async (page) => {
+  for (const mirrored of [false, true]) {
+    // Without its colours tagged the first picture is compared with a <video>'s, turned too. The <video> is not mirrored, so the mirrored ones are tagged.
+    const tags = mirrored ? TAG_709 : [];
+    const flat = clip('turn-flat.mp4', ['-f', 'lavfi', '-i', 'testsrc2=size=160x96:rate=24', '-t', '0.5', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...tags]);
+    const files = [90, 180, 270].map((angle) => [angle, fs.readFileSync(clip(`turn-${angle}.mp4`, ['-display_rotation', String(angle), '-i', flat, '-c', 'copy']))]);
+    if (mirrored) {
+      // lib/demux.js refuses a mirrored picture, so no file reaches the decoder with a flip: here it says that of a turned one.
+      const reader = fs.readFileSync(path.join(ROOT, 'web/lib/demux.js'), 'utf8');
+      const says = reader.replace('return { rotation: turn, flip: false };', 'return { rotation: turn, flip: true };');
+      assert.notEqual(says, reader, 'the reader of the file was changed');
+      await page.route('**/lib/demux.js', (route) => route.fulfill({ contentType: 'text/javascript', body: says }));
+      await page.reload();
+    }
+    for (const [angle, bytes] of files) {
+      const name = `turned by ${angle}${mirrored ? ' and mirrored' : ''}`;
+      const [width, height] = angle === 180 ? [160, 96] : [96, 160];
+      const saves = [];
+      for (const without of [false, true]) {
+        await page.evaluate((value) => { window.noTurns = value; }, without);
+        saves.push(await saveIn(page, bytes, { name: 'turned.mp4', width, height, duration: 0.5, reader: 'decoded', profile: example, intensity: 0 }));
+      }
+      const [own, made] = saves;
+      assert.equal(own.error, null, `${name}: ${own.error}`);
+      assert.equal(made.error, null, `${name}, a browser that does not turn it: ${made.error}`);
+      assert.equal(own.frames.length, 12, name);
+      assert.equal(await page.evaluate(() => window.turnsDropped), 0, `${name}: the decoder was told of a turn that the browser does not know`);
+      const offs = made.frames.map((frame, i) => levelsOff(frame.rgb, own.frames[i].rgb).mean);
+      console.log(`# ${name}: the worst picture is ${Math.max(...offs).toFixed(3)} levels from the browser's own turn; the first one from a <video>'s: ${JSON.stringify([own, made].map(({ look }) => look?.distances.map((d) => +d.toFixed(2)) ?? null))}`);
+      sameFrames(made, own, { most: 1, name });
+    }
+  }
+}, { init: noTurns });
 
 /** An init script that makes `VideoDecoder.isConfigSupported` refuse every config. */
 function refuseConfigs() {

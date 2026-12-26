@@ -1,6 +1,6 @@
 # DR-21: ketamine's place of lights, where the picture has a large sky
 
-> **Status 2026-12-26:** written by the main session from a look at eight versions, read twice and mended.
+> **Status 2026-12-26:** the trial is done (03829ff, `docs/reports/DR-21.md`). The main session chose A and B together. **What is to be built is in the last section, "The choice".**
 
 **Branch:** `dr-21`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. **This is a trial:** three ways are tried and drawn. The main session looks at the pictures and chooses. Nothing is built to last until then.
 
@@ -92,3 +92,55 @@ Try one or two ways to have something dim there from about 0.2. One is a `light`
 An honest "none of them is better than today" is a result.
 
 Commit the trial code to the branch. It need not pass the whole suite, and no test is owed yet, but `web/tests/hanging-lights.test.mjs` passes. Then stop: the main session answers with its choice, and you build that one to last, with tests, in the same session.
+
+## The choice
+
+The main session looked at every sheet of the trial at full size (2026-12-26). **A and B together are built to last, with the mends below. C goes, and `rings` with it.** C's seams are a black tree that stands before the sky. A gives the black something to hold, and B ties it to the sky. The builder's report asked for most of the mends.
+
+### What changes from the trial
+
+| | In the trial | Wanted |
+|---|---|---|
+| A, the size | At the hillside's right one joined clump is a third of the frame's height across. Upright, a slab of slope fills half the width. On the field at 1, second 23, one disc of grass is lit as by a torch | Few small things, apart. Measure the noise by the shorter side. Where a patch of ground is all lit, keep only what stands out in it |
+| A, the way in | At 0.7, second 8, the patches are lighter than the slope they lie on, since they are given 1.6 times their light before the slope has sunk | They stay while the rest sinks. The added light comes only once the ground is black |
+| A, the lines | Two closed loops at the hillside's left edge read as a map | No lines round A's lights |
+| A, near the sky | The sky's light lifts the level of the ground beside it | The sky is left out of the ground's level, both in the blur under `under` and in `max(own, 0.28 * min(near, level.g))` |
+| B, the first line | It runs close under the ridge for a third of the width and reads as a second ridge | A line is not seen until it is well clear of the ridge, and each has a slope of its own, so that none runs beside the ridge or beside another for long |
+| Both, a dim room | It passes the rule. Faint lines run down its door frame | Neither acts there. A second condition, by the mean of the strongest channel over the sky's cells, linear, in the picture the effect is given: off at 0.17 and under, full at 0.24 and over. In the draft at second 11 it is 0.37 to 0.39 on the hillside, about 0.3 on the sunset and the field, and 0.09 or less in the room at 0.4 of its light. A sky dimmer than that, such as `dusk` of `tools/scenes.py`, is left as today, and that is accepted |
+| Under the rule, the sky | On the field the darker blue corner of the evening sky goes black along a soft diagonal, today too | Where the rule holds and `under` or `falls` is over 0, all of what it calls the sky stays |
+| Closed eyes | Black all over from 0.2 to 0.45 | `closed.light` as you tried it, at 0.04 |
+
+The draft sets `under` and `falls` for this place. Its `source` says what they are built to, that no source shows this place outdoors, and that every figure is guessed.
+
+### Done when
+
+**The skyline of these checks** is found from the picture and not from the effect: in each column the last row with a channel over 24 of 255, in the same second's frame with `under` and `falls` at 0, then the median over 9 columns. It is not quite the effect's own, which is smoothed: leave yourself room.
+
+**A block** is a square with a side of an eighteenth of the frame's shorter side. Blocks are counted from the top left, their edges rounded to whole pixels, and a part block at the far side counts. A ground block lies wholly more than 0.06 of the height under the skyline. It is lit where at least 1 pixel in 50 has a channel over 24. **A patch** is lit ground blocks that touch by a side.
+
+"The effect alone" is a profile with `hanging-lights` only, `split`, `float` and `mute` at 0. "In the draft" is the page's course by `look.mjs`, at 640 by 360 unless another size is named.
+
+| | Check | How it is held |
+|---|---|---|
+| 1 | In the draft, `under` 1 and `falls` 0, on `play:hillside`: at least four patches, none more than 5 blocks wide or high. Versions 1 and 3; at 0.7 seconds 9.5 and 11; at 1 seconds 9.5, 11 and 23. [Today: none. The trial: 3 to 12 patches, up to 16 blocks wide.] | a test for version 1, 0.7, second 11; the rest measured once |
+| 2 | The same at 390 by 844, version 1, 0.7, second 11. [The trial: one of 16 by 16.] | the same test |
+| 3 | The lights stay and are not lit up. The effect alone on `web/scenes/hillside.jpg`, `dark` 0.5: no ground block is lighter in the mean with `under` 1 than the same block at `dark` 0, by more than 6 of 255. [The trial: 11.] | a test |
+| 4 | No lines round A's lights. The effect alone on the same picture, `dark` 1, `under` 1, `falls` 0: ground more than 0.1 of the height under the skyline differs between `trails` 1 and 0 by at most 6. [5 without the lines, 66 with them.] | a test |
+| 5 | The sky lends the ground nothing. Two made pictures that differ only in the sky's linear light, 0.35 and 0.8, `dark` 1, `under` 1, `falls` 0, `trails` 0: the ground more than 0.1 of the height under the sky is the same to within 6. [The trial: 61.] | a test |
+| 6 | The sky stays whole. A made sky that fades to half its brightest light toward one side, over dark ground, `dark` 1, `under` 1: every pixel of the sky is within 6 of `dark` 0. [The trial takes a third of it to black.] | a test |
+| 7 | B leaves the ridge. In the draft, version 1, 0.7, second 11: `falls` 1 and 0 differ by at most 6 anywhere less than 0.05 of the height, straight down, under the skyline, and by more than 20 in some pixels more than 0.2 under it. [The trial fails the first half.] | a test; version 3 measured once |
+| 8 | The rooms. In the draft, version 1, second 11, at 0.7 and 1: the bedroom, the moss path (`web/photo.png`), the street, the car park and the dim room at 0.12 and 0.4 of its light give the same bytes with `under` and `falls` at 1 and at 0. [In the trial only the dim room differs.] | a test for the bedroom and the dim room at 0.4; the rest measured once |
+| 9 | With both at 0, every frame with the eyes open is today's | your frames from before the change, by their bytes |
+| 10 | The rule does not come and go. Over the hillside clip's 240 frames, as the effect is given them at 0.7, how far it acts stays over 0.9. Work it out outside the page by the effect's two conditions, and say how | measured once |
+| 11 | The cost in software at 640 by 360: where the rule is off at most 3 percent more, where it holds at most 20 percent more. [The trial: about 29 percent.] | the middle of five runs of each, taken in turn with the code from before. If it cannot be met, say what it costs and what you would drop |
+| 12 | Closed eyes. Shut at second 11, second 18: the brightest value is 12 to 25 at 0.2, 0.3 and 0.4. At 0.7 the frame is today's, byte for byte. [Today it is 0 at all three.] | a test |
+
+A test fails when what it covers is broken: say which break you made for each. That no line runs beside another for long, and that the lights look like things and not like noise, is seen on the sheets and not tested. If check 1 cannot be met with lights that look right, keep the look, and give the figures you reached and why.
+
+For the report and not a check: the share of the hillside under 8 of 255 at second 11, before and after, at 0.7 and 1.
+
+### Draw and report
+
+In `docs/reports/DR-21/`, in place of the trial's sheets (keep `1-hillside-second-11-large.jpg` and `SOURCES.md`): the hillside before and after, versions 1 and 3, at 0.7 and 1, seconds 8, 9.5, 11 and 23; the sunset and the field the same way, version 1; upright; the dim room; the closed eyes. At most six sheets. And 6 seconds of the hillside from second 7 at 0.7, made into a clip in `out/` and watched frame by frame: do the lights and the lines drift, or do they flicker and jump? Write its flash count down.
+
+The report gets a part "What was built": each check with its figure, what is still not good, and the seconds of each new test. Then merge the session branch, push once, read the CI run on your head, and stop.

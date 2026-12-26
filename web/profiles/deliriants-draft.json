@@ -8,7 +8,7 @@
     {
       "effect": "drifting",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): the walls, ceiling and floor sway by about 0.005 to 0.015 of the height, slowly and with no cycle. Small, wide and slow: amount 0.004 at 0.2, 0.008 at 0.5, 0.012 at 1, eddies 0.18 of the height replaced once in ten seconds. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): the walls, ceiling and floor sway by about 0.005 to 0.015 of the height, slowly and with no cycle. Small, wide and slow: amount 0.004 at 0.2, 0.008 at 0.5, 0.012 at 1, eddies 0.18 of the height replaced once in ten seconds. DR-22 (2026-12-26), on the owner's word that these things look and feel like reality: the sway is about two thirds of that, 0.0025 at 0.2, 0.005 at 0.5 and 0.008 at 1, from 0.5 up still within the two rooms' range. At the older figures a straight tree trunk had a slow hook in it by the sway alone. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -17,15 +17,15 @@
           ],
           [
             0.2,
-            0.004
+            0.0025
           ],
           [
             0.5,
-            0.008
+            0.005
           ],
           [
             1,
-            0.012
+            0.008
           ]
         ],
         "size": [
@@ -145,7 +145,7 @@
     {
       "effect": "object-alteration",
       "standing": "guessed",
-      "source": "Reply 044's design 2B (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-62: after the draft's own blinks hold the view fully shut, a thing in the scene hangs crooked, is stretched or squeezed, or has moved, and while the eyes are open nothing moves. Built to the Effect Index's entry for object alteration. Added 2026-12-08 by the main session from the order's first values, before `projections`, so that it bends the room's own things and not the pages and figures drawn after it: placed before `apparitions` at first, it bent the page of writing on the wall (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see a thing moved in a clip of the draft at 1 (reply 057, part B): `tilt` 12, `stretch` 0.2 and `shift` 0.05 (were the module's 6, 0.08 and 0.03; each at the module's stop), each drawn between 0.75 and the whole (`least`; was a third), squares from 0.16 to 0.3 of the height on a side (`smallest` and `largest`; were 0.08 and 0.22), no thing kept from one blink to the next (`keep` 0; was 0.5, and a kept one could have been carried out of the frame by the camera's move), and `whole` 1, so that a thing set apart from the wall on all four sides (a framed picture, a door's panel) is chosen over a line that runs through the square (the foot of a wall). The entry keeps its place. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: a blink changes more, and from lower on the slider: `amount` 0.6 at 0.35, where the blinks first shut the view fully, and 0.85 at 0.5 (was 0.4), and up to three things a blink from 0.5 up (`patches`; was the effect's own 2). `keep` stays 0, so that at each blink the things changed before go back and others change: a kept one would take the place of a new one. Guessed; nobody has rated it. FX-109 (2026-12-26), on the same word of the owner's, that these things look and feel like reality: a thing has moved, hangs crooked or is a little wider, and is still made of what it was made of. The effect holds the change to what does not fold the picture round it, over a ring twice as wide, so there is room for fewer things. One or two a blink (`patches` 2) where DR-18 had up to three, on purpose: two that are seen and look real are better. An upright picture has one. The things are larger (`smallest` 0.24, was 0.16), which are easier to find. Guessed; nobody has rated it.",
+      "source": "Reply 044's design 2B (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part D), built as FX-62: after the draft's own blinks hold the view fully shut, a thing in the scene hangs crooked, is stretched or squeezed, or has moved, and while the eyes are open nothing moves. Built to the Effect Index's entry for object alteration. Added 2026-12-08 by the main session from the order's first values, before `projections`, so that it bends the room's own things and not the pages and figures drawn after it: placed before `apparitions` at first, it bent the page of writing on the wall (a mid-list insert: the entries after it take other seeds). No rating. 2026-12-08, FX-65, after the second model could not see a thing moved in a clip of the draft at 1 (reply 057, part B): `tilt` 12, `stretch` 0.2 and `shift` 0.05 (were the module's 6, 0.08 and 0.03; each at the module's stop), each drawn between 0.75 and the whole (`least`; was a third), squares from 0.16 to 0.3 of the height on a side (`smallest` and `largest`; were 0.08 and 0.22), no thing kept from one blink to the next (`keep` 0; was 0.5, and a kept one could have been carried out of the frame by the camera's move), and `whole` 1, so that a thing set apart from the wall on all four sides (a framed picture, a door's panel) is chosen over a line that runs through the square (the foot of a wall). The entry keeps its place. Guessed; nobody has rated it. DR-18 (2026-12-24), on the owner's word of 2026-12-24, that this state is a waking dream, vivid and like real life, and not a horror film: a blink changes more, and from lower on the slider: `amount` 0.6 at 0.35, where the blinks first shut the view fully, and 0.85 at 0.5 (was 0.4), and up to three things a blink from 0.5 up (`patches`; was the effect's own 2). `keep` stays 0, so that at each blink the things changed before go back and others change: a kept one would take the place of a new one. Guessed; nobody has rated it. FX-109 (2026-12-26), on the same word of the owner's, that these things look and feel like reality: a thing has moved, hangs crooked or is a little wider, and is still made of what it was made of. The effect holds the change to what does not fold the picture round it, over a ring twice as wide, so there is room for fewer things. One or two a blink (`patches` 2) where DR-18 had up to three, on purpose: two that are seen and look real are better. An upright picture has one. The things are larger (`smallest` 0.24, was 0.16), which are easier to find. Guessed; nobody has rated it. DR-22 (2026-12-26), on the same word: where nothing in the picture is a thing, a blink changes nothing (`apart` 0.055; was 0, the effect's own, which takes the best square however little it stands apart). On the hillside it bent a ridge and a trunk, and the picture looked like a photograph that has been warped. Measured with these figures at 960 by 540: the best square of the hillside scores 0.044, and 0.038 to 0.043 over the 240 frames of its clip (0.0455 at the most behind the entries before this one); that of every other picture tried 0.067 or more (the bedroom 0.074, its clip 0.067 to 0.093, the shop 0.072, the street 0.149). Guessed; nobody has rated it. DR-22, the second step, the same day: `tilt` 6, `stretch` 0.1 and `shift` 0.025, half of what they were. At the older figures the curtains, a door and a row of houses that run past the changed thing were bent, and the room looked like a photograph that has been warped. At half, a table, a cushion or a curtain is a little off and the room stays solid. These are the module's first figures of FX-62 or near them, which the second model did not see in a clip; the squares are larger now (0.24 to 0.3 of the height, were 0.08 to 0.22) and the least draw is three quarters where it was a third. A thing cut out by its own outline was tried in its place and not taken: of eleven pictures one had such a thing (docs/reports/DR-22.md). Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -172,19 +172,19 @@
         "tilt": [
           [
             0,
-            12
+            6
           ]
         ],
         "stretch": [
           [
             0,
-            0.2
+            0.1
           ]
         ],
         "shift": [
           [
             0,
-            0.05
+            0.025
           ]
         ],
         "least": [
@@ -221,6 +221,12 @@
           [
             0,
             2
+          ]
+        ],
+        "apart": [
+          [
+            0,
+            0.055
           ]
         ]
       }

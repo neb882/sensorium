@@ -1,32 +1,43 @@
 // What a blink changes keeps its shape (FX-109): `object-alteration`'s map from where a point is drawn to where it is read, in
-// its JavaScript copy (`readAt`), over the page's hillside, room and moss path, the dream's street and an upright piece of the
-// room, versions 0 to 31, the first six blinks of each. The coarse light the effect chooses by is read from the pictures once,
+// its JavaScript copy (`readAt`), over the page's room and moss path, the dream's street and an upright piece of the room (and the
+// hillside where it says so), versions 0 to 31, the first six blinks of each. And on the hillside, where nothing is a thing, a
+// blink changes nothing (DR-22). The coarse light the effect chooses by is read from the pictures once,
 // in the page; all else is arithmetic in node. Every figure is guessed.
 // 1. At the deliriant draft's values at 0.5 and at 1: near points of the picture are nowhere read less than 0.5 nor more than
 //    1.6 times as far apart as they are drawn, by differences over a finer grid than the effect's own, and nowhere the other
 //    way round. The same for the change at a third and two thirds of its size, as on the way down from the top, in versions 0 to 5.
-// 2. The same limits at the top of every parameter, with the smallest squares there are: the limit is the effect's, not a profile's.
-// 3. On a light profile with squares of 0.16 and the draft's `tilt`, `stretch`, `shift` and `least`, and in the draft at 1: in nine
-//    things of ten the middle is carried 0.03 of the height or more, or the thing turns by 6 degrees or more. On every picture
-//    and in every version of the draft at least one thing changes at a blink.
+// 2. The same limits at the top of every parameter, with the smallest squares there are, the hillside too: the limit is the effect's, not a profile's.
+// 3. On a light profile with squares of 0.16 (the hillside too) and the largest `tilt`, `stretch` and `shift` there are: in nine things of
+//    ten the middle is carried 0.03 of the height or more, or the thing turns by 6 degrees or more, so the limit of 1 and 2 leaves room for
+//    a change that is seen. In the draft at 1, which asks for half of that (DR-22), 0.015 and 3 degrees. On every picture and in every
+//    version of the draft at least one thing changes at a blink.
 // 4. The copy reads where the shader reads: over a picture whose colours say where each pixel is, within 0.05 pixel.
 // 5. What is read beyond the picture is the picture mirrored. Over the 192 blinks of the draft at 1, the strip of it at an edge is deeper than 0.02 of the
-//    height at 45 blinks or fewer on the hillside and 70 on the upright room, and nowhere deeper than 0.06. Round 1 had 113 and 102.
+//    height at 30 blinks or fewer in the room and 70 on the upright room, and nowhere deeper than 0.045 and 0.06. Round 1 had 113 and 102.
 // 6. The zones of two things of one blink never meet, and both of them are drawn (in 4, with two things).
+// 7. DR-22: at the draft's values at 0.7, on each of the 240 frames of the page's clip of the hillside no square scores `apart` or
+//    more, and on one of them versions 0 to 31 change nothing at blinks 0 to 2. In the room and the street each of those blinks
+//    changes at least one thing.
+// 8. What 7 counts is what is drawn: version 0 of the hillside, the room and the street, with the draft's `object-alteration` and
+//    `blinks` alone. The open frames after a blink are the input but for the zones of the things counted for that blink, and each
+//    of those has changed by 4 levels or more on average over its square. On the hillside they are the input.
 // Broken to prove it: ZONE at 1.6 with `held` taken out fails 1 and 2; SIZES at 0.625 and 1.375, a quarter where today's is
-// about a third, fails 3; the shader's weight read from 1.1 half-sides on fails 4; `besideEdge` left out fails 5; `meet` that says no fails 6, and the shader's second thing left out fails 4.
+// about a third, fails 3; the shader's weight read from 1.1 half-sides on fails 4; `besideEdge` left out fails 5; `meet` that says no fails 6, and the shader's second thing left out fails 4 and 8;
+// `apart` left out fails 7 and 8, and left out only where the effect draws it fails 8.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { ZONE, freshOf, readAt, stripOf } from '../effects/object-alteration.js';
+import { ZONE, candidatesOf, freshOf, readAt, stripOf } from '../effects/object-alteration.js';
 import { versionSeed } from '../lib/seed.js';
 
 const PICTURES = [['hillside', './scenes/hillside.jpg'], ['room', './scenes/room.jpg'], ['moss path', './photo.png'], ['street', './scenes/dream/street.jpg'], ['upright room', './scenes/room.jpg', 540, 960]];
 const VERSIONS = Array.from({ length: 32 }, (_, v) => v);
 const SPELLS = [0, 1, 2, 3, 4, 5];
+/** The pictures the draft changes a thing in: not the hillside (DR-22). */
+const withThings = () => grids.filter(({ name }) => name !== 'hillside');
 const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/deliriants-draft.json'), 'utf8'));
 const place = draft.effects.findIndex((e) => e.effect === 'object-alteration');
 /** A curve's value at `x`, straight between its points. */
@@ -106,7 +117,7 @@ const keepsShape = (got, where) => {
 };
 
 test('at a blink no part of the picture is drawn over twice as large or under 1 / 1.6 of its size, and none is folded', () => {
-  for (const picture of grids) for (const level of [0.5, 1]) {
+  for (const picture of withThings()) for (const level of [0.5, 1]) {
     const things = thingsOf(picture, draftAt(level));
     assert.ok(things.length >= VERSIONS.length, `${picture.name}: ${things.length} things`);
     keepsShape(extremes(things), `${picture.name} at ${level}, ${things.length} things`);
@@ -123,24 +134,23 @@ test('no profile can fold a picture: the same at the top of every parameter, wit
   }
 });
 
-test('nine things of ten are carried 0.03 of the height or turned by 6 degrees, and every blink changes one', () => {
-  const { tilt, stretch, shift, least } = draftAt(1);
-  const small = { amount: 1, tilt, stretch, shift, least, patches: 2, smallest: 0.16, largest: 0.16, whole: 0 };
-  for (const [name, values] of [['the draft at 1', draftAt(1)], ['squares of 0.16', small]]) for (const picture of grids) {
+test('nine things of ten are carried or turned as far as they are asked, and every blink changes one', () => {
+  const small = { amount: 1, tilt: 12, stretch: 0.2, shift: 0.05, least: draftAt(1).least, patches: 2, smallest: 0.16, largest: 0.16, whole: 0 };
+  for (const [name, values, pictures, far, turn] of [['the draft at 1', draftAt(1), withThings(), 0.015, 3], ['squares of 0.16', small, grids, 0.03, 6]]) for (const picture of pictures) {
     const things = thingsOf(picture, values);
     // The point drawn from the thing's middle is where the change carried that middle to.
     const carried = things.map(({ patch }) => Math.hypot(patch.dx, patch.dy) / picture.height);
-    const seen = things.filter(({ patch }, i) => carried[i] >= 0.03 || Math.abs(patch.tilt) >= 6).length;
+    const seen = things.filter(({ patch }, i) => carried[i] >= far || Math.abs(patch.tilt) >= turn).length;
     const blinks = new Set(things.map(({ version, spell }) => `${version} ${spell}`)).size;
     const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
     console.log(`# ${name}, ${picture.name}: ${things.length} things at ${blinks} blinks, ${seen} of them carried or turned enough; the middle one is carried ${middle(carried).toFixed(3)} and turned ${middle(things.map(({ patch }) => Math.abs(patch.tilt))).toFixed(1)} degrees`);
     assert.equal(blinks, VERSIONS.length * SPELLS.length, `${name}, ${picture.name}: a blink changed nothing`);
-    assert.ok(seen >= 0.9 * things.length, `${name}, ${picture.name}: only ${seen} of ${things.length} things are carried 0.03 or turned 6 degrees`);
+    assert.ok(seen >= 0.9 * things.length, `${name}, ${picture.name}: only ${seen} of ${things.length} things are carried ${far} or turned ${turn} degrees`);
   }
 });
 
 test('the strip mirrored at the picture\'s edge is rare and never deep', () => {
-  for (const [name, most] of [['hillside', 45], ['upright room', 70]]) {
+  for (const [name, most, deepestOf] of [['room', 30, 0.045], ['upright room', 70, 0.06]]) {
     const picture = grids.find((g) => g.name === name);
     const deepest = new Map();
     for (const { version, spell, patch } of thingsOf(picture, draftAt(1))) {
@@ -151,7 +161,7 @@ test('the strip mirrored at the picture\'s edge is rare and never deep', () => {
     console.log(`# ${name}: a strip deeper than 0.02 of the height at ${deep} of ${deepest.size} blinks, the deepest ${Math.max(...deepest.values()).toFixed(3)}`);
     assert.equal(deepest.size, VERSIONS.length * SPELLS.length);
     assert.ok(deep <= most, `${name}: ${deep} blinks have a strip deeper than 0.02`);
-    assert.ok(Math.max(...deepest.values()) <= 0.06, `${name}: a strip of ${Math.max(...deepest.values())}`);
+    assert.ok(Math.max(...deepest.values()) <= deepestOf, `${name}: a strip of ${Math.max(...deepest.values())}`);
   }
 });
 
@@ -200,6 +210,99 @@ test('the JavaScript copy of the map reads where the shader reads', async () => 
   console.log(`# the two differ by at most ${worst.toFixed(4)} pixel; ${carried.join(' and ')} of the points read are carried more than a pixel`);
   assert.ok(Math.min(...carried) > 300, `${carried} points are carried`);
   assert.ok(worst < 0.05, `the copy is ${worst} pixels off the shader`);
+});
+
+const at07 = draftAt(0.7);
+const seedOf = (version) => versionSeed(version, place, 'object-alteration');
+
+test('on the hillside no blink changes anything, and in the room and the street every blink does', async () => {
+  const [width, height] = [640, 360]; // the size the page opens at
+  // One call a stretch of the clip, so that no call is long on a slow machine.
+  const frames = [];
+  for (let from = 0; from < 240; from += 40) {
+    frames.push(...await session.page.evaluate(async ({ from, width, height }) => {
+      const { createGpu } = await import('./lib/gpu.js');
+      const { coarseLightOf } = await import('./effects/apparitions.js');
+      const gpu = (window.lightGpu ??= createGpu(document.createElement('canvas')));
+      const light = (window.lightOf ??= coarseLightOf(gpu));
+      const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+      const out = [];
+      for (let i = from; i < from + 40; i++) {
+        const frame = await createImageBitmap(await window.sensorium.testFrame(i, 'hillside'));
+        context.drawImage(frame, 0, 0, width, height);
+        const texture = gpu.acquire(width, height, 'rgba8');
+        gpu.upload(texture, width, height, context.getImageData(0, 0, width, height).data);
+        const { w, h, step, lum } = light(texture, width, height);
+        gpu.release(texture);
+        out.push({ w, h, step, lum: [...lum] });
+      }
+      return out;
+    }, { from, width, height }));
+  }
+  assert.equal(frames.length, 240);
+  const best = frames.map((grid) => Math.max(...candidatesOf(grid, width, height, at07.largest, at07.whole, at07.smallest).map((c) => c.score)));
+  console.log(`# the best square of the hillside's clip scores ${Math.min(...best).toFixed(4)} to ${Math.max(...best).toFixed(4)}; the draft takes ${at07.apart} or more`);
+  assert.ok(Math.max(...best) < at07.apart, `a square of frame ${best.indexOf(Math.max(...best))} scores ${Math.max(...best)}`);
+  const changed = (grid, w, h, version, spell) => freshOf(grid, w, h, at07, seedOf(version), spell).length;
+  for (const version of VERSIONS) for (const spell of [0, 1, 2]) {
+    assert.equal(changed(frames[100], width, height, version, spell), 0, `the hillside, version ${version}, blink ${spell}: a thing is changed`);
+    for (const name of ['room', 'street']) {
+      const picture = grids.find((g) => g.name === name);
+      assert.ok(changed(picture.grid, picture.width, picture.height, version, spell) >= 1, `the ${name}, version ${version}, blink ${spell}: nothing is changed`);
+    }
+  }
+});
+
+test('what is counted is what is drawn: after a blink the picture differs where the things are and nowhere else', async () => {
+  const { format, name: called, class: kind, about } = draft;
+  const profile = { format, name: called, class: kind, about, effects: draft.effects.filter((e) => ['object-alteration', 'blinks'].includes(e.effect)) };
+  const seeds = profile.effects.map((e) => versionSeed(0, draft.effects.indexOf(e), e.effect)); // each entry's own, by its place in the whole draft
+  for (const name of ['hillside', 'room', 'street']) {
+    const got = await session.page.evaluate(async ({ url, profile, seeds, width, height }) => {
+      const { coarseLightOf } = await import('./effects/apparitions.js');
+      const { createGpu } = await import('./lib/gpu.js');
+      const { seen } = await import('./effects/object-alteration.js');
+      const image = await createImageBitmap(await (await fetch(url)).blob());
+      const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+      const scale = Math.max(width / image.width, height / image.height);
+      context.drawImage(image, (width - image.width * scale) / 2, (height - image.height * scale) / 2, image.width * scale, image.height * scale);
+      const input = context.getImageData(0, 0, width, height);
+      const gpu = (window.lightGpu ??= createGpu(document.createElement('canvas')));
+      const texture = gpu.acquire(width, height, 'rgba8');
+      gpu.upload(texture, width, height, input.data);
+      const { w, h, step, lum } = (window.lightOf ??= coarseLightOf(gpu))(texture, width, height);
+      gpu.release(texture);
+      const clip = window.sensorium.clip(profile, { allowFlicker: true, seeds });
+      const open = new Map(); // the first open frame after each blink, as how far each pixel is from the input
+      let shut = null;
+      try {
+        for (let i = 0; i < 160 && open.size < 2; i++) {
+          const frame = clip.frame(input, 0.7, {}, { seconds: i / 2 });
+          if (seen.shut >= 0.999) shut = seen.spell;
+          if (shut === null || seen.shut > 0 || open.has(shut)) continue;
+          const away = [];
+          for (let k = 0; k < width * height; k++) away.push(Math.max(...[0, 1, 2].map((c) => Math.abs(frame.data[4 * k + c] - input.data[4 * k + c]))));
+          open.set(shut, away);
+        }
+      } finally {
+        clip.dispose();
+      }
+      return { grid: { w, h, step, lum: [...lum] }, open: [...open] };
+    }, { url: PICTURES.find(([n]) => n === name)[1], profile, seeds, width: 480, height: 270 });
+    assert.equal(got.open.length, 2, `${name}: ${got.open.length} blinks`);
+    for (const [spell, away] of got.open) {
+      const things = freshOf(got.grid, 480, 270, at07, seedOf(0), spell);
+      assert.equal(things.length > 0, name !== 'hillside', `${name}, blink ${spell}: ${things.length} things are counted`);
+      const outside = away.filter((d, k) => d > 0 && !things.some((p) => Math.hypot((k % 480) - p.x, Math.floor(k / 480) - p.y) < ZONE * p.h + 1)).length;
+      assert.equal(outside, 0, `${name}, blink ${spell}: ${outside} pixels differ where nothing was counted`);
+      const means = things.map((p) => {
+        const square = away.filter((_, k) => Math.abs((k % 480) - p.x) <= p.h && Math.abs(Math.floor(k / 480) - p.y) <= p.h);
+        return square.reduce((a, b) => a + b, 0) / square.length;
+      });
+      console.log(`# ${name}, blink ${spell}: ${things.length} things, changed by ${means.map((m) => m.toFixed(1)).join(' and ') || 'nothing'} levels over their squares`);
+      assert.ok(means.every((m) => m >= 4), `${name}, blink ${spell}: a thing that was counted was not changed: ${means}`);
+    }
+  }
 });
 
 test('no console errors or failed requests', () => {

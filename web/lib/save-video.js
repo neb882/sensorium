@@ -26,12 +26,14 @@
 // shows does the save start again at half the speed, up to RETRIES times. [The check of gaps is for a skip the browser does
 // not count: on CI's runner (2026-12-07, HK-13) a frame was skipped with neither count moved, and the save ended "done"
 // without it. A clip whose times are uneven is taken for skips by it at times; going back then finds nothing between the two
-// frames, so it costs time and gives the same frames.] A frame gone back for whose move shows another frame is searched for
-// from both sides: later after an earlier frame, by half the smallest step given, earlier after a later one, and half way
-// between once both are known (`searchPlan`, `searchTarget`). [HK-13: on a clip with uneven times Chrome showed, after a
-// move, the first frame whose estimated end is past the time asked for, with a frame's length estimated at about the mean
-// step, so a frame after a short one was not shown by a move to the middle of its own span, and on CI a move by the span
-// before a frame came to the frame after it.]
+// frames, so it costs time and gives the same frames.] A move for a frame gone back for can show another frame. [HK-13: on
+// a clip with uneven times Chrome showed, after a move, the first frame whose estimated end is past the time asked for, with a
+// frame's length estimated at about the mean step, so a frame after a short one was not shown by a move to the middle of its own
+// span.] So the first move is made once and waited on for BRIEF, and where it does not show the frame the video is played to it,
+// slowly (`goBack`). That play also finds a frame that the steps back passed over. It has LOOK at the most and never ends a save:
+// there may be no such frame. [Until 2026-12-25 each move was waited on for SETTLE and made three times, so the save stood still
+// for 3 seconds a move: on some clips whose first steps were a few milliseconds long, for 15 seconds or more before the third
+// frame.] The steps back and the move to the video's end keep SETTLE.
 // A frame given while the video plays is checked against the frame the video has on show when it is read, by the time
 // of a `VideoFrame` made from the element, whose picture is the one read (`read`). Where the two are not the same
 // frame, the picture is not used: the paused video is moved back to the frame given, as for a skipped frame, read
@@ -39,16 +41,21 @@
 // can be read after the next one is on show. The callback that presents a frame of 19 ms can run when the next frame is
 // already shown, and the save then wrote the next frame's picture at the short frame's time.] The time of a `VideoFrame` is
 // taken only once it has been checked in the save, on the first frame read while the video is paused, against the time of
-// the callback that presented that frame (`checkClock`); until then, and for the whole save where the two differ, a frame read
-// during play is drawn from the element and not checked. [HK-15: in Chrome the two are equal to the microsecond, and no other
-// browser has been tried. In a browser whose times differ, every frame read during play would be gone back for with a move.]
+// the callback that presented that frame (`checkClock`); where the two differ, the frames of the whole save are drawn from the
+// element and not checked. [HK-15: in Chrome the two are equal to the microsecond.] A frame gone back for is read in
+// the same way (`pictureOf`): no picture is kept that a checked clock does not give to the frame asked for, and a save that cannot
+// have that frame ends in words.
+// In Firefox 155 every such `VideoFrame` has the time 0, a move is told of by the time moved to, and a frame can be told of in play
+// before it is on show. There the save takes each frame's time from the play, moves the video to just after it and reads the picture
+// at rest, with no steps back (`frozen`). Firefox decodes most files (below), so this is for the few that it cannot.
 // A frame that the next one follows by less than the display can show (2 ms in the test) may be left out: the browser did not
-// put it on show in play, and no check tells of it (HK-15, a known limit). The frames either side keep their own times.
+// put it on show in play, and no check tells of it (HK-15, a known limit). The frames either side keep their own times. Among
+// pictures that stand still for a second, one that stands for up to about 80 ms can be left out too (docs/page/saving.md).
 // The test video is made frame by frame, and a chosen photo's video (WB-72, `PhotoFrames`) is the photo again and again.
 // Where the browser can, a chosen video's frames are not played but decoded from the file (WB-55, `DecodedFrames`): lib/demux.js
 // lists the compressed frames of the file's first video track, and WebCodecs' `VideoDecoder` decodes them in a hidden page as in
-// a shown one, so such a save goes on behind other windows. `saveVideo`'s `reader` chooses; a decoder that fails starts the save
-// again with the played reader above.
+// a shown one, so such a save goes on behind other windows. Where the browser does not know a video's turn, the save turns each
+// frame. `saveVideo`'s `reader` chooses; a decoder that fails starts the save again with the played reader above.
 // A played save waits while the page is hidden (HK-16, `TabWait`): a browser calls neither `requestVideoFrameCallback` nor
 // `requestAnimationFrame` for a hidden tab, and slows its timers. Each step of a save that waits on the browser (the wait for the
 // first frame, a move, a play to the next frame, a read of a frame not yet drawn, the test video's turn between frames) runs
@@ -73,15 +80,21 @@ const KEY_EVERY = 2; // seconds between key frames
 const RETRIES = 3; // starts again at half the speed after a frame that could not be gone back for, this many times
 const BEFORE = 0.001; // seconds before a frame's time: a move there shows the frame before it
 const WITHIN = 0.0005; // seconds: two frame times this close are one frame's, whatever the rounding
-const TRIES = 3; // a move that shows no frame asked for is made again, from another frame, this many times in all
+const TRIES = 3; // a move that shows no frame asked for is made again, from another frame, this many times in all (`find`)
 const SETTLE = 1000; // milliseconds after a move has ended with no frame taken: none is coming (`waits.settle`)
+const BRIEF = 100; // the same, where there is another way to the frame (`waits.brief`; guessed)
 const MOST_BACK = 600; // the most frames gone back for after one skip
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames (`waits.stall`)
+const LOOK = 1000; // milliseconds: the longest play for a frame that may not be there (`waits.look`; guessed)
 /** The waits a save keeps where none are given: only a test gives others (HK-16). */
-export const WAITS = { stall: STALL, settle: SETTLE };
+export const WAITS = { stall: STALL, settle: SETTLE, brief: BRIEF, look: LOOK };
+const SLOW = 0.1; // seconds: a stretch played again lasts this long at the least (`look`), and only a longer wait is moved ahead over (`goBack`; guessed)
+const SLOWEST = 0.0625; // the lowest `playbackRate` that Chrome takes
+const RUN_UP = 0.005; // seconds of the video played before a frame that is played to (`goBack`; guessed)
 const GAP = 1.5; // a frame later than the last one given by more than this many times the smallest step given follows a skip (guessed)
-const MOST_SEARCH = 16; // the most moves of the search for one frame gone back for whose move showed another (`searchPlan`)
-const CLOSEST = 0.001; // seconds: a search whose moves either side of the frame are closer than this stops (`searchTarget`)
+const STEADY = 0.002; // seconds: two steps no further apart than this are as long as each other, whatever the rounding (`goBack`; guessed)
+const HALF = 0.04; // seconds: where the steps are steady, a wait longer than this is moved ahead over too (`goBack`; guessed)
+const JUST = 0.004; // seconds after a frame's time: the first move for it goes there at the latest (`goBack`; guessed)
 
 /**
  * The codecs a save tries, in order, and how each is driven (WB-37): the first that `VideoEncoder.isConfigSupported` takes
@@ -339,7 +352,8 @@ const HIDDEN = Symbol('hidden');
  * The wait of one save for its page to be shown (HK-16). `whileShown(start)` runs a step while the page is shown: `start()`
  * gives { promise, cancel }; where the page turns hidden before the promise settles, `cancel` is called at once, and the step
  * is started again once the page is shown. `shown()` resolves once the page is shown. While it waits, `onWait(true)` is called
- * once, and `onWait(false)` once the page is shown again. `signal` ends a wait with `Stopped`.
+ * once, and `onWait(false)` once the page is shown again. `signal` ends a wait with `Stopped`, and a step under way too, at once.
+ * [Until 2026-12-25 the step ran to its own end first, for up to 15 seconds.]
  */
 class TabWait {
   constructor(signal = null, onWait = null) {
@@ -347,6 +361,7 @@ class TabWait {
     this.onWait = onWait;
     this.waiting = false;
     this.waiters = [];
+    this.stopStep = null; // ends the step under way with an error
     this.listener = () => {
       if (document.hidden || !this.waiting) return;
       this.waiting = false;
@@ -354,6 +369,7 @@ class TabWait {
       for (const waiter of this.waiters.splice(0)) waiter.resolve();
     };
     this.stopper = () => {
+      this.stopStep?.(new Stopped());
       for (const waiter of this.waiters.splice(0)) waiter.reject(new Stopped());
     };
     document.addEventListener('visibilitychange', this.listener);
@@ -386,16 +402,18 @@ class TabWait {
       let step = null;
       let hid = false;
       let off;
-      const hidden = new Promise((resolve) => {
+      const calledOff = new Promise((resolve, reject) => {
         off = this.onHide(() => { hid = true; step?.cancel(); resolve(HIDDEN); });
+        this.stopStep = reject;
       });
-      step = start();
-      if (hid) step.cancel(); // hidden while the step was being started
       try {
-        const value = await Promise.race([step.promise, hidden]);
+        step = start();
+        if (hid) step.cancel(); // hidden while the step was being started
+        const value = await Promise.race([step.promise, calledOff]);
         if (value !== HIDDEN) return value;
       } finally {
         off();
+        this.stopStep = null;
       }
     }
   }
@@ -425,79 +443,33 @@ export function moveTargets(times, before, duration) {
   });
 }
 
-/**
- * How a frame gone back for is searched for where its move showed another frame (HK-13): { half, most, least }, or null where
- * no step is known. `half` is half the smallest step given (`step`), or before two frames are given half the time from the
- * frame given last (`before`) to the frame asked for (`seconds`). At most `most` moves are made: enough to cross twice the
- * mean step of the frames given (`mean`, or the time from `before` where it is null) in moves of `half`, and never more than
- * MOST_SEARCH. No move is made before `least`, the frame's time less one smallest step (guessed). [Chrome's window of times
- * that show a frame meets the next frame's and is at least about the smallest step wide, so a move of half of it does not pass
- * over the frame asked for. The window of a frame after a short one can lie past that frame's own span, so the moves are not
- * held to the next known frame's time.]
- */
-export function searchPlan({ seconds, step, before, mean }) {
-  const since = before === null || before === undefined ? null : seconds - before;
-  const half = step > 0 ? step / 2 : since > 0 ? since / 2 : null;
-  if (half === null) return null;
-  const across = mean > 0 ? mean : since > 0 ? since : 2 * half;
-  return { half, most: Math.min(MOST_SEARCH, Math.ceil((2 * across) / half - 1e-9)), least: seconds - 2 * half };
-}
-
-/**
- * The next move of the search for the frame at `seconds`, after a move to `to` that showed `shown` (the times of the frames it
- * showed, the last one the one it came to) and not that frame: { to, lo, hi }, or null where the search stops. `lo` is the
- * latest move that showed an earlier frame and `hi` the earliest that showed a later one, null while there is none. With both,
- * the next move is half way between them; with `lo` alone, `half` after it; with `hi` alone, `half` before it, never before
- * `least`. The search stops where the move showed nothing, where `lo` and `hi` are closer than CLOSEST, at the video's end
- * (`duration`), at `least`, or after `tries` moves of `most`.
- */
-export function searchTarget({ seconds, to, shown, lo = null, hi = null, half, least, tries, most, duration }) {
-  if (!shown.length || tries >= most) return null;
-  const came = shown.at(-1);
-  if (Math.abs(came - seconds) <= WITHIN) return null;
-  let next;
-  if (came < seconds) {
-    lo = lo === null ? to : Math.max(lo, to);
-    if (hi === null) {
-      if (Number.isFinite(duration) && lo >= duration) return null;
-      next = lo + half;
-    } else next = (lo + hi) / 2;
-  } else {
-    hi = hi === null ? to : Math.min(hi, to);
-    if (lo === null) {
-      if (hi <= least) return null;
-      next = Math.max(hi - half, least);
-    } else next = (lo + hi) / 2;
-  }
-  if (lo !== null && hi !== null && hi - lo < CLOSEST) return null;
-  if (Number.isFinite(duration)) next = Math.min(next, duration);
-  return { to: next, lo, hi };
-}
-
 /** The frames of a chosen video file, one at a time, each read while the video is paused on it. */
 class VideoFrames {
   constructor(file, width, height, rate, tab, waits = WAITS, moves = []) {
     this.file = file;
     this.moves = moves; // every move of the video, { reason, to }, kept by `saveVideo` across its tries (HK-19)
     this.tab = tab; // the wait for the page to be shown (HK-16)
-    this.waits = waits; // { stall, settle } in milliseconds
+    this.waits = waits; // { stall, settle, brief, look } in milliseconds
     this.width = width;
     this.height = height;
     this.rate = rate;
     this.url = null;
     this.video = null;
-    this.presented = null;
-    this.dropped = 0;
     this.last = null; // the time of the last frame given
-    this.span = null; // the time between the last frame given and the one before it
     this.step = null; // the smallest time between two frames given one after the other, null before two are given
-    this.firstGiven = null; // the time of the first frame given
-    this.given = 0; // how many frames have been given
-    this.back = []; // the frames to go back for, in order, each { seconds, to }: the ones the browser skipped, then the one it showed
-    this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
-    this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
+    this.longest = 0; // the longest such time
+    this.span = null; // the time between the last two frames given, null before two are given
+    this.leap = -1; // where a still was moved ahead to, and a little more (`goBack`): before a frame sooner than that others may be passed over
+    // The frames to go back for, in order, each { seconds, to }: the ones the browser skipped, then the one it showed; `more` where
+    // it counts more skipped than were found.
+    this.back = [];
+    this.told = null; // what the browser said of the frame it told the save of last, taken or passed over
+    this.hid = false; // whether the browser counted a frame skipped just before the one that a play told of last
     this.passed = []; // the times of the frames the last `find` passed over, for the words of a save that gives up
-    this.clock = null; // whether a `VideoFrame`'s time is the presenting callback's (`checkClock`): null until checked
+    this.clock = null; // whether a `VideoFrame`'s time is the presenting callback's (`checkClock`): null until known
+    this.unproven = false; // the two were found the same at time 0 alone, as they are for a clock that never moves
+    this.frozen = false; // the clock never moves: every `VideoFrame` of the video has the time 0
+    this.moved = false; // whether the browser told of a frame last after a move, and not in play
   }
 
   async open() {
@@ -511,7 +483,7 @@ class VideoFrames {
     // call is asked for before the video has an address, and its frame is the first one `next` gives.
     this.first = null;
     this.firstTaken = false;
-    video.requestVideoFrameCallback((now, metadata) => { if (!this.firstTaken) this.first = metadata; });
+    video.requestVideoFrameCallback((now, metadata) => { if (!this.firstTaken) this.first = this.told = metadata; });
     const signal = this.tab.signal;
     await new Promise((resolve, reject) => {
       video.addEventListener('loadeddata', resolve, { once: true });
@@ -525,7 +497,6 @@ class VideoFrames {
     this.canvas.width = this.width;
     this.canvas.height = this.height;
     this.context = this.canvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
-    this.dropped = this.droppedNow();
   }
 
   droppedNow() {
@@ -553,30 +524,33 @@ class VideoFrames {
 
   /**
    * Moves the paused video to `seconds` and resolves with the metadata of the first frame the browser then presents that
-   * `wanted(mediaTime)` takes, or with null where the move has ended and no such frame has come within SETTLE (or nothing
+   * `wanted(mediaTime)` takes, or with null where the move has ended and no such frame has come within `settle` (or nothing
    * at all within STALL). Frames that `wanted` refuses are passed over: a frame of an earlier move, or of the play before
    * it, can be presented late, and on a slow machine was taken for the frame asked for (CI, 2026-12-04). A move under way
-   * where the page turns hidden is called off and made again once it is shown (HK-16).
+   * where the page turns hidden is called off and made again once it is shown (HK-16). `settle` is SETTLE, or BRIEF where there is
+   * another way to the frame.
    */
-  seek(seconds, wanted, reason) {
-    return this.tab.whileShown(() => this.seekOnce(seconds, wanted, reason));
+  async seek(seconds, wanted, reason, settle = this.waits.settle) {
+    const meta = await this.tab.whileShown(() => this.seekOnce(seconds, wanted, reason, settle));
+    if (meta) this.checkClock(meta.mediaTime); // where the first frame was missed or told late, this is the first one shown at rest
+    return meta;
   }
 
   /**
    * One try of `seek`: { promise, cancel }. The move is noted in `moves` with its `reason` (HK-19): 'end', 'away', 'skip',
-   * 'search' or 'read-late'.
+   * or 'read-late'.
    */
-  seekOnce(seconds, wanted, reason) {
+  seekOnce(seconds, wanted, reason, settle) {
     const video = this.video;
     let cancel;
     const promise = new Promise((resolve) => {
       let done = false;
-      let settle = null;
+      let settled = null;
       let timer = null;
       const end = () => {
         done = true;
         clearTimeout(timer);
-        clearTimeout(settle);
+        clearTimeout(settled);
         video.removeEventListener('seeked', onSeeked);
       };
       const finish = (value) => {
@@ -585,11 +559,12 @@ class VideoFrames {
         resolve(value);
       };
       cancel = () => { if (!done) { end(); video.pause(); } };
-      const onSeeked = () => { if (!done) settle = setTimeout(() => finish(null), this.waits.settle); };
+      const onSeeked = () => { if (!done) settled = setTimeout(() => finish(null), settle); };
       timer = setTimeout(() => finish(null), this.waits.stall);
       const onFrame = (now, metadata) => {
         if (done) return;
-        this.onShow = metadata.mediaTime;
+        this.told = metadata;
+        this.moved = true;
         if (!wanted(metadata.mediaTime)) {
           this.passed.push(metadata.mediaTime);
           video.requestVideoFrameCallback(onFrame);
@@ -632,10 +607,20 @@ class VideoFrames {
    * the browser skipped. Found by stepping back from `shown`: a move to just before a frame's time shows the frame before
    * it, and any frame that is not earlier is a late one and is passed over. The steps end at the last frame given, and only
    * there (or at the start of the video where no frame has been given yet). Nothing is assumed of the video's frame rate.
-   * Throws `Dropped` where a step shows nothing earlier, or the steps do not end.
+   * Throws `Dropped` where a step shows nothing earlier, or the steps do not end. With a frozen clock no step back is made
+   * (`targets`), and the frames between are looked for in play (`goBack`).
    */
   async skipped(shown) {
-    return moveTargets(await this.walk(shown), this.last, this.video.duration);
+    return this.targets(this.frozen ? [shown] : await this.walk(shown));
+  }
+
+  /**
+   * `moveTargets` of the frames at `times`. With a frozen clock each is moved to just after its own time. [Firefox, whose clock is
+   * frozen, tells of the time moved to and not of the frame's: that time then says which frame is on show, and each step back would
+   * find a frame that is not there.]
+   */
+  targets(times) {
+    return this.frozen ? times.map((seconds) => ({ seconds, to: seconds + WITHIN / 2 })) : moveTargets(times, this.last, this.video.duration);
   }
 
   /** The frame times `skipped` gives, found by stepping back from `shown`. */
@@ -657,96 +642,170 @@ class VideoFrames {
   }
 
   /**
-   * Plays on until the browser presents a frame, pauses there, and resolves with its metadata, or null at the end. Where the
-   * page turns hidden first, the video is paused at once and played on again once the page is shown (HK-16).
+   * Plays on until the browser presents a frame that `wanted(mediaTime)` takes, pauses there, and resolves with its metadata, or
+   * null at the end. Where the page turns hidden first, the video is paused at once and played on again once the page is shown
+   * (HK-16). `rate` is the speed. With `most`, a play that has given no such frame after so many milliseconds, or cannot be made,
+   * gives null; without it, it ends the save.
    */
-  play() {
-    return this.tab.whileShown(() => this.playOnce());
+  play(wanted = () => true, rate = this.rate, most = null) {
+    return this.tab.whileShown(() => this.playOnce(wanted, rate, most));
   }
 
   /** One try of `play`: { promise, cancel }. */
-  playOnce() {
+  playOnce(wanted, rate, most) {
     const video = this.video;
     let cancel;
     const promise = new Promise((resolve, reject) => {
       let done = false;
       let timer = null;
+      let dropped = this.droppedNow();
       const end = () => {
         done = true;
         clearTimeout(timer);
         video.removeEventListener('ended', onEnded);
+        video.pause(); // at once, in the callback that presents the frame: nothing moves on while it is drawn
       };
       const finish = (value, error) => {
         if (done) return;
         end();
-        if (error) reject(error); else resolve(value);
+        if (error && most === null) reject(error); else resolve(value);
       };
-      cancel = () => { if (!done) { end(); video.pause(); } };
-      const onEnded = () => finish(null);
-      timer = setTimeout(() => finish(null, new Error('the video stopped giving frames while it was being saved')), this.waits.stall / this.rate);
-      video.requestVideoFrameCallback((now, metadata) => {
+      cancel = () => { if (!done) end(); };
+      // With a frozen clock the last frame can be told of only just after the end.
+      const onEnded = () => { if (this.frozen) setTimeout(() => finish(null), this.waits.brief); else finish(null); };
+      timer = setTimeout(() => finish(null, new Error('the video stopped giving frames while it was being saved')), most ?? this.waits.stall / this.rate);
+      const onFrame = (now, metadata) => {
         if (done) return; // a frame presented late, for a play called off while the page was hidden
-        video.pause(); // at once, in the callback that presents the frame: nothing moves on while it is drawn
-        this.onShow = metadata.mediaTime;
-        finish(metadata);
-      });
+        const count = this.droppedNow();
+        this.hid = count > dropped || (this.told !== null && metadata.presentedFrames - this.told.presentedFrames > 1);
+        dropped = count;
+        this.told = metadata;
+        this.moved = false;
+        this.checkClock(metadata.mediaTime, true);
+        if (wanted(metadata.mediaTime)) finish(metadata); else video.requestVideoFrameCallback(onFrame);
+      };
+      video.requestVideoFrameCallback(onFrame);
       video.addEventListener('ended', onEnded);
       if (video.ended) { finish(null); return; }
-      video.playbackRate = this.rate;
+      video.playbackRate = rate;
       video.play().catch((error) => finish(null, error));
     });
     return { promise, cancel };
   }
 
-  /** Notes `seconds` as the time of the frame given last, the time since the frame before it, and the smallest such time. */
+  /**
+   * The time of a frame later than the last one given: `told`, the one the save was told of, or the one on show, which can be a
+   * later one or not told of yet. Null where neither is.
+   */
+  later(told = null) {
+    return [told, this.clock ? this.stamp() : null].find((time) => time !== null && (this.last === null || time > this.last + WITHIN)) ?? null;
+  }
+
+  /**
+   * Plays the video again from just before `from` until a frame after the last one given is on show, for `most` milliseconds, and
+   * resolves with that frame's time, or null where none was shown. It plays slowly, so that a short frame is on show for long
+   * enough: at the speed that makes the time from `from` to `seconds` last SLOW, or at Chrome's slowest. The frame on show is
+   * looked at too: one shown while the save was still being told of an earlier one is never told of. Where the browser counts a
+   * frame skipped in that play too, it is made once more, with four times SLOW (guessed) in place of SLOW. [With the processor
+   * slowed down 8 times a frame of 44 ms was lost so.]
+   */
+  async look(from, seconds, slow = SLOW, most = this.waits.look) {
+    await this.seek(Math.max(0, from - BEFORE), () => true, 'away');
+    const rate = Math.max(SLOWEST, this.rate * Math.min(1, (seconds - from) / slow));
+    const meta = await this.play((time) => this.later(time) !== null, rate, most);
+    if (meta && this.hid && slow === SLOW && rate > SLOWEST) return this.look(from, seconds, 4 * SLOW, most);
+    return this.later(meta?.mediaTime);
+  }
+
+  /** Notes `seconds` as the time of the frame given last, the time since the one before it, and the smallest and the longest such time. */
   give(seconds) {
-    this.span = this.last === null ? null : seconds - this.last;
-    if (this.span > 0 && (this.step === null || this.span < this.step)) this.step = this.span;
-    if (this.firstGiven === null) this.firstGiven = seconds;
-    this.given += 1;
+    const step = this.last === null ? null : seconds - this.last;
+    this.span = step;
+    if (step > 0 && (this.step === null || step < this.step)) this.step = step;
+    if (step > this.longest) this.longest = step;
     this.last = seconds;
   }
 
   /**
-   * Where the move for the frame at `seconds` (made to `to`) showed another frame, the frame is searched for from both sides
-   * (`searchPlan`, `searchTarget`): later after a move that showed an earlier frame, earlier after one that showed a later
-   * frame. Resolves with its metadata, or null where the search stops without it. [HK-13: on a clip with uneven times Chrome
-   * showed, after a move, the first frame whose estimated end is past the time asked for, with a frame's length estimated at
-   * about the mean step: a frame after a short one is shown only by a move later than its own middle, and a move by the span
-   * before it can come to the frame after it (CI, 2026-12-07: 0.697 shown for 0.681).]
+   * The time of the frame the video shows at its end where it is later than the last frame given, or null. That is the frame on
+   * show as the play ends, or the one a move to the end shows. The move shows no new frame where the last frame was given, and a
+   * loaded machine can show a new one late, after an earlier one: the move is given the whole of SETTLE, which costs each save a
+   * second at its end. A frame told of later still is seen on show (HK-12: such a save lost its last frame and said nothing).
+   * Where that shows none, the end is played again (`look`): where there is room for a frame before it (`gap`), and in a video
+   * whose steps are uneven, since its last one can be of any length. With a frozen clock the move tells nothing of the frame it
+   * shows, and the end is played again where there is room for a frame as long as the shortest. That play may take as long as
+   * any other, since the last frame can be told of only at the very end. [With LOOK alone the second of two pictures 1.2 seconds apart
+   * was lost.]
    */
-  async search(seconds, to) {
-    const mean = this.given >= 2 ? (this.last - this.firstGiven) / (this.given - 1) : null;
-    const plan = searchPlan({ seconds, step: this.step, before: this.last, mean });
-    if (!plan) return null;
-    let lo = null;
-    let hi = null;
-    for (let tries = 0; ;) {
-      const next = searchTarget({ seconds, to, shown: this.passed, lo, hi, ...plan, tries, duration: this.video.duration });
-      if (next === null) return null;
-      ({ to, lo, hi } = next);
-      tries += 1;
-      const meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE), 'search');
-      if (meta) return meta;
-    }
+  async lastFrame() {
+    const { duration } = this.video;
+    let end = this.later();
+    if (end === null && !this.frozen) end = this.later((await this.seek(duration, (time) => this.later(time) !== null, 'end'))?.mediaTime);
+    if (this.frozen) return duration - this.last > this.step ? this.look(this.last, duration, SLOW, this.waits.stall / this.rate) : null;
+    if (end === null && (this.gap(duration) || this.longest > GAP * this.step)) end = await this.look(this.last, duration);
+    return end;
   }
 
   /**
-   * The frame the video shows at its end where it is later than the last frame given, or null. A move to the end shows no new
-   * frame where the last frame was given, and a loaded machine can show a new one later than the save waits for it (SETTLE):
-   * where the video lasts longer than a frame past the last one given, the move is made again from another frame, as `find`
-   * does (HK-12: such a save lost its last frame and said nothing).
+   * Whether there is room for a frame between the last frame given and the time `seconds` (HK-13): the time between them is longer
+   * than GAP of the smallest step given, or no step has been given yet.
    */
-  async lastFrame() {
-    const last = this.last;
-    const wanted = (time) => last === null || time > last;
-    const more = last !== null && this.span > 0 && Number.isFinite(this.video.duration) && this.video.duration - last > 1.5 * this.span;
-    for (let attempt = 0; attempt < (more ? TRIES : 1); attempt++) {
-      if (attempt) await this.seek(Math.max(0, last - BEFORE), () => true, 'away');
-      const meta = await this.seek(this.video.duration, wanted, 'end');
-      if (meta) return meta;
+  gap(seconds) {
+    return this.last !== null && seconds - this.last > GAP * this.step;
+  }
+
+  /**
+   * The next of the frames to go back for: { image, seconds }. After each way to it the picture is taken where the frame on show
+   * is the one asked for (`pictureOf`). The ways, in order:
+   * 1. A move to JUST after its time, or to `to`, the middle of its span, where that is sooner. Where it shows the frame, a frame
+   *    hidden before it is unlikely: Chrome shows the first frame that ends past the time moved to and takes every frame to be about
+   *    as long as the mean step, so the hidden one would be shown first. [In 2,140 such moves on made clips with uneven times 3 hid
+   *    a frame all the same.] A still is then moved ahead to `to`, which saves half of the wait for its end, and back where that is
+   *    past it. `next` goes back to it where the still turns out to end sooner (`leap`). This is done where half the step is over
+   *    SLOW, and in a video whose last two steps are as long as each other where it is over HALF. [Without the second a video of 6
+   *    pictures a second for 30 seconds with a first step of 17 ms took 35 seconds to save, 28 of them in plays. It takes 23.]
+   * 2. The video is played again slowly from the last frame given (`look`), and a frame that shows between the two is given first.
+   *    [After a step of a second a move passes over several frames. A made clip with two such steps was saved with 12 of its 30
+   *    frames missing.] This comes first where the browser counts `more` frames skipped than were found. [A frame 1 ms after another
+   *    was lost in 8 saves of 17 without that.]
+   * 3. The same from RUN_UP before it, at Chrome's slowest, for a frame that was on show for too short a time. With a frozen clock this
+   *    is left out: a play from there first tells of the time moved to, which would be taken for a frame between the two.
+   * 4. The move to `to`, made as often and as patiently as a slow browser needs (`find`).
+   * The moves are noted with `reason` (a frame read late is noted as such, any other as a skip's, HK-19). Throws `Dropped` where
+   * the frame is never on show.
+   */
+  async goBack() {
+    const { seconds, to, more, reason = 'skip' } = this.back[0];
+    const own = (time) => Math.abs(time - seconds) <= WITHIN;
+    const look = async (from) => {
+      const time = await this.look(from, seconds);
+      if (time !== null && time < seconds - WITHIN) this.back.unshift(this.targets([time, seconds])[0]);
+    };
+    const quick = (time) => this.seek(time, own, reason, this.waits.brief);
+    const near = Math.min(to, seconds + JUST);
+    const move = async () => {
+      const half = to - seconds;
+      const steady = this.span !== null && Math.abs(seconds - this.last - this.span) <= STEADY;
+      if (!(await quick(near)) || half <= (steady ? HALF : SLOW)) return;
+      if (await quick(to)) this.leap = to + Math.min(SLOW, 0.8 * half); else await quick(near);
+    };
+    const play = () => look(this.last);
+    const ways = [
+      ...(more ? [play, move] : [move, play]),
+      ...(this.frozen ? [] : [() => look(Math.max(this.last, seconds - RUN_UP))]),
+      () => this.find(to, own, Math.max(0, seconds - BEFORE), reason),
+    ];
+    for (const way of ways) {
+      await way();
+      const wanted = this.back[0].seconds;
+      const image = await this.pictureOf(wanted);
+      if (image) {
+        this.back.shift();
+        return { image, seconds: wanted };
+      }
+      if (wanted !== seconds) return this.goBack();
     }
-    return null;
+    throw new Dropped(`the frame at ${at(seconds)} was not shown when the video was moved back to it (${this.seen()})`);
   }
 
   /**
@@ -759,7 +818,6 @@ class VideoFrames {
       this.firstTaken = true;
       if (this.first) {
         // Presented as the video loaded: it is on show, and the video has not played.
-        this.presented = this.first.presentedFrames;
         this.checkClock(this.first.mediaTime);
         this.give(this.first.mediaTime);
         return { image: await this.grab(), seconds: this.first.mediaTime };
@@ -767,57 +825,47 @@ class VideoFrames {
     }
     for (;;) {
       if (this.back.length) {
-        const { seconds, to, reason = 'skip' } = this.back.shift();
-        // The frame at `seconds` itself, and no other: a late frame of an earlier move is passed over. The move is to the
-        // middle of the frame's span (`targets`). A frame read late is noted as such, any other as a skip's (HK-19).
-        let meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE), reason);
-        // Another frame shown: the frame is searched for from both sides (HK-13).
-        if (!meta) meta = await this.search(seconds, to);
-        // No new frame is presented where the frame asked for is the one already on show.
-        if (!meta && (this.onShow === null || Math.abs(this.onShow - seconds) > WITHIN)) {
-          throw new Dropped(`the frame at ${at(seconds)} was not shown when the video was moved back to it (${this.seen()})`);
-        }
-        if (!this.back.length) {
-          // On the frame the browser had reached: it plays on from here, and a skip is counted from here.
-          this.presented = meta ? meta.presentedFrames : null;
-          this.dropped = this.droppedNow();
-        }
-        // The first frame read while paused where the first frame was missed or told late: the clock is checked on it, against
-        // the callback that showed it (that move's, or the one before where the frame was already on show).
-        this.checkClock(meta ? meta.mediaTime : this.onShow);
-        this.give(seconds);
-        return { image: await this.grab(), seconds };
+        const frame = await this.goBack();
+        this.give(frame.seconds);
+        return frame;
       }
+      const dropped = this.droppedNow();
       const meta = await this.play();
-      if (!meta) {
-        // The end. A last frame the browser skipped is told by no later frame: the video is moved to its end once, and what
-        // is shown there, if it is later than the last frame given, is gone back for with the frames before it.
-        if (this.ended) return null;
-        this.ended = true;
-        const end = await this.lastFrame();
-        if (!end) return null;
-        this.back = await this.skipped(end.mediaTime);
+      if ((meta?.mediaTime ?? this.video.duration) < this.leap && !(meta?.mediaTime <= this.last)) {
+        // The still ended before the place it was moved ahead to, or just after, and frames may have been passed over: the video is
+        // played on from the still instead. [The last of 3 pictures at 0, 1 and 1.3 seconds was lost.]
+        this.leap = -1;
+        await this.seek(this.last + JUST, () => true, 'away');
         continue;
       }
-      if (this.last !== null && meta.mediaTime <= this.last) { this.presented = meta.presentedFrames; continue; } // the frame given last, shown again
-      const dropped = this.droppedNow();
-      // No frame given yet, and the first on show was not told of (it came after the wait in `open`, on a slow machine, or not at
-      // all): the frame the browser presents now is a later one, and the frames before it are gone back for like skipped ones.
-      const missedFirst = this.last === null && meta.mediaTime > BEFORE;
-      // A gap longer than GAP of the smallest step given: a skip that neither count tells of (HK-13).
-      const gap = this.step !== null && meta.mediaTime - this.last > GAP * this.step;
-      const skipped = missedFirst || gap || dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1);
-      this.dropped = dropped;
-      this.presented = meta.presentedFrames;
-      if (skipped) {
+      if (!meta) {
+        // The end. A last frame the browser skipped is told by no later frame: the video is moved to its end, and what is shown
+        // there, if it is later than the last frame given, is gone back for with the frames before it. The end is looked at again
+        // after that, until nothing later is shown there. [It was looked at once. A slow machine showed an earlier frame there
+        // than the last, the frames after it were then played over, and the save ended "done" without them.]
+        const end = await this.lastFrame();
+        if (end === null) return null;
+        this.back = await this.skipped(end);
+        continue;
+      }
+      if (this.last !== null && meta.mediaTime <= this.last + (this.frozen ? WITHIN : 0)) continue; // the frame given last, shown again
+      // No frame given yet: the first on show was not told of (it came after the wait in `open`, on a slow machine, or not at all),
+      // and it is gone back for like a skipped one. A step unlike the smallest one given can be a skip that neither count tells of
+      // (HK-13): a longer one, or one so much shorter that the browser takes its frames for longer than they are. [A made clip whose
+      // first step was longer than a second lost the two frames after it.]
+      const doubt = this.last === null || this.gap(meta.mediaTime) || meta.mediaTime - this.last < this.step / GAP || this.hid;
+      // With a frozen clock every frame is gone back for: one told of in play may not be on show yet. [Firefox told of the frame at
+      // 0.08 seconds while the one at 0.04 was on show.]
+      if (doubt || this.frozen) {
         this.back = await this.skipped(meta.mediaTime);
+        // Read after the moves: the count can rise a little after the frame is told of.
+        if (this.frozen ? doubt : this.droppedNow() - dropped >= this.back.length) for (const frame of this.back) frame.more = true;
         continue;
       }
       const { image, showing } = await this.read();
-      // Read late: the picture is another frame's (HK-14). It is not used; the paused video is moved back to the frame given,
-      // to the middle of its span where the frame on show is the later one, and plays on from there.
+      // Read late: the picture is another frame's (HK-14). It is not used; the paused video is moved back to the frame given
+      // (`goBack`) and plays on from there.
       if (showing !== null && Math.abs(showing - meta.mediaTime) > WITHIN) {
-        this.onShow = showing;
         const times = showing > meta.mediaTime ? [meta.mediaTime, showing] : [meta.mediaTime];
         this.back = [{ ...moveTargets(times, this.last, this.video.duration)[0], reason: 'read-late' }];
         continue;
@@ -831,30 +879,46 @@ class VideoFrames {
    * Checks once in the save whether a `VideoFrame` made from the paused video has the time `mediaTime`, the time of the
    * presenting callback that showed the frame on show (HK-15). `clock` is then true where the two are within WITHIN, and false
    * where they differ or no `VideoFrame` can be made; it is not checked again. Nothing is done where it has been checked.
+   * Where the two are the same at time 0, that proves little, and the clock is looked at once more as the browser tells of a later
+   * frame: where the `VideoFrame`'s time is still 0, the clock is `frozen` and is not trusted. [In Firefox 155 every `VideoFrame` made
+   * from a video has the time 0, and so has the first frame.] `playing`: the frame was told of in play, where a later one can be on
+   * show, so nothing else is made of the two times.
    */
-  checkClock(mediaTime) {
-    if (this.clock !== null) return;
-    let frame;
-    try {
-      frame = new VideoFrame(this.video);
-    } catch {
+  checkClock(mediaTime, playing = false) {
+    if (this.clock !== null && !(this.unproven && mediaTime > WITHIN)) return;
+    const showing = this.stamp();
+    const zero = showing !== null && Math.abs(showing) <= WITHIN;
+    if (zero && mediaTime > WITHIN) {
       this.clock = false;
+      this.frozen = true;
+    } else if (this.clock === null && !playing) {
+      this.clock = showing !== null && Math.abs(showing - mediaTime) <= WITHIN;
+      this.unproven = this.clock && zero;
       return;
     }
+    this.unproven = false;
+  }
+
+  /** The time of a `VideoFrame` made from the video, in seconds, or null where none can be made. */
+  stamp() {
     try {
-      this.clock = Math.abs(frame.timestamp / 1e6 - mediaTime) <= WITHIN;
-    } finally {
+      const frame = new VideoFrame(this.video);
+      const seconds = frame.timestamp / 1e6;
       frame.close();
+      return seconds;
+    } catch {
+      return null;
     }
   }
 
   /**
    * The frame on show, read with its own time: { image, showing }. The picture and the time are those of one `VideoFrame` made
-   * from the element, so that they are the same frame's; `showing` is its timestamp in seconds. Where no `VideoFrame` can be
-   * made, and until the clock has been checked and found true in the save (`checkClock`, HK-15), the element is drawn (`grab`)
-   * and `showing` is null. [HK-14: in Chrome the timestamp equals the presenting callback's
-   * `mediaTime` to the microsecond for every frame read during play of the test clip and of a clip with uneven times, and
-   * differs where a frame was read after the next one was on show. The element's `currentTime` is neither frame's.]
+   * from the element, so that they are the same frame's; `showing` is its timestamp in seconds. Until the clock has been checked and
+   * found true in the save (`checkClock`, HK-15), the element is drawn (`grab`) and `showing` is null. Throws `Dropped` where it has
+   * been and no `VideoFrame` can be made: which frame is on show is then not known.
+   * [HK-14: in Chrome the timestamp equals the presenting callback's `mediaTime` to the microsecond for every frame read during
+   * play of the test clip and of a clip with uneven times, and differs where a frame was read after the next one was on show. The
+   * element's `currentTime` is neither frame's.]
    */
   async read() {
     if (this.clock !== true) return { image: await this.grab(), showing: null };
@@ -862,13 +926,24 @@ class VideoFrames {
     try {
       frame = new VideoFrame(this.video);
     } catch {
-      return { image: await this.grab(), showing: null };
+      throw new Dropped('the browser gave a frame without its time');
     }
     try {
       return { image: await this.grab(frame), showing: frame.timestamp / 1e6 };
     } finally {
       frame.close();
     }
+  }
+
+  /**
+   * The picture on show where it is the frame at `seconds`, or null. Which frame it is, the picture's own `VideoFrame` says, and
+   * the last frame told of only where that clock was not found true: a frame told of late may no longer be the one on show. With a
+   * frozen clock only a move says it.
+   */
+  async pictureOf(seconds) {
+    const { image, showing } = await this.read();
+    const time = showing ?? (this.frozen && !this.moved ? null : this.told?.mediaTime) ?? null;
+    return time !== null && Math.abs(time - seconds) <= WITHIN ? image : null;
   }
 
   close() {
@@ -914,15 +989,42 @@ export function colourFor(track) {
 /** Whether a track says its matrix: a track that does not has its colour chosen by looking (`pickColour`). */
 const tagged = (track) => Boolean(track.colour?.matrix);
 
-/** The decoder's settings for a track read by lib/demux.js with `colour`: its codec, size and rotation as WebCodecs counts it. */
-export function decoderConfig(track, colour = colourFor(track)[0]) {
+/** The turn of a track read by lib/demux.js as WebCodecs counts it: { rotation, flip }, the picture turned clockwise and then mirrored. */
+function turnOf(track) {
+  // The container counts its angle anticlockwise (as ffmpeg's display matrix does) and WebCodecs clockwise.
+  return { rotation: (360 - track.rotation) % 360, flip: Boolean(track.flip) };
+}
+
+/**
+ * The decoder's settings for a track read by lib/demux.js with `colour`: its codec, size and turn (`turnOf`). The turn is left out
+ * where `turned` is false: the save then turns each frame itself (`drawTurned`).
+ */
+export function decoderConfig(track, colour = colourFor(track)[0], turned = true) {
   const config = { codec: track.codec, codedWidth: track.codedWidth, codedHeight: track.codedHeight, colorSpace: colour };
   if (track.description && track.codec.startsWith('avc')) config.description = track.description;
-  // The container counts its angle anticlockwise (as ffmpeg's display matrix does) and WebCodecs clockwise.
-  const rotation = (360 - track.rotation) % 360;
-  if (rotation) config.rotation = rotation;
-  if (track.flip) config.flip = true;
+  const { rotation, flip } = turnOf(track);
+  if (turned && rotation) config.rotation = rotation;
+  if (turned && flip) config.flip = true;
   return config;
+}
+
+/**
+ * Draws `source` over a canvas of `width` by `height`, turned by `turn` ({ rotation, flip }, as `turnOf` gives it), or as it is
+ * where `turn` is null: the browser has turned it, or there is no turn.
+ */
+function drawTurned(context, source, width, height, turn) {
+  if (!turn) {
+    context.drawImage(source, 0, 0, width, height);
+    return;
+  }
+  const quarter = turn.rotation / 90;
+  const [cos, sin] = [[1, 0], [0, 1], [-1, 0], [0, -1]][quarter]; // whole numbers, so that no edge is blurred
+  const side = turn.flip ? -1 : 1;
+  const [w, h] = quarter % 2 ? [height, width] : [width, height];
+  context.save();
+  context.transform(side * cos, sin, -side * sin, cos, width / 2, height / 2);
+  context.drawImage(source, -w / 2, -h / 2, w, h);
+  context.restore();
 }
 
 /** The size the first frames are compared at: the turned picture, at most LOOK_HEIGHT lines, at least 2 by 2. */
@@ -934,13 +1036,13 @@ function lookSize(track) {
   return { width: Math.max(2, Math.round(w * scale)), height: Math.max(2, Math.round(h * scale)) };
 }
 
-/** `source` drawn at `size` on a canvas of its own, as RGBA bytes, or null where it gives no picture yet. */
-function pixelsOf(source, size) {
+/** `source` drawn at `size` on a canvas of its own, turned by `turn` (`drawTurned`), as RGBA bytes, or null where it gives no picture yet. */
+function pixelsOf(source, size, turn = null) {
   const canvas = document.createElement('canvas');
   canvas.width = size.width;
   canvas.height = size.height;
   const context = canvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
-  context.drawImage(source, 0, 0, size.width, size.height);
+  drawTurned(context, source, size.width, size.height, turn);
   const data = context.getImageData(0, 0, size.width, size.height, { colorSpace: 'srgb' }).data;
   return data[3] === 0 ? null : data;
 }
@@ -992,18 +1094,18 @@ const HUNG = Symbol('the decoder hung');
 const STOP = Symbol('stopped');
 
 /**
- * The first frame inside the edit decoded with `config`, at `size`, or null where the decoder gives none or the save is stopped
- * (`signal`), or HUNG where its flush has not settled within QUIET. Frames are fed in decode order from the first until that
+ * The first frame inside the edit decoded with `config`, turned by `turn`, at `size`, or null where the decoder gives none or the save
+ * is stopped (`signal`), or HUNG where its flush has not settled within QUIET. Frames are fed in decode order from the first until that
  * frame comes out; every frame out is closed. Every wait ends at once on Stop (WB-57).
  */
-async function decodedFirst(file, track, config, time, size, signal = null) {
+async function decodedFirst(file, track, config, time, size, signal = null, turn = null) {
   if (signal?.aborted) return null;
   const stamp = Math.round(time * 1e6);
   let picture = null;
   let failed = false;
   const decoder = new VideoDecoder({
     output: (frame) => {
-      try { if (!picture && frame.timestamp === stamp) picture = pixelsOf(frame, size); } finally { frame.close(); }
+      try { if (!picture && frame.timestamp === stamp) picture = pixelsOf(frame, size, turn); } finally { frame.close(); }
     },
     error: () => { failed = true; },
   });
@@ -1052,9 +1154,10 @@ async function decodedFirst(file, track, config, time, size, signal = null) {
  * The colour of an untagged track, chosen by looking (WB-55, round 2): the first frame inside the edit is decoded with each of
  * `colourFor`'s colours and drawn beside the frame a <video> of the file shows at that time, all at `lookSize`. The colour whose
  * frame is nearer is taken, where it is within NEAR levels on average: { colour, distances: [the two, in `colourFor`'s order] },
- * or { colour: null, distances } where neither is near or the <video>'s frame could not be had (the save is then played).
+ * or { colour: null, distances } where neither is near or the <video>'s frame could not be had (the save is then played). `turn` is
+ * the turn that the save gives each frame itself, or null (`decodable`).
  */
-export async function pickColour(file, track, signal = null) {
+export async function pickColour(file, track, signal = null, turn = null) {
   const [first, second] = colourFor(track);
   let time = Infinity;
   for (const frame of track.frames) if (!frame.outside && frame.time < time) time = frame.time;
@@ -1064,7 +1167,7 @@ export async function pickColour(file, track, signal = null) {
   const distances = [];
   for (const colour of [first, second]) {
     if (signal?.aborted) return { colour: null, distances: null };
-    const decoded = await decodedFirst(file, track, decoderConfig(track, colour), time, size, signal);
+    const decoded = await decodedFirst(file, track, decoderConfig(track, colour, !turn), time, size, signal, turn);
     // A decoder that hung once will not answer the second try: the save is played (WB-57).
     if (decoded === HUNG) return { colour: null, distances: null };
     distances.push(decoded ? levelsApart(decoded, played) : Infinity);
@@ -1075,9 +1178,11 @@ export async function pickColour(file, track, signal = null) {
 
 /**
  * The track and decoder settings of `file` where this browser can decode it without playing it (WB-55), or null: where
- * WebCodecs' decoder is missing, the container is not read (lib/demux.js), `isConfigSupported` refuses the track or does not
- * give back its rotation and flip, or an untagged track's colour could not be chosen by looking (`pickColour`). `look` is
- * what the look found ({ distances, chosen }), null for a tagged track.
+ * WebCodecs' decoder is missing, the container is not read (lib/demux.js), `isConfigSupported` refuses the track, or an untagged
+ * track's colour could not be chosen by looking (`pickColour`). `look` is what the look found ({ distances, chosen }), null for a
+ * tagged track. `turn` is null where the browser turns the frames as the file says, or there is no turn. Where its answer does not
+ * give back the rotation and flip, it does not know them: it is asked again without them, and `turn` is what each frame is turned by
+ * as it is drawn (`drawTurned`). [Firefox 155 does not know them. Until 2026-12-26 every upright video of a phone was played there.]
  */
 export async function decodable(file, signal = null) {
   if (typeof VideoDecoder !== 'function' || typeof EncodedVideoChunk !== 'function' || !file) return null;
@@ -1087,23 +1192,28 @@ export async function decodable(file, signal = null) {
   } catch {
     return null;
   }
-  const config = decoderConfig(track);
+  let config = decoderConfig(track);
+  let turn = null;
   try {
     const answer = await VideoDecoder.isConfigSupported(config);
     if (answer.supported !== true) return null;
-    if ((answer.config?.rotation ?? 0) !== (config.rotation ?? 0) || Boolean(answer.config?.flip) !== Boolean(config.flip)) return null;
+    if ((answer.config?.rotation ?? 0) !== (config.rotation ?? 0) || Boolean(answer.config?.flip) !== Boolean(config.flip)) {
+      turn = turnOf(track);
+      config = decoderConfig(track, undefined, false);
+      if ((await VideoDecoder.isConfigSupported(config)).supported !== true) return null;
+    }
   } catch {
     return null;
   }
-  if (tagged(track)) return { track, config, look: null };
+  if (tagged(track)) return { track, config, turn, look: null };
   let look;
   try {
-    look = await pickColour(file, track, signal);
+    look = await pickColour(file, track, signal, turn);
   } catch {
     return null;
   }
   if (!look.colour) return null;
-  return { track, config: decoderConfig(track, look.colour), look: { distances: look.distances, chosen: look.colour.matrix } };
+  return { track, config: decoderConfig(track, look.colour, !turn), turn, look: { distances: look.distances, chosen: look.colour.matrix } };
 }
 
 /** A turn for the page that a hidden page does not slow: a `MessageChannel`'s message (WB-55). */
@@ -1120,7 +1230,7 @@ function turn() {
  * it goes on while the page is hidden or covered. The decoder is fed in decode order, a few frames ahead (AHEAD), each read
  * from the file by a slice; the frames outside the file's edit are decoded and dropped; the rest are given in presentation
  * order at their presentation time, the time <video> gives the same frame. Each is drawn at the save's size, turned as the
- * file says. A failure of the decoder throws `DecoderFailed`: an error, a frame out with a time no frame of the file has, fewer
+ * file says, by the browser or here (`drawTurned`). A failure of the decoder throws `DecoderFailed`: an error, a frame out with a time no frame of the file has, fewer
  * frames out than the edit holds, or QUIET with no output and no dequeue while the reader waits on the decoder. Stop ends
  * any wait at once.
  */
@@ -1129,6 +1239,7 @@ class DecodedFrames {
     this.file = file;
     this.track = plan.track;
     this.config = plan.config;
+    this.turn = plan.turn;
     this.width = width;
     this.height = height;
     this.signal = signal;
@@ -1302,7 +1413,7 @@ class DecodedFrames {
   /** A decoded frame drawn at the save's size, turned as the file says, as an ImageData. */
   draw(frame) {
     this.context.clearRect(0, 0, this.width, this.height);
-    this.context.drawImage(frame, 0, 0, this.width, this.height);
+    drawTurned(this.context, frame, this.width, this.height, this.turn);
     return this.context.getImageData(0, 0, this.width, this.height, { colorSpace: 'srgb' });
   }
 
@@ -1665,11 +1776,11 @@ async function drawEach({ video, frames, renderer, profile, intensity, rise, fal
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's); `moves` is every move the save made of its video, over all its tries, each
  * { reason, to } (HK-19): `to` the time moved to, `reason` 'end' (to the end, for a last frame skipped), 'away' (to another
- * frame before a move is made again), 'skip' (back for a frame skipped), 'search' (HK-13's search for a frame gone back for)
- * or 'read-late' (back for a frame read late, HK-14). It is empty for the test video. `tries` is how many times the frames
- * were gone through: 1, and 1 more for each start again at half the speed after a frame that could not be gone back for.
+ * frame, before a move is made again or the video is played again), 'skip' (back for a frame skipped) or 'read-late' (back for a
+ * frame read late, HK-14). It is empty for the test video. `tries` is how many times the frames were gone through: 1, and 1 more
+ * for each start again at half the speed after a frame that could not be gone back for.
  * A played save waits while the page is hidden (HK-16): `onWait(waiting)` is called with true once where a wait starts and with
- * false once where it ends. `waits` ({ stall, settle }, milliseconds; WAITS where not given) is set only by a test.
+ * false once where it ends. `waits` ({ stall, settle, brief, look }, milliseconds; WAITS for each not given) is set only by a test.
  * `reader` (WB-55) is 'auto' (decoded where `decodable` takes the file, and played otherwise), 'played' or 'decoded' (an error
  * where the file cannot be decoded); the result's `reader` says which made the file: 'decoded', 'played' (also where a decoder
  * failed and the save started again played), 'test' (the test video) or 'photo' (a chosen photo). A decoded save never waits and never calls `onWait`.

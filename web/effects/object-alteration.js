@@ -22,6 +22,10 @@
 // at most `patches` (rounded), the kept ones among them: this is the builder's reading of the order (FX-62), which does not
 // say whether the kept count toward `patches`.
 //
+// Not every picture has a thing in it (DR-22). `choose` takes from near the best square however low the best is, so on an open
+// hillside it bent a ridge and a trunk, as a warped photograph is. A square that scores under `apart` is never taken, and where
+// none passes that blink changes nothing. 0, the default, takes any.
+//
 // How a thing changes: each new patch takes from the hash a tilt about its middle of up to `tilt` degrees, a stretch of up
 // to `stretch` along one axis (across or down) and a shift of up to `shift` of the height in a direction from the whole
 // circle, each times `amount` at that frame and times a draw between one third and 1, each sign drawn. It is a warp of the
@@ -245,7 +249,8 @@ export function besideEdge(patch, width, height) {
 /** The new patches of spell `spell` over the coarse light `grid`, beside those `kept`: [{ x, y, h, tilt, stretch, axis, dx, dy }]. */
 export function freshOf(grid, width, height, values, seed, spell, kept = []) {
   const count = Math.min(MOST, Math.max(1, Math.round(values.patches))) - kept.length;
-  const places = choose(candidatesOf(grid, width, height, values.largest ?? LARGEST, values.whole ?? 0, values.smallest ?? SMALLEST), count, kept, seed, spell);
+  const all = candidatesOf(grid, width, height, values.largest ?? LARGEST, values.whole ?? 0, values.smallest ?? SMALLEST);
+  const places = choose(all.filter((c) => c.score >= (values.apart ?? 0)), count, kept, seed, spell);
   return places.map((place, i) => held(besideEdge({ ...place, ...numbersOf(seed, spell, i, values, height) }, width, height)));
 }
 
@@ -329,6 +334,7 @@ export default {
     { name: 'smallest', low: 0.08, high: 0.3, default: SMALLEST, does: 'The smallest side of a thing changed, a part of the height (FX-65).' },
     { name: 'largest', low: 0.1, high: 0.3, default: LARGEST, does: 'The largest side of a thing changed, a part of the height (FX-65).' },
     { name: 'whole', low: 0, high: 1, default: 0, does: 'How much a thing set apart from what is round it on all four sides (a frame on a wall) is preferred over a line through the square (FX-65). 0 scores as before.' },
+    { name: 'apart', low: 0, high: 0.3, default: 0, does: 'How far a square must stand apart from what is round it to be taken for a thing: its least score (DR-22). Where no square of the picture reaches it, the blink changes nothing. 0 takes the best there is, however little it stands apart.' },
   ],
   create(gpu, { seed = 0 } = {}) {
     const toLinear = gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT);
