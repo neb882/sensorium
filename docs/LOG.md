@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 11:28 DR-21, the choice: of three ways to keep ketamine's place of lights from a flat black hillside, two are built together. A few pale things of the ground's own stay in the black, and thin lines of the sky's light sink from the ridge. The third, a sky that comes apart, read as a black tree. The twelve checks were measured on the trial by a second reader, who found one that could not be met and one that passed with nothing built.
 - 11:16 The test that reads a clip frame by frame makes its clip at exact times (`exactClip`). On WB-74's run it failed on a branch that does not touch it: the clip was recorded at real time, and the busy runner's recorder left out the first third of a second. A recorder held up for 0.34 seconds on purpose gives the same failure here, and the test now says first whether every frame is in the file. The rule is in `docs/page/tests.md`.
 - 11:04 Live on `main` at 94c84ef: the deliriants have somebody in them at 0.7, where the page opens. CI passed on 4ce65d3, the deploy passed, the published draft equals `main`'s, and somebody walked past on the published page with no error. The builder of DR-22 has started
 - 10:43 DR-22 is written, read twice and mended: on the hillside a blink changes nothing, since nothing there is a thing by the effect's own score (0.0455 at most, 0.067 or more in every room), and indoors a changed thing by its own outline is tried
