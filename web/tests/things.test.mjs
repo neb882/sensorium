@@ -1,5 +1,6 @@
 // Ordinary things that were not there (FX-99): lib/things.js, `things` of apparitions (the chair) and of internal-hallucination.
-//   - With `things` at 0 both effects give the bytes of the modules as they were before, over 40 frames each, blinks and changes of place included.
+//   - With `things` at 0 both effects give the bytes of the modules as they were before, over 40 frames each, blinks included, but for the frames in a change of place,
+//     which is another since DR-25 (dream-change.test.mjs), and those with somebody who had been carried over one, whom nobody is now.
 //   - Eyes open, over 100 versions of 60 seconds in the room behind the draft's own blinks: at 1 the share of the stretches that begin at a
 //     full shut and have a chair is 0.35 to within a quarter of it. A chair is there on every frame of a stretch or on none, and comes and goes only between two
 //     frames that are both fully shut, also while `things` rises, and while the blinks' own times move. None before the first shut, on a still, or where the view is never fully shut.
@@ -29,13 +30,15 @@ import { serve, launch, openPage, WEB, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { versionSeed } from '../lib/seed.js';
 import { eyeLineOf, chairAcross, SHOULDERS } from '../effects/apparitions.js';
-import { PLACES, STRAYS, planOf, changeAt, standsAt, viewOf, thingAt, thingOf } from '../effects/internal-hallucination.js';
+import { PLACES, STRAYS, CHANGE, planOf, changeAt, changeLasts, stretchAt, standsAt, viewOf, thingAt, thingOf } from '../effects/internal-hallucination.js';
 import { THINGS } from '../lib/things.js';
 import { reachOf, sheetName } from '../lib/people.js';
 
 const DRAFT = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/deliriants-draft.json'), 'utf8'));
 const AT = DRAFT.effects.findIndex((e) => e.effect === 'apparitions');
 const BLINKS = DRAFT.effects.findIndex((e) => e.effect === 'blinks');
+/** The draft's own blinks at the top of the slider (DR-25). */
+const LIDS = Object.fromEntries(Object.entries(DRAFT.effects[BLINKS].params).map(([name, written]) => [name, (written.curve ?? written).at(-1)[1]]));
 const VERSIONS = Array.from({ length: 100 }, (_, i) => i);
 const seedsOf = (version) => ({ seed: versionSeed(version, AT, 'apparitions'), blinks: versionSeed(version, BLINKS, 'blinks') });
 const closedSeed = (version) => versionSeed(version, 0, 'closed internal-hallucination');
@@ -49,7 +52,7 @@ let site, browser, session;
 
 /** Puts `window.things` on a page, which draws one of the two effects over a scene, and what goes with it. */
 async function giveThings(page) {
-  await page.evaluate(async () => {
+  await page.evaluate(async (draftLids) => {
     const { createGpu } = await import('./lib/gpu.js');
     const people = await import('./lib/people.js');
     const blinks = (await import('./effects/blinks.js')).default;
@@ -70,7 +73,7 @@ async function giveThings(page) {
     /** The blinks of the draft at the top, or `values` of them. */
     const lidsOf = (gpu, seed, values = {}) => {
       const made = blinks.create(gpu, { seed });
-      const all = { closed: 1, every: 20, uneven: 0.35, close: 0.6, shut: 6, lids: 1, first: 6, ...values };
+      const all = { ...draftLids, ...values };
       return (info, over = {}) => { const v = { ...all, ...over }; return { ...made.shutOf(v, info), shuts: (from, to) => made.shutsOf(v, info, from, to) }; };
     };
     /**
@@ -106,7 +109,7 @@ async function giveThings(page) {
     };
     /** The middles of the full shuts up to `until`. */
     window.shutsUntil = (lidSeed, until, lids = {}) => lidsOf(window.oneCard ??= createGpu(document.createElement('canvas')), lidSeed, lids)({ seconds: 0, repeat: false }).shuts(-Infinity, until);
-  });
+  }, LIDS);
 }
 
 const draw = (given, on = session.page) => on.evaluate((g) => window.things(g), given);
@@ -124,8 +127,12 @@ after(async () => {
   await site?.close();
 });
 
+/** Whether a place is changing at a frame behind closed eyes, now or as it was. */
+const changing = (seed, { spell, at }) => { const n = stretchAt(seed, spell, at); return n > 0 && at - changeAt(seed, spell, n) <= Math.max(changeLasts(spell), CHANGE); };
+
 test('with `things` at 0 both effects give the bytes of the modules as they were', async () => {
-  const size = { width: 320, height: 180, keep: 'hash' };
+  // A card for each: shaders are kept by their names, which both modules use, so that on one card the second would be drawn by the first's (DR-25).
+  const size = { width: 320, height: 180, keep: 'hash', fresh: true };
   const jobs = [
     { ...size, ...seedsOf(3), values: { people: 1, ordinary: 0.5, cross: 0.4, insects: 1, spiders: 0.6, figures: 0.5, things: 0 }, frames: Array.from({ length: 40 }, (_, i) => 1.5 * i) },
     { ...size, eyes: 'closed', seed: closedSeed(1), values: { things: 0 }, frames: Array.from({ length: 40 }, (_, i) => ({ spell: i < 20 ? 1 : PRESSED, at: i < 20 ? 0.6 * i : 1.3 * (i - 20) })) },
@@ -133,7 +140,9 @@ test('with `things` at 0 both effects give the bytes of the modules as they were
   for (const job of jobs) {
     const now = await draw(job);
     const then = await draw({ ...job, module: job.eyes ? './tests/things-before-closed.mjs' : './tests/things-before.mjs' });
-    assert.deepEqual(now.map((f) => f.out), then.map((f) => f.out));
+    const still = job.frames.map((f, i) => i).filter((i) => !job.eyes || !(changing(job.seed, job.frames[i]) || then[i].person?.carried));
+    assert.ok(still.length >= 25, `${still.length} frames outside of a change`);
+    assert.deepEqual(still.map((i) => now[i].out), still.map((i) => then[i].out));
     assert.ok(new Set(now.map((f) => f.out)).size > 20);
     // The comparison sees a thing where there is one.
     const on = await draw({ ...job, values: { ...job.values, things: 1 } });
@@ -294,7 +303,7 @@ test('behind closed eyes, over 100 versions: how often, which, where, wholly in 
     for (const version of VERSIONS) for (const [spell, n] of MET) {
       const seed = closedSeed(version);
       const from = changeAt(seed, spell, n);
-      const until = changeAt(seed, spell, n + 1) + 2;
+      const until = changeAt(seed, spell, n + 1) + changeLasts(spell);
       const planAt = (t) => planOf(seed, spell, t, width, height, undefined, undefined, () => 0.4);
       const plan = planAt(from + 2.5);
       if (plan.now.n !== n) continue;
@@ -317,7 +326,7 @@ test('behind closed eyes, over 100 versions: how often, which, where, wholly in 
         assert.ok(box[0] >= 0 && box[1] >= 0 && box[2] <= width && box[3] <= height, `version ${version}, ${spell} ${n}: ${name} in the ${place.name} at ${box.map(Math.round)} of ${width} by ${height}`);
         if (!who) continue;
         assert.notEqual(who.person.act, 'walks');
-        const at = standsAt(seed, spell, who.home, who.person, t - changeAt(seed, spell, who.home.n), width, height);
+        const at = standsAt(seed, spell, s, who.person, s.t, width, height);
         const reach = reachOf(sheetName(who.person.who, who.person.act === 'sits' ? 'sit' : 'stand')) * at.size;
         assert.ok(box[2] < at.x - reach || box[0] > at.x + reach || box[3] < at.y - at.size || box[1] > at.y, `version ${version}, ${spell} ${n}: ${name} and somebody in the ${place.name}`);
       }
@@ -442,17 +451,17 @@ test('the whole of the chair is in the frame, in every shape of frame and whiche
   assert.equal(chairAcross({ in: 0.2, left: true }, [], [30, 10], 100), 30);
   assert.equal(chairAcross({ in: 0.2, left: false }, [], [10, 30], 100), 70);
   assert.equal(chairAcross({ in: 0.2, left: true }, [{ x: 10, half: 10 }], [70, 50], 100), 60, 'too narrow for it: its middle in the middle');
-  // As it is drawn, its reach turned with it.
+  // As it is drawn, its reach turned with it, in the narrowest frame that has one (DR-25).
   const met = new Map();
   for (let version = 0; version < 40; version++) {
     const { seed, blinks } = seedsOf(version);
-    const got = await draw({ seed, blinks, width: 90, height: 160, values: { people: 1, ordinary: 0.5, cross: 0.4, things: 1 }, frames: Array.from({ length: 23 }, (_, i) => 4 * i) });
+    const got = await draw({ seed, blinks, width: 160, height: 160, values: { people: 1, ordinary: 0.5, cross: 0.4, things: 1 }, frames: Array.from({ length: 23 }, (_, i) => 4 * i) });
     for (const { thing } of got.filter((f) => f.thing)) {
       const { sides } = THINGS[thing.name];
       const [near, far] = thing.facing > 0 ? sides : [sides[1], sides[0]];
       const [l, r] = [thing.x - near * thing.size, thing.x + far * thing.size];
-      assert.ok(l >= -1e-3 && r <= 90 + 1e-3, `version ${version}: from ${l} to ${r} of 90, facing ${thing.facing}`);
-      if (Math.min(l, 90 - r) < 1e-3) met.set(`${l < 1e-3 ? 'left' : 'right'} ${thing.name} ${thing.facing}`, true);
+      assert.ok(l >= -1e-3 && r <= 160 + 1e-3, `version ${version}: from ${l} to ${r} of 160, facing ${thing.facing}`);
+      if (Math.min(l, 160 - r) < 1e-3) met.set(`${l < 1e-3 ? 'left' : 'right'} ${thing.name} ${thing.facing}`, true);
     }
   }
   const ways = [...met.keys()].map((k) => k.split(' '));
@@ -486,7 +495,7 @@ test('somebody who comes only in the second stretch of its stay has a say in whe
 });
 
 test('two people, who hid the chair for a whole stretch from its own place, leave most of it to be seen', async () => {
-  const { seed, blinks } = seedsOf(8);
+  const { seed, blinks } = seedsOf(0); // one of two who stand has the chair's own place, by the draft's blinks since DR-25
   const set = { people: 1, ordinary: 0.5, cross: 0.4 };
   const given = { seed, blinks, scene: 'hillside', keep: 'bytes', lids: { first: 6 }, frames: Array.from({ length: 30 }, (_, i) => 10 + 2 * i) };
   const probe = await draw({ ...given, keep: null, width: 64, height: 36, values: { ...set, things: 1 } });
@@ -624,7 +633,7 @@ describe('on fresh pages', { concurrency: 2 }, () => {
     const dream = eachThing()[0];
     const { seed, blinks, from, chair } = await withChair();
     page.waitForFunction(() => window.drawnFirst).then(() => go());
-    const got = await page.evaluate(async ({ dream, chair }) => {
+    const got = await page.evaluate(async ({ dream, chair, set }) => {
       const { createGpu } = await import('./lib/gpu.js');
       const people = await import('./lib/people.js');
       const { THINGS } = await import('./lib/things.js');
@@ -634,7 +643,6 @@ describe('on fresh pages', { concurrency: 2 }, () => {
       const [input, output] = [0, 1].map(() => gpu.create(64, 36, 'rgba8'));
       gpu.upload(input, 64, 36, new Uint8Array(4 * 64 * 36).fill(150));
       const blinks = lids.create(gpu, { seed: chair.blinks });
-      const set = { closed: 1, every: 20, uneven: 0.35, close: 0.6, shut: 6, lids: 1, first: 6 };
       const made = (eyes) => tools[eyes].default.create(gpu, { seed: eyes === 'open' ? chair.seed : dream.seed });
       const frame = (effect, eyes, later, waited, things) => {
         const base = { seconds: (eyes === 'open' ? chair.from + 4 : dream.at) + later, repeat: false };
@@ -655,7 +663,7 @@ describe('on fresh pages', { concurrency: 2 }, () => {
       out.again = both((eyes) => frame(made(eyes), eyes, 0, true, 0.4));
       out.stillLive = both((eyes) => frame(live[eyes], eyes, 0.3, false, 0.4));
       return out;
-    }, { dream, chair: { seed, blinks, from } });
+    }, { dream, chair: { seed, blinks, from }, set: LIDS });
     const there = [chair.name, dream.name];
     assert.deepEqual(got, { before: [null, null], save: there, live: [null, null], none: [null, null], again: there, stillLive: [null, null] });
     await page.close();
@@ -708,7 +716,7 @@ describe('on fresh pages', { concurrency: 2 }, () => {
     await page.route('**/scenes/things/**', async (route) => { await held; await route.continue(); });
     await giveThings(page);
     // One instance each for all the frames: the pictures come between the second frame and the third.
-    const drawing = page.evaluate(async ({ open, closed }) => {
+    const drawing = page.evaluate(async ({ open, closed, lids }) => {
       const { createGpu } = await import('./lib/gpu.js');
       const people = await import('./lib/people.js');
       const { THINGS } = await import('./lib/things.js');
@@ -718,7 +726,6 @@ describe('on fresh pages', { concurrency: 2 }, () => {
       gpu.upload(input, 64, 36, new Uint8Array(4 * 64 * 36).fill(150));
       const made = tools.map((t, i) => t.default.create(gpu, { seed: i ? closed.seed : open.seed }));
       const blinks = (await import('./effects/blinks.js')).default.create(gpu, { seed: open.blinks });
-      const lids = { closed: 1, every: 20, uneven: 0.35, close: 0.6, shut: 6, lids: 1, first: 6 };
       const frame = (i, at) => {
         const base = { seconds: at, repeat: false };
         const info = i ? { ...base, spell: 1000000, shutFor: at, scene: input } : { ...base, ...blinks.shutOf(lids, base), shuts: (a, b) => blinks.shutsOf(lids, base, a, b) };
@@ -737,6 +744,7 @@ describe('on fresh pages', { concurrency: 2 }, () => {
     }, {
       open: { seed, blinks, times: [from + 0.5, from + 5, from + 6, next - 0.1, next + 0.1, last - 1] },
       closed: { seed: pair[0], times: [changeAt(pair[0], PRESSED, pair[1]) + 0.5, changeAt(pair[0], PRESSED, pair[1]) + 3, changeAt(pair[0], PRESSED, pair[1]) + 4, changeAt(pair[0], PRESSED, pair[1] + 1) - 0.1, changeAt(pair[0], PRESSED, pair[1] + 1) + 3] },
+      lids: LIDS,
     });
     await page.waitForFunction(() => window.drawnFirst);
     go();
