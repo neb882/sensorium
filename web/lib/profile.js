@@ -586,6 +586,23 @@ export function versionedWith(data, version, catalogue, inPage = () => true, fil
   return { profile, taken, factors };
 }
 
+/**
+ * The part of `taken` that tells a visitor something (FX-110): a choice is left out where every effect that any of its options
+ * sets is off at every level of the version as dealt, since the option it took then changes nothing. `data` is the raw profile
+ * and `parsed` its version, parsed. An effect is off at every level where each of its strength parameters stays at its default,
+ * with no wave and nothing it hears; one with no strength parameter is never off.
+ */
+export function tellingChoices(data, parsed, taken) {
+  const still = (use, { name, default: rest }) => (use.curves[name] ?? []).every(([, y]) => y === rest)
+    && (use.waves[name] ?? []).every((wave) => wave.depth.every(([, y]) => y === 0)) && !(use.hears[name] ?? []).length;
+  const off = (use) => { const strengths = use.effect.params.filter((p) => p.strength); return strengths.length > 0 && strengths.every((p) => still(use, p)); };
+  const usesOf = (list) => (list === 'closed' ? parsed.closed?.effects : parsed[list]) ?? [];
+  return taken.filter(({ choice }) => {
+    const sets = data.choices.find((one) => one.name === choice).options.flatMap((option) => option.set ?? []);
+    return !sets.length || sets.some(({ list = 'effects', effect }) => usesOf(list).some((use) => use.effect.name === effect && !off(use)));
+  });
+}
+
 /** `versionedWith(...).profile`: one version of a profile, as raw data with no `choices` and no `spread`. */
 export function versioned(data, version, catalogue, inPage = () => true, fileName = null, soundCatalogue = null) {
   return versionedWith(data, version, catalogue, inPage, fileName, soundCatalogue).profile;

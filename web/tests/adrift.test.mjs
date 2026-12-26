@@ -105,7 +105,8 @@ test('1. the first of the dark comes in from all four corners alike, and is torn
     spreads.push(Math.max(...first) - Math.min(...first));
   }
   console.log(`over 8 seeds the light left in the four corners differs by up to ${Math.max(...spreads).toFixed(3)} at 0.1, and at 0.2 no corner has more than ${deepest.toFixed(3)} left`);
-  assert.ok(Math.max(...spreads) < 0.2, `one corner is darker than another by up to ${Math.max(...spreads)} of the light: ${spreads}`);
+  // 0.044 with the tear growing by the square of how far the dark has come in, about 0.1 by that alone, and 0.41 with the whole tear.
+  assert.ok(Math.max(...spreads) < 0.075, `one corner is darker than another by up to ${Math.max(...spreads)} of the light: ${spreads}`);
 });
 
 test('2. the same second gives the same bytes in any order, and another seed another dark', async () => {

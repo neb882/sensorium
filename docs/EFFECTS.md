@@ -120,7 +120,8 @@ Parameters: `separation`, `angle`, `balance`. Missing: sway of the effect's own.
 
 [Index](https://effectindex.com/effects/visual-acuity-suppression). Built, described (the stretch and the placing are
 guessed). Python and page. The frame is blurred by a Gaussian in linear light, round or stretched along one
-direction, over the whole frame, its middle or its outer part. Parameters: `blur`, `across`, `angle`, `place`.
+direction, over the whole frame, its middle or its outer part. `blur` is a part of the picture's shorter side (FX-110), so that a
+picture held upright is blurred as much as the same picture held wide. Parameters: `blur`, `across`, `angle`, `place`.
 Missing: a blur that changes direction across the frame, other parts of the frame, and the disc shape of a real
 out-of-focus lens.
 

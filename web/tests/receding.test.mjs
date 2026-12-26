@@ -19,7 +19,11 @@
 //      second at 24 a second differs from the one before, in the hall and in the endless dark (FX-110);
 //  13. the draft's three halls are three pictures at one seed, one second and one scene, and no ring of light lies in the floor of
 //      the two without an arch's columns;
-//  14. two seeds sway the same hall in two ways, and the seed 0 begins its swings where the effect began them before it had one.
+//  14. two seeds sway the same hall in two ways, and the seed 0 begins its swings where the effect began them before it had one, and each
+//      of the four swings and the drift hang on it;
+//  15. through the whole ketamine draft the world at the hall's end is greyer and softer at 1 than at 0.5, and at both within bars
+//      that the draft before FX-110 does not keep; the place of lights keeps a blur of its own;
+//  16. in the bare tunnel the first of `ribs` fades in, and no pixel of a column's edge is lit at once.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -339,8 +343,10 @@ const valuesOf = (profile, intensity, seconds) => session.page.evaluate(({ profi
 
 /** How far any two of the three halls differ at the least, in levels, at 0.7 and at 1: under half of the 5.2 measured on 2026-12-26. */
 const APART = 2.5;
-/** The most that a row of the floor under the world may be brighter than the one above it, in levels. */
-const RING = 1;
+/** The most that a row of the floor under the world may be brighter than the one above it, in levels, and between what the vault's line rises
+ *  over it under `arches`. Measured on 2026-12-26: 0.8 at the most, 30 in `beams` with the old mirror, and 5.3 under `arches`: 0.6 where
+ *  its floor mirrors upright sides alone, and 15 where it fades as the others do. */
+const RING = 3, VAULT = [2.5, 10];
 test('13. the ketamine draft has three halls, and any two are two pictures', async () => {
   assert.deepEqual(HALLS.map((hall) => hall.name), ['arches', 'bore', 'beams']);
   let least = Infinity;
@@ -355,12 +361,20 @@ test('13. the ketamine draft has three halls, and any two are two pictures', asy
   console.log(`any two halls differ by ${least.toFixed(2)} levels or more`);
   // Under the world's own likeness in the floor lies nothing: down the frame's middle no row is brighter than the one above it.
   const flat = made(320, 180, () => [200, 200, 200]);
-  for (const { name, profile } of HALLS.filter((hall) => hall.name !== 'arches')) {
-    const picture = await draw(flat, { ...await valuesOf(profile, 1, 15), sway: 0 }, 15);
-    const rows = Array.from({ length: 14 }, (_, i) => light(part(picture, 0.4, 0.86 + i / 100, 0.6, 0.87 + i / 100)));
-    const rise = Math.max(...rows.slice(1).map((v, i) => v - rows[i]));
-    console.log(`${name}: the floor's rows rise by at most ${rise.toFixed(2)} levels, from ${rows[0].toFixed(1)} to ${rows.at(-1).toFixed(1)}`);
-    assert.ok(rise < RING, `${name}: a line of light ${rise} levels over the row above it lies in the floor`);
+  // Under `arches` the vault's own line does lie there, as it did before there were three halls.
+  for (const { name, profile } of HALLS) {
+    // At the version's own distance at 15 seconds, and at the farthest that a spread and the swing take it: there more of the
+    // floor's likeness of the vault is in the frame, in `beams` above all.
+    for (const distance of [null, 0.97]) {
+      const values = { ...await valuesOf(profile, 1, 15), sway: 0 };
+      if (distance) values.distance = distance;
+      const picture = await draw(flat, values, 15);
+      const rows = Array.from({ length: 14 }, (_, i) => light(part(picture, 0.4, 0.86 + i / 100, 0.6, 0.87 + i / 100)));
+      const rise = Math.max(...rows.slice(1).map((v, i) => v - rows[i]));
+      console.log(`${name} at ${values.distance.toFixed(2)}: the floor's rows rise by at most ${rise.toFixed(2)} levels, from ${rows[0].toFixed(1)} to ${rows.at(-1).toFixed(1)}`);
+      if (name === 'arches') { assert.ok(!distance || (rise > VAULT[0] && rise < VAULT[1]), `the vault's line in the floor of the arches rises by ${rise} levels`); continue; }
+      assert.ok(rise < RING, `${name} at ${values.distance}: a line of light ${rise} levels over the row above it lies in the floor`);
+    }
   }
 });
 
@@ -372,7 +386,50 @@ test('14. two seeds sway the same hall in two ways, and the seed 0 sways as the 
   console.log(`two seeds differ by ${mean.toFixed(2)} levels`);
   assert.ok(mean > 1, `two seeds give pictures only ${mean} levels apart`);
   assert.deepEqual(phasesOf(0), [0, 0.3, 0.2, 0.6]);
-  for (const phase of phasesOf(7)) assert.ok(phase >= 0 && phase < 1);
+  // Each of the four swings hangs on the seed: over eight seeds none of them begins twice at one place, or where the seed 0 does.
+  const phases = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(phasesOf);
+  for (const k of [0, 1, 2, 3]) assert.equal(new Set(phases.map((four) => four[k])).size, 9, `swing ${k}: ${phases.map((four) => four[k])}`);
+  for (const phase of phases.flat()) assert.ok(phase >= 0 && phase < 1);
+});
+
+/** A small picture of coloured squares with fine upright stripes in them. */
+const SQUARES = made(480, 270, (x, y) => [[200, 60, 50], [60, 150, 90], [220, 170, 80], [70, 90, 190]][(Math.floor(x * 40) + Math.floor(y * 22.5)) % 4].map((v) => v * (Math.floor(x * 240) % 2 ? 1 : 0.75)));
+test('15. through the ketamine draft the far world is grey and soft, and more so at 1, and the place of lights has its own blur', async () => {
+  const entries = await session.page.evaluate(() => window.sensorium.effects), sound = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/sound-effects.json'), 'utf8'));
+  const version = (v) => versionedWith(DRAFT, v, entries, () => true, null, sound);
+  const hall = version(0).profile;
+  hall.effects.find((use) => use.effect === 'blinks').params.closed = [[0, 0]];
+  /** In the middle of the world, `half` of the frame to a side: the largest less the smallest channel, and the step to the next pixel. */
+  const seen = ({ width, height, rgb }, half) => {
+    let [colour, step, n] = [0, 0, 0];
+    for (let y = Math.round(height * (0.5 - half)); y < height * (0.5 + 0.6 * half); y++) for (let x = Math.round(width * (0.5 - half)); x < width * (0.5 + half); x++, n++) {
+      const i = 3 * (y * width + x), one = [0, 1, 2].map((c) => rgb[i + c]), next = [0, 1, 2].map((c) => rgb[i + 3 + c]);
+      colour += Math.max(...one) - Math.min(...one);
+      step += Math.abs(one[0] + one[1] + one[2] - next[0] - next[1] - next[2]) / 3;
+    }
+    return { colour: colour / n, step: step / n };
+  };
+  const [middling, top] = [seen(await pageRender(session.page, SQUARES, hall, 0.5, undefined, { seconds: 22 }), 0.26), seen(await pageRender(session.page, SQUARES, hall, 1, undefined, { seconds: 22 }), 0.13)];
+  const said = `colour ${middling.colour.toFixed(1)} at 0.5 and ${top.colour.toFixed(1)} at 1, step ${middling.step.toFixed(2)} and ${top.step.toFixed(2)}`;
+  console.log(said);
+  // Measured on 2026-12-26: 61.2, 13.2, 9.33 and 4.89. With the blur before the places 16.9 and 6.31 at 1; with the grey of before 68.5 and
+  // 38.2; with the blur of before 12.90 and 5.97.
+  assert.ok(middling.colour < 65 && top.colour < 22 && top.colour > 6, said);
+  assert.ok(middling.step < 11 && top.step < 5.4 && top.step > 2.5, said);
+  // The place of lights keeps the narrower blur that it was made with.
+  const blurOf = (v) => version(v).profile.effects.find((use) => use.effect === 'visual-acuity-suppression').params.blur;
+  const lights = [1, 2, 3, 4, 5].find((v) => version(v).taken[0].option === 'lights');
+  assert.equal(blurOf(lights).at(-1)[1], 0.0135);
+  assert.ok(blurOf(0).at(-1)[1] > 1.2 * blurOf(lights).at(-1)[1], 'the hall\'s blur is the wider');
+});
+
+test('16. the first touch of `ribs` in the bare tunnel draws no broken ring: no pixel changes by much', async () => {
+  const flat = made(320, 180, () => [200, 200, 200]), values = { ...await valuesOf(HALLS.find((hall) => hall.name === 'bore').profile, 1, 15), distance: 0.85 };
+  const [none, ...some] = await drawEach(flat, [0, 0.02, 0.05, 0.2].map((ribs) => ({ ...values, ribs })), 15);
+  const most = some.map((picture) => compare(picture, none).max);
+  console.log(`a level changes by at most ${most.join(', ')} at ribs of 0.02, 0.05 and 0.2`);
+  assert.ok(most[0] < 12 && most[1] < 25, `the first of the columns lights a pixel by ${most} levels`);
+  assert.ok(most[2] > most[0], 'and columns do come');
 });
 
 test('no console errors or failed requests while the hall was drawn', () => {

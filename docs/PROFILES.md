@@ -579,7 +579,8 @@ took and the factor of each spread.
 **In the page.** A moved slider holds its parameter at the slider's value in every version: neither a spread nor a `set`
 touches it. "Keep settings" keeps the version on show: the file it writes has no `choices` and no `spread`, and draws the same
 in every version but for the effects' own seeds. "What am I seeing" names the options of the version on show for a profile
-with choices (`This version: way in: tunnel`).
+with choices (`This version: way in: tunnel`). A choice that changes nothing in that version is left out (FX-110): one where every
+effect that any of its options sets is off at every level, as the ketamine draft's `vault` is where there is no hall.
 
 **In the Python.** The Python has no versions. Its loader checks `spread` and `choices` and refuses what the page refuses, in
 the same words, and the render draws the first version. Where a `set` names a page prototype, whose parameters only the page

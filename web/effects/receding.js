@@ -55,6 +55,7 @@ out vec4 outColour;
 ${COLOUR_GLSL}
 const float RINGS = ${RINGS};    // rows of columns in one unit of depth
 const float STANDS = 0.12;  // how far a column stands out from the wall, as a part of the hall's half width
+const float FAINT = 0.3;    // the 'ribs' from which a column hides all that is behind it
 const float SINKS = 0.35;   // how far from the scene a row begins to sink into the walls, in rows
 const float KEEPS = 0.12;      // how much of the scene's hue its light keeps on the walls and in the air
 const float KEEPS_WET = 0.2;   // and in the wet floor
@@ -127,6 +128,9 @@ void main() {
   // With no columns there is nothing to meet. Shallow ones stand on their heads in the floor by their upright sides alone (FX-110):
   // the vault's own turned line would lie there as a drawn ring.
   float vaulted = smoothstep(0.9, 1.0, uRibs);
+  // A column shallower than FAINT fades in over what is behind it, and is drawn no narrower than a pixel or two: by its own depth
+  // alone its edge would be met by some pixels and missed by the next, as a broken ring.
+  float part = min(uRibs / FAINT, 1.0);
   for (int i = 0; i < 16 && uRibs > 0.0; i++) {
     float at = (float(i) + uFall) / RINGS;
     if (at < 0.2) continue;
@@ -135,6 +139,7 @@ void main() {
     if (q.y < -1.0) q.y = -2.0 - q.y;
     float n = wet ? mix(abs(q.x), outward(q), vaulted) : outward(q);
     float stands = smoothstep(0.0, SINKS, (end - at) * RINGS), inner = 1.0 - STANDS * uRibs * stands;
+    if (part < 1.0) inner = min(inner, 1.0 - 3.0 * pixel * at / min(aspect, 1.0));
     if (n > inner && stands > 0.0) {
       float blurred = max(pixel * at * 3.0, 0.004);
       shut = stands;
@@ -144,40 +149,51 @@ void main() {
     }
   }
   vec3 all = glowAt(vec2(0.5) + 0.22 * normalize(p + 1e-5) * vec2(1.0 / aspect, 1.0));
-  float away = max(end - meets, 0.0);
-  float reaches = 1.0 / (1.0 + 2.2 * away * away);
-  // The air is lit near the scene, so that a far column stands paler than a near one.
-  vec3 air = all * 0.17 * exp(-1.5 * away);
-  vec2 q = ray * meets;
-  if (q.y < -1.0) q.y = -2.0 - q.y;
   // The eye opens to a dark scene: the hall is lit by up to 2.4 times as much, so that its shape is still seen.
   float mean = 0.0;
   for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) mean += dot(glowAt((vec2(i, j) + 0.5) / 3.0), vec3(0.2126, 0.7152, 0.0722)) / 9.0;
   float opened = clamp(sqrt(0.16 / max(mean, 1e-4)), 1.0, 2.4);
-  vec3 seen;
+  vec3 seen, column = vec3(0.0);
   float inside = 0.0;
-  if (shut > 0.0) {
-    seen = air + all * (0.012 + 0.75 * lip) * reaches * shut;
-  } else if (side < end) {
-    // A wall between two columns: lit by the part of the scene as far in from its edge as the wall is out from it.
-    vec2 from = q * (1.0 - min(0.6 * away, 0.9));
-    // The grain has 44 cells once round the hall and 114 finer ones: whole numbers, so that it closes on itself.
-    float turn = atan(q.y, q.x) / 6.2831853;   // -0.5 to 0.5, which meet at the middle of the left wall
-    float row = meets * RINGS - uFall + uPast;
-    float grain = 0.6 * stone(vec2(turn * 44.0, row * 9.0) + 40.0, 9 * AGAIN, 40.0 + 22.0, 44.0);
-    grain += 0.4 * stone(vec2(turn * 114.0, row * 21.0) + 90.0, 21 * AGAIN, 90.0 + 57.0, 114.0);
-    float along = fract(meets * RINGS - uFall);
-    seen = air + glowAt(0.5 * from + 0.5) * reaches * (0.12 + 0.3 * grain) * mix(1.0, smoothstep(0.02, 0.7, along), uRibs);
-  } else {
-    // The end of the hall: the scene in its own frame, and the dark about it.
-    float edge = max(uSoft, 3.0 * pixel / uScale);
-    inside = 1.0 - smoothstep(1.0 - edge, 1.0, outward(q));
-    if (!wet) seen = mix(dulled(air, KEEPS) * uWalls * opened, sceneAt(p), inside);
-    else seen = air + mix(sceneAt(vec2(p.x, -uScale / uClose - p.y)), glowAt(0.5 * q + 0.5), 0.35) * inside;
+  // Once for what is met first, and where that is a faint column once more for what is behind it.
+  for (int turn = 0; turn < 2; turn++) {
+    float away = max(end - meets, 0.0);
+    float reaches = 1.0 / (1.0 + 2.2 * away * away);
+    // The air is lit near the scene, so that a far column stands paler than a near one.
+    vec3 air = all * 0.17 * exp(-1.5 * away);
+    vec2 q = ray * meets;
+    if (q.y < -1.0) q.y = -2.0 - q.y;
+    if (shut > 0.0) {
+      seen = air + all * (0.012 + 0.75 * lip) * reaches * shut;
+    } else if (side < end) {
+      // A wall between two columns: lit by the part of the scene as far in from its edge as the wall is out from it.
+      vec2 from = q * (1.0 - min(0.6 * away, 0.9));
+      // The grain has 44 cells once round the hall and 114 finer ones: whole numbers, so that it closes on itself.
+      float turn = atan(q.y, q.x) / 6.2831853;   // -0.5 to 0.5, which meet at the middle of the left wall
+      float row = meets * RINGS - uFall + uPast;
+      float grain = 0.6 * stone(vec2(turn * 44.0, row * 9.0) + 40.0, 9 * AGAIN, 40.0 + 22.0, 44.0);
+      grain += 0.4 * stone(vec2(turn * 114.0, row * 21.0) + 90.0, 21 * AGAIN, 90.0 + 57.0, 114.0);
+      float along = fract(meets * RINGS - uFall);
+      seen = air + glowAt(0.5 * from + 0.5) * reaches * (0.12 + 0.3 * grain) * mix(1.0, smoothstep(0.02, 0.7, along), uRibs);
+    } else {
+      // The end of the hall: the scene in its own frame, and the dark about it.
+      float edge = max(uSoft, 3.0 * pixel / uScale);
+      inside = 1.0 - smoothstep(1.0 - edge, 1.0, outward(q));
+      if (!wet) seen = mix(dulled(air, KEEPS) * uWalls * opened, sceneAt(p), inside);
+      else seen = air + mix(sceneAt(vec2(p.x, -uScale / uClose - p.y)), glowAt(0.5 * q + 0.5), 0.35) * inside;
+    }
+    // What lies in the floor ends where the vault above would: else the walls' feet are lit on and on, as two bright legs.
+    if (wet) seen *= mix(1.0 - 0.75 * smoothstep(1.0, 1.35, outward(q)), 1.0, vaulted);
+    if (wet || inside <= 0.0) seen = dulled(seen, wet ? KEEPS_WET : KEEPS) * uWalls * opened;
+    if (turn == 0 && shut > 0.0 && part < 1.0) {
+      column = seen;
+      shut = 0.0;
+      meets = min(side, end);
+      continue;
+    }
+    if (turn == 1) { seen = mix(seen, column, part); inside *= 1.0 - part; }
+    break;
   }
-  // What lies in the floor ends where the vault above would: else the walls' feet are lit on and on, as two bright legs.
-  if (wet) seen *= mix(1.0 - 0.75 * smoothstep(1.0, 1.35, outward(q)), 1.0, vaulted);
-  if (wet || inside <= 0.0) seen = dulled(seen, wet ? KEEPS_WET : KEEPS) * uWalls * opened;
   if (wet) {
     // Stone under a film of water: a rough, broken mirror, stronger toward the far end where the eye meets it at a slant.
     float far = clamp(ground / end, 0.0, 1.0), off = end - ground;
