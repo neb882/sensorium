@@ -249,6 +249,25 @@ test('pictures that do not come for a late replay: the clip does not start and h
   }
 });
 
+test('a second tap on a letter under which "Stop here" stood gives no answer: the rows have moved up under the finger', async () => {
+  const { context, page } = await open({ sets: QUICK });
+  try {
+    await begin(page);
+    await watchAll(page);
+    await answers(page).nth(1).tap();
+    await page.evaluate(() => { document.getElementById('pick-stop').hidden = false; window.waits = []; }); // as a replay whose pictures did not come leaves it, and now they take a while
+    await page.waitForTimeout(550);
+    const box = await letters(page).nth(4).boundingBox();
+    for (let n = 0; n < 2; n++) {
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(90);
+    }
+    assert.equal(await page.locator('#pick-answers button[aria-pressed="true"]').innerText(), 'B');
+  } finally {
+    await context.close();
+  }
+});
+
 test('a screen that a press opened takes no other press for half a second', async () => {
   const { context, page } = await open({ sets: QUICK });
   /** Presses one button, and 90 milliseconds later another, as a second tap does; gives what is on show then. */

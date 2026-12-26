@@ -500,7 +500,10 @@ async function playPick(n) {
   const clip = record.clips[n];
   const turn = {};
   state.turn = turn;
-  $('pick-stop').hidden = true;
+  if (!$('pick-stop').hidden) { // it goes and the rows move up: a second tap on the letter would land on an answer
+    $('pick-stop').hidden = true;
+    state.openedAt = performance.now();
+  }
   const view = $('pick-view');
   view.getContext('2d', { colorSpace: 'srgb' }).clearRect(0, 0, view.width, view.height); // no clip's last frame under another's letter
   $('pick-letter').textContent = `Clip ${LETTERS[n]}`;

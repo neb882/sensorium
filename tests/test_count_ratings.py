@@ -733,6 +733,37 @@ def test_a_split_does_not_say_of_the_other_group_that_all_of_it_remembers(pickin
     assert [group["memory"] is None for group in kept["together"]] == [False, True]
 
 
+def test_memory_is_withheld_for_all_where_of_one_substance_everyone_remembers(picking, capsys, tmp_path):
+    # Two substances, one split five and five and one answered by five from memory alone: the line for memory less the first substance is
+    # those five, and with it each of them is said to remember.
+    five_and_five(picking, owns=DRAFTS[:1])
+    for _ in range(5):
+        write(picking, fmt=3, seen_page="no", entries=[picked(picking, "two", "s1", 1)])
+    _, kept = withheld(picking, capsys, tmp_path)
+    assert kept["together"][0]["all"]["by_substance"] == {"substance one": [10, 10], "substance two": [5, 5]}
+    assert kept["together"][0]["memory"] is None
+    assert [one["sittings_by_basis"] for one in kept["sets"]] == [None, None], "nor the first one's split, while the group's line is withheld"
+
+
+def test_pairs_of_fewer_than_five_files_are_not_in_the_json(world):
+    _sittings(world, 4, "memory")
+    aside, total, tallies = tool.count(world["ratings"], world["sets"])
+    assert tool.as_json(aside, total, tallies) == {"files": 4, "entries_left_out": 4}
+
+
+def test_the_split_of_a_pairs_outcomes_is_given_whole_or_not_at_all(world):
+    # Ten chose a, five on each basis, and five who all remember chose b: with a's split alone the sittings' own split gives b's.
+    _sittings(world, 5, "memory")
+    _sittings(world, 5, "read-or-watched")
+    for _ in range(5):
+        write(world, entries=[entry(world, trials=comparison_trials("c1", "s1", "s2", ("b", "b"), ("b", "b")))])
+    aside, total, tallies = tool.count(world["ratings"], world["sets"])
+    held = tool.as_json(aside, total, tallies)["sets"][0]
+    row = held["comparisons"][0]
+    assert (row["chose_a"], row["chose_b"]) == (10, 5) and held["sittings_by_basis"] == {"memory": 10, "read-or-watched": 5}
+    assert row["chose_a_by_basis"] is row["chose_b_by_basis"] is row["no_difference_by_basis"] is None
+
+
 def test_may_be_split_counts_files_and_not_answers(picking):
     # One file with two sets of one substance beside three others is four files, whatever the five answers; and a second basis in five.
     add_set(picking, "one", name="set-one-again")

@@ -16,7 +16,7 @@ export const EFFECTS = {
   four: use('visual-haze', { density: [[0, 0], [1, 0.5]] }),
   five: use('colour-enhancement', { vividness: [[0, 0], [1, 0.8]] }),
 };
-export const OPENS = { one: 0.7, two: 0.5, three: 0.95, four: 0.6, five: 0.8 };
+export const OPENS = { one: 0.7, two: 0.55, three: 0.95, four: 0.6, five: 0.8 };
 export const LIGHT = Object.fromEntries(Object.keys(EFFECTS).map((name) => [name, Buffer.from(JSON.stringify({
   format: 1, name, class: 'test', about: 'A light profile, for a test.', opens: OPENS[name],
   effects: [EFFECTS[name], use('blinks', { closed: [[0, 0], [1, 1]] })],

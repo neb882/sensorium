@@ -264,7 +264,8 @@ made for its tests.
   had by subtraction. Files are counted there and not rated substances, since one person's five substances are one person's.
 - **What may be committed is what `--json` writes,** and nothing else that is printed. A rated entry goes into it only where its first
   question counts and 5 files or more of the same group had such an entry of the same set. A count is committed again only where every
-  set and group in it has gained five files or none (files with one label as one), since two counts one file apart give that file away.
+  set and group in it, and each `basis` of each where a split or the line for memory is given, has gained five files or none (files with
+  one label as one), since two counts one file apart give that file away.
 - **Files with one label count as one** towards those 5, and towards the 3 that a word needs.
 - **A line that names files by their place says that it is not to be committed.** Two files with the same label are named so, without
   the label: they may be one person's.
