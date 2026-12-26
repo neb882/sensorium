@@ -76,14 +76,14 @@ void main() {
  * frame of `effect` with the one before at the same place in the scene. Gives { share, most }: the share of the blocks of 20 by 20
  * whose mean change is over 10 levels, and the largest mean change. `installMoves` first.
  */
-export function slide(page, { effect, values, picture, move = MOVES.slide, seed = 7, frames = 24, width = 640, height = 360 }) {
-  return page.evaluate(async ({ effect, values, picture, move, seed, frames, width, height }) => {
+export function slide(page, { effect, values, picture, move = MOVES.slide, seed = 7, shared = 0, frames = 24, width = 640, height = 360 }) {
+  return page.evaluate(async ({ effect, values, picture, move, seed, shared, frames, width, height }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const module = (await import(`./effects/${effect}.js`)).default;
     const gpu = createGpu(document.createElement('canvas'));
     const at = await window.movedPhotograph(gpu, picture, width, height);
     const output = gpu.acquire(width, height, 'rgba8');
-    const instance = module.create(gpu, { width, height, seed });
+    const instance = module.create(gpu, { width, height, seed, shared });
     let before = null, over = 0, all = 0, most = 0;
     for (let k = 0; k <= frames; k++) {
       const [moved, last] = [window.moveAt(move, k), window.moveAt(move, k - 1)];
@@ -94,5 +94,5 @@ export function slide(page, { effect, values, picture, move = MOVES.slide, seed 
     }
     instance.dispose();
     return { share: over / all, most };
-  }, { effect, values, picture, move, seed, frames, width, height });
+  }, { effect, values, picture, move, seed, shared, frames, width, height });
 }

@@ -184,13 +184,14 @@ vec2 whorlOf(ivec2 cell) { return vec2(cell) + 0.5 + 0.7 * (vec2(chance(cell, 0)
 //   (where it looks x, y, 0, 0).
 // A whorl can be one when no whorl near it has a higher number, which keeps them apart and out of rows: about one in five.
 // Each has turns of 9 to 16 seconds of its own, and is another eye, or none, in each turn.
-// Where the surface has a grain, an eye lies along it as a knot lies in wood, and there is none where that would stand it up.
+// Where the surface has a grain, an eye among round ridges lies along it as a knot lies in wood, and there is none where that would stand it up.
 const EYES = `
 uniform sampler2D uSlope;
 uniform ivec2 uBase;
 uniform float uCell;
 uniform float uWave;
 uniform float uGaze;
+uniform float uGrained;     // 1, or 0 among straight ridges, where an eye goes by no grain, as no nest does: one tipped over and went as the camera moved (DR-23)
 uniform float uSeconds;
 uniform int uSeed;
 out vec4 outColour;
@@ -229,7 +230,7 @@ void main() {
   vec2 q = centre * uCell - uCentre;
   vec2 screen = uCentre + uMoved + toScreen(q) / dot(uInverse, uInverse);
   vec4 slope = texelFetch(uSlope, clamp(ivec2(floor(screen + 0.5)), ivec2(0), textureSize(uSlope, 0) - 1), 0);
-  float grain = smoothstep(0.3, 0.75, length(slope.rg) / (slope.b + ${1e-6 * SLOPE_SCALE}));
+  float grain = uGrained * smoothstep(0.3, 0.75, length(slope.rg) / (slope.b + ${1e-6 * SLOPE_SCALE}));
   float lie = length(slope.rg) > 0.0 ? 0.5 * atan(-slope.g, -slope.r) : 0.0;
   if (part == 0) {
     ivec2 last = textureSize(uNear, 0) - 1;
@@ -574,12 +575,11 @@ void main() {
 }`;
 
 // With `corners`: the relief in straight runs. No noise is smoothed for it. The scene is strewn with figures, each a nest of
-// straight-sided rings: hexagons, diamonds, and, where the surface has a grain, long lozenges that lie along it. A place belongs
+// straight-sided rings: hexagons and diamonds. A place belongs
 // to the figure it is nearest to, by the figure's own many-sided distance, and the ridges are the level lines of that distance.
 // The least of several unbroken distances is unbroken, so a ridge runs on from one figure into the next and only turns.
 // Every side lies on one of six directions, 30 degrees apart, fixed in the scene.
 const FIGURE = 6.0;      // a figure's cell, in ridges
-const EDGE = 0.15;       // how far from the frame's edge a figure's middle is before it goes by the grain, of the height
 const SOFT = 0.012;      // the blur of the lightness by which a figure keeps to its own surface, of the height
 
 const NORMALS = `
@@ -587,23 +587,21 @@ const vec2 NORMAL[6] = vec2[6](vec2(1.0, 0.0), vec2(0.8660254, 0.5), vec2(0.5, 0
 `;
 
 // How sure a surface's grain is, 0 to 1: its slopes agree, and are not the faint ones of a plain wall, which noise would turn. Where they
-// agree by less than about half, as among twigs, the way they point swings from frame to frame of a clip, and no nest goes by it (DR-23).
+// agree by less than about half, as among twigs, the way they point swings from frame to frame of a clip, and counts for little (DR-23).
 const SURENESS_GLSL = `
 float sureness(vec4 slope) {
   return smoothstep(0.4, 0.8, length(slope.rg) / (slope.b + ${1e-6 * SLOPE_SCALE})) * smoothstep(1.5, 3.0, uHigh * sqrt(slope.b / ${SLOPE_SCALE.toFixed(1)}));
 }
 `;
 
-// One texel a figure: its middle (x, y) in the scene; its kind (0 a hexagon, 1 a diamond, 2 a lozenge along the grain) times 6
-// and its direction, with the lightness of its surface as the fraction; and where its first
-// ring lies, in ridges, plus 1, with how far it shrinks before its neighbours, in 63rds, times 4.
+// One texel a figure: its middle (x, y) in the scene; its kind (0 a hexagon, 1 a diamond) times 6 and its direction, with the lightness of
+// its surface as the fraction; and where its first ring lies, in ridges, plus 1. All but the light and the ring's breath come from its hash.
+// [A figure that took its direction from the grain under it changed its mind in front of the viewer as the camera moved, whatever was done to
+// hide it (DR-23). The ridges turn along a grain all the same, by which of the figures round a place counts as nearest (`across`, below).]
 const FIGURES = `
-uniform sampler2D uSlope;
 uniform sampler2D uSoft;
 uniform ivec2 uBase;
 uniform float uCell;
-uniform float uHigh;
-uniform float uWhorls;
 uniform float uSeconds;
 uniform int uSeed;
 out vec4 outColour;
@@ -611,36 +609,13 @@ ${HASH_GLSL}
 ${SCENE_GLSL}
 ${AT_GLSL}
 ${WHORL_GLSL}
-${SURENESS_GLSL}
 void main() {
   ivec2 cell = uBase + ivec2(gl_FragCoord.xy);
   vec2 middle = whorlOf(cell) * uCell;
   vec2 screen = uCentre + uMoved + toScreen(middle - uCentre) / dot(uInverse, uInverse);
-  // Read at five places, or a small thing that passes under the one would turn the figure.
-  vec4 slope = 0.2 * at(uSlope, screen);
-  for (int k = 0; k < 4; k++) slope += 0.2 * at(uSlope, screen + 0.25 * uCell * (k < 2 ? vec2(2 * k - 1, 0) : vec2(0, 2 * k - 5)));
-  float sure = sureness(slope);
-  // Near the frame's edge the grain is read from the edge itself, repeated, and would change at once as the camera moves. A figure
-  // there goes by its hash, and one that comes to that line shrinks away before it changes.
-  vec2 inside = min(screen, vec2(textureSize(uSlope, 0)) - 1.0 - screen) / uHigh;
-  float edge = min(inside.x, inside.y) - ${EDGE.toFixed(2)};
-  // Few figures keep to a faint grain and all to a sure one. One that is about to change its mind shrinks out of sight first.
-  float asked = mix(1.0, 0.45, uWhorls) * chance(cell, 40) + 0.35 * uWhorls * chance(cell, 41) + 0.08;
-  float back = edge > 0.0 ? 1.0 - smoothstep(0.0, 0.12, abs(sure - asked)) : 0.0;
-  // By how near it is to going by its grain, and not at once at a point, or one whose grain wavers would snap in and out. One on a plain wall never does.
-  back = max(back, smoothstep(asked - 0.12, asked, sure) * (1.0 - smoothstep(0.0, 0.06, abs(edge))));
-  float code;
-  if (sure > asked && edge > 0.0) {
-    // Across the grain, brought from the screen into the scene, in steps of 30 degrees.
-    float across = 0.5 * atan(slope.g, slope.r) - atan(uInverse.y, uInverse.x);
-    float steps = mod(across / 0.5235988, 6.0), part = fract(steps);
-    back = max(back, 1.0 - smoothstep(0.0, 0.1, min(part, 1.0 - part)));
-    code = 12.0 + min(floor(steps), 5.0);
-  } else {
-    code = (chance(cell, 42) < 0.45 ? 0.0 : 6.0) + min(floor(6.0 * chance(cell, 43)), 5.0);
-  }
+  float code = (chance(cell, 42) < 0.45 ? 0.0 : 6.0) + min(floor(6.0 * chance(cell, 43)), 5.0);
   float breath = sin(6.2831853 * (uSeconds / mix(7.0, 12.0, chance(cell, 44)) + chance(cell, 45)));
-  outColour = vec4(middle, code + clamp(at(uSoft, screen).a, 0.0, 0.99), 1.0 + 0.9 * chance(cell, 46) + 0.35 * breath + 4.0 * floor(63.0 * back + 0.5));
+  outColour = vec4(middle, code + clamp(at(uSoft, screen).a, 0.0, 0.99), 1.0 + 0.9 * chance(cell, 46) + 0.35 * breath);
 }`;
 
 // One figure as a place has it: how far off it counts as (x), its own distance in ridges (y), and which way that grows, in the
@@ -659,27 +634,20 @@ vec4 figureAt(ivec2 cell, vec2 point, float lightness, vec3 across, float px) {
   int code = int(floor(one.z)), kind = code / 6, k = code % 6;
   vec2 a, b, c;
   if (kind == 0) { a = NORMAL[k]; b = NORMAL[(k + 2) % 6]; c = NORMAL[(k + 4) % 6]; }
-  else if (kind == 1) { a = NORMAL[(k + 1) % 6]; b = NORMAL[(k + 5) % 6]; c = a; }
-  else { a = NORMAL[k]; b = NORMAL[(k + 1) % 6] * (k == 5 ? -1.0 : 1.0); c = a; }
+  else { a = NORMAL[(k + 1) % 6]; b = NORMAL[(k + 5) % 6]; c = a; }
   vec3 far = vec3(dot(d, a), dot(d, b), dot(d, c)), away = abs(far);
   if (kind > 0) away.z = -1.0;
-  if (kind == 2) {
-    // The ends of a lozenge are cut off, or it would run on past the figures that are looked for.
-    c = normalize(vec2(-a.y - b.y, a.x + b.x));
-    far.z = dot(d, c);
-    away.z = abs(far.z) - ${(1.1 * FIGURE).toFixed(2)};
-  }
-  float ring = max(away.x, max(away.y, away.z)) + mod(one.w, 4.0) - 1.0;
+  float ring = max(away.x, max(away.y, away.z)) + one.w - 1.0;
   // Another surface, told by its light, is further off: so figures end where a thing ends. So is a side that lies across the
   // surface's own grain.
   vec2 facet = away.x >= away.y && away.x >= away.z ? a : away.y >= away.z ? b : c;
   float lean = dot(facet, across.xy);
-  float off = ring + ${(FIGURE / 63).toFixed(5)} * floor(one.w / 4.0) + ${(0.8 * FIGURE).toFixed(2)} * smoothstep(0.08, 0.24, abs(lightness - fract(one.z)))
-    + ${(0.7 * FIGURE).toFixed(2)} * across.z * (1.0 - lean * lean);
+  float off = ring + ${(0.8 * FIGURE).toFixed(2)} * smoothstep(0.08, 0.24, abs(lightness - fract(one.z)))
+    + ${(1.4 * FIGURE).toFixed(2)} * across.z * (1.0 - lean * lean);
   vec3 share = clamp(0.5 + (away - vec3(max(away.y, away.z), max(away.x, away.z), max(away.x, away.y))) / px, 0.0, 1.0);
   return vec4(off, ring, share.x * sign(far.x) * a + share.y * sign(far.y) * b + share.z * sign(far.z) * c);
 }
-// The way across the grain at a place of the field, and how sure it is: not at all near the frame's edge, as in FIGURES.
+// The way across the grain at a place of the field, and how sure it is: not at all near the frame's edge, where the blur has only the edge itself to read.
 vec3 acrossAt(sampler2D slopes, vec2 p) {
   vec4 slope = at(slopes, p);
   float angle = 0.5 * atan(slope.g, slope.r) - atan(uInverse.y, uInverse.x);
@@ -754,7 +722,8 @@ void main() {
   // Clear of a sky's edge, as the round ridges are.
   if (uSkyline > 0.0) mask *= mix(1.0, texturedAt(uClear, vec2(here)), uSkyline);
   // Where the tiles of surface-geometry lead, the ridges give way.
-  if (uLead > 0.0) mask *= ridgesKeep(scenePoint(vec2(here)) / uHigh + uOff);
+  // But not where it is all but black: a tile is a tone of the surface's own light and draws nothing there.
+  if (uLead > 0.0) mask *= mix(1.0, ridgesKeep(scenePoint(vec2(here)) / uHigh + uOff), smoothstep(0.02, 0.1, texelFetch(uNear, here, 0).a));
   outColour = vec4(mask, 0.0, 0.0, 1.0);
 }`;
 
@@ -1043,7 +1012,7 @@ export default {
     { name: 'gaze', low: 0, high: 1, default: 0, does: 'How many whorls close into eyes made of the surface\'s own ridges and light. At 0 none do, at 1 about one in five.', strength: false },
     { name: 'skyline', low: 0, high: 1, default: 0, does: 'How far the ridges keep clear of a sky, so that its edge stays one line: they fade over the last ridge before it, and so off a thin stem that stands before one. At 0 they run up to it.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },
-    { name: 'lead', low: 0, high: 1, default: 0, does: 'How far the straight ridges give way in the patches that the tiles of surface-geometry lead in, which has the same parameter. At 0 they run on under them; round ridges always do.', strength: false },
+    { name: 'lead', low: 0, high: 1, default: 0, does: 'How far the straight ridges give way in the patches that the tiles of surface-geometry lead in, which has the same parameter. At 0 they run on under them; round ridges always do.', strength: false, atNow: true },
   ],
   create(gpu, { seed, shared = 0 }) {
     const programs = {
@@ -1100,8 +1069,8 @@ export default {
           gpu.pass({ program: programs.slope, inputs: { uNear: near }, target: b });
           blur(b, a, slope, GRAIN * high);
         }
-        // The straight ridges, whose nests each take one of six directions, read the grain and the light off an even copy (DR-23): off the
-        // field's, which holds one or two of the picture's pixels by turns, a nest near two directions snapped from one to the other as the camera moved.
+        // The straight ridges read the grain and the light off an even copy (DR-23): the field's holds one or two of the picture's pixels by
+        // turns, and a grain read off that pulses as the camera moves.
         const grain = corners > 0 ? take() : slope, soft = corners > 0 ? take() : null;
         if (corners > 0) {
           const even = take();
@@ -1133,7 +1102,7 @@ export default {
         if (eye) {
           const { base, count } = cellsSeen(scene, fw, fh, cell);
           const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
-          gpu.pass({ program: programs.eyes, inputs: { uSlope: grain, uNear: near, uTextured: textured, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uSeconds: info.seconds }, target: eyes });
+          gpu.pass({ program: programs.eyes, inputs: { uSlope: grain, uNear: near, uTextured: textured, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uGrained: corners > 0 ? 0 : 1, uSeconds: info.seconds }, target: eyes });
           gpu.pass({ program: eyeProgram, inputs: { uEyes: eyes }, uniforms: { ...scene, uBase: base, uCell: cell, uWave: wave, ...(corners > 0 ? { uCorners: corners } : {}) }, target: eye });
           gpu.release(eyes);
         }
@@ -1185,7 +1154,7 @@ export default {
           Object.assign(nests, { uBase: base, uCell: nest });
           const [spare, standing] = [take(), take()];
           figures = gpu.acquire(count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
-          gpu.pass({ program: straight.figures, inputs: { uSlope: grain, uSoft: soft }, uniforms: { ...scene, ...nests, uSeed: seed, uHigh: high, uWhorls: values.whorls, uSeconds: info.seconds }, target: figures });
+          gpu.pass({ program: straight.figures, inputs: { uSoft: soft }, uniforms: { ...scene, ...nests, uSeed: seed, uSeconds: info.seconds }, target: figures });
           nearest = gpu.acquire(fw, fh, 'rgba32f');   // whole numbers up to MOST_CELLS squared
           gpu.pass({ program: straight.nearest, inputs: { uFigures: figures, uSoft: soft, uSlope: grain }, uniforms: { ...scene, ...nests, uWave: wave, uHigh: high }, target: nearest });
           gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near, uClear: clear ?? near }, uniforms: { ...scene, ...stand, uSkyline: skyline, uWave: wave, uGazing: eye !== null, uHigh: high, uOff: 0.5 / high - 0.5 / Math.min(height, 360), uLead: values.lead ?? 0, uShared: shared }, target: standing });

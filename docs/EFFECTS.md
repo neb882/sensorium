@@ -492,7 +492,7 @@ Nearest entry [environmental patterning](https://effectindex.com/effects/environ
 Page only, built, guessed. Rounded ridges run with the grain of each surface, wind into whorls where there is none,
 travel slowly and are lit as a relief in the scene's colours. `dye` turns whole ridges deep colours that cycle, and
 `tint` draws a thin coloured line beside each ridge. `corners` makes the ridges straight runs that keep to six directions and
-turn at sharp corners: nests of hexagons and diamonds where the whorls would be, long lozenges along a grain, eyes with
+turn at sharp corners: nests of hexagons and diamonds, of which the one whose sides lie along a surface's grain takes the place, eyes with
 straight lids, and one line of cyan, magenta, violet or gold on each crest (described of reference video 19). It sticks to the scene and dims a little on a fast move. `swell`
 lets each patch of the scene sink to nearly plain and rise again in its own time, one rise and fall every `breath`
 seconds. `gaze` closes some whorls into eyes made of the surface's own ridges and light: two lids, a dark middle with a
@@ -506,8 +506,8 @@ unless the frame shows a room by four things together: the wall runs down past t
 broken by hangings, and the wall's colour differs from side to side. A pale wall over a rough floor of its own light, or a
 grey or white one over any pale floor, stays clean too. `lead` keeps the straight ridges to patches of their own and
 leaves the others to the tiles of `surface-geometry`, which has the same parameter: both read one field of patches
-(`web/lib/lead.js`), so that at 1 no place has both. Round ridges do not heed it. A nest of straight ridges goes by the
-surface's grain only where that is sure, so that it holds still among twigs as the camera moves.
+(`web/lib/lead.js`), so that at 1 no place has both. Round ridges do not heed it. No nest of straight
+ridges turns with the grain, so that it holds still as the camera moves. `lead` does not fall back with a move, as what `settle` holds does.
 Parameters: `amount`, `size`, `whorls`, `corners`, `paint`, `tint`, `dye`, `speed`, `texture`, `ceiling`, `swell`,
 `breath`, `gaze`, `skyline`, `adapt`, `lead`. Missing: ridges that follow a surface's depth.
 

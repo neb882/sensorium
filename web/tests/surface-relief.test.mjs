@@ -23,7 +23,7 @@
 //  16. with `corners` 1 the ridges' sides gather on six directions, where at 0 they lie every way, and nothing jumps as `corners`
 //      goes from 0 to 1 or from one frame to the next;
 //  17. the checks of 5, 8 and a portrait frame, a frame of one pixel and the textures given back hold at `corners` 1 too;
-//  18. at `corners` 1 nothing changes at once on a photograph that slides; ridges lie along a strong grain; they are lit from one side,
+//  18. at `corners` 1 the nests hold still on the page's moving hillside (relief-slide.test.mjs has photographs that slide); ridges lie along a strong grain; they are lit from one side,
 //      travel, swell, have the four colours and close into eyes; no figure or eye is cut short by the
 //      search for them; and a thin trunk before the sky takes no ridges;
 //  19. with `skyline` the edge of a hill stays one line with its stems on it, in eight versions of the psilocybin draft and of LSD's, a thin
@@ -38,7 +38,8 @@ import { serve, launch, openPage } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
 import { heldThroughAFall } from './effecttools.mjs';
-import { slide, installMoves } from './slidetools.mjs';
+import { installMoves } from './slidetools.mjs';
+import { draftValues } from './draftvalues.mjs';
 import { MOST } from '../lib/follow.js';
 import relief, { cellsSeen, fieldRows, FIELD_HEIGHTS, MOST_CELLS } from '../effects/surface-relief.js';
 
@@ -574,25 +575,9 @@ test('no eye and no figure is cut short by how far it is looked for, zoomed out 
   await draw(wall(), { texture: 0, gaze: 1, swell: 1, size: 0.012 }, { seconds: 7, moved: { x: 0, y: 0, turn: 0, zoom: 0.01, speed: 0 } });
 });
 
-for (const [width, height, frames] of [[640, 360, 16], [1280, 720, 6]]) test(`with corners nothing changes at once on a photograph that slides, at the LSD draft's own values, on ${height} rows`, async () => {
-  // The bars are for 640 by 360 and hold at twice that. Each lay between what the ridges did and what they did with no shrink before a change (0.59, 0.49, 2.53
-  // percent). The values are the draft's, read here: a list of them had gone stale, and stronger, wider ridges jumped on 1 to 5 percent (DR-23).
-  // 16 frames on 360 rows, as when the bars were set: over the first 8 the room missed a nest at its border that snapped in the others (0.83 percent).
-  // `lead` 0, so that every nest is judged and not those of half the patches.
-  for (const level of [0.5, 0.75, 1]) {
-    const values = { ...DEFAULTS, ...draftValues('lsd', level), lead: 0 };
-    assert.equal(values.corners, 1, 'the draft has straight ridges');
-    for (const [picture, bar] of [['scenes/room.jpg', 0.003], ['scenes/hillside.jpg', 0.002], ['photo.png', 0.008]]) {
-      const { share, most } = await slide(session.page, { effect: 'surface-relief', values, picture, frames, width, height });
-      console.log(`${picture}, ${height} rows, at ${level}: ${(100 * share).toFixed(2)} percent of the blocks change by over 10 levels in a frame; the most ${most.toFixed(1)}`);
-      assert.ok(share < bar, `${picture}, ${height} rows, at ${level}: ${(100 * share).toFixed(2)} percent of the blocks`);
-    }
-  }
-});
-
 test('with corners the nests hold still on the page\'s own moving hillside, at the LSD draft\'s own values', async () => {
   // A clip of twigs wavers where a slid photograph does not, and the scene is followed as the page follows it. The mean and the worst of 24 frames, in percent
-  // of the blocks: 0.0 and 0.3 (DR-23), and with a nest that goes by any grain, as before, over 1.
+  // of the blocks: 0.0 and 0.2 (DR-23), and with nests that went by any grain over 1. relief-slide.test.mjs has the photographs.
   const values = { ...DEFAULTS, ...draftValues('lsd', 0.5), lead: 0 };
   const shares = await session.page.evaluate(async (values) => {
     const { createGpu } = await import('./lib/gpu.js');
@@ -623,7 +608,10 @@ test('with corners the nests hold still on the page\'s own moving hillside, at t
 test('with corners the ridges lie along a strong grain', async () => {
   // Fine stripes that run at 30 degrees and at 120. What is judged is the light the relief adds, not the stripes' own.
   // Also where the camera has turned: the stripes lie at their angle on the screen, and so must the ridges.
-  for (const [angle, turn, bar] of [[30, 0, 0.6], [120, 0, 0.6], [30, 0.5, 0.72], [120, -0.5, 0.71]]) {
+  // The claim is less than it was until DR-23, 0.6, 0.6, 0.72 and 0.71: then a nest turned with the grain, and changed its mind in front of the viewer
+  // as the camera moved. Now none does, and the ridges lie along a grain by which of the nests round a place takes it. The draws give 0.641, 0.661,
+  // 0.566 and 0.643, and 0.244, 0.362, 0.239 and 0.356 where the grain counts for nothing.
+  for (const [angle, turn, bar] of [[30, 0, 0.58], [120, 0, 0.6], [30, 0.5, 0.5], [120, -0.5, 0.58]]) {
     const along = (angle * Math.PI) / 180;
     const input = picture((x, y) => [1, 1, 1].map(() => 120 + 40 * Math.sin((y * Math.cos(along) - x * Math.sin(along)) / 2.5)));
     const got = await draw(input, { corners: 1, texture: 0, size: 0.045, paint: 0.002 }, { seconds: 2, moved: { x: 0, y: 0, turn, zoom: 1, speed: 0 } });
@@ -710,19 +698,6 @@ test('with corners and gaze some figures close into eyes', async () => {
 // The module as it was at 6787cdd, before `corners`.
 const BEFORE_FILE = new URL('./surface-relief-before.mjs', import.meta.url);
 const BEFORE_SHA256 = '5d30c6e7f6a00ebc5f53bc001cbc4a1e13edf55bc97e980a1b892895484a9946';
-
-/** What a draft gives the relief at a level: each curve read there, waves and versions aside. */
-function draftValues(name, level) {
-  const draft = JSON.parse(fs.readFileSync(new URL(`../profiles/${name}-draft.json`, import.meta.url), 'utf8'));
-  const { params } = draft.effects.find(({ effect }) => effect === 'surface-relief');
-  return Object.fromEntries(Object.entries(params).map(([key, given]) => {
-    const points = given.curve ?? given;
-    const i = points.findIndex(([at]) => at >= level);
-    if (i <= 0) return [key, points[i === 0 ? 0 : points.length - 1][1]];
-    const [[x0, y0], [x1, y1]] = [points[i - 1], points[i]];
-    return [key, y0 + ((y1 - y0) * (level - x0)) / (x1 - x0)];
-  }));
-}
 
 test('with corners 0 it draws the bytes it drew before there were corners, as psilocybin and DMT ask', async () => {
   assert.equal(crypto.createHash('sha256').update(fs.readFileSync(BEFORE_FILE)).digest('hex'), BEFORE_SHA256, 'the kept module is not the one it was');

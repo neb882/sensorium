@@ -2,6 +2,7 @@
 // few pixels are changed by both (2 to 3 percent, where one takes over from the other), and each covers a good part of the picture; with it at 0 they lie over one another, and the
 // seed the two share changes nothing. Each effect is drawn alone over the same rough grey picture, in four versions. Nothing is shown to a person.
 // No more of the hill is bare above 0.5 than at 0.5, by the LSD draft's own values (step 4).
+// The tiles change by degrees as `lead` rises and leave a narrow seam, a black frame keeps its ridges, and the page hands both effects one field (step 5).
 // Broken to prove it (docs/reports/DR-23.md): the ridges' share taken out of STANDING, and the tiles' out of `figure`, and the bare border
 // between the two put back.
 import { test, before, after } from 'node:test';
@@ -93,4 +94,87 @@ test('with lead 1 hardly a pixel has both patterns and each has its part of the 
   assert.ok(one.share[2] > 0.25, `at 0 both in only ${one.share[2]}`);
   assert.deepEqual(one.sums, other.sums, 'at 0 the shared seed moves nothing');
   assert.deepEqual(session.problems, []);
+});
+
+/** Puts `window.tilesOn(stripes)` into the page: the tiles alone on stripes (a strong grain) or on a plain grey, as `{ draw(values, seconds, seed), own, width, height }`. */
+const installTiles = () => session.page.evaluate(() => { window.tilesOn = async (stripes) => {
+  const { createGpu } = await import('./lib/gpu.js');
+  const module = (await import('./effects/surface-geometry.js')).default;
+  const [width, height] = [640, 360], gpu = createGpu(document.createElement('canvas'));
+  const [input, output] = [0, 1].map(() => gpu.acquire(width, height, 'rgba8')), own = new Uint8Array(width * height * 4).fill(255);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) own.fill(stripes ? 120 + 40 * Math.sin((y * Math.cos(0.5) - x * Math.sin(0.5)) / 2.5) : 120, 4 * (y * width + x), 4 * (y * width + x) + 3);
+  gpu.upload(input, width, height, own);
+  const plain = { ...Object.fromEntries(module.params.map((p) => [p.name, p.default])), amount: 1, size: 0.062, line: 0.0022, depth: 0, texture: 0 };
+  const draw = (values, seconds, seed) => { module.create(gpu, { width, height, seed, shared: 5 }).apply({ input, output, values: { ...plain, ...values }, info: { seconds }, width, height }); return gpu.readback(output).slice(); };
+  return { draw, own, width, height };
+}; });
+
+test('the tiles change by degrees as lead rises from 0 to 1: a patch that lets go of the grain turns while it is gone, and none switches', async () => {
+  await installTiles();
+  const { steps, whole } = await session.page.evaluate(async () => {
+    const { draw, own } = await window.tilesOn(true);
+    const apart = (a, b) => { let sum = 0; for (let k = 0; k < a.length; k += 4) sum += Math.abs(a[k] - b[k]); return sum / (a.length / 4); };
+    const all = Array.from({ length: 21 }, (_, i) => draw({ lead: i / 20 }, 10, 11));
+    return { steps: all.slice(1).map((now, i) => apart(now, all[i])), whole: apart(all[0], own) };
+  });
+  console.log(`# by step ${steps.map((v) => v.toFixed(2)).join(', ')} levels; the tiles themselves ${whole.toFixed(2)}`);
+  // 9.5 levels at most, of 17.3. A patch that turns with no fade gives 19.0, and `lead` rounded to 0 or 1 gives 18.6 at one step and nothing at the others.
+  assert.ok(Math.max(...steps) < 0.75 * whole, `a step of ${Math.max(...steps)} levels, of ${whole}`);
+  assert.ok(Math.min(...steps) > 0.01 * whole, `a step of ${Math.min(...steps)} levels: nothing changes there`);
+});
+
+test('where the tiles lead, the seam of a patch that changes its tiling is narrow', async () => {
+  // Blocks of 10 on a plain grey, at 16 moments over half a minute: of those with a tile at 10 moments or more, how many have none, in the mean.
+  await installTiles();
+  const bare = await session.page.evaluate(async () => { const { draw, own, width, height } = await window.tilesOn(false); return [11, 12].map((seed) => {
+    const across = width / 10, all = Array.from({ length: 16 }, (_, i) => {
+      const out = draw({ lead: 1 }, 2 * i, seed);
+      return Array.from({ length: (height / 10) * across }, (_, b) => { let sum = 0; for (let k = 0; k < 100; k++) { const at = 4 * (((b / across | 0) * 10 + (k / 10 | 0)) * width + (b % across) * 10 + k % 10); sum += Math.abs(out[at] - own[at]); } return sum > 100; });
+    });
+    const led = all[0].map((_, b) => b).filter((b) => all.filter((one) => one[b]).length >= 10);
+    return all.reduce((sum, one) => sum + led.filter((b) => !one[b]).length, 0) / 16 / led.length;
+  }); });
+  console.log(`# bare: ${bare.map((v) => (100 * v).toFixed(2)).join(' and ')} percent`);
+  // 2.6 and 2.1 percent; with the front as wide as it is without `lead`, 3.9 and 3.2.
+  assert.ok(bare.reduce((a, b) => a + b) / bare.length < 0.03, `${bare}`);
+});
+
+test('a black frame keeps its ridges at 1, since a tile draws nothing there', async () => {
+  const profile = draftAt('lsd', 0), places = ['surface-relief', 'surface-geometry'].map((name) => profile.effects.findIndex((use) => use.effect.name === name));
+  const shares = await session.page.evaluate(async ({ values, places }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { versionSeed } = await import('./lib/seed.js');
+    const [width, height] = [640, 360], gpu = createGpu(document.createElement('canvas')), shared = versionSeed(0, 0, 'surfaces');
+    const [input, between, output] = [0, 1, 2].map(() => gpu.acquire(width, height, 'rgba8'));
+    gpu.upload(input, width, height, new Uint8Array(width * height * 4).map((_, k) => (k % 4 === 3 ? 255 : 0)));
+    const out = [];
+    for (const both of values) {
+      for (const [i, name] of ['surface-relief', 'surface-geometry'].entries()) {
+        const module = (await import(`./effects/${name}.js`)).default;
+        module.create(gpu, { width, height, seed: versionSeed(0, places[i], name), shared }).apply({ input: i ? between : input, output: i ? output : between, values: both[i], info: { seconds: 10 }, width, height });
+      }
+      const got = gpu.readback(output);
+      let drawn = 0;
+      for (let b = 0; b < 18 * 32; b++) { let sum = 0; for (let k = 0; k < 400; k++) { const at = 4 * (((b / 32 | 0) * 20 + (k / 20 | 0)) * width + (b % 32) * 20 + k % 20); sum += (got[at] + got[at + 1] + got[at + 2]) / 3; } drawn += sum / 400 > 3; }
+      out.push(drawn / (18 * 32));
+    }
+    return out;
+  }, { places, values: [0.5, 1].map((level) => places.map((place) => valuesOf(profile.effects[place], level, {}, 10, level))) });
+  console.log(`# of a black frame ${shares.map((v) => (100 * v).toFixed(1)).join(' and ')} percent has a pattern at 0.5 and 1`);
+  assert.ok(shares[1] >= shares[0] - 0.02 && shares[1] > 0.9, `${shares}`);
+});
+
+test('the page hands the two effects one field in a version, and another in the next', async () => {
+  const given = await session.page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const told = [], gpu = createGpu(document.createElement('canvas'));
+    const effects = ['one', 'two'].map((name) => ({ name, params: [], create: (_, options) => { told.push(options.shared); return { apply() {}, dispose() {} }; } }));
+    const renderer = createRenderer(gpu, (name) => effects.find((effect) => effect.name === name));
+    for (const version of [0, 1, 2]) new Session(renderer, 32, 32, effects, [], null, version).dispose();
+    return told.map((shared) => shared ?? null);
+  });
+  assert.ok(given.every(Number.isInteger), `each is told: ${given}`);
+  assert.deepEqual([given[0], given[2], given[4]], [given[1], given[3], given[5]], 'the same for both');
+  assert.equal(new Set(given).size, 3, `another in each version: ${given}`);
 });

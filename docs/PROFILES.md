@@ -362,7 +362,9 @@ the view moves or the eyes open after a blink, and swell and fade together every
 
 - For each new frame the page works out `k = (floor + (1 - floor) * rest) * (1 - swell * (1 - wave(t)))`, `t` being the time
   in the course, and reads every effect of the `effects` list at `now * k` in place of the frame's intensity `now`. An effect
-  named `blinks` is read at `now`, so the blinks are as they are without the key. The steady parameters are still read at the
+  named `blinks` is read at `now`, so the blinks are as they are without the key. So is a parameter whose module says `atNow: true`:
+  `lead` of `surface-relief` and `surface-geometry`, which says where ridges stand and where tiles, and brought the ridges back over the tiles when a
+  moving camera took it down (DR-23). The steady parameters are still read at the
   intensity set. The `closed` list, its grey, the darkness of a come-down by black, the sliders and "What am I seeing" keep
   `now`.
 - `rest` runs from 0 to 1 (`web/lib/settle.js`). It starts at 1, and at 1 again after a move of the video's position, where the
