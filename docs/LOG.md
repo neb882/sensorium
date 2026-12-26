@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 20:06 `main` d07621c live: at the top of DMT the finest walls no longer break into single coloured dots (FX-113). The published files equal `main`, and the published page drew it with the eyes open and shut with no error. DR-23's builder is at its last step.
 - 19:30 DR-23's last step rewritten before it was sent: a second reader tried it and found that neither of its two ways met its checks. The simpler way is taken, by which no nest of LSD's ridges goes by the grain. DMT's new top counted beside the live page over the same two and a half seconds at 1: 6 flashes a second in both, over the limit.
 - 18:53 `main` 3275e41 live: DR-25, the deliriants' second dream and the change of place behind a door frame or a trunk. Run 51987756595 passed on the same files, the deploy passed, the four changed files on the page equal `main`, and the published page was watched with the eyes held shut for 22 seconds: the hillside and three other places, somebody in each, no error.
 - 18:25 FX-113 merged: at the top of DMT the finest walls no longer break into single coloured dots, with the eyes open or closed. The scene on a wall and the light on it are never finer than a pixel now, and the walls keep their colours. Lines on ringed walls can still look ragged behind closed eyes. Flashes are as before, 4 a second at 0.95, over the limit.
