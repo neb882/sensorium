@@ -6,6 +6,8 @@ from before then means that file.
 
 ## 2026-12-26 (the main session)
 
+- 17:21 WB-75, five more tests after its two reviews: moved sliders stay with a new picture, a save ends or is offered no longer, a camera's flip brings no version, and a new version is never the one in use. Nothing in the page changed.
+- 17:21 DR-25 reviewed: the moving view between two places holds in every shape of frame. To be mended: somebody carried over was seen on both sides of the post at once (part 4 of the order).
 - 16:59 WB-75 merged: each new picture, video, scene or camera comes in a version of its own, so two photos put in one after the other no longer get the same dream or the same DMT places. It stays as it is when the visitor chose the version by "Another version", "Back" or a link. A video put in now asks for one sound track where it asked for two. Checked by a second reader on the page itself.
 - 16:59 FX-113's second step looked at: near DMT's top the coloured speckle on the walls is gone with the eyes open and mostly gone behind the lids, and the colours are kept. Under review, not merged.
 - 16:51 DR-23's third step looked at: LSD's straight ridges no longer jump as the camera moves, keep off the sky, and at the opening level cover the hill, the chair and the pale walls. At the top the ridges and the star tiles have patches of their own, but the borders between them are bare, so less of the scene has a pattern at 1 than at 0.5. That is sent back as a fourth step. Not merged.
