@@ -42,6 +42,7 @@ Noted when they were found and not all seen again since.
 
 | Where | What |
 |---|---|
+| Psilocybin draft | On the moss path its mirrored rosettes cannot be made out at 1: the ridges cover them (FX-106). A grey sky less than about 1.55 times as light as the ground, as over snow or in mist, gets no clean edge |
 | Deliriant draft's people | In the page's own room, which is photographed from above, heads stand level with the top of the armchair, so somebody near reads as a little short (seen on 2026-12-24). On the hillside they do not |
 | Deliriant draft | The rim round a dark thing reads as a glowing outline over a dark scene (DR-11). It was not seen in the room clip of 2026-12-22. It waits on the owner's eye |
 | The sound of a short clip that loops | Its end against its start is not guarded together: with loud stand-ins up to 1.14 of the level cap and 1.45 of the tone's, for less than half a second at the join (AU-28's review). Older than AU-28 |

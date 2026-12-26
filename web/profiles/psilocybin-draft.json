@@ -161,7 +161,7 @@
     {
       "effect": "surface-relief",
       "standing": "guessed",
-      "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference video 22, a mushroom replication over a meadow. The figures it gave there are coils 0.05 to 0.09 of the height across near the camera, in the grass's own colours, with none on the sky; a ridge of 0.024 makes coils of about 0.11. Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Guessed; nobody has rated it. 2026-12-23 (DR-15): bolder: amount 0.42 at 0.5, 0.65 at 0.75 and 0.9 at 1 (was 0.38, 0.56 and 0.75), and its spread 0.1 (was 0.2), so that a version can go above that figure as well as below. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: the ridges rise and sink in patches, each in 4.3 seconds (swell, breath), where the whole frame's ridges swelled at once; eyes open in the coils from 0.6 up (gaze, 0.8 at 1), after the \"eye-like curves\" described in one of the reference replications (docs/REFERENCES.md); amount 1 at 1 (was 0.9) and longer strokes there (paint 0.02, was 0.012). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "2026-12-22 (FX-76). Rounded ridges that run with each surface's grain, wind into coils and are lit as a relief in the scene's own colours. It takes the place of environmental-patterning, whose fine level lines could not draw the carved relief and curl that a second model described in reference video 22, a mushroom replication over a meadow. The figures it gave there are coils 0.05 to 0.09 of the height across near the camera, in the grass's own colours, with none on the sky; a ridge of 0.024 makes coils of about 0.11. Plain walls take a fainter share (texture), and a plain place much lighter than the frame's mean, such as a sky, takes none. Drawn by the page on five pictures and two clips and looked at by the main session. Guessed; nobody has rated it. 2026-12-23 (DR-15): bolder: amount 0.42 at 0.5, 0.65 at 0.75 and 0.9 at 1 (was 0.38, 0.56 and 0.75), and its spread 0.1 (was 0.2), so that a version can go above that figure as well as below. Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (DR-17), the top is a heavy level on the owner's word: the ridges rise and sink in patches, each in 4.3 seconds (swell, breath), where the whole frame's ridges swelled at once; eyes open in the coils from 0.6 up (gaze, 0.8 at 1), after the \"eye-like curves\" described in one of the reference replications (docs/REFERENCES.md); amount 1 at 1 (was 0.9) and longer strokes there (paint 0.02, was 0.012). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-25 (FX-106): `skyline` 1, so that the edge of a sky stays one line and thin stems stand whole: the strokes had torn the hill's top into loose scraps with white rims. The width of a ridge is one of three by the version (`choices`): 0.024 as before, about 0.029, or 0.036. Drawn by the page and looked at by the builder. Guessed; nobody has rated it.",
       "params": {
         "amount": {
           "curve": [
@@ -264,6 +264,12 @@
           [
             1,
             0.45
+          ]
+        ],
+        "skyline": [
+          [
+            0,
+            1
           ]
         ],
         "gaze": [
@@ -532,7 +538,7 @@
     {
       "effect": "stepped-copies",
       "standing": "guessed",
-      "source": "Tracers and after-images are described outside video 1 for psilocybin (docs/SUBSTANCES.md), whereas static outward radial stepped copies round a clear central oval swelling every 4.3 seconds are seen only in video 1 (reply 018; reply 021 section 3 item 3). Changed reach curve to 0.045 at 0.5 and 0.075 at 1 with 4.3 s wave depth 0.035 and 0.050 (peaks at 0.125 instead of hazy 0.17, troughs pull back to 0.025 so the outer band breathes deeply without vanishing completely at intensity 1), and lowered solidity to 0.30 to 0.38. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.06 (was 0.025), the depth of reach's 4.3-second wave 0.03 (was 0.012), solidity 0.35 (was 0.2). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: clear 0.12 (was 0.33) and solidity 0.45 at 1 (was 0.35), so that the copies reach the middle of a dim scene. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-23 (DR-15): fainter at the lower levels: reach 0.006 at 0.25 (was 0.015) and 0.02 at 0.5 (was 0.025). Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "Tracers and after-images are described outside video 1 for psilocybin (docs/SUBSTANCES.md), whereas static outward radial stepped copies round a clear central oval swelling every 4.3 seconds are seen only in video 1 (reply 018; reply 021 section 3 item 3). Changed reach curve to 0.045 at 0.5 and 0.075 at 1 with 4.3 s wave depth 0.035 and 0.050 (peaks at 0.125 instead of hazy 0.17, troughs pull back to 0.025 so the outer band breathes deeply without vanishing completely at intensity 1), and lowered solidity to 0.30 to 0.38. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.06 (was 0.025), the depth of reach's 4.3-second wave 0.03 (was 0.012), solidity 0.35 (was 0.2). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: clear 0.12 (was 0.33) and solidity 0.45 at 1 (was 0.35), so that the copies reach the middle of a dim scene. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-23 (DR-15): fainter at the lower levels: reach 0.006 at 0.25 (was 0.015) and 0.02 at 0.5 (was 0.025). Drawn by the page on the room, the hillside and the moss at three versions and looked at by the main session. Guessed; nobody has rated it. 2026-12-25 (FX-106, a trial of DR-19): clear 0.33 again (was 0.12) and solidity 0.15 at 0.5 and 0.2 at 1 (was 0.22 and 0.45). The copies of the sky lay over the frame as a grey smear, and thin dark things had gone pale. Drawn by the page and looked at by the builder. Guessed; nobody has rated it.",
       "params": {
         "reach": {
           "curve": [
@@ -638,11 +644,11 @@
           ],
           [
             0.5,
-            0.22
+            0.15
           ],
           [
             1,
-            0.45
+            0.2
           ]
         ],
         "fade": [
@@ -666,7 +672,7 @@
         "clear": [
           [
             0,
-            0.12
+            0.33
           ]
         ]
       }
@@ -674,7 +680,7 @@
     {
       "effect": "symmetrical-texture-repetition",
       "standing": "guessed",
-      "source": "Symmetrical texture repetition is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index psychedelics first). Placing faint mirrored cells late at the outer border as a stand-in for a creeping dark-grooved maze is seen only in video 1 (reply 021 section 3 item 4). Lowered cell to the 0.04 range minimum, raised texture gate to 0.90 to keep the upper sky gap clean, and lowered peak solidity to 0.35. A guess. psilocybin-5: from intensity 0.3, not only at the top. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: solidity 0.45 (was 0.18), the depth of solidity's 4.3-second wave 0.12 (was 0.05). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: texture 0.3 (was 0.9), outward 0.3 (was 0.75) and solidity 0.65 at 1 (was 0.45), 0.24 at 0.5 (was 0.18), so that the rosettes show at dusk and at night, where the dark had held nine in ten of them back. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-22 (FX-76): solidity 0.2 at 1 (was 0.65) and texture 0.9 (was 0.3). With the relief on the surfaces the rosettes no longer have to carry the pattern, and at full strength they read as stamps stuck along hard edges. Guessed.",
+      "source": "Symmetrical texture repetition is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index psychedelics first). Placing faint mirrored cells late at the outer border as a stand-in for a creeping dark-grooved maze is seen only in video 1 (reply 021 section 3 item 4). Lowered cell to the 0.04 range minimum, raised texture gate to 0.90 to keep the upper sky gap clean, and lowered peak solidity to 0.35. A guess. psilocybin-5: from intensity 0.3, not only at the top. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: solidity 0.45 (was 0.18), the depth of solidity's 4.3-second wave 0.12 (was 0.05). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: texture 0.3 (was 0.9), outward 0.3 (was 0.75) and solidity 0.65 at 1 (was 0.45), 0.24 at 0.5 (was 0.18), so that the rosettes show at dusk and at night, where the dark had held nine in ten of them back. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-22 (FX-76): solidity 0.2 at 1 (was 0.65) and texture 0.9 (was 0.3). With the relief on the surfaces the rosettes no longer have to carry the pattern, and at full strength they read as stamps stuck along hard edges. Guessed. 2026-12-25 (FX-106): `alike` 0.6, the least at which pale chips no longer stick to the trunks and the mirror's frame. Drawn by the page and looked at by the builder. Guessed; nobody has rated it.",
       "params": {
         "solidity": {
           "curve": [
@@ -739,6 +745,12 @@
           [
             0,
             0.9
+          ]
+        ],
+        "alike": [
+          [
+            0,
+            0.6
           ]
         ],
         "outward": [
@@ -894,6 +906,52 @@
           ]
         ]
       }
+    }
+  ],
+  "choices": [
+    {
+      "name": "the ridges",
+      "options": [
+        {
+          "name": "fine",
+          "share": 0.34
+        },
+        {
+          "name": "middling",
+          "share": 0.33,
+          "set": [
+            {
+              "effect": "surface-relief",
+              "param": "size",
+              "value": {
+                "curve": [
+                  [
+                    0,
+                    0.029
+                  ]
+                ],
+                "spread": 0.05
+              }
+            }
+          ]
+        },
+        {
+          "name": "broad",
+          "share": 0.33,
+          "set": [
+            {
+              "effect": "surface-relief",
+              "param": "size",
+              "value": [
+                [
+                  0,
+                  0.036
+                ]
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "sound": [
@@ -1337,12 +1395,16 @@
       {
         "effect": "closed-forms",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F; docs/REFERENCES.md, \"Behind closed eyes\"): dim mottled clouds at the bottom of the slider, then soft rounded forms that gather and part, then a whole field of them in deep colours, slow and lit from inside. No rating.",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F; docs/REFERENCES.md, \"Behind closed eyes\"): dim mottled clouds at the bottom of the slider, then soft rounded forms that gather and part, then a whole field of them in deep colours, slow and lit from inside. No rating. 2026-12-25 (FX-106): amount 0.65 at 0.5 (was 0.5), where the slider opens: only pieces of the pattern had shown between clouds there. The look itself is round now: rings, seeds and round openings where stars and hexagons were. Drawn by the page and looked at by the builder. Guessed; nobody has rated it.",
         "params": {
           "amount": [
             [
               0,
               0
+            ],
+            [
+              0.5,
+              0.65
             ],
             [
               1,
