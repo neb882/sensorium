@@ -7,9 +7,10 @@
 //    1.6 times as far apart as they are drawn, by differences over a finer grid than the effect's own, and nowhere the other
 //    way round. The same for the change at a third and two thirds of its size, as on the way down from the top, in versions 0 to 5.
 // 2. The same limits at the top of every parameter, with the smallest squares there are, the hillside too: the limit is the effect's, not a profile's.
-// 3. On a light profile with squares of 0.16 (the hillside too) and the draft's `tilt`, `stretch`, `shift` and `least`, and in the draft at 1: in nine
-//    things of ten the middle is carried 0.03 of the height or more, or the thing turns by 6 degrees or more. On every picture
-//    and in every version of the draft at least one thing changes at a blink.
+// 3. On a light profile with squares of 0.16 (the hillside too) and the largest `tilt`, `stretch` and `shift` there are: in nine things of
+//    ten the middle is carried 0.03 of the height or more, or the thing turns by 6 degrees or more, so the limit of 1 and 2 leaves room for
+//    a change that is seen. In the draft at 1, which asks for half of that (DR-22), 0.015 and 3 degrees. On every picture and in every
+//    version of the draft at least one thing changes at a blink.
 // 4. The copy reads where the shader reads: over a picture whose colours say where each pixel is, within 0.05 pixel.
 // 5. What is read beyond the picture is the picture mirrored. Over the 192 blinks of the draft at 1, the strip of it at an edge is deeper than 0.02 of the
 //    height at 30 blinks or fewer in the room and 70 on the upright room, and nowhere deeper than 0.045 and 0.06. Round 1 had 113 and 102.
@@ -133,19 +134,18 @@ test('no profile can fold a picture: the same at the top of every parameter, wit
   }
 });
 
-test('nine things of ten are carried 0.03 of the height or turned by 6 degrees, and every blink changes one', () => {
-  const { tilt, stretch, shift, least } = draftAt(1);
-  const small = { amount: 1, tilt, stretch, shift, least, patches: 2, smallest: 0.16, largest: 0.16, whole: 0 };
-  for (const [name, values, pictures] of [['the draft at 1', draftAt(1), withThings()], ['squares of 0.16', small, grids]]) for (const picture of pictures) {
+test('nine things of ten are carried or turned as far as they are asked, and every blink changes one', () => {
+  const small = { amount: 1, tilt: 12, stretch: 0.2, shift: 0.05, least: draftAt(1).least, patches: 2, smallest: 0.16, largest: 0.16, whole: 0 };
+  for (const [name, values, pictures, far, turn] of [['the draft at 1', draftAt(1), withThings(), 0.015, 3], ['squares of 0.16', small, grids, 0.03, 6]]) for (const picture of pictures) {
     const things = thingsOf(picture, values);
     // The point drawn from the thing's middle is where the change carried that middle to.
     const carried = things.map(({ patch }) => Math.hypot(patch.dx, patch.dy) / picture.height);
-    const seen = things.filter(({ patch }, i) => carried[i] >= 0.03 || Math.abs(patch.tilt) >= 6).length;
+    const seen = things.filter(({ patch }, i) => carried[i] >= far || Math.abs(patch.tilt) >= turn).length;
     const blinks = new Set(things.map(({ version, spell }) => `${version} ${spell}`)).size;
     const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
     console.log(`# ${name}, ${picture.name}: ${things.length} things at ${blinks} blinks, ${seen} of them carried or turned enough; the middle one is carried ${middle(carried).toFixed(3)} and turned ${middle(things.map(({ patch }) => Math.abs(patch.tilt))).toFixed(1)} degrees`);
     assert.equal(blinks, VERSIONS.length * SPELLS.length, `${name}, ${picture.name}: a blink changed nothing`);
-    assert.ok(seen >= 0.9 * things.length, `${name}, ${picture.name}: only ${seen} of ${things.length} things are carried 0.03 or turned 6 degrees`);
+    assert.ok(seen >= 0.9 * things.length, `${name}, ${picture.name}: only ${seen} of ${things.length} things are carried ${far} or turned ${turn} degrees`);
   }
 });
 
