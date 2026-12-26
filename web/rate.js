@@ -482,10 +482,10 @@ function sayNext(ended = null) {
   const left = clips.findIndex((clip) => !clip.plays);
   const said = ended === null ? '' : `Clip ${LETTERS[ended]} has ended. `;
   if (left >= 0) $('pick-note').textContent = `${said}Now play ${LETTERS[left]}.`;
-  else $('pick-note').textContent = given === null ? 'Now choose under "Closest".' : 'Press Next, or change your choice.';
+  else $('pick-note').textContent = given === null ? 'Now choose in the lower row.' : 'Press Next, or change your choice.';
 }
 
-const STOPPED = 'The clip stopped. Press its letter under "Play" to play it again.';
+const STOPPED = 'The clip stopped. Press its letter in the upper row again.';
 
 /** Stops the clip that plays, or waits to: it has not ended, and does not count as seen. */
 function stopPick(words) {

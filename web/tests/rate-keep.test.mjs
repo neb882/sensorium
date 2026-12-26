@@ -43,7 +43,7 @@ for (const width of [320, 360]) {
       assert.deepEqual(await boxes(page, PLACES), at, 'nothing has moved');
       // The line under the clip has room for all it can say: its longest words, and its shortest.
       await page.evaluate(() => { window.hide(true); window.hide(false); });
-      for (const words of [null, 'This device took the graphics back. The clip starts again once they return.', 'Playing.', 'Playing. You choose once you have seen all 5.', 'The clip stopped. Press its letter under "Play" to play it again.']) {
+      for (const words of [null, 'This device took the graphics back. The clip starts again once they return.', 'Playing.', 'Playing. You choose once you have seen all 5.', 'The clip stopped. Press its letter in the upper row again.', 'The pictures of this clip did not come. Press its letter again.']) {
         if (words) await page.evaluate((text) => { document.getElementById('pick-note').textContent = text; }, words);
         assert.deepEqual(await boxes(page, PLACES), at, `nothing has moved: ${words}`);
       }
@@ -303,6 +303,8 @@ test('in the window of a phone with its browser\'s bars on show, the picture, bo
       }
       if (ask === 0) { await page.setViewportSize({ width: 390, height: 844 }); await watchAll(page); await pick(page, 0); }
     }
+    await watchAll(page);
+    assert.equal(await page.locator('#pick-note').innerText(), 'Now choose in the lower row.', 'it names no word that is out of sight here');
   } finally {
     await context.close();
   }
