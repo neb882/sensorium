@@ -3,7 +3,7 @@
 // `receding` puts the scene at the far end of a hall. The Effect Index and PsychonautWiki also describe a far end with no
 // walls at all: a great dark with nothing in it but slow dim clouds, where one floats and huge shapes
 // drift by (https://effectindex.com/effects/visual-disconnection). That is the place drawn here:
-// - Up to CLOSES of `distance` the dark comes in from the frame's edges, unevenly, over the scene at its full size. From there
+// - Up to CLOSES of `distance` the dark comes in from the frame's edges, evenly at first and torn as it closes (FX-110), over the scene at its full size. From there
 //   the scene grows smaller, to `1 - SHRINKS` of its size, and turns in depth and in the frame. It is a plane seen in
 //   perspective, but none of its outline is ever drawn: it is lit through an uneven round opening whose edge blurs and
 //   dissolves over `soft` of its half size, and what lies past that is mist that takes a little of the scene's light.
@@ -227,7 +227,7 @@ void main() {
   vec2 q = vec2(dot(met, uAcross), dot(met, uDown));
   vec2 at = q / vec2(0.5 * aspect, 0.5);
   // The opening the scene is seen through: round, torn and slowly changing, its light falling off over 'uSoft'. 'uGone' is how
-  // far the dark has come in. A second, wider mask closes it before the scene's own edge, wherever the first is torn outward.
+  // far the dark has come in, and the tear grows with it: from CLOSES on it is whole. A second, wider mask closes it before the scene's own edge, wherever the first is torn outward.
   float tear = read(uTorn, (at / ${SPAN} * 0.5 + 0.5) * ${EDGE.toFixed(1)}).r, still = 1.1 * (1.0 - uGone);
   float r = pow(pow(abs(at.x), 2.2) + pow(abs(at.y), 2.2), 1.0 / 2.2) + TEARS * tear * uGone * uGone - still;
   float open = 1.0 - smoothstep(0.89 - 0.32 * uSoft, 0.89 + 0.32 * uSoft, r);

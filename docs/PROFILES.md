@@ -499,11 +499,13 @@ The DMT draft has one choice, its way into the top (2026-12-07; shares 0.3, 0.35
 written), `a light opens` (no tunnel: the rimmed disc opens in the middle of the flat scene) and `the whole view opens` (no
 tunnel, and `iris` 1: the space takes the whole frame at once from about 0.62).
 
-The ketamine draft has one choice, `place` (FX-96, FX-104, 2026-12-25; shares 0.33, 0.34 and 0.33, guessed): `hall` (the draft
+The ketamine draft has two choices. The first is `place` (FX-96, FX-104, 2026-12-25; shares 0.33, 0.34 and 0.33, guessed): `hall` (the draft
 as written, with `receding`), `lights` (no hall, no slices and no `stepped-copies`: the scene stays where it is, doubles and sinks
 into black but for its lights, drawn by `hanging-lights`; the eyes first shut at 12 seconds and not at 5, so that the lights are
 seen first) and `adrift` (no hall: the scene hangs in an endless dark, drawn by `adrift`). The spread of `receding`'s `distance`
-acts in the hall only.
+acts in the hall only. The second is `vault` (FX-110, 2026-12-26; shares 0.33, 0.33 and 0.34, guessed), which shows where `place` is
+`hall`: `arches` (the draft as written, a rounded vault with rows of columns), `bore` (a bare round tunnel) and `beams` (a flat
+ceiling on shallow columns, sliding by at under half the pace).
 
 The psilocybin draft has one choice, `the ridges` (FX-106, 2026-12-25; shares 0.34, 0.33 and 0.33, guessed): the width of a ridge
 on surfaces is `fine` (the draft as written, 0.024 of the height), `middling` (0.029, with a spread of 0.05) or `broad` (0.036).

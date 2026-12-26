@@ -11,9 +11,9 @@
 //   the viewer toward the scene at `pace` rows a second, as if the viewer sank backward without end. A row sinks into the
 //   walls over the last of its way, and the stone's grain moves with the rows, so that nothing in the hall jumps.
 // - The floor is stone under a film of water: a rough mirror of the scene and the columns.
-// - The view tilts and drifts slowly with `sway`.
+// - The view tilts and drifts slowly with `sway`, from a place in each swing that hangs on the seed (FX-110).
 // Every measure is a part of the frame's height or a ratio, so a picture and a larger one of it look the same. The clock
-// alone moves it: nothing is held from frame to frame. Every figure is guessed; nobody has rated it.
+// and the seed alone move it: nothing is held from frame to frame. Every figure is guessed; nobody has rated it.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
