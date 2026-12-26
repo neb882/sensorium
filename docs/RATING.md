@@ -9,6 +9,39 @@ choices are saved to a file on their own device, nothing is sent, and the owner 
 
 ## What a sitting is
 
+Since WB-74 (2026-12-26) the page asks for a pick among the five drafts. For each substance the rater knows:
+
+1. **Five clips, one at a time: the five drafts.** "Which of the five is closest to what you remember or know of LSD?" The
+   answer is one of them, or "None of them".
+2. **The clip they chose, at 0.5, 0.75 and 1.** "The clip you chose, at three strengths. Which is closest?" The answer is one of
+   them, or "I cannot tell". It is about the clip chosen, whichever it was: the substance's own draft would show the rater which
+   clip was the answer.
+
+- **Why a pick and not pairs.** Two to six people will rate. A pair says something only when all of six votes agree, and a vote
+  takes four answers that agree. A pick among five is right by luck one time in five, so a few picks say something.
+- **A clip** is 7 seconds of one of the main page's own scenes, `hillside` or `room`, sliding as it slides there, silent, 640 by
+  360. It is shown up to 640 across. Each draft stands at the level its slider opens at, with `blinks` taken out, since a blink
+  shuts the lids for 2 seconds or more of the 7.
+- **A clip is one level held,** and not the main page's course: no climb, no way down, no closed eyes. What a draft times from
+  the top is timed from the clip's start.
+- **By lot, from the order seed:** the scene, which the five share, the order of the clips, a version for each, and the order of
+  the strengths. No clip is shown a second time with sides swapped: a habit of place is right one time in five, which is luck.
+- **A clip plays by the clock.** A slow device passes frames over, and the file says how many were drawn (`rate`).
+- **No answer opens before every clip has ended once.** A clip stopped by another letter, by a hidden page or by lost graphics
+  has not ended.
+- **Every substance starts as "Skip".** A pick by someone who does not know is noise.
+- **The rater is told** that every clip is an approximation and none is right, on the first screen and under every question; the
+  flash warning, with two choices; and that nothing leaves the device. No profile, effect, scene or level is named.
+- **The time:** about 2 minutes a substance, which is each clip played twice (guessed, not timed).
+
+Between two substances the page offers to start the next, skip it, or stop and save, and after each the rater may write a
+comment. That is the same for both kinds of set.
+
+### What a sitting of pairs is
+
+The sets of pairs are off the list since WB-74. Their files, code and tests stay: a pair with one effect in and out is still the
+way an effect is rated. This is how such a set is asked about.
+
 - **One substance at a time, each with its own count and order.** (WB-41, 2026-12-05. The rule was one substance a
   sitting; the main session records the change in `docs/PROGRESS.json`.) The page offers the sets of
   `web/rate/sets/index.json`, one for each substance, in that order. On the first screen the rater chooses, for each,
@@ -35,9 +68,21 @@ choices are saved to a file on their own device, nothing is sent, and the owner 
 - **Blinding:** sides and order come from a seeded shuffle. A comparison seen twice with the sides swapped and
   answered differently gives no vote.
 
-## What is compared first
+## What is compared
 
-Every set has the same five sides and four comparisons, for whichever substance it asks about (WB-42, 2026-12-05; before it
+The five sets on the list are `ketamine-3`, `psilocybin-2`, `lsd-2`, `dmt-2` and `deliriants-2` (WB-74). Each asks about one
+substance, with its own draft as `s1` and the other four as `s2` to `s5`. What became of the four pairs asked before:
+
+| Pair | Now |
+|---|---|
+| draft against oldest version | dropped: it asked whether tuning against one video was a step forward, and the drafts draw on several now |
+| draft against the unaltered clip | "None of them" |
+| draft at 1 against 0.5 | the second question, which keeps its reason: if raters choose 0.5, the top of the slider comes down |
+| draft against another profile's | the first question, against all four others |
+
+### The sets of pairs
+
+Every set of pairs has the same five sides and four comparisons, for whichever substance it asks about (WB-42, 2026-12-05; before it
 the rule was written for ketamine and then psilocybin).
 
 | Side | What it is |
@@ -55,7 +100,7 @@ the rule was written for ketamine and then psilocybin).
 | `s1` against `s4`: the draft at intensity 1 against the same draft at 0.5 | The owner chose on 2026-12-03 that the drafts aim bold, with the fainter tuning against the references near 0.5 (`docs/PROGRESS.json`, `decisions_in_force`). If raters choose 0.5, the top of the slider comes down. |
 | `s1` against `s5`: the draft against another profile's, asked about this one | If raters cannot tell them apart, work on each class comes before work on each substance. |
 
-The sets made so far (the table is in `web/tests/make_set.py`, `SETS`; every figure of every profile is a guess that nobody has rated):
+The sets of pairs made so far (the table is in `web/tests/make_set.py`, `SETS`; every figure of every profile is a guess that nobody has rated):
 
 | Set | Substance shown to the rater | `s1` | `s2` | `s5` |
 |---|---|---|---|---|
@@ -78,8 +123,33 @@ Intensities in order wait until the named dose ranges are tied to intensities.
 
 ## The file a sitting saves
 
-One JSON file, saved by the rater through the browser's own download. It is of `format` 2 (WB-41); `format` 1 held one
-substance and no comment. `flashing` was added to format 2 by WB-42, before any file of it reached anyone but the tests, so
+One JSON file, saved by the rater through the browser's own download. It is of `format` 3 (WB-74). The rest of this section
+describes format 2, and format 3 is the same but for this:
+
+- **At its top** it has `seen_page` (`"yes"`, `"no"` or `null`: whether the rater had used the main page before) and `code`:
+  `files`, how many of the page's own scripts and lists were read, and one `sha256` over them. [A set freezes the drafts and
+  not the effects' code. Without this, files drawn by different code look alike.] `code` is `null` where it could not be read.
+- **A rated set of drafts** has `picks` in place of `trials`, `refused` and `differs`. A pick holds `question` (`"which"` or
+  `"strength"`), `place`, `clips` in the order shown, `answer` (a letter from A, or `"none"`) and `ms`, from the end of the last
+  clip to the answer. A second question the rater never answered is not in the file.
+- **A clip** of a pick holds `side`, `version`, `intensity`, `plays`, `rate` (the share of its frames that were drawn, the least
+  of its plays), `damped` and `counted` (the worst block's flashes a second, the most of its plays). `counted` from a clip whose
+  frames were passed over is too low.
+
+```json
+{
+  "question": "strength", "place": "room", "answer": "B", "ms": 2310,
+  "clips": [
+    { "side": "s3", "version": 1190482211, "intensity": 1, "plays": 1, "rate": 0.98, "damped": false, "counted": 1 },
+    { "side": "s3", "version": 1190482211, "intensity": 0.5, "plays": 2, "rate": 0.97, "damped": false, "counted": 0.5 },
+    { "side": "s3", "version": 1190482211, "intensity": 0.75, "plays": 1, "rate": 0.98, "damped": false, "counted": 0.5 }
+  ]
+}
+```
+
+(The figures are made up for the example.)
+
+Format 2 came with WB-41; `format` 1 held one substance and no comment. `flashing` was added to format 2 by WB-42, before any file of it reached anyone but the tests, so
 the format stays 2; a file of format 1 or 2 without it was made before the choice existed and is read as one with no
 answer.
 
@@ -100,8 +170,8 @@ answer.
   block's flashes a second on each side).
 - **Left out:** the time of day, the browser's or graphics card's name, and any free text but the label and the
   comments.
-- **One question about the rater for each substance,** `basis`, optional, with "rather not say" chosen until they change
-  it: the answer rests on my own memory, on what I have read or watched, or rather not say; or "skip". Nothing about
+- **One question about the rater for each substance,** `basis`, optional, with "Skip" chosen until they change
+  it (WB-74; "rather not say" before): the answer rests on my own memory, on what I have read or watched, or rather not say; or "skip". Nothing about
   how often, how recently or how much, and no usage content of any kind. Before it is answered, the page says that "my
   own memory" in a saved file is a statement about the rater, and that the file is theirs to keep or hand on.
 - **A comment** has at most 2,000 characters. The page tells the rater that it is saved in their file and nowhere else,
@@ -161,13 +231,49 @@ made for its tests.
 - **Format 1** (before WB-41) is read as one rated substance with no comment: its top fields `set` to `refused` and
   `trials` are the entry of a format 2 file's `sets`. A rated substance of a file is one sitting for the counts, so a
   file that rated two substances is two sittings, one for each. Entries that are `skipped` or `not-reached` count as
-  none. The tool reads both formats so.
+  none. The tool reads every format so.
+- **Format 3** (WB-74) is read for its picks. For each set the tool prints how often its own draft was picked, each other, and
+  none, and the strengths, only where the clip chosen was its own draft. A file whose pick does not fit its set is set aside.
+- **A question in which any clip was drawn at under half its frames** (guessed) is counted apart and enters no bar: nobody can
+  judge a slide show against a smooth clip.
+- **All substances together,** by substance and not by set, once for raters new to the main page and once for the others. [Someone
+  who has used the page may know a draft by sight.] The tool says where the sittings of a substance hold different sets or were
+  drawn by different `code`.
+- **The verdict is for every rated sitting, whatever its `basis`.** A second line gives it for "my own memory" alone, and only
+  that one may be described as raters who remember. It is for the owner's eyes: where any basis in the group was given in fewer
+  than 5 files, the line says it is not to be committed, and `--json` leaves it out. Files are counted there and not rated
+  substances, since one person's five substances are one person's.
 - **A comment** is a rater's own words and may say something about them. A file handed in stays out of the repository,
   comments and all. The main session writes what a comment taught it in its own words, with no amounts and nothing that
   says who wrote it. A comment can point at what to change in a profile; it changes no figure's standing, which only
   the blind counts do.
 
 ## What a result lets a document say
+
+### Of picks
+
+The bars were fixed on 2026-12-26, before any file was handed in. They are for all substances together. Chance is 1 in 4, or the
+largest share of the questions that one substance holds, whichever is greater. [1 in 4: a rater may pass over a clip they gave to
+another substance. The share: someone who picks the same striking clip whatever is asked is right that often.]
+
+- **Told apart:** so many right that chance gives as many less than 5 times in 100.
+- **Not told apart:** fewer than that, and so few that someone right 6 times in 10 gives as few less than 5 times in 100.
+- **Inconclusive:** anything between.
+
+| Questions | Told apart from | Not told apart at |
+|---|---|---|
+| 3 substances, 3 picks each | 6 of 9 | 2 or fewer |
+| 5 substances, 1 pick each | 4 of 5 | 0 |
+| 5 substances, 2 picks each | 6 of 10 | 2 or fewer |
+| 2 substances, 3 picks each | 6 of 6 | 1 or fewer |
+| 1 substance | never told apart | |
+
+**What it allows.** "Told apart" says that raters pick a substance's own draft more often than luck. It does not say that a draft
+is accurate, and no effect's `standing` changes. The five are shown at different levels, and DMT's and ketamine's are the most
+striking. So a rater may tell them apart by strength, or by what is commonly said of a substance: a result is not about any one
+effect, and one for DMT or ketamine alone says least.
+
+### Of pairs
 
 - A whole profile's result is a sentence, never a standing word: "In blind forced choice (set S), k of n sittings
   chose it over X; j saw no difference."
@@ -179,6 +285,15 @@ made for its tests.
   pilot and is said to be one.
 
 ## A set keeps its own profiles
+
+**The five sets of drafts share one folder,** `web/rate/sets/drafts-1/`: a copy of each draft, byte for byte, and its parity
+frame. `uv run web/tests/make_set.py --drafts` makes all five from the drafts as they are. Each names its folder in `copies`, and
+holds the sha256 of each copy and of each scene's photograph (`places`). They hold no count, since the page alone draws them. The
+parity frame is 480 by 270, and not the clips' 640 by 360, to stay under the limit on a file's size. **Once a set has been handed
+to a rater, sets made again take new names and a new folder.** [A file names its set by name and sha256, and the tool counts a
+pick only with the set's own file on hand.]
+
+The rest of this section is about the sets of pairs, but for the parity frame, which both kinds have.
 
 A set rates the profiles as they were when it was made (WB-35). `make_set.py` writes a copy of each profile it shows,
 byte for byte, beside the set (`web/rate/sets/NAME/PROFILE.json`), and the set names each copy by its sha256. The page
@@ -224,6 +339,10 @@ from the Python at frames 0 to 2. That is not a change of FX-55, so the sets kep
 
 ## Flashing
 
+For the sets of drafts (WB-74) nothing is counted before a sitting: a clip is counted while it plays, and the figure is saved
+with it. There is no `refused` and no `differs`, and no clip is left out. The two choices below are the same. What is said below
+of a count before the first trial is true of the pairs.
+
 Flashing is warned of and not capped (`CLAUDE.md`, "Hard rules"; the owner's word of 2026-12-04), and the rating page follows
 it from WB-42. The first screen says that the clips move and some can flash more than 3 times a second, and that flashing
 pictures can trigger seizures in people with photosensitive epilepsy. (No clip of the first three sets flashes that
@@ -259,7 +378,9 @@ and any reveal of which side was which after a sitting.
 
 ## When the design changes
 
-- If `parity` is over 2 levels or `rate` under about 0.9 on the owner's devices: the clips are made by the Python
+- If many questions of picks are counted apart as slow: the clips are too heavy for raters' phones, and are drawn smaller. The
+  Python cannot draw these drafts ahead of time.
+- For the pairs, if `parity` is over 2 levels or `rate` under about 0.9 on the owner's devices: the clips are made by the Python
   ahead of time instead, at the cost of the loss that encoding brings.
 - If swapped trials disagree in more than a third of comparisons: shorter pairs that change one effect each.
 - If volunteers rate before the owner: the private hand-in and the policy reading come first.
