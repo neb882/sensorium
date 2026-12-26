@@ -5,8 +5,9 @@
     uv run web/tests/make_set.py --drafts              # the five sets a sitting asks about now (WB-74), and the folder they share
 
 `--drafts` makes the sets of `DRAFT_SETS`, of `format` 2: five clips, one for each draft, of which a rater picks one. The page
-alone draws them, so they hold no count, and one command makes them all. A set of them that has been handed to a rater is not
-written over: drafts that have moved since get sets of new names and a new folder (`docs/RATING.md`). The rest of this text
+alone draws them, so they hold no count, and one command makes them all. It stops where a set of that name is there with other
+bytes, unless `--again` is given. Once a rater has a set, drafts that have moved get sets of new names and a new folder
+(`docs/RATING.md`). `--drafts --check` names the drafts that have changed since the sets were made. The rest of this text
 is about the sets of pairs, of `format` 1.
 
 A side whose profile names an effect of `web/prototypes.json` is **page only** (WB-44): the Python cannot render it. Since
@@ -401,7 +402,31 @@ def make(count, out_file, parity_file, name, row=None, parity_name=None):
     return made
 
 
-def make_drafts(folder):
+def make_drafts(folder, again=False):
+    """Makes every set of drafts and their folder (`_drafts_into`) aside, and puts them in `folder`. Where a set or a file of its folder
+    is there with other bytes it stops and writes nothing, unless `again`: a file handed in names its set by the sha256 of its bytes."""
+    folder = Path(folder)
+    with tempfile.TemporaryDirectory(prefix="sensorium-drafts-") as work:
+        _drafts_into(work)
+        files = {path.relative_to(work): path.read_bytes() for path in sorted(Path(work).rglob("*")) if path.is_file()}
+    other = [str(name) for name, held in files.items() if (folder / name).exists() and (folder / name).read_bytes() != held]
+    if other and not again:
+        raise SystemExit(f"{', '.join(other)}: there already, with other bytes, so nothing was written. If no rater has these sets yet, give --again. "
+                         f"Once a set was handed out, raise the names of DRAFT_SETS and DRAFTS_FOLDER ({DRAFTS_FOLDER}) in place of that, and list the new names in index.json")
+    for name, held in files.items():
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_bytes(held)
+    return f"wrote {', '.join(DRAFT_SETS)} and {folder / DRAFTS_FOLDER}\n"
+
+
+def check_drafts(folder):
+    """Which drafts of `web/profiles/` are no longer the ones the sets of drafts show."""
+    changed = [draft for _, draft in DRAFT_SETS.values()
+               if not (copy := Path(folder) / DRAFTS_FOLDER / f"{draft}.json").exists() or copy.read_bytes() != profile_path(draft).read_bytes()]
+    return f"changed since the sets were made: {', '.join(changed)}\n" if changed else "the sets show the drafts as they are now\n"
+
+
+def _drafts_into(folder):
     """Every set of DRAFT_SETS and the folder of copies they share, from the drafts as `web/profiles/` has them now. Each side is
     a draft with its eyes kept open (`blinks` taken out) at the level the page's slider opens it at."""
     folder = Path(folder)
@@ -441,7 +466,6 @@ def make_drafts(folder):
             "seeds": {"s1": seeds},
             "parity": {**PARITY, "file": f"sets/{DRAFTS_FOLDER}/{own}.png", "size": [WIDTH, HEIGHT], "without": page_only_names(data[own], side["without"])},
         })
-    return f"wrote {', '.join(DRAFT_SETS)} and {copies}\n"
 
 
 def add_page(set_file, figures_file):
@@ -483,6 +507,8 @@ def add_page(set_file, figures_file):
 def run(argv):
     parser = argparse.ArgumentParser(prog="make_set.py", description=__doc__.split("\n")[0])
     parser.add_argument("--drafts", action="store_true", help="make every set of the drafts together (DRAFT_SETS, format 2) from the drafts as they are now")
+    parser.add_argument("--again", action="store_true", help="with --drafts: write over sets of the same names that hold other bytes. Only where no rater has them")
+    parser.add_argument("--check", action="store_true", help="with --drafts: write nothing, and name the drafts that have changed since the sets were made")
     parser.add_argument("--set", default=None, choices=sorted(SETS), help="a row of SETS: the set's name, which also names its files under web/rate/sets/")
     parser.add_argument("--frames", type=int, default=FRAMES, help="frames in each clip (288, 12 seconds, for a sitting)")
     parser.add_argument("--out", default=None, help="the set's file (web/rate/sets/NAME.json for --set NAME)")
@@ -490,8 +516,11 @@ def run(argv):
     parser.add_argument("--page", default=None, help="step 2 of a set with a page-only side: the figures file of page_figures.mjs; adds `page` to the set's file and writes nothing else")
     parser.add_argument("--name", default=None, help="the set's name (the --set name, or ketamine-2)")
     args = parser.parse_args(argv)
+    if (args.again or args.check) and not args.drafts:
+        parser.error("--again and --check go with --drafts")
     if args.drafts:
-        return make_drafts(args.out or WEB / "rate" / "sets")
+        folder = args.out or WEB / "rate" / "sets"
+        return check_drafts(folder) if args.check else make_drafts(folder, args.again)
     chosen = args.set or DEFAULT_SET
     name = args.name or chosen
     out = args.out or str(WEB / "rate" / "sets" / f"{name}.json")

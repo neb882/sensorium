@@ -1,0 +1,2 @@
+# The sha256 of a set and of its copies are of their bytes: a checkout that changed the line ends would refuse them all (WB-74).
+web/rate/sets/** -text

@@ -20,13 +20,19 @@ sets of pairs, of `format` 1, stay on disk with their code and tests, and are of
   draft, `without` and `intensity`; `places` the sha256 of each scene's photograph; `levels` the strengths of the second question.
   `loadSet` refuses a set whose copy or photograph has changed. `placeFrame` gives a scene's frame at the set's size, 640 by 360,
   as the main page's own clip slides it.
-- **Before the first question** the page draws the parity frame, with "Getting the clips ready." on show. There is no count.
-- **A question** (`#pick`) has one canvas, up to 640 across, a line that says what to do now, a letter for each clip, "Clip A is the
-  closest" and "None of them" ("I cannot tell" in the second), and "Next". A letter whose clip has been seen is underlined. The
-  page's opening paragraph is hidden while a question is open, and one line under the answers says that every clip is an
+- **Before the first question** of a substance the page draws the parity frame, and then one frame of each of its five clips out of
+  sight (`warmUp`), with "Getting the clips ready: 2 of 5." on show. The files are then in the browser's own store and the shaders
+  made. Each clip is disposed of at once: `lib/people.js` lets its sheets go after a minute. The profile's `closed` list is left out
+  (`openEyed`), since no eye closes. There is no count.
+- **A question** (`#pick`) has one canvas, up to 640 across, a line that says what to do now, and two rows of fixed places. "Play"
+  has a letter for each clip. "Closest" has the same letters and "None" ("Cannot tell" in the second question). An answer takes one
+  tap, plays nothing and stays filled whatever plays. A letter whose clip has been seen is underlined. The rows fit at 320 across. In
+  a low, wide window the clip stands at the left and both rows at the right. "I do not know this one well enough" ends the substance
+  (`withdraw`). The page's opening paragraph is hidden while a question is open, and one line under the answers says that every clip is an
   approximation and none is right. In a window of 390 by 844 a question fits without scrolling.
 - **A clip** is one `clip()` session with its own `version`, `settle: true` and `guard` under "Reduce flashing". It waits for
-  `made.ready` with the canvas blank, and then plays by the clock: a frame the device is too slow for is passed over. It is
+  `made.ready` with the canvas blank, and for two frames of the screen after it, so that the new letter over a blank picture is on
+  show before the first drawing holds the page up. Then it plays by the clock: a frame the device is too slow for is passed over. It is
   counted while it plays (`FlashCounter`).
 - **When a clip has ended.** Only when its time is up. Another letter or a hidden page stops it, and a letter pressed while the
   page is hidden does not begin. Where the graphics are lost under it, it begins again from its first frame once they are back.
@@ -34,7 +40,11 @@ sets of pairs, of `format` 1, stay on disk with their code and tests, and are of
 - **By lot.** `firstQuestion` and `secondQuestion` draw the scene, the order, the versions and the strengths from `order_seed`.
 - **The file** is of `format` 3 for both kinds of set (`docs/RATING.md`, "The file a sitting saves"). `codeSha` reads the page's
   own scripts and lists again when the sitting begins, for `code`.
-- **Tests.** `tests/rate-picks.test.mjs`, on made-up sets of light profiles, and `tests/rate-frames.test.mjs`, on the real ones.
+- **Saving.** The page is not told whether a browser kept a download, so it says where to look and offers the device's own share
+  sheet, where `navigator.canShare` takes the file, or else the text to copy. `beforeunload` asks while `unsaved()`. The link to the
+  main page comes back once Save was pressed at the end. Any error in a clip, the parity frame or `warmUp` ends the sitting with
+  its answers (`endEarly`). `fail()` is for where there is nothing to save.
+- **Tests.** `tests/rate-picks.test.mjs` and `tests/rate-keep.test.mjs`, on made-up sets of light profiles (`ratepicktools.mjs`), and `tests/rate-frames.test.mjs`, on the real ones.
 
 ### Both kinds, and the pairs
 
@@ -110,7 +120,7 @@ What follows was written for the pairs. The list, where clips are drawn, the wor
   seeded order. After a substance's last trial a screen with a heading that names it, a text box (`textarea`, at most 2,000
   characters, with its label tied to it) and "Go on": the words say that what is written is saved in the file and nowhere
   else, and ask for no amounts and nothing that says who wrote it. Between two substances the page says which comes next and
-  offers "Start it", "Skip it" and "Stop here and save"; a stop, or a skip of the last, goes to the end screen with the save
+  offers "Start it", "Skip it", "Stop here" and "Save so far"; a stop, or a skip of the last, goes to the end screen with the save
   button. The page offers a stop only between substances.
 - **The parity frame.** After the count the page renders `rise` at 6 seconds through the set's first side and gives the largest
   and the mean difference from the set's own parity frame (`rate/sets/NAME/parity.png`), the Python's render of the same frame.

@@ -1,6 +1,6 @@
 // What a rater presses, reads and saves on the rating page's sets of the drafts together (WB-74, round 2): the two rows of fixed
 // places, a phone held sideways, that no clip comes slower than another for want of a file, and that answers are not lost: to an
-// error, to a browser that refuses a download, or to a page left too soon. Made-up sets of light profiles (`picktools.mjs`).
+// error, to a browser that refuses a download, or to a page left too soon. Made-up sets of light profiles (`ratepicktools.mjs`).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { WEB } from './support.mjs';
 import { start, stop, site, browser, openRating, saveFile, comment, pageText, SHORT_PARITY } from './ratepagetools.mjs';
-import { LIGHT, OPENS, pickSet, open, letters, answers, none, question, ended, begin, watchAll, pick } from './picktools.mjs';
+import { LIGHT, OPENS, pickSet, open, letters, answers, none, question, ended, begin, watchAll, pick } from './ratepicktools.mjs';
 
 before(start);
 after(stop);
@@ -92,7 +92,7 @@ async function caching(given) {
 
 test('no clip asks for a file once the first question is open, the pictures behind closed eyes are never asked for, and no sheet is held between clips', async () => {
   // One of the five draws people, whose pictures are fetched, and has a list for closed eyes, whose pictures nobody would see.
-  const people = { effect: 'apparitions', standing: 'guessed', source: 'For a test.', params: { busy: [[0, 1]], people: [[0, 1]] } };
+  const people = { effect: 'apparitions', standing: 'guessed', source: 'For a test.', params: { busy: [[0, 1]], people: [[0, 0], [0.1, 1]] } };
   const profiles = { ...LIGHT, five: Buffer.from(JSON.stringify({ format: 1, name: 'five', class: 'test', about: 'People, for a test.', opens: OPENS.five, effects: [people], closed: { effects: [{ effect: 'internal-hallucination', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [1, 1]] } }] } })) };
   const set = pickSet('people-3', 'the first test substance', 'one', { frames: 6 }, profiles);
   const given = { '/rate/sets/index.json': Buffer.from('["people-3"]'), '/rate/sets/people-3.json': set.bytes, '/rate/parity.png': SHORT_PARITY };

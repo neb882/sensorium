@@ -179,7 +179,8 @@ set is counted apart), for each comparison how many sittings chose `a`, chose `b
 exact two-sided sign test where it is under 0.05. The rule for one vote a comparison a sitting is at the top of the tool.
 For a set of the drafts together (WB-74) it prints how often each draft was picked and the strengths, then all substances together
 against bars fixed beforehand, for raters new to the main page and for the others (`docs/RATING.md`, "Of picks"). The line for
-"my own memory" alone says when it is not to be committed, and `--json` then leaves it out.
+"my own memory" alone says when it is not to be committed, and `--json` then leaves it out. Lines that name a file by its place are
+not to be committed either. Under 3 files it gives no word.
 A file it cannot count is set aside with a line that names it only by its place ("file 3 of 7"). It never prints a label,
 a sitting string, a file's name or a comment, except `--comments`, which prints the comments for reading on your own screen and
 is never to be committed. `--json FILE` writes the counts, with none of those. Sittings are counted, not people. A split of

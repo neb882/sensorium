@@ -3,6 +3,8 @@
 
 import importlib.util
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -229,3 +231,26 @@ def test_the_sets_of_pairs_stay_byte_for_byte():
         assert make_set.sha256(file) == digest, name
         for profile, held in json.loads(file.read_text())["profiles"].items():
             assert make_set.sha256(ROOT / f"web/rate/sets/{name}/{profile}.json") == held
+
+
+def test_sets_of_drafts_are_not_written_over_without_being_asked_and_the_drafts_that_changed_are_named(drafts, tmp_path):
+    folder = tmp_path / "sets"
+    shutil.copytree(drafts[0], folder)
+    assert "wrote" in make_set.run(["--drafts", "--out", str(folder)]), "the same bytes are no change"
+    assert make_set.run(["--drafts", "--check", "--out", str(folder)]) == "the sets show the drafts as they are now\n"
+    copy = folder / make_set.DRAFTS_FOLDER / "lsd-draft.json"
+    copy.write_bytes(copy.read_bytes() + b" ")
+    (folder / "dmt-2.json").write_text("{}")
+    assert make_set.run(["--drafts", "--check", "--out", str(folder)]) == "changed since the sets were made: lsd-draft\n"
+    before = {path: path.read_bytes() for path in folder.rglob("*") if path.is_file()}
+    with pytest.raises(SystemExit, match="--again.*raise the names"):
+        make_set.run(["--drafts", "--out", str(folder)])
+    assert {path: path.read_bytes() for path in folder.rglob("*") if path.is_file()} == before, "nothing was written"
+    make_set.run(["--drafts", "--again", "--out", str(folder)])
+    assert copy.read_bytes() == (ROOT / "web/profiles/lsd-draft.json").read_bytes() and (folder / "dmt-2.json").read_bytes() == (drafts[0] / "dmt-2.json").read_bytes()
+
+
+def test_a_checkout_does_not_change_the_line_ends_of_a_set():
+    files = [str(path.relative_to(ROOT)) for path in (ROOT / "web/rate/sets").rglob("*.json")]
+    said = subprocess.run(["git", "check-attr", "text", *files], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+    assert len(said) == len(files) > 10 and all(line.endswith("text: unset") for line in said)

@@ -30,11 +30,19 @@ Since WB-74 (2026-12-26) the page asks for a pick among the five drafts. For eac
 - **No answer opens before every clip has ended once.** A clip stopped by another letter, by a hidden page or by lost graphics
   has not ended.
 - **Every substance starts as "Skip".** A pick by someone who does not know is noise.
+- **A rater may withdraw.** "I do not know this one well enough" is on from the start of each question. It ends the substance, and
+  the file says `withdrawn` and holds none of its answers.
+- **A device too slow for its answers to count is told so,** on the comment screen, where a clip of the first question had under
+  half its frames. The words name no clip.
+- **No letter is slower than another for want of a file.** Before the first question of a substance each clip has waited for its
+  pictures and drawn one frame out of sight. Nothing is held after that: the pictures of one draft take 164 MiB unpacked.
+- **A sitting is done in one go.** The page keeps nothing. It asks before it is left while an answer is unsaved, where the browser
+  lets it. Between two substances "Save so far" saves what there is.
 - **The rater is told** that every clip is an approximation and none is right, on the first screen and under every question; the
   flash warning, with two choices; and that nothing leaves the device. No profile, effect, scene or level is named.
 - **The time:** about 2 minutes a substance, which is each clip played twice (guessed, not timed).
 
-Between two substances the page offers to start the next, skip it, or stop and save, and after each the rater may write a
+Between two substances the page offers to start the next, skip it, stop, or save so far, and after each the rater may write a
 comment. That is the same for both kinds of set.
 
 ### What a sitting of pairs is
@@ -132,6 +140,8 @@ describes format 2, and format 3 is the same but for this:
 - **A rated set of drafts** has `picks` in place of `trials`, `refused` and `differs`. A pick holds `question` (`"which"` or
   `"strength"`), `place`, `clips` in the order shown, `answer` (a letter from A, or `"none"`) and `ms`, from the end of the last
   clip to the answer. A second question the rater never answered is not in the file.
+- **A substance the rater withdrew from** has `"basis": "withdrawn"` and nothing else but its set, as a skipped one has.
+- **"Save so far" and the last save** write the same `sitting`. Where both are handed in the fuller one is counted.
 - **A clip** of a pick holds `side`, `version`, `intensity`, `plays`, `rate` (the share of its frames that were drawn, the least
   of its plays), `damped` and `counted` (the worst block's flashes a second, the most of its plays). `counted` from a clip whose
   frames were passed over is too low.
@@ -240,9 +250,12 @@ made for its tests.
   who has used the page may know a draft by sight.] The tool says where the sittings of a substance hold different sets or were
   drawn by different `code`.
 - **The verdict is for every rated sitting, whatever its `basis`.** A second line gives it for "my own memory" alone, and only
-  that one may be described as raters who remember. It is for the owner's eyes: where any basis in the group was given in fewer
-  than 5 files, the line says it is not to be committed, and `--json` leaves it out. Files are counted there and not rated
-  substances, since one person's five substances are one person's.
+  that one may be described as raters who remember. It is for the owner's eyes: where any basis was given for a substance of
+  the group in fewer than 5 files, the line says it is not to be committed, and `--json` leaves it out. It gives no figures for
+  such a substance. No split of a set by `basis` is given where that of a part of the same files is withheld, since the rest could be
+  had by subtraction. Files are counted there and not rated substances, since one person's five substances are one person's.
+- **A line that names files by their place says that it is not to be committed.** Two files with the same label are named so, without
+  the label: they may be one person's.
 - **A comment** is a rater's own words and may say something about them. A file handed in stays out of the repository,
   comments and all. The main session writes what a comment taught it in its own words, with no amounts and nothing that
   says who wrote it. A comment can point at what to change in a profile; it changes no figure's standing, which only
@@ -259,14 +272,29 @@ another substance. The share: someone who picks the same striking clip whatever 
 - **Told apart:** so many right that chance gives as many less than 5 times in 100.
 - **Not told apart:** fewer than that, and so few that someone right 6 times in 10 gives as few less than 5 times in 100.
 - **Inconclusive:** anything between.
+- **Under 3 files no word is given,** only "too few files for a word": one person's picks are not a verdict.
 
-| Questions | Told apart from | Not told apart at |
-|---|---|---|
-| 3 substances, 3 picks each | 6 of 9 | 2 or fewer |
-| 5 substances, 1 pick each | 4 of 5 | 0 |
-| 5 substances, 2 picks each | 6 of 10 | 2 or fewer |
-| 2 substances, 3 picks each | 6 of 6 | 1 or fewer |
-| 1 substance | never told apart | |
+| Questions | Told apart from | Not told apart at | Someone right 6 times in 10 reaches it |
+|---|---|---|---|
+| 3 substances, 3 files | 6 of 9 | 2 or fewer | 0.48 |
+| 3 substances, 5 files | 9 of 15 | 5 or fewer | 0.61 |
+| 5 substances, 3 files | 8 of 15 | 5 or fewer | 0.79 |
+| 5 substances, 5 files | 11 of 25 | 10 or fewer | 0.97 |
+| 2 substances, 3 files | 6 of 6 | 1 or fewer | 0.05 |
+| 1 substance | never told apart | | |
+
+**What the bar takes for granted.** It takes each pick as independent of the others, and they are not. Raters who share one idea of
+what a name looks like can pass together about 1 time in 10, and not 1 in 20 (worked out in the review of WB-74). The last column says
+how often a good draft misses the bar: with 3 files on 3 substances, half the time.
+
+**When it is read.** Once, when the raters agreed on beforehand have handed in their files. [A count read after each file will pass
+some day by luck.]
+
+**How it is quoted.** Always with its number of files and its figures by substance. The owner's own sitting is a pilot: it goes in a
+folder of its own and is counted apart.
+
+**"None of them".** Where most of the misses are nones, the word is "not told apart: most said that none is close". That puts the
+drafts or the method in question, and says nothing of the differences between the drafts.
 
 **What it allows.** "Told apart" says that raters pick a substance's own draft more often than luck. It does not say that a draft
 is accurate, and no effect's `standing` changes. The five are shown at different levels, and DMT's and ketamine's are the most
@@ -291,7 +319,10 @@ frame. `uv run web/tests/make_set.py --drafts` makes all five from the drafts as
 holds the sha256 of each copy and of each scene's photograph (`places`). They hold no count, since the page alone draws them. The
 parity frame is 480 by 270, and not the clips' 640 by 360, to stay under the limit on a file's size. **Once a set has been handed
 to a rater, sets made again take new names and a new folder.** [A file names its set by name and sha256, and the tool counts a
-pick only with the set's own file on hand.]
+pick only with the set's own file on hand.] The command stops where a set of that name is there with other bytes, unless `--again` is
+given. `--drafts --check` names the drafts that have changed since. A file whose set is no longer on hand is counted by taking that
+set's file from git, as it was then, and giving its folder with `--sets`. `.gitattributes` keeps a checkout from changing the line
+ends of a set, and with them its sha256.
 
 The rest of this section is about the sets of pairs, but for the parity frame, which both kinds have.
 

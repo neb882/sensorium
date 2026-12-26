@@ -1,14 +1,14 @@
 // The rating page's sets of the drafts together (WB-74): which clips a question shows and how, what is asked next, what the
 // file holds, that nothing on the page tells the clips apart by name, and that a clip counts as seen only when it was: not when
 // it was stopped, hidden, waiting for its pictures or without its graphics. `rate-keep.test.mjs` has what a rater presses, reads
-// and saves. The sets are made up, of five light profiles and clips of one second or less (`picktools.mjs`).
+// and saves. The sets are made up, of five light profiles and clips of one second or less (`ratepicktools.mjs`).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { WEB } from './support.mjs';
 import { start, stop, checkSeen, saveFile, comment, choose, pageText, FILE_FIELDS } from './ratepagetools.mjs';
-import { sha, LIGHT, EFFECTS, FIRST, pickSet, open, letters, answers, none, question, ended, begin, watchAll, pick } from './picktools.mjs';
+import { sha, LIGHT, EFFECTS, FIRST, pickSet, open, letters, answers, none, question, ended, begin, watchAll, pick } from './ratepicktools.mjs';
 
 before(start);
 after(stop);

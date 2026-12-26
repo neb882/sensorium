@@ -112,8 +112,9 @@ jobs:
 
   rate-count:
     # The rating page's counts (WB-17): every clip of the set counted for flashing in the page and held to the set's
-    # Python figures. About 7 minutes a set, so a job of its own for each set of `web/rate/sets/index.json` and each of
-    # its two scenes (WB-42, WB-44). `tests/test_ci.py` holds the names below to that list.
+    # Python figures. About 7 minutes a scene, so a job of its own for each of its two scenes (WB-42, WB-44). The sets the
+    # page lists since WB-74 hold no such figures, so one set of pairs that is kept proves the count. `tests/test_ci.py`
+    # holds that each set named below has figures, and that a listed set with figures is named.
     needs: decide
     if: needs.decide.outputs.run_rating == 'true'
     runs-on: ubuntu-latest
