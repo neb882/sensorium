@@ -501,7 +501,7 @@ tunnel, and `iris` 1: the space takes the whole frame at once from about 0.62).
 
 The ketamine draft has two choices. The first is `place` (FX-96, FX-104, 2026-12-25; shares 0.33, 0.34 and 0.33, guessed): `hall` (the draft
 as written, with `receding`), `lights` (no hall, no slices and no `stepped-copies`: the scene stays where it is, doubles and sinks
-into black but for its lights, drawn by `hanging-lights`; the eyes first shut at 12 seconds and not at 5, so that the lights are
+into black but for its lights, drawn by `hanging-lights`, with `under` and `falls` at 1 for a picture with a large sky (DR-21); the eyes first shut at 12 seconds and not at 5, so that the lights are
 seen first) and `adrift` (no hall: the scene hangs in an endless dark, drawn by `adrift`). The spread of `receding`'s `distance`
 acts in the hall only. The second is `vault` (FX-110, 2026-12-26; shares 0.33, 0.33 and 0.34, guessed), which shows where `place` is
 `hall`: `arches` (the draft as written, a rounded vault with rows of columns), `bore` (a bare round tunnel) and `beams` (a flat

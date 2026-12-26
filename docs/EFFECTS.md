@@ -377,8 +377,16 @@ its full size. It is seen two and three times over, and then everything but its 
 out from its own picture. A small one, a bulb, keeps its soft edge and is there three times, with thin wavy lines of its own
 colour that drift slowly off it. A large one, a window or a sky, keeps its true edge and faintly lights what is beside it. What
 stands before it is seen dark against it and doubled, its second and third picture dissolve before their edges, and it has hardly
-any lines. The ketamine draft shows it in about a third of its versions. Parameters: `split`, `solid`, `dark`, `lights`, `trails`,
-`float`, `mute`. Missing: two pictures that drift against each other as two eyes' do, and a blur along the radius.
+any lines. The ketamine draft shows it in about a third of its versions.
+
+Under a large sky that left flat black (DR-21, page only, built, guessed: no source shows this place outdoors). Where one bright light
+holds the top of the frame and nearly nothing else is lit, two things are added. With `under` the ground keeps a few small lights of
+its own, apart from one another: what stands out from the ground round it, dim, each seen two or three times, with no lines. With
+`falls` thin wavy lines in the sky's own light leave the skyline, lean each its own way, sink and are gone after about 0.4 of the
+height. With either all of the sky stays, a darker side of it too. A dim wall that reaches the top of the frame is not taken for a sky,
+and neither is a dusk that is as dim.
+
+Parameters: `split`, `solid`, `dark`, `lights`, `trails`, `float`, `mute`, `under`, `falls`. Missing: two pictures that drift against each other as two eyes' do, and a blur along the radius.
 
 ### `apparitions`
 
