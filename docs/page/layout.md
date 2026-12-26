@@ -44,10 +44,10 @@ whatever the device's setting, and the picture is the page.
   buttons, and neither closes the other (WB-71). It closes once a picture or a video of the visitor's own is on show. It stays for
   the scenes, which are tried one after another, and for the camera, whose boxes are in it.
 - **The line under them**: the profile's name and the first sentence of what it says of itself, with the rest behind "More"
-  (WB-58), and one line: an approximation that nobody has rated, nothing leaves the device, and a link to About.
+  (WB-58), and one line: an approximation that nobody has rated, nothing leaves the device unless it is shared, and a link to About.
 - **"Save"** (`#save-open`), in the main row between "Use your own" and "Tune" (the owner's word of 2026-12-04: saving was
   hard to find under Tune's fourth part). It opens a panel under the row (`#saving`), as "Use your own" opens its own: "Save
-  picture", "Save video" while a video or the test video is loaded, a save's progress straight under those two (WB-71), a size and a file choice, and the notes last. Closing
+  picture", "Save video" while a video, a scene or a chosen photo is on show, a save's progress straight under those two (WB-71), a size, a file and a kind of video to choose, and the notes last. A press to share stands beside "Save picture" and beside the download once there is a file (WB-72, [saving.md](saving.md), "Sharing"). Closing
   the panel stops nothing: while a save is under way the button reads "Saving", and the panel opens again when the save
   ends. Whether it is open is kept in the tab's `sessionStorage`, as Tune's is.
   - **Size** (`#save-size`): "Full size", and 1920, 1440, 1080, 720, 480 and 360 pixels high where that is below the height of the picture
@@ -62,7 +62,7 @@ whatever the device's setting, and the picture is the page.
   - **With the original beside it** (`#save-beside`, WB-46): off at first and not remembered. Ticked, a saved video and a saved
     picture are twice as wide, the original on the left and the changed picture on the right, each at the chosen size, with
     nothing between them. For a video `saveVideo` takes the option `beside`: each frame's input bytes and changed bytes are put
-    in one buffer twice as wide before they go to `toI420` (`placeBeside`), and the encoder, the WebM writer and the words
+    in one buffer twice as wide before they go to `toI420` (`placeBeside`), and the encoder, the file's writer and the words
     "cannot encode a video of W by H" take the doubled width. The flash count is of the changed frame alone, as without the box,
     and `onFrame` still gets the changed frame alone. Where a half's width is odd (only a size the panel does not offer) one
     column at the seam mixes the two pictures' chroma. `fitsBeside(width, height, limit)` (`BESIDE_LIMIT`: 8,912,896 pixels and 8192
@@ -74,7 +74,10 @@ whatever the device's setting, and the picture is the page.
     picture, so a later frame is never beside an earlier one. The original's alpha is dropped, as the page drops a loaded picture's.
   - **The note under them** (`#save-choices-note`): what "Smaller file" does, and, in an element of its own (`#save-size-sentence`), that a smaller size is quicker to save, shown only where a size is offered (WB-49).
   - **File** (`#save-file`): "Best quality" (a PNG; a video at the quantizers of WB-37) or "Smaller file" (a JPEG at quality
-    0.9; a video with its quantizer 18 higher, or VP8 at 0.4 of its bit rate). Guessed: nobody has compared the files by eye.
+    0.9; a video with its quantizer 18 higher, or H.264 and VP8 at 0.4 of their bit rate). Guessed: nobody has compared the files by eye.
+  - **Video** (`#save-format`, WB-72): "MP4, for phones and chats", chosen at first, or "WebM", shown whenever "Save video" is ([saving.md](saving.md),
+    "The kind of file"). Each list stands on one line with its label, its words whole, down to 320 wide (`save-share.test.mjs`).
+  - **The tick box for a photo** (`#save-climb`, WB-72): its video starts as the plain photo, changes, and goes back to it.
 - **"Tune"** (`#tune-open`), closed at first, holds the rest in four parts, with a row of their names that brings each into
   view and marks it (`aria-current`); since WB-38 a scroll by the visitor moves the mark to the part in view (the last part whose
   top has passed a line a little under the top of what is on screen, or the last part on screen where the page is at its end),

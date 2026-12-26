@@ -12,9 +12,14 @@ pixels is not a small step. Measured on 640 by 360 with a carry of 0.02 of the h
 dot after the carry ranged from 0.57 to 1.99 times its own, over 135 dots at each of four seeds. The surface is made on a lattice from whole-number hashes
 (`sensorium/lattice.py`), so that a shader can make the same one. Two sizes of eddy are added, the second 0.45
 the size of the first and half as strong. The eddies are replaced `speed` times a second, each by a new set that
-it is mixed into with a smooth weight, so nothing jumps. A pixel is carried by `amount` of the height where the
-flow is strongest, and where `smear` is above 0 it is also smeared along the flow into a stroke. The flow is
+it is mixed into with a smooth weight, so nothing jumps. A pixel is carried by `amount` of the picture's
+shorter side where the flow is strongest, and where `smear` is above 0 it is also smeared along the flow into a stroke. The flow is
 strongest at the frame's edges and fades inward: `reach` says how far.
+
+Every length is a part of the picture's shorter side (FX-108): `amount`, `smear`, `size` and `reach`. In a picture no
+higher than it is wide that is its height. A phone turned on its side takes the same picture with its two sides changed
+about, so an upright picture is carried as many pixels as the same picture taken wide. Until then all four were parts of
+the height, and an upright picture of 390 by 844 was carried 2.2 times as far.
 
 `breathe` (FX-19) turns every flow vector by the same angle, `breathe` times 90 degrees, and keeps its length. At 0
 it is the swirl above. At 1 the flow is the surface's own slope: the picture is drawn toward the surface's peaks
@@ -53,16 +58,18 @@ FLOW_SCALE = 1.58
 
 
 def edge_weight(height: int, width: int, reach: float) -> np.ndarray:
-    """1 at the frame's edge, falling to 0 at `reach` of the height in from the nearest edge, along s*s*(3 - 2*s).
+    """1 at the frame's edge, falling to 0 at `reach` of the shorter side in from the nearest edge, along
+    s*s*(3 - 2*s).
 
-    No pixel is further than half the height from an edge, so `reach` from 0.5 up cannot be a distance the
+    No pixel is further than half the shorter side from an edge, so `reach` from 0.5 up cannot be a distance the
     weight falls over. From 0.5 up the weight is the weight at 0.5 plus the share (reach - 0.5) / 0.5 of what
-    is missing from 1: at 0.5 it is 0 along the line farthest from every edge of a frame that is wider than it
-    is tall, and at 1 it is 1 everywhere.
+    is missing from 1: at 0.5 it is 0 along the line farthest from every edge, whichever way up the frame
+    is, and at 1 it is 1 everywhere.
     """
     x = np.arange(width, dtype=np.float64)
     y = np.arange(height, dtype=np.float64)
-    d = np.minimum(np.minimum(x, width - 1 - x)[None, :], np.minimum(y, height - 1 - y)[:, None]) / height
+    d = np.minimum(np.minimum(x, width - 1 - x)[None, :], np.minimum(y, height - 1 - y)[:, None])
+    d = d / min(height, width)
     s = np.clip(1.0 - d / min(reach, 0.5), 0.0, 1.0)
     weight = s * s * (3.0 - 2.0 * s)
     if reach > 0.5:
@@ -91,7 +98,7 @@ class Drifting(Effect):
             0.08,
             0.0,
             "About how far the picture is carried where the flow is strongest, as a fraction of the picture's "
-            "height. At 0 it is not carried. The largest carry anywhere in a frame runs from about 1.2 to 1.6 "
+            "shorter side. At 0 it is not carried. The largest carry anywhere in a frame runs from about 1.2 to 1.6 "
             "times this from one seed to the next (measured on 640 by 360 at size 0.1).",
             strength=True,
         ),
@@ -100,8 +107,8 @@ class Drifting(Effect):
             0.0,
             0.08,
             0.0,
-            "How long the strokes are where the flow is strongest, as a fraction of the picture's height. At 0 "
-            "the picture is carried without being smeared.",
+            "How long the strokes are where the flow is strongest, as a fraction of the picture's shorter side. "
+            "At 0 the picture is carried without being smeared.",
             strength=True,
         ),
         Param(
@@ -109,8 +116,8 @@ class Drifting(Effect):
             0.03,
             0.5,
             0.1,
-            "How large the larger eddies are, as a fraction of the picture's height. Raising it makes fewer, "
-            "wider eddies. It changes nothing while amount and smear are 0.",
+            "How large the larger eddies are, as a fraction of the picture's shorter side. Raising it makes "
+            "fewer, wider eddies. It changes nothing while amount and smear are 0.",
         ),
         Param(
             "speed",
@@ -126,8 +133,8 @@ class Drifting(Effect):
             0.05,
             1.0,
             1.0,
-            "How far in from the picture's edges the flow goes, as a fraction of the picture's height. At 1 the "
-            "whole picture flows; lowering it leaves the middle still and keeps the flow at the edges.",
+            "How far in from the picture's edges the flow goes, as a fraction of the picture's shorter side. At 1 "
+            "the whole picture flows; lowering it leaves the middle still and keeps the flow at the edges.",
         ),
         Param(
             "breathe",
@@ -144,12 +151,13 @@ class Drifting(Effect):
         super().__init__(context)
         self.seed = int(context.rng.integers(0, 2**31))
 
-    def raw_flow(self, x, y, height, seconds, size, speed):
-        """The flow before it is scaled, at the points (x, y) in pixels, `seconds` into the clip."""
+    def raw_flow(self, x, y, side, seconds, size, speed):
+        """The flow before it is scaled, at the points (x, y) in pixels, `seconds` into the clip. `side` is the
+        picture's shorter side."""
         fx = np.zeros_like(x)
         fy = np.zeros_like(x)
         for j, (rel, gain) in enumerate(OCTAVES):
-            cell = size * rel * height
+            cell = size * rel * side
             u, v = x / cell + 17.0 * j, y / cell + 31.0 * j
             step = seconds * speed / rel
             n = int(np.floor(step))
@@ -167,11 +175,11 @@ class Drifting(Effect):
             fy = fy - gain * du
         return fx, fy
 
-    def flow(self, x, y, height, seconds, size, speed, breathe=0.0):
+    def flow(self, x, y, side, seconds, size, speed, breathe=0.0):
         """The flow at the points (x, y) in pixels: a pair of numbers of about 1 at their largest. `breathe`
         turns each by `breathe` times 90 degrees, from the swirl (the slope turned a quarter turn) at 0 to the
         slope itself at 1, and does not change its length."""
-        fx, fy = self.raw_flow(x, y, height, seconds, size, speed)
+        fx, fy = self.raw_flow(x, y, side, seconds, size, speed)
         fx, fy = fx / FLOW_SCALE, fy / FLOW_SCALE
         if breathe == 0.0:
             return fx, fy
@@ -180,12 +188,13 @@ class Drifting(Effect):
 
     def fields(self, height, width, values, seconds):
         """Where each pixel is carried and smeared, in pixels: (dx, dy, sx, sy, weight), each an array of
-        height by width. The carry is `amount * height * weight * flow` and the stroke `smear * height *
-        weight * flow`, and `weight` is the edge weight."""
+        height by width. The carry is `amount * side * weight * flow` and the stroke `smear * side *
+        weight * flow`, where `side` is the picture's shorter side and `weight` the edge weight."""
+        side = min(height, width)
         x, y = grid(height, width)
-        fx, fy = self.flow(x, y, height, seconds, values["size"], values["speed"], values["breathe"])
+        fx, fy = self.flow(x, y, side, seconds, values["size"], values["speed"], values["breathe"])
         weight = edge_weight(height, width, values["reach"])
-        carry, stroke = values["amount"] * height * weight, values["smear"] * height * weight
+        carry, stroke = values["amount"] * side * weight, values["smear"] * side * weight
         return carry * fx, carry * fy, stroke * fx, stroke * fy, weight
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:

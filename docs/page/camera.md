@@ -42,7 +42,7 @@ WB-33. A replication of the room the visitor sits in, with no file.
   and the settle (FX-51) go on; and the flash guard runs on, not reset. The one case that changes more is a camera of another
   size: the new size is read and the draw makes a new session at that size, as "Drawn at" does, so the effects' memory and the
   settle start again; the clock, the come-up, the guard, the microphone and the boxes are kept all the same.
-- **What leaves the device.** Nothing. The camera's picture goes into a `<video>` element that is not in the document, is read
+- **What leaves the device.** Nothing, unless the visitor saves a picture and presses "Share the picture" (WB-72, [saving.md](saving.md), "Sharing"). The camera's picture goes into a `<video>` element that is not in the document, is read
   into the page's own canvases and is drawn on this device. Nothing is recorded, kept or sent: the page has no address to send
   it to (its Content-Security-Policy allows only its own files). The notice at the top of the page says so.
 - **The come-up.** The camera has no length, so "Come up" takes its share of 60 seconds (12, 20 or 30), timed from when the

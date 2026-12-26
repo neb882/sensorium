@@ -25,7 +25,7 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is its
 - **The other two scenes** (`PLACES` in `lib/test-clip.js`; [web/scenes/SOURCES.md](../../web/scenes/SOURCES.md) has their
   sources). They are the same clip in every way, its slide, length and size, made from `scenes/room.jpg` and
   `scenes/hillside.jpg` with no lights, and each has a sound of its own ([sound.md](sound.md), "Sound"). They are here because the deliriant and ketamine drafts were made for rooms, and a view
-  with a sky shows what a wood does not. "Save video" saves the scene on show, and stopping the camera goes back to it. Another
+  with a sky shows what a wood does not. "Save video" saves the scene on show with its sound (WB-72), and stopping the camera goes back to it. Another
   scene chosen while a video plays goes on playing; chosen while nothing plays, it waits on its first frame. The hillside is
   read as the page starts. The pictures of the other two are fetched when "Use your own" is first opened, and the moss
   photograph itself when it is pressed. `tests/places.test.mjs` and `tests/opening.test.mjs` hold all this.
