@@ -29,8 +29,11 @@ uniform float uKeep;
 out vec4 outColour;
 void main() {
   vec4 now = texelFetch(uNow, ivec2(0), 0);
-  float room = texelFetch(uRoom, ivec2(0), 0).a;
-  if (uKeep < 1.0) room = mix(now.a, room, uKeep);   // a mix at 1 is out by a rounding, and what is kept is kept to the last bit
+  vec4 last = texelFetch(uRoom, ivec2(0), 0);
+  float room = last.a;
+  // A black frame says nothing of a room, and the follow sees no cut on its far side: what comes after it has its own guess.
+  float keep = max(last.r, last.b) < 0.02 ? 0.0 : uKeep;
+  if (uKeep < 1.0) room = mix(now.a, room, keep);   // a mix at 1 is out by a rounding, and what is kept is kept to the last bit
   outColour = vec4(now.rgb, room < 0.002 ? 0.0 : room);
 }`;
 
@@ -77,7 +80,7 @@ export function createRoom(gpu, ease = EASE) {
       const said = gpu.acquire(1, 1, 'rgba32f');
       gpu.pass({ program: programs.joined, inputs: { uNow: seen.said, uRoom: kept ?? seen.said }, uniforms: { uKeep: keep }, target: said });
       gpu.release(seen.said);
-      gpu.release(kept);
+      if (kept) gpu.release(kept);
       seen.said = kept = said;
       last = { seconds: info.seconds, cuts };
       return seen;
@@ -89,7 +92,7 @@ export function createRoom(gpu, ease = EASE) {
     },
     dispose() {
       this.done();
-      gpu.release(kept);
+      if (kept) gpu.release(kept);
       kept = last = null;
     },
   };

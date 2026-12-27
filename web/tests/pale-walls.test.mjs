@@ -14,11 +14,13 @@
 //  11. the tiles ask the frame as it came in whether it is a room, so ridges drawn before them do not take the tiles off its walls;
 //  12. in a run the ridges and the tiles have one guess (lib/room.js), and it is the same at every size drawn;
 //  13. a lamp that is carried across the top edge turns the guess of the run over slowly, though that of each frame alone jumps;
-//  14. a frame drawn again keeps the guess it had, and a run that goes back, jumps on or is cut to another scene takes the frame's own;
+//  14. a frame drawn again keeps the guess it had, and a run that goes back, jumps on, is cut to another scene or comes out of black takes the
+//      frame's own, and so does the frame after one that ended in an error;
 //  15. in a camera that pans from a room to a sky the wall does not go bare at once, and the pattern has left the sky a second later;
 //  16. the guess at the repository's own pictures is what it was, and none outdoors is a room at all;
 //  17. a run holds none of its textures once it is over, and one without the two effects never asks;
-//  18. the tiles look for doors in the frame as it came in, so a pale wall under the ridges has its tiles.
+//  18. the tiles look for doors in the frame as it came in, so a pale wall under the ridges has its tiles;
+//  19. what is told of a sky is asked of the ridges' own input, not of the frame as it came in.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
@@ -146,7 +148,7 @@ function installRig() {
       pass(what);
       const { uGround, uHeight, uSoft, uWall, uScan } = what.inputs ?? {};
       if (uScan) rig.asked++;
-      if (uGround && uHeight) guess.ridges = gpu.readFloats(uGround)[3];
+      if (uGround && uHeight) [guess.ridges, guess.sky] = [gpu.readFloats(uGround)[3], [...gpu.readFloats(uGround)].slice(0, 3)];
       if (uGround && uSoft && uWall) guess.tiles = gpu.readFloats(uGround)[3];
     };
     // The seed of version 0 for an effect that stands fourth in its draft's list, as the ridges do in LSD's and psilocybin's.
@@ -163,6 +165,8 @@ function installRig() {
     /** The run's guess goes on by a frame that is not drawn. */
     rig.pass = (image, info) => told(session.room, image, info);
     rig.lone = (image) => { const room = createRoom(gpu), a = told(room, image, { seconds: 0 }); room.dispose(); return a; };
+    /** The next frame ends in an error as effect `i` is drawn. */
+    rig.breaks = (i) => { const instance = session.instances[i], own = instance.apply; instance.apply = () => { instance.apply = own; throw new Error('made to fail'); }; };
     rig.end = () => session.dispose();
     return rig;
   };
@@ -552,6 +556,12 @@ test('a frame drawn again keeps its guess, and after a step back, a long step or
     at('a long step', half, 6.6);
     at('later still', room, 7.5);
     at('a cut', street, 7.5 + 1 / 30);
+    // A clip that fades to black and begins again: the follow sees no cut from black.
+    const black = new ImageData(width, height);
+    for (let k = 3; k < black.data.length; k += 4) black.data[k] = 255;
+    for (let n = 2; n < 5; n++) rig.pass(black, { seconds: 7.5 + n / 30, repeat: false, moved: { cuts: 1 } });
+    said.black = rig.pass(black, { seconds: 7.5 + 5 / 30, repeat: false, moved: { cuts: 1 } });
+    said['after black'] = rig.pass(room, { seconds: 7.5 + 6 / 30, repeat: false, moved: { cuts: 1 } });
     rig.end();
     return said;
   }, { names: TWO, values: lsdAt(0.7, TWO), other: lsdAt(1, TWO), width: WIDTH, height: HEIGHT });
@@ -563,6 +573,42 @@ test('a frame drawn again keeps its guess, and after a step back, a long step or
   near('again twice', got['on its way'].ridges);
   for (const name of ['a second back', 'the same time anew', 'a long step']) near(name, got.half);
   near('a cut', got.street);
+  assert.ok(got.black < 0.02 && Math.abs(got['after black'] - got.room) < 1e-4, `after a black frame the guess is ${got['after black']}, not ${got.room}`);
+});
+
+test('a frame that ends in an error leaves its guess and its maps to no other', async () => {
+  const got = await session.page.evaluate(async ({ names, values, width, height }) => {
+    const rig = await window.rig(names, width, height), [room, street] = [await window.pictureOf('scenes/room.jpg', width, height), await window.pictureOf('scenes/dream/street.jpg', width, height)].map((c) => c.getImageData(0, 0, width, height));
+    const lone = { room: rig.lone(room), street: rig.lone(street) };
+    rig.breaks(1);
+    let failed = '';
+    try { rig.draw(room, values, { index: 0, seconds: 2, repeat: false }); } catch (error) { failed = error.message; }
+    rig.draw(street, values, { index: 1, seconds: 1, repeat: false });
+    rig.end();
+    return { lone, failed, then: rig.guess.tiles };
+  }, { names: TWO, values: lsdAt(0.7, TWO), width: WIDTH, height: HEIGHT });
+  console.log(got);
+  assert.equal(got.failed, 'made to fail');
+  assert.ok(got.lone.room > 0.9 && got.lone.street < 0.02, 'the two pictures do not differ, so it proves nothing');
+  assert.equal(got.then, got.lone.street);
+});
+
+test('what concerns a sky is asked of the ridges\' own input, not of the frame as it came in', async () => {
+  // An effect before them changes the picture. The ridges are then told of its sky what they are told where the changed picture is the frame.
+  const got = await session.page.evaluate(async ({ relief, width, height }) => {
+    const image = (await window.pictureOf('scenes/hillside.jpg', width, height)).getImageData(0, 0, width, height), info = { index: 0, seconds: 2, repeat: false }, before = { amount: 0.5 };
+    const told = async (names, values, frame) => {
+      const rig = await window.rig(names, width, height), drawn = rig.draw(frame, values, info), sky = rig.guess.sky;
+      rig.end();
+      return { sky, drawn: new ImageData(new Uint8ClampedArray(drawn), width, height) };
+    };
+    const changed = (await told(['contrast'], [before], image)).drawn;
+    return { after: (await told(['contrast', 'surface-relief'], [before, relief], image)).sky, changed: (await told(['surface-relief'], [relief], changed)).sky, asItCame: (await told(['surface-relief'], [relief], image)).sky };
+  }, { relief: lsdAt(0.7, TWO)[0], width: WIDTH, height: HEIGHT });
+  console.log(JSON.stringify(got));
+  const far = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  assert.ok(far(got.changed, got.asItCame) > 0.03, 'the change does not touch what is told, so it proves nothing');
+  assert.ok(far(got.after, got.changed) < 0.01, `the ridges are told ${got.after}, not ${got.changed}`);
 });
 
 /** The wall of the pan below under the code before DR-26 (a6f98c6), in levels of light at every third frame. */

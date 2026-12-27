@@ -425,6 +425,7 @@ export class Session {
     const { gpu } = this.renderer;
     const { width, height } = this;
     let current = source;
+    this.room.done();   // where the frame before ended in an error, its look at that frame is still held
     const room = () => this.room.at(source, width, height, info);
     this.effects.forEach((effect, i) => {
       if (i === this.passes) return;
