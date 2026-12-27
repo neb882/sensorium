@@ -1,0 +1,30 @@
+diff --git a/web/effects/surface-geometry.js b/web/effects/surface-geometry.js
+index 65dcab2..4ed5aed 100644
+--- a/web/effects/surface-geometry.js
++++ b/web/effects/surface-geometry.js
+@@ -611,7 +611,7 @@ void main() {
+   float rough = LINES > 0.0 ? texturedAt(uTextured, p) : 0.0;
+   // Past TURNS a line is lit on dark ground, where a shaded groove is not seen, and stays pressed in on light ground.
+   float lit = LINES * mix(0.6, -0.15, smoothstep(0.35, 0.75, round_));
+-  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * uGroove * (cover.x - cover.y + lit * cover.w);
++  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * mix(1.0, 1.2, LINES) * uGroove * (cover.x - cover.y + lit * cover.w);
+   // The line also evens out the grain it crosses, or rough ground breaks it into dashes: half as much where the ground is roughest.
+   float then_ = max(now + step_ + 0.6 * LINES * (1.0 - 0.5 * rough) * cover.w * (round_ - now), 0.3 * now);
+   made *= pow(then_ / now, 2.4);
+diff --git a/web/profiles/lsd-draft.json b/web/profiles/lsd-draft.json
+index a4bfed2..3d1e736 100644
+--- a/web/profiles/lsd-draft.json
++++ b/web/profiles/lsd-draft.json
+@@ -376,7 +376,11 @@
+             1.4
+           ],
+           [
+-            0.58,
++            0.6,
++            1.5
++          ],
++          [
++            0.7,
+             2
+           ]
+         ],

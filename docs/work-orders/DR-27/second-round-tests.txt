@@ -1,0 +1,36 @@
+test('where the lines lead every star is pointed: its clear middle is small in its tile, at every moment of its sway', async () => {
+  // The clear middle of a star is cos(contact) of its tile, as `lines` has it. The angles sway over 23 seconds.
+  const all = await probed('pointed', /laidAt\(p, stand\.g[^;]*;/, 'outColour = vec4(cos(contact), float(l.kind), 0.0, 1.0); return;', Array.from({ length: 12 }, (_, k) => [wall(), 2 * k]), { ...LSD, lead: 1, texture: 0 }, 97);
+  const most = [0, 0, 0];
+  for (const out of all) for (let k = 0; k < out.length; k += 4) most[out[k + 1]] = Math.max(most[out[k + 1]], out[k]);
+  console.log(`# the clear middle of a star is at most ${most.map((v) => v.toFixed(3)).join(', ')} of its tile: hexagons, octagons, twelve sides`);
+  assert.ok(most.every((v) => v > 0.2), 'every tiling was met');
+  assert.ok(most[0] <= 0.501 && Math.max(most[1], most[2]) <= 0.41, `${most}`);
+});
+
+test('with the LSD draft pale cloth has no less of a pattern at 0.65 than at 0.5: the lines are there as the tones go', async () => {
+  const names = ['surface-relief', 'surface-geometry'], levels = [0.5, 0.65];
+  const runs = levels.map((level) => [0, 2, 3, 7].map((version) => { const draft = draftAt('lsd', version); return names.map((name) => {
+    const place = draft.effects.findIndex((use) => use.effect.name === name);
+    return { values: valuesOf(draft.effects[place], level, {}, 10, level), seed: versionSeed(version, place, name), shared: versionSeed(version, 0, 'surfaces') };
+  }); }));
+  const [half, above] = await session.page.evaluate(async ({ names, runs }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const modules = await Promise.all(names.map(async (name) => (await import(`./effects/${name}.js`)).default));
+    const [W, H] = [640, 360], gpu = createGpu(document.createElement('canvas')), [input, between, output] = [0, 1, 2].map(() => gpu.acquire(W, H, 'rgba8')), own = new Uint8Array(W * H * 4).fill(255);
+    let n = 7;
+    for (let k = 0; k < own.length; k += 4) { n = (n * 16807) % 2147483647; for (let j = 0; j < 3; j++) own[k + j] = [205, 200, 195][j] + (n % 7) - 3; }
+    gpu.upload(input, W, H, own);
+    const light = (a, k) => 0.2126 * a[k] + 0.7152 * a[k + 1] + 0.0722 * a[k + 2];
+    // How far the change of light strays from its own mean in a block of 20 pixels, the mean over the blocks and the versions.
+    return runs.map((versions) => versions.reduce((all, both) => {
+      both.forEach(({ values, seed, shared }, i) => modules[i].create(gpu, { width: W, height: H, seed, shared }).apply({ input: i ? between : input, source: input, output: i ? output : between, values, info: { seconds: 10 }, width: W, height: H }));
+      const drawn = gpu.readback(output);
+      let strays = 0;
+      for (let b = 0; b < 576; b++) { let sum = 0, squares = 0; for (let k = 0; k < 400; k++) { const at = 4 * (((b / 32 | 0) * 20 + (k / 20 | 0)) * W + (b % 32) * 20 + k % 20), v = light(drawn, at) - light(own, at); sum += v; squares += v * v; } strays += Math.sqrt(Math.max(0, squares / 400 - (sum / 400) ** 2)); }
+      return all + strays / 576 / versions.length;
+    }, 0));
+  }, { names, runs });
+  console.log(`# on pale cloth the pattern strays by ${half.toFixed(2)} levels at 0.5 and ${above.toFixed(2)} at 0.65: ${(above / half).toFixed(3)} times`);
+  assert.ok(above >= half, `${above} at 0.65 and ${half} at 0.5`);
+});

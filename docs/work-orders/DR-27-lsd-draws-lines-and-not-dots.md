@@ -1,6 +1,6 @@
 # DR-27: LSD draws lines, not dots
 
-> **Status 2026-12-27:** built on `dr-27`, not merged. What came of it is in `docs/reports/DR-27.md`. Every figure in it is guessed and nobody has rated it.
+> **Status 2026-12-27:** built on `dr-27` and reviewed twice, for its code and in motion. A second round is asked for in the last section. Not merged. Every figure in it is guessed and nobody has rated it.
 
 **Branch:** `dr-27`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session.
 
@@ -64,3 +64,29 @@ These pass before you push: `surface-geometry`, `lead`, `pale-walls`, `settle`, 
 - This order's status line. Not `docs/PLAN.md`, `docs/PROGRESS.json` or `docs/LOG.md`.
 
 The rating sets, the substance buttons and the README's pictures are made again by the main session when this is merged.
+
+## Second round
+
+Two reviewers read and watched `dr-27` at d54fc1c. In motion the lines stay whole and on their surfaces, from 270 to 1080 rows. They come in with no jump, and the flash count is as before. Nothing is changed at 0.15 of `lead` or under. The answer to your question is yes: both of those mends get a test. Merge the session branch into yours first.
+
+1. **The pattern has to grow to the top.** By the ridges and the tiles together it is strongest at 0.6 and weaker from 0.65 to 1. The decision of 2026-12-04 forbids that, and `tests/test_profile.py` cannot see an effect that only the page draws. `DR-27/second-round.patch` is on your code and mends it: the groove is 1.2 times as strong past `TURNS`, and `edge` climbs from 1.4 at 0.5 to 1.5 at 0.6 and 2 at 0.7. Looked at from stills on the four pictures, in a slightly stronger version: the lines stay in the moss and on the road.
+2. **`lines.mjs` was wrong and is mended.** It did not hand the tiles the untouched picture, as the page does. It also prints `all` now, the mean strength of the two patterns. The first round's `weakest` figures for the room move by up to 1.1 levels. Put the new ones in the report.
+
+   | `all`, mean of four versions, at 0.5, 0.6, 0.65, 0.7, 0.75, 0.85, 1 | Before DR-27 | At d54fc1c | With the patch |
+   |---|---|---|---|
+   | room | 15.5 17.4 17.3 18.2 18.4 18.9 19.7 | 15.5 18.7 17.5 16.5 16.6 17.0 17.6 | 15.5 17.8 18.0 18.2 18.4 18.8 19.5 |
+   | hillside | 11.4 12.7 12.9 13.3 13.4 13.5 13.8 | 11.4 13.9 13.1 12.4 12.5 12.6 12.8 | 11.4 13.2 13.5 13.7 13.8 13.9 14.2 |
+   | pale cloth | 15.7 17.7 16.7 18.1 18.5 19.3 20.7 | 15.7 18.0 16.0 14.9 15.1 15.6 16.5 | 15.7 17.2 16.3 16.3 16.5 17.0 18.0 |
+
+   Bounds: on the room and the hillside no level from 0.65 up is under 0.6's. On pale cloth 1 is not under 0.6, and no level between is under 0.93 of it.
+3. **`move.mjs` at 1.** It counts blocks that change by over 10 levels, so stronger lines raise the count with no more movement. With the patch versions 0 and 1 give 0.77 and 0.73, worst 6.1 and 5.7. Today's page gives 0.64 and 0.73, worst 5.3 and 5.9. The bound at 1 is now 0.85 and 6.5. At 0.75 it stands as it was.
+4. **Tests,** in `web/tests/surface-geometry.test.mjs`. Each has to fail without what it guards: try it, restore the file, and give the figures.
+   - The stars' angles, and pale cloth at 0.65 against 0.5: `DR-27/second-round-tests.txt` has both as the reviewer ran them on d54fc1c. The first gave 0.500, 0.407 and 0.407 as built, 0.788 with the hexagons' old angles, 0.615 and 0.616 with the others'. The second gave 1.016 times as built and 0.982 with the lines whole at 0.7. Both pass with the patch too, and the second fails there with `amount` and `texture` whole at 0.7. Give its new figures: `edge` is whole at 0.7 in the patch itself, so its margin has moved.
+   - The draft's `line` and `tint` at 0.58 equal those at 1. The second test cannot see them.
+   - The pattern grows to the top: on the room picture `all` at 1 is not under `all` at 0.6. It has to fail at d54fc1c's values.
+   - The tiles past `TURNS` are 1.8 times as wide (read `l.tile` at `lead` 0.1 and 1), and at `tone` 0 and `tint` 0 the lines make dark cloth lighter and pale cloth darker in the mean.
+   - Lines that run unbroken over a crossing, and the evening-out of the grain, are looked at only. Say so in the test file's head, where it says what is not tested.
+5. **Words.** `lift` has its own large pattern, and its lines switch at 0.15 too, at once. No draft sets it: say so in its `does` text and take "none is seen to switch" back for it. In the head comment, "No figure stands across the front" is no longer so past `TURNS`: a figure comes nearer to the front and the front cuts its rim. The same half sentence goes into `docs/EFFECTS.md` and `docs/page/prototypes.md`.
+6. Draw the two sheets again, run the checks and the test files above again, and bring the report up to date. State what the first round said and what changed.
+
+Left alone here: the lines stand double while the camera pans. The page mixes the drifted picture with the one before it. That is DR-28.
