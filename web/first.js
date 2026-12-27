@@ -81,6 +81,7 @@
     'lib/flash.js',
     'lib/follow.js',
     'lib/fractal-space.js',
+    'lib/frame.js',
     'lib/gpu.js',
     'lib/guard.js',
     'lib/hash-glsl.js',
@@ -131,6 +132,7 @@
     'lib/textured.js',
     'lib/things.js',
     'lib/video.js',
+    'lib/walls.js',
     'lib/warp-glsl.js',
     'lib/webm.js',
   ];

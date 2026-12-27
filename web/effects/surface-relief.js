@@ -17,9 +17,12 @@
 //      it; `agree` (0 to 1) is how well they do.
 //      Where ridges may stand: on places with fine detail among neighbours of their own lightness, less on plain ones by
 //      `texture`, and on none that is taken for a sky. A plain place much lighter than the lower half of the frame is one,
-//      unless the frame looks like a room (GROUND says how). So is a plain place no lighter than that, over snow or mist, if
+//      unless the frame looks like a room (lib/frame.js says how). So is a plain place no lighter than that, over snow or mist, if
 //      it is as light as the plain part of the top edge and joined to it. A wall that cannot be told from a sky is left
 //      clean: a sky full of coils is seen at once, and a clean wall is not.
+//      In a room each place is judged too (lib/walls.js). A window with a sky in it is told by its colour and takes
+//      little. A pale wall takes ridges as strong as a mid-grey one does. The outlines of pale things, such as a door in a white
+//      wall, stay clear, so that the ridges lie on the wall and the door is still read.
 //   3. Whorls. Centres stand on a jittered lattice of `WHORL * size` in the scene. Round each the ridges want to run in
 //      rings, wound a little into a spiral by chance. Where the surface has little grain, `whorls` lets them.
 //   4. The ridges. Noise that sticks to the scene, with the scene's own fine detail added so that ridges form on real
@@ -59,6 +62,8 @@ import { TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { meanLightness } from '../lib/adapt.js';
 import { LEAD_GLSL } from '../lib/lead.js';
+import { framePrograms, frameSays, CEILING_GLSL } from '../lib/frame.js';
+import { PLACE_GLSL, wallPrograms, wallSays } from '../lib/walls.js';
 import { AT_GLSL, BLUR_PAIRS, EVEN, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
@@ -76,73 +81,6 @@ const REACH = 2;         // how many cells away an eye can still be seen
 export const MOST_CELLS = 96;   // the most cells each way that are looked over for eyes: beyond them there are none
 const CHANGE = 9.0;      // seconds for one set of noise to give way to the next
 
-// What the frame says of its sky: r the mean lightness of the lower half, where the ground is; g how surely the top of the
-// frame is a pale sky over pale ground, 0 to 1; b the lightness of that top; a how surely the light plain places are the
-// walls of a room. The figures were measured on the trial pictures (docs/reports/FX-84.md).
-const GROUND = `
-uniform sampler2D uNear;
-uniform sampler2D uTextured;
-out vec4 outColour;
-${TEXTURED_AT}
-/** Blue's share of the light less red's: above 0 for a blue sky, 0 for grey, below it for a warm wall or a sunset. */
-float coolness(vec3 light) { return (light.b - light.r) / (light.r + light.g + light.b + 1e-6); }
-void main() {
-  vec2 size = vec2(textureSize(uNear, 0));
-  float sum = 0.0, rough = 0.0;
-  for (int y = 0; y < 24; y++) for (int x = 0; x < 48; x++) {
-    ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.5 + (float(y) + 0.5) / 48.0));
-    sum += texelFetch(uNear, p, 0).a;
-    rough += texturedAt(uTextured, vec2(p));
-  }
-  float ground = max(sum / 1152.0, 1e-3);
-  rough /= 1152.0;
-
-  // The top edge: how much of it is plain and not darker than the ground, how light and how cool that part is.
-  float plain = 0.0, light = 0.0, cool = 0.0;
-  for (int y = 0; y < 3; y++) for (int x = 0; x < 48; x++) {
-    ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, 0.02 + 0.03 * float(y)));
-    vec4 near = texelFetch(uNear, p, 0);
-    float w = (1.0 - texturedAt(uTextured, vec2(p))) * smoothstep(0.75, 0.9, near.a / ground);
-    plain += w;
-    light += w * near.a;
-    cool += w * coolness(near.rgb);
-  }
-  float top = light / max(plain, 1e-3);
-  cool /= max(plain, 1e-3);
-  // How much of the lower half is unlike it: a frame that is all one wall, or all one cloud, has no sky to spare.
-  float unlike = 0.0;
-  for (int y = 0; y < 12; y++) for (int x = 0; x < 24; x++) {
-    ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 24.0, 0.5 + (float(y) + 0.5) / 24.0));
-    unlike += max(texturedAt(uTextured, vec2(p)), smoothstep(0.08, 0.2, abs(texelFetch(uNear, p, 0).a - top) / max(top, 1e-3)));
-  }
-  // Warmth counts against a sky only over a smooth floor: over rough ground a warm pale top is left clean too.
-  float pale = smoothstep(0.15, 0.35, plain / 144.0) * smoothstep(0.15, 0.35, unlike / 288.0)
-    * max(smoothstep(-0.045, -0.01, cool), smoothstep(0.6, 0.8, rough));
-
-  // The light plain places: how much of the frame's third quarter they fill, and how much their colour differs along a row.
-  // A room's walls run down past the middle, over a smooth floor, are broken along the top by what hangs there, and take
-  // lamplight here and daylight there. All four are asked for, since each is true of some sky.
-  float low = 0.0, all = 0.0, spread = 0.0;
-  for (int y = 0; y < 24; y++) {
-    float w1 = 0.0, c1 = 0.0, c2 = 0.0;
-    for (int x = 0; x < 48; x++) {
-      ivec2 p = ivec2(size * vec2((float(x) + 0.5) / 48.0, (float(y) + 0.5) / 32.0));
-      vec4 near = texelFetch(uNear, p, 0);
-      float w = (1.0 - texturedAt(uTextured, vec2(p))) * smoothstep(1.3, 1.6, near.a / ground), c = coolness(near.rgb);
-      w1 += w;
-      c1 += w * c;
-      c2 += w * c * c;
-    }
-    if (y >= 16) low += w1 / 384.0;
-    all += w1;
-    spread += c2 - c1 * c1 / max(w1, 1e-3);
-  }
-  spread = sqrt(max(0.0, spread) / max(all, 1e-3));
-  float wall = (1.0 - smoothstep(0.6, 0.8, rough)) * smoothstep(0.12, 0.28, low)
-    * (1.0 - smoothstep(0.6, 0.8, plain / 144.0)) * smoothstep(0.04, 0.07, spread);
-  outColour = vec4(ground, pale, top, wall);
-}`;
-
 // Where ridges may stand, 0 to 1 (x), and how surely the place is sky (y).
 const STAND_GLSL = `
 uniform sampler2D uNear;
@@ -151,6 +89,8 @@ uniform sampler2D uGround;
 uniform float uTexture;
 uniform float uCeiling;
 ${TEXTURED_AT}
+${CEILING_GLSL}
+${PLACE_GLSL}
 vec2 standing(ivec2 here) {
   vec4 near = texelFetch(uNear, here, 0);
   vec4 frame = texelFetch(uGround, ivec2(0), 0);
@@ -166,9 +106,14 @@ vec2 standing(ivec2 here) {
     }
     sky = max(sky, frame.g * smoothstep(0.7, 0.82, near.a / max(frame.b, 1e-3)) * smoothstep(0.45, 0.7, like / 12.0));
   }
-  sky *= 1.0 - frame.a;
+  // In a room no place is one but what is seen in a window.
+  float pane = windowAt(frame, near, (float(here.y) + 0.5) / float(textureSize(uNear, 0).y));
+  sky = max(sky * (1.0 - min(frame.a, 1.0)), pane);
   float mask = mix(1.0, textured, max(uTexture, sky));
-  return vec2(mask * (1.0 - smoothstep(uCeiling, uCeiling + 0.12, near.a)), sky);
+  // Twigs and roofs behind the glass are textured and would keep their ridges, so all of a window takes less.
+  mask *= mix(underCeiling(near.a, uCeiling, frame.a), underCeiling(near.a, uCeiling, 0.0), pane) * (1.0 - 0.7 * pane);
+  mask *= heldBack(frame, near);
+  return vec2(mask, sky);
 }
 `;
 
@@ -356,15 +301,15 @@ void main() {
 // How far the ridges keep clear of a sky, for `skyline`: four small maps at half the field's size, with a blur between them.
 // SKY says where the sky is (g) and where it is plain besides (r): a light stone on the ground is as light as a sky, and is not
 // plain. It asks for more than `standing` does, since what is taken for a sky here loses its ridges for a ridge's width all round:
-// 1.55 to 1.75 times the ground's lightness, or 1.15 to 1.35 where it is blue. The pale walls of rooms are at 1.3 to 1.6 and none
-// of them blue; most skies are at 1.7 to 2.5, and dim ones blue. A grey sky over snow or in mist has no fade before it.
+// 1.55 to 1.75 times the ground's lightness, or 1.15 to 1.35 where it is blue. Most skies are at 1.7 to 2.5, and dim ones blue. A grey
+// sky over snow or in mist has no fade before it. In a room (lib/frame.js) nothing here is a sky, and from half surely a room on it is
+// wholly one: a pale wall may be as light as a sky, and a window's sky is told by lib/walls.js.
 // A sky is never plain close to its own edge, so CLEAN takes it on from its plain part, blurred, to what is as light
 // beside it. CLEAR reads that, blurred over half a ridge: 1 where the ridges may stand, 0 at the edge.
 const SKY = `
 uniform sampler2D uNear;
 uniform sampler2D uTextured;
 uniform sampler2D uGround;
-uniform float uRoom;         // 1, or 2 where a frame that is half surely a room is one
 out vec4 outColour;
 ${TEXTURED_AT}
 void main() {
@@ -372,7 +317,7 @@ void main() {
   vec4 frame = texelFetch(uGround, ivec2(0), 0);
   vec4 near = texelFetch(uNear, here, 0);
   float blue = smoothstep(0.04, 0.14, (near.b - near.r) / (near.r + near.g + near.b + 1e-6)), least = mix(1.55, 1.15, blue);
-  float sky = smoothstep(least, least + 0.2, near.a / frame.r) * (1.0 - min(uRoom * frame.a, 1.0));
+  float sky = smoothstep(least, least + 0.2, near.a / frame.r) * (1.0 - min(2.0 * frame.a, 1.0));
   outColour = vec4(sky * (1.0 - smoothstep(0.5, 1.0, texturedAt(uTextured, vec2(here) + 0.5))), sky, 0.0, 1.0);
 }`;
 
@@ -452,6 +397,8 @@ void main() {
   // Where the two ways cancel, the way turns about within a pixel or two: nothing stands there.
   mask *= smoothstep(0.02, 0.16, length(both));
   if (uSkyline > 0.0) mask *= mix(1.0, texturedAt(uClear, vec2(here)), uSkyline);
+  // After the eyes, so that none hides a door's edge.
+  mask *= besideOutline(texelFetch(uGround, ivec2(0), 0), uNear, here, texelFetch(uNear, here, 0), texturedAt(uTextured, vec2(here)));
   outColour = vec4(run, s, mask);
 }`;
 
@@ -716,16 +663,26 @@ void main() {
     }
     thin = max(thin, both);
   }
-  mask *= 1.0 - (1.0 - frame.a) * smoothstep(0.15, 0.6, thin);
+  mask *= 1.0 - (1.0 - min(frame.a, 1.0)) * smoothstep(0.15, 0.6, thin);
   float eye = uGazing ? texelFetch(uEye, here, 0).b : 0.0;
   if (eye > 0.0) mask += 0.5 * eye * (1.0 - mask) * (1.0 - stand.y) * smoothstep(0.0, 0.3, mask);
-  // Clear of a sky's edge, as the round ridges are.
+  // Clear of a sky's edge and of the outlines of pale things, as the round ridges are.
   if (uSkyline > 0.0) mask *= mix(1.0, texturedAt(uClear, vec2(here)), uSkyline);
+  mask *= besideOutline(frame, uNear, here, texelFetch(uNear, here, 0), texturedAt(uTextured, vec2(here)));
   // Where the tiles of surface-geometry lead, the ridges give way.
   // But not where it is all but black: a tile is a tone of the surface's own light and draws nothing there.
   if (uLead > 0.0) mask *= mix(1.0, ridgesKeep(scenePoint(vec2(here)) / uHigh + uOff), smoothstep(0.02, 0.1, texelFetch(uNear, here, 0).a));
   outColour = vec4(mask, 0.0, 0.0, 1.0);
 }`;
+
+// How much more vivid the relief is than the surface it is made of. It deepens the greens of a meadow, and it turned a warm wall
+// orange. So in a room it is only what the lines of colour take away: together they come to a grey, and draw a wall's own colour
+// down. LSD has them and psilocybin has none. Where a surface is dyed whole (`dye`, as DMT asks) its own colour is gone, and nothing
+// is held. The figure for the lines was fitted to the walls of 18 pictures of rooms at LSD's values, and nobody has rated it.
+const VIVID_GLSL = `
+uniform sampler2D uGround;
+float vividness() { return mix(0.35, 0.17 * uTint, (1.0 - uDye) * min(texelFetch(uGround, ivec2(0), 0).a, 1.0)); }
+`;
 
 const FRAGMENT = `
 uniform sampler2D uImage;
@@ -743,6 +700,7 @@ uniform float uHue;
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${BILINEAR}
+${VIVID_GLSL}
 vec3 light(vec2 p) { return at(uLinear, p).rgb; }
 void main() {
   vec2 here = floor(gl_FragCoord.xy);
@@ -778,7 +736,7 @@ void main() {
     relief *= gain > 1.0 ? min(gain, max(1.0, 0.9 / max(most, 1e-4))) : gain;
   }
   float luminance = dot(relief, LUMINANCE);
-  relief = max(vec3(0.0), luminance + (relief - luminance) * (1.0 + 0.35 * strength));
+  relief = max(vec3(0.0), luminance + (relief - luminance) * (1.0 + vividness() * strength));
   if (uTint > 0.0) {
     // A thin line of colour along each flank of a ridge, its hue turning slowly over the frame and in time.
     float line = exp(-9.0 * h * h) * smoothstep(1.0, 3.5, length(g));
@@ -857,6 +815,7 @@ ${BILINEAR}
 ${SCENE_GLSL}
 ${SURENESS_GLSL}
 ${FIGURE_GLSL}
+${VIVID_GLSL}
 vec3 light(vec2 p) { return at(uLinear, p).rgb; }
 // Cyan, magenta, violet and gold in turn, in linear light, each of luminance near 0.6. Together they come to a
 // grey, so that a surface full of lines keeps its hue seen from afar.
@@ -928,7 +887,7 @@ void main() {
     relief *= gain > 1.0 ? min(gain, max(1.0, 0.9 / max(most, 1e-4))) : gain;
   }
   float luminance = dot(relief, LUMINANCE);
-  relief = max(vec3(0.0), luminance + (relief - luminance) * (1.0 + 0.35 * strength));
+  relief = max(vec3(0.0), luminance + (relief - luminance) * (1.0 + vividness() * strength));
   if (uTint > 0.0) {
     // A ring has one colour all the way round, and keeps it as it travels. The round ridges' line gives way within the first
     // quarter of \`corners\`.
@@ -1006,7 +965,7 @@ export default {
     { name: 'dye', low: 0, high: 1, default: 0, does: 'How far whole ridges turn to deep colours of their own, the hue running from valley to crest and cycling, with the light of the scene kept. At 0 they keep to the surface\'s colours.', strength: false },
     { name: 'speed', low: 0, high: 1, default: 0.15, does: 'How many ridges pass a point in a second.', strength: false, steady: true },
     { name: 'texture', low: 0, high: 1, default: 0.9, does: 'How far the relief keeps to textured places. At 0 it stands on plain ones too.', strength: false },
-    { name: 'ceiling', low: 0, high: 1, default: 0.8, does: 'The lightness above which the relief fades out, so that a pale sky keeps none.', strength: false },
+    { name: 'ceiling', low: 0, high: 1, default: 0.8, does: 'The lightness above which the relief fades out, so that a pale sky keeps none. In a room pale walls keep theirs up to 0.84 at the least, so that a lower ceiling changes nothing there but in a window.', strength: false },
     { name: 'swell', low: 0, high: 1, default: 0, does: 'How far the relief sinks and rises again, each patch of the scene in its own time. At 0 it stands all the time.', strength: false },
     { name: 'breath', low: 2, high: 10, default: 4.3, does: 'The seconds of one rise and fall of the swell.', strength: false, steady: true },
     { name: 'gaze', low: 0, high: 1, default: 0, does: 'How many whorls close into eyes made of the surface\'s own ridges and light. At 0 none do, at 1 about one in five.', strength: false },
@@ -1025,7 +984,8 @@ export default {
       across: gpu.program('surface-relief/across', ACROSS),
       height: gpu.program('surface-relief/height', HEIGHT),
       textured: gpu.program('textured', TEXTURED),
-      ground: gpu.program('surface-relief/ground', GROUND),
+      frame: framePrograms(gpu),
+      wall: wallPrograms(gpu),
       eyes: gpu.program('surface-relief/eyes', EYES),
       eye: gpu.program('surface-relief/eye', eyeShader(false)),
       swell: gpu.program('surface-relief/swell', SWELL),
@@ -1083,7 +1043,9 @@ export default {
         gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: textured });
 
         const ground = gpu.acquire(1, 1, 'rgba32f');
-        gpu.pass({ program: programs.ground, inputs: { uNear: near, uTextured: textured }, target: ground });
+        frameSays(gpu, programs.frame, near, textured, ground);
+        const wall = gpu.acquire(1, 1, 'rgba32f');
+        wallSays(gpu, programs.wall, near, textured, ground, wall);
 
         const moved = movedOf(info);
         const scene = {
@@ -1102,7 +1064,7 @@ export default {
         if (eye) {
           const { base, count } = cellsSeen(scene, fw, fh, cell);
           const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
-          gpu.pass({ program: programs.eyes, inputs: { uSlope: grain, uNear: near, uTextured: textured, uGround: ground }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uGrained: corners > 0 ? 0 : 1, uSeconds: info.seconds }, target: eyes });
+          gpu.pass({ program: programs.eyes, inputs: { uSlope: grain, uNear: near, uTextured: textured, uGround: ground, uWall: wall }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uGrained: corners > 0 ? 0 : 1, uSeconds: info.seconds }, target: eyes });
           gpu.pass({ program: eyeProgram, inputs: { uEyes: eyes }, uniforms: { ...scene, uBase: base, uCell: cell, uWave: wave, ...(corners > 0 ? { uCorners: corners } : {}) }, target: eye });
           gpu.release(eyes);
         }
@@ -1117,9 +1079,7 @@ export default {
           const { sky, clean, clear: last } = skyPrograms();
           const [half, spare, plain] = [0, 1, 2].map(() => take(Math.ceil(fw / 2), Math.ceil(fh / 2)));
           clear = take(Math.ceil(fw / 2), Math.ceil(fh / 2));
-          // Under straight ridges a frame that is half surely a room is one: the page's bedroom, as its camera moves, is 0.7 to 1 of a room, and lost
-          // the ridges on its pale walls (DR-23). Ten outdoor and indoor pictures beside it were none at all.
-          gpu.pass({ program: sky, inputs: { uNear: near, uTextured: textured, uGround: ground }, uniforms: { uRoom: corners > 0 ? 2 : 1 }, target: half });
+          gpu.pass({ program: sky, inputs: { uNear: near, uTextured: textured, uGround: ground }, uniforms: {}, target: half });
           blur(half, spare, plain, 0.35 * wave);
           gpu.pass({ program: clean, inputs: { uSky: half, uPlain: plain }, target: clear });
           blur(clear, spare, plain, 0.25 * wave);
@@ -1129,7 +1089,7 @@ export default {
         if (corners < 1) {   // the round ridges
           gpu.pass({
             program: programs.direction,
-            inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near, uClear: clear ?? near },
+            inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground, uWall: wall, uEye: eye ?? near, uClear: clear ?? near },
             uniforms: { ...scene, uSeed: seed, ...stand, uSkyline: skyline, uGazing: eye !== null, uCell: cell, uWhorls: values.whorls, uTurns: 2 * (turns / 2 - Math.floor(turns / 2)) },
             target: way,
           });
@@ -1157,16 +1117,16 @@ export default {
           gpu.pass({ program: straight.figures, inputs: { uSoft: soft }, uniforms: { ...scene, ...nests, uSeed: seed, uSeconds: info.seconds }, target: figures });
           nearest = gpu.acquire(fw, fh, 'rgba32f');   // whole numbers up to MOST_CELLS squared
           gpu.pass({ program: straight.nearest, inputs: { uFigures: figures, uSoft: soft, uSlope: grain }, uniforms: { ...scene, ...nests, uWave: wave, uHigh: high }, target: nearest });
-          gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uEye: eye ?? near, uClear: clear ?? near }, uniforms: { ...scene, ...stand, uSkyline: skyline, uWave: wave, uGazing: eye !== null, uHigh: high, uOff: 0.5 / high - 0.5 / Math.min(height, 360), uLead: values.lead ?? 0, uShared: shared }, target: standing });
+          gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uWall: wall, uEye: eye ?? near, uClear: clear ?? near }, uniforms: { ...scene, ...stand, uSkyline: skyline, uWave: wave, uGazing: eye !== null, uHigh: high, uOff: 0.5 / high - 0.5 / Math.min(height, 360), uLead: values.lead ?? 0, uShared: shared }, target: standing });
           gpu.pass({ program: straight.height, inputs: { uRound: b, uStanding: standing, uSwelling: swelling ?? near, uEye: eye ?? near }, uniforms: { uCorners: corners, uSwell: swell, uGazing: eye !== null }, target: spare });
           relief = spare;
         }
         gpu.release(mean);
-        gpu.release(ground);
+        gpu.release(wall);
         const linear = gpu.acquire(width, height, 'rgba16f');
         gpu.pass({ program: programs.linear, inputs: { uImage: input }, target: linear });
         const drawn = { uScale: scale, uWave: wave, uApart: high / Math.min(height, FIELD_HEIGHTS.at(-1)), uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uDye: values.dye ?? 0, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) };
-        const inputs = { uImage: input, uLinear: linear, uHeight: relief, uWay: way };
+        const inputs = { uImage: input, uLinear: linear, uHeight: relief, uWay: way, uGround: ground };
         if (corners > 0) {
           // The rings are counted by fours, since that is how their colours go round.
           gpu.pass({ program: straight.draw, inputs: { ...inputs, uFigures: figures, uSoft: soft, uSlope: grain, uNearest: nearest }, uniforms: { ...drawn, ...scene, ...nests, uHigh: high, uCorners: corners, uTravel: 4 * (turns / 4 - Math.floor(turns / 4)) }, target: output });
@@ -1174,6 +1134,7 @@ export default {
           gpu.release(nearest);
         } else gpu.pass({ program: programs.draw, inputs, uniforms: drawn, target: output });
         gpu.release(linear);
+        gpu.release(ground);
         for (const t of held) gpu.release(t);
       },
       dispose() {},

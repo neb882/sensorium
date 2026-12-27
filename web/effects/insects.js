@@ -643,8 +643,9 @@ void main() {
 }`;
 
 /**
- * How surely each cell is sky, 0 to 1, from its lightness, texture and coolness (`cw` by `ch`, rows from the top): the rule of
- * `surface-relief` (its GROUND and STAND_GLSL, which say what each figure is for), worked out here in script.
+ * How surely each cell is sky, 0 to 1, from its lightness, texture and coolness (`cw` by `ch`, rows from the top): the rule
+ * `surface-relief` had until DR-26 (GROUND and STAND_GLSL in web/tests/surface-relief-before.mjs say what each figure is for), worked
+ * out here in script. That effect now guesses at a room by other signs (lib/frame.js), so the two can differ on a pale wall.
  */
 export function skyOf(look, cw, ch) {
   const read = (x, y) => 4 * (clamp(Math.floor(y * ch), 0, ch - 1) * cw + clamp(Math.floor(x * cw), 0, cw - 1));
