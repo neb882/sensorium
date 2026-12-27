@@ -11,7 +11,13 @@
 //   8. no texel of what is told of the frame and its walls reads for long, which a phone may stall on;
 //   9. what has a grain behind blue glass, such as roofs or leaves, takes far less than the same grain on the wall, as a plain sky does;
 //  10. a floor with cool daylight on it is no window: it keeps its pattern, though the same colour higher up is one;
-//  11. the tiles ask the frame as it came in whether it is a room, so ridges drawn before them do not take the tiles off its walls.
+//  11. the tiles ask the frame as it came in whether it is a room, so ridges drawn before them do not take the tiles off its walls;
+//  12. in a run the ridges and the tiles have one guess (lib/room.js), and it is the same at every size drawn;
+//  13. a lamp that is carried across the top edge turns the guess of the run over slowly, though that of each frame alone jumps;
+//  14. a frame drawn again keeps the guess it had, and a run that goes back, jumps on or is cut to another scene takes the frame's own;
+//  15. in a camera that pans from a room to a sky the pattern has left the sky a second later;
+//  16. the guess at the repository's own pictures is what it was, and none outdoors is a room at all;
+//  17. a run holds none of its textures once it is over, and one without the two effects never asks.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
@@ -20,7 +26,7 @@ import { draftValues } from './draftvalues.mjs';
 
 const WIDTH = 480, HEIGHT = 270;
 let site, browser, session;
-before(async () => { site = await serve(); browser = await launch(); session = await openPage(browser, site); await ready(session.page); });
+before(async () => { site = await serve(); browser = await launch(); session = await openPage(browser, site); await ready(session.page); await session.page.evaluate(installRig); });
 after(async () => { await browser?.close(); await site?.close(); });
 
 function picture(colourAt) {
@@ -121,6 +127,54 @@ const SKIES = [
 /** Snow in a wood: no part of the top edge is plain. */
 const wood = picture((x, y, n) => (y < 150 ? trees(n) : [206 + 3 * n, 209 + 3 * n, 214 + 3 * n]));
 
+/**
+ * Puts `rig` in the page: a run of the named effects in a Session, as the page draws them. `draw(image, values, info)` gives the frame's bytes.
+ * `guess` has how surely the frame just drawn was a room to the ridges and to the tiles, as their shaders were told it, `lone(image)` what one
+ * frame says alone, `asked` how many guesses have been made, and `held()` the textures that are out.
+ */
+function installRig() {
+  window.rig = async (names, width, height) => {
+    const [{ createGpu }, { createRenderer, Session }, { createRoom }, { prototypeEntries }, { versionSeed }, { default: modules }, effects] = await Promise.all([
+      ...['gpu', 'render', 'room', 'prototypes', 'seed'].map((name) => import(`./lib/${name}.js`)), import('./effects/index.js'), fetch('effects.json').then((r) => r.json())]);
+    const gpu = createGpu(document.createElement('canvas')), { pass, acquire, release } = gpu, out = new Set(), guess = {};
+    const catalogue = [...effects, ...prototypeEntries(modules, effects)], entries = names.map((name) => catalogue.find((e) => e.name === name));
+    const rig = { guess, asked: 0, held: () => out.size };
+    gpu.acquire = (...size) => { const texture = acquire(...size); out.add(texture); return texture; };
+    gpu.release = (texture) => { out.delete(texture); release(texture); };
+    gpu.pass = (what) => {
+      pass(what);
+      const { uGround, uHeight, uSoft, uWall, uScan } = what.inputs ?? {};
+      if (uScan) rig.asked++;
+      if (uGround && uHeight) guess.ridges = gpu.readFloats(uGround)[3];
+      if (uGround && uSoft && uWall) guess.tiles = gpu.readFloats(uGround)[3];
+    };
+    // The seed of version 0 for an effect that stands fourth in its draft's list, as the ridges do in LSD's and psilocybin's.
+    const session = new Session(createRenderer(gpu, (name) => modules.find((m) => m.name === name)), width, height, entries, names.map((name) => versionSeed(0, 3, name)));
+    rig.draw = (image, values, info) => session.frame(image, entries.map((e, i) => ({ ...Object.fromEntries(e.params.map((p) => [p.name, p.default])), ...values[i] })), info, { show: false }).data;
+    const told = (room, image, info) => {
+      const source = acquire(width, height, 'rgba8');
+      gpu.upload(source, width, height, image.data);
+      const { said } = room.at(source, width, height, info), a = gpu.readFloats(said)[3];
+      room.done();
+      release(source);
+      return a;
+    };
+    /** The run's guess goes on by a frame that is not drawn. */
+    rig.pass = (image, info) => told(session.room, image, info);
+    rig.lone = (image) => { const room = createRoom(gpu), a = told(room, image, { seconds: 0 }); room.dispose(); return a; };
+    rig.end = () => session.dispose();
+    return rig;
+  };
+  window.pictureOf = async (file, width, height) => {
+    const image = new Image();
+    image.src = `./${file}`;
+    await image.decode();
+    const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0, width, height);
+    return context;
+  };
+}
+
 /** Each of `inputs` drawn with `effect` at `values`, and the guess it was made on ([ground, pale, top, room]). `sources` are the frames as they
  *  came in, where other effects have drawn on the inputs. */
 async function drawEach(effect, inputs, values, { sources = null, seconds = 2 } = {}) {
@@ -133,7 +187,8 @@ async function drawEach(effect, inputs, values, { sources = null, seconds = 2 } 
     const load = (texture, { base64 }) => gpu.upload(texture, width, height, Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
     const given = Object.fromEntries(module.params.map((p) => [p.name, p.default]));
     let guess = null;
-    gpu.pass = (what) => { pass.call(gpu, what); if (what.target?.width === 1 && what.target.height === 1 && what.inputs.uScan) guess = [...gpu.readFloats(what.target)]; };
+    // What the effect's own shaders are given, which is what it draws with: the last pass that has it is the effect's.
+    gpu.pass = (what) => { pass.call(gpu, what); if (what.inputs?.uGround?.width === 1) guess = [...gpu.readFloats(what.inputs.uGround)]; };
     const instance = module.create(gpu, { width, height, seed: 7 });
     return inputs.map((picture, i) => {
       load(input, picture);
@@ -405,6 +460,185 @@ test('no texel of the guess or of the walls reads its textures more often than i
     return { reads, limit: MOST_READS };
   }, { ...pictureArgs(lamplit), values: valuesOf(SETS[0]) });
   console.log(reads);
-  assert.equal(Object.keys(reads).length, 7, 'the passes of the guess and of the walls were not all counted');
+  assert.equal(Object.keys(reads).length, 8, 'the passes of the guess and of the walls were not all counted');
   for (const [key, most] of Object.entries(reads)) assert.ok(most > 0 && most <= limit, `a texel of ${key} reads ${most} times, over ${limit}`);
+});
+
+// --- The guess of a run (lib/room.js) ---
+
+const LSD = ['tracers', 'visual-acuity-enhancement', 'chromatic-aberration', 'surface-relief', 'surface-geometry'];   // the LSD draft's first five
+const TWO = LSD.slice(3);
+const lsdAt = (level, names) => names.map((name) => draftValues('lsd', level, name));
+
+test('the ridges and the tiles of a run have one guess, and it is the same at every size drawn', async () => {
+  const wrong = [];
+  // What LSD draws before the ridges sharpens the picture. Asked what they were given, at 480, 640, 960 and 1280 across, the ridges had
+  // 0.40, 0.78, 0.91 and 0.98 of a room here, and the tiles 1.00 at each.
+  for (const file of ['scenes/dream/shop.jpg']) {
+    const got = await session.page.evaluate(async ({ file, names, values }) => {
+      const list = [];
+      for (const [width, height] of [[480, 270], [640, 360], [960, 540], [1280, 720]]) {
+        const rig = await window.rig(names, width, height), context = await window.pictureOf(file, width, height);
+        rig.draw(context.getImageData(0, 0, width, height), values, { index: 0, seconds: 12, repeat: false });
+        list.push({ ...rig.guess });
+        rig.end();
+      }
+      return list;
+    }, { file, names: LSD, values: lsdAt(1, LSD) });
+    const ridges = got.map((g) => g.ridges);
+    console.log(`${file}: ridges ${ridges.map((g) => g.toFixed(3)).join(' ')}, tiles ${got.map((g) => g.tiles.toFixed(3)).join(' ')}`);
+    if (got.some((g) => g.ridges !== g.tiles)) wrong.push(`${file}: the ridges and the tiles were told different things`);
+    if (Math.max(...ridges) - Math.min(...ridges) > 0.05) wrong.push(`${file}: the guess goes with the size drawn, ${ridges.map((g) => g.toFixed(3)).join(' ')}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('a lamp carried across the top edge turns the guess of a run over slowly', async () => {
+  const { rows, ease } = await session.page.evaluate(async ({ names, values, width, height }) => {
+    const { EASE } = await import('./lib/room.js'), rig = await window.rig(names, width, height), context = await window.pictureOf('scenes/room.jpg', width, height);
+    const plain = context.getImageData(0, 0, width, height), rows = [];
+    for (let n = 0; n < 24; n++) {
+      context.putImageData(plain, 0, 0);
+      context.fillStyle = '#fafdff';   // a lamp as long as three fifths of the frame, held level and then lowered through its top edge
+      context.fillRect(90, 15 * (n % 12) - 60, 300, 24);
+      const image = context.getImageData(0, 0, width, height);
+      rig.draw(image, values, { index: n, seconds: 2 + n / 30, repeat: false });
+      rows.push({ ...rig.guess, lone: rig.lone(image) });
+    }
+    rig.end();
+    return { rows, ease: EASE };
+  }, { names: TWO, values: lsdAt(0.7, TWO), width: WIDTH, height: HEIGHT });
+  const turn = (of) => Math.max(...rows.slice(1).map((r, i) => Math.abs(of(r) - of(rows[i]))));
+  const [lone, ridges, tiles] = [turn((r) => r.lone), turn((r) => r.ridges), turn((r) => r.tiles)], most = 1 - 0.5 ** (1 / 30 / ease);
+  console.log(rows.map((r) => `${r.lone.toFixed(2)}/${r.ridges.toFixed(2)}`).join(' '));
+  console.log(`in one frame: alone ${lone.toFixed(3)}, the ridges ${ridges.toFixed(3)}, the tiles ${tiles.toFixed(3)}, at most ${most.toFixed(3)}`);
+  assert.ok(lone > 0.3, `the frames alone turn by ${lone.toFixed(3)}, so it proves nothing`);
+  assert.ok(ridges > 0.01 && ridges <= most + 1e-4 && tiles <= most + 1e-4, `the guess turned by ${ridges.toFixed(3)} and ${tiles.toFixed(3)} in one frame, over ${most.toFixed(3)}`);
+});
+
+test('a frame drawn again keeps its guess, and after a step back, a long step or a cut the frame has its own', async () => {
+  const got = await session.page.evaluate(async ({ names, values, other, width, height }) => {
+    const rig = await window.rig(names, width, height), said = {};
+    const [room, street] = [await window.pictureOf('scenes/room.jpg', width, height), await window.pictureOf('scenes/dream/street.jpg', width, height)].map((c) => c.getImageData(0, 0, width, height));
+    // Half of a room and half of a street: no cut to the follow, which knows one by the picture. Under it the guess is on its way.
+    const half = new ImageData(width, height);
+    half.data.set(room.data);
+    half.data.set(street.data.subarray(0, 4 * width * 90));
+    let index = 0;
+    const at = (name, image, seconds, repeat = false, given = values) => { rig.draw(image, given, { index: repeat ? index - 1 : index++, seconds, repeat }); said[name] = { ...rig.guess }; };
+    said.room = rig.lone(room); said.half = rig.lone(half); said.street = rig.lone(street);
+    at('first', room, 5);
+    at('on its way', half, 5 + 1 / 30);
+    at('again', half, 5 + 1 / 30, true, other);
+    at('again twice', half, 5 + 1 / 30, true);
+    at('a second back', half, 4 + 1 / 30);
+    at('forward', room, 4 + 2 / 30);
+    at('the same time anew', half, 4 + 2 / 30);
+    at('later', room, 6);
+    at('a long step', half, 6.6);
+    at('later still', room, 7.5);
+    at('a cut', street, 7.5 + 1 / 30);
+    rig.end();
+    return said;
+  }, { names: TWO, values: lsdAt(0.7, TWO), other: lsdAt(1, TWO), width: WIDTH, height: HEIGHT });
+  console.log(Object.entries(got).map(([k, v]) => `${k} ${(v.ridges ?? v).toFixed(3)}`).join(', '));
+  const near = (name, value) => assert.ok(Math.abs(got[name].ridges - value) < 1e-4 && got[name].tiles === got[name].ridges, `${name}: ${got[name].ridges} and ${got[name].tiles}, not ${value}`);
+  assert.ok(got.room > 0.9 && got.half < 0.1 && got['on its way'].ridges > 0.5, 'the two pictures do not differ, or the guess was not on its way, so it proves nothing');
+  near('first', got.room);
+  near('again', got['on its way'].ridges);
+  near('again twice', got['on its way'].ridges);
+  for (const name of ['a second back', 'the same time anew', 'a long step']) near(name, got.half);
+  near('a cut', got.street);
+});
+
+/** The wall of the pan below under the code before DR-26 (a6f98c6), in levels of light at every third frame. */
+const PAN_WALLS = {
+  'blue lsd': [10.12, 9.01, 7.75, 7.85, 9.28, 7.9, 6.81, 2.27, 0.02],
+  'blue psilocybin': [4.89, 4.58, 4.25, 4.46, 4.57, 4.36, 4.34, 4.29, 2.42],
+  'grey lsd': [10.12, 9.14, 8.19, 6.18, 5.29, 4.9, 3.97, 1.82, 0.33],
+  'grey psilocybin': [4.89, 4.58, 4.29, 4.09, 4.55, 4.36, 4.34, 4.29, 4.34],
+};
+test('a second after a pan has turned from a room to a sky, the sky is as clean as it was before pale walls took the pattern', async (t) => {
+  // The bedroom at the left and a sky at the right of one picture. A window moves over it by 5 pixels a frame, 30 frames a second, for 96 frames,
+  // and then stands. Some frames are drawn, every third while the wall is in view, and the guess goes on by every one.
+  const wrong = [], open = [];
+  for (const [name, draft] of [['a blue sky over a smooth pale street', 'lsd'], ['a blue sky over a smooth pale street', 'psilocybin'], ['a grey sky over a smooth pale street', 'lsd'], ['a grey sky over a smooth pale street', 'psilocybin']]) {
+    const rows = await session.page.evaluate(async ({ sky, values, W, H, HORIZON }) => {
+      const rig = await window.rig(['surface-relief'], W, H), context = await window.pictureOf('scenes/room.jpg', W, H), both = new OffscreenCanvas(2 * W, H).getContext('2d', { willReadFrequently: true });
+      const right = new ImageData(W, H), bytes = atob(sky.base64);
+      for (let k = 0; k < bytes.length; k++) right.data[k] = bytes.charCodeAt(k);
+      both.putImageData(context.getImageData(0, 0, W, H), 0, 0);
+      both.putImageData(right, W, 0);
+      const rows = [], light = (d, k) => 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+      for (let n = 0, index = 0; n < 156; n++) {
+        const by = 5 * Math.min(n, 96), image = both.getImageData(by, 0, W, H), info = { seconds: 2 + n / 30, repeat: false };
+        if (n % (n < 36 ? 3 : n < 96 ? 6 : 24)) { if (n < 96) rig.pass(image, { ...info, moved: { cuts: 0 } }); continue; }   // once it stands the guess is gone
+        const got = rig.draw(image, [values], { ...info, index: index++ });
+        const lit = (x0, x1, y0, y1) => {
+          let sum = 0;
+          for (let y = y0; y < y1; y++) for (let k = 4 * (y * W + x0); k < 4 * (y * W + x1); k += 4) sum += Math.abs(light(got, k) - light(image.data, k));
+          return sum / ((x1 - x0) * (y1 - y0));
+        };
+        // The wall left of the chair, and the sky clear of the wall beside it and of the street, each while 20 columns of it are in view.
+        const from = Math.max(0, W + 10 - by), to = 145 - by;
+        rows.push({ n, guess: rig.guess.ridges, wall: to >= 20 ? lit(Math.max(0, 30 - by), to, 10, 80) : null, sky: W - from >= 20 ? lit(from, W, 0, HORIZON - 10) : null });
+      }
+      rig.end();
+      return rows;
+    }, { sky: pictureArgs(SKIES.find(([n]) => n === name)[1]), values: draftValues(draft, 0.5), W: WIDTH, H: HEIGHT, HORIZON });
+    const late = Math.max(...rows.filter((r) => r.n >= 78).map((r) => r.sky)), wall = rows[0].wall;
+    const most = Math.max(...rows.map((r) => r.sky ?? 0)), today = PAN_WALLS[`${name.split(' ')[1]} ${draft}`];
+    const under = Math.max(...rows.filter((r) => r.wall !== null).map((r) => today[r.n / 3] - r.wall));
+    console.log(`${draft}, ${name}: guess ${rows.map((r) => r.guess.toFixed(2)).slice(0, 20).join(' ')}; wall ${wall.toFixed(2)}, sky at most ${most.toFixed(2)}, from frame 78 on ${late.toFixed(2)}, the wall under today's by at most ${under.toFixed(2)}`);
+    if (wall < 5 || !(rows[0].guess > 0.9)) wrong.push(`${draft}, ${name}: the wall is all but bare at the start, so it proves nothing`);
+    if (late > 1) wrong.push(`${draft}, ${name}: the sky takes ${late.toFixed(2)} levels a second after it filled half of the frame`);   // today's take 0.00
+    if (most > wall / 3) open.push(`${draft}, ${name}: the sky takes ${most.toFixed(2)} levels, over a third of the wall's ${wall.toFixed(2)}`);
+    if (under > 2.5) open.push(`${draft}, ${name}: the wall takes ${under.toFixed(2)} levels less than today's`);
+  }
+  assert.deepEqual(wrong, []);
+  await t.test('on the way the sky takes at most a third of the wall, and the wall loses at most 2.5 levels', { todo: 'no set time meets both bounds of DR-26 (docs/reports/DR-26.md)' }, () => assert.deepEqual(open, []));
+});
+
+/** What the tiles took each of the repository's pictures for at b7e21f9, drawn at 480 by 270. */
+const GUESSES = {
+  'scenes/room.jpg': 1, 'scenes/dream/car-park.jpg': 0.988, 'scenes/dream/corridor.jpg': 1.209, 'scenes/dream/kitchen.jpg': 1, 'scenes/dream/living-room.jpg': 1, 'scenes/dream/shop.jpg': 1,
+  'scenes/dream/stairs.jpg': 0.443, 'scenes/dream/street.jpg': 0, 'scenes/dream/waiting-room.jpg': 0, 'scenes/hillside.jpg': 0, 'photo.png': 0,
+};
+test('the repository\'s pictures have the guess they had, and none outdoors is a room', async () => {
+  const wrong = [];
+  const got = await session.page.evaluate(async ({ names, values, files, width, height }) => {
+    const said = {}, rig = await window.rig(names, width, height);
+    // One run that goes back in time for each picture, and so eases none of them.
+    for (const [i, file] of files.entries()) {
+      rig.draw((await window.pictureOf(file, width, height)).getImageData(0, 0, width, height), values, { index: i, seconds: 40 - i, repeat: false });
+      said[file] = { ...rig.guess };
+    }
+    rig.end();
+    return said;
+  }, { names: TWO, values: lsdAt(0.7, TWO), files: Object.keys(GUESSES), width: WIDTH, height: HEIGHT });
+  for (const [file, was] of Object.entries(GUESSES)) {
+    console.log(`${file}: ${got[file].ridges.toFixed(3)}, was ${was.toFixed(3)}`);
+    // Exactly none outdoors: the least of a guess moves bytes there.
+    if (was === 0 ? got[file].ridges !== 0 || got[file].tiles !== 0 : Math.abs(got[file].ridges - was) > 0.02 || got[file].tiles !== got[file].ridges) wrong.push(`${file}: ${got[file].ridges.toFixed(3)} and ${got[file].tiles.toFixed(3)}, not ${was}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('a run gives all its textures back, asks once a frame, and without the two effects never asks', async () => {
+  const got = await session.page.evaluate(async ({ names, values, width, height }) => {
+    const image = (await window.pictureOf('scenes/room.jpg', width, height)).getImageData(0, 0, width, height), info = (n) => ({ index: n, seconds: 2 + n / 30, repeat: false });
+    const rig = await window.rig(names, width, height), held = [];
+    for (let n = 0; n < 3; n++) { rig.draw(image, values, info(n)); held.push(rig.held()); }
+    const { asked } = rig;
+    rig.end();
+    const off = await window.rig([...names, 'contrast'], width, height);
+    off.draw(image, [{ amount: 0 }, { amount: 0 }, { amount: 0.5 }], info(0));
+    off.end();
+    return { held, asked, after: rig.held(), off: off.asked, offAfter: off.held() };
+  }, { names: TWO, values: lsdAt(0.7, TWO), width: WIDTH, height: HEIGHT });
+  console.log(got);
+  // Each frame both effects ask what their own input says of a sky, and the run asks once what the frame says of a room.
+  assert.equal(got.asked, 9);
+  assert.deepEqual([...new Set(got.held)].length, 1, `the textures out grow from frame to frame: ${got.held}`);
+  assert.deepEqual([got.after, got.off, got.offAfter], [0, 0, 0]);
 });

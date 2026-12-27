@@ -12,8 +12,8 @@
 //      of lib/textured.js, which surface-relief shares. STAND joins them into one map of how strongly lines may stand: less on
 //      plain places by `texture`, and none on a sky. In a room a window's sky is told by its colour (lib/walls.js), and
 //      the outline of a pale thing, such as a door in a white wall, stays clear of the tiles.
-//      Whether it is a room is asked of the frame as it came in: the ridges of surface-relief, drawn before the tiles, make a wall's top
-//      edge rough, and the tiles then took a room for none in one version and not in the next.
+//      Whether it is a room is asked of the frame as it came in, once for both effects (lib/room.js): the ridges of surface-relief, drawn
+//      before the tiles, make a wall's top edge rough, and the tiles then took a room for none in one version and not in the next.
 //      The grain is read off a copy of its own (EVEN), and how strongly each figure stands is worked out once, in a table (FIGURES).
 //   2. At full size, the lines, worked out at each pixel and not kept, so that they are crisp at any size. The scene is divided
 //      into patches round points scattered over it. Each has a tiling of its own (hexagons; octagons and squares; or
@@ -46,15 +46,17 @@
 // are mirrored, never the scene. It comes in from the frame's edges, line by line.
 //
 // It keeps to the scene (FX-55): the patches are read at the scene's point, the pixel taken back through the inverse of
-// `info.moved`'s map. The large pattern of `lift` keeps to the frame. Nothing is held from one frame to the next.
+// `info.moved`'s map. The large pattern of `lift` keeps to the frame. Nothing is held from one frame to the next but how
+// surely it is a room, which the run holds.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { meanLightness } from '../lib/adapt.js';
 import { LEAD_GLSL } from '../lib/lead.js';
-import { framePrograms, frameSays, CEILING_GLSL } from '../lib/frame.js';
-import { PLACE_GLSL, wallPrograms, wallSays } from '../lib/walls.js';
-import { AT_GLSL, BLUR_PAIRS, EVEN, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
+import { frameSays, CEILING_GLSL } from '../lib/frame.js';
+import { roomInputs, roomPrograms } from '../lib/room.js';
+import { PLACE_GLSL } from '../lib/walls.js';
+import { AT_GLSL, EVEN, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -72,8 +74,7 @@ const STAND = `
 uniform sampler2D uNear;
 uniform sampler2D uSoft;
 uniform sampler2D uTextured;
-uniform sampler2D uGround;
-uniform sampler2D uRoom;     // the same of the frame as it came in, before other effects drew on it
+uniform sampler2D uGround;   // what is said of the frame's sky, and how surely it is a room (a)
 uniform float uTexture;
 uniform float uCeiling;
 out vec4 outColour;
@@ -86,16 +87,17 @@ void main() {
   vec4 near = texelFetch(uNear, here, 0);
   vec4 soft = at(uSoft, (vec2(here) + 0.5) * vec2(textureSize(uSoft, 0)) / vec2(textureSize(uNear, 0)) - 0.5);
   float textured = texturedAt(uTextured, vec2(here));
-  // surface-relief takes for a sky what is 1.3 to 1.6 times as light as the ground, and so spares the pale walls of
-  // web/scenes/room.jpg, at 1.7 to 1.8. Walls come first here, and the sky of web/scenes/hillside.jpg stands at 2.3 to 2.6.
-  vec4 frame = vec4(texelFetch(uGround, ivec2(0), 0).rgb, texelFetch(uRoom, ivec2(0), 0).a);
-  float pane = windowAt(frame, near, (float(here.y) + 0.5) / float(textureSize(uNear, 0).y));
+  // Where the frame is no room, surface-relief takes for a sky what is 1.3 to 1.6 times as light as the ground. The tiles ask for more:
+  // the pale walls of web/scenes/room.jpg stand at 1.7 to 1.8, and the sky of web/scenes/hillside.jpg at 2.3 to 2.6.
+  vec4 frame = texelFetch(uGround, ivec2(0), 0);
+  vec2 place = (vec2(here) + 0.5) / vec2(textureSize(uNear, 0));
+  float pane = windowAt(frame, place);
   float sky = max(smoothstep(1.75, 1.9, near.a / frame.r) * (1.0 - min(frame.a, 1.0)), pane);
   float mask = mix(1.0, textured, max(uTexture, sky));
   // Twigs against a sky make it look textured, so a sky is held apart by its light alone: no figure touches one.
   float clear = 1.0 - sky;
   mask *= mix(underCeiling(near.a, uCeiling, frame.a), underCeiling(near.a, uCeiling, 0.0), pane) * (1.0 - 0.7 * pane);
-  outColour = vec4(mask, soft.a, besideOutline(frame, uNear, here, near, textured), clear);
+  outColour = vec4(mask, soft.a, besideOutline(frame, place), clear);
 }`;
 
 /** The tilings. The tests build a shader of their own from this same text. */
@@ -636,20 +638,16 @@ export default {
   ],
   create(gpu, { seed, shared = 0 }) {
     const programs = {
-      field: gpu.program('textured/field', FIELD),
+      ...roomPrograms(gpu),
       even: gpu.program('textured/even', EVEN),
-      blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
       slope: gpu.program('textured/slope', SLOPE),
-      textured: gpu.program('textured', TEXTURED),
-      frame: framePrograms(gpu),
-      wall: wallPrograms(gpu),
       stand: gpu.program('surface-geometry/stand', STAND),
       patches: gpu.program('surface-geometry/patches', PATCHES),
       figures: gpu.program('surface-geometry/figures', FIGURES),
       draw: gpu.program('surface-geometry', FRAGMENT),
     };
     return {
-      apply({ input, source = input, output, values, info, width, height }) {
+      apply({ input, source = input, room = null, output, values, info, width, height }) {
         const scale = Math.max(1, height / FIELD_HEIGHT);
         const fw = Math.ceil(width / scale), fh = Math.ceil(height / scale);
         const high = height / scale;
@@ -673,21 +671,12 @@ export default {
         gpu.pass({ program: programs.slope, inputs: { uNear: soft }, target: c });
         blur(c, d, slope, GRAIN * rows);
         gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: textured });
-        const ground = take(1, 1), wall = take(1, 1);
+        const ground = gpu.acquire(1, 1, 'rgba32f');
         frameSays(gpu, programs.frame, near, textured, ground);
-        let room = ground;
-        if (source === input) wallSays(gpu, programs.wall, near, textured, ground, wall);
-        else {
-          const [first, plain, spare] = [take(), take(), take()], grained = take(Math.ceil(fw / 2), Math.ceil(fh / 2)), light = meanLightness(gpu, source, width, height);
-          room = take(1, 1);
-          gpu.pass({ program: programs.field, inputs: { uImage: source, uMean: light }, uniforms: { uAdapt: values.adapt, uScale: scale }, target: first });
-          gpu.release(light);
-          blur(first, spare, plain, NEAR * high);
-          gpu.pass({ program: programs.textured, inputs: { uField: first, uNear: plain }, uniforms: { uStep: 0.0065 * high }, target: grained });
-          frameSays(gpu, programs.frame, plain, grained, room);
-          wallSays(gpu, programs.wall, plain, grained, room, wall);
-        }
-        gpu.pass({ program: programs.stand, inputs: { uNear: near, uSoft: soft, uTextured: textured, uGround: ground, uRoom: room, uWall: wall }, uniforms: { uTexture: values.texture, uCeiling: values.ceiling }, target: stand });
+        const asked = roomInputs(gpu, programs, { room, input, source, near, textured, ground, width, height });
+        gpu.pass({ program: programs.stand, inputs: { uNear: near, uSoft: soft, uTextured: textured, ...asked.inputs }, uniforms: { uTexture: values.texture, uCeiling: values.ceiling }, target: stand });
+        asked.release();
+        gpu.release(ground);
         const moved = movedOf(info);
         const scene = {
           uMoved: [moved.x / scale, moved.y / scale],

@@ -1,7 +1,8 @@
 // What a frame says of its sky, in one texel: r the mean lightness of the lower half, where the ground is; g how surely the top
 // of the frame is a pale sky over pale ground, 0 to 1; b the lightness of that top; a how surely the frame is the inside of a
 // room, where what is light and plain is a wall, 0 to 1, times 1 to 2 by how much of the frame is a wall as white as a lamp.
-// surface-relief and surface-geometry both read it, each from its own copy.
+// surface-relief and surface-geometry each ask it of their own input, for the sky (r, g, b). For the room (a) both ask the frame as it came in,
+// once for the two (lib/room.js).
 //
 // It takes tens of thousands of reads. In one texel that is one very long run of the card, on which a phone may stall or which its
 // driver may stop. So four passes into small strips share them, and no texel reads more than MOST_READS times:

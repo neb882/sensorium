@@ -55,16 +55,18 @@
 //
 // It keeps to the scene (FX-55): the noise and the whorls are read at the scene's point, the pixel taken back through the
 // inverse of `info.moved`'s map. A fast move of the camera dims it a little (`dims`, lib/render.js). It holds nothing from
-// one frame to the next: the same frame at the same seconds gives the same pixels. At `amount` 0 the profile leaves it out.
+// one frame to the next but how surely the frame is a room, which the run holds (lib/room.js): else the same frame at the same seconds
+// gives the same pixels. At `amount` 0 the profile leaves it out.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { movedOf } from '../lib/follow.js';
 import { meanLightness } from '../lib/adapt.js';
 import { LEAD_GLSL } from '../lib/lead.js';
-import { framePrograms, frameSays, CEILING_GLSL } from '../lib/frame.js';
-import { PLACE_GLSL, wallPrograms, wallSays } from '../lib/walls.js';
-import { AT_GLSL, BLUR_PAIRS, EVEN, FIELD, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED, TEXTURED_AT } from '../lib/textured.js';
+import { frameSays, CEILING_GLSL } from '../lib/frame.js';
+import { roomInputs, roomPrograms } from '../lib/room.js';
+import { PLACE_GLSL } from '../lib/walls.js';
+import { AT_GLSL, EVEN, SCENE_GLSL, SLOPE, SLOPE_SCALE, TEXTURED_AT } from '../lib/textured.js';
 
 export const prototype = true;
 
@@ -107,7 +109,7 @@ vec2 standing(ivec2 here) {
     sky = max(sky, frame.g * smoothstep(0.7, 0.82, near.a / max(frame.b, 1e-3)) * smoothstep(0.45, 0.7, like / 12.0));
   }
   // In a room no place is one but what is seen in a window.
-  float pane = windowAt(frame, near, (float(here.y) + 0.5) / float(textureSize(uNear, 0).y));
+  float pane = windowAt(frame, (vec2(here) + 0.5) / vec2(textureSize(uNear, 0)));
   sky = max(sky * (1.0 - min(frame.a, 1.0)), pane);
   float mask = mix(1.0, textured, max(uTexture, sky));
   // Twigs and roofs behind the glass are textured and would keep their ridges, so all of a window takes less.
@@ -398,7 +400,7 @@ void main() {
   mask *= smoothstep(0.02, 0.16, length(both));
   if (uSkyline > 0.0) mask *= mix(1.0, texturedAt(uClear, vec2(here)), uSkyline);
   // After the eyes, so that none hides a door's edge.
-  mask *= besideOutline(texelFetch(uGround, ivec2(0), 0), uNear, here, texelFetch(uNear, here, 0), texturedAt(uTextured, vec2(here)));
+  mask *= besideOutline(texelFetch(uGround, ivec2(0), 0), (vec2(here) + 0.5) / vec2(textureSize(uNear, 0)));
   outColour = vec4(run, s, mask);
 }`;
 
@@ -668,7 +670,7 @@ void main() {
   if (eye > 0.0) mask += 0.5 * eye * (1.0 - mask) * (1.0 - stand.y) * smoothstep(0.0, 0.3, mask);
   // Clear of a sky's edge and of the outlines of pale things, as the round ridges are.
   if (uSkyline > 0.0) mask *= mix(1.0, texturedAt(uClear, vec2(here)), uSkyline);
-  mask *= besideOutline(frame, uNear, here, texelFetch(uNear, here, 0), texturedAt(uTextured, vec2(here)));
+  mask *= besideOutline(frame, (vec2(here) + 0.5) / vec2(textureSize(uNear, 0)));
   // Where the tiles of surface-geometry lead, the ridges give way.
   // But not where it is all but black: a tile is a tone of the surface's own light and draws nothing there.
   if (uLead > 0.0) mask *= mix(1.0, ridgesKeep(scenePoint(vec2(here)) / uHigh + uOff), smoothstep(0.02, 0.1, texelFetch(uNear, here, 0).a));
@@ -975,17 +977,13 @@ export default {
   ],
   create(gpu, { seed, shared = 0 }) {
     const programs = {
-      field: gpu.program('textured/field', FIELD),
-      blur: gpu.program('textured/blur-pairs', BLUR_PAIRS),
+      ...roomPrograms(gpu),
       slope: gpu.program('textured/slope', SLOPE),
       direction: gpu.program('surface-relief/direction', DIRECTION),
       noise: gpu.program('surface-relief/noise', NOISE),
       along: gpu.program('surface-relief/along', ALONG),
       across: gpu.program('surface-relief/across', ACROSS),
       height: gpu.program('surface-relief/height', HEIGHT),
-      textured: gpu.program('textured', TEXTURED),
-      frame: framePrograms(gpu),
-      wall: wallPrograms(gpu),
       eyes: gpu.program('surface-relief/eyes', EYES),
       eye: gpu.program('surface-relief/eye', eyeShader(false)),
       swell: gpu.program('surface-relief/swell', SWELL),
@@ -1009,15 +1007,15 @@ export default {
       draw: gpu.program('surface-relief/corners', FRAGMENT_CORNERS),
     });
     return {
-      apply({ input, output, values, info, width, height }) {
+      apply({ input, source = input, room = null, output, values, info, width, height }) {
         const corners = values.corners ?? 0;
         const scale = Math.max(1, height / fieldRows(values.size));
         const fw = Math.ceil(width / scale), fh = Math.ceil(height / scale);
         const high = height / scale;
         const held = [];
         const take = (w = fw, h = fh) => { const t = gpu.acquire(w, h, 'rgba16f'); held.push(t); return t; };   // half floats, which the card can filter
-        const blur = (source, spare, target, sigma) => {
-          gpu.pass({ program: programs.blur, inputs: { uImage: source }, uniforms: { uStep: [1, 0], uSigma: sigma }, target: spare });
+        const blur = (from, spare, target, sigma) => {
+          gpu.pass({ program: programs.blur, inputs: { uImage: from }, uniforms: { uStep: [1, 0], uSigma: sigma }, target: spare });
           gpu.pass({ program: programs.blur, inputs: { uImage: spare }, uniforms: { uStep: [0, 1], uSigma: sigma }, target });
         };
         const [field, near, slope, way, a, b] = [take(), take(), take(), take(), take(), take()];
@@ -1044,8 +1042,7 @@ export default {
 
         const ground = gpu.acquire(1, 1, 'rgba32f');
         frameSays(gpu, programs.frame, near, textured, ground);
-        const wall = gpu.acquire(1, 1, 'rgba32f');
-        wallSays(gpu, programs.wall, near, textured, ground, wall);
+        const asked = roomInputs(gpu, programs, { room, input, source, near, textured, ground, width, height });
 
         const moved = movedOf(info);
         const scene = {
@@ -1064,7 +1061,7 @@ export default {
         if (eye) {
           const { base, count } = cellsSeen(scene, fw, fh, cell);
           const eyes = gpu.acquire(3 * count[0], count[1], 'rgba32f');   // places in pixels, which a half float rounds
-          gpu.pass({ program: programs.eyes, inputs: { uSlope: grain, uNear: near, uTextured: textured, uGround: ground, uWall: wall }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uGrained: corners > 0 ? 0 : 1, uSeconds: info.seconds }, target: eyes });
+          gpu.pass({ program: programs.eyes, inputs: { uSlope: grain, uNear: near, uTextured: textured, ...asked.inputs }, uniforms: { ...scene, ...stand, uSeed: seed, uBase: base, uCell: cell, uWave: wave, uGaze: gaze, uGrained: corners > 0 ? 0 : 1, uSeconds: info.seconds }, target: eyes });
           gpu.pass({ program: eyeProgram, inputs: { uEyes: eyes }, uniforms: { ...scene, uBase: base, uCell: cell, uWave: wave, ...(corners > 0 ? { uCorners: corners } : {}) }, target: eye });
           gpu.release(eyes);
         }
@@ -1079,7 +1076,7 @@ export default {
           const { sky, clean, clear: last } = skyPrograms();
           const [half, spare, plain] = [0, 1, 2].map(() => take(Math.ceil(fw / 2), Math.ceil(fh / 2)));
           clear = take(Math.ceil(fw / 2), Math.ceil(fh / 2));
-          gpu.pass({ program: sky, inputs: { uNear: near, uTextured: textured, uGround: ground }, uniforms: {}, target: half });
+          gpu.pass({ program: sky, inputs: { uNear: near, uTextured: textured, uGround: asked.inputs.uGround }, uniforms: {}, target: half });
           blur(half, spare, plain, 0.35 * wave);
           gpu.pass({ program: clean, inputs: { uSky: half, uPlain: plain }, target: clear });
           blur(clear, spare, plain, 0.25 * wave);
@@ -1089,7 +1086,7 @@ export default {
         if (corners < 1) {   // the round ridges
           gpu.pass({
             program: programs.direction,
-            inputs: { uSlope: slope, uNear: near, uTextured: textured, uGround: ground, uWall: wall, uEye: eye ?? near, uClear: clear ?? near },
+            inputs: { uSlope: slope, uNear: near, uTextured: textured, ...asked.inputs, uEye: eye ?? near, uClear: clear ?? near },
             uniforms: { ...scene, uSeed: seed, ...stand, uSkyline: skyline, uGazing: eye !== null, uCell: cell, uWhorls: values.whorls, uTurns: 2 * (turns / 2 - Math.floor(turns / 2)) },
             target: way,
           });
@@ -1117,16 +1114,15 @@ export default {
           gpu.pass({ program: straight.figures, inputs: { uSoft: soft }, uniforms: { ...scene, ...nests, uSeed: seed, uSeconds: info.seconds }, target: figures });
           nearest = gpu.acquire(fw, fh, 'rgba32f');   // whole numbers up to MOST_CELLS squared
           gpu.pass({ program: straight.nearest, inputs: { uFigures: figures, uSoft: soft, uSlope: grain }, uniforms: { ...scene, ...nests, uWave: wave, uHigh: high }, target: nearest });
-          gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, uGround: ground, uWall: wall, uEye: eye ?? near, uClear: clear ?? near }, uniforms: { ...scene, ...stand, uSkyline: skyline, uWave: wave, uGazing: eye !== null, uHigh: high, uOff: 0.5 / high - 0.5 / Math.min(height, 360), uLead: values.lead ?? 0, uShared: shared }, target: standing });
+          gpu.pass({ program: straight.standing, inputs: { uNear: near, uTextured: textured, ...asked.inputs, uEye: eye ?? near, uClear: clear ?? near }, uniforms: { ...scene, ...stand, uSkyline: skyline, uWave: wave, uGazing: eye !== null, uHigh: high, uOff: 0.5 / high - 0.5 / Math.min(height, 360), uLead: values.lead ?? 0, uShared: shared }, target: standing });
           gpu.pass({ program: straight.height, inputs: { uRound: b, uStanding: standing, uSwelling: swelling ?? near, uEye: eye ?? near }, uniforms: { uCorners: corners, uSwell: swell, uGazing: eye !== null }, target: spare });
           relief = spare;
         }
         gpu.release(mean);
-        gpu.release(wall);
         const linear = gpu.acquire(width, height, 'rgba16f');
         gpu.pass({ program: programs.linear, inputs: { uImage: input }, target: linear });
         const drawn = { uScale: scale, uWave: wave, uApart: high / Math.min(height, FIELD_HEIGHTS.at(-1)), uAmount: values.amount, uPaint: values.paint * height, uTint: values.tint, uDye: values.dye ?? 0, uHue: 2 * Math.PI * (info.seconds / 11 - Math.floor(info.seconds / 11)) };
-        const inputs = { uImage: input, uLinear: linear, uHeight: relief, uWay: way, uGround: ground };
+        const inputs = { uImage: input, uLinear: linear, uHeight: relief, uWay: way, uGround: asked.inputs.uGround };
         if (corners > 0) {
           // The rings are counted by fours, since that is how their colours go round.
           gpu.pass({ program: straight.draw, inputs: { ...inputs, uFigures: figures, uSoft: soft, uSlope: grain, uNearest: nearest }, uniforms: { ...drawn, ...scene, ...nests, uHigh: high, uCorners: corners, uTravel: 4 * (turns / 4 - Math.floor(turns / 4)) }, target: output });
@@ -1134,6 +1130,7 @@ export default {
           gpu.release(nearest);
         } else gpu.pass({ program: programs.draw, inputs, uniforms: drawn, target: output });
         gpu.release(linear);
+        asked.release();
         gpu.release(ground);
         for (const t of held) gpu.release(t);
       },

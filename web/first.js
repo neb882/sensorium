@@ -98,6 +98,7 @@
     'lib/profile.js',
     'lib/prototypes.js',
     'lib/render.js',
+    'lib/room.js',
     'lib/save-video.js',
     'lib/seed.js',
     'lib/settings.js',

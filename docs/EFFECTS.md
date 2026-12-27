@@ -508,8 +508,11 @@ about the lightest thing in the frame, and it is cool. For a room: what is as li
 half, or the light plain places differ in colour along a row, as under a lamp and by a window. A frame with no plain top
 edge, or over ground as rough as moss, is no room. In a room the ridges fade from a lightness of 0.84 to 0.92 whatever a
 lower `ceiling` says, or from 0.93 to 0.99 where much of the frame is as white as a lamp. They are as strong on a white wall
-as on a mid-grey one, stay clear of the outlines of pale things such as a white door, and do not make the surface more vivid,
-as they do outdoors, beyond what the grey of `tint` takes away. A window with a sky in it is told by being cooler than the
+as on a mid-grey one and stay clear of the outlines of pale things such as a white door. Outdoors they make the surface more vivid.
+In a room they do so only as far as the grey of `tint` takes colour away, as for LSD, and where whole ridges are dyed (`dye`, as for
+DMT), whose surface has lost its own colour. The guess is made once a frame, for the ridges and the tiles together, from the frame
+as it came in. In a video it goes half of its way in a quarter of a second, so that a lamp or a rail that crosses the top edge does not take the
+pattern of a whole wall away at once (`web/lib/room.js`). A window with a sky in it is told by being cooler than the
 wall and light, and not low in the frame. It keeps `ceiling` and takes 0.3 of the pattern (`web/lib/walls.js`). What it gets
 wrong: a large window behind a sheer curtain and a wide window with a grey sky take the pattern, blue-grey daylight on a
 small part of a warm wall is taken for a window, and an evenly lit room without colour is taken for outdoors and its wall
@@ -530,8 +533,7 @@ each other. Every figure is whole, and small whole stars stand at a patch's edge
 turns from stars to crosses and swells, and now and then a front crosses it, behind which it has another tiling. A patch
 grows out from its middle as `amount` rises, so that the figures that stand are joined at any `amount`, and all stand at 1.
 Plain places take less than textured ones, green foliage about as much as stone, and a sky none. In a room pale walls take tiles, and a window
-with a sky in it and the outlines of pale things do not, by the same guess as in `surface-relief` (DR-26), made on the frame as it came in: with
-the ridges on it a room did not look like one. `tint` lays cyan, magenta,
+with a sky in it and the outlines of pale things do not, by the one guess that `surface-relief` has too (DR-26). `tint` lays cyan, magenta,
 violet and gold in the grooves. `lift` carries one large pattern of 6 to 12 folds in from the frame's edges, over the air
 too. `lead` keeps the tiles to patches of their own and leaves the others to the straight ridges of `surface-relief`. The tiles then keep a turn of
 their own and do not lie along a surface's grain, so that no patch fades and leaves its place bare. From `lead` 0.15 up they run on
