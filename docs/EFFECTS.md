@@ -511,7 +511,7 @@ lower `ceiling` says, or from 0.93 to 0.99 where much of the frame is as white a
 as on a mid-grey one and stay clear of the outlines of pale things such as a white door. Outdoors they make the surface more vivid.
 In a room they do so only as far as the grey of `tint` takes colour away, as for LSD, and where whole ridges are dyed (`dye`, as for
 DMT), whose surface has lost its own colour. The guess is made once a frame, for the ridges and the tiles together, from the frame
-as it came in. In a video it goes half of its way in a quarter of a second, so that a lamp or a rail that crosses the top edge does not take the
+as it came in. In a video it goes half of its way in half a second, so that a lamp or a rail that crosses the top edge does not take the
 pattern of a whole wall away at once (`web/lib/room.js`). A window with a sky in it is told by being cooler than the
 wall and light, and not low in the frame. It keeps `ceiling` and takes 0.3 of the pattern (`web/lib/walls.js`). What it gets
 wrong: a large window behind a sheer curtain and a wide window with a grey sky take the pattern, blue-grey daylight on a

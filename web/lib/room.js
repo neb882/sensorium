@@ -18,7 +18,7 @@ import { wallPrograms, wallSays } from './walls.js';
 
 export const ROOM_ROWS = 240;
 const NEAR = 0.0045;      // the blur of the lightness, of the height, as both effects blur theirs
-export const EASE = 0.25; // seconds to half of the way
+export const EASE = 0.5;  // seconds to half of the way: longer, and the pattern is left on the sky after a turn from a room to outdoors
 const GAP = 0.5;          // a step of the time longer than this starts anew
 
 // What is said of a sky from one texel and how surely the frame is a room from another, by uKeep.

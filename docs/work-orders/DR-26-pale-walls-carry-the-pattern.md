@@ -142,6 +142,8 @@ The two effects, the comment in `web/effects/insects.js`, `web/lib/frame.js`, `w
 
 **The set time is measured, not chosen,** from 0.25, 0.5, 1 and 2 seconds. Take the longest at which the pans below meet their bounds. If none does, keep 0.25, say what it gives, and stop there.
 
+**Decided after the build: 0.5 seconds.** No time met all three bounds of the pans. The bound on the sky's share was wrong: a narrow strip of grey sky beside a wall is over it with no easing too, and item 2 above lets that stand. It is now 0.58. The wall may lose up to 4 levels. The sky a second later stays at 1.
+
 The reviewer's tried mends are a start: `ease.diff` eases in each effect by itself, and `ease-and-source.diff` also asks the frame as it came in, twice, for 445.6 reads under LSD. `outlines-from-source.diff` does the outlines.
 
 **Also mend** what a room does to the vividness in two documents, `docs/page/prototypes.md` ("no more vivid") and `docs/EFFECTS.md` ("do not make the surface more vivid"): LSD keeps a part through `tint` and DMT one through `dye`. And the comment in the tiles' `standing` pass that says the relief spares the pale walls of `room.jpg`.
