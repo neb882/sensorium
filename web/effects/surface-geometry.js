@@ -616,7 +616,7 @@ void main() {
   float lit = LINES * mix(0.6, -0.15, smoothstep(0.35, 0.75, round_));
   float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * mix(1.0, 1.2, LINES) * uGroove * (cover.x - cover.y + lit * cover.w);
   // The line also evens out the grain it crosses, or rough ground breaks it into dashes: half as much where the ground is roughest.
-  float then_ = max(now + step_ + 0.6 * LINES * (1.0 - 0.5 * rough) * cover.w * (round_ - now), 0.3 * now);
+  float then_ = max(now + step_ + 0.6 * LINES * min(1.0, uGroove) * (1.0 - 0.5 * rough) * cover.w * (round_ - now), 0.3 * now);
   made *= pow(then_ / now, 2.4);
   if (uTint > 0.0) made = mix(made, four(hue) * dot(made, LUMINANCE), uTint * (1.0 - ${SUNK} * rough) * cover.w);
   float most = max(made.r, max(made.g, made.b));

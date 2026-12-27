@@ -814,6 +814,17 @@ test('where the lines lead a tile is 1.8 times as wide, and a line is lit on dar
   assert.ok(turned[0] > 1.8 && turned[1] < -0.45, `${turned}`);
 });
 
+test('with edge, tone and tint at 0 no line is left, whether the lines lead or not', async () => {
+  // A line also evens out the grain it crosses, so the cloth has a grain. With `edge` 1 it is there.
+  let n = 11;
+  const cloth = picture(() => { n = (n * 16807) % 2147483647; const v = 96 + (n % 64); return [v, v, v]; });
+  const changed = async (lead, edge) => { const out = await draw(cloth, { ...LSD, lead, edge, tone: 0, tint: 0, texture: 0 }, { seconds: 10 }); return out.rgb.reduce((count, v, k) => count + (Math.abs(v - cloth.rgb[k]) > 1), 0); };
+  for (const lead of [0, 1]) {
+    assert.equal(await changed(lead, 0), 0, `lead ${lead}`);
+    assert.ok(await changed(lead, 1) > 1000, `lead ${lead}: with an edge the lines are there`);
+  }
+});
+
 test('over four seeds it covers at least 1.4 times what it did before FX-92, on a hillside and on moss', async () => {
   // The share of the frame's lower 55 percent that moves by more than 20 levels in some channel, over three moments, the mean of seeds
   // 1, 2, 3 and 7. `before` is what the module gave at 6787cdd, measured the same way (docs/reports/FX-92.md). With `tone`, `edge` and

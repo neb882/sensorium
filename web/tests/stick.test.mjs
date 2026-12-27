@@ -1,7 +1,7 @@
 // FX-55: surface effects that stick to the scene, dim on a fast move and come back at rest. One follow per `Session`
 // (web/lib/render.js) gives each frame `info.moved`; `symmetrical-texture-repetition` and `drifting` read their cells and
-// eddies at the scene's point, and those two and `environmental-patterning` are mixed back toward their input by
-// `1 - MOST * d` (web/lib/follow.js). Every moving clip here is a run of windows of the forest picture (960 by 540,
+// eddies at the scene's point. The first and `environmental-patterning` are mixed back toward their input by `1 - MOST * d`
+// (web/lib/follow.js), and `drifting` is told that much of its strengths (DR-28). Every moving clip here is a run of windows of the forest picture (960 by 540,
 // web/tests/followtools.mjs) at 24 frames a second. A value that varies over time (`drifting`'s and the patterning's `speed`)
 // is 0. The profiles are made here, each effect alone or the three together, at values that show them plainly:
 //   - symmetry: `solidity` 1 at intensity 1, `share` 0.8, `texture` 0 (no gate), `outward` 0;
