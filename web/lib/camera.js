@@ -3,6 +3,9 @@
 // video is, and is never sent anywhere: the page has no address to send it to (its Content-Security-Policy allows only its
 // own files).
 //
+// Ten seconds of it can be recorded (WB-76, `Recording`), by a press of the visitor's: the camera's own picture and no sound, into
+// one file that the page holds and opens as a video the visitor chose.
+//
 // The microphone (AU-20) is a second, separate request, made only when the visitor ticks "Let the picture hear the room":
 // `Microphone`. Its sound is heard on this device to move the picture (`sound/live.js`) and is never played, kept or sent.
 // Nothing of the microphone reaches the speakers: its only path to them runs through a gain of 0.
@@ -264,6 +267,91 @@ export async function openCamera() {
   }
   remember(stream.getVideoTracks()[0]);
   return new CameraClip(video, stream);
+}
+
+// ---- ten seconds of the camera (WB-76) ----
+
+export const RECORD_SECONDS = 10;
+export const RECORD_LEAST = 1; // seconds: a shorter recording is not kept. Guessed
+const RECORD_BITS = 8e6; // bits a second. Guessed
+const RECORD_WAIT = 20000; // milliseconds: a recorder told to stop that gives no file in this long has failed
+
+/**
+ * The kinds of file a recording is made as, the first the browser takes. H.264 comes first: Safari records WebM only from 18.4, and a
+ * plain `video/mp4` gives VP9 in Chromium.
+ */
+const RECORD_KINDS = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/mp4', 'video/webm'];
+
+/** The kind this browser records as, or null where it records none of them. */
+export function recordKind() {
+  if (typeof MediaRecorder !== 'function' || typeof MediaRecorder.isTypeSupported !== 'function') return null;
+  return RECORD_KINDS.find((kind) => MediaRecorder.isTypeSupported(kind)) ?? null;
+}
+
+/**
+ * A recording of `track`, the camera's picture, alone. It begins as it is made, or throws what the browser threw. Its seconds count from
+ * the recorder's own `start`. `onFull` is called once RECORD_SECONDS have passed, and `onOver` where the recorder stops unasked: with
+ * true where it failed, and false otherwise, as where its track ended. No timeslice is given: with one, a WebM has no length.
+ */
+export class Recording {
+  constructor(track, kind, { onFull, onOver }) {
+    this.began = null; // performance.now() at the recorder's `start`
+    this.asked = false; // it was told to stop, or dropped
+    this.dropped = false;
+    this.chunks = [];
+    this.timer = null;
+    this.recorder = new MediaRecorder(new MediaStream([track]), { mimeType: kind, videoBitsPerSecond: RECORD_BITS });
+    const { recorder } = this;
+    recorder.onstart = () => {
+      if (this.asked) return;
+      this.began = performance.now();
+      this.timer = setTimeout(onFull, RECORD_SECONDS * 1000);
+    };
+    recorder.ondataavailable = ({ data }) => { if (!this.dropped && data.size) this.chunks.push(data); };
+    this.made = new Promise((resolve) => {
+      let done = false;
+      const over = (failed) => {
+        if (done) return; // a recorder that failed stops after it
+        done = true;
+        clearTimeout(this.timer);
+        const type = (recorder.mimeType || kind).split(';')[0];
+        const file = failed || !this.chunks.length ? null : new File(this.chunks, `recording.${type === 'video/mp4' ? 'mp4' : 'webm'}`, { type });
+        this.chunks = [];
+        resolve(file);
+        if (!this.asked) onOver(failed);
+      };
+      recorder.onerror = () => over(true);
+      recorder.onstop = () => over(false);
+    });
+    recorder.start();
+  }
+
+  /** The seconds recorded so far, 0 before the recorder has started. */
+  get seconds() { return this.began === null ? 0 : (performance.now() - this.began) / 1000; }
+
+  /** Stops it. Resolves with its file, or null where none could be made. */
+  async stop() {
+    this.end();
+    let timer;
+    let waited = 0; // counted a second at a time and only while the page is shown: a page put to sleep wakes with one turn, not with its time up
+    const late = new Promise((resolve) => { timer = setInterval(() => { if (!document.hidden && (waited += 1000) >= RECORD_WAIT) resolve(null); }, 1000); });
+    const file = await Promise.race([this.made, late]);
+    clearInterval(timer);
+    return this.dropped ? null : file;
+  }
+
+  /** Stops it and lets go of what it holds: no file is made. */
+  drop() {
+    this.dropped = true;
+    this.chunks = [];
+    this.end();
+  }
+
+  end() {
+    this.asked = true;
+    clearTimeout(this.timer);
+    if (this.recorder.state !== 'inactive') this.recorder.stop();
+  }
 }
 
 // ---- the microphone (AU-20) ----

@@ -43,8 +43,10 @@ WB-33. A replication of the room the visitor sits in, with no file.
   size: the new size is read and the draw makes a new session at that size, as "Drawn at" does, so the effects' memory and the
   settle start again; the clock, the come-up, the guard, the microphone and the boxes are kept all the same.
 - **What leaves the device.** Nothing, unless the visitor saves a picture and presses "Share the picture" (WB-72, [saving.md](saving.md), "Sharing"). The camera's picture goes into a `<video>` element that is not in the document, is read
-  into the page's own canvases and is drawn on this device. Nothing is recorded, kept or sent: the page has no address to send
-  it to (its Content-Security-Policy allows only its own files). The notice at the top of the page says so.
+  into the page's own canvases and is drawn on this device. Nothing is recorded unless the visitor presses Record, and nothing is
+  sent: the page has no address to send it to (its Content-Security-Policy allows only its own files). A recording is up to ten
+  seconds, kept in this page alone until the visitor closes it or opens another picture or video ("Ten seconds of the camera" below). The
+  notice in About says so.
 - **The come-up.** The camera has no length, so "Come up" takes its share of 60 seconds (12, 20 or 30), timed from when the
   camera started, and climbs once. The 60 is guessed. It has no end, so it has no come-down, and "Come down" is hidden (WB-38).
 - **The flash guard.** It counts and softens the camera's frames exactly as a video's ([flashing.md](flashing.md), "The flash guard"): every frame
@@ -57,7 +59,37 @@ WB-33. A replication of the room the visitor sits in, with no file.
   [The order asked for the input's worst window to be counted from the first 3 seconds. The guard's comparison is left as it is
   for a video, with the input's window of the same second, and not raised to the first seconds' worst: that would let the
   effects flash as much as a flicker the room made once at the start. The 3 seconds are guessed.]
-- **Saving.** "Save picture" saves the frame on show. "Save video" is not offered for the camera (not built yet).
+- **Saving.** "Save picture" saves the frame on show. "Save video" is not offered for the camera itself, but for a recording of it.
+- **Ten seconds of the camera** (WB-76). A round button on the picture (`#record`, where Play stands for a video) records the camera's
+  own picture for ten seconds. It then opens as a video the visitor chose, in the same substance, strength and version, and plays; with
+  reduced motion it waits for Play. The camera goes off as it opens. The film a save makes is drawn again from the recording, every
+  frame, and is not what the screen showed.
+  - **Plain meanwhile.** While it records the camera is drawn with no effect (`drawRecorded`), and the note under the picture says
+    so. [A file of what is drawn holds only what the device drew in time, and drawing the effects took frames from the recorder too:
+    the figures are in `docs/work-orders/WB-76-ten-seconds-of-the-camera.md`.]
+  - **The recorder** (`Recording`, `lib/camera.js`) is given the camera's picture track alone, so there is no sound, whether the
+    microphone's box is ticked or not. It makes H.264 in an MP4 where the browser can, else a WebM, at 8 million bits a second
+    (guessed), and one file.
+  - **The button** shows while the camera runs, in a browser with `MediaRecorder` and what a save needs. "10 s" stands beside it
+    where that fits, and on the page the two do not fade with the rest of the bar, so that they can be found. While it records it is a
+    square with "4 of 10" beside it, or the number alone where that does not fit. "Flip camera" and "Close your eyes" are hidden, the `E`
+    key does nothing, and neither the bar nor the full view's controls fade, so that one tap stops it.
+  - **What ends it early**: a second press; "Stop the camera", or a camera that ends by itself; the page left (hidden), or the track
+    muted; a picture that changes size, as when a phone is turned. What there is opens, if it is at least 1 second (guessed), and the
+    note says why it ended. It opens once the page is shown, and one left in the moment it opens plays once
+    the page is shown. The recorder's 20 seconds to give its file (guessed) are counted only while the page is shown. Under 1 second nothing is kept and the camera goes on, or goes, if it was
+    stopped. A camera that goes on is drawn as after "Hold to compare", and a warm-up that was cut short starts again.
+  - **After a change of size** the page moves the recording to its last frame before it shows it. One that breaks on the way is let go
+    of, with the line "The camera could not be recorded."
+  - **A file with no length** is moved to its far end once, so that the browser works its length out. With none after 5 seconds
+    (guessed) it is let go of with the same line. It was seen with a made-up length only.
+  - **What wins over it**: a file or a scene the visitor chooses, before the press or after it. Where one is still being read as the
+    recording ends, the recording waits, the button is hidden and the note says so, and it opens only if that came to nothing. "Stop the camera"
+    turns the camera and the microphone off at once then too. Substance, strength and version can be changed
+    meanwhile, and the graphics can be lost, and it goes on. During a flip the button does nothing.
+  - **When it goes.** The page lets go of it as something else comes on show. With the camera on again it is what "Stop the camera"
+    goes back to, as any video is, until another picture, video, scene or recording is on show.
+  - **Tests**: `tests/camera-record.test.mjs` (the recording, the button, the save) and `tests/camera-record-ends.test.mjs` (what ends it). Not tried: a phone, Safari, Firefox (`docs/reports/WB-76.md`).
 - **Refused or missing.** One line says why (not allowed, no camera, or it could not be started) and nothing else changes: the
   picture on show stays, and nothing is drawn again.
 - **Hearing the room** (AU-20). While the camera runs, a box shows under its note: "Let the picture hear the room". It is off

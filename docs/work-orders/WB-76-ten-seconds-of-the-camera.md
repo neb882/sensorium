@@ -1,6 +1,6 @@
 # WB-76: ten seconds of the camera, to keep and share
 
-> **Status 2026-12-26:** built on `wb-76` (2ca18f4), whole suite passed, reviewed. Round 2 below is to be built before it is merged.
+> **Status 2026-12-27:** both rounds built and merged. The save of a recording failed once in the last run of `wb-76`, a real fault, and WB-77 mends it.
 
 **Branch:** `wb-76`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own. Lines are those of `7b40ee3`.
 

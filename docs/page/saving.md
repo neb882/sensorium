@@ -9,7 +9,8 @@ of the repository.
 "Save video" (`#save-video`, beside "Save picture" in the Save panel of the main row) shows while a video, a scene of the page's own or a chosen photo is on show (WB-27, WB-72). It makes a
 file of the video drawn through what the page draws now: the profile or the single effect, the intensity and the sliders as
 they are when the button is pressed. It is in `lib/save-video.js`. The file is an MP4, written by `lib/mp4.js`, or a WebM, written by
-`lib/webm.js`: "The kind of file" below says which.
+`lib/webm.js`: "The kind of file" below says which. A recording of the camera (WB-76, [camera.md](camera.md)) is saved as any chosen video is, and the
+save says that it has no sound; Chromium's is an MP4 in fragments, which `lib/demux.js` reads (WB-77), so its frames are decoded (below) and its save goes on while the tab is hidden. (Tried with the page's own fake of a hidden tab. Whether it goes on when a phone is locked is not known.)
 
 A line under the picture (`#preview-note`, 2026-12-08, at the owner's report that the preview falls far behind on their
 device) says so to a visitor while a video or the test video is loaded: a playing video is drawn as fast as the device can
@@ -23,7 +24,7 @@ and `camera.test.mjs` check where it shows.
   report of 2026-12-08: the save stopped unless the tab was in front). `lib/demux.js`, our own reader with no library, lists the
   first video track's compressed frames: of an MP4 or MOV (`moov` and its sample tables; an edit list of one entry at rate 1 is
   applied as ffmpeg's reader, and so Chromium, applies it, the frames before and after the edit decoded and dropped; an empty
-  edit, more entries, another rate or a fragmented file is refused) and of a WebM or Matroska file (Segments and Clusters of
+  edit, more entries or another rate is refused; for a file in fragments see below) and of a WebM or Matroska file (Segments and Clusters of
   unknown size walked to the end; laced frames refused). It gives the codec string (H.264 from `avcC`, AV1 from `av1C`, VP9
   from `vpcC` or else the first key frame's header at level 1.0, VP8), the coded size, the turn of the picture and its colour
   tags. Each frame's bytes are read by a slice of the file. The decoder is fed in decode order, at most 4 frames queued, and
@@ -55,6 +56,19 @@ and `camera.test.mjs` check where it shows.
   hidden or covered tab has not been tried, only the page's own fake of one, as for HK-16 below. CI's test Chromium
   (153.0.8010.12, run 48102784711) and the builder's (158.0.8127.88) both decode `avc1.42E01E`, `avc1.640028`, `avc3.640028`,
   `vp8`, `vp09.00.10.08` and `av01.0.04M.08`, and refuse a bare `vp9`, `hvc1` and `hev1` (`save-decoded.test.mjs`, check 8).
+- **An MP4 in fragments** (WB-77). Chromium records the camera into one: `moov` describes the track and lists no frame, and each `moof` after it
+  lists the frames of one fragment. `lib/demux.js` reads the headers of the boxes and each `moof`, and no `mdat`. A frame's duration, size and
+  flags are taken from its run, else from the fragment's track, else from the track's own defaults; its place from the
+  file, from its fragment or from the end of the track before it; its time from the fragment's own (`tfdt`), else from the end of the fragment before. The frames
+  of fragments stand at the times ffmpeg's reader, and so Chromium, gives them, which differ from a plain file's: an edit list's start is taken off and its
+  length passed over, the first frame is not moved to 0, and with negative composition offsets every frame is shown later by the most negative one. Refused, and so
+  played: frames both in `moov` and in fragments where an edit list or a negative offset moves them, an edit's length that leaves
+  frames out, a frame that is not wholly in the file, a fragment for a time with no frames, fragments that go back in time, and more than 2,097,152 frames. [Before, the
+  save played a recording. Chromium's made-up camera, on a sixth of a core, gives pairs of frames within 2 ms, and a played save
+  can lose one of a pair, show one's picture in the other's place, or fail (docs/reports/WB-76.md, WB-77.md).] Known limits. A WebM holds whole
+  milliseconds. A recording that is one, as Firefox makes, is decoded as before, and where two of its frames stand at one time it is still played.
+  In a saved WebM two frames within a millisecond stand at one time. An MP4 of VP9 that Chromium's recorder writes says level 0, which the decoder refuses, so it is played.
+  An MP4 with two frames at the very same time is played too, and the film then holds one of them.
 - **Each frame at its own time.** The save does not record the screen. Where the file is not decoded (above), for a chosen video
   it opens a second `<video>` of the same file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
   draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame

@@ -268,12 +268,21 @@ async function playedWhole(page, bytes, name, type) {
   return saved;
 }
 
-pageTest('check 7: the way back. A fragmented MP4 and an Ogg file (VP8, a container the reader does not read) are saved whole by the played reader, and the result says so', async (page) => {
+pageTest('WB-77: an MP4 in fragments is decoded. H.264 with B-frames whose times are moved by an edit list (frag_keyframe+delay_moov), by negative offsets (cmaf) or not at all (frag_every_frame), and VP9: saved decoded and played, the same frames at the same times', async (page) => {
+  pattern('whole.mp4', '160x120', 1, ['-g', '10', '-bf', '2']);
+  for (const [name, from, flags] of [['frag-edit.mp4', 'whole.mp4', 'frag_keyframe+delay_moov'], ['frag-cmaf.mp4', 'whole.mp4', 'cmaf'], ['frag-each.mp4', 'whole.mp4', 'frag_every_frame+empty_moov'], ['frag-vp9.mp4', 'disc-vp9.mp4', 'frag_every_frame+empty_moov']]) {
+    const bytes = fs.readFileSync(clip(name, ['-i', path.join(folder, from), '-c', 'copy', '-movflags', flags]));
+    const { played, decoded } = await bothWays(page, bytes, { name, type: 'video/mp4', width: 160, height: 120, duration: from === 'whole.mp4' ? 1 : 2, profile: example, intensity: 0 });
+    console.log(`# ${name}: ${decoded.frames.length} frames, the first at ${decoded.frames[0].seconds.toFixed(4)}`);
+    assert.equal(decoded.frames.length, from === 'whole.mp4' ? 24 : 48, name);
+    sameFrames(decoded, played, { name });
+  }
+});
+
+pageTest('check 7: the way back. An Ogg file (VP8, a container the reader does not read) is saved whole by the played reader, and the result says so', async (page) => {
   const source = path.join(folder, 'disc-back.webm');
   fs.writeFileSync(source, discClip);
-  const frag = fs.readFileSync(clip('disc-frag.mp4', ['-i', source, '-c:v', 'libx264', '-bf', '0', '-pix_fmt', 'yuv420p', '-movflags', 'frag_keyframe+empty_moov']));
   const ogg = fs.readFileSync(clip('disc.ogv', ['-i', source, '-c', 'copy']));
-  await playedWhole(page, frag, 'disc-frag.mp4', 'video/mp4');
   await playedWhole(page, ogg, 'disc.ogv', 'video/ogg');
 });
 

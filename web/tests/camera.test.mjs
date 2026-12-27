@@ -111,8 +111,8 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
   await useOwn(page, '#camera');
   await soon(page, () => window.sensorium.cameraState().on, null, { within: 5 });
   assert.equal(await page.locator('#camera').textContent(), 'Stop the camera');
-  assert.equal(await page.locator('#save-video').isVisible(), false, 'no video is saved from the camera');
-  assert.equal(await page.locator('#preview-note').isVisible(), false, 'the camera has no note on saving a video');
+  assert.equal(await page.locator('#save-video').isVisible(), false, 'no video is saved from the camera itself: a recording of it is opened as one (WB-76)');
+  assert.equal(await page.locator('#preview-note').isVisible(), false, 'the camera has no note on saving a video: a recording has, once it is open');
   for (const id of ['play', 'position', 'time']) assert.equal(await page.locator(`#${id}`).isVisible(), false, `the camera has no #${id}`);
   assert.equal(await page.locator('#camera-note').isVisible(), true);
 
@@ -200,7 +200,7 @@ pageTest('a camera that is refused leaves the page as it was, with one line', as
 });
 
 pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover under 8 percent of it, and fade while the camera plays', async (page) => {
-  for (const id of ['compare', 'full-screen']) {
+  for (const id of ['compare', 'record', 'full-screen']) {
     const label = await page.locator(`#${id}`).getAttribute('aria-label');
     assert.ok(label && label.length > 4, `#${id} has its words in aria-label`);
     assert.ok((await page.locator(`#${id}`).getAttribute('title'))?.length > 4, `#${id} has its words in title`);
@@ -211,7 +211,7 @@ pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover
   const measured = await page.evaluate(() => {
     const box = (id) => document.getElementById(id).getBoundingClientRect();
     const picture = box('picture');
-    const buttons = ['compare', 'full-screen'].filter((id) => !document.getElementById(id).hidden).map((id) => {
+    const buttons = ['compare', 'record', 'full-screen'].filter((id) => !document.getElementById(id).hidden).map((id) => {
       const b = box(id);
       return { id, width: b.width, height: b.height, x: b.x, y: b.y };
     });

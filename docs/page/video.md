@@ -10,7 +10,8 @@ of the repository.
 by one `<video>` element on an object address made for the file (the Content-Security-Policy allows `blob:` for
 media and no other source). While it plays, each frame the browser presents is read through a 2D canvas, so the
 browser's own decoding and colour handling apply, and is drawn through the profile or the chosen effect at the
-settings of that moment. A slider moved while it plays changes the next frame drawn.
+settings of that moment. A slider moved while it plays changes the next frame drawn. Ten seconds of the camera, once recorded, open
+as a chosen video does (WB-76, [camera.md](camera.md)).
 
 - One `Session` (`lib/render.js`) serves a video for as long as the video, its size and the profile stay the same.
   A new profile, an effect picked from the list or a clip of another size makes a new session, and the numbering
