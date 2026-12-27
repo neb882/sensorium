@@ -175,10 +175,16 @@ pageTest('the seconds beside the button are those that have passed, and while th
   const note = await page.evaluate(() => { document.getElementById('record').click(); return document.getElementById('camera-note').textContent; });
   assert.match(note, /^The camera's picture is drawn on this device/);
   await page.waitForFunction(() => window.recorders.at(-1).startedAt);
+  // The page's clock stands at each time, and the number is waited for until it is another than the last. So a slow machine has
+  // the time it needs, and a wrong number is seen as soon as it comes. [A wait of 0.3 seconds was too short on CI.]
+  await page.evaluate(() => window.stopAt(0.2));
+  await page.waitForFunction(() => document.getElementById('record-seconds').textContent === '0');
+  let last = '0';
   for (const [at, shown] of [[3.9, '3'], [4.1, '4'], [10.4, '10']]) {
     await page.evaluate((seconds) => window.stopAt(seconds), at);
-    await page.waitForTimeout(300); // the page counts ten times a second
+    await page.waitForFunction((before) => document.getElementById('record-seconds').textContent !== before, last);
     assert.equal(await page.locator('#record-seconds').textContent(), shown, `${at} seconds in`);
+    last = shown;
   }
 });
 
