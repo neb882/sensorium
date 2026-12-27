@@ -1,6 +1,6 @@
 # DR-27: LSD draws lines, not dots
 
-> **Status 2026-12-27:** built in two rounds, reviewed and merged into the session branch. Not on `main`: it waits for the owner's yes. What came of both rounds is in `docs/reports/DR-27.md`. Every figure in it is guessed and nobody has rated it.
+> **Status 2026-12-27:** live on `main` (804f944) on the owner's yes, after two rounds and a review of the code and of moving pictures. What came of both rounds is in `docs/reports/DR-27.md`. Every figure in it is guessed and nobody has rated it.
 
 **Branch:** `dr-27`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session.
 
