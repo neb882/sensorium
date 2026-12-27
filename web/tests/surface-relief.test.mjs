@@ -10,7 +10,9 @@
 //   7. a pan dims an effect whose `dims` is a number by that share of what it dims one that says `true` (lib/render.js),
 //      held on an effect made here that turns every pixel black, whose change is the input itself;
 //   8. a plain sky is left as it is, over dark ground and over snow, in any light and between trees, and a room's pale walls
-//      are not; each thing the rule for a sky asks has a picture here that it alone decides (FX-84);
+//      are not; each thing the rule for a sky asks has a picture here that it alone decides (FX-84). A room is told by several signs
+//      added up (lib/frame.js): rough ground, or a pale wall along the whole top, does not undo it, and walls that end above the middle
+//      do (DR-26);
 //   9. with `swell` each patch sinks nearly flat and rises again in its own time, and the frame as a whole never does;
 //  10. with `gaze` some whorls have a dark middle, none does without it and none stands on a sky, the surface keeps its hue,
 //      and an eye opens over many frames, not between two;
@@ -19,7 +21,8 @@
 //  13. every texture taken is given back, and no zoom asks for more eyes than MOST_CELLS each way;
 //  14. the copy it works on has one of three heights over the whole range of `size`, and never fewer rows for finer ridges;
 //  15. with `corners` 0 it draws the very bytes the module drew before `corners` was added (surface-relief-before.mjs, held by
-//      its hash), with the values of the psilocybin and DMT drafts among others;
+//      its hash) on pictures from outdoors, with the values of the psilocybin and DMT drafts among others. A room's walls were
+//      changed on purpose since (DR-26);
 //  16. with `corners` 1 the ridges' sides gather on six directions, where at 0 they lie every way, and nothing jumps as `corners`
 //      goes from 0 to 1 or from one frame to the next;
 //  17. the checks of 5, 8 and a portrait frame, a frame of one pixel and the textures given back hold at `corners` 1 too;
@@ -341,20 +344,20 @@ test('what is no sky takes ridges, though it is plain and pale', async () => {
   ], HARD);
 });
 
-test('a room is known by four things together, and a frame that lacks one keeps its sky', async () => {
+test('a room is known by signs that add up: over rough ground and along the whole top its walls are walls, and what ends above the middle is a sky', async () => {
   /** Light plain walls, cool at the left and warm at the right, beside dark hangings, over a dark floor. */
-  const room = ({ foot = 200, across = 0.4, uneven = true, floor = () => [70, 50, 45] }) => picture((x, y, n) => {
+  const room = ({ foot = 200, across = 0.4, floor = () => [70, 50, 45] }) => picture((x, y, n) => {
     if (y >= foot) return floor(n);
     if (x >= across * WIDTH) return rough(n, 80, 60, 45);
-    return uneven && x > 0.2 * WIDTH ? [225, 195, 165] : [200, 203, 215];
+    return x > 0.2 * WIDTH ? [225, 195, 165] : [200, 203, 215];
   });
-  const box = [10, 10, 80, 110];
+  const cool = [10, 10, 80, 110], warm = [110, 10, 180, 110];
   await holdSkies([
-    ['walls', room({}), box, false],
-    ['over rough ground', room({ floor: trees }), box, true],
-    ['that end above the middle', room({ foot: 125 }), box, true],
-    ['along the whole top', room({ across: 1, foot: 160 }), box, true],
-    ['of one colour', room({ uneven: false }), box, true],
+    ['walls', room({}), cool, false], ['walls, their warm part', room({}), warm, false],
+    ['over rough ground', room({ floor: trees }), cool, false],
+    // Beside so much of the warm wall the cool part is taken for a window (lib/walls.js), so the warm part is judged.
+    ['along the whole top', room({ across: 1, foot: 160 }), warm, false],
+    ['that end above the middle', room({ foot: 125 }), cool, true], ['that end above the middle, their warm part', room({ foot: 125 }), warm, true],
   ], HARD);
 });
 
@@ -703,7 +706,7 @@ test('with corners 0 it draws the bytes it drew before there were corners, as ps
   assert.equal(crypto.createHash('sha256').update(fs.readFileSync(BEFORE_FILE)).digest('hex'), BEFORE_SHA256, 'the kept module is not the one it was');
   const sets = [{}, ...['psilocybin', 'dmt'].flatMap((name) => [0.5, 1].map((level) => draftValues(name, level)))].map((values) => ({ ...DEFAULTS, ...values, skyline: 0 }));
   for (const values of sets) assert.equal(values.corners, 0, 'a draft asks for corners');
-  const inputs = [outdoors(1), await photograph('hillside.jpg'), await photograph('room.jpg')].map(pictureArgs);
+  const inputs = [outdoors(1), await photograph('hillside.jpg'), await photograph('dream/street.jpg')].map(pictureArgs);
   // Each module on a context of its own: programs are kept by name, so on one the second would draw with the first's.
   const differ = await session.page.evaluate(async ({ inputs, sets }) => {
     const { createGpu } = await import('./lib/gpu.js');

@@ -1,6 +1,6 @@
 # WB-77: a recording is decoded when it is saved, not played
 
-> **Status 2026-12-27:** built. A trial met this order, a second reader attacked it and mended it, and both patches were taken as they stood. `docs/reports/WB-77.md` has the figures.
+> **Status 2026-12-27:** live on `main` (4882a30). A real camera, a phone and Safari have not been tried. Built, and mended twice after CI and two reviewers.
 
 **Branch:** the session branch, on top of WB-76 (`dc1789d`).
 

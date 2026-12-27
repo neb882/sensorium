@@ -501,10 +501,22 @@ keeps the ridges, round or straight, clear of a sky: they fade over the last rid
 one, so that the skyline stays one line. A sky here is a plain place at least 1.55 times as light as the ground, or 1.15 times
 where it is blue: a pale wall keeps its ridges, and a grey sky over snow or in mist has no fade before it. A plain sky
 takes no ridges, in any light, between trees, and over snow or pale ground. Where a wall and a sky cannot be told apart the
-place is left clean, since a sky full of coils is seen at once. So a pale plain wall much lighter than its floor stays clean
-unless the frame shows a room by four things together: the wall runs down past the middle, the floor is smooth, the top is
-broken by hangings, and the wall's colour differs from side to side. A pale wall over a rough floor of its own light, or a
-grey or white one over any pale floor, stays clean too. `lead` keeps the straight ridges to patches of their own and
+place is left clean, since a sky full of coils is seen at once.
+A pale wall in a room carries the ridges (DR-26, guessed from one set of pictures). Whether the frame is a room is one sum of
+signs, so that a frame which lacks one can still be told (`web/lib/frame.js`). For a sky: the plain part of the top edge is
+about the lightest thing in the frame, and it is cool. For a room: what is as light as that edge runs on down into the lower
+half, or the light plain places differ in colour along a row, as under a lamp and by a window. A frame with no plain top
+edge, or over ground as rough as moss, is no room. In a room the ridges fade from a lightness of 0.84 to 0.92 whatever a
+lower `ceiling` says, or from 0.93 to 0.99 where much of the frame is as white as a lamp. They are as strong on a white wall
+as on a mid-grey one and stay clear of the outlines of pale things such as a white door. Outdoors they make the surface more vivid.
+In a room they do so only as far as the grey of `tint` takes colour away, as for LSD, and where whole ridges are dyed (`dye`, as for
+DMT), whose surface has lost its own colour. The guess is made once a frame, for the ridges and the tiles together, from the frame
+as it came in. In a video it goes half of its way in half a second, so that a lamp or a rail that crosses the top edge does not take the
+pattern of a whole wall away at once (`web/lib/room.js`). A window with a sky in it is told by being cooler than the
+wall and light, and not low in the frame. It keeps `ceiling` and takes 0.3 of the pattern (`web/lib/walls.js`). What it gets
+wrong: a large window behind a sheer curtain and a wide window with a grey sky take the pattern, blue-grey daylight on a
+small part of a warm wall is taken for a window, and an evenly lit room without colour is taken for outdoors and its wall
+stays clean. `lead` keeps the straight ridges to patches of their own and
 leaves the others to the tiles of `surface-geometry`, which has the same parameter: both read one field of patches
 (`web/lib/lead.js`), so that at 1 no place has both. Round ridges do not heed it. No nest of straight
 ridges turns with the grain, so that it holds still as the camera moves. `lead` does not fall back with a move, as what `settle` holds does.
@@ -520,14 +532,15 @@ surface's texture runs on under it. The groove between two tiles has a lit and a
 each other. Every figure is whole, and small whole stars stand at a patch's edge where a tile would be cut. Each patch slowly
 turns from stars to crosses and swells, and now and then a front crosses it, behind which it has another tiling. A patch
 grows out from its middle as `amount` rises, so that the figures that stand are joined at any `amount`, and all stand at 1.
-Plain places take less than textured ones, green foliage about as much as stone, and a sky none. `tint` lays cyan, magenta,
+Plain places take less than textured ones, green foliage about as much as stone, and a sky none. In a room pale walls take tiles, and a window
+with a sky in it and the outlines of pale things do not, by the one guess that `surface-relief` has too (DR-26). `tint` lays cyan, magenta,
 violet and gold in the grooves. `lift` carries one large pattern of 6 to 12 folds in from the frame's edges, over the air
 too. `lead` keeps the tiles to patches of their own and leaves the others to the straight ridges of `surface-relief`. The tiles then keep a turn of
 their own and do not lie along a surface's grain, so that no patch fades and leaves its place bare. From `lead` 0.15 up they run on
 to the border of their patch and are cut there, where the next patch's begin, so that no bare strip stands between the two. It sticks to
 the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
-`tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`, `lead`. Missing: patterns that follow a surface's depth, and a way to tell a
-wall nearly twice as light as the ground from a sky.
+`tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`, `lead`. Missing: patterns that follow a surface's depth, and a way to tell the
+wall of an evenly lit room without colour from a sky.
 
 ### `climbing-figures`
 

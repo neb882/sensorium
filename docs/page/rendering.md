@@ -16,6 +16,16 @@ colour, clamped to 0 to 1 with alpha 1, into an `RGBA8` framebuffer that is not 
 back. The visible canvas is drawn from the same texture. When every effect is off, the output is a copy of the
 input's pixels made without the graphics card.
 
+Whether the frame is a room is asked once for all effects (DR-26, `lib/room.js`). Each effect's `apply` is given `room` beside
+`source`, the frame as it came in. The first effect that calls it has the guess made, from a copy of `source` of 240 rows whatever
+the size drawn, with the maps it was made from: how light and how textured each place is, and what the room's wall is like. The
+next effect gets the same. `surface-relief` and `surface-geometry` call it. A draft with neither pays nothing. The maps go back
+when the last effect of the frame is drawn, and the guess, one texel, stays with the `Session`. In a run it goes half of its way
+in half a second (`EASE`). The first frame has its own guess, and so has one after a cut, after a step of the time
+of 0 or less, after more than half a second, or after a black frame, of which the follow sees no cut. A frame drawn again (`info.repeat`) keeps the guess it had. A change of the
+size drawn makes a new `Session`, which starts afresh. An effect called by itself, as many tests do, is given no `room`: it asks
+its own input, or `source` where that is another picture, and holds and eases nothing.
+
 ## When the device takes the graphics away
 
 A browser may take a page's WebGL context away: on a phone when another app needs the memory, on a computer when the driver
