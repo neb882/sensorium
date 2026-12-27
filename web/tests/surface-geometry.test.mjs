@@ -24,8 +24,13 @@
 //      and a front takes seconds to cross;
 //  16. the lines have four colours of their own;
 //  17. with the LSD draft's values at 1 the pattern is thin lines and not filled shapes, on grey and on pale cloth (DR-27);
-//  18. on rough ground a line keeps more of the ground's own colour than on plain cloth (DR-27).
-// That lines pass over and under each other by turns is looked at and not tested.
+//  18. on rough ground a line keeps more of the ground's own colour than on plain cloth (DR-27);
+//  19. past `lead` 0.15 every star is pointed at every moment of its sway, a tile is 1.8 times as wide, and a line is lit on dark cloth and
+//      pressed in on pale (DR-27);
+//  20. with the LSD draft pale cloth has no less of a pattern at 0.65 than at 0.5, the lines are whole at 0.58, and in a room the pattern is no
+//      weaker at 1 than at 0.6 (DR-27).
+// That lines pass over and under each other by turns is looked at and not tested. So is it that past `lead` 0.15 they run unbroken over a
+// crossing, and that they even out the grain they cross.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -729,6 +734,84 @@ test('on rough ground a line keeps more of the ground\'s own colour than on plai
   const [onRough, onPlain] = [await turn(rough), await turn(picture(() => mean))];
   console.log(`# a line's colour turns by ${onRough.toFixed(4)} on rough ground and ${onPlain.toFixed(4)} on plain cloth: ${(onRough / onPlain).toFixed(3)} of it`);
   assert.ok(onRough < 0.7 * onPlain, `${onRough} on rough ground and ${onPlain} on plain cloth`);
+});
+
+test('where the lines lead every star is pointed: its clear middle is small in its tile, at every moment of its sway', async () => {
+  // The clear middle of a star is cos(contact) of its tile, as `lines` has it. The angles sway over 23 seconds.
+  const all = await probed('pointed', /laidAt\(p, stand\.g[^;]*;/, 'outColour = vec4(cos(contact), float(l.kind), 0.0, 1.0); return;', Array.from({ length: 12 }, (_, k) => [wall(), 2 * k]), { ...LSD, lead: 1, texture: 0 }, 97);
+  const most = [0, 0, 0];
+  for (const out of all) for (let k = 0; k < out.length; k += 4) most[out[k + 1]] = Math.max(most[out[k + 1]], out[k]);
+  console.log(`# the clear middle of a star is at most ${most.map((v) => v.toFixed(3)).join(', ')} of its tile: hexagons, octagons, twelve sides`);
+  assert.ok(most.every((v) => v > 0.2), 'every tiling was met');
+  assert.ok(most[0] <= 0.501 && Math.max(most[1], most[2]) <= 0.41, `${most}`);
+});
+
+/** How strong the ridges and the tiles of the LSD draft are together at each of `levels`, on the room (`room`) or on pale cloth: how far the change of light
+ * strays from its own mean in a block of 20 pixels, the mean over the blocks and over versions 0, 2, 3 and 7 (`all` of docs/work-orders/DR-27/lines.mjs). */
+async function patternAt(levels, room) {
+  const names = ['surface-relief', 'surface-geometry'];
+  const runs = levels.map((level) => [0, 2, 3, 7].map((version) => { const draft = draftAt('lsd', version); return names.map((name) => {
+    const place = draft.effects.findIndex((use) => use.effect.name === name);
+    return { values: valuesOf(draft.effects[place], level, {}, 10, level), seed: versionSeed(version, place, name), shared: versionSeed(version, 0, 'surfaces') };
+  }); }));
+  return session.page.evaluate(async ({ names, runs, room }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const modules = await Promise.all(names.map(async (name) => (await import(`./effects/${name}.js`)).default));
+    const [W, H] = [640, 360], gpu = createGpu(document.createElement('canvas')), [input, between, output] = [0, 1, 2].map(() => gpu.acquire(W, H, 'rgba8'));
+    let own = new Uint8Array(W * H * 4).fill(255);
+    if (room) {
+      const image = new Image(); image.src = './scenes/room.jpg'; await image.decode();
+      const canvas = new OffscreenCanvas(W, H).getContext('2d'); canvas.imageSmoothingQuality = 'high'; canvas.drawImage(image, 0, 0, W, H);
+      own = new Uint8Array(canvas.getImageData(0, 0, W, H).data.buffer);
+    } else {
+      let n = 7;
+      for (let k = 0; k < own.length; k += 4) { n = (n * 16807) % 2147483647; for (let j = 0; j < 3; j++) own[k + j] = [205, 200, 195][j] + (n % 7) - 3; }
+    }
+    gpu.upload(input, W, H, own);
+    const light = (a, k) => 0.2126 * a[k] + 0.7152 * a[k + 1] + 0.0722 * a[k + 2];
+    return runs.map((versions) => versions.reduce((all, both) => {
+      both.forEach(({ values, seed, shared }, i) => modules[i].create(gpu, { width: W, height: H, seed, shared }).apply({ input: i ? between : input, source: input, output: i ? output : between, values, info: { seconds: 10 }, width: W, height: H }));
+      const drawn = gpu.readback(output);
+      let strays = 0;
+      for (let b = 0; b < 576; b++) { let sum = 0, squares = 0; for (let k = 0; k < 400; k++) { const at = 4 * (((b / 32 | 0) * 20 + (k / 20 | 0)) * W + (b % 32) * 20 + k % 20), v = light(drawn, at) - light(own, at); sum += v; squares += v * v; } strays += Math.sqrt(Math.max(0, squares / 400 - (sum / 400) ** 2)); }
+      return all + strays / 576 / versions.length;
+    }, 0));
+  }, { names, runs, room });
+}
+
+test('with the LSD draft pale cloth has no less of a pattern at 0.65 than at 0.5: the lines are there as the tones go', async () => {
+  const [half, above] = await patternAt([0.5, 0.65], false);
+  console.log(`# on pale cloth the pattern strays by ${half.toFixed(2)} levels at 0.5 and ${above.toFixed(2)} at 0.65: ${(above / half).toFixed(3)} times`);
+  assert.ok(above >= half, `${above} at 0.65 and ${half} at 0.5`);
+});
+
+test('with the LSD draft the pattern in a room grows to the top of the slider: it is no weaker at 1 than at 0.6', async () => {
+  const [low, top] = await patternAt([0.6, 1], true);
+  console.log(`# in the room the pattern strays by ${low.toFixed(2)} levels at 0.6 and ${top.toFixed(2)} at 1`);
+  assert.ok(top >= low, `${top} at 1 and ${low} at 0.6`);
+});
+
+test('the lines of the LSD draft are as wide and as coloured at 0.58 as at 1', () => {
+  const draft = draftAt('lsd', 0), tiles = draft.effects.find((use) => use.effect.name === 'surface-geometry');
+  const [early, top] = [0.58, 1].map((level) => { const { line, tint } = valuesOf(tiles, level, {}, 10, level); return { line, tint }; });
+  assert.deepEqual(early, top);
+});
+
+test('where the lines lead a tile is 1.8 times as wide, and a line is lit on dark cloth and pressed in on pale', async () => {
+  // The width of the patch's own tiles at every 97th pixel; the small ones at a border, which stand only at a low `lead`, are left out.
+  const [low, high] = await Promise.all([0.1, 1].map((lead, i) => probed(`wide${i}`, /laidAt\(p, stand\.g[^;]*;/, 'outColour = vec4(l.tile, float(l.small), 0.0, 1.0); return;', [[wall(), 10]], { ...LSD, lead, texture: 0 }, 97)));
+  const times = [];
+  for (let k = 0; k < low[0].length; k += 4) if (!low[0][k + 1]) times.push(high[0][k] / low[0][k]);
+  console.log(`# ${times.length} places: tiles ${Math.min(...times).toFixed(3)} to ${Math.max(...times).toFixed(3)} times as wide`);
+  assert.ok(times.length > 500 && times.every((v) => Math.abs(v - 1.8) < 0.001), `${Math.min(...times)} to ${Math.max(...times)}`);
+  const turned = [];
+  for (const colour of [[50, 45, 45], [205, 200, 195]]) {
+    const cloth = picture(() => colour), out = await draw(cloth, { ...LSD, lead: 1, texture: 0, tone: 0, tint: 0 }, { seconds: 10 });
+    turned.push(out.rgb.reduce((sum, v, k) => sum + v - cloth.rgb[k], 0) / out.rgb.length);
+  }
+  console.log(`# lines alone move dark cloth by ${turned[0].toFixed(2)} levels and pale cloth by ${turned[1].toFixed(2)}`);
+  // 3.68 and -0.91. With the light taken out of the line it is 0.11 and -0.02, and lit on every ground 3.68 and 3.33.
+  assert.ok(turned[0] > 1.8 && turned[1] < -0.45, `${turned}`);
 });
 
 test('over four seeds it covers at least 1.4 times what it did before FX-92, on a hillside and on moss', async () => {

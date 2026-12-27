@@ -535,11 +535,11 @@ grows out from its middle as `amount` rises, so that the figures that stand are 
 Plain places take less than textured ones, green foliage about as much as stone, and a sky none. In a room pale walls take tiles, and a window
 with a sky in it and the outlines of pale things do not, by the one guess that `surface-relief` has too (DR-26). `tint` lays cyan, magenta,
 violet and gold in the grooves. `lift` carries one large pattern of 6 to 12 folds in from the frame's edges, over the air
-too. `lead` keeps the tiles to patches of their own and leaves the others to the straight ridges of `surface-relief`. The tiles then keep a turn of
+too; its lines change at once where `lead` passes 0.15, and no draft sets it. `lead` keeps the tiles to patches of their own and leaves the others to the straight ridges of `surface-relief`. The tiles then keep a turn of
 their own and do not lie along a surface's grain, so that no patch fades and leaves its place bare. From `lead` 0.15 up they run on
 to the border of their patch and are cut there, where the next patch's begin, so that no bare strip stands between the two. From there up the lines
 are what is seen (DR-27, guessed): the tiles are 1.8 times as wide, every star is pointed, and a line runs on over its crossings, is lit on dark ground and
-pressed in on light ground, and evens out the grain it crosses. On rough ground such as moss a line takes on most of the colour it crosses. It sticks to
+pressed in on light ground, and evens out the grain it crosses. A figure comes nearer to a front that crosses its patch, and the front cuts its rim. On rough ground such as moss a line takes on most of the colour it crosses. It sticks to
 the scene and dims a little on a fast move. Parameters: `amount`, `size`, `line`, `depth`, `tone`, `edge`,
 `tint`, `speed`, `texture`, `ceiling`, `adapt`, `lift`, `lead`. Missing: patterns that follow a surface's depth, and a way to tell the
 wall of an evenly lit room without colour from a sky.

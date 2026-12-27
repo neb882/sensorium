@@ -42,10 +42,12 @@
 // read as dots: they run on over every crossing, at steeper angles that make every star pointed, on tiles LARGER times as wide, lit on dark
 // ground and pressed in on light ground, and they even out the grain they cross. On rough ground a line takes on most of the colour it
 // crosses and more of the grain, or it reads as wire laid on top. All of it begins at 0.15, where every tile is gone for a moment.
+// The large pattern of `lift` is not gone there, and its lines switch at once; no draft sets it.
 //
 // A life. A tiling holds for 24 to 36 seconds. Then a front crosses the patch: ahead of it the old figures withdraw one after
 // another, behind it those of the next tiling draw themselves, each line from the middle of its tile's edge until it meets the
-// others. No figure stands across the front, and no patch is ever bare.
+// others. No figure stands across the front, and no patch is ever bare. With `lead` past 0.15 a figure comes nearer to the front, and the front
+// cuts its rim.
 //
 // `lift` adds one large pattern about the middle of the frame, over the air as well, mirrored into 6 to 12 folds. Only its lines
 // are mirrored, never the scene. It comes in from the frame's edges, line by line.
@@ -232,7 +234,8 @@ uniform float uTime;       // seconds at \`speed\`
 ${HASH_GLSL}
 ${LEAD_GLSL}
 ${SCENE_GLSL}
-// Whether the lines are what is seen: past TURNS, where every tile is gone for a moment, so that none is seen to switch.
+// Whether the lines are what is seen: past TURNS, where every tile is gone for a moment, so that none is seen to
+// switch. The large pattern of \`lift\` does, at once.
 #define LINES (uLead > ${TURNS} ? 1.0 : 0.0)
 const float PI = 3.14159265, PATCH = ${PATCH.toFixed(3)};
 const float CROSSING = 12.0, REACH = 0.8;   // seconds, and how far from its middle a patch goes, in heights
@@ -611,7 +614,7 @@ void main() {
   float rough = LINES > 0.0 ? texturedAt(uTextured, p) : 0.0;
   // Past TURNS a line is lit on dark ground, where a shaded groove is not seen, and stays pressed in on light ground.
   float lit = LINES * mix(0.6, -0.15, smoothstep(0.35, 0.75, round_));
-  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * uGroove * (cover.x - cover.y + lit * cover.w);
+  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * mix(1.0, 1.2, LINES) * uGroove * (cover.x - cover.y + lit * cover.w);
   // The line also evens out the grain it crosses, or rough ground breaks it into dashes: half as much where the ground is roughest.
   float then_ = max(now + step_ + 0.6 * LINES * (1.0 - 0.5 * rough) * cover.w * (round_ - now), 0.3 * now);
   made *= pow(then_ / now, 2.4);
@@ -658,7 +661,7 @@ export default {
     { name: 'texture', low: 0, high: 1, default: 0.65, does: 'How far the lines keep to textured places. At 0 they are as strong on plain ones; a sky takes none either way.', strength: false },
     { name: 'ceiling', low: 0, high: 1, default: 0.85, does: 'The lightness above which the lines on surfaces fade out. In a room it is 0.84 at the least, but in a window.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },
-    { name: 'lift', low: 0, high: 1, default: 0, does: 'How far the lines leave the surfaces: one large pattern of 6 to 12 folds about the middle, over the air too, coming in from the frame\'s edges.', strength: true },
+    { name: 'lift', low: 0, high: 1, default: 0, does: 'How far the lines leave the surfaces: one large pattern of 6 to 12 folds about the middle, over the air too, coming in from the frame\'s edges. Its lines change at once where `lead` passes 0.15; no draft sets it.', strength: true },
     { name: 'lead', low: 0, high: 1, default: 0, does: 'How far the tiles keep to patches of their own and leave the others to the ridges of surface-relief, which has the same parameter. Past 0.15 the tiles are larger, their stars pointed and their lines unbroken. At 0 they stand everywhere.', strength: false, atNow: true },
   ],
   create(gpu, { seed, shared = 0 }) {
