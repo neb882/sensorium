@@ -18,9 +18,12 @@
 //      20's middle half (M the run's map at frame 20, c the frame's middle), correlates with frame 20's change at 0.85 or
 //      more; the same window drawn as the first frame of a new run, at 0.6 or less.
 //   c. `drifting` alone on the zoom run: the longest stroke the card finds at frame 20 is within 5 percent of the zoom times
-//      frame 0's (guessed).
+//      frame 0's (guessed). Drawn as the page draws it, that times what the run's dimming leaves (DR-28).
 //   d. Intensity 0 is the input unchanged on the turning run, for a profile of the three; a redraw gives the frame before's
 //      pixels; two runs of the same frames give the same pixels.
+// Since DR-28 a fast move lowers how far `drifting` carries the picture, where it was mixed with its input before. A mix leaves the
+// shape of the change as it is; a shorter carry does not. So 4, b and c draw it with its `carries` taken off, as strong at frame
+// 20 as at frame 0, and are held to the bounds they had.
 // The truth of (a), (b) and (c) is the run's own map, not the follow's answer. Nothing here is shown to a person.
 //
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
@@ -34,6 +37,7 @@ import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
+import { keepOf } from '../lib/follow.js';
 
 const use = (effect, params) => ({ effect, standing: 'guessed', source: 'For a test.', params });
 const profileOf = (name, effects) => ({ format: 1, name, class: 'test', about: 'For a test of FX-75. It stands for no substance.', effects });
@@ -88,10 +92,11 @@ before(async () => {
       },
     });
     const gpu = createGpu(document.createElement('canvas'));
-    const nowMap = new Map(modules.map((m) => [m.name, wrap(m)]));
+    const nowMap = new Map(modules.map((m) => [m.name, wrap({ ...m, carries: undefined })]));
+    const pageMap = new Map(modules.map((m) => [m.name, wrap(m)]));
     const beforeMap = new Map(modules.map((m) => [m.name, wrap(beforeModules[m.name] ?? m)]));
-    const renderers = { now: createRenderer(gpu, (name) => nowMap.get(name)), before: createRenderer(gpu, (name) => beforeMap.get(name)) };
-    const strokeOf = { now: drifting.lastStroke, before: driftingBefore.lastStroke };
+    const renderers = { now: createRenderer(gpu, (name) => nowMap.get(name)), before: createRenderer(gpu, (name) => beforeMap.get(name)), page: createRenderer(gpu, (name) => pageMap.get(name)) };
+    const strokeOf = { now: drifting.lastStroke, before: driftingBefore.lastStroke, page: drifting.lastStroke };
 
     const digest = (data) => {
       let h = 2166136261 >>> 0;
@@ -106,9 +111,9 @@ before(async () => {
     const changes = new Map();
 
     /**
-     * Draws `frames` through one new Session of `renderer` ('now' or 'before'). A frame is { index, seconds, repeat } with
+     * Draws `frames` through one new Session of `renderer` ('now', 'before' or 'page'). A frame is { index, seconds, repeat } with
      * `faint` where the window is drawn at an eighth of its contrast, and either `window` ([x, y], `windowAt`) or `turned` ({ turn, zoom }, `turnedAt`), and `fed` ({ x, y, turn, zoom }) where
-     * the test stands for the follow. Returns for each { digest, equal, moved, place, stroke }; `keep` names a frame's change.
+     * the test stands for the follow. Returns for each { digest, equal, moved, place, stroke, d }; `keep` names a frame's change.
      */
     const run = ({ data, frames, renderer = 'now', intensity = 1, seeds = [] }) => {
       const profile = parseProfile(data, catalogue, (name) => nowMap.has(name));
@@ -133,6 +138,7 @@ before(async () => {
             moved: out.moved,
             place: panel && { x0: panel.x0, y0: panel.y0, x1: panel.x1, y1: panel.y1, turn: panel.turn },
             stroke: strokeOf[renderer].longest,
+            d: made.motion?.d ?? 0,
           };
         });
       } finally {
@@ -255,6 +261,10 @@ test('c. drifting on the zoom run: the longest stroke at frame 20 is within 5 pe
   const ratio = got[20].stroke / (ZOOMING(20).zoom * got[0].stroke);
   console.log(`# c: the longest stroke ${got[0].stroke.toFixed(3)} px at frame 0, ${got[20].stroke.toFixed(3)} at frame 20; ${ratio.toFixed(4)} of the zoom (${ZOOMING(20).zoom.toFixed(4)}) times frame 0's`);
   assert.ok(Math.abs(ratio - 1) <= 0.05, `the stroke at frame 20 is ${ratio.toFixed(4)} of the zoom times frame 0's`);
+  const page = await run({ data: profileOf('drifting', [DRIFTING]), frames: turnedFrames(ZOOMING), renderer: 'page' });
+  const [kept, left] = [page[20].stroke / (ZOOMING(20).zoom * page[0].stroke), keepOf(page[20].d)];
+  assert.ok(left < 0.7, `the zoom dims the run (${left} is left)`);
+  assert.ok(Math.abs(kept / left - 1) <= 0.05, `as the page draws it the stroke is ${kept.toFixed(4)} of that, and ${left.toFixed(4)} is left`);
 });
 
 test('d. intensity 0 is the input on the turning run for a profile of the three, a redraw gives the frame before\'s pixels, and two runs give the same pixels', { timeout: 900000 }, async () => {

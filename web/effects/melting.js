@@ -414,9 +414,10 @@ export default {
   index: 'https://effectindex.com/effects/drifting',
   flicker: false,
   built_to: 'the fourth batch of docs/REFERENCES.md and replies 040 and 048 in docs/exchange/, by a second model',
-  // Read at the scene's point (`info.moved`), and dimmed by a third of the most on a fast move, as `surface-relief` is.
+  // Read at the scene's point (`info.moved`). On a fast move things swell and sag less, by a third of the most (DR-28).
   follows: true,
   dims: 0.33,
+  carries: ['swell', 'sag'],
   summary: 'Whole things swell and shrink in their own time and slump like warm wax, while what is behind them stands still.',
   params: [
     { name: 'swell', low: 0, high: 1, default: 0, does: 'How far things grow and shrink about their own middles. At 1 a rim moves by up to 0.04 of the height.', strength: true },

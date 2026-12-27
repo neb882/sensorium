@@ -23,6 +23,10 @@
 //      and two runs of the same frames give the same pixels.
 //   6. An effect that comes on after two seconds of a pan with every effect off gets the scene's whole move (the follow is fed
 //      before the early return of a frame whose effects are all off).
+//   7. DR-28: an effect that moves the picture is told less of its strengths on a pan and nothing is mixed, so dark bars panned under
+//      `drifting` stay as dark as they came: at the pan's fastest half of the pixels that were full dark are so still. Mixed with
+//      its input, as before, few are. That frame is what a quarter of the amount draws undimmed, byte for byte. What names
+//      `carries` names every strength it has.
 // Nothing here is shown to a person.
 //
 // From the table of tests this comment took the place of (`docs/history/TESTS-2026-12-22.md`): Broken to prove it:
@@ -257,4 +261,50 @@ test('6. an effect that comes on after two seconds of a pan with every effect of
   assert.ok(got.slice(0, 48).every((f) => f.equal), 'every effect is off for two seconds');
   assert.ok(got.at(-1).change > 1, 'and then symmetry is drawn');
   assert.ok(Math.abs(moved.x + 9 * 48) <= 3 && Math.abs(moved.y) <= 3, `the total when it comes on is (${moved.x}, ${moved.y}), not (${-9 * 48}, 0)`);
+});
+
+test('7. on a pan drifting carries the picture less far and shows no edge twice, and what carries is told less of every strength', { timeout: 600000 }, async () => {
+  const { figures, named } = await session.page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const modules = (await import('./effects/index.js')).default;
+    const effects = await (await fetch('effects.json')).json();
+    const strengthsOf = (module) => (module.params ?? effects.find((one) => one.name === module.name).params).filter((p) => p.strength).map((p) => p.name);
+    const named = modules.filter((module) => module.carries).map((module) => [module.name, [...module.carries].sort(), strengthsOf(module).sort(), Number(module.dims) > 0]);
+    const drifting = modules.find((module) => module.name === 'drifting'), gpu = createGpu(document.createElement('canvas'));
+    const [W, H] = [640, 360], SIDE = 1400, bars = new Uint8Array(SIDE);
+    // Bars 5 pixels wide at uneven places, so that the follow finds one answer; the rows have them too, a third as deep.
+    let n = 11;
+    for (let at = 8; at < SIDE - 6; at += 22 + (n % 31)) { n = (n * 16807) % 2147483647; bars.fill(1, at, at + 5); }
+    const windowOf = (x) => {
+      const data = new Uint8ClampedArray(4 * W * H).fill(255);
+      for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) data.fill(180 - Math.max(120 * bars[u + x], 40 * bars[v]), 4 * (v * W + u), 4 * (v * W + u) + 3);
+      return new ImageData(data, W, H);
+    };
+    const values = { ...Object.fromEntries(effects.find((one) => one.name === 'drifting').params.map((p) => [p.name, p.default])), amount: 0.06, smear: 0, speed: 0, reach: 1 };
+    const figures = {};
+    const last20 = {};
+    for (const [name, module, share] of [['now', drifting, 1], ['mixed', { ...drifting, carries: undefined }, 1], ['quarter', { ...drifting, dims: false }, 0.25]]) {
+      let last = null;
+      const spied = { ...module, create: (...given) => { const made = module.create(...given); return { ...made, apply(call) { last = call.values.amount; return made.apply(call); } }; } };
+      const run = new Session(createRenderer(gpu, () => spied), W, H, [effects.find((one) => one.name === 'drifting')], [7], null, 0);
+      const dark = (data) => { let count = 0; for (let k = 0; k < data.length; k += 4) count += data[k] < 72; return count; };
+      for (let index = 0; index < 20; index++) {   // 6 pixels a frame, 0.4 of the height a second: the dimming is at its most
+        const image = windowOf(6 * index), out = run.frame(image, [{ ...values, amount: share * values.amount }], { index, seconds: index / 24, repeat: false }, { show: false });
+        last20[name] = out.data;
+        figures[name] = { dark: dark(out.data) / dark(image.data), amount: last / values.amount, d: run.motion.d };
+      }
+      run.dispose();
+    }
+    figures.unlike = last20.now.reduce((count, v, k) => count + (v !== last20.quarter[k]), 0);
+    return { figures, named };
+  });
+  console.log(`# still full dark on the pan: ${figures.now.dark.toFixed(3)} of the pixels, and mixed with the input ${figures.mixed.dark.toFixed(3)}`);
+  assert.deepEqual(named.map(([name]) => name).sort(), ['drifting', 'melting']);
+  for (const [name, carries, strengths, dims] of named) assert.ok(dims && String(carries) === String(strengths), `${name} carries ${carries} and has the strengths ${strengths}`);
+  assert.equal(figures.now.d, 1);
+  assert.ok(Math.abs(figures.now.amount - 0.25) < 1e-6, `told ${figures.now.amount} of its amount`);
+  assert.ok(figures.now.dark > 0.5, `${figures.now.dark}`);
+  assert.equal(figures.unlike, 0, 'it draws what a quarter of its amount draws undimmed, and nothing is mixed');
+  assert.ok(figures.mixed.dark < 0.5 * figures.now.dark, `the check sees a mix: ${figures.mixed.dark}`);
 });
