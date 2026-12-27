@@ -22,7 +22,9 @@
 //      the very picture that working each out at each pixel gives;
 //  15. every figure is whole, the small ones at a patch's edge and those beside a front that crosses it too; there are small ones;
 //      and a front takes seconds to cross;
-//  16. the lines have four colours of their own.
+//  16. the lines have four colours of their own;
+//  17. with the LSD draft's values at 1 the pattern is thin lines and not filled shapes, on grey and on pale cloth (DR-27);
+//  18. on rough ground a line keeps more of the ground's own colour than on plain cloth (DR-27).
 // That lines pass over and under each other by turns is looked at and not tested.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
@@ -32,6 +34,9 @@ import { serve, launch, openPage } from './support.mjs';
 import { ready, pictureArgs, samePixels } from './pagetools.mjs';
 import { heldThroughAFall } from './effecttools.mjs';
 import { slide, installMoves, seedsOf, MOVES } from './slidetools.mjs';
+import { draftAt } from './scenetools.mjs';
+import { valuesOf } from '../lib/profile.js';
+import { versionSeed } from '../lib/seed.js';
 import { grainHash } from '../lib/hash.js';
 import { PATCH } from '../effects/surface-geometry.js';
 
@@ -654,6 +659,76 @@ test('the lines have four colours of their own', async () => {
   }
   console.log(`pixels by colour: ${JSON.stringify(found)}`);
   for (const [name, count] of Object.entries(found)) assert.ok(count > 100, `only ${count} pixels of ${name}`);
+});
+
+/** The values and seeds the page gives the tiles in a version of the LSD draft at 1, at second 10. */
+function lsdAtOne(version) {
+  const draft = draftAt('lsd', version), place = draft.effects.findIndex((use) => use.effect.name === 'surface-geometry');
+  return { values: valuesOf(draft.effects[place], 1, {}, 10, 1), seed: versionSeed(version, place, 'surface-geometry'), shared: versionSeed(version, 0, 'surfaces') };
+}
+
+test('with the LSD draft at 1 the pattern is thin lines and not filled shapes', async () => {
+  const versions = [0, 2, 3, 7];
+  // As docs/work-orders/DR-27/lines.mjs measures it: how much of the change of light is left when it is blurred over 9 pixels, which leaves a filled
+  // shape and not a line, as a share of all of it; the mean over the blocks of 20 pixels that the tiles reach.
+  const body = await session.page.evaluate(async (runs) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const module = (await import('./effects/surface-geometry.js')).default;
+    const [W, H] = [640, 360], gpu = createGpu(document.createElement('canvas')), [input, output] = [0, 1].map(() => gpu.acquire(W, H, 'rgba8'));
+    const light = (a, k) => 0.2126 * a[k] + 0.7152 * a[k + 1] + 0.0722 * a[k + 2];
+    const strays = (field) => Array.from({ length: 576 }, (_, b) => {
+      let sum = 0, squares = 0;
+      for (let k = 0; k < 400; k++) { const v = field[((b / 32 | 0) * 20 + (k / 20 | 0)) * W + (b % 32) * 20 + k % 20]; sum += v; squares += v * v; }
+      return Math.sqrt(Math.max(0, squares / 400 - (sum / 400) ** 2));
+    });
+    const blurred = (field) => {   // a square of 9 pixels, the edges held
+      const along = (from, at) => Float32Array.from({ length: W * H }, (_, k) => { let sum = 0; for (let i = -4; i <= 4; i++) sum += from[at(k % W, k / W | 0, i)]; return sum / 9; });
+      const across = along(field, (x, y, i) => y * W + Math.min(W - 1, Math.max(0, x + i)));
+      return along(across, (x, y, i) => Math.min(H - 1, Math.max(0, y + i)) * W + x);
+    };
+    const out = {};
+    for (const [name, colour] of Object.entries({ grey: [110, 110, 110], pale: [205, 200, 195] })) {
+      const own = new Uint8Array(W * H * 4).fill(255);
+      let n = 7;
+      for (let k = 0; k < own.length; k += 4) { n = (n * 16807) % 2147483647; for (let j = 0; j < 3; j++) own[k + j] = colour[j] + (n % 7) - 3; }
+      gpu.upload(input, W, H, own);
+      out[name] = runs.map(({ values, seed, shared }) => {
+        module.create(gpu, { width: W, height: H, seed, shared }).apply({ input, output, values, info: { seconds: 10 }, width: W, height: H });
+        const drawn = gpu.readback(output), change = Float32Array.from({ length: W * H }, (_, k) => light(drawn, 4 * k) - light(own, 4 * k));
+        const all = strays(change), left = strays(blurred(change)), reached = all.map((_, b) => b).filter((b) => all[b] > 1);
+        return { blocks: reached.length, share: reached.reduce((sum, b) => sum + left[b] / all[b], 0) / reached.length };
+      });
+    }
+    return out;
+  }, versions.map(lsdAtOne));
+  for (const [name, bound] of [['grey', 0.26], ['pale', 0.3]]) {
+    console.log(`# filled shapes on ${name} cloth: ${body[name].map(({ share }) => (100 * share).toFixed(1)).join(', ')} percent of the pattern`);
+    for (const [i, { blocks, share }] of body[name].entries()) {
+      assert.ok(blocks > 100, `version ${versions[i]}: the tiles reach only ${blocks} blocks of ${name} cloth`);
+      assert.ok(share <= bound, `version ${versions[i]} on ${name} cloth: ${share}`);
+    }
+  }
+});
+
+test('on rough ground a line keeps more of the ground\'s own colour than on plain cloth', async () => {
+  const rough = green(), mean = [0, 1, 2].map((c) => { let sum = 0; for (let k = c; k < rough.rgb.length; k += 3) sum += rough.rgb[k]; return sum / (WIDTH * HEIGHT); });
+  const { values } = lsdAtOne(0);
+  // How far the lines' own colour turns them, by the three channels as shares of their sum: the mean over the pixels that `tint` changes at all.
+  const turn = async (input) => {
+    const [bare, tinted] = [await draw(input, { ...values, texture: 0, tint: 0 }, { seconds: 10 }), await draw(input, { ...values, texture: 0, tint: 0.8 }, { seconds: 10 })];
+    let sum = 0, count = 0;
+    for (let k = 0; k < bare.rgb.length; k += 3) {
+      const [a, b] = [bare, tinted].map(({ rgb }) => { const all = rgb[k] + rgb[k + 1] + rgb[k + 2]; return [0, 1, 2].map((c) => rgb[k + c] / Math.max(all, 1)); });
+      if ([0, 1, 2].every((c) => bare.rgb[k + c] === tinted.rgb[k + c])) continue;
+      sum += Math.hypot(...a.map((v, c) => v - b[c]));
+      count += 1;
+    }
+    assert.ok(count > 5000, `only ${count} pixels are lines`);
+    return sum / count;
+  };
+  const [onRough, onPlain] = [await turn(rough), await turn(picture(() => mean))];
+  console.log(`# a line's colour turns by ${onRough.toFixed(4)} on rough ground and ${onPlain.toFixed(4)} on plain cloth: ${(onRough / onPlain).toFixed(3)} of it`);
+  assert.ok(onRough < 0.7 * onPlain, `${onRough} on rough ground and ${onPlain} on plain cloth`);
 });
 
 test('over four seeds it covers at least 1.4 times what it did before FX-92, on a hillside and on moss', async () => {
