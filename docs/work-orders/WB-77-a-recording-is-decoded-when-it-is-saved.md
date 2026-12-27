@@ -71,18 +71,18 @@ The trial's `demux.test.mjs` passed with ffmpeg 6.1.1 and 9.0.2. CI has 8.0.1: r
 
 ## Added on 2026-12-27, after CI's run on f858e39 failed
 
-This order said that Chromium writes no two frames at one time. On CI's machine it did, and the save went back to playing the file. Handed two
-pictures in one go here, it did so for 20 of 20 pairs. The same run showed a second fault: a picture of a new shape, as when a phone is turned,
+This order said that Chromium writes no two frames at one time. On CI's machine it did, and the save went back to playing the file. Handed three
+pictures in one go here, it does so in every recording. The same run showed a second fault: a picture of a new shape, as when a phone is turned,
 breaks the file for good if it is in it before the page has ended the recording.
 
-1. `save-video.js`: each frame the decoder is given has a microsecond of its own (`stamped`). Of two at one time the later goes 12 after the other.
+1. `save-video.js`: each frame the decoder is given has a microsecond of its own (`stamped`). Frames at one time go 12 apart, in the order the decoder gives them.
    A WebM with two frames in one millisecond is decoded by the same change.
 2. `camera.js`: `avc3` is asked for before `avc1`. It keeps the picture's shape beside the pictures, so the file plays on.
 
 | Check | Fails when |
 |---|---|
 | 24 frames in pairs at one time, in an MP4 and in a WebM (`save-decoded.test.mjs`) | the save is played, a frame is missing, or one is nearer to its neighbour's picture than to its own |
-| The recorder goes on for 0.3 seconds after the turn (`camera-record-ends.test.mjs`) | the recording is dropped, stops before its end, or is not saved |
+| The recorder goes on for 0.3 seconds after the turn (`camera-record-ends.test.mjs`) | the recording is dropped, stops before its end, or is saved by playing it, with a frame missing or an empty picture |
 
 ## Not in this order: limits that stay
 

@@ -7,11 +7,14 @@
 // The cameras and what is not checked are those of camera-record.test.mjs. A page that is left is faked, and so are a muted track and a
 // camera unplugged: their events are sent by the test. What was broken to prove each: docs/reports/WB-76.md.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { useOwn, pressControl } from './support.mjs';
 import { chooseProfile, choosePicture, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
 import { sceneShown } from './pagetools.mjs';
-import { saveAndWait } from './savetools.mjs';
-import { useSuite, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, chooseSlowly, photoShown, light, PICTURE, WHILE, SHORT, WAITS, FAILED, OPENED } from './recordtools.mjs';
+import { run } from './decodetools.mjs';
+import { readContainer } from '../lib/demux.js';
+import { suite, savedHidden, useSuite, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, chooseSlowly, photoShown, light, PICTURE, WHILE, SHORT, WAITS, FAILED, OPENED } from './recordtools.mjs';
 
 useSuite();
 
@@ -102,12 +105,12 @@ pageTest('a picture that changes shape ends the recording at once, and what open
   const end = await page.evaluate(() => new Promise((resolve) => {
     const video = window.sensorium.videoElement();
     video.loop = false;
-    const over = () => resolve({ error: video.error?.message ?? null, ended: video.ended, size: [video.videoWidth, video.videoHeight] });
+    const over = () => resolve({ error: video.error?.message ?? null, ended: video.ended });
     for (const name of ['ended', 'error']) video.addEventListener(name, over);
     if (video.error || video.ended) over();
     video.play().catch(() => {});
   }));
-  assert.deepEqual(end, { error: null, ended: true, size: [320, 180] });
+  assert.deepEqual(end, { error: null, ended: true }); // its last picture can be of either shape: one of the new can be in it already
   await page.emulateMedia({ reducedMotion: 'reduce' }); // it waits where it opens: at the start, and not at the last frame, which was looked at
   await cameraOn(page);
   await record(page);
@@ -135,9 +138,16 @@ pageTest('a picture that changes shape a few frames before the page has ended th
     video.play().catch(() => {});
   }));
   assert.deepEqual(end, { error: null, ended: true, size: [180, 320] }, 'its last pictures are of the new shape');
-  await pressControl(page, '#save-open');
-  const saved = await saveAndWait(page, undefined, 'mp4');
-  assert.equal(saved.state, 'done', saved.words);
+  const { own, film } = await savedHidden(page);
+  const [recorded, kept] = (await Promise.all([own, film].map((bytes) => readContainer(new Blob([bytes]))))).map((track) => track.frames.length);
+  console.log(`# the recording has ${recorded} frames, the saved film ${kept}`);
+  assert.equal(kept, recorded, 'every frame is saved, those of the new shape too');
+  const file = path.join(suite.folder, 'turned.mp4');
+  fs.writeFileSync(file, film);
+  run('ffmpeg', ['-v', 'error', '-y', '-i', file, '-fps_mode', 'passthrough', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'gray', `${file}.gray`]);
+  const levels = [...fs.readFileSync(`${file}.gray`)]; // the mean lightness of each picture: the test's camera gives none under 60
+  assert.equal(levels.length, kept);
+  assert.ok(Math.min(...levels) > 40, `no picture is left empty: ${levels.join(' ')}`);
 });
 
 pageTest('a recording that breaks before its last frame is dropped with a line', async (page) => {

@@ -20,7 +20,7 @@ import { useOwn, pressControl, ROOT, ONE_STEP } from './support.mjs';
 import { choosePicture, draws, drawnAfter } from './uitools.mjs';
 import { sceneShown } from './pagetools.mjs';
 import { readContainer } from '../lib/demux.js';
-import { useSuite, suite, spy, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, PICTURE, WHILE, FAILED, HOLDS, OPENED } from './recordtools.mjs';
+import { useSuite, suite, spy, savedHidden, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, PICTURE, WHILE, FAILED, HOLDS, OPENED } from './recordtools.mjs';
 
 useSuite();
 
@@ -101,39 +101,36 @@ pageTest('a save holds every frame of the recording, two a millisecond apart too
   await pressControl(page, '#camera');
   await opened(page);
   assert.match((await look(page)).note, OPENED, 'the recording is back');
-  await pressControl(page, '#save-open');
-  await page.locator('#save-format').selectOption('mp4');
-  // A save that plays the file waits while the tab is hidden, and says so (HK-16).
-  await page.evaluate(() => { document.getElementById('save-video').click(); window.leave(true); });
-  await page.waitForFunction(() => {
-    const { state } = document.getElementById('save-video-box').dataset;
-    return (state && state !== 'saving') || document.getElementById('save-video-status').textContent.includes('waits');
-  }, null, { polling: 100 }); // a hidden page gives no animation frame
-  const saved = await page.evaluate(() => ({ state: document.getElementById('save-video-box').dataset.state, words: document.getElementById('save-video-status').textContent, hidden: document.hidden }));
-  await page.evaluate(() => window.leave(false));
-  assert.equal(saved.state, 'done', saved.words);
-  assert.equal(saved.hidden, true, 'the tab counted as hidden to the end');
-  const base64 = await page.evaluate(async () => {
-    const text = async (blob) => { const bytes = new Uint8Array(await blob.arrayBuffer()); let out = ''; for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(out); };
-    const files = window.made.map((one) => one.deref()).filter(Boolean);
-    return { own: await text(files.find((file) => file.name?.startsWith('recording.'))), saved: await text(files.at(-1)), names: files.map((file) => file.name) };
-  });
+  const saved = await savedHidden(page);
   const own = path.join(suite.folder, 'own');
   const film = path.join(suite.folder, 'film');
-  fs.writeFileSync(own, Buffer.from(base64.own, 'base64'));
-  fs.writeFileSync(film, Buffer.from(base64.saved, 'base64'));
-  assert.match(base64.names.at(-1), /^sensorium/);
+  fs.writeFileSync(own, saved.own);
+  fs.writeFileSync(film, saved.film);
   const [recorded, kept] = [timesOf(own), timesOf(film)];
   const pairs = recorded.filter((time, i) => i > 0 && time - recorded[i - 1] < 0.002).length;
   // ffprobe gives the second of two at one time a time a tick later, so the page's own reader is asked how many there are.
-  const listed = (await readContainer(new Blob([Buffer.from(base64.own, 'base64')]))).frames.map((frame) => frame.time);
+  const listed = (await readContainer(new Blob([saved.own]))).frames.map((frame) => frame.time);
   const twins = listed.filter((time, i) => i > 0 && time === listed[i - 1]).length;
   console.log(`# the recording has ${recorded.length} frames, ${pairs} of them within 2 ms of the one before, ${twins} of those at the very same time; the saved film has ${kept.length}`);
   assert.ok(recorded.length >= 5, `${recorded.length} frames recorded`);
   assert.ok(pairs > 0, 'some are two at once');
+  assert.ok(twins > 0, 'and some stand at the very same time');
   assert.equal(kept.length, recorded.length, 'the same frames');
   recorded.forEach((time, i) => assert.ok(Math.abs(kept[i] - kept[0] - (time - recorded[0])) < 0.0001, `frame ${i} at ${time} is at ${kept[i]} in the film`));
   assert.match(saved.words, /Without sound: a recording of the camera has none\./);
+});
+
+pageTest('a browser that does not take avc3, as Safari does not by its source, records avc1 (WB-77)', async (page) => {
+  await page.evaluate(() => {
+    const own = MediaRecorder.isTypeSupported.bind(MediaRecorder);
+    MediaRecorder.isTypeSupported = (kind) => !kind.includes('avc3') && own(kind);
+  });
+  await cameraOn(page);
+  await record(page);
+  assert.match(await page.evaluate(() => window.recorders[0].mimeType), /avc1/);
+  await pressControl(page, '#record');
+  await opened(page);
+  assert.match((await look(page)).note, OPENED);
 });
 
 pageTest('no sound is recorded, with the microphone\'s box ticked', async (page) => {

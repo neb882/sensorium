@@ -67,7 +67,7 @@ and `camera.test.mjs` check where it shows.
   save played a recording. Chromium's made-up camera, on a sixth of a core, gives pairs of frames within 2 ms, and a played save
   can lose one of a pair, show one's picture in the other's place, or fail (docs/reports/WB-76.md, WB-77.md).] Two frames can
   stand at one time in the file: a recorder writes them so when two pictures come at once, and a WebM, which holds whole milliseconds, when
-  they come within one. The later is then taken as 12 microseconds after the one before (`stamped`), and both are kept. [Until 2026-12-27 the
+  they come within one. They are then taken as 12 microseconds apart (`stamped`), in the order the decoder gives them, and all are kept. A file whose every frame stands at one time still makes a film as long as the file says. [Until 2026-12-27 the
   decoder's answer named either of them, one was left out, and the save went back to playing.] Known limits. In a saved WebM two frames
   within a millisecond stand at one time. An MP4 of VP9 that Chromium's recorder writes says level 0, which the decoder refuses, so it is played.
   A picture or two of another shape at the end of a recording, as when a phone is turned, are drawn squeezed into the shape of the rest.

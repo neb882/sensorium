@@ -1230,16 +1230,23 @@ const APART = 12; // microseconds: a little over one 90,000th of a second, the u
  * two stand at one time the later in the file is moved APART after the one before it, `time` and all, and so are any it then runs into.
  * [A recorder gives two pictures that come at once one time, and a WebM holds whole milliseconds. The decoder's answer then named
  * either, one of the two was left out, and the save went back to playing the file: WB-77.]
+ * `group` holds the times of the frames that stood at one time, for the decoder's answer to take in its own order: with B-frames the
+ * frame shown second can stand first in the file.
  */
 function stamped(frames) {
   const own = frames.map((frame) => ({ ...frame, stamp: Math.round(frame.time * 1e6) }));
   let last = -Infinity;
+  let at = null; // the time, in the file, of the group under way
+  let group = null;
   for (const frame of [...own].sort((a, b) => a.time - b.time)) { // equal times keep the file's order
+    if (frame.time !== at) { at = frame.time; group = []; }
+    frame.group = group;
     if (frame.stamp < last + APART) {
       frame.stamp = last + APART;
       frame.time = frame.stamp / 1e6;
     }
     last = frame.stamp;
+    group.push(frame.time);
   }
   return own;
 }
@@ -1298,9 +1305,10 @@ class DecodedFrames {
             return;
           }
           if (own.outside) { frame.close(); rouse(); return; } // outside the edit: decoded and dropped
+          const seconds = own.group.shift() ?? own.time; // of frames at one time, the one out first is shown first
           let at = this.ready.length;
-          while (at > 0 && this.ready[at - 1].seconds > own.time) at--;
-          this.ready.splice(at, 0, { frame, seconds: own.time });
+          while (at > 0 && this.ready[at - 1].seconds > seconds) at--;
+          this.ready.splice(at, 0, { frame, seconds });
           rouse();
         },
         error: (error) => { this.failure ??= new DecoderFailed(error); rouse(); },
@@ -1497,7 +1505,8 @@ const COMMON_RATES = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60];
 
 /** The video's own frame rate, as frames a second: the frames over the time they span, snapped to a common rate. */
 export function rateOf(times) {
-  if (times.length < 2 || !(times.at(-1) > times[0])) return 0;
+  // Frames that all stood at one time (`stamped`) span no time of the file's own: the film then lasts as long as the file says.
+  if (times.length < 2 || !(times.at(-1) - times[0] > (2 * (times.length - 1) * APART) / 1e6)) return 0;
   const rate = (times.length - 1) / (times.at(-1) - times[0]);
   const near = COMMON_RATES.reduce((best, common) => (Math.abs(rate - common) < Math.abs(rate - best) ? common : best));
   return Math.abs(rate - near) / near < 0.002 ? near : rate;

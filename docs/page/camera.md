@@ -68,7 +68,7 @@ WB-33. A replication of the room the visitor sits in, with no file.
     so. [A file of what is drawn holds only what the device drew in time, and drawing the effects took frames from the recorder too:
     the figures are in `docs/work-orders/WB-76-ten-seconds-of-the-camera.md`.]
   - **The recorder** (`Recording`, `lib/camera.js`) is given the camera's picture track alone, so there is no sound, whether the
-    microphone's box is ticked or not. It makes H.264 in an MP4 where the browser can (as `avc3` before `avc1`: a picture of a new shape breaks an `avc1` file, WB-77), else a WebM, at 8 million bits a second
+    microphone's box is ticked or not. It makes H.264 in an MP4 where the browser can (as `avc3` before `avc1`: in Chromium a picture of a new shape breaks an `avc1` file, WB-77; Safari by its source takes `avc1` alone, and what a turn does to its file is not known), else a WebM, at 8 million bits a second
     (guessed), and one file.
   - **The button** shows while the camera runs, in a browser with `MediaRecorder` and what a save needs. "10 s" stands beside it
     where that fits, and on the page the two do not fade with the rest of the bar, so that they can be found. While it records it is a

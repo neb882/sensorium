@@ -83,6 +83,10 @@ test('an MP4 and an MOV of H.264 with B-frames (-bf 2, -profile:v high -level 3.
     assert.ok(track.frames.some((f, i) => i > 0 && f.time < track.frames[i - 1].time), 'some frame is presented before the one decoded before it');
     assert.equal(Math.min(...track.frames.map((f) => f.time)), 0);
   }
+  // As Chromium's recorder writes the camera (WB-77): the picture's shape stands beside the pictures.
+  const beside = await read(make('h264-avc3.mp4', ['-i', mp4, '-c', 'copy', '-tag:v', 'avc3']));
+  assert.equal(beside.codec, 'avc3.64001F');
+  assert.equal(beside.frames.length, (await read(mp4)).frames.length);
 });
 
 test('an MP4 of VP9 (its vpcC: vp09.00.10.08) and an MP4 of AV1 where this ffmpeg has an AV1 encoder (av01.0.00M.08, from its av1C)', async () => {

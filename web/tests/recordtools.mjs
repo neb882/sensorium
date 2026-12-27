@@ -166,6 +166,31 @@ export const look = (page) => page.evaluate(() => {
   };
 });
 
+/**
+ * Saves the recording as an MP4 with the tab counted as hidden from the press to the end, and gives the recording's own file and the film.
+ * [A save that plays the file waits while the tab is hidden, and says so (HK-16): so one that ends has decoded it.]
+ */
+export async function savedHidden(page) {
+  await pressControl(page, '#save-open');
+  await page.locator('#save-format').selectOption('mp4');
+  await page.evaluate(() => { document.getElementById('save-video').click(); window.leave(true); });
+  await page.waitForFunction(() => {
+    const { state } = document.getElementById('save-video-box').dataset;
+    return (state && state !== 'saving') || document.getElementById('save-video-status').textContent.includes('waits');
+  }, null, { polling: 100 }); // a hidden page gives no animation frame
+  const saved = await page.evaluate(() => ({ state: document.getElementById('save-video-box').dataset.state, words: document.getElementById('save-video-status').textContent, hidden: document.hidden }));
+  await page.evaluate(() => window.leave(false));
+  assert.equal(saved.state, 'done', saved.words);
+  assert.equal(saved.hidden, true, 'the tab counted as hidden to the end');
+  const base64 = await page.evaluate(async () => {
+    const text = async (blob) => { const bytes = new Uint8Array(await blob.arrayBuffer()); let out = ''; for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(out); };
+    const files = window.made.map((one) => one.deref()).filter(Boolean);
+    return { own: await text(files.find((file) => file.name?.startsWith('recording.'))), film: await text(files.at(-1)), name: files.at(-1).name };
+  });
+  assert.match(base64.name, /^sensorium/);
+  return { words: saved.words, own: Buffer.from(base64.own, 'base64'), film: Buffer.from(base64.film, 'base64') };
+}
+
 /** The camera is still on show, and the effects are drawn over it again. */
 export async function goesOn(page, line) {
   await page.waitForFunction(() => document.getElementById('stage').dataset.recording === 'false');
@@ -180,8 +205,9 @@ export async function goesOn(page, line) {
 /**
  * A canvas in the camera's place, that `window.turn()` stands on its side. It gives a picture about each 33 ms. With `pairs` it gives every third
  * time two, as Chromium's made-up camera does now and then on a slow machine (docs/reports/WB-76.md): by a track made of frames, since a canvas's
- * own track gives one picture of such two (tried). Every other pair is handed over in one go. [The recorder goes by when a picture comes, not by
- * its own time, and gives such two one time or a tick between them, as it did on a machine of CI: WB-77.]
+ * own track gives one picture of such two (tried). Every other time a third comes with them, and all three are handed over in one go. [The recorder
+ * goes by when a picture comes, not by its own time. Of two in one go it set the second a tick or more after the first in every pair measured, and
+ * at one time, as on a machine of CI, only the second and the third: WB-77.]
  */
 export function turning({ pairs = false } = {}) {
   const canvas = document.createElement('canvas');
@@ -220,9 +246,9 @@ export function turning({ pairs = false } = {}) {
       if (!late) time = Math.round(performance.now() * 1000); // microseconds
       const frame = new VideoFrame(canvas, { timestamp: time + late });
       if (n % 8 === 3) { kept = frame; return; }
-      if (kept) writer.write(kept);
+      const together = kept ? [kept, frame, new VideoFrame(canvas, { timestamp: time + 2 * late })] : [frame];
       kept = null;
-      writer.write(frame);
+      for (const one of together) writer.write(one);
     });
     return new MediaStream([track]);
   };
