@@ -1,6 +1,6 @@
 # DR-28: a line stands once while the camera pans
 
-> **Status 2026-12-27:** built on the session branch by the main session. Not on `main` yet.
+> **Status 2026-12-27:** live on `main` (8c89b7f), after a review of the code and one of moving pictures.
 
 **Branch:** the session branch.
 
@@ -20,6 +20,8 @@ The filled tiles hid it. Thin lines do not.
    session multiplies those by the same `keep` before `apply`, and draws no `dim` pass for that effect.
 2. `drifting` says `carries: ['amount', 'smear']` and `melting` says `carries: ['swell', 'sag']`. Their `dims` stay as they were.
 3. Every other effect that dims is mixed as before. They draw something on the picture, and a mix is right for that.
+   `surface-relief` does both: it also pulls the picture by a few pixels. On DMT at 0.9 a faint second copy is left in 5 percent of
+   the rows of a thin line, as before. On LSD and psilocybin none was counted. It is left as it is.
 4. A still picture, a run's first frame and a scene at rest draw the same bytes as before.
 
 ## Checks
