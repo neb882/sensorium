@@ -606,6 +606,23 @@ const shrinkTo = async (page, side) => {
   await page.evaluate((s) => window.__stills.at(-1).limit(s), side);
   await becomes(page, side); // the width itself, not the next draw: a frame between a count and the limit was taken for the smaller one (run 51634195783)
 };
+/**
+ * Moves a slider of a photo that stands paused, and is done once the small picture (250 wide) is drawn. It is looked for from inside the page: nothing
+ * may hold it, and then it is on show for half a second only. A look from outside came after that on a slow machine and waited for good (run 52183309188).
+ * `press` is done in the very step that finds it: a control to click, or a key to hold.
+ */
+const changes = (page, selector, value, press = {}) => page.evaluate(async ({ selector, value, press, limit }) => {
+  const slider = document.querySelector(selector);
+  slider.value = String(value);
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
+  const by = performance.now() + limit;
+  while (document.getElementById('picture').width !== 250) {
+    if (performance.now() > by) throw new Error(`the picture is ${document.getElementById('picture').width} wide, and never 250, after ${selector} was moved`);
+    await new Promise(requestAnimationFrame);
+  }
+  if (press.click) document.querySelector(press.click).click();
+  if (press.key) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: press.key, bubbles: true }));
+}, { selector, value, press, limit: ONE_STEP });
 const becomes = (page, wide, timeout = ONE_STEP) => page.waitForFunction((w) => document.getElementById('picture').width === w, wide, { timeout });
 
 /** Keeps the width of every texture that is held, in `window.__held`. */
@@ -654,8 +671,7 @@ pageTest('the sharper picture is the one "Save picture" gives, keeps no large te
     const canvas = document.getElementById('picture');
     new MutationObserver(() => window.__widths.push(canvas.width)).observe(canvas, { attributes: true, attributeFilter: ['width'] });
   });
-  await setSlider(page, '#intensity', 0.9);
-  await becomes(page, 250);
+  await changes(page, '#intensity', 0.9);
   await becomes(page, 500);
   assert.deepEqual(await page.evaluate(() => window.__widths), [250, 500]);
   // Compare and the eyes: held from within the half second after a change, and for longer than it.
@@ -663,14 +679,11 @@ pageTest('the sharper picture is the one "Save picture" gives, keeps no large te
   // from outside waited past its 15 seconds on CI's runner (run 51629578753, 2026-12-24).
   const pressEyes = () => page.evaluate(() => document.getElementById('closed-eyes').click());
   for (const [what, down, up] of [
-    ['Compare', () => page.keyboard.down('c'), () => page.keyboard.up('c')],
-    ['the eyes', pressEyes, pressEyes],
+    ['Compare', { key: 'c' }, () => page.keyboard.up('c')],
+    ['the eyes', { click: '#closed-eyes' }, pressEyes],
   ]) {
     await page.locator('body').click({ position: { x: 1, y: 1 } });
-    await setSlider(page, '#intensity', 0.7);
-    await becomes(page, 250);
-    await down();
-    await becomes(page, 250);
+    await changes(page, '#intensity', 0.7, down);
     const seen = await page.evaluate(() => { window.__widths.length = 0; return new Promise((resolve) => { setTimeout(() => resolve(window.__widths.length), 1200); }); });
     assert.equal(seen, 0, `${what}: nothing larger while it is held`);
     await up();
@@ -695,9 +708,7 @@ pageTest('the sharper picture is softened as the flash guard left it: with the e
   await becomes(page, 500);
   samePixels(await pictureOf(page), readPng(middle), 'the photo');
   // With the box unticked within the half second after a change, nothing is drawn, a larger picture neither.
-  await setSlider(page, '#param-0-depth', 0.5);
-  await becomes(page, 250);
-  await page.locator('#flash-ok').uncheck();
+  await changes(page, '#param-0-depth', 0.5, { click: '#flash-ok' });
   await page.waitForFunction(() => !document.getElementById('message').hidden);
   const before = await pictureOf(page);
   await page.waitForTimeout(1000);
@@ -912,8 +923,7 @@ pageTest('the sharper picture is begun half a second after the last draw, and no
   await smallAndCheap(page);
   await pauseNow(page);
   await becomes(page, 500);
-  await setSlider(page, '#param-0-vividness', 0.6);
-  await becomes(page, 250);
+  await changes(page, '#param-0-vividness', 0.6);
   await becomes(page, 500);
   const waits = await page.evaluate(() => window.__larger.map(({ at, drawn }) => at - drawn));
   assert.ok(waits.length >= 2 && waits.every((ms) => ms >= 490), `the larger draws were begun ${waits.map(Math.round)} ms after the draw before them`);
@@ -1100,8 +1110,7 @@ async function pressSlider(page, downs) {
   await pauseNow(page);
   await becomes(page, 500);
   for (const down of downs) await pointer(page, 'pointerdown', ...down);
-  await setSlider(page, '#param-0-vividness', 0.6);
-  await becomes(page, 250);
+  await changes(page, '#param-0-vividness', 0.6);
 }
 /** Holds that nothing larger is drawn for well over the half second. */
 async function nothingLarger(page, why) {

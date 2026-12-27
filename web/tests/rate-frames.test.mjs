@@ -140,7 +140,7 @@ for (const name of SET_NAMES) {
       const { set, profiles, places } = await sitting.loadSet(address);
       const out = [];
       for (const [side, place, version] of frames) {
-        const clip = counting.api.clip(sitting.sideProfile(set, side, profiles), { version, settle: true, allowFlicker: true });
+        const clip = counting.api.clip(sitting.sideProfile(set, side, profiles), { version, settle: true, eyesOpen: true, allowFlicker: true });
         await clip.ready();
         const image = sitting.placeFrame(places[place], set, 0);
         const before = image.data.slice();
@@ -155,6 +155,39 @@ for (const name of SET_NAMES) {
     for (const [side, place, changed] of drawn) assert.ok(changed > 0.02 * 640 * 360, `${name} ${side} ${place}: ${changed} pixels changed`);
   });
 }
+
+test('in a clip whose eyes stay open nobody is half there for longer than on the main page, a third of a second (DR-30)', async () => {
+  const got = await session.page.evaluate(async (address) => {
+    const sitting = await import('./lib/sitting.js');
+    const { seen } = await import('./effects/apparitions.js');
+    const counting = await sitting.createCounting();
+    const { set, profiles, places } = await sitting.loadSet(address);
+    const whole = sitting.openEyed(sitting.sideProfile(set, 's1', profiles));
+    const at = whole.effects.findIndex((e) => e.effect === 'apparitions');
+    const { versionSeed } = await import('./lib/seed.js');
+    const out = [];
+    for (const version of [5, 8, 11, 13]) { // the first of them comes at 0.3, 1.4 and 0.2 seconds, and stands there from the first frame
+      const clip = counting.api.clip({ ...whole, effects: [whole.effects[at]] }, { version, seeds: [versionSeed(version, at, 'apparitions')], settle: true, eyesOpen: true, allowFlicker: true });
+      await clip.ready();
+      const people = [];
+      for (let i = 0; i < 60; i++) { // two and a half seconds
+        clip.frame(sitting.placeFrame(places.room, set, i), sitting.sideIntensity(set, 's1'), {}, { seconds: i / set.fps });
+        people.push(seen.people.filter((p) => !p.walks).map((p) => [p.key, p.share]));
+      }
+      clip.dispose();
+      out.push({ version, people });
+    }
+    return out;
+  }, 'rate/sets/deliriants-2.json');
+  let came = 0;
+  for (const { version, people } of got) {
+    const half = people.filter((on) => on.some(([, share]) => share > 0.02 && share < 0.98)).length;
+    assert.ok(half <= 8, `version ${version}: somebody is half there in ${half} frames of a 24th of a second`);
+    assert.ok(people.at(-1).some(([, share]) => share === 1), `version ${version}: somebody stands there, wholly`);
+    if (half > 0) came += 1;
+  }
+  assert.equal(came, 3, 'three of the four came while it was looked at');
+});
 
 test('a change to a page profile does not touch the set, which rates its own copies of the profiles (WB-35)', async () => {
   const set = readSet();

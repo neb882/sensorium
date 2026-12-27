@@ -59,7 +59,7 @@ export async function open({ before = null, ...extra } = {}) {
     window.until = async (when) => { while (!when()) await new Promise((done) => { requestAnimationFrame(done); }); };
     api.clip = (profile, options = {}) => {
       const made = clip(profile, options);
-      const record = { effects: profile.effects.map((e) => e.effect), version: options.version ?? 0, settle: options.settle ?? false, guard: options.guard ?? false, frames: [], blocks: [], damped: false, took: [], began: null, ended: null };
+      const record = { effects: profile.effects.map((e) => e.effect), version: options.version ?? 0, settle: options.settle ?? false, eyesOpen: options.eyesOpen ?? false, guard: options.guard ?? false, frames: [], blocks: [], damped: false, took: [], began: null, ended: null };
       window.drawn.push(record);
       const { frame, ready } = made;
       made.ready = async (given) => { await ready(given); if (window.waits) await new Promise((done) => { window.waits.push(done); });

@@ -869,7 +869,8 @@ function resetGuard() {
  * the jump is drawn into the new one. From the move until it has finished (`seeked`) no draw is made; a frame the
  * browser presents in that time is noted (`held`) and drawn once the move has finished. After it, a draw that was
  * asked for earlier (a slider, a pause) waits for a frame the browser presents after the move, or for 300 ms to
- * pass with none (the move landed on the frame already on show). `target` is the time moved to.
+ * pass with none (the move landed on the frame already on show). `target` is the time moved to. A busy browser can tell of the last
+ * frame from before the move after it has begun: that one is not taken for the frame it brings (`fromBefore`, HK-37).
  */
 function startJump(target) {
   if (!state.clip) return;
@@ -880,13 +881,18 @@ function startJump(target) {
   state.courseAt = null; // the course going back by a move is not the course starting again (PF-05)
   state.guard.jump(); // the next new frame has a step of 0; `d`, the stay and the counter's window stay (the counter runs on the guard's clock)
   dropSession();
-  if (state.jump) {
-    // A jump already waiting for its frame waits again.
-    clearTimeout(state.jump.timer);
-    Object.assign(state.jump, { landed: false, held: false, expired: false, timer: null });
-    return;
-  }
-  state.jump = { landed: false, held: false, expired: false, timer: null };
+  clearTimeout(state.jump?.timer); // a jump already waiting for its frame waits again
+  state.jump = { from: state.clip.frameTime, target, landed: false, held: false, expired: false, timer: null };
+}
+
+/**
+ * Whether the frame just presented is from before the jump: nearer in time to the one that was on show as it began than to the time moved
+ * to. Within a tenth of a second of that time it is taken, so that a slow drag is drawn as it goes. One refused wrongly, in a video whose
+ * frames stand for seconds, is drawn 300 ms after the move has finished.
+ */
+function fromBefore({ from, target }) {
+  const at = state.clip.frameTime;
+  return Math.abs(at - target) > 0.1 && Math.abs(at - from) < Math.abs(at - target);
 }
 
 /**
@@ -896,11 +902,12 @@ function startJump(target) {
 function jumpHolds(fromFrame) {
   const jump = state.jump;
   if (!jump || !state.clip) return false;
+  const brought = fromFrame && !fromBefore(jump);
   if (!jump.landed && !jump.expired) {
-    if (fromFrame) jump.held = true;
+    if (brought) jump.held = true;
     return true;
   }
-  if (jump.expired || jump.held || fromFrame) {
+  if (jump.expired || jump.held || brought) {
     clearTimeout(jump.timer);
     state.jump = null;
     return false;

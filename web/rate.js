@@ -396,7 +396,7 @@ const WORDS = {
 /** One clip of a question, as a session: the side with its eyes open for good, in its version, softened where the rater chose that. */
 function clipOf({ side, version }) {
   const { set, profiles } = state.loaded;
-  return state.counting.api.clip(openEyed(sideProfile(set, side, profiles)), { version, settle: true, allowFlicker: true, blocks: true, guard: state.flashing === 'reduced' });
+  return state.counting.api.clip(openEyed(sideProfile(set, side, profiles)), { version, settle: true, eyesOpen: true, allowFlicker: true, blocks: true, guard: state.flashing === 'reduced' });
 }
 
 /**

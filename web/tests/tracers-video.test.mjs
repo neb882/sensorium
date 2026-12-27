@@ -294,6 +294,55 @@ pageTest('a jump in the moment of a pause, with the pause\'s own redraw waiting,
   assert.ok(Math.abs(frames[0].seconds - 1.6) < 0.2, `the first frame after the jump is at the jump's place, not the one from before it (${frames[0].seconds})`);
 }, { init: slowSeeked });
 
+/**
+ * An init script that makes the browser tell of each frame 80 ms after it is on show, as a loaded machine does, and the video start moving 250 ms
+ * after the page asks (`slowSeeked`). `window.__jump(target, done)` pauses the video and moves it to `target` once a frame past 0.4 is on show and before
+ * the page is told of it: the last frame from before the jump is then told of after it, and the frame at its end is told of 80 ms after `seeked`.
+ */
+function lateFrames() {
+  const original = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    configurable: true,
+    get() { return original.get.call(this); },
+    set(value) { setTimeout(() => original.set.call(this, value), 250); },
+  });
+  const ask = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  let jump = null;
+  window.__told = [];
+  window.__jump = (target) => new Promise((done) => { jump = { target, done }; });
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
+    return ask.call(this, (now, meta) => {
+      if (jump && !this.paused && meta.mediaTime > 0.4 && meta.mediaTime < 1.5) {
+        const { target, done } = jump;
+        jump = null;
+        window.__told = [];
+        window.__frames = [];
+        document.getElementById('play').click();
+        const position = document.getElementById('position');
+        position.value = String(target);
+        position.dispatchEvent(new Event('input', { bubbles: true }));
+        done();
+      }
+      setTimeout(() => { window.__told.push(meta.mediaTime); callback(now, meta); }, 80);
+    });
+  };
+}
+
+pageTest('a frame from before a jump that the browser tells of after it is not taken for the frame the jump brought', async (page) => {
+  await countedPage(page);
+  for (const target of [1.8, 0]) {
+    const jumped = page.evaluate((t) => window.__jump(t), target);
+    await playButton(page).click();
+    await jumped;
+    await soon(page, () => window.__frames.length > 0, null, { within: 3 });
+    await page.waitForTimeout(600);
+    const { frames, told } = await page.evaluate(() => ({ frames: window.__frames, told: window.__told }));
+    assert.ok(told.length > 1 && Math.abs(told[0] - target) > 0.2 && Math.abs(told.at(-1) - target) < 0.2, `the page was told of a frame from before the jump, and then of its own (${told})`); // or the case has not been met
+    assert.equal(frames[0].index, 0);
+    assert.ok(Math.abs(frames[0].seconds - target) < 0.2, `the first frame after the jump to ${target} is at its place, not the one from before it (${frames[0].seconds}; told of ${told})`);
+  }
+}, { init: lateFrames });
+
 pageTest('playing on from the end starts the video again from 0, which is a jump', async (page) => {
   // A chosen video loops by itself (WB-53): it plays on from its end with no press, and the frames after the wrap are taken.
   await countedPage(page);

@@ -199,6 +199,7 @@ export class Session {
     this.closedIndex = 0;
     this.look = null; // what goes on behind the eyelids while the button is held, and after it under a blink (`behindOf`)
     this.waited = false; // whether what the closed list loads was waited for (FX-91)
+    this.eyesOpen = false; // whether this is a view whose eyes stay open from its first frame to its last (DR-30): the effects are then told of no shut, and not of nothing
     this.underAt = -1; // the place in the closed list of the effect drawn under the closed picture (FX-101), or -1
     this.passes = -1; // the place in this session's own list that `chain` passes by, or -1
     this.unseen = false; // the view that was on show as the eyes shut is lost, and none is taken in its place (`goOn`)
@@ -228,11 +229,12 @@ export class Session {
   /**
    * How shut the lids are at this frame, for every effect (FX-62): the first active `blinks` of the list's `shutOf`
    * ({ shut, spell }), whether or not the profile has a `closed` list, and { shut: 0, spell: null } where there is none. `shuts(from,
-   * to)` (FX-93) gives the stretches between two times in which they are fully shut, its `shutsOf`, or null where they never are.
+   * to)` (FX-93) gives the stretches between two times in which they are fully shut, its `shutsOf`, or null where they never are. With no `blinks`
+   * in the list there is no `shuts`, but where the eyes stay open (`eyesOpen`, DR-30): there it gives none, as between two blinks far apart.
    */
   shutInfo(values, info, active) {
     const i = this.effects.findIndex((effect, k) => effect.name === 'blinks' && active[k]);
-    if (i < 0 || typeof this.instances[i].shutOf !== 'function') return { shut: 0, spell: null };
+    if (i < 0 || typeof this.instances[i].shutOf !== 'function') return { shut: 0, spell: null, ...(this.eyesOpen ? { shuts: () => [] } : {}) };
     const { shut, spell } = this.instances[i].shutOf(values[i], info);
     return { shut, spell, shuts: (from, to) => this.instances[i].shutsOf?.(values[i], info, from, to) ?? null };
   }

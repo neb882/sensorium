@@ -20,7 +20,8 @@ as a chosen video does (WB-76, [camera.md](camera.md)).
   when the slider moves, so the next frame drawn is number 0 of a new one, tracers comes out of it unchanged, and
   trails build from there. No draw is made from that moment until the move has finished (`seeked`) and the browser has
   presented a frame, so that a draw that was already asked for (a slider, the pause's redraw) does not take the frame
-  from before the jump into the new session. If no new frame comes, because the move landed on the frame on show, that
+  from before the jump into the new session. A busy browser can tell of the last frame from before the move after the move has begun. A frame
+  nearer in time to the one on show before than to the place moved to is therefore not taken for the new one (HK-37). If no new frame comes, because the move landed on the frame on show, that
   frame is drawn 300 ms after `seeked`. A course that starts again is a jump too, and so is a video with no
   course over several loops that plays on from its end: it is told by a new frame whose time in the course is before the one drawn last, and
   that frame is the first of the new session. Under a course of several loops the video going round is no jump, and the
