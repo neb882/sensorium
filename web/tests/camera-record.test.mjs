@@ -19,7 +19,6 @@ import path from 'node:path';
 import { useOwn, pressControl, ROOT, ONE_STEP } from './support.mjs';
 import { choosePicture, draws, drawnAfter } from './uitools.mjs';
 import { sceneShown } from './pagetools.mjs';
-import { readContainer } from '../lib/demux.js';
 import { useSuite, suite, spy, savedHidden, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, PICTURE, WHILE, FAILED, HOLDS, OPENED } from './recordtools.mjs';
 
 useSuite();
@@ -29,6 +28,33 @@ function timesOf(file) {
   const done = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', file], { encoding: 'utf8' });
   assert.equal(done.status, 0, done.stderr);
   return done.stdout.trim().split('\n').map((line) => Number.parseFloat(line));
+}
+
+/**
+ * When each frame of a recording starts, in seconds in the file's order, added up from the lengths in its fragments: `mdhd` has the ticks in a
+ * second, `tfdt` a fragment's start and `trun` each frame's length. [ffmpeg 8 and later give a wrong time where three frames stand at the
+ * file's very start: the second is said to be shown when the fourth is. ffmpeg 6 does not. So ffprobe is not asked for these.]
+ */
+function timesInFile(bytes) {
+  const inside = function* (path, from = 0, to = bytes.length) {
+    for (let at = from; at + 8 <= to; at += bytes.readUInt32BE(at)) {
+      assert.ok(bytes.readUInt32BE(at) >= 8, 'every box says its length');
+      if (bytes.toString('latin1', at + 4, at + 8) !== path[0]) continue;
+      const end = at + bytes.readUInt32BE(at);
+      if (path.length > 1) yield* inside(path.slice(1), at + 8, end); else yield at + 8;
+    }
+  };
+  const [clock, other] = inside(['moov', 'trak', 'mdia', 'mdhd']);
+  assert.equal(other, undefined, 'the recording has one track');
+  const second = bytes.readUInt32BE(clock + (bytes[clock] ? 20 : 12));
+  const starts = [...inside(['moof', 'traf', 'tfdt'])].map((at) => (bytes[at] ? Number(bytes.readBigUInt64BE(at + 4)) : bytes.readUInt32BE(at + 4)));
+  return [...inside(['moof', 'traf', 'trun'])].flatMap((at, i) => {
+    const flags = bytes.readUInt32BE(at) & 0xffffff;
+    assert.ok(flags & 0x100 && !(flags & 0x800), 'a run gives each frame its length, and shows none later than it is decoded');
+    const [first, step] = [at + 8 + 4 * (flags & 1) + (flags & 4), 4 * (1 + !!(flags & 0x200) + !!(flags & 0x400))];
+    let time = starts[i];
+    return Array.from({ length: bytes.readUInt32BE(at + 4) }, (_, k) => { const own = time; time += bytes.readUInt32BE(first + k * step); return own / second; });
+  });
 }
 
 pageTest('ten seconds of the camera open by themselves and play, in the same substance, strength and version, and no effect is drawn meanwhile', async (page) => {
@@ -106,11 +132,10 @@ pageTest('a save holds every frame of the recording, two a millisecond apart too
   const film = path.join(suite.folder, 'film');
   fs.writeFileSync(own, saved.own);
   fs.writeFileSync(film, saved.film);
-  const [recorded, kept] = [timesOf(own), timesOf(film)];
+  const [recorded, kept] = [timesInFile(saved.own), timesOf(film)];
+  assert.equal(timesOf(own).length, recorded.length, 'ffprobe finds as many frames in the recording');
   const pairs = recorded.filter((time, i) => i > 0 && time - recorded[i - 1] < 0.002).length;
-  // ffprobe gives the second of two at one time a time a tick later, so the page's own reader is asked how many there are.
-  const listed = (await readContainer(new Blob([saved.own]))).frames.map((frame) => frame.time);
-  const twins = listed.filter((time, i) => i > 0 && time === listed[i - 1]).length;
+  const twins = recorded.filter((time, i) => i > 0 && time === recorded[i - 1]).length;
   console.log(`# the recording has ${recorded.length} frames, ${pairs} of them within 2 ms of the one before, ${twins} of those at the very same time; the saved film has ${kept.length}`);
   assert.ok(recorded.length >= 5, `${recorded.length} frames recorded`);
   assert.ok(pairs > 0, 'some are two at once');
