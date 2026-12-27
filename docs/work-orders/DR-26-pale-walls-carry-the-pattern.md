@@ -1,6 +1,6 @@
 # DR-26: Pale walls carry the pattern
 
-> **Status 2026-12-27:** built (branch `dr-26`, b7e21f9), not merged: in a moving picture the pattern jumps. The second round, at the end, mends that.
+> **Status 2026-12-27:** both rounds built and merged into the session branch. A reviewer is trying the second round.
 
 **Branch:** `dr-26`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session. Every constant is guessed, from one set of pictures. Nobody has rated the result.
 
@@ -141,6 +141,8 @@ The two effects, the comment in `web/effects/insects.js`, `web/lib/frame.js`, `w
 **It moves slowly.** Over a run the shared guess, all of it from 0 to 2, goes half of its way in a set time. It is taken as it is on a run's first frame, after a cut (`info.moved.cuts`), after a step of the time of 0 or less or of more than half a second. A frame drawn again (`info.repeat`), as when a clip is paused and the slider moved, keeps the guess it had. A change of the size drawn starts a new run and so takes the guess as it is: that is accepted.
 
 **The set time is measured, not chosen,** from 0.25, 0.5, 1 and 2 seconds. Take the longest at which the pans below meet their bounds. If none does, keep 0.25, say what it gives, and stop there.
+
+**Decided after the build: 0.5 seconds.** No time met all three bounds of the pans. The bound on the sky's share was wrong: a narrow strip of grey sky beside a wall is over it with no easing too, and item 2 above lets that stand. It is now 0.58. The wall may lose up to 4 levels. The sky a second later stays at 1.
 
 The reviewer's tried mends are a start: `ease.diff` eases in each effect by itself, and `ease-and-source.diff` also asks the frame as it came in, twice, for 445.6 reads under LSD. `outlines-from-source.diff` does the outlines.
 

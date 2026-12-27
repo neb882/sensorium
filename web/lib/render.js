@@ -9,6 +9,7 @@ import { versionSeed } from './seed.js';
 import { blockLuminance } from './blocks-glsl.js';
 import { smooth } from '../effects/blinks.js';
 import { createFollow, createMotion, keepOf, STILL } from './follow.js';
+import { createRoom } from './room.js';
 
 /**
  * Counts a test can read (FX-47): the closed pictures' sessions built, the closed pictures drawn and the passes of the
@@ -187,6 +188,7 @@ export class Session {
     });
     this.follow = null;
     this.motion = null;
+    this.room = createRoom(renderer.gpu); // DR-26: how surely the run's frames are of a room, asked only by an effect that wants it
     this.cuts = 0; // the cuts the follow has seen in this run, `info.moved.cuts`
     this.closed = closed ?? null;
     this.closedSession = null;
@@ -415,12 +417,15 @@ export class Session {
    * is 1 no pass is drawn.
    * FX-71: each effect's `apply` and `observe` are given `source`, the frame as it came in, beside `input`, what the
    * effects before it made of it (so that `projections` finds a wall in the room, not in what the effects drew).
+   * DR-26: each `apply` is also given `room`, which it calls to be told whether `source` is a room and which of its places are walls
+   * (lib/room.js). The first call of a frame makes the guess, eased over the run, and the next give the same.
    * FX-101: `beforeLids` is called with what the first active `blinks` is given: the view as it stands, less the lids.
    */
   chain(source, values, info, active = this.effects.map((effect, i) => !isOff(effect, values[i])), beforeLids = null) {
     const { gpu } = this.renderer;
     const { width, height } = this;
     let current = source;
+    const room = () => this.room.at(source, width, height, info);
     this.effects.forEach((effect, i) => {
       if (i === this.passes) return;
       // FX-50: an effect with a place seed is told it in its own info; the others get the frame's info as it is.
@@ -435,7 +440,7 @@ export class Session {
         beforeLids = null;
       }
       let output = gpu.acquire(width, height, BETWEEN);
-      this.instances[i].apply({ input: current, source, output, values: values[i], info: infoOf, width, height });
+      this.instances[i].apply({ input: current, source, room, output, values: values[i], info: infoOf, width, height });
       const keep = this.motion ? keepOf(this.dims[i] * this.motion.d) : 1;
       if (keep < 1) {
         const dimmed = gpu.acquire(width, height, BETWEEN);
@@ -446,6 +451,7 @@ export class Session {
       if (current !== source) gpu.release(current);
       current = output;
     });
+    this.room.done();
     return current;
   }
 
@@ -623,6 +629,7 @@ export class Session {
   dispose() {
     this.instances.forEach((instance) => instance.dispose?.());
     this.instances = [];
+    this.room.dispose();
     this.closedSession?.dispose();
     this.closedSession = null;
   }
