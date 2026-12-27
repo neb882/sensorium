@@ -19,11 +19,11 @@
     "sha256": "713c96499eaffd2390b5c7dbf4e30be3c2fa7ab6a0f8f0c2e92543d5ba70edc2"
   },
   "profiles": {
-    "deliriants-draft": "009d4d2e0b22638cb267faa61ef0c0f349fb173bb9cbda104fc17c3bcd036414",
-    "dmt-draft": "bdc83c3652a55c4f8e514a3524ca7b6aa30008ad9695b17b454f119ba7249e57",
-    "ketamine-draft": "5cfdb368eb335fc0292ad78b318040979ddd0cb485c61be9659d5483e47a06b1",
-    "lsd-draft": "a89ae21bf0eb052089f253c81d85d7bd8de11a14cde35c7c1e78825771310016",
-    "psilocybin-draft": "43fe6c02d59c8f4c513ff70bd79a35c641c91d4dbaca6694dac30add3bc5d0c6"
+    "deliriants-draft": "f6f85501db8cbae094e4cbe2f39be8c7b23de0a71a790024d480389d040a4a59",
+    "dmt-draft": "16a2e4fc36e0142b86d1e0b1579ba96199705a6e66c8fdc0e516d48c19128008",
+    "ketamine-draft": "5036bcbad9731cb8aa296383a6abd153af7ed6c94a0905e4e47b02bdd7f38abc",
+    "lsd-draft": "2585f74b6d3d5bef06f96c8133a2344b93f1d94c5b1401f6e4ef20f9d876b01d",
+    "psilocybin-draft": "fcb8bc2909f0aece1723dd8c6aaacf205f6ea1a96981a203edd7aa3286ab92cf"
   },
   "sides": {
     "s1": {

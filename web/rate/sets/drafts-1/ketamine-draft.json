@@ -3,7 +3,7 @@
   "name": "ketamine-draft",
   "opens": 0.7,
   "class": "dissociative",
-  "about": "The world goes until only light is left of it, in one of three ways. In some versions it draws away to the far end of a dark hall, in some it hangs in an endless dark, and in some it stays where it is, doubles and sinks into black, and only its lamps, its window or its sky are left hanging there, with thin lines of their own colour round the small ones. On the way the room stretches and sways, copies of it swell and clear, and whatever moves leaves a trail. Colour drains, the picture softens and dims, and the world sticks for a moment at a time while the place it hangs in glides. In the hall and the endless dark it slips a little sideways in level slices near the top. The hall is a vault with rows of columns, a bare round tunnel or a flat ceiling on low beams, and it slides past as if you were sinking backward. In the endless dark you float, and dim clouds and great blurred shapes go slowly by. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and partly fitted to measurements of one of them. Every figure is a guess that nobody has rated: an approximation.",
+  "about": "The world goes until only light is left of it, in one of three ways. In some versions it draws away to the far end of a dark hall, in some it hangs in an endless dark, and in some it stays where it is, doubles and sinks into black, and only its lamps, its window or its sky are left hanging there, with thin lines of their own colour round the small ones. On the way the room stretches and sways, copies of it swell and clear, and whatever moves leaves a trail. Colour drains, the picture softens and dims, and the world sticks for a moment at a time while the place it hangs in glides. In the hall and the endless dark it slips a little sideways in level slices near the top. The hall is a vault with rows of columns, a bare round tunnel or a flat ceiling on low beams, and it slides past as if you were sinking backward. In the endless dark you float, and dim clouds go slowly by. It comes and goes over seconds, so try the test video. With sound on, the sound goes muffled and distant, with a slow sweep and pulse and a deep drone near the top. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and partly fitted to measurements of one of them. Every figure is a guess that nobody has rated: an approximation.",
   "effects": [
     {
       "effect": "perspective-distortion",
@@ -880,7 +880,7 @@
     {
       "effect": "adrift",
       "standing": "guessed",
-      "source": "The Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection) and PsychonautWiki's page of the same name, which say that at its strongest sight gives way to a great dark with no walls, that one seems to float there, and that dim colour and huge things drift by in it (described). FX-96 (2026-12-24): a second place beside the hall, taken by about a third of the versions through the choice `place`; `distance` is 0 in the draft as written, which is the hall. Where it is taken the dark has closed round the scene at 0.5, and the scene is drawn at 0.57 of its size at 0.75, as in the hall, and at 0.25 at 1, farther than there. Every figure is guessed; nobody has rated them. FX-110 (2026-12-26): it begins at 0.3 and not at 0.15, and the first of its dark is even on every side. Guessed; nobody has rated it.",
+      "source": "The Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection) and PsychonautWiki's page of the same name, which say that at its strongest sight gives way to a great dark with no walls, that one seems to float there, and that dim colour and huge things drift by in it (described). FX-96 (2026-12-24): a second place beside the hall, taken by about a third of the versions through the choice `place`; `distance` is 0 in the draft as written, which is the hall. Where it is taken the dark has closed round the scene at 0.5, and the scene is drawn at 0.57 of its size at 0.75, as in the hall, and at 0.25 at 1, farther than there. Every figure is guessed; nobody has rated them. FX-110 (2026-12-26): it begins at 0.3 and not at 0.15, and the first of its dark is even on every side. Guessed; nobody has rated it. DR-24 (2026-12-26): `shapes` is 0, so this draft leaves the great shapes out: they lay blurred and grey over the scene and the dark and hid part of the one sharp thing there is. The effect keeps them. The scene is drawn larger than FX-96 had it: at 0.71 of its size at 0.75 and at half its size at 1 (`distance` 0.6 and 0.78), so that it can still be made out at the top. Guessed; nobody has rated it.",
       "params": {
         "distance": [
           [
@@ -903,7 +903,7 @@
         "shapes": [
           [
             0,
-            1
+            0
           ]
         ],
         "soft": [
@@ -946,7 +946,7 @@
     {
       "effect": "hanging-lights",
       "standing": "guessed",
-      "source": "Three replications by one maker as a second model described them (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D): the room sinks into black and only its lights hang there, seen two or three times, with wavy lines of their own colour (described); and the Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection), whose high levels end in a dark void (described). FX-104 (2026-12-25): a third place beside the hall and the endless dark, taken by about a third of the versions through the choice `place`; `dark` and `split` are 0 in the draft as written, which is the hall. Every figure is guessed; nobody has rated them.",
+      "source": "Three replications by one maker as a second model described them (docs/exchange/047-what-follows-the-sound-low-levels-and-dissociatives.reply.md, part D): the room sinks into black and only its lights hang there, seen two or three times, with wavy lines of their own colour (described); and the Effect Index's visual disconnection (https://effectindex.com/effects/visual-disconnection), whose high levels end in a dark void (described). FX-104 (2026-12-25): a third place beside the hall and the endless dark, taken by about a third of the versions through the choice `place`; `dark` and `split` are 0 in the draft as written, which is the hall. Every figure is guessed; nobody has rated them. DR-21 (2026-12-26): `under` and `falls`, 1 in this place, act only where one bright sky holds the top of the frame and nearly nothing under it is lit, as on the page's hillside. There all but the sky was flat black. The ground now keeps a few small lights of its own, and thin wavy lines leave the skyline and sink: both are built to the same description of lights that hang in the black with lines of their own drifting off them. No source shows this place outdoors. Every figure is guessed; nobody has rated them.",
       "params": {
         "split": [
           [
@@ -988,6 +988,18 @@
           [
             0,
             1
+          ]
+        ],
+        "under": [
+          [
+            0,
+            0
+          ]
+        ],
+        "falls": [
+          [
+            0,
+            0
           ]
         ]
       }
@@ -1288,13 +1300,34 @@
     }
   ],
   "closed": {
-    "light": 0,
+    "light": [
+      [
+        0,
+        0
+      ],
+      [
+        0.1,
+        0
+      ],
+      [
+        0.2,
+        0.04
+      ],
+      [
+        0.45,
+        0.04
+      ],
+      [
+        0.6,
+        0
+      ]
+    ],
     "arrive": 1.5,
     "effects": [
       {
         "effect": "corridor",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. Since 2026-12-08 its slabs and pillars are drawn by `corridor` (FX-64). FX-89 (2026-12-24) lights them from beside the view and from lamps along the way, opens the hall into a place without an end, and draws by version a row of slabs, a field of pillars or a stair going down. `amount` reaches 1 at the top, since the black between the stones is part of the look. `speed` 0.32 (the effect's own default is 0.18) brings a great slab past about every 6 seconds; the description has a pair every 3 to 4, and this is slower to keep the glide heavy. Guessed; nobody has rated it.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void with dim, grooved, grey and slate slabs and pillars that the view glides between, with no pulsing. Since 2026-12-08 its slabs and pillars are drawn by `corridor` (FX-64). FX-89 (2026-12-24) lights them from beside the view and from lamps along the way, opens the hall into a place without an end, and draws by version a row of slabs, a field of pillars or a stair going down. `amount` reaches 1 at the top, since the black between the stones is part of the look. `speed` 0.32 (the effect's own default is 0.18) brings a great slab past about every 6 seconds; the description has a pair every 3 to 4, and this is slower to keep the glide heavy. Guessed; nobody has rated it. DR-24 (2026-12-26): `fog` 0.4 and `light` 0.2, where the effect's own 0.75 and 0.15 stood unchosen, so that more slabs are seen behind one another while about half of the frame stays near black. Guessed; nobody has rated it.",
         "params": {
           "amount": [
             [
@@ -1318,6 +1351,18 @@
             [
               0,
               0.32
+            ]
+          ],
+          "fog": [
+            [
+              0,
+              0.4
+            ]
+          ],
+          "light": [
+            [
+              0,
+              0.2
             ]
           ]
         }
@@ -1746,6 +1791,26 @@
               }
             },
             {
+              "effect": "hanging-lights",
+              "param": "under",
+              "value": [
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            {
+              "effect": "hanging-lights",
+              "param": "falls",
+              "value": [
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            {
               "effect": "colour-suppression",
               "param": "greyness",
               "value": [
@@ -1874,11 +1939,11 @@
                 ],
                 [
                   0.75,
-                  0.72
+                  0.6
                 ],
                 [
                   1,
-                  1
+                  0.78
                 ]
               ]
             }
