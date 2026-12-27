@@ -131,52 +131,67 @@ The two effects, the comment in `web/effects/insects.js`, `web/lib/frame.js`, `w
 
 ### What to build
 
-**One guess for a frame, made once.** It is made from the frame as it came in (`source`), at one fixed size of its own whatever the size drawn, and both effects read it. Where it lives is yours to choose: `lead` is shared through `web/lib/render.js` by way of `shared`, and that is one model. It is made only when an effect asks for it, so a draft without the two effects pays nothing.
+**One guess for a frame, made once.** It is made from the frame as it came in (`source`), at 240 rows whatever the size drawn, and both effects read it. It is made only when an effect asks for it, so a draft without the two effects pays nothing. `chain` in `web/lib/render.js` has the frame as it came in, and `lead` shows how a thing is shared by way of the renderer. The closed lists hold neither effect.
 
-What an effect says of a sky (`r`, `g` and `b` of `frameSays`) stays asked of the effect's own input, as today. The bytes outdoors depend on it.
+- **It hands out its maps too:** the light and the texture it was made from. The tiles take their wall (`wallSays`) from those and build no second look of their own. Only so do LSD's reads stay under their limit: a second look costs about 35 reads a pixel, and there are 3 to spare.
+- **What concerns a room comes from it:** the guess (`a`), the wall, the floor's lightness in `windowAt`, and the outlines of pale things. Today the tiles look for doors in the ridged picture and take ridges for outlines.
+- **What concerns a sky stays asked of the effect's own input:** `r`, `g` and `b` of `frameSays` wherever the frame is no room. The bytes outdoors depend on it.
+- **An effect drawn by itself,** with nothing handed in, as many tests do, judges the frame by itself as today, does not ease, and holds no texture after the frame.
 
-**It moves slowly.** Over a clip the shared guess goes half of its way in a set time. It is taken as it is on the first frame, after a cut (`info.moved.cuts`), after a jump of the time backward or by more than half a second, and for a still. A frame drawn again (`info.repeat`), as when a clip is paused and the slider moved, keeps the guess it had.
+**It moves slowly.** Over a run the shared guess, all of it from 0 to 2, goes half of its way in a set time. It is taken as it is on a run's first frame, after a cut (`info.moved.cuts`), after a step of the time of 0 or less or of more than half a second. A frame drawn again (`info.repeat`), as when a clip is paused and the slider moved, keeps the guess it had. A change of the size drawn starts a new run and so takes the guess as it is: that is accepted.
 
-**The set time is measured, not chosen.** Try 0.25, 0.5, 1 and 2 seconds on the clips and on the two pans below. Take the longest at which both pans meet their bound.
+**The set time is measured, not chosen,** from 0.25, 0.5, 1 and 2 seconds. Take the longest at which the pans below meet their bounds. If none does, keep 0.25, say what it gives, and stop there.
 
-The reviewer's tried mends are a start: `ease.diff` eases in each effect by itself, `ease-and-source.diff` also asks the frame as it came in, twice. The second reads 445.6 a pixel under LSD, over the test's limit: that is why the guess is to be one.
+The reviewer's tried mends are a start: `ease.diff` eases in each effect by itself, and `ease-and-source.diff` also asks the frame as it came in, twice, for 445.6 reads under LSD. `outlines-from-source.diff` does the outlines.
 
-**Also mend:**
-- `web/effects/surface-geometry.js` looks for the outlines of doors in the ridged picture and takes ridges for outlines. `outlines-from-source.diff` tries it from the frame as it came in. Take that over if the shared guess leaves such a map to read. If it does not, leave it and say so.
-- The sentence on the relief in `docs/page/prototypes.md` that says a room makes the surface "no more vivid". LSD keeps a part through `tint` and DMT through `dye`. `docs/EFFECTS.md` lacks `dye`.
-- The comment in `standing` of `surface-geometry.js` that says the relief spares the pale walls of `room.jpg`.
+**Also mend** what a room does to the vividness in two documents, `docs/page/prototypes.md` ("no more vivid") and `docs/EFFECTS.md` ("do not make the surface more vivid"): LSD keeps a part through `tint` and DMT one through `dye`. And the comment in the tiles' `standing` pass that says the relief spares the pale walls of `room.jpg`.
 
 ### Checks
 
+"Today" is a6f98c6. "The guess" is the one a frame is drawn with, and at most 1 is counted.
+
+**The times, without drawing.** Play the six clips of `clips/indoor` named `eise-12`, `-13`, `-15`, `-1M`, `-7` and `-9` at their own rate through the guess alone, once, and keep each frame's guess and cuts. Work out the four times from that list with a script. Write down for each time, and for no easing at all:
+
+- the largest change in one frame;
+- the share of frames under 0.5;
+- the mean distance of the guess from its own mean over the two seconds round it.
+
+These decide nothing. If the last is still more than half of what it is with no easing, at the time the pans allow, say which two or three moments swing most. Do not tune the guess for them.
+
+**The pans, drawn.** Two pictures of 960 by 270: `web/scenes/room.jpg` drawn at 480 by 270, and to its right a sky of `pale-walls.test.mjs`, once "a blue sky over a smooth pale street" and once "a grey sky over a smooth pale street". A window of 480 by 270 moves 5 pixels a frame at 30 frames a second, 96 frames, and then stands for 60. The ridges of LSD and of psilocybin at 0.5, version 0. The wall is the pale wall left of the chair, the sky what is in view above the street, 10 pixels clear of the seam. Both are the mean change of light in levels (`lit`).
+
 | Check | Bound |
 |---|---|
-| Six indoor clips, LSD and psilocybin at 0.5, version 0, at the clip's own rate: the largest step of the frame's mean colour from one frame to the next | at most 0.1 levels above today's on the same frames |
-| The same clips: the largest change of the guess in one frame, cuts aside | at most 0.1 |
-| The same clips: how much of a wall's pattern comes and goes. Mean over the frames of how far the guess is from its own mean over the two seconds round it | written down for each time tried, beside b7e21f9's |
-| A pan from `web/scenes/room.jpg` to the blue sky of `web/scenes/dream/street.jpg`, and one to a drawn white sky, 5 pixels a frame at 480 by 270 and 30 frames a second | one second after the sky fills half the frame, the sky moves at most 1 level more than today; at no frame does it move over a third of what the wall did |
-| The room fills most of the frame at the start of those pans | the wall is never barer than today's by more than 2 levels |
-| `room.jpg` drawn 480, 640, 960 and 1280 wide | the guess differs by at most 0.05 |
-| A paused clip drawn again at another level, and a seek back to the same second | the first keeps the guess; the second gives the frame's own |
-| The guess of a still | the same as b7e21f9's tiles have, within 0.02, on the pictures of `marks.json` in the repository |
+| The sky from frame 78 on, a second after it fills half the frame | at most 1 level over today's |
+| The sky at every frame where at least 20 columns of it are in view | at most a third of what the wall has at frame 0 |
+| The wall while it is in view | at most 2.5 levels under today's |
+
+**The rest.**
+
+| Check | Bound |
+|---|---|
+| Five stretches of clips at 30 frames a second (458 frames, `f/ra` to `f/re` in the reviewer's folder), LSD and psilocybin at 0.5, version 0, the effects up to the last of the two and no further: the largest step of the frame's mean red, green or blue, frames with a cut aside | at most 0.1 levels over today's |
+| A lamp that is carried across the top edge of `room.jpg`, drawn so that the guess of the lone frames turns by over 0.3 in one | the guess of the run turns by no more than the set time gives for one frame |
+| A repository picture whose guess for the ridges differs by over 0.1 between 480, 640, 960 and 1280 wide at b7e21f9, with what LSD draws before the ridges. `room.jpg` does not. Look for one, or draw one | the four differ by at most 0.05 |
+| A run drawn again at another level, and a run that goes back a second | the first keeps the guess, the second takes the frame's own |
+| Stills: the repository's pictures of `marks.json` | the guess within 0.02 of what the tiles have at b7e21f9 |
 | The bytes outdoors | today's, as in the first round |
-| Reads a pixel (`tools/count_reads.mjs`) | LSD under 413.6, psilocybin under 851, DMT under 634. Do not raise `MOST` |
-| Textures held after a run ends | none |
+| Reads a pixel (`tools/count_reads.mjs`) | LSD under 413.6, psilocybin under 851, DMT under 634. Do not raise `MOST`: if one does not fit, stop and say so |
+| Textures held after `dispose` | none |
 
-The third row decides nothing. If the swing is still more than half of b7e21f9's at the time the pans allow, say so in the report, with the two or three moments that swing most. Do not tune the guess for them.
+`web/tests/pale-walls.test.mjs` gets all of these that need no clip. They hand the effects what a run hands them, or use a `Session`. Break each once. The probe of that file reads the output of any `frameSays`. Make it read the guess that is drawn with, or its older checks on rooms can no longer fail. Every older bound stays, and only the count of the guess's shaders may change.
 
-A pan's bound may turn out to be beyond every time tried. Then keep 0.25, say what it gives, and stop there.
-
-`web/tests/pale-walls.test.mjs` gets the checks that need no clip: the pans, the sizes, the pause and the seek. Break each once. Two of its tests change with the design, the count of the guess's shaders and "no texture held after a frame": it becomes none held after the run. Keep every other bound as it is.
+Then look at two of the stretches as clips, today and new, at 0.5 and 1. Does a wall still come or go at once?
 
 ### Where things are
 
-- The clips, a public film of a house by a public service, are in `/home/user/sensorium/out/clips/indoor/` and `/home/user/sensorium/out/clips/room/`. They are looked at and never committed, nor is a frame of them.
-- The reviewer's folder is named in your brief: its three diffs, `hx.mjs`, which plays the frames of a clip through a draft and reads the guess, and the sheets.
+- The clips, public films of a house by a public service, are in `/home/user/sensorium/out/clips/indoor/`. They are looked at and never committed, nor is a frame of them.
+- The reviewer's folder is named in your brief: its three diffs, `hx.mjs`, which plays the frames of a clip through a draft and reads the guess, the stretches in `f/`, and its sheets.
 
 ### Files you may change
 
-Those of the first round, `web/lib/render.js`, and `docs/page/` where it tells how a frame is drawn. No draft in `web/profiles/`.
+Those of the first round, `web/lib/render.js`, a new module under `web/lib/` if you want one (then `web/first.js` by `node tools/first_visit.mjs --modules`), and `docs/page/` where it tells how a frame is drawn. No draft in `web/profiles/`.
 
 ### The report
 
-Add a part to `docs/reports/DR-26.md`, at most a page: the table for the four times, the one taken, the reads, how each new test was broken, what still swings.
+Add a part to `docs/reports/DR-26.md`, at most a page: the four times and the one taken, the pans' figures, the reads, how each new test was broken, what still swings.
