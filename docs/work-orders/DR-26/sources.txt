@@ -1,0 +1,56 @@
+Where the pictures that marks.json names come from. None of them is in the repository but those under "pictures" there, whose
+sources are in web/scenes/SOURCES.md and, for the moss, web/README.md. They were fetched on 2026-12-26 and 2026-12-27.
+Every one is resized to 960 by 540, or to a longer side of 960 where it stands upright. The order can be finished without them: its
+checks use drawn pictures and those in the repository. To mark a picture of your own, add it to marks.json under its file's name.
+
+Views of photographic panoramas, CC0 1.0 by https://polyhaven.com/license. The file is
+https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/NAME.jpg, with NAME the last part of the address given. The view is
+flat, turned by the yaw and the pitch, and its light is multiplied where that is said:
+
+- room-reading: https://polyhaven.com/a/reading_room, yaw 0, pitch -3, 85 degrees over the longer side, 960 by 540, light times 1.
+- room-lamplit: https://polyhaven.com/a/lythwood_lounge, yaw -120, pitch -2, 80 degrees over the longer side, 960 by 540, light times 1.
+- room-suite: https://polyhaven.com/a/relax_inn_seaview_suite, yaw -70, pitch -3, 85 degrees over the longer side, 960 by 540, light times 1.25.
+- room-window: https://polyhaven.com/a/small_empty_room_1, yaw 25, pitch -2, 85 degrees over the longer side, 960 by 540, light times 1.
+- room-phone: https://polyhaven.com/a/lythwood_room, yaw -45, pitch -5, 80 degrees over the longer side, 540 by 960, light times 1.
+- room-dim: https://polyhaven.com/a/childrens_hospital, yaw -60, pitch -3, 85 degrees over the longer side, 960 by 540, light times 0.3.
+- room-office: https://polyhaven.com/a/poly_haven_studio, yaw 165, pitch -6, 85 degrees over the longer side, 960 by 540, light times 1.
+- room-bath: https://polyhaven.com/a/modern_bathroom, yaw 0, pitch -2, 90 degrees over the longer side, 960 by 540, light times 1.
+- room-hotel: https://polyhaven.com/a/hotel_room, yaw -75, pitch -4, 85 degrees over the longer side, 960 by 540, light times 1.
+- sky-snow-grey: https://polyhaven.com/a/snowy_park_01, yaw 10, pitch 2, 75 degrees over the longer side, 960 by 540, light times 1.
+- sky-snow-blue: https://polyhaven.com/a/snowy_field, yaw -60, pitch 3, 75 degrees over the longer side, 960 by 540, light times 1.
+- sky-leafy-street: https://polyhaven.com/a/urban_street_01, yaw 12, pitch 14, 85 degrees over the longer side, 960 by 540, light times 1.
+
+Photographs on Flickr, cut to 16 by 9 about the middle where wide:
+
+- room-corridor-red: https://flic.kr/p/2h2EVwH, CC0 1.0.
+- room-kitchen-phone: https://flic.kr/p/25Gs2Aw, public domain mark 1.0.
+- room-laundry-phone: https://flic.kr/p/2m7JEU6, CC0 1.0.
+- room-hall: https://flic.kr/p/2sGEct7, public domain mark 1.0.
+- room-vanity: https://flic.kr/p/7ttrYh, CC0 1.0.
+- sky-blue-street: https://flic.kr/p/JbFDUx, public domain mark 1.0.
+- sky-between: https://flic.kr/p/7Kp2TX, public domain mark 1.0.
+- sky-village: https://flic.kr/p/2fM9Q3c, CC0 1.0.
+- sky-white-house: https://flic.kr/p/TCTQUL, CC0 1.0.
+- sky-sunset: https://flic.kr/p/pJRMeX, CC0 1.0.
+- sky-sunset-2: https://flic.kr/p/QjiYc9, public domain mark 1.0.
+- sky-grey-beach: https://flic.kr/p/Gb5aem, public domain mark 1.0.
+- sky-field: https://flic.kr/p/2fMbnEi, CC0 1.0.
+- sky-church-phone: https://flic.kr/p/4vmeR, CC0 1.0.
+- sky-grey-street: https://flic.kr/p/FTi11h, CC0 1.0.
+- sky-white-front: https://flic.kr/p/2nbC38r, CC0 1.0.
+- sky-pale-street: https://flic.kr/p/MNjhh9, CC0 1.0.
+
+Photographs on Wikimedia Commons, cut to 16 by 9:
+
+- room-gallery: https://commons.wikimedia.org/?curid=169682467, CC0 1.0. Of the height cut off, 0.5 is above the crop.
+- room-white-doors: https://commons.wikimedia.org/?curid=62047457, CC0 1.0. Of the height cut off, 0.5 is above the crop.
+- room-white-office: https://commons.wikimedia.org/?curid=62120773, CC0 1.0. Of the height cut off, 0.5 is above the crop.
+- sky-wet-street: https://commons.wikimedia.org/?curid=97202721, CC0 1.0. Of the height cut off, 0.3 is above the crop.
+- sky-wide-window: https://commons.wikimedia.org/?curid=156405191, CC0 1.0. Of the height cut off, 0.3 is above the crop.
+- sky-overcast-city: https://commons.wikimedia.org/?curid=157148125, CC0 1.0. Of the height cut off, 0.5 is above the crop.
+
+Frames of clips:
+
+- clip-guest-28 and clip-guest-38: seconds 28 and 38 of https://archive.org/details/nps-video-eise-red-guest-room, public domain.
+- clip-forest: a frame of the flight that web/scenes/hillside.jpg is from, https://archive.org/details/postfire15years, CC0 1.0.
+- clip-snowfall: a frame of https://archive.org/details/snowfall_crags_near_bertram_mouth, whose licence is in docs/reports/AU-13.md.
