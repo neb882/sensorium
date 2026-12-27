@@ -1,6 +1,6 @@
 # DR-26: Pale walls carry the pattern
 
-> **Status 2026-12-27:** both rounds built, reviewed and merged into the session branch.
+> **Status 2026-12-27:** both rounds built, reviewed and live on `main` (ae7fdcb).
 
 **Branch:** `dr-26`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session. Every constant is guessed, from one set of pictures. Nobody has rated the result.
 
