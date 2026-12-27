@@ -67,6 +67,9 @@ the camera moves, and with depth") and of one maker's clip (reply 048). Nobody h
   LO), 0, 1)`, rising by at most `dt / TAKE` and falling by at most `dt / BACK`. After a dimmed effect's `apply`, a pass
   (`dim`) mixes its output back toward its input, `input + keep * (output - input)` with `keep = 1 - MOST * share * d`, in `chain`;
   where `keep` is 1 it draws no pass.
+  An effect that moves the picture, and draws nothing on it, says `carries` as well: the strengths it moves it by (`drifting`:
+  `amount` and `smear`; `melting`: `swell` and `sag`). Those are multiplied by `keep` before its `apply`, and nothing is mixed
+  (DR-28). A picture mixed with itself some pixels away shows every edge twice.
 
   | Constant (`lib/follow.js`) | Value | Standing and source |
   |---|---|---|

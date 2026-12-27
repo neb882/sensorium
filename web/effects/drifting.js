@@ -27,9 +27,10 @@
 // zoom (FX-75), for the carry and the stroke alike, so that an eddy on a wall turns and grows with the wall. Where the turn
 // is exactly 0 and the zoom exactly 1 the arithmetic is FX-55's, the pixel less the shift. The edge weight (`reach`), the
 // carry and the reads stay on the screen. Where the scene has not moved (a run's first frame, a still picture) it draws
-// what the Python draws. The module also says `dims`: the session mixes its change back toward its input on a fast move
-// (lib/render.js). Guessed, from a second model's readings of works in which the camera moves (reply 051). The Python draws
-// the eddies on the screen and does not dim them.
+// what the Python draws. The module also says `dims` and `carries`: on a fast move the session lowers `amount` and `smear`
+// (lib/render.js), so that the picture is carried less far. Guessed, from a second model's readings of works in which the camera
+// moves (reply 051). Until DR-28 the drifted picture was mixed with its input there, and a thin line stood twice. The Python
+// draws the eddies on the screen and does not dim them.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { LATTICE_GLSL } from '../lib/lattice-glsl.js';
@@ -271,9 +272,10 @@ export function mapUniforms(info, width, height) {
 
 export default {
   name: 'drifting',
-  // FX-55: the eddies stick to the scene, and the change dims on a fast move (lib/render.js's Session).
+  // FX-55: the eddies stick to the scene, and carry less far on a fast move (DR-28, lib/render.js's Session).
   follows: true,
   dims: true,
+  carries: ['amount', 'smear'],
   create(gpu, { seed }) {
     const copy = gpu.program('drifting/copy', COPY_FRAGMENT);
     const toLinear = gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT);

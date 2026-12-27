@@ -1,0 +1,161 @@
+diff --git a/web/effects/surface-geometry.js b/web/effects/surface-geometry.js
+index 80a7956..0569c24 100644
+--- a/web/effects/surface-geometry.js
++++ b/web/effects/surface-geometry.js
+@@ -38,6 +38,10 @@
+ // With `lead` past 0.15 no ridges lie under the tiles, so the tiles run on to the patch's border and are cut there against the next patch's, and
+ // there are no small stars: whole figures left a bare strip along it (DR-23, step 6). No figure lies over two surfaces there either.
+ //
++// Lines first. With `lead` the lines are what is seen and not the tones between them, or tiles of eight and twelve sides read as dots:
++// they run on over every crossing, closer to the middles of the stars, on tiles LARGER times as wide, lit on dark ground and pressed in on
++// light ground, and they even out the grain they cross.
++//
+ // A life. A tiling holds for 24 to 36 seconds. Then a front crosses the patch: ahead of it the old figures withdraw one after
+ // another, behind it those of the next tiling draw themselves, each line from the middle of its tile's edge until it meets the
+ // others. No figure stands across the front, and no patch is ever bare.
+@@ -131,6 +135,7 @@ Tile tileOf(vec2 p, int kind) {
+ 
+ const STRETCH = '1.2';   // how far tiles are drawn out along a grain
+ const TURNS = '0.15';    // the `lead` at which the tiles let go of the grain
++const LARGER = '1.8';    // how many times their size they are past it
+ 
+ // The middle of a patch, in cells of the lattice.
+ const MIDDLE_GLSL = `
+@@ -283,7 +288,8 @@ bool bare(Laid l, Tile t) {
+ // How far a figure has been drawn by how far it is on its own side of the front (\`l.front\`: the way across the front, and where
+ // it is) between a patch's old tiling and its new one.
+ float drawnBy(Laid l, Tile t) {
+-  float past = dot(inScene(l, t.middle) - l.origin, l.front.xy) - l.front.z - t.off * l.tile * l.stretch;
++  // Past TURNS a figure comes as near to it as one of the smaller size would, and the front cuts its rim, so that the seam is little wider.
++  float past = dot(inScene(l, t.middle) - l.origin, l.front.xy) - l.front.z - t.off * l.tile * l.stretch / (uLead > ${TURNS} ? ${LARGER} : 1.0);
+   // With \`lead\` no ridges stand under the front, so it is narrower.
+   return clamp((past - 0.02 * (1.0 - 0.9 * uLead) * turnOf(2.3 * t.middle + 0.7)) / (0.07 - 0.04 * uLead), 0.0, 1.0);
+ }
+@@ -367,13 +373,18 @@ void laidAt(vec2 p, float soft, out Laid l, out vec2 on_, out float px, out floa
+   // Octagons and squares stand on a corner: along a level grain they would read as graph paper.
+   l.corner = l.whole == 1 ? 0.25 * PI : 0.0;
+   l.lamp = turned(vec2(-0.5, -0.85), -l.turn - l.corner);
+-  l.tile = uSize * mix(0.85, 1.15, chance(cell, life, 8)) * (l.kind == 2 ? 1.5 : l.kind == 1 ? 1.0 : 0.8);
++  // Past TURNS, where every tile is gone for a moment, they come back LARGER times the size: no ridges lie under them there, and the
++  // lines of a small tile stand too close to be followed. [A curve of \`size\` in a draft would swing them with its \`settle\`.]
++  l.tile = uSize * (uLead > ${TURNS} ? ${LARGER} : 1.0) * mix(0.85, 1.15, chance(cell, life, 8)) * (l.kind == 2 ? 1.5 : l.kind == 1 ? 1.0 : 0.8);
+   // The light beneath shifts the lines, as the rise and fall of the surface would.
+   vec2 local = s - l.origin + clamp(0.02 * (soft - 0.5), -0.006, 0.006) * vec2(0.5, 0.85);
+   local = turned(local, -l.turn);
+   local.x /= l.stretch;
+   px = 1.0 / (uScale * uHigh * l.tile / length(uInverse));
+-  contact = radians(mix(l.kind == 0 ? 38.0 : 52.0, l.kind == 0 ? 70.0 : 68.0, 0.5 + 0.5 * sin(2.0 * PI * (uTime / 23.0 + chance(cell, life, 9)))));
++  float sway = 0.5 + 0.5 * sin(2.0 * PI * (uTime / 23.0 + chance(cell, life, 9)));
++  // With \`lead\` the lines of eight- and twelve-sided tiles run closer to their middles: at the angles below, a star leaves a clear shape
++  // of up to 0.6 of its tile, with so many corners that it is seen as a disc.
++  contact = radians(l.kind == 0 ? mix(38.0, 70.0, sway) : mix(mix(52.0, 68.0, sway), mix(66.0, 76.0, sway), uLead));
+   on_ = turned(local, -l.corner) / l.tile;
+   wide = 0.5 * max(uLine / l.tile, 0.9 * px);
+   // Toward the patch's border, where a tile would be cut, smaller ones stand in its place: stars of six, whole as well.
+@@ -495,10 +506,12 @@ vec4 lines(Laid l, vec2 p, float contact, float px, float wide, out float inside
+         float apart = max(2.0 * c * sqrt(max(0.0, 1.0 - c * c)), 0.35);
+         open *= clamp(0.5 + ((e == 0 ? along : leg - along) * apart - hair) / px, 0.0, 1.0);
+       }
++      // With \`lead\` the lines are what is seen, and a break at every crossing makes dashes of them.
++      open = mix(open, 1.0, uLead);
+       // Pressed in: across the groove the side toward the lamp is in shade and the far side is lit.
+       float w = max(wide, 0.75 * px), slope = dot(away, lamp) / w;
+       float edge = slope * exp(0.5 - 0.5 * off * off / (w * w)), floor_ = exp(-off * off / (w * w));
+-      cover.xyw = max(cover.xyw, open * clamp(reach / (3.0 * px), 0.0, 1.0) * vec3(max(-edge, 0.0), max(edge, 0.0) + 0.35 * floor_, floor_));
++      cover.xyw = max(cover.xyw, open * clamp(reach / (3.0 * px), 0.0, 1.0) * vec3(max(-edge, 0.0), max(edge, 0.0) + 0.35 * (1.0 - uLead) * floor_, floor_));
+     }
+     from += leg * run;
+     run = i % 2 == 0 ? run - 2.0 * dot(run, wall) * wall : vec2(run.x, -run.y);
+@@ -587,8 +600,11 @@ void main() {
+   made = light + (made - light) * vivid;
+   float now = max(pow(light, 1.0 / 2.4), 0.05);
+   float round_ = max(pow(dot(at(uNear, p).rgb, LUMINANCE), 1.0 / 2.4), 0.05);
+-  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * uGroove * (cover.x - cover.y);
+-  float then_ = max(now + step_, 0.3 * now);
++  // With \`lead\` a line is lit on dark ground, where a shaded groove is not seen, and stays pressed in on light ground.
++  float lit = uLead * mix(0.6, -0.15, smoothstep(0.35, 0.75, round_));
++  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * uGroove * (cover.x - cover.y + lit * cover.w);
++  // The line also evens out the grain it crosses, or rough ground breaks it into dashes.
++  float then_ = max(now + step_ + 0.6 * uLead * cover.w * (round_ - now), 0.3 * now);
+   made *= pow(then_ / now, 2.4);
+   if (uTint > 0.0) made = mix(made, four(hue) * dot(made, LUMINANCE), uTint * cover.w);
+   float most = max(made.r, max(made.g, made.b));
+@@ -623,7 +639,7 @@ export default {
+   summary: 'Inlaid tiles of stars, diamonds and hexagons in tones of the surface\'s own colour, with thin grooves between them, in patches on the surfaces of the scene.',
+   params: [
+     { name: 'amount', low: 0, high: 1, default: 0, does: 'How far each patch of figures has grown out from its middle and how strongly it shows. At 0 there are none.', strength: true },
+-    { name: 'size', low: 0.04, high: 0.3, default: 0.15, does: 'The width of one tile of the pattern, as a part of the height. Each patch is a little larger or smaller.', strength: false },
++    { name: 'size', low: 0.04, high: 0.3, default: 0.15, does: 'The width of one tile of the pattern, as a part of the height. Each patch is a little larger or smaller, and all are 1.8 times as wide where `lead` is past 0.15.', strength: false },
+     { name: 'line', low: 0.001, high: 0.01, default: 0.0036, does: 'The width of a groove, as a part of the height. It is never drawn under nine tenths of a pixel.', strength: false },
+     { name: 'depth', low: 0, high: 1, default: 0.2, does: 'How strongly a smaller pattern stands inside the stars, where they are drawn large enough to hold it. At 0 there is none.', strength: false },
+     { name: 'tone', low: 0, high: 1.5, default: 1, does: 'How far the tiles differ in light and vividness from the surface\'s own colour. At 0 only the grooves are seen.', strength: false },
+@@ -689,7 +705,7 @@ export default {
+         gpu.pass({ program: programs.patches, inputs: { uSlope: slope }, uniforms: { ...scene, uBase: base, uHigh: high, uOff: off, uShare: share, uSeed: seed, uLead: values.lead ?? 0 }, target: patches });
+         const laid = { ...scene, uBase: base, uSeed: seed, uScale: scale, uHigh: high, uOff: off, uAmount: values.amount, uSize: values.size, uLine: values.line, uTime: values.speed * info.seconds, uLead: values.lead ?? 0, uShared: shared };
+         // Half the widest tile, on the screen: no figure that the frame shows has its middle further out.
+-        const edge = Math.min(96, Math.ceil(1.05 * values.size * high * moved.zoom) + 2);
++        const edge = Math.min(96, Math.ceil(1.05 * values.size * ((values.lead ?? 0) > Number(TURNS) ? Number(LARGER) : 1) * high * moved.zoom) + 2);
+         const figures = values.amount > 0 ? gpu.acquire(Math.ceil(fw / 2) + edge, Math.ceil(fh / 2) + edge, 'rgba32f') : null;   // places, which a half float rounds
+         if (figures) gpu.pass({ program: programs.figures, inputs: { uPatches: patches, uStand: stand }, uniforms: { ...laid, uEdge: edge }, target: figures });
+         gpu.pass({
+diff --git a/web/profiles/lsd-draft.json b/web/profiles/lsd-draft.json
+index bbb6e09..ecf5b36 100644
+--- a/web/profiles/lsd-draft.json
++++ b/web/profiles/lsd-draft.json
+@@ -302,7 +302,7 @@
+     {
+       "effect": "surface-geometry",
+       "standing": "guessed",
+-      "source": "2026-12-24 (DR-17). Fine tiles of stars, diamonds and hexagons laid into surfaces that keep their own colour (FX-82), as described of reference videos 18, 19 and 21 and of a corridor replication (docs/REFERENCES.md). It is what sets this draft apart from psilocybin's coils. The tiles are 0.062 of the height across: at the builder's 0.15 they read as paper cut-outs on a plain wall. The colour of its own is in the thin grooves alone (tint). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (FX-92): the effect now covers leaves and moss as it does stone and leaves no wide empty borders, so the tiles are fainter (tone 0.45, was 0.6) and the straight ridges read through them; the grooves' own colours are cyan, magenta, violet and gold. Drawn by the page on the room, the hillside and the moss and looked at by the builder. Guessed; nobody has rated it. 2026-12-25 (FX-107): a patch now grows out from its middle, so that at 0.5 a few joined patches of tiling stand where stars lay strewn over a wall; amount 0.5 at 0.5 (was 0.4) and 0.75 at 0.75 (was 0.7). Drawn by the page on a grey wall, a dim room, the room and the hillside and looked at by the builder. Guessed; nobody has rated it. 2026-12-26 (DR-23): amount 0.3 at 0.5 and 0.65 at 0.75 (was 0.5 and 0.75), so that the angular ridges lead where the page opens and the tiles come in above it. Drawn by the page on the hillside, the room, a street and a shop and looked at by the builder. Guessed; nobody has rated it. 2026-12-26 (DR-23, step 3): `lead` 1 from 0.7 up and 0 up to 0.5, so that the tiles stand in patches of their own with no ridges under them; there they are stronger, tone 0.9 (was 0.45) and edge 1.7 (was 1.4) from 0.7 up, so that a star can be picked out on rough ground. Drawn by the page on the hillside, the room and the moss and looked at by the builder. Guessed; nobody has rated it. 2026-12-26 (DR-23, step 4), for the same reason: amount 0.85 at 0.7 (was 0.65 at 0.75), and plain cloth and walls take more of the tiles, texture 0.3 at 0.7 and 0.2 at 1 (was 0.4 at 1). Drawn by the page on the hillside and the room in four versions and looked at by the builder. Guessed; nobody has rated it. 2026-12-26 (DR-23, step 6): no figure of this entry changed. Where the tiles keep to patches of their own (`lead`), those of two patches now meet and are cut at the border between them, where a bare strip ran on plain walls. Drawn by the page on the hillside, the room, a pale wall and a dark one and looked at by the builder. Guessed; nobody has rated it.",
++      "source": "2026-12-24 (DR-17). Fine tiles of stars, diamonds and hexagons laid into surfaces that keep their own colour (FX-82), as described of reference videos 18, 19 and 21 and of a corridor replication (docs/REFERENCES.md). It is what sets this draft apart from psilocybin's coils. The tiles are 0.062 of the height across: at the builder's 0.15 they read as paper cut-outs on a plain wall. The colour of its own is in the thin grooves alone (tint). Drawn by the page on the room, the hillside and the moss and looked at by the main session. Guessed; nobody has rated it. 2026-12-24 (FX-92): the effect now covers leaves and moss as it does stone and leaves no wide empty borders, so the tiles are fainter (tone 0.45, was 0.6) and the straight ridges read through them; the grooves' own colours are cyan, magenta, violet and gold. Drawn by the page on the room, the hillside and the moss and looked at by the builder. Guessed; nobody has rated it. 2026-12-25 (FX-107): a patch now grows out from its middle, so that at 0.5 a few joined patches of tiling stand where stars lay strewn over a wall; amount 0.5 at 0.5 (was 0.4) and 0.75 at 0.75 (was 0.7). Drawn by the page on a grey wall, a dim room, the room and the hillside and looked at by the builder. Guessed; nobody has rated it. 2026-12-26 (DR-23): amount 0.3 at 0.5 and 0.65 at 0.75 (was 0.5 and 0.75), so that the angular ridges lead where the page opens and the tiles come in above it. Drawn by the page on the hillside, the room, a street and a shop and looked at by the builder. Guessed; nobody has rated it. 2026-12-26 (DR-23, step 3): `lead` 1 from 0.7 up and 0 up to 0.5, so that the tiles stand in patches of their own with no ridges under them; there they are stronger, tone 0.9 (was 0.45) and edge 1.7 (was 1.4) from 0.7 up, so that a star can be picked out on rough ground. Drawn by the page on the hillside, the room and the moss and looked at by the builder. Guessed; nobody has rated it. 2026-12-26 (DR-23, step 4), for the same reason: amount 0.85 at 0.7 (was 0.65 at 0.75), and plain cloth and walls take more of the tiles, texture 0.3 at 0.7 and 0.2 at 1 (was 0.4 at 1). Drawn by the page on the hillside and the room in four versions and looked at by the builder. Guessed; nobody has rated it. 2026-12-26 (DR-23, step 6): no figure of this entry changed. Where the tiles keep to patches of their own (`lead`), those of two patches now meet and are cut at the border between them, where a bare strip ran on plain walls. Drawn by the page on the hillside, the room, a pale wall and a dark one and looked at by the builder. Guessed; nobody has rated it. 2026-12-27 (a trial, lines first), since tiles of eight and twelve sides read as dots and gravel at 0.75 and 1: tone 0.3 (was 0.9), edge 1.8 (was 1.7), line 0.004 (was 0.0022) and tint 0.8 (was 0.375 rising to 0.45) from 0.7 up; up to 0.5 nothing changed. Drawn by the page on the hillside, the moss, the room and a street in three versions and looked at by the builder. Guessed; nobody has rated it.",
+       "params": {
+         "amount": [
+           [
+@@ -336,6 +336,14 @@
+           [
+             0,
+             0.0022
++          ],
++          [
++            0.5,
++            0.0022
++          ],
++          [
++            0.7,
++            0.004
+           ]
+         ],
+         "depth": [
+@@ -355,7 +363,7 @@
+           ],
+           [
+             0.7,
+-            0.9
++            0.3
+           ]
+         ],
+         "edge": [
+@@ -369,7 +377,7 @@
+           ],
+           [
+             0.7,
+-            1.7
++            1.8
+           ]
+         ],
+         "tint": [
+@@ -378,8 +386,12 @@
+             0.2
+           ],
+           [
+-            1,
+-            0.45
++            0.5,
++            0.325
++          ],
++          [
++            0.7,
++            0.8
+           ]
+         ],
+         "texture": [

@@ -182,6 +182,9 @@ export class Session {
     // effects says `follows` or `dims` keeps one follow of the run (lib/follow.js), made at its first frame. The closed list's
     // session is never handed a frame (`frame`), so it makes none.
     this.dims = effects.map((effect) => Number(renderer.moduleFor(effect.name)?.dims ?? 0));
+    // DR-28: an effect that moves the picture, and draws nothing on it, names in `carries` the strengths it moves it by. On a fast
+    // move those are lowered, and nothing is mixed: a picture mixed with the same one some pixels away shows every edge twice.
+    this.carries = effects.map((effect) => renderer.moduleFor(effect.name)?.carries ?? null);
     this.wantsFollow = effects.some((effect) => {
       const module = renderer.moduleFor(effect.name);
       return module?.follows === true || Number(module?.dims ?? 0) > 0;
@@ -415,6 +418,7 @@ export class Session {
    * FX-55: after each effect whose module says `dims`, while the run's dimming `d` is above 0, a pass mixes its output back
    * toward its input by `keep = 1 - MOST * d` (lib/follow.js), d times its share where `dims` is a number. Where `keep`
    * is 1 no pass is drawn.
+   * DR-28: an effect whose module says `carries` has the strengths it names multiplied by `keep` before its `apply`, and no pass.
    * FX-71: each effect's `apply` and `observe` are given `source`, the frame as it came in, beside `input`, what the
    * effects before it made of it (so that `projections` finds a wall in the room, not in what the effects drew).
    * DR-26: each `apply` is also given `room`, which it calls to be told whether `source` is a room and which of its places are walls
@@ -441,9 +445,11 @@ export class Session {
         beforeLids = null;
       }
       let output = gpu.acquire(width, height, BETWEEN);
-      this.instances[i].apply({ input: current, source, room, output, values: values[i], info: infoOf, width, height });
       const keep = this.motion ? keepOf(this.dims[i] * this.motion.d) : 1;
-      if (keep < 1) {
+      const carries = keep < 1 ? this.carries[i] : null;
+      const told = carries ? { ...values[i], ...Object.fromEntries(carries.map((name) => [name, keep * values[i][name]])) } : values[i];
+      this.instances[i].apply({ input: current, source, room, output, values: told, info: infoOf, width, height });
+      if (keep < 1 && !carries) {
         const dimmed = gpu.acquire(width, height, BETWEEN);
         gpu.pass({ program: this.renderer.dim, inputs: { uImage: output, uInput: current }, uniforms: { uKeep: keep }, target: dimmed });
         gpu.release(output);
