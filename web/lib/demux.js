@@ -3,6 +3,7 @@
 // flip, the colour tags, and the compressed frames in decode order, each with its decode and presentation time, its duration,
 // its key flag, whether it lies outside the edit (presented by no player), and its place in the file. The frames' bytes are
 // not read here: the save reads each by a slice of the file (`frameBytes`), so a large phone video is never read whole.
+// An MP4 in fragments (WB-77), as a browser records the camera, is read too: its frames stand in the `moof` boxes after `moov`.
 // Anything it cannot make sense of is refused with `Unreadable`, and the save then plays the file as before.
 // It is our own code, with no library.
 
@@ -119,7 +120,7 @@ export function avcCodec(prefix, record) {
 export async function readContainer(file, signal = null) {
   const head = await bytesOf(file, 0, 12);
   if (head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) return readMatroska(file, signal);
-  if (head.length >= 8 && ['ftyp', 'moov', 'mdat', 'free', 'wide', 'skip'].includes(fourcc(head, 4))) return readIso(file);
+  if (head.length >= 8 && ['ftyp', 'moov', 'mdat', 'free', 'wide', 'skip'].includes(fourcc(head, 4))) return readIso(file, signal);
   return refuse('its container is neither MP4, MOV, WebM nor Matroska');
 }
 
@@ -148,35 +149,54 @@ function boxes(bytes, start = 0, end = bytes.length) {
 const child = (bytes, box, type) => boxes(bytes, box.start, box.end).find((b) => b.type === type) ?? null;
 const path = (bytes, box, ...types) => types.reduce((b, type) => (b ? child(bytes, b, type) : null), box);
 
-async function readIso(file) {
-  // The top-level boxes, by their headers alone: `moov` is read whole, `mdat` is skipped.
+const INDEX_MOST = 256 * 1024 * 1024; // bytes: the most that `moov`, or all the `moof` together, may take
+const FRAMES_MOST = 2 ** 21; // the most frames of one size, or in fragments, that a video may have: 9 hours at 60 a second (guessed). [A few bytes can say that there are four thousand million.]
+
+async function readIso(file, signal) {
+  // The top-level boxes, by their headers alone: `moov` and each `moof` (the index of one fragment) are read whole, `mdat` is skipped.
+  const read = windowed(file); // by windows, since a file can have a fragment for each frame
   let moov = null;
+  const moofs = []; // { at, bytes }, in the file's order
+  let held = 0;
   for (let at = 0; at + 8 <= file.size;) {
-    const header = await bytesOf(file, at, 16);
-    const view = new DataView(header.buffer);
+    if (signal?.aborted) refuse('the save was stopped');
+    const header = await read(at, 16);
+    const view = new DataView(header.buffer, header.byteOffset, header.length);
     let size = view.getUint32(0);
     const type = fourcc(header, 4);
     if (size === 1) size = Number(view.getBigUint64(8));
     else if (size === 0) size = file.size - at;
     if (size < 8) refuse(`the box ${type} has no size`);
-    if (type === 'moof') refuse('it is a fragmented MP4');
+    if (type === 'moov' && moofs.length) refuse('a fragment stands before its moov box');
     if (type === 'moov') moov = { at, size };
+    if (type === 'moof') {
+      held += size;
+      if (at + size > file.size) refuse('a fragment runs past the end of the file');
+      if (held > INDEX_MOST) refuse('the index of its fragments is too large');
+      moofs.push({ at, bytes: Uint8Array.from(await read(at, size)) });
+    }
     at += size;
   }
   if (!moov) refuse('it has no moov box');
-  if (moov.size > 256 * 1024 * 1024) refuse('its moov box is too large');
+  if (moov.size > INDEX_MOST) refuse('its moov box is too large');
   const bytes = await bytesOf(file, moov.at, moov.size);
   if (bytes.length !== moov.size) refuse('its moov box runs past the end of the file');
   const root = boxes(bytes)[0];
   const view = new DataView(bytes.buffer);
-  if (child(bytes, root, 'mvex')) refuse('it is a fragmented MP4');
   const mvhd = child(bytes, root, 'mvhd') ?? refuse('it has no mvhd box');
   const movieScale = view.getUint32(mvhd.start + (bytes[mvhd.start] === 1 ? 20 : 12));
   const trak = boxes(bytes, root.start, root.end).filter((b) => b.type === 'trak').find((t) => {
     const hdlr = path(bytes, t, 'mdia', 'hdlr');
     return hdlr && fourcc(bytes, hdlr.start + 8) === 'vide';
   }) ?? refuse('it has no video track');
-  return finishTrack(file, isoTrack(bytes, view, trak, movieScale));
+  if (!moofs.length) return finishTrack(file, isoTrack(bytes, view, trak, movieScale));
+  // What a fragment does not say of its samples, by the number of their track: { entry, duration, size, flags }.
+  const mvex = child(bytes, root, 'mvex') ?? refuse('it has fragments and no mvex box');
+  const defaults = new Map(boxes(bytes, mvex.start, mvex.end).filter((b) => b.type === 'trex').map((b) => {
+    const [id, entry, duration, size, flags] = [4, 8, 12, 16, 20].map((at) => view.getUint32(b.start + at));
+    return [id, { entry, duration, size, flags }];
+  }));
+  return finishTrack(file, isoTrack(bytes, view, trak, movieScale, { moofs, defaults, end: file.size }));
 }
 
 /** The rotation (degrees anticlockwise, as ffmpeg's display matrix counts it) and flip of a `tkhd`'s matrix. */
@@ -193,7 +213,81 @@ function isoTurn(view, tkhd, version) {
   return { rotation: turn, flip: false };
 }
 
-function isoTrack(bytes, view, trak, movieScale) {
+/** Reads the numbers of a `box` one after another, from after its version and flags; `where(flag, other)` gives `other` where the box's flags have no `flag`. */
+function isoNumbers(view, box) {
+  const flags = view.getUint32(box.start) & 0xffffff;
+  let at = box.start + 4;
+  const next = () => {
+    if (at + 4 > box.end) refuse(`the box ${box.type} ends too soon`);
+    at += 4;
+    return view.getUint32(at - 4);
+  };
+  return { flags, next, where: (flag, other) => (flags & flag ? next() : other) };
+}
+
+/**
+ * Adds the frames that a file's fragments hold of the track `id` to `table`, the lists that `isoTrack` has filled from the sample table in
+ * `moov`, so that both kinds of file go one way from there. `moofs` are the fragments' indexes, `defaults` the tracks' own, `end` the file's
+ * length. (ISO/IEC 14496-12, 8.8.)
+ */
+function isoFragments({ moofs, defaults, end }, id, { sizes, decode, durations, offsets, keys, places }) {
+  let clock = decode.length ? decode.at(-1) + durations.at(-1) : 0; // when the next frame is decoded, if its fragment does not say
+  for (const { at, bytes } of moofs) {
+    const view = new DataView(bytes.buffer);
+    const [moof] = boxes(bytes);
+    let after = at; // where the samples of the track before this one end: at first, the fragment's start
+    for (const traf of boxes(bytes, moof.start, moof.end).filter((b) => b.type === 'traf')) {
+      const parts = boxes(bytes, traf.start, traf.end);
+      const head = isoNumbers(view, parts.find((b) => b.type === 'tfhd') ?? refuse('a fragment does not say its track'));
+      const track = head.next();
+      const wanted = track === id;
+      const own = defaults.get(track) ?? refuse('a fragment is of a track the file does not name');
+      const base = head.flags & 0x1 ? head.next() * 2 ** 32 + head.next() : head.flags & 0x20000 ? at : after;
+      const entry = head.where(0x2, own.entry);
+      const duration = head.where(0x8, own.duration);
+      const size = head.where(0x10, own.size);
+      const flags = head.where(0x20, own.flags);
+      if (wanted) {
+        if (entry !== 1) refuse('its video track has more than one sample description');
+        if (head.flags & 0x10000) refuse('a fragment stands for a time with no frames');
+        const tfdt = parts.find((b) => b.type === 'tfdt');
+        if (tfdt) clock = bytes[tfdt.start] === 1 ? Number(view.getBigUint64(tfdt.start + 4)) : view.getUint32(tfdt.start + 4);
+        if (decode.length && clock < decode.at(-1)) refuse('its fragments go back in time');
+      }
+      let place = base;
+      for (const trun of parts.filter((b) => b.type === 'trun')) {
+        const run = isoNumbers(view, trun);
+        const n = run.next();
+        if (run.flags & 0x1) place = base + (run.next() | 0);
+        const first = run.where(0x4, flags);
+        if (wanted && sizes.length + n > FRAMES_MOST) refuse('its fragments hold too many frames');
+        const alike = !wanted && !(run.flags & 0xf00); // a run of another track that says nothing of each sample is passed over in one step
+        for (let i = 0; i < (alike ? Math.min(n, 1) : n); i++) {
+          const lasts = run.where(0x100, duration);
+          const long = alike ? n * size : run.where(0x200, size);
+          const kind = run.where(0x400, i ? flags : first);
+          const late = run.where(0x800, 0);
+          if (!long) refuse('a frame of a fragment has no bytes');
+          if (place < 0) refuse('a frame of a fragment stands before the start of the file');
+          if (place + long > end) refuse('a frame of a fragment runs past the end of the file');
+          if (wanted) {
+            sizes.push(long);
+            decode.push(clock);
+            durations.push(lasts);
+            offsets.push(late | 0); // signed in either version of the box, as ffmpeg's reader has it
+            keys.push(!(kind & 0x1010000)); // neither "not a sync sample" nor "depends on others", as in that reader
+            places.push(place);
+            clock += lasts;
+          }
+          place += long;
+        }
+        after = place;
+      }
+    }
+  }
+}
+
+function isoTrack(bytes, view, trak, movieScale, fragments = null) {
   const tkhd = child(bytes, trak, 'tkhd') ?? refuse('its video track has no tkhd box');
   const { rotation, flip } = isoTurn(view, tkhd, bytes[tkhd.start]);
   const mdhd = path(bytes, trak, 'mdia', 'mdhd') ?? refuse('its video track has no mdhd box');
@@ -244,7 +338,7 @@ function isoTrack(bytes, view, trak, movieScale) {
   const stsz = table('stsz') ?? refuse('its video track has no stsz box');
   const fixedSize = view.getUint32(stsz.start + 4);
   const n = view.getUint32(stsz.start + 8);
-  if (!n) refuse('its video track has no frames');
+  if (fixedSize && n > FRAMES_MOST) refuse('it says it has too many frames'); // with a size for each, the box itself is as long as they are many
   const sizes = Array.from({ length: n }, (_, i) => (fixedSize || view.getUint32(stsz.start + 12 + 4 * i)));
   const decode = new Array(n);
   const durations = new Array(n);
@@ -302,6 +396,9 @@ function isoTrack(bytes, view, trak, movieScale) {
     if (i < n) refuse('its chunks do not hold every frame');
   }
 
+  if (fragments) isoFragments(fragments, view.getUint32(tkhd.start + (bytes[tkhd.start] === 1 ? 20 : 12)), { sizes, decode, durations, offsets, keys, places });
+  if (!sizes.length) refuse('its video track has no frames');
+
   // The edit list: one entry at rate 1 is applied; any other is refused.
   let start = 0;
   let length = Infinity;
@@ -326,11 +423,17 @@ function isoTrack(bytes, view, trak, movieScale) {
   // starts at 0.083 in <video> and in ffprobe).
   // With negative composition offsets (a signed `ctts`), a frame's decode time is moved back by the most negative offset, as
   // ffmpeg's reader moves it, so that no frame is presented before it is decoded; its presentation time is not moved.
+  // The frames of fragments that reader takes otherwise. It moves their presentation times on, by the same offset, and not their decode
+  // times back. It moves no first frame to 0, and it passes over the edit's length. The times here are those it gives, and a file is
+  // refused where it and the standard would leave out other frames, or where frames of both kinds are moved, each in its own way.
   let shift = 0;
   for (const off of offsets) if (off < shift) shift = off;
+  if (fragments && n && (elst || shift)) refuse('it moves the times of frames both in its moov box and in fragments');
+  if (fragments) start += shift;
   const frames = [];
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < sizes.length; i++) {
     const time = (decode[i] + offsets[i] - start) / scale;
+    if (fragments && time >= length) refuse('its edit list leaves out frames of its fragments');
     frames.push({
       decode: (decode[i] + shift - start) / scale,
       time,
@@ -344,7 +447,7 @@ function isoTrack(bytes, view, trak, movieScale) {
   let first = Infinity; // a loop, not Math.min(...): a long video has more frames than a call takes arguments
   for (const frame of frames) if (!frame.outside && frame.time < first) first = frame.time;
   if (!Number.isFinite(first)) refuse('no frame of its video track lies inside its edit');
-  if (elst && first > 0) for (const frame of frames) { frame.time -= first; frame.decode -= first; }
+  if (elst && !fragments && first > 0) for (const frame of frames) { frame.time -= first; frame.decode -= first; }
   if (vp9) {
     const first = frames.find((f) => f.key) ?? refuse('its VP9 track has no key frame');
     return { container: 'mp4', codedWidth, codedHeight, rotation, flip, description: null, frames, vp9First: first, colour, codec: null };

@@ -33,7 +33,8 @@ guessed; `docs/PROFILES.md` lists them).
   - A version that was chosen stays: by "Another version", by "Back to the one before", or by a link that was applied, one with no `v`
     too. A save, "Copy link" and what the page remembers of the last visit choose none. Version 0 is never dealt away.
   - Nothing else deals one: not the scene on show pressed again, a substance, the intensity, a size, a settings file, a file that fails
-    to open, lost graphics, a flip of the camera, or the picture put back as the camera goes, which comes back in the version in use.
+    to open, lost graphics, a flip of the camera, or the picture put back as the camera goes, which comes back in the version in use. A recording
+    of the camera (WB-76) opens in the version in use too.
   - The number and the profile's choices and spreads are changed before the new picture is on show: its first frame is in the new version,
     and its sound is made once, for that version. The line stays hidden, since nothing was pressed, and the version left is not one
     "Back to the one before" goes to.

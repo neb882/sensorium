@@ -54,7 +54,7 @@ Noted when they were found and not all seen again since.
 | Python video | A file damaged part-way is rendered to its end without a word (IO-01). An `.mkv` with AAC sound reads back with its first picture repeated (AU-01) |
 | The page | It needs a card that draws into 32-bit float textures: 99.9 percent of the Android browsers and all of the iPhones that a public survey has tried can (<https://web3dsurvey.com/webgl2/extensions/EXT_color_buffer_float>, read 2026-12-23). Transparent pictures lose their colour where fully clear. With "Reduce flashing" on, the guard takes away the flight at DMT's top. A browser that saves no AV1 still saves dim walls patchy. A graphics context that is lost and given back has been tried only by a test's own call, on no phone |
 | "Drawn at" Auto | A video whose loop is shorter than about three of the page's draws is never judged (WB-51) |
-| Saving | A frame that the next follows by 2 ms can be left out (HK-15) |
+| Saving | A frame that the next follows by 2 ms can be left out where the save has to play the file (HK-15; a recording of the camera is decoded since WB-77) |
 | The guard's page test | It fails on a runner that draws under about 5 frames a second (HK-08) |
 | The camera | "Flip camera" has not been tried on a phone (WB-54) |
 | The rating sets | Nobody has looked at their clips in motion |

@@ -1223,6 +1223,34 @@ function turn() {
   });
 }
 
+const APART = 12; // microseconds: a little over one 90,000th of a second, the unit of the MP4 that is written
+
+/**
+ * The file's compressed frames, each with the microsecond the decoder is told and gives back, `stamp`, which no other frame has. Where
+ * two stand at one time the later in the file is moved APART after the one before it, `time` and all, and so are any it then runs into.
+ * [A recorder gives two pictures that come at once one time, and a WebM holds whole milliseconds. The decoder's answer then named
+ * either, one of the two was left out, and the save went back to playing the file: WB-77.]
+ * `group` holds the times of the frames that stood at one time, for the decoder's answer to take in its own order: with B-frames the
+ * frame shown second can stand first in the file.
+ */
+function stamped(frames) {
+  const own = frames.map((frame) => ({ ...frame, stamp: Math.round(frame.time * 1e6) }));
+  let last = -Infinity;
+  let at = null; // the time, in the file, of the group under way
+  let group = null;
+  for (const frame of [...own].sort((a, b) => a.time - b.time)) { // equal times keep the file's order
+    if (frame.time !== at) { at = frame.time; group = []; }
+    frame.group = group;
+    if (frame.stamp < last + APART) {
+      frame.stamp = last + APART;
+      frame.time = frame.stamp / 1e6;
+    }
+    last = frame.stamp;
+    group.push(frame.time);
+  }
+  return own;
+}
+
 /**
  * The frames of a chosen video file decoded by WebCodecs' `VideoDecoder` from its compressed frames (WB-55), with no <video>:
  * it goes on while the page is hidden or covered. The decoder is fed in decode order, a few frames ahead (AHEAD), each read
@@ -1253,9 +1281,9 @@ class DecodedFrames {
     this.watch = null; // the one timer of the reader (`watchdog`)
     this.last = -Infinity; // the time of the frame given last
     this.given = 0; // frames given
-    this.inside = this.track.frames.filter((f) => !f.outside).length; // frames the edit holds
-    // Each frame's time by its timestamp in microseconds, and whether it lies outside the edit.
-    this.byStamp = new Map(this.track.frames.map((f) => [Math.round(f.time * 1e6), f]));
+    this.frames = stamped(this.track.frames);
+    this.inside = this.frames.filter((f) => !f.outside).length; // frames the edit holds
+    this.byStamp = new Map(this.frames.map((f) => [f.stamp, f]));
   }
 
   async open() {
@@ -1277,9 +1305,10 @@ class DecodedFrames {
             return;
           }
           if (own.outside) { frame.close(); rouse(); return; } // outside the edit: decoded and dropped
+          const seconds = own.group.shift() ?? own.time; // of frames at one time, the one out first is shown first
           let at = this.ready.length;
-          while (at > 0 && this.ready[at - 1].seconds > own.time) at--;
-          this.ready.splice(at, 0, { frame, seconds: own.time });
+          while (at > 0 && this.ready[at - 1].seconds > seconds) at--;
+          this.ready.splice(at, 0, { frame, seconds });
           rouse();
         },
         error: (error) => { this.failure ??= new DecoderFailed(error); rouse(); },
@@ -1342,11 +1371,11 @@ class DecodedFrames {
 
   /** Hands the decoder its next compressed frame. */
   async feed() {
-    const own = this.track.frames[this.fed++];
+    const own = this.frames[this.fed++];
     const data = await frameBytes(this.file, own);
     if (data.length !== own.size) throw new DecoderFailed(new Error('a frame runs past the end of the file'));
     try {
-      this.decoder.decode(new EncodedVideoChunk({ type: own.key ? 'key' : 'delta', timestamp: Math.round(own.time * 1e6), duration: Math.round(own.duration * 1e6), data }));
+      this.decoder.decode(new EncodedVideoChunk({ type: own.key ? 'key' : 'delta', timestamp: own.stamp, duration: Math.round(own.duration * 1e6), data }));
     } catch (error) {
       throw new DecoderFailed(error);
     }
@@ -1372,7 +1401,7 @@ class DecodedFrames {
           frame.close();
         }
       }
-      if (this.fed < this.track.frames.length) {
+      if (this.fed < this.frames.length) {
         if (this.decoder.decodeQueueSize >= AHEAD) { await this.settle(); continue; }
         await this.feed();
         continue;
@@ -1398,8 +1427,8 @@ class DecodedFrames {
     if (this.unfedFrom !== this.fed) {
       this.unfedFrom = this.fed;
       let least = Infinity;
-      for (let i = this.fed; i < this.track.frames.length; i++) {
-        const f = this.track.frames[i];
+      for (let i = this.fed; i < this.frames.length; i++) {
+        const f = this.frames[i];
         if (!f.outside && f.time < least) least = f.time;
         if (i - this.fed > 64) break; // a decoder holds no more than a few frames back: the next 64 in decode order say enough
       }
@@ -1476,7 +1505,8 @@ const COMMON_RATES = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60];
 
 /** The video's own frame rate, as frames a second: the frames over the time they span, snapped to a common rate. */
 export function rateOf(times) {
-  if (times.length < 2 || !(times.at(-1) > times[0])) return 0;
+  // Frames that all stood at one time (`stamped`) span no time of the file's own: the film then lasts as long as the file says.
+  if (times.length < 2 || !(times.at(-1) - times[0] > (2 * (times.length - 1) * APART) / 1e6)) return 0;
   const rate = (times.length - 1) / (times.at(-1) - times[0]);
   const near = COMMON_RATES.reduce((best, common) => (Math.abs(rate - common) < Math.abs(rate - best) ? common : best));
   return Math.abs(rate - near) / near < 0.002 ? near : rate;
