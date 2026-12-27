@@ -671,7 +671,7 @@ export default {
         gpu.pass({ program: programs.slope, inputs: { uNear: soft }, target: c });
         blur(c, d, slope, GRAIN * rows);
         gpu.pass({ program: programs.textured, inputs: { uField: field, uNear: near }, uniforms: { uStep: 0.0065 * high }, target: textured });
-        const ground = gpu.acquire(1, 1, 'rgba32f');
+        const ground = gpu.acquire(1, 1, 'rgba16f');   // rounded, as it always was here: in full, single bytes of tiles outdoors move
         frameSays(gpu, programs.frame, near, textured, ground);
         const asked = roomInputs(gpu, programs, { room, input, source, near, textured, ground, width, height });
         gpu.pass({ program: programs.stand, inputs: { uNear: near, uSoft: soft, uTextured: textured, ...asked.inputs }, uniforms: { uTexture: values.texture, uCeiling: values.ceiling }, target: stand });

@@ -304,6 +304,19 @@ test('ridges drawn before them do not take the tiles off the walls of a room', a
   assert.deepEqual(wrong, []);
 });
 
+test('the tiles look for doors in the frame as it came in, and take no ridge for the outline of one', async () => {
+  const wrong = [], box = [20, 70, 400, 215], values = valuesOf(SETS[2]);
+  for (const level of [180, 215]) {
+    const wall = plain(level), [ridged] = await drawEach('surface-relief', [wall], { ...draftValues('lsd', 1), lead: 0 });
+    const [[bare], [over]] = [await drawEach('surface-geometry', [wall], values), await drawEach('surface-geometry', [ridged], values, { sources: [wall] })];
+    const [alone, with_] = [moved(bare, wall, box), moved(over, ridged, box)];
+    console.log(`a wall of ${level}: tiles ${alone.toFixed(2)} levels by themselves, ${with_.toFixed(2)} over the ridges, room ${over.guess[3].toFixed(2)}`);
+    if (alone < 5 || over.guess[3] < 0.9) wrong.push(`a wall of ${level} is all but bare or no room, so it proves nothing`);
+    if (with_ < 0.8 * alone) wrong.push(`a wall of ${level} takes ${with_.toFixed(2)} levels of tiles over the ridges, and ${alone.toFixed(2)} without them`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('the page\'s own rooms carry it on their pale walls', async () => {
   // name, a pale part of a wall, and the least mean change of its light in levels, for LSD and for psilocybin. Each is at least about halfway
   // from what it was when pale walls were spared (9.9, 0.4, 1.5, 6.4 and 6.6 for LSD; 4.7, 0.1, 0.7, 5.7 and 4.3 for psilocybin) to what it is.
