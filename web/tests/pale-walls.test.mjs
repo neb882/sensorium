@@ -17,7 +17,8 @@
 //  14. a frame drawn again keeps the guess it had, and a run that goes back, jumps on or is cut to another scene takes the frame's own;
 //  15. in a camera that pans from a room to a sky the pattern has left the sky a second later;
 //  16. the guess at the repository's own pictures is what it was, and none outdoors is a room at all;
-//  17. a run holds none of its textures once it is over, and one without the two effects never asks.
+//  17. a run holds none of its textures once it is over, and one without the two effects never asks;
+//  18. the tiles look for doors in the frame as it came in, so a pale wall under the ridges has its tiles.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
