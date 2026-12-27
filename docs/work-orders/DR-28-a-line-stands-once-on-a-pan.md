@@ -1,6 +1,6 @@
 # DR-28: a line stands once while the camera pans
 
-> **Status 2026-12-27:** built on the session branch by the main session. Not on `main` yet.
+> **Status 2026-12-27:** live on `main` (8c89b7f), after a review of the code and one of moving pictures.
 
 **Branch:** the session branch.
 
