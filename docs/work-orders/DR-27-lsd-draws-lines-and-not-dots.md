@@ -1,6 +1,6 @@
 # DR-27: LSD draws lines, not dots
 
-> **Status 2026-12-27:** written and read by a second reader, whose eight findings are in it. Sent to a builder. The look was tried and judged from still pictures. Every figure in it is guessed and nobody has rated it.
+> **Status 2026-12-27:** built on `dr-27`, not merged. What came of it is in `docs/reports/DR-27.md`. Every figure in it is guessed and nobody has rated it.
 
 **Branch:** `dr-27`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session.
 
