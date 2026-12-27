@@ -38,9 +38,16 @@
 // With `lead` past 0.15 no ridges lie under the tiles, so the tiles run on to the patch's border and are cut there against the next patch's, and
 // there are no small stars: whole figures left a bare strip along it (DR-23, step 6). No figure lies over two surfaces there either.
 //
+// Lines first (DR-27). With `lead` past 0.15 the lines are what is seen and not the tones between them, or tiles of eight and twelve sides
+// read as dots: they run on over every crossing, at steeper angles that make every star pointed, on tiles LARGER times as wide, lit on dark
+// ground and pressed in on light ground, and they even out the grain they cross. On rough ground a line takes on most of the colour it
+// crosses and more of the grain, or it reads as wire laid on top. All of it begins at 0.15, where every tile is gone for a moment.
+// The large pattern of `lift` is not gone there, and its lines switch at once; no draft sets it.
+//
 // A life. A tiling holds for 24 to 36 seconds. Then a front crosses the patch: ahead of it the old figures withdraw one after
 // another, behind it those of the next tiling draw themselves, each line from the middle of its tile's edge until it meets the
-// others. No figure stands across the front, and no patch is ever bare.
+// others. No figure stands across the front, and no patch is ever bare. With `lead` past 0.15 a figure comes nearer to the front, and the front
+// cuts its rim.
 //
 // `lift` adds one large pattern about the middle of the frame, over the air as well, mirrored into 6 to 12 folds. Only its lines
 // are mirrored, never the scene. It comes in from the frame's edges, line by line.
@@ -131,6 +138,10 @@ Tile tileOf(vec2 p, int kind) {
 
 const STRETCH = '1.2';   // how far tiles are drawn out along a grain
 const TURNS = '0.15';    // the `lead` at which the tiles let go of the grain
+const LARGER = '1.8';    // how many times their size they are past it
+
+const NEARER = '0.2';    // how much of its half width a figure then keeps from the front that turns its patch's tiling
+const SUNK = '0.7';      // how much of a line's own colour rough ground takes from it there
 
 // The middle of a patch, in cells of the lattice.
 const MIDDLE_GLSL = `
@@ -223,6 +234,9 @@ uniform float uTime;       // seconds at \`speed\`
 ${HASH_GLSL}
 ${LEAD_GLSL}
 ${SCENE_GLSL}
+// Whether the lines are what is seen: past TURNS, where every tile is gone for a moment, so that none is seen to
+// switch. The large pattern of \`lift\` does, at once.
+#define LINES (uLead > ${TURNS} ? 1.0 : 0.0)
 const float PI = 3.14159265, PATCH = ${PATCH.toFixed(3)};
 const float CROSSING = 12.0, REACH = 0.8;   // seconds, and how far from its middle a patch goes, in heights
 float chance(ivec2 cell, int life, int k) { return float(grainHash(cell.x, cell.y, life, uSeed, k)) / 4294967296.0; }
@@ -283,7 +297,8 @@ bool bare(Laid l, Tile t) {
 // How far a figure has been drawn by how far it is on its own side of the front (\`l.front\`: the way across the front, and where
 // it is) between a patch's old tiling and its new one.
 float drawnBy(Laid l, Tile t) {
-  float past = dot(inScene(l, t.middle) - l.origin, l.front.xy) - l.front.z - t.off * l.tile * l.stretch;
+  // Past TURNS a figure comes nearer to it, and the front cuts its rim, so that the seam is no wider for the larger tiles.
+  float past = dot(inScene(l, t.middle) - l.origin, l.front.xy) - l.front.z - t.off * l.tile * l.stretch * (uLead > ${TURNS} ? ${NEARER} : 1.0);
   // With \`lead\` no ridges stand under the front, so it is narrower.
   return clamp((past - 0.02 * (1.0 - 0.9 * uLead) * turnOf(2.3 * t.middle + 0.7)) / (0.07 - 0.04 * uLead), 0.0, 1.0);
 }
@@ -367,13 +382,18 @@ void laidAt(vec2 p, float soft, out Laid l, out vec2 on_, out float px, out floa
   // Octagons and squares stand on a corner: along a level grain they would read as graph paper.
   l.corner = l.whole == 1 ? 0.25 * PI : 0.0;
   l.lamp = turned(vec2(-0.5, -0.85), -l.turn - l.corner);
-  l.tile = uSize * mix(0.85, 1.15, chance(cell, life, 8)) * (l.kind == 2 ? 1.5 : l.kind == 1 ? 1.0 : 0.8);
+  // Past TURNS, where every tile is gone for a moment, they come back LARGER times the size: no ridges lie under them there, and the
+  // lines of a small tile stand too close to be followed. [A curve of \`size\` in a draft would swing them with its \`settle\`.]
+  l.tile = uSize * (uLead > ${TURNS} ? ${LARGER} : 1.0) * mix(0.85, 1.15, chance(cell, life, 8)) * (l.kind == 2 ? 1.5 : l.kind == 1 ? 1.0 : 0.8);
   // The light beneath shifts the lines, as the rise and fall of the surface would.
   vec2 local = s - l.origin + clamp(0.02 * (soft - 0.5), -0.006, 0.006) * vec2(0.5, 0.85);
   local = turned(local, -l.turn);
   local.x /= l.stretch;
   px = 1.0 / (uScale * uHigh * l.tile / length(uInverse));
-  contact = radians(mix(l.kind == 0 ? 38.0 : 52.0, l.kind == 0 ? 70.0 : 68.0, 0.5 + 0.5 * sin(2.0 * PI * (uTime / 23.0 + chance(cell, life, 9)))));
+  float sway = 0.5 + 0.5 * sin(2.0 * PI * (uTime / 23.0 + chance(cell, life, 9)));
+  // Past TURNS the lines run closer to the middles of their tiles. At the first angles a star of eight or twelve leaves a clear shape of up
+  // to 0.6 of its tile, with so many corners that it is seen as a disc, and one of six is so blunt that a field of them is a net of cracks.
+  contact = radians(l.kind == 0 ? mix(mix(38.0, 70.0, sway), mix(60.0, 72.0, sway), LINES) : mix(mix(52.0, 68.0, sway), mix(66.0, 76.0, sway), LINES));
   on_ = turned(local, -l.corner) / l.tile;
   wide = 0.5 * max(uLine / l.tile, 0.9 * px);
   // Toward the patch's border, where a tile would be cut, smaller ones stand in its place: stars of six, whole as well.
@@ -411,6 +431,7 @@ const FRAGMENT = `
 uniform sampler2D uImage;
 uniform sampler2D uNear;
 uniform sampler2D uFigures;
+uniform sampler2D uTextured;
 uniform int uEdge;
 uniform float uDepth;
 uniform float uTint;
@@ -420,6 +441,7 @@ uniform float uLift;
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${AT_GLSL}
+${TEXTURED_AT}
 ${LAID_GLSL}
 // The strength of the figure in a tile, from the table at the tile's middle; worked out here where the table holds another
 // figure there, as beside a front, or does not reach.
@@ -495,10 +517,12 @@ vec4 lines(Laid l, vec2 p, float contact, float px, float wide, out float inside
         float apart = max(2.0 * c * sqrt(max(0.0, 1.0 - c * c)), 0.35);
         open *= clamp(0.5 + ((e == 0 ? along : leg - along) * apart - hair) / px, 0.0, 1.0);
       }
+      // Past TURNS the lines are what is seen, and a break at every crossing makes dashes of them.
+      open = mix(open, 1.0, LINES);
       // Pressed in: across the groove the side toward the lamp is in shade and the far side is lit.
       float w = max(wide, 0.75 * px), slope = dot(away, lamp) / w;
       float edge = slope * exp(0.5 - 0.5 * off * off / (w * w)), floor_ = exp(-off * off / (w * w));
-      cover.xyw = max(cover.xyw, open * clamp(reach / (3.0 * px), 0.0, 1.0) * vec3(max(-edge, 0.0), max(edge, 0.0) + 0.35 * floor_, floor_));
+      cover.xyw = max(cover.xyw, open * clamp(reach / (3.0 * px), 0.0, 1.0) * vec3(max(-edge, 0.0), max(edge, 0.0) + 0.35 * (1.0 - LINES) * floor_, floor_));
     }
     from += leg * run;
     run = i % 2 == 0 ? run - 2.0 * dot(run, wall) * wall : vec2(run.x, -run.y);
@@ -587,10 +611,14 @@ void main() {
   made = light + (made - light) * vivid;
   float now = max(pow(light, 1.0 / 2.4), 0.05);
   float round_ = max(pow(dot(at(uNear, p).rgb, LUMINANCE), 1.0 / 2.4), 0.05);
-  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * uGroove * (cover.x - cover.y);
-  float then_ = max(now + step_, 0.3 * now);
+  float rough = LINES > 0.0 ? texturedAt(uTextured, p) : 0.0;
+  // Past TURNS a line is lit on dark ground, where a shaded groove is not seen, and stays pressed in on light ground.
+  float lit = LINES * mix(0.6, -0.15, smoothstep(0.35, 0.75, round_));
+  float step_ = uTone * cover.z * (0.17 + 0.1 * round_) * min(1.0, 0.3 + 0.7 * now / round_) + 0.13 * mix(1.0, 1.2, LINES) * uGroove * (cover.x - cover.y + lit * cover.w);
+  // The line also evens out the grain it crosses, or rough ground breaks it into dashes: half as much where the ground is roughest.
+  float then_ = max(now + step_ + 0.6 * LINES * (1.0 - 0.5 * rough) * cover.w * (round_ - now), 0.3 * now);
   made *= pow(then_ / now, 2.4);
-  if (uTint > 0.0) made = mix(made, four(hue) * dot(made, LUMINANCE), uTint * cover.w);
+  if (uTint > 0.0) made = mix(made, four(hue) * dot(made, LUMINANCE), uTint * (1.0 - ${SUNK} * rough) * cover.w);
   float most = max(made.r, max(made.g, made.b));
   if (most > 1.0) made /= most;
   outColour = vec4(clamp(linearToSrgb(max(made, 0.0)), 0.0, 1.0), 1.0);
@@ -620,21 +648,21 @@ export default {
   built_to: 'descriptions of videos 18, 19 and 21 and of a corridor replication in docs/REFERENCES.md, by a second model',
   follows: true,
   dims: 0.33,   // pinned to the scene, as surface-relief is
-  summary: 'Inlaid tiles of stars, diamonds and hexagons in tones of the surface\'s own colour, with thin grooves between them, in patches on the surfaces of the scene.',
+  summary: 'Inlaid tiles of stars, diamonds and hexagons in tones of the surface\'s own colour, with thin lines between them, in patches on the surfaces of the scene.',
   params: [
     { name: 'amount', low: 0, high: 1, default: 0, does: 'How far each patch of figures has grown out from its middle and how strongly it shows. At 0 there are none.', strength: true },
-    { name: 'size', low: 0.04, high: 0.3, default: 0.15, does: 'The width of one tile of the pattern, as a part of the height. Each patch is a little larger or smaller.', strength: false },
-    { name: 'line', low: 0.001, high: 0.01, default: 0.0036, does: 'The width of a groove, as a part of the height. It is never drawn under nine tenths of a pixel.', strength: false },
+    { name: 'size', low: 0.04, high: 0.3, default: 0.15, does: 'The width of one tile of the pattern, as a part of the height. Each patch is a little larger or smaller, and all are 1.8 times as wide where `lead` is past 0.15.', strength: false },
+    { name: 'line', low: 0.001, high: 0.01, default: 0.0036, does: 'The width of a line, as a part of the height. It is never drawn under nine tenths of a pixel.', strength: false },
     { name: 'depth', low: 0, high: 1, default: 0.2, does: 'How strongly a smaller pattern stands inside the stars, where they are drawn large enough to hold it. At 0 there is none.', strength: false },
-    { name: 'tone', low: 0, high: 1.5, default: 1, does: 'How far the tiles differ in light and vividness from the surface\'s own colour. At 0 only the grooves are seen.', strength: false },
-    { name: 'edge', low: 0, high: 2, default: 1, does: 'How strongly the lit and the shaded edge of a groove show. At 0 there are only the tiles.', strength: false },
-    { name: 'tint', low: 0, high: 1, default: 0.1, does: 'How much colour of its own, cyan, magenta, violet and gold in turn, runs along a groove. At 0 it keeps to the surface\'s colour.', strength: false },
+    { name: 'tone', low: 0, high: 1.5, default: 1, does: 'How far the tiles differ in light and vividness from the surface\'s own colour. At 0 only the lines are seen.', strength: false },
+    { name: 'edge', low: 0, high: 2, default: 1, does: 'How strongly the lit and the shaded edge of a line show. Where `lead` is past 0.15 a line is lit on dark ground and pressed in on light ground. At 0 there are only the tiles.', strength: false },
+    { name: 'tint', low: 0, high: 1, default: 0.1, does: 'How much colour of its own, cyan, magenta, violet and gold in turn, runs along a line. Where `lead` is past 0.15 rough ground takes up to 0.7 of it away. At 0 a line keeps to the surface\'s colour.', strength: false },
     { name: 'speed', low: 0, high: 3, default: 1, does: 'How fast patches swell, turn from stars to crosses and change their tiling. At 1 a tiling lasts 24 to 36 seconds; at 0 all stands still.', strength: false, steady: true },
     { name: 'texture', low: 0, high: 1, default: 0.65, does: 'How far the lines keep to textured places. At 0 they are as strong on plain ones; a sky takes none either way.', strength: false },
     { name: 'ceiling', low: 0, high: 1, default: 0.85, does: 'The lightness above which the lines on surfaces fade out. In a room it is 0.84 at the least, but in a window.', strength: false },
     { name: 'adapt', low: 0, high: 1, default: 1, does: 'How far the lightness is read as if a dim scene were lit as a bright one.', strength: false },
-    { name: 'lift', low: 0, high: 1, default: 0, does: 'How far the lines leave the surfaces: one large pattern of 6 to 12 folds about the middle, over the air too, coming in from the frame\'s edges.', strength: true },
-    { name: 'lead', low: 0, high: 1, default: 0, does: 'How far the tiles keep to patches of their own and leave the others to the ridges of surface-relief, which has the same parameter. At 0 they stand everywhere.', strength: false, atNow: true },
+    { name: 'lift', low: 0, high: 1, default: 0, does: 'How far the lines leave the surfaces: one large pattern of 6 to 12 folds about the middle, over the air too, coming in from the frame\'s edges. Its lines change at once where `lead` passes 0.15; no draft sets it.', strength: true },
+    { name: 'lead', low: 0, high: 1, default: 0, does: 'How far the tiles keep to patches of their own and leave the others to the ridges of surface-relief, which has the same parameter. Past 0.15 the tiles are larger, their stars pointed and their lines unbroken. At 0 they stand everywhere.', strength: false, atNow: true },
   ],
   create(gpu, { seed, shared = 0 }) {
     const programs = {
@@ -689,12 +717,12 @@ export default {
         gpu.pass({ program: programs.patches, inputs: { uSlope: slope }, uniforms: { ...scene, uBase: base, uHigh: high, uOff: off, uShare: share, uSeed: seed, uLead: values.lead ?? 0 }, target: patches });
         const laid = { ...scene, uBase: base, uSeed: seed, uScale: scale, uHigh: high, uOff: off, uAmount: values.amount, uSize: values.size, uLine: values.line, uTime: values.speed * info.seconds, uLead: values.lead ?? 0, uShared: shared };
         // Half the widest tile, on the screen: no figure that the frame shows has its middle further out.
-        const edge = Math.min(96, Math.ceil(1.05 * values.size * high * moved.zoom) + 2);
+        const edge = Math.min(96, Math.ceil(1.05 * values.size * ((values.lead ?? 0) > Number(TURNS) ? Number(LARGER) : 1) * high * moved.zoom) + 2);
         const figures = values.amount > 0 ? gpu.acquire(Math.ceil(fw / 2) + edge, Math.ceil(fh / 2) + edge, 'rgba32f') : null;   // places, which a half float rounds
         if (figures) gpu.pass({ program: programs.figures, inputs: { uPatches: patches, uStand: stand }, uniforms: { ...laid, uEdge: edge }, target: figures });
         gpu.pass({
           program: programs.draw,
-          inputs: { uImage: input, uNear: near, uPatches: patches, uStand: stand, uFigures: figures ?? stand },
+          inputs: { uImage: input, uNear: near, uPatches: patches, uStand: stand, uFigures: figures ?? stand, uTextured: textured },
           uniforms: { ...laid, uEdge: edge, uDepth: values.depth, uTint: values.tint, uTone: values.tone, uGroove: values.edge, uLift: values.lift },
           target: output,
         });
