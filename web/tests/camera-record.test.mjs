@@ -19,6 +19,7 @@ import path from 'node:path';
 import { useOwn, pressControl, ROOT, ONE_STEP } from './support.mjs';
 import { choosePicture, draws, drawnAfter } from './uitools.mjs';
 import { sceneShown } from './pagetools.mjs';
+import { readContainer } from '../lib/demux.js';
 import { useSuite, suite, spy, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, PICTURE, WHILE, FAILED, HOLDS, OPENED } from './recordtools.mjs';
 
 useSuite();
@@ -124,7 +125,10 @@ pageTest('a save holds every frame of the recording, two a millisecond apart too
   assert.match(base64.names.at(-1), /^sensorium/);
   const [recorded, kept] = [timesOf(own), timesOf(film)];
   const pairs = recorded.filter((time, i) => i > 0 && time - recorded[i - 1] < 0.002).length;
-  console.log(`# the recording has ${recorded.length} frames, ${pairs} of them within 2 ms of the one before; the saved film has ${kept.length}`);
+  // ffprobe gives the second of two at one time a time a tick later, so the page's own reader is asked how many there are.
+  const listed = (await readContainer(new Blob([Buffer.from(base64.own, 'base64')]))).frames.map((frame) => frame.time);
+  const twins = listed.filter((time, i) => i > 0 && time === listed[i - 1]).length;
+  console.log(`# the recording has ${recorded.length} frames, ${pairs} of them within 2 ms of the one before, ${twins} of those at the very same time; the saved film has ${kept.length}`);
   assert.ok(recorded.length >= 5, `${recorded.length} frames recorded`);
   assert.ok(pairs > 0, 'some are two at once');
   assert.equal(kept.length, recorded.length, 'the same frames');

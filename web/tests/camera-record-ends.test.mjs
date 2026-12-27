@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { useOwn, pressControl } from './support.mjs';
 import { chooseProfile, choosePicture, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
 import { sceneShown } from './pagetools.mjs';
+import { saveAndWait } from './savetools.mjs';
 import { useSuite, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, chooseSlowly, photoShown, light, PICTURE, WHILE, SHORT, WAITS, FAILED, OPENED } from './recordtools.mjs';
 
 useSuite();
@@ -97,7 +98,7 @@ pageTest('a picture that changes shape ends the recording at once, and what open
   await page.evaluate(() => window.turn());
   await opened(page);
   assert.match((await look(page)).note, /^The recording ended when the picture changed shape\. Your recording: /);
-  assert.match(await page.evaluate(() => window.recorders[0].mimeType), /avc1/, 'H.264, the kind asked for first');
+  assert.match(await page.evaluate(() => window.recorders[0].mimeType), /avc3/, 'H.264, the kind asked for first');
   const end = await page.evaluate(() => new Promise((resolve) => {
     const video = window.sensorium.videoElement();
     video.loop = false;
@@ -113,6 +114,30 @@ pageTest('a picture that changes shape ends the recording at once, and what open
   await page.evaluate(() => window.turn());
   await opened(page);
   assert.equal(await page.evaluate(() => window.sensorium.videoElement().currentTime), 0);
+});
+
+pageTest('a picture that changes shape a few frames before the page has ended the recording: the recording is kept, plays to its end, and is saved whole (WB-77)', async (page) => {
+  await page.evaluate(turning);
+  await cameraOn(page);
+  await record(page);
+  await page.evaluate(() => { window.slowRecorder = true; window.turn(); }); // the recorder goes on until `giveFile`
+  await page.waitForFunction(() => window.giveFile);
+  await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 300); }));
+  await page.evaluate(() => { window.slowRecorder = false; window.giveFile(); });
+  await opened(page);
+  assert.match((await look(page)).note, /^The recording ended when the picture changed shape\. Your recording: /);
+  const end = await page.evaluate(() => new Promise((resolve) => {
+    const video = window.sensorium.videoElement();
+    video.loop = false;
+    const over = () => resolve({ error: video.error?.message ?? null, ended: video.ended, size: [video.videoWidth, video.videoHeight] });
+    for (const name of ['ended', 'error']) video.addEventListener(name, over);
+    if (video.error || video.ended) over();
+    video.play().catch(() => {});
+  }));
+  assert.deepEqual(end, { error: null, ended: true, size: [180, 320] }, 'its last pictures are of the new shape');
+  await pressControl(page, '#save-open');
+  const saved = await saveAndWait(page, undefined, 'mp4');
+  assert.equal(saved.state, 'done', saved.words);
 });
 
 pageTest('a recording that breaks before its last frame is dropped with a line', async (page) => {

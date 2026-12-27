@@ -6,6 +6,7 @@ from before then means that file.
 
 ## 2026-12-27 (the main session)
 
+- 02:04 CI's run on the camera recording (52037024156) failed in two tests, both for real faults, now mended. Two pictures that come at once stand at one time in the recording, and the save then lost its way and played the file. And a phone turned while it records could leave a picture of the new shape in the file, which broke it, so that the page dropped the whole recording. A review of the mend is under way.
 - 01:13 WB-77 merged with it: "Save video" reads the frames of a camera recording from its file and does not play it. On a slowed machine 20 of 20 test recordings kept every frame, where 6 had lost one or two and 9 showed a wrong picture somewhere, and the save takes about half as long. It came from a test that failed once in CI (run 52022962348) and was a real fault. Not tried on a phone or in Safari.
 - 01:13 WB-76 merged: with the camera on, a red button records ten seconds of it, without sound, and then plays them with the effects on. They can be saved as any video and are gone when the page is closed or another picture is opened. A reviewer's second round: the microphone goes off with the camera in every case, the button does not fade, and the words on when the recording goes are true. Not tried on a phone.
 

@@ -179,8 +179,9 @@ export async function goesOn(page, line) {
 
 /**
  * A canvas in the camera's place, that `window.turn()` stands on its side. It gives a picture about each 33 ms. With `pairs` it gives every third
- * time two, a millisecond apart, as Chromium's made-up camera does now and then on a slow machine (docs/reports/WB-76.md): by a track made of
- * frames, since a canvas's own track gives one picture of such two (tried).
+ * time two, as Chromium's made-up camera does now and then on a slow machine (docs/reports/WB-76.md): by a track made of frames, since a canvas's
+ * own track gives one picture of such two (tried). Every other pair is handed over in one go. [The recorder goes by when a picture comes, not by
+ * its own time, and gives such two one time or a tick between them, as it did on a machine of CI: WB-77.]
  */
 export function turning({ pairs = false } = {}) {
   const canvas = document.createElement('canvas');
@@ -213,10 +214,15 @@ export function turning({ pairs = false } = {}) {
     const track = new MediaStreamTrackGenerator({ kind: 'video' });
     const writer = track.writable.getWriter();
     let time = 0;
+    let kept = null; // the first of a pair that goes with the second
     givers.push((late) => {
       if (track.readyState !== 'live') return;
       if (!late) time = Math.round(performance.now() * 1000); // microseconds
-      writer.write(new VideoFrame(canvas, { timestamp: time + late }));
+      const frame = new VideoFrame(canvas, { timestamp: time + late });
+      if (n % 8 === 3) { kept = frame; return; }
+      if (kept) writer.write(kept);
+      kept = null;
+      writer.write(frame);
     });
     return new MediaStream([track]);
   };

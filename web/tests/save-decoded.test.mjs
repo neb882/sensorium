@@ -279,6 +279,41 @@ pageTest('WB-77: an MP4 in fragments is decoded. H.264 with B-frames whose times
   }
 });
 
+pageTest('WB-77: frames that stand at one time in the file, in an MP4 and in a WebM, are all kept, each its own picture, and the save is decoded', async (page) => {
+  // 24 frames, in pairs a third of a millisecond apart. A WebM holds whole milliseconds, so there most of a pair stand at one time. In the
+  // MP4 the step inside each pair is then set to 0 (`stts`: how many frames, and how long each lasts).
+  const pairs = ['-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=24', '-frames:v', '24', '-vf', "settb=1/90000,setpts='floor(N/2)*7500+mod(N,2)*30'", '-fps_mode', 'passthrough', '-enc_time_base', '1:90000', '-pix_fmt', 'yuv420p'];
+  const webm = clip('twins.webm', [...pairs, '-c:v', 'libvpx', '-b:v', '2M']);
+  const mp4 = clip('twins.mp4', [...pairs, '-c:v', 'libx264', '-bf', '0', '-video_track_timescale', '90000']);
+  const bytes = fs.readFileSync(mp4);
+  const steps = bytes.indexOf('stts') + 8;
+  let set = 0;
+  for (let i = 0; i < bytes.readUInt32BE(steps); i++) if (bytes.readUInt32BE(steps + 8 + 8 * i) === 30) { bytes.writeUInt32BE(0, steps + 8 + 8 * i); set += 1; }
+  assert.equal(set, 12, 'every pair of the MP4 stands at one time');
+  for (const [file, own, type] of [[mp4, bytes, 'video/mp4'], [webm, fs.readFileSync(webm), 'video/webm']]) {
+    const name = path.basename(file);
+    const listed = (await readContainer(new Blob([own]))).frames.map((f) => f.time);
+    const same = listed.filter((time, i) => i > 0 && time === listed[i - 1]).length;
+    assert.ok(same >= 6, `${name}: ${same} pairs at one time`);
+    const saved = await saveIn(page, own, { name, type, width: 160, height: 120, duration: 1, profile: example, intensity: 0 });
+    assert.equal(saved.error, null, `${name}: ${saved.error}`);
+    assert.equal(saved.reader, 'decoded', `${name}: the file was read and not played`);
+    assert.equal(saved.frames.length, 24, `${name}: ${saved.frames.length} frames`);
+    const raw = path.join(folder, `${name}.rgb`);
+    run('ffmpeg', ['-v', 'error', '-y', '-i', file, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'rgb24', raw]);
+    const pictures = fs.readFileSync(raw);
+    const size = 160 * 120 * 3;
+    assert.equal(pictures.length, 24 * size);
+    const off = (i, j) => levelsOff(saved.frames[i].rgb, pictures.subarray(j * size, (j + 1) * size)).mean;
+    saved.frames.forEach(({ seconds }, i) => {
+      assert.ok(i === 0 || seconds > saved.frames[i - 1].seconds, `${name}: frame ${i} at ${seconds} is after the one before it`);
+      assert.ok(Math.abs(seconds - listed[i]) < 0.00005, `${name}: frame ${i} at ${seconds}, in the file at ${listed[i]}`);
+      for (const j of [i - 1, i + 1]) if (j >= 0 && j < 24) assert.ok(off(i, i) < off(i, j), `${name}: frame ${i} is ${off(i, i).toFixed(2)} levels from its own picture and ${off(i, j).toFixed(2)} from frame ${j}'s`);
+    });
+    console.log(`# ${name}: ${same} pairs at one time, 24 frames kept, the worst ${Math.max(...saved.frames.map((f, i) => off(i, i))).toFixed(2)} levels from its own picture`);
+  }
+});
+
 pageTest('check 7: the way back. An Ogg file (VP8, a container the reader does not read) is saved whole by the played reader, and the result says so', async (page) => {
   const source = path.join(folder, 'disc-back.webm');
   fs.writeFileSync(source, discClip);

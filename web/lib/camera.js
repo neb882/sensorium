@@ -278,9 +278,11 @@ const RECORD_WAIT = 20000; // milliseconds: a recorder told to stop that gives n
 
 /**
  * The kinds of file a recording is made as, the first the browser takes. H.264 comes first: Safari records WebM only from 18.4, and a
- * plain `video/mp4` gives VP9 in Chromium.
+ * plain `video/mp4` gives VP9 in Chromium. Of its two kinds `avc3` keeps the picture's shape beside the pictures, and `avc1` once for the
+ * file. [As a phone is turned, a picture or two of the new shape can be in the recording before the page has ended it. Such a file as
+ * `avc1` breaks where they begin, and the whole recording was lost: WB-77.]
  */
-const RECORD_KINDS = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/mp4', 'video/webm'];
+const RECORD_KINDS = ['video/mp4;codecs=avc3.42E01E', 'video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/mp4', 'video/webm'];
 
 /** The kind this browser records as, or null where it records none of them. */
 export function recordKind() {
