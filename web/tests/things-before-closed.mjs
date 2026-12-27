@@ -1,4 +1,4 @@
-// The internal-hallucination module as it was before FX-99, byte for byte but for the address of an import, the light of somebody carried over a change (that of the next place: what mixed the two is gone since DR-25) and this line: things.test.mjs holds the frames with no thing to its pixels.
+// The internal-hallucination module as it was before FX-99, byte for byte but for the address of an import, the share of ordinary people (DR-29), the light of somebody carried over a change (that of the next place: what mixed the two is gone since DR-25) and this line: things.test.mjs holds the frames with no thing to its pixels.
 // Internal hallucination (FX-91), a page prototype (HK-02): a waking dream behind closed eyes. The whole frame is one lit
 // place that could be real, with somebody in it who is not there, one thing in it that is not right, and after a few
 // seconds the viewer is somewhere else. Effect Index entry: internal hallucination (docs/EFFECTS.md links it), which this
@@ -221,7 +221,7 @@ export function personOf(seed, spell, n) {
   // Which of the six: a row of the spell's own without an end, so that nobody comes again within the two stretches after theirs.
   const who = inRow(PEOPLE, n, (b, k) => hashOf(seed, spell, 16 * b + k, 51));
   const sits = Boolean(place.seat) && SEATED.includes(who) && u(52) < 0.85;
-  const ordinary = u(50) < 0.71; // two in three of those who are seen, since a dark head in ordinary light is lost more often than one in shade
+  const ordinary = u(50) < 0.87; // six in seven of those who are seen (DR-29), since a dark head in ordinary light is lost more often than one in shade
   const shows = (across, v, size) => i < 0 || headTold(place.name, who, ordinary, across, v, size * TALL[who]);
   // One who walks is told from what is behind them over most of the way.
   const way = place.walk && [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].filter((across) => shows(across, place.walk[0], place.walk[1])).length >= 4;

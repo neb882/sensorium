@@ -30,6 +30,9 @@ Both kinds are real, and the draft draws one. So ordinary people come in beside 
 ordinary is a guess between the replications (one in five) and the reports (over half), and leans to the reports for the owner's word that these things look like real life. The order is
 `docs/work-orders/FX-93-ordinary-people.md`.
 
+Since 2026-12-27 six in seven are ordinary (`docs/work-orders/DR-29-fewer-shadow-figures.md`). The owner left the share to the main session. It follows the reports
+and the published cases, and goes against the replications. It is still a guess.
+
 ## What it corrected
 
 - "All five" sources of the compilation were said to share dark human shapes. Two of the five are a film and a television programme, and one of the passages counted is a work on a mixture. `docs/REFERENCES.md` says so now.

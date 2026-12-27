@@ -12,7 +12,7 @@
 //   viewer's own scene: the first stretch of spell 0 and of the button's first press, and now and then of a later spell.
 //   No stretch has the place of the one before it.
 // - Somebody (`personOf` here), seen whole on the floor of the place, standing or walking through, or in the living room seated: a
-//   picture of a three-dimensional figure in the light of the place (lib/people.js, FX-93), two times in three an ordinary man or
+//   picture of a three-dimensional figure in the light of the place (lib/people.js, FX-93), six times in seven an ordinary man or
 //   woman and otherwise the same in deep shade, with no face. Whoever is there goes with their place, and nobody of the six is in two
 //   places that follow each other. Until their picture has come they are not there. Where it has failed for good a drawn dark figure (apparitions.js) stands in, and
 //   for one who would sit nobody does.
@@ -230,7 +230,7 @@ export function personOf(seed, spell, n) {
   // Which of the six: a row of the spell's own without an end, so that nobody comes again within the two stretches after theirs.
   const who = inRow(PEOPLE, n, (b, k) => hashOf(seed, spell, 16 * b + k, 51));
   const sits = Boolean(place.seat) && SEATED.includes(who) && u(52) < 0.85;
-  const ordinary = u(50) < 0.71; // two in three of those who are seen, since a dark head in ordinary light is lost more often than one in shade
+  const ordinary = u(50) < 0.87; // six in seven of those who are seen (DR-29), since a dark head in ordinary light is lost more often than one in shade
   const shows = (across, v, size) => i < 0 || headTold(place.name, who, ordinary, across, v, size * TALL[who]);
   // One who walks is told from what is behind them over most of the way.
   const way = place.walk && [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].filter((across) => shows(across, place.walk[0], place.walk[1])).length >= 4;
