@@ -74,7 +74,7 @@ test('a sitting of two substances: five clips at their own levels with the eyes 
       const found = drawn.filter((d) => d.version === clip.version && d.frames[0][0] === clip.intensity);
       assert.ok(found.length >= clip.plays, `${clip.side} at ${clip.intensity} was drawn`);
       for (const d of found) assert.deepEqual(d.size, [640, 360], 'at the size the main page draws its scenes');
-      for (const d of found) assert.deepEqual([d.effects, d.settle, d.guard], [[EFFECTS[FIRST.set.sides[clip.side].profile].effect], true, false], 'the side as the main page plays it, with no blinks');
+      for (const d of found) assert.deepEqual([d.effects, d.settle, d.eyesOpen, d.guard], [[EFFECTS[FIRST.set.sides[clip.side].profile].effect], true, true, false], 'the side as the main page plays it, with no blinks and its effects told so');
       assert.equal(found.length, clip.plays);
       assert.equal(clip.rate, Math.min(...found.map((d) => d.frames.length)) / 24, 'the frames drawn over the set\'s, the least of its plays');
       assert.ok(clip.counted >= 0 && clip.damped === false);

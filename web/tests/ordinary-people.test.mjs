@@ -1,5 +1,5 @@
 // Ordinary people (FX-93): lib/people.js, `ordinary` of apparitions and the people of internal-hallucination.
-//   - Over 100 versions: half of the near people are ordinary at `ordinary` 0.5, and behind closed eyes two in three; the same person is
+//   - Over 100 versions: half of the near people are ordinary at `ordinary` 0.5, and six in seven at the draft's own and behind closed eyes; the same person is
 //     never on twice at once, as laid and as drawn.
 //   - The others are the same people in deep shade: the same outline, nearly black, and nothing told on the head.
 //   - The light changes slowly: one who walks past a dark post in an even light changes by a tenth at the most, and one who walks from the
@@ -301,7 +301,7 @@ after(async () => {
   await site?.close();
 });
 
-test('eyes open, over 100 versions: half are ordinary, and nobody is on twice at once', () => {
+test('eyes open, over 100 versions: half are ordinary at 0.5 and six in seven in the draft, and nobody is on twice at once', () => {
   let [all, ordinary] = [0, 0];
   const met = new Set();
   for (const version of VERSIONS) {
@@ -319,6 +319,13 @@ test('eyes open, over 100 versions: half are ordinary, and nobody is on twice at
   }
   assert.ok(all > 3000 && met.size === WHO.length);
   assert.ok(Math.abs(ordinary / all - 0.5) < 0.03, `${ordinary} of ${all} are ordinary`);
+  const drafts = VERSIONS.flatMap((version) => {
+    const people = new People(openSeed(version), DRAFT.effects[AT].params.ordinary[0][1]);
+    people.at(300);
+    return people.events;
+  });
+  const lit = drafts.filter((e) => e.ordinary).length;
+  assert.ok(Math.abs(lit / drafts.length - 6 / 7) < 0.03, `${lit} of ${drafts.length} are ordinary in the draft`);
   for (const share of [0, 1]) {
     const people = new People(3, share);
     people.at(200);
@@ -336,7 +343,7 @@ test('the times of the people do not depend on how many of them are ordinary, an
   assert.deepEqual(none.events, some.events);
 });
 
-test('behind closed eyes, over 100 versions: two in three are ordinary, nobody comes again within two stretches, and nobody sits but in the living room', () => {
+test('behind closed eyes, over 100 versions: six in seven are ordinary, nobody comes again within two stretches, and nobody sits but in the living room', () => {
   let [all, ordinary, seated] = [0, 0, 0];
   for (const version of VERSIONS) {
     const seed = closedSeed(version);
@@ -354,7 +361,7 @@ test('behind closed eyes, over 100 versions: two in three are ordinary, nobody c
       });
     }
   }
-  assert.ok(Math.abs(ordinary / all - 2 / 3) < 0.03, `${ordinary} of ${all} are ordinary`);
+  assert.ok(Math.abs(ordinary / all - 6 / 7) < 0.03, `${ordinary} of ${all} are ordinary`);
   assert.ok(seated > 30, `${seated} sit`);
   assert.deepEqual(PLACES.filter((p) => p.seat).map((p) => p.name), ['living-room']);
 });

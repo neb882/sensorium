@@ -426,8 +426,8 @@ other side. The first time the eyes close it is the viewer's own scene. After 2 
 the view goes past something near, dark and out of focus, and the next place is behind it (DR-25, guessed). That is a door frame, or a tree trunk from the street, the
 shop or a scene of the viewer's own that is lit as outdoors. It takes 2 seconds in a blink, so that it is over before the lids open, and 3 where the button shut the eyes. No part
 of the frame is of both places, and nobody is seen through. Its side, width and darkness are the version's own. The other places are eight photographs of ordinary
-places. A page may hang in one, with marks that only look like writing. Two times in three the person is an everyday man or woman in the
-light of the place, standing, walking or, in the living room, seated (FX-93, guessed), and otherwise somebody in deep shade. With `things` (FX-99) that share
+places. A page may hang in one, with marks that only look like writing. Six times in seven the person is an everyday man or woman in the
+light of the place, standing, walking or, in the living room, seated (FX-93, DR-29, guessed), and otherwise somebody in deep shade. With `things` (FX-99) that share
 of the places that show a floor have an ordinary thing in them that does not belong there, a chair, rubber boots, a potted plant or a rat, one at a
 time, on the floor with its shadow and clear of the person (guessed). Parameters: `amount`, `things`. Missing: a thing in the kitchen, the waiting
 room, the shop or the viewer's own scene, faces, people who

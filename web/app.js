@@ -2,7 +2,7 @@
 import { createGpu, CannotDraw, GraphicsLost } from './lib/gpu.js';
 import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePicture } from './lib/image.js';
-import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
+import { openVideo, clock, fromBefore, CANNOT_PLAY } from './lib/video.js';
 import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
 import { openTestClip, readPhoto, OPENING } from './lib/test-clip.js';
 import { StillClip } from './lib/still-clip.js';
@@ -869,7 +869,8 @@ function resetGuard() {
  * the jump is drawn into the new one. From the move until it has finished (`seeked`) no draw is made; a frame the
  * browser presents in that time is noted (`held`) and drawn once the move has finished. After it, a draw that was
  * asked for earlier (a slider, a pause) waits for a frame the browser presents after the move, or for 300 ms to
- * pass with none (the move landed on the frame already on show). `target` is the time moved to.
+ * pass with none (the move landed on the frame already on show). `target` is the time moved to. A busy browser can tell of the last
+ * frame from before the move after it has begun: that one is not taken for the frame it brings (`fromBefore`, HK-37).
  */
 function startJump(target) {
   if (!state.clip) return;
@@ -880,13 +881,8 @@ function startJump(target) {
   state.courseAt = null; // the course going back by a move is not the course starting again (PF-05)
   state.guard.jump(); // the next new frame has a step of 0; `d`, the stay and the counter's window stay (the counter runs on the guard's clock)
   dropSession();
-  if (state.jump) {
-    // A jump already waiting for its frame waits again.
-    clearTimeout(state.jump.timer);
-    Object.assign(state.jump, { landed: false, held: false, expired: false, timer: null });
-    return;
-  }
-  state.jump = { landed: false, held: false, expired: false, timer: null };
+  clearTimeout(state.jump?.timer); // a jump already waiting for its frame waits again
+  state.jump = { from: state.clip.frameTime, target, landed: false, held: false, refused: false, expired: false, timer: null };
 }
 
 /**
@@ -896,11 +892,13 @@ function startJump(target) {
 function jumpHolds(fromFrame) {
   const jump = state.jump;
   if (!jump || !state.clip) return false;
+  const brought = fromFrame && !fromBefore(state.clip.frameTime, jump);
+  if (fromFrame && !brought) jump.refused = true;
   if (!jump.landed && !jump.expired) {
-    if (fromFrame) jump.held = true;
+    if (brought) jump.held = true;
     return true;
   }
-  if (jump.expired || jump.held || fromFrame) {
+  if (jump.expired || jump.held || brought) {
     clearTimeout(jump.timer);
     state.jump = null;
     return false;
@@ -908,16 +906,24 @@ function jumpHolds(fromFrame) {
   return true;
 }
 
-/** The move has finished. A frame presented during it is drawn now, and a frame not yet presented is waited for. */
+/** The move has finished. Paused, a frame presented during it is drawn now. Otherwise the next frame presented is waited for, for 300 ms at most. */
 function landJump() {
   const jump = state.jump;
   if (!jump) return;
   jump.landed = true;
-  if (jump.held) {
+  clearTimeout(jump.timer); // two moves in a row can end twice
+  if (jump.held && !playing()) {
     scheduleDraw();
   } else {
-    // Either the move landed on the frame already on show, so that none comes, or the new frame is on its way.
-    jump.timer = setTimeout(() => { jump.expired = true; scheduleDraw(); }, 300);
+    // Either the move landed on the frame already on show, so that none comes, or the new frame is on its way, or its frame was refused
+    // wrongly (`fromBefore`). While the video plays the next frame is on its way too, and is waited for even where one was presented during the
+    // move: in a drag that one can be the last step's. In a video whose frames stand for seconds it is seconds away, so the frame told of is
+    // drawn after 300 ms. With none told of the wait goes on: drawn now, the picture would have the old place's time.
+    jump.timer = setTimeout(() => {
+      jump.expired = true;
+      if (!playing()) scheduleDraw();
+      else if (jump.refused || jump.held) draw();
+    }, 300);
   }
 }
 

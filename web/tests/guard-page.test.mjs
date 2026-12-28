@@ -321,17 +321,25 @@ pageTest('a jump forward of the position slider keeps d: the first frame drawn a
   await withClip(page);
   await pickSquare(page);
   await play(page);
-  await waitFor(page, () => window.__trace.some((r, i, all) => i > 0 && r.damp > 0.3 && r.damp < 0.55 && r.damp > all[i - 1].damp && r.note), null);
-  // The d of the last draw before the slider's own input event is read in the page, in the same step as the event, so that
-  // no frame is drawn between the two however slow the page is (read before a round trip, frames drawn in the meantime had
-  // climbed further, and on a slow runner the check failed: CI on 2026-12-02, d 0.3165 then 0.4165).
-  const { last, count } = await page.evaluate(() => {
-    const position = document.getElementById('position');
-    const mark = { last: Number(document.getElementById('picture').dataset.damp), count: window.__trace.length };
-    position.value = String(Number(position.value) + 4);
-    position.dispatchEvent(new Event('input', { bubbles: true }));
-    return mark;
-  });
+  // The slider is moved in the page, in the same task as the draw whose d is seen part-way up a climb: no frame is drawn between the two however slow
+  // the page is. Read before a round trip, d had climbed further (CI on 2026-12-02, 0.3165 then 0.4165). Seen from here first, it had a second or so
+  // until the made-up effect acts again and d falls to 0.
+  const { last, count } = await page.evaluate(() => new Promise((resolve) => {
+    const canvas = document.getElementById('picture');
+    // Made after `traceDraws`'s observer, so it runs after that draw's record is pushed.
+    const watch = new MutationObserver(() => {
+      const all = window.__trace;
+      const i = all.length - 1;
+      if (!(i > 0 && all[i].damp > 0.3 && all[i].damp < 0.55 && all[i].damp > all[i - 1].damp && all[i].note)) return;
+      watch.disconnect();
+      const position = document.getElementById('position');
+      const mark = { last: Number(canvas.dataset.damp), count: all.length };
+      position.value = String(Number(position.value) + 4);
+      position.dispatchEvent(new Event('input', { bubbles: true }));
+      resolve(mark);
+    });
+    watch.observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+  }));
   await waitFor(page, (n) => window.__trace.length > n + 5, count);
   const after = (await traced(page)).slice(count);
   // From the input on, nothing is drawn until the new place's frame has come (the jump holds every draw), and that frame has

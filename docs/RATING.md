@@ -21,7 +21,8 @@ Since WB-74 (2026-12-26) the page asks for a pick among the five drafts. For eac
   takes four answers that agree. A pick among five is right by luck one time in five, so a few picks say something.
 - **A clip** is 7 seconds of one of the main page's own scenes, `hillside` or `room`, sliding as it slides there, silent, 640 by
   360. It is shown up to 640 across. Each draft stands at the level its slider opens at, with `blinks` taken out, since a blink
-  shuts the lids for 2 seconds or more of the 7.
+  shuts the lids for 2 seconds or more of the 7. The effects are told that the eyes stay open (DR-30), so that somebody who comes is there within 0.3
+  seconds, as on the main page before open eyes, and does not fade in.
 - **A clip is one level held,** and not the main page's course: no climb, no way down, no closed eyes. What a draft times from
   the top is timed from the clip's start.
 - **By lot, from the order seed:** the scene, which the five share, the order of the clips, a version for each, and the order of

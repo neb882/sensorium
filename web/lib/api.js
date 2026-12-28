@@ -167,10 +167,14 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    * at `intensity`, and the session is asked for the follow of the run (FX-55), whose speed and cuts the settle reads. With it false, or a profile with no `settle`, nothing differs.
    * The tests that compare with the Python never pass it.
    *
+   * `eyesOpen` (false unless given) says that the eyes stay open for the whole clip (DR-30): the rating page's, whose `blinks` are taken out. The effects
+   * then do as the page does between two blinks far apart. The people of `apparitions` come and go within 0.3 seconds, where without it they fade over seconds, and from about
+   * ten seconds on whoever would come to stand walks across instead.
+   *
    * A frame throws `GraphicsLost` (lib/gpu.js, WB-68) where the graphics are lost, or were given back since the clip began: what
    * its effects remembered is gone, so the caller begins a new clip from the first frame.
    */
-  function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false, version = 0, settle = false } = {}) {
+  function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false, version = 0, settle = false, eyesOpen = false } = {}) {
     checkVersion(version);
     const parsed = parse(versioned(profile, version)); // the version's choices and spreads (PF-02)
     checkSeeds(seeds, parsed.effects.length);
@@ -212,6 +216,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
           session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined, parsed.closed ?? null, version);
         }
         session.waited = waited;
+        session.eyesOpen = eyesOpen;
         if (!repeat) index = frames++;
         const info = { index, seconds, repeat };
         const damp = guarding ? guarding.begin(seconds, repeat) : 1;

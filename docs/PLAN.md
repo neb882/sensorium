@@ -57,7 +57,7 @@ Noted when they were found and not all seen again since.
 | Saving | A frame that the next follows by 2 ms can be left out where the save has to play the file (HK-15; a recording of the camera is decoded since WB-77) |
 | The guard's page test | It fails on a runner that draws under about 5 frames a second (HK-08) |
 | The camera | "Flip camera" has not been tried on a phone (WB-54) |
-| The rating sets | Three moments of each clip were looked at in both scenes (2026-12-27). Nobody has watched them play |
+| The rating sets | Three moments of each clip were looked at in both scenes (2026-12-27). A script played LSD's through on the published page that day. No person has watched them play |
 | The usage meter's copy here | It answers an empty reply with its last stored reading, as if it were current. The copy in the owner's kit is mended |
 
 ## Open: reading and measuring
