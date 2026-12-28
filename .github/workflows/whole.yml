@@ -5,18 +5,17 @@ name: whole
 # the next `decide` looks for. The rating page's tests and counts have a record of their own: they run on a push that
 # changes the site, the Python renderer or their own tools (`is_rating`), but not on an order's own branch, and nightly on main. Files that passed and then
 # fail leave a record of that too, and their old pass no longer counts.
+#
+# What a job downloads: `docs/reports/`, the pictures of what each order measured, is most of the repository, and only
+# `test` and test.yml's `quick`, which read every file, take it. The browser's jobs leave it out (27 MB where the whole is
+# 228), and `decide` and `passed` take tools/ alone. [GitHub's line is slow now and then: twice on 2026-12-28 a job stood
+# 17 minutes in its checkout, of the 35 it has.]
 on:
   workflow_call:
 
 permissions:
   contents: read
   actions: read
-
-# A download by git that all but stands still for a minute is given up, and actions/checkout then tries again, three times in all. [Without
-# this git waits for good: on 2026-12-28 one job of a run stood in its checkout for 17 minutes of its 35.]
-env:
-  GIT_HTTP_LOW_SPEED_LIMIT: "1000"   # bytes a second
-  GIT_HTTP_LOW_SPEED_TIME: "60"      # seconds
 
 jobs:
   decide:
@@ -31,6 +30,8 @@ jobs:
       rating_failure: ${{ steps.decide.outputs.rating_failure }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools
       - id: decide
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -70,6 +71,11 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            /*
+            !/docs/reports/
+          sparse-checkout-cone-mode: false
       - uses: ./.github/actions/setup
         with:
           browser: "true"
@@ -90,6 +96,11 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            /*
+            !/docs/reports/
+          sparse-checkout-cone-mode: false
       - uses: ./.github/actions/setup
         with:
           browser: "true"
@@ -109,6 +120,11 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            /*
+            !/docs/reports/
+          sparse-checkout-cone-mode: false
       - uses: ./.github/actions/setup
         with:
           browser: "true"
@@ -132,6 +148,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            /*
+            !/docs/reports/
+          sparse-checkout-cone-mode: false
       - uses: ./.github/actions/setup
         with:
           browser: "true"
@@ -152,6 +173,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools
       - name: What a record holds
         run: echo "$GITHUB_SHA in run $GITHUB_RUN_ID" > run.txt
       - name: Judge the jobs
