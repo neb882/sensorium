@@ -906,22 +906,23 @@ function jumpHolds(fromFrame) {
   return true;
 }
 
-/** The move has finished. A frame presented during it is drawn now, and a frame not yet presented is waited for. */
+/** The move has finished. Paused, a frame presented during it is drawn now. Otherwise the next frame presented is waited for, for 300 ms at most. */
 function landJump() {
   const jump = state.jump;
   if (!jump) return;
   jump.landed = true;
   clearTimeout(jump.timer); // two moves in a row can end twice
-  // While the video plays `scheduleDraw` leaves the draw to the next frame. In a video whose frames stand for seconds that is seconds away.
-  if (jump.held) {
-    if (playing()) draw(); else scheduleDraw();
+  if (jump.held && !playing()) {
+    scheduleDraw();
   } else {
     // Either the move landed on the frame already on show, so that none comes, or the new frame is on its way, or its frame was refused
-    // wrongly (`fromBefore`). With none told of yet a video that plays waits for it: drawn now, the picture would have the old place's time.
+    // wrongly (`fromBefore`). While the video plays the next frame is on its way too, and is waited for even where one was presented during the
+    // move: in a drag that one can be the last step's. In a video whose frames stand for seconds it is seconds away, so the frame told of is
+    // drawn after 300 ms. With none told of the wait goes on: drawn now, the picture would have the old place's time.
     jump.timer = setTimeout(() => {
       jump.expired = true;
       if (!playing()) scheduleDraw();
-      else if (jump.refused) draw();
+      else if (jump.refused || jump.held) draw();
     }, 300);
   }
 }

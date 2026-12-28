@@ -320,13 +320,16 @@ function lateFrames() {
     jump.kept = { old: () => tell(video, now, meta) };
     window.__told = [];
     window.__frames = [];
-    document.getElementById('play').click();
+    if (jump.target === 'near') { // a step of a drag, while the video plays
+      jump.near = true;
+      jump.target = meta.mediaTime + 0.09;
+    } else document.getElementById('play').click();
     const position = document.getElementById('position');
     position.value = String(jump.target);
     position.dispatchEvent(new Event('input', { bubbles: true }));
   };
   const goOn = async () => {
-    const { kept, order, done } = jump;
+    const { kept, order, done, target } = jump;
     if (!kept.seeked || !kept.new) return;
     jump = null;
     for (const what of order) {
@@ -334,7 +337,7 @@ function lateFrames() {
       else kept[what]();
       await new Promise((later) => { setTimeout(later, 0); });
     }
-    done();
+    done(target);
   };
   HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
     const known = waiting.has(this) || this.__told;
@@ -350,7 +353,8 @@ function lateFrames() {
     const step = (now, meta) => {
       ask.call(this, step);
       if (jump?.kept) {
-        if (Math.abs(meta.mediaTime - jump.target) < 0.2) { jump.kept.new = () => tell(this, now, meta); goOn(); }
+        const isNew = jump.near ? jump.kept.seeked && meta.mediaTime > jump.target - 0.04 : Math.abs(meta.mediaTime - jump.target) < 0.2;
+        if (isNew) { jump.kept.new = () => tell(this, now, meta); goOn(); }
       } else if (jump && !this.paused && meta.mediaTime > 0.4 && meta.mediaTime < 1.5) begin(this, now, meta);
       else tell(this, now, meta);
     };
@@ -373,6 +377,18 @@ for (const order of [['old', 'seeked', 'draw', 'new'], ['seeked', 'old', 'new']]
     }
   }, { init: lateFrames });
 }
+
+pageTest('a step of a drag while the video plays, the last step\'s frame told of before the step has ended: the next draw is not that picture\'s time', async (page) => {
+  await countedPage(page);
+  const jumped = page.evaluate(() => window.__jump('near', ['old', 'seeked', 'draw', 'new']));
+  await playButton(page).click();
+  const target = await jumped;
+  await soon(page, () => window.__frames.length > 0, null, { within: 3 });
+  const [first] = await page.evaluate(() => window.__frames);
+  const told = await page.evaluate(() => window.__told);
+  assert.ok(told[0] < target - 0.08, `the frame before the step was told of first (${told})`); // or the case has not been met
+  assert.ok(first.seconds > target - 0.05, `the first frame after the step to ${target} has its time, not the last step's (${first.seconds}; told of ${told})`);
+}, { init: lateFrames });
 
 test('which frames are taken for one from before a jump (fromBefore)', () => {
   for (const [at, from, target, before, why] of [
@@ -412,7 +428,7 @@ pageTest('a jump while the video plays, into a frame that stands for seconds: it
   assert.ok(drawnAt > 5.9 && drawnAt < 9.5, `the frame at 6 seconds was first drawn when the video stood at ${drawnAt}: its next frame is at 10`);
 });
 
-pageTest('the same, where the frame is told of before the move has finished: it is drawn as the move ends', async (page) => {
+pageTest('the same, where the frame is told of before the move has finished', async (page) => {
   await countedPage(page);
   await loadGapClip(page);
   await playButton(page).click();

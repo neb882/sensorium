@@ -23,8 +23,8 @@ as a chosen video does (WB-76, [camera.md](camera.md)).
   from before the jump into the new session. A busy browser can tell of the last frame from before the move after the move has begun. A frame
   nearer in time to the one told of before than to the place moved to is therefore not taken for the new one, unless it is within a tenth of a second of that place
   or no later than the one before (`fromBefore` in `lib/video.js`, HK-37). If no frame is taken, because the move landed on the frame on show or its frame was refused
-  wrongly, the frame then on show is drawn 300 ms after `seeked`. A video that plays and has told of no frame by then waits for one, since the picture would be drawn as
-  of the old place. A course that starts again is a jump too, and so is a video with no
+  wrongly, the frame then on show is drawn 300 ms after `seeked`. A video that plays waits those 300 ms for its next frame even where one was told of during the move, since in
+  a drag that one can be the last step's. Where it has told of none by then it waits on, since the picture would be drawn as of the old place. A course that starts again is a jump too, and so is a video with no
   course over several loops that plays on from its end: it is told by a new frame whose time in the course is before the one drawn last, and
   that frame is the first of the new session. Under a course of several loops the video going round is no jump, and the
   session goes on (FX-100, [course.md](course.md), "The course"). (The
