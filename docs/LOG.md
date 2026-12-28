@@ -6,7 +6,7 @@ from before then means that file.
 
 ## 2026-12-28 (the main session)
 
-- 08:19 On the session branch: a browser job of CI may take 45 minutes, not 35. On a machine at half the usual speed one took 28, with nothing wrong.
+- 08:19 On `main` (9df4432): a browser job of CI may take 45 minutes, not 35. On a machine at half the usual speed one took 28, with nothing wrong.
 - 07:47 On `main` (576d060): the browser's jobs of CI no longer download the pictures in `docs/reports/`, 27 MB in place of 228, and the small jobs take a few. Twice today a job had stood 17 minutes in its download, of the 35 it is allowed. A first mend (12492a1: git gives up a download that stands still for a minute) was taken out again: it was in force the second time and did not act, so the line was slow and had not stopped. In the first run with the smaller download no job took more than 7 seconds over it.
 - 07:07 HK-38 is on `main` (7aa62dc), and the page is as it was. With it the browser tests are divided afresh among their nine jobs, by the times of three runs of today: the old times had left one job with 27 minutes and another with 8. In the first run after it they took 13 to 27. What is left is the machines: the same files took 0.9 to 1.4 times as long on one as on another.
 - 05:59 HK-38 is merged into the session branch: tests only, and nothing changes on the page. Sixteen test files looked from outside for something the page ends by itself after two or three seconds, or after ten. A slow machine could look too late, and the test then failed with no fault in the page. Now the page itself watches, from before the thing begins, or its timer is held. A reviewer found one test that had come to prove less than before, and it was mended.
