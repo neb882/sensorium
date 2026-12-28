@@ -258,7 +258,7 @@ async function saveAndHide(page) {
     observer.observe(status, { childList: true, characterData: true, subtree: true });
   });
   await page.locator('#save-video').click();
-  await page.waitForFunction(() => window.hidAt, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.hidAt, null, { timeout: 60000, polling: 50 }); // by a timer: a hidden tab gives no animation frame
 }
 
 pageTest('HK-16: a save started with the button and hidden for 2 seconds says it waits, gives the progress back as soon as the page is shown, and ends done', async (page) => {
