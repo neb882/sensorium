@@ -30,7 +30,7 @@ pass, so each has its cause here.
    place of the look from outside in five places. The real mouse drag keeps `becomes`.
 3. The next whole run (52190686462) failed in one test of the same kind: `video.test.mjs`, "an error while a frame is read". The next drawn frame takes the message away, and the
    look came after it. The message is now noted inside the page. All 194 test files were then searched for looks of this kind. The three with the least time are mended here:
-   the climb of `d` in `guard-page.test.mjs`, and two waits in `video.test.mjs` for a time past the end of a clip that loops. The other 24 are order HK-38.
+   the climb of `d` in `guard-page.test.mjs`, and two waits in `video.test.mjs` for a time past the end of a clip that loops. The others are order HK-38.
 
 ## Checks
 
