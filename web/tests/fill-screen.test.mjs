@@ -39,6 +39,33 @@ const PLAIN = { ...LOOK, profile: '' }; // no profile, for the tests that count 
 const LIGHT = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
 /**
+ * Put in the page before it loads: `holdStay()` holds the page's 2.5 seconds after a touch (`FULL_STAY` in web/app.js), and `letStay()` lets
+ * them go. One that is asked for meanwhile begins when it is let go. A finger is put down from outside the page, and on a slow machine it can
+ * come later than the controls stay.
+ */
+function stay() {
+  const [later, forget] = [window.setTimeout.bind(window), window.clearTimeout.bind(window)];
+  const kept = new Map(); // by the number the page was given: what begins the 2.5 seconds, and once they are begun their own number
+  let holding = false;
+  let last = 0;
+  window.setTimeout = (callback, ms, ...rest) => {
+    if (ms !== 2500 || !holding) return later(callback, ms, ...rest);
+    last -= 1;
+    kept.set(last, () => later(callback, ms, ...rest));
+    return last;
+  };
+  window.clearTimeout = (id) => {
+    if (typeof kept.get(id) === 'number') forget(kept.get(id));
+    if (!kept.delete(id)) forget(id);
+  };
+  window.holdStay = () => { holding = true; };
+  window.letStay = () => {
+    holding = false;
+    for (const [id, begin] of kept) if (typeof begin === 'function') kept.set(id, begin());
+  };
+}
+
+/**
  * A later visit on a touch screen, opened on the page's own scene. `full` is what the browser says to a request for full screen:
  * 'none' has none, 'refuses' has one and refuses it, 'has' is the tests' browser as it is. The scene is paused unless `playing`.
  */
@@ -53,6 +80,7 @@ function phoneTest(name, { width = 390, height = 844, touch = true, full = 'none
           if (how === 'refuses') Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('refused, for a test'));
           if (localStorage.getItem('sensorium.settings') === null) localStorage.setItem('sensorium.settings', JSON.stringify(kept));
         }, [full, memory]);
+        await page.addInitScript(stay);
         return page;
       },
     };
@@ -81,8 +109,18 @@ const enter = async (page) => {
   await page.evaluate(() => document.getElementById('full-screen').click());
   assert.equal(await isFull(page), true, 'the view opens at the press');
 };
-/** Shows the controls again, for as long as a step needs them, as a move of the finger over them does. */
-const wake = async (page) => { await page.evaluate(() => document.getElementById('app').click()); await live(page); };
+const holdStay = (page) => page.evaluate(() => window.holdStay());
+const letStay = (page) => page.evaluate(() => window.letStay());
+/** Shows the controls again, as a move of the finger over them does, and holds them until `letStay`: once the finger is down. */
+const wake = async (page) => { await page.evaluate(() => { window.holdStay(); document.getElementById('app').click(); }); await live(page); };
+/** A watch set up in the page before a finger is put down, and the wait for what it saw: the controls take presses again, for 2.5 seconds. */
+const watchLive = (page) => page.evaluate(() => {
+  const app = document.getElementById('app');
+  window.cameLive = false;
+  const observer = new MutationObserver(() => { if (app.dataset.live === 'true') { window.cameLive = true; observer.disconnect(); } });
+  observer.observe(app, { attributes: true, attributeFilter: ['data-live'] });
+});
+const cameLive = (page) => page.waitForFunction(() => window.cameLive);
 
 /** The picture as it lies on the screen: its own width and height, whichever way the view is turned, and whether it is turned. */
 const pictureOf = (page) => page.evaluate(() => {
@@ -96,8 +134,8 @@ const pictureOf = (page) => page.evaluate(() => {
 
 const middle = (page, selector) => page.locator(selector).evaluate((element) => { const r = element.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
 const tap = async (page, selector) => { const { x, y } = await middle(page, selector); await page.touchscreen.tap(x, y); };
-/** The same in the view with its controls shown. The place is worked out first: the controls stay 2.5 seconds, which a slow machine can use up. */
-const wakeAndTap = async (page, selector) => { const { x, y } = await middle(page, selector); await wake(page); await page.touchscreen.tap(x, y); };
+/** The same in the view with its controls shown. */
+const wakeAndTap = async (page, selector) => { const { x, y } = await middle(page, selector); await wake(page); await page.touchscreen.tap(x, y); await letStay(page); };
 
 /** Real touch events, through a session made before the controls are woken. `put`, `move` and `lift` each take where the fingers are. */
 async function fingers(page) {
@@ -121,6 +159,7 @@ async function drag(page, selector, thumb, from, to) {
   const hand = await fingers(page);
   await wake(page);
   await hand.put(points[0]);
+  await letStay(page);
   for (const point of points.slice(1)) await hand.move(point);
   await hand.lift();
 }
@@ -258,6 +297,7 @@ phoneTest('a substance pressed in it is chosen; with the controls gone a press w
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.substance')).opacity === '0');
   assert.deepEqual(await seen(), [0, 0, 0, 0]);
   const intensity = await page.locator('#intensity').inputValue();
+  await holdStay(page);
   await tap(page, LSD);
   await live(page);
   assert.equal(await chosen(page), 'psilocybin-draft', 'the first press chose nothing');
@@ -268,8 +308,9 @@ phoneTest('a substance pressed in it is chosen; with the controls gone a press w
   // The same over the intensity.
   await live(page, 'false');
   const { x, y } = await middle(page, '#intensity');
+  await watchLive(page);
   await page.touchscreen.tap(x, y + 200);
-  await live(page);
+  await cameLive(page);
   assert.equal(await page.locator('#intensity').inputValue(), intensity);
 });
 
@@ -277,15 +318,17 @@ phoneTest('a drag and a long press, which end in no click, bring the controls ba
   await enter(page);
   const hand = await fingers(page);
   await live(page, 'false');
+  await watchLive(page);
   await hand.put({ x: 200, y: 300 });
   for (let i = 1; i <= 6; i++) await hand.move({ x: 200, y: 300 + 15 * i });
   await hand.lift();
-  await live(page);
+  await cameLive(page);
   await live(page, 'false');
+  await watchLive(page);
   await hand.put({ x: 200, y: 400 });
   await page.waitForTimeout(1000); // long enough to be no tap
   await hand.lift();
-  await live(page);
+  await cameLive(page);
 });
 
 phoneTest('the controls stay while a finger rests on a slider for longer than they would, and go once it is lifted', {}, async (page) => {
@@ -294,6 +337,7 @@ phoneTest('the controls stay while a finger rests on a slider for longer than th
   const hand = await fingers(page);
   await wake(page);
   await hand.put(place);
+  await letStay(page);
   await page.waitForTimeout(3500);
   assert.deepEqual(await page.evaluate(() => { const { active, live: takes } = document.getElementById('app').dataset; return [active, takes]; }), ['true', 'true']);
   await hand.lift();
