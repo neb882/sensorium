@@ -23,6 +23,10 @@ permissions:
   contents: read
   actions: read   # to ask for the record of a run that passed
 
+env:   # a download that stands still is tried again: see whole.yml
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   changes:
     # Whether the push changed only documents since the commit the branch was at before it.

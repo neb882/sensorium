@@ -12,6 +12,12 @@ permissions:
   contents: read
   actions: read
 
+# A download by git that all but stands still for a minute is given up, and actions/checkout then tries again, three times in all. [Without
+# this git waits for good: on 2026-12-28 one job of a run stood in its checkout for 17 minutes of its 35.]
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"   # bytes a second
+  GIT_HTTP_LOW_SPEED_TIME: "60"      # seconds
+
 jobs:
   decide:
     runs-on: ubuntu-latest
