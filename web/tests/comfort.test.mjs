@@ -481,17 +481,29 @@ pageTest('the full-screen button fills the screen with the picture and its bar c
   await page.locator('#full-screen').click();
   await soon(page, () => document.fullscreenElement === document.documentElement, null, { within: 3 });
   await page.mouse.move(5, 5);
-  const opacity = (id) => page.locator(`#${id}`).evaluate((bar) => Number(getComputedStyle(bar).opacity));
   await soon(page, () => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 0), null, { within: 6 });
+  // Both are looked for from before the pointer moves: they stay for 2.5 seconds after it. The button is asked in the same look whether a press at
+  // its middle would reach it.
+  await page.evaluate(() => {
+    window.bothUp = false;
+    const look = () => {
+      window.bothUp = ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 1);
+      if (!window.bothUp) { setTimeout(look, 20); return; }
+      const button = document.getElementById('full-screen');
+      const at = button.getBoundingClientRect();
+      window.pressable = button.contains(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2));
+    };
+    look();
+  });
+  assert.equal(await page.evaluate(() => window.bothUp), false);
   await page.mouse.move(300, 300);
   await page.mouse.move(320, 320);
-  await soon(page, () => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 1), null, { within: 3 });
-  assert.equal(await opacity('stage-bar'), 1);
-  assert.equal(await opacity('stage-tools'), 1);
+  await soon(page, () => window.bothUp, null, { within: 3 });
+  assert.equal(await page.evaluate(() => window.pressable), true, 'the button to leave takes a press while the bars are up');
   const picture = await page.locator('#picture').boundingBox();
   const screen = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   assert.ok(picture.width <= screen.width + 1 && picture.height <= screen.height + 1 && picture.width >= screen.width * 0.5, 'the picture fills the screen');
-  await page.locator('#full-screen').click();
+  await page.evaluate(() => document.getElementById('full-screen').click()); // not by the pointer: the bars may be gone again
   await soon(page, () => !document.fullscreenElement, null, { within: 3 });
 });
 

@@ -254,9 +254,13 @@ pageTest('ticked, the room is heard live and the picture follows it, nothing is 
   assert.doesNotMatch(await page.locator('#camera-note').textContent(), /microphone/);
 
   // Ticked again, it starts afresh; with a depth of 0 the frame in the tone is the frame unticked.
+  await page.evaluate(() => { window.listened = null; });
   await tick(page);
   assert.deepEqual((await cameraState(page)).tracks.map((t) => [t.kind, t.state]), [['video', 'live'], ['audio', 'live']], 'the ended entry goes');
-  assert.ok((await cameraState(page)).heard.samples < 300, 'an empty history');
+  // By the first block the page took in, and not by a look at the count now: that one passes 3 seconds before a slow machine has answered.
+  await page.waitForFunction(() => window.listened?.length > 0);
+  const start = await page.evaluate(() => window.listened[0].t);
+  assert.ok(start < 3, `an empty history: its first block is at ${start} s`);
   const before = await draws(page);
   await chooseProfile(page, profileWith([[0, 0], [1, 0]], 'hear-room-flat'), 'hear-room-flat.json');
   await drawnAfter(page, before);

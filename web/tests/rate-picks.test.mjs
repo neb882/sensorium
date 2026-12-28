@@ -172,13 +172,30 @@ test('no frame is drawn before the clip\'s pictures have come, and nothing of th
 test('graphics lost in the middle of a clip: it has not ended, it begins again once they are back, and it can be played again', async () => {
   const { context, page } = await open();
   try {
-    await page.evaluate(() => { window.loseAt = 2; });
+    // The page waits 3 seconds for the graphics, and then takes new ones and plays the clip again by itself (`GRAPHICS_WAIT` in lib/sitting.js). That
+    // wait is held until the graphics are given back, however late that is.
+    await page.evaluate(() => {
+      window.loseAt = 2;
+      const later = window.setTimeout.bind(window);
+      let held = [];
+      window.setTimeout = (call, ms, ...rest) => {
+        if (ms !== 3000 || !held) return later(call, ms, ...rest);
+        held.push(() => later(call, ms, ...rest));
+        return 0;
+      };
+      window.giveBack = () => {
+        if (!held.length) throw new Error('no wait of 3 seconds was held: has the page another length for it?');
+        window.taken.restoreContext();
+        for (const begin of held) begin();
+        held = null;
+      };
+    });
     await begin(page);
     await question(page);
     await page.waitForFunction(() => /took the graphics back/.test(document.getElementById('pick-note').textContent));
     assert.equal(await page.locator('#pick-clips .played').count(), 0, 'the clip has not ended');
     assert.equal(await page.locator('#status').getAttribute('data-state'), 'ready');
-    await page.evaluate(() => window.taken.restoreContext());
+    await page.evaluate(() => window.giveBack());
     await ended(page, 0);
     const again = (await page.evaluate(() => window.drawn)).at(-1);
     assert.equal(again.frames[0][1], 0, 'from its first frame');

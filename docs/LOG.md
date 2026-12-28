@@ -4,6 +4,11 @@ What happened, newest first, one line for each landing (`docs/PIPELINE.md`, "Lan
 it was written. The log up to 2026-12-12 is `docs/history/LOG-to-2026-12-12.md`; a document that gives a date and a time
 from before then means that file.
 
+## 2026-12-28 (the main session)
+
+- 05:59 HK-38 is merged into the session branch: tests only, and nothing changes on the page. Sixteen test files looked from outside for something the page ends by itself after two or three seconds, or after ten. A slow machine could look too late, and the test then failed with no fault in the page. Now the page itself watches, from before the thing begins, or its timer is held. A reviewer found one test that had come to prove less than before, and it was mended.
+- 04:10 DR-29, DR-30 and HK-37 are live on `main` (afb4644): on the deliriants one person in seven is a shadow figure, on the rating page people come within 0.3 seconds as on the main page, and after a jump of the position slider while a video plays the effects are those of the new place. In a video with seconds between its frames one jump forward into a gap is drawn after 0.3 seconds, where it was at once. The published page was opened with the deliriants at 1 in the room and on the hillside and its slider moved five times while it played, with no error. A script went through a whole sitting for the deliriants on the published rating page, with a phone's screen. This machine drew a clip too slowly, and the page said so. Not tried: a real phone. The looks stay as they are from here until the ratings are in. HK-38, the other tests that look too late, is sent to a builder.
+
 ## 2026-12-27 (the main session)
 
 - 23:29 DR-30, on the session branch: on the rating page's deliriant clip a person who comes is there within 0.3 seconds, as on the main page. They faded in see-through over 2 to 4 seconds, which no visitor sees, because the clip has no blinks. Half there for 0.2 seconds of the seven in the median, where it was 1.7 (2,000 versions). The main page draws what it drew. DR-29's second reviewer, who looked at the clips in motion, found it. Also seen, older and left as it is: the one who walks is still in the frame when the clip ends, a walker may stop against the one who stands, and the woman in the green T-shirt has a doubled edge for a quarter of a second as she shifts.

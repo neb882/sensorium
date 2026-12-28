@@ -1,6 +1,6 @@
 # HK-37: a frame told of late after a jump, and a look that comes too late
 
-> **Status 2026-12-27:** being built by the main session on the session branch.
+> **Status 2026-12-28:** live on `main` (afb4644).
 
 **Branch:** the session branch.
 
@@ -33,7 +33,7 @@ pass, so each has its cause here.
    effects of 0.13 seconds before. Reviewers found all three, and each has its test. The page before HK-37 had one such wait of its own, 4 seconds where the frame is told of
    before the move has ended. It is 0.3 seconds now.
 
-   What it costs: one jump forward into such a frame is drawn after 0.3 seconds, where it was 0.02. In 34 drags of a real mouse over a video of 30 frames a second, with effects of
+   What it costs: one jump forward into such a frame is drawn after 0.3 seconds, where it was 0.02. In 33 drags of a real mouse over videos of 30 frames a second, with effects of
    0, 150 and 400 ms, this form drew as many pictures as the page before it, as soon, and each at its own time.
 2. `web/tests/still-clip.test.mjs`: `changes` moves the slider and looks for the small picture inside the page, and does what comes next in the same step. It takes the
    place of the look from outside in five places. The real mouse drag keeps `becomes`.

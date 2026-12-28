@@ -14,7 +14,7 @@ import { chooseProfile, choosePicture, setSlider, draws, drawnAfter, messageOf }
 import { sceneShown } from './pagetools.mjs';
 import { run } from './decodetools.mjs';
 import { readContainer } from '../lib/demux.js';
-import { suite, savedHidden, useSuite, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, chooseSlowly, photoShown, light, PICTURE, WHILE, SHORT, WAITS, FAILED, OPENED } from './recordtools.mjs';
+import { suite, savedHidden, useSuite, pageTest, cameraOn, record, twoSeconds, opened, look, whileWarming, goesOn, turning, chooseSlowly, photoShown, light, PICTURE, WHILE, SHORT, WAITS, FAILED, OPENED } from './recordtools.mjs';
 
 useSuite();
 
@@ -22,20 +22,24 @@ useSuite();
 const unplug = () => { const { stream } = window.recorders.at(-1); const [track] = stream.getTracks(); track.stop(); track.dispatchEvent(new Event('ended')); };
 
 pageTest('a second press within the first second keeps nothing, and the camera goes on with its warm-up started again', async (page) => {
-  await cameraOn(page);
-  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'counting');
-  const warm = await page.evaluate(() => {
+  // Half a second in, so that a warm-up which only goes on is over too soon. Its end is noted by the page as it comes.
+  const warm = await whileWarming(page, () => {
     document.getElementById('record').click();
     const pressed = window.recorders.length;
     document.getElementById('record').click();
+    const picture = document.getElementById('picture');
+    window.warmOver = null;
+    const observer = new MutationObserver(() => {
+      if (picture.dataset.warm !== 'done') return;
+      observer.disconnect();
+      window.warmOver = window.sensorium.cameraState().seconds;
+    });
+    observer.observe(picture, { attributes: true, attributeFilter: ['data-warm'] });
     return { pressed, before: window.sensorium.cameraState().seconds };
-  });
+  }, 0.5);
   assert.equal(warm.pressed, 1, 'Record can be pressed in the camera\'s first three seconds');
   await goesOn(page, SHORT);
-  const until = await page.evaluate(() => new Promise((resolve) => {
-    const step = () => { if (document.getElementById('picture').dataset.warm === 'done') resolve(window.sensorium.cameraState().seconds); else requestAnimationFrame(step); };
-    step();
-  }));
+  const until = await (await page.waitForFunction(() => window.warmOver)).jsonValue();
   assert.ok(until >= warm.before + 3, `the warm-up is counted afresh: over at ${until}, from ${warm.before}`);
 });
 

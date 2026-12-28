@@ -534,9 +534,18 @@ test('two presses of the page\'s own button in a row are another place or anothe
     const looks = [];
     let last = null;
     for (let i = 0; i < 4; i++) {
-      await press();
-      await page.waitForFunction((was) => window.record.spell !== null && window.record.spell !== was, last, { timeout: 60000 });
-      const now = await page.evaluate(() => structuredClone(window.record));
+      // Pressed, and the record kept at the first draw of the new spell: the first place behind the lids gives way to the next after some 2 seconds.
+      await page.evaluate((was) => {
+        window.first = null;
+        const observer = new MutationObserver(() => {
+          if (window.record.spell === null || window.record.spell === was) return;
+          observer.disconnect();
+          window.first = structuredClone(window.record);
+        });
+        observer.observe(document.getElementById('picture'), { attributes: true, attributeFilter: ['data-draws'] });
+        document.getElementById('closed-eyes').click();
+      }, last);
+      const now = await (await page.waitForFunction(() => window.first, null, { timeout: 60000 })).jsonValue();
       last = now.spell;
       looks.push(now);
       if (i === 0) {

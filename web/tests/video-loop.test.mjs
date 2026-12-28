@@ -106,24 +106,44 @@ pageTest('a chosen 8-second clip loops with no press: its course over 4 loops go
   assert.equal((await videoOf(page)).loop, true, 'the video loops');
   await traceCourse(page);
   const started = Date.now();
+  // Each loop is jumped to 2 seconds before its end (a jump stays in its loop), and the wrap itself is played through. The page goes the whole
+  // way by itself, by looks at what `traceCourse` records: each move is made in the look that finds its place, and no look comes after it.
+  await page.evaluate((clip) => {
+    window.__passed = []; // the loops gone through
+    const input = document.getElementById('position');
+    const move = (at) => { input.value = String(at); input.dispatchEvent(new Event('input', { bubbles: true })); return window.__course.length; };
+    const until = (done, from = 0) => new Promise((resolve) => {
+      const look = () => { if (window.__course.slice(from).some(done)) resolve(); else requestAnimationFrame(look); };
+      look();
+    });
+    (async () => {
+      await until((s) => s.paused === false, window.__course.length);
+      for (const lap of [0, 1, 2, 3]) {
+        let from = window.__course.length;
+        await until((s) => s.lap === lap, from);
+        if (lap === 3) {
+          // The course ends in this loop, as many seconds in as it had when the clip was chosen: played through from 2 seconds before.
+          const { from: start, span } = window.sensorium.courseState();
+          const end = start + span.length - 3 * clip;
+          window.__end = end;
+          from = move(end - 2);
+          await until((s) => s.lap === 3 && s.at < 5 && s.seconds > end + 1, from);
+        }
+        from = move(clip - 2);
+        await until((s) => s.lap === lap && s.seconds >= clip - 1.9, from);
+        await until((s) => s.lap === (lap + 1) % 4, from);
+        window.__passed.push(lap);
+      }
+      await until((s) => s.lap === 0 && s.seconds >= 1.5 && s.seconds < 6, window.__course.length); // loop 0 again, played on from its start
+      window.__whole = window.__course.slice();
+    })();
+  }, length);
   await page.locator('#play').click(); // the only press
-  // Each loop is jumped to 2 seconds before its end (a jump stays in its loop), and the wrap itself is played through.
-  for (const lap of [0, 1, 2, 3]) {
-    await page.waitForFunction((n) => window.sensorium.courseState().lap === n, lap);
-    if (lap === 3) {
-      // The course ends in this loop, as many seconds in as it had when the clip was chosen: played through from 2 seconds before.
-      const { from, span } = await page.evaluate(() => window.sensorium.courseState());
-      const end = from + span.length - 3 * length;
-      assert.ok(end > 2 && end < length - 2.5, `the course ends ${end} seconds into loop 3`);
-      await moveTo(page, end - 2);
-      await page.waitForFunction((to) => { const s = window.sensorium.courseState(); return s.lap === 3 && s.at < 5 && s.seconds > to; }, end + 1);
-    }
-    await moveTo(page, length - 2);
-    await page.waitForFunction(({ n, at }) => { const s = window.sensorium.courseState(); return s.lap === n && s.seconds >= at; }, { n: lap, at: length - 1.9 });
-    await page.waitForFunction((n) => window.sensorium.courseState().lap === (n + 1) % 4, lap);
-  }
-  await page.waitForFunction(() => { const s = window.sensorium.courseState(); return s.lap === 0 && s.seconds >= 1.5 && s.seconds < 6; }); // loop 0 again, played on from its start
-  const trace = await page.evaluate(() => window.__course.slice());
+  for (const lap of [0, 1, 2]) await page.waitForFunction((n) => window.__passed.includes(n), lap);
+  const courseEnd = await (await page.waitForFunction(() => window.__end)).jsonValue();
+  assert.ok(courseEnd > 2 && courseEnd < length - 2.5, `the course ends ${courseEnd} seconds into loop 3`);
+  await page.waitForFunction(() => window.__passed.includes(3));
+  const trace = await (await page.waitForFunction(() => window.__whole)).jsonValue();
   console.log(`# the 8-second clip's four loops and the start of the fifth took ${((Date.now() - started) / 1000).toFixed(1)} s, ${trace.length} records`);
   const played = trace.slice(trace.findIndex((r) => r.paused === false));
   assert.ok(played.every((r) => r.paused === false), 'it was never paused after the press: nothing stopped it');
