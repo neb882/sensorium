@@ -63,9 +63,10 @@ export function missingFrames(own, kept, within = 0.012) {
  * A WebM file of `clip`'s frames ({ count, width, height, rgb }), played `repeat` times over, at `fps`, encoded as VP8 in the
  * page (`page` must be on the site, so that it can load lib/webm.js), with `tone` (Hz), when given, as Opus sound of the
  * clip's length. `times`, when given, are the frames' own times in seconds, one for each frame played: the file then gives
- * no one length for every frame (no DefaultDuration), so each lasts until the next. Returns the file's bytes.
+ * no one length for every frame (no DefaultDuration), so each lasts until the next. `length`, when given, is the file's length in
+ * seconds, which `times` can make another than the frames at `fps` have. Returns the file's bytes.
  */
-export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null, times = null } = {}) {
+export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null, times = null, length = null } = {}) {
   const rgba = Buffer.alloc(clip.count * clip.width * clip.height * 4);
   clip.rgb.forEach((rgb, n) => {
     const base = n * clip.width * clip.height * 4;
@@ -73,7 +74,7 @@ export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null
       rgba[base + j] = rgb[i]; rgba[base + j + 1] = rgb[i + 1]; rgba[base + j + 2] = rgb[i + 2]; rgba[base + j + 3] = 255;
     }
   });
-  const base64 = await page.evaluate(async ({ text, count, width, height, fps, repeat, tone, times }) => {
+  const base64 = await page.evaluate(async ({ text, count, width, height, fps, repeat, tone, times, length: whole }) => {
     const { WebmWriter, chunkBytes, opusHead } = await import('./lib/webm.js');
     const { toI420, COLOUR } = await import('./lib/save-video.js');
     const all = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
@@ -93,7 +94,7 @@ export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null
     }
     await encoder.flush();
     encoder.close();
-    const seconds = frames / fps;
+    const seconds = whole ?? frames / fps;
     let audio = null;
     const sound = [];
     if (tone) {
@@ -123,7 +124,7 @@ export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null
     let out = '';
     for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192));
     return btoa(out);
-  }, { text: rgba.toString('base64'), count: clip.count, width: clip.width, height: clip.height, fps, repeat, tone, times });
+  }, { text: rgba.toString('base64'), count: clip.count, width: clip.width, height: clip.height, fps, repeat, tone, times, length });
   return Buffer.from(base64, 'base64');
 }
 

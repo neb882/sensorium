@@ -2,7 +2,7 @@
 import { createGpu, CannotDraw, GraphicsLost } from './lib/gpu.js';
 import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePicture } from './lib/image.js';
-import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
+import { openVideo, clock, fromBefore, CANNOT_PLAY } from './lib/video.js';
 import { createKeepUp, nextCap, RUNGS } from './lib/keepup.js';
 import { openTestClip, readPhoto, OPENING } from './lib/test-clip.js';
 import { StillClip } from './lib/still-clip.js';
@@ -886,23 +886,13 @@ function startJump(target) {
 }
 
 /**
- * Whether the frame just presented is from before the jump: nearer in time to the one that was on show as it began than to the time moved
- * to. Within a tenth of a second of that time it is taken, so that a slow drag is drawn as it goes. One refused wrongly, in a video whose
- * frames stand for seconds, is drawn 300 ms after the move has finished.
- */
-function fromBefore({ from, target }) {
-  const at = state.clip.frameTime;
-  return Math.abs(at - target) > 0.1 && Math.abs(at - from) < Math.abs(at - target);
-}
-
-/**
  * True while a jump has not yet brought its frame, so that this draw is not made. `fromFrame` is true for a draw
  * that the browser's presenting of a frame asked for. Ends the jump when the draw may go on.
  */
 function jumpHolds(fromFrame) {
   const jump = state.jump;
   if (!jump || !state.clip) return false;
-  const brought = fromFrame && !fromBefore(jump);
+  const brought = fromFrame && !fromBefore(state.clip.frameTime, jump);
   if (!jump.landed && !jump.expired) {
     if (brought) jump.held = true;
     return true;
@@ -923,8 +913,9 @@ function landJump() {
   if (jump.held) {
     scheduleDraw();
   } else {
-    // Either the move landed on the frame already on show, so that none comes, or the new frame is on its way.
-    jump.timer = setTimeout(() => { jump.expired = true; scheduleDraw(); }, 300);
+    // Either the move landed on the frame already on show, so that none comes, or the new frame is on its way, or its frame was refused
+    // wrongly (`fromBefore`). While the video plays `scheduleDraw` leaves the draw to the next frame, which can be seconds away.
+    jump.timer = setTimeout(() => { jump.expired = true; if (playing()) draw(); else scheduleDraw(); }, 300);
   }
 }
 

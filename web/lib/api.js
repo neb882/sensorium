@@ -168,7 +168,8 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    * The tests that compare with the Python never pass it.
    *
    * `eyesOpen` (false unless given) says that the eyes stay open for the whole clip (DR-30): the rating page's, whose `blinks` are taken out. The effects
-   * then do as the page does between two blinks far apart. The people of `apparitions` come and go within 0.3 seconds, where without it they fade over seconds.
+   * then do as the page does between two blinks far apart. The people of `apparitions` come and go within 0.3 seconds, where without it they fade over seconds, and from about
+   * ten seconds on whoever would come to stand walks across instead.
    *
    * A frame throws `GraphicsLost` (lib/gpu.js, WB-68) where the graphics are lost, or were given back since the clip began: what
    * its effects remembered is gone, so the caller begins a new clip from the first frame.

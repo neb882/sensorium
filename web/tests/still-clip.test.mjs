@@ -620,6 +620,7 @@ const changes = (page, selector, value, press = {}) => page.evaluate(async ({ se
     if (performance.now() > by) throw new Error(`the picture is ${document.getElementById('picture').width} wide, and never 250, after ${selector} was moved`);
     await new Promise(requestAnimationFrame);
   }
+  if ((press.click || press.key) && window.__widths) window.__widths.length = 0; // what is drawn from here on
   if (press.click) document.querySelector(press.click).click();
   if (press.key) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: press.key, bubbles: true }));
 }, { selector, value, press, limit: ONE_STEP });
@@ -684,8 +685,8 @@ pageTest('the sharper picture is the one "Save picture" gives, keeps no large te
   ]) {
     await page.locator('body').click({ position: { x: 1, y: 1 } });
     await changes(page, '#intensity', 0.7, down);
-    const seen = await page.evaluate(() => { window.__widths.length = 0; return new Promise((resolve) => { setTimeout(() => resolve(window.__widths.length), 1200); }); });
-    assert.equal(seen, 0, `${what}: nothing larger while it is held`);
+    await page.waitForTimeout(1200);
+    assert.deepEqual(await page.evaluate(() => window.__widths.filter((w) => w !== 250)), [], `${what}: nothing larger while it is held`);
     await up();
     await becomes(page, 500, 60000);
   }
@@ -711,6 +712,7 @@ pageTest('the sharper picture is softened as the flash guard left it: with the e
   await changes(page, '#param-0-depth', 0.5, { click: '#flash-ok' });
   await page.waitForFunction(() => !document.getElementById('message').hidden);
   const before = await pictureOf(page);
+  assert.equal(before.width, 250); // or the larger one had been drawn before this look
   await page.waitForTimeout(1000);
   samePixels(await pictureOf(page), before, 'and nothing is drawn unasked');
 });

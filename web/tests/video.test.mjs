@@ -49,10 +49,20 @@ function pageTest(name, body, options) {
 const playButton = (page) => page.locator('#play');
 const position = (page) => page.locator('#position');
 const durationOf = async (page) => Number(await position(page).getAttribute('max'));
-/** Waits until the video time that the page reports, which is the time of a frame it has drawn, is `seconds` on from now. */
+/**
+ * Waits until the video time that the page reports, which is the time of a frame it has drawn, has gone on by `seconds` from now. A chosen clip
+ * loops, and what it goes on after the loop counts too: a time to wait for that lies past the clip's end never comes.
+ */
 async function advance(page, seconds = 0.1) {
-  const start = Number(await position(page).inputValue());
-  await page.waitForFunction((t) => Number(document.getElementById('position').value) >= t, start + seconds);
+  const from = Number(await position(page).inputValue());
+  await page.waitForFunction(([start, wanted]) => {
+    const at = Number(document.getElementById('position').value);
+    const gone = window.__gone?.start === start ? window.__gone : (window.__gone = { start, last: start, sum: 0 });
+    gone.sum += at >= gone.last ? at - gone.last : at;
+    gone.last = at;
+    return gone.sum >= wanted;
+  }, [from, seconds]);
+  await page.evaluate(() => { window.__gone = null; });
 }
 
 /**
@@ -97,11 +107,15 @@ pageTest('a video plays through the render: the canvas differs between two momen
   await advance(page, 0.1); // frames are being drawn, one after another
   const first = await canvasPixels(page);
   const t1 = Number(await position(page).inputValue());
-  await soon(page, (t) => { const at = Number(document.getElementById('position').value); if (at !== window.__at) { window.__at = at; window.__moves = (window.__moves ?? 0) + 1; } return window.__moves > 4 && at - t > 0.5; }, t1); // it moves with the frames drawn
+  // The clip loops: how far it has gone on is summed, and not read from where it stands.
+  await soon(page, (t) => {
+    const at = Number(document.getElementById('position').value);
+    const run = window.__run ??= { last: t, sum: 0, moves: 0 };
+    if (at !== run.last) { run.sum += at > run.last ? at - run.last : at; run.last = at; run.moves += 1; }
+    return run.moves > 4 && run.sum > 0.5;
+  }, t1, { within: 3 });
   const second = await canvasPixels(page);
-  const t2 = Number(await position(page).inputValue());
   assert.notEqual(second.hash, first.hash, 'the canvas moved on in a second');
-  assert.ok(t2 - t1 > 0.5, `the position slider followed the video (${t1} to ${t2})`);
   assert.notEqual(first.hash, atStart.hash);
   await playButton(page).click(); // pause
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
@@ -576,12 +590,16 @@ pageTest('an error while a frame is read is a message on the page, and the next 
   await loadClip(page, clip);
   await playButton(page).click();
   await advance(page, 0.1);
-  await page.evaluate(() => { window.__failOnce = true; });
-  await soon(page, () => /made up for a test/.test(document.getElementById('message').textContent), null, { within: 3 });
+  // The next frame that is drawn takes the message away, so it is noted inside the page as it is written: a look from outside came after it (run 52190686462).
+  await page.evaluate(() => {
+    const message = document.getElementById('message');
+    window.__said = [];
+    new MutationObserver(() => { if (!message.hidden) window.__said.push(message.textContent); }).observe(message, { attributes: true, childList: true, characterData: true, subtree: true });
+    window.__failOnce = true;
+  });
+  await soon(page, () => window.__said.some((text) => /made up for a test/.test(text)), null, { within: 3 });
   assert.equal(await page.evaluate(() => window.__failOnce), false, 'the frame that failed was the one that was made to');
-  const t = Number(await position(page).inputValue());
   await advance(page, 0.2); // frames keep coming
-  assert.ok(Number(await position(page).inputValue()) > t);
   await soon(page, () => document.getElementById('message').hidden, null, { within: 3 });
   await playButton(page).click();
 }, {

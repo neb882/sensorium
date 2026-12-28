@@ -166,8 +166,9 @@ test('in a clip whose eyes stay open nobody is half there for longer than on the
     const at = whole.effects.findIndex((e) => e.effect === 'apparitions');
     const { versionSeed } = await import('./lib/seed.js');
     const out = [];
-    for (const version of [5, 8, 11, 13]) { // the first of them comes at 0.3, 1.4 and 0.2 seconds, and stands there from the first frame
-      const clip = counting.api.clip({ ...whole, effects: [whole.effects[at]] }, { version, seeds: [versionSeed(version, at, 'apparitions')], settle: true, eyesOpen: true, allowFlicker: true });
+    // The first of them comes at 0.3, 1.4 and 0.2 seconds, and stands there from the first frame. The last is a clip that is not said to keep its eyes open.
+    for (const [version, eyesOpen] of [[5, true], [8, true], [11, true], [13, true], [5, false]]) {
+      const clip = counting.api.clip({ ...whole, effects: [whole.effects[at]] }, { version, seeds: [versionSeed(version, at, 'apparitions')], settle: true, eyesOpen, allowFlicker: true });
       await clip.ready();
       const people = [];
       for (let i = 0; i < 60; i++) { // two and a half seconds
@@ -175,13 +176,14 @@ test('in a clip whose eyes stay open nobody is half there for longer than on the
         people.push(seen.people.filter((p) => !p.walks).map((p) => [p.key, p.share]));
       }
       clip.dispose();
-      out.push({ version, people });
+      out.push({ version, eyesOpen, people });
     }
     return out;
   }, 'rate/sets/deliriants-2.json');
   let came = 0;
-  for (const { version, people } of got) {
+  for (const { version, eyesOpen, people } of got) {
     const half = people.filter((on) => on.some(([, share]) => share > 0.02 && share < 0.98)).length;
+    if (!eyesOpen) { assert.ok(half > 8, `version ${version}, not said to keep its eyes open: they fade as they did (${half} frames)`); continue; }
     assert.ok(half <= 8, `version ${version}: somebody is half there in ${half} frames of a 24th of a second`);
     assert.ok(people.at(-1).some(([, share]) => share === 1), `version ${version}: somebody stands there, wholly`);
     if (half > 0) came += 1;

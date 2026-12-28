@@ -36,7 +36,8 @@ sets of pairs, of `format` 1, stay on disk with their code and tests, and are of
   something to save. At a play the line under the clip says so, with "Stop here" under it (`stopForPictures`), and a press asks again.
 - **A press meant for the last screen.** Every screen that a press opens is opened by `openScreen`, and for half a second after it
   `holdStill` takes presses of buttons away.
-- **A clip** is one `clip()` session with its own `version`, `settle: true` and `guard` under "Reduce flashing". It waits for
+- **A clip** is one `clip()` session with its own `version`, `settle: true`, `eyesOpen: true` and `guard` under "Reduce flashing". It has no `blinks`,
+  and `eyesOpen` tells the effects so: people come within 0.3 seconds, as on the main page between two blinks (DR-30). It waits for
   `made.ready` with the canvas blank, and for two frames of the screen after it, so that the new letter over a blank picture is on
   show before the first drawing holds the page up. Then it plays by the clock: a frame the device is too slow for is passed over. It is
   counted while it plays (`FlashCounter`).
