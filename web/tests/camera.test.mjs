@@ -229,8 +229,17 @@ pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover
   assert.ok(measured.opacity < 0.5, `while the camera plays the buttons fade (opacity ${measured.opacity})`);
   if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: path.join(process.env.SENSORIUM_SHOT, 'phone-camera-faded.png') });
   // A touch on the picture brings them back.
-  await page.locator('#picture').dispatchEvent('pointerdown', { pointerType: 'touch' });
-  await soon(page, () => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99, null, { within: 3 });
+  // The look begins with the touch, and keeps the most it sees: they stay for 2.5 seconds.
+  await page.evaluate(() => {
+    window.brightest = 0;
+    const look = () => {
+      window.brightest = Math.max(window.brightest, Number(getComputedStyle(document.getElementById('stage-tools')).opacity));
+      if (window.brightest <= 0.99) setTimeout(look, 20);
+    };
+    document.getElementById('picture').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerType: 'touch' }));
+    look();
+  });
+  await soon(page, () => window.brightest > 0.99, null, { within: 3 });
   if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: path.join(process.env.SENSORIUM_SHOT, 'phone-camera-touched.png') });
 
   // A video that plays fades them too.

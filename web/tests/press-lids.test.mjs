@@ -217,8 +217,15 @@ for (const [draft, shutFor] of [['ketamine', 6.5], ['deliriants', 5.63]]) {
       assert.ok(held === 4 && Math.abs(at - 3.05) < 1e-6, `the hold ends at ${held}, and the picture stands at ${at}`);
       await press(page, 'play');
       await page.evaluate(() => { window.sensorium.videoElement().playbackRate = 4; });
-      await page.waitForFunction(() => window.sensorium.courseState().at > 29, null, { polling: 100 });
-      const frames = (await told(page)).filter((frame) => !frame.repeat);
+      // The frames of one round, given back by the look that finds its last second there, or the next round begun: at this speed that second
+      // is a quarter of one, and the course goes on.
+      const round = await page.waitForFunction(() => {
+        const fresh = window.told.filter((frame) => !frame.repeat);
+        const next = fresh.findIndex((frame, k) => k > 0 && frame.seconds < fresh[k - 1].seconds);
+        if (next > 0) return fresh.slice(0, next);
+        return fresh.at(-1)?.seconds > 29 ? fresh : null;
+      }, null, { polling: 100 });
+      const frames = await round.jsonValue();
       // Each frame stands until the next, of a video of 6 frames a second.
       const seconds = frames.reduce((sum, frame, k) => sum + (frame.shut > 0.999 && frames[k + 1]?.seconds > frame.seconds ? frames[k + 1].seconds - frame.seconds : 0), 0);
       console.log(`# ${draft} from a paused start: shut for ${seconds.toFixed(2)} s, by ${frames.length} frames`);

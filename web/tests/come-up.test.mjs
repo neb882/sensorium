@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { compare, rgbaToRgb, ready } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, loadTestVideo, pauseDrawn } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, loadTestVideo } from './uitools.mjs';
 import { canvasPixels, loadClip } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
@@ -127,11 +127,27 @@ async function intensityLabel(page) {
   });
 }
 
-/** Plays the test video until the frame on show is in loop `lap` of the course, at `from` seconds of it or later, and pauses. */
+/**
+ * Plays the test video until the frame on show is in loop `lap` of the course, at `from` seconds of it or later, and pauses. The page looks at each
+ * frame it draws, from before Play, and pauses in the look that finds it: a pause sent from outside comes later in the loop on a slow machine.
+ */
 async function playToLap(page, lap, from = 0) {
-  await page.locator('#play').click();
-  await page.waitForFunction(([want, at]) => { const c = window.sensorium.courseState(); return c.lap === want && c.seconds >= at; }, [lap, from], { timeout: 60000, polling: 50 });
-  await pauseDrawn(page);
+  await page.evaluate(([want, at]) => {
+    const [picture, play] = ['picture', 'play'].map((id) => document.getElementById(id));
+    window.foundAt = null; // the count of draws at the frame found
+    const observer = new MutationObserver(() => {
+      const c = window.sensorium.courseState();
+      if (play.dataset.playing !== 'true' || c.lap !== want || c.seconds < at) return;
+      observer.disconnect();
+      window.foundAt = Number(picture.dataset.draws);
+      play.click();
+    });
+    observer.observe(picture, { attributes: true, attributeFilter: ['data-draws'] });
+    play.click();
+  }, [lap, from]);
+  const found = await page.waitForFunction(() => window.foundAt, null, { timeout: 60000 });
+  await drawnAfter(page, await found.jsonValue()); // the redraw a pause asks for
+  await draws(page); // where a last frame of the play came first, the pause's own redraw is the next
 }
 
 const sliderText = (page, param) => page.locator(`.param[data-param="${param}"] output`).textContent();

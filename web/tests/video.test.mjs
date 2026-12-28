@@ -214,11 +214,21 @@ pageTest('one Session serves a video while the video, its size and the profile s
   await draws(page); // every draw that is waiting for its frame has been made
   await page.evaluate(() => { window.__creates = 0; window.__frames = []; }); // the sample picture's own render made one: count from here
   await loadClip(page, clip);
-  await playButton(page).click();
   // Plays until the effect has been handed five frames, and not for a length of time: a slow machine draws fewer frames
   // in 0.2 seconds of the video (CI's runner drew under five once, 2026-12-04), and the page is right to skip them.
-  await page.waitForFunction(() => window.__frames.length >= 5);
+  // The page itself pauses at the fifth, by a watch from before Play: the clip is 2 seconds long, and a new session begins as it goes round.
+  await page.evaluate(() => {
+    window.__paused = false;
+    const look = () => {
+      const play = document.getElementById('play');
+      if (play.dataset.playing !== 'true' || window.__frames.length < 5) { requestAnimationFrame(look); return; }
+      play.click();
+      window.__paused = true;
+    };
+    requestAnimationFrame(look);
+  });
   await playButton(page).click();
+  await page.waitForFunction(() => window.__paused);
   await draws(page); // every draw that is waiting for its frame has been made
   const frames = await page.evaluate(() => window.__frames);
   assert.ok(frames.length >= 5);
