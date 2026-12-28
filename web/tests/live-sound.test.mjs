@@ -695,12 +695,13 @@ function spyOnConnections() {
 
 /**
  * HK-27: every long task and long animation frame of the page from its load, with the time of the tick on `#play-room`, so that a
- * test can say what held the page's thread after the tick. A busy loop inside `page.evaluate` is not recorded.
+ * test can say what held the page's thread after the tick. The test's own hold (`holdOnResumed`) is told by `window.hold` and left out.
  */
 function watchLongTasks() {
   window.longTasks = [];
   window.tickedAt = null;
   document.addEventListener('click', (event) => { if (event.target?.id === 'play-room' && window.tickedAt === null) window.tickedAt = performance.now(); }, true);
+  window.hold = null; // [begin, end] of the test's own hold of the thread, by the page's clock
   const keep = (entry) => {
     const scripts = (entry.scripts ?? []).map((s) => `${s.invokerType} ${s.invoker} ${s.sourceFunctionName || ''}@${(s.sourceURL || '').split('/').pop()}:${s.sourceCharPosition} ${Math.round(s.duration)} ms`);
     window.longTasks.push({ type: entry.entryType, start: entry.startTime, duration: entry.duration, blocking: entry.blockingDuration ?? null, scripts });
@@ -716,15 +717,43 @@ function watchLongTasks() {
  */
 const longTasksAfterTick = (page, until = Infinity) => page.evaluate((untilMs) => {
   const from = window.tickedAt ?? 0;
-  const list = window.longTasks.filter((t) => t.start + t.duration >= from && t.start <= from + untilMs);
+  const tasks = window.longTasks.filter((t) => !window.hold || t.start >= window.hold[1] || t.start + t.duration <= window.hold[0]);
+  const list = tasks.filter((t) => t.start + t.duration >= from && t.start <= from + untilMs);
   const of = (type) => {
     const mine = list.filter((t) => t.type === type);
     const longest = mine.reduce((a, b) => (b.duration > (a?.duration ?? -1) ? b : a), null);
     return { count: mine.length, sum: Math.round(mine.reduce((n, t) => n + t.duration, 0)), longest: longest && { at: Math.round(longest.start - from), ms: Math.round(longest.duration), scripts: longest.scripts.slice(0, 6) } };
   };
-  const top = window.longTasks.reduce((a, b) => (b.duration > (a?.duration ?? -1) ? b : a), null);
-  return { tickedAt: window.tickedAt, since: Math.round(performance.now() - from), total: window.longTasks.length, longestSinceLoad: top && { type: top.type, at: Math.round(top.start - from), ms: Math.round(top.duration), scripts: top.scripts.slice(0, 4) }, longtask: of('longtask'), frame: of('long-animation-frame') };
+  const top = tasks.reduce((a, b) => (b.duration > (a?.duration ?? -1) ? b : a), null);
+  return { tickedAt: window.tickedAt, held: window.hold && window.hold.map((at) => Math.round(at - from)), since: Math.round(performance.now() - from), total: tasks.length, longestSinceLoad: top && { type: top.type, at: Math.round(top.start - from), ms: Math.round(top.duration), scripts: top.scripts.slice(0, 4) }, longtask: of('longtask'), frame: of('long-animation-frame') };
 }, Number.isFinite(until) ? until * 1000 : 1e12);
+
+/**
+ * Holds the page's thread for 4.5 seconds from the moment it has done its part of the start (`steps.resumed`), once the box is ticked. The
+ * watch is in the page before the tick. [Until HK-38 the hold was sent once the test had seen `resumed`, and on a slow machine it could come
+ * after the first sound.]
+ */
+const holdOnResumed = (page) => page.evaluate(() => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => {
+    const begun = performance.now();
+    while (performance.now() < begun + 4500) { /* busy */ }
+    window.hold = [begun, performance.now()];
+  };
+  // The hold is the page's next task once it notes `resumed`: a timer that looks for it could itself come late. The page notes the audio
+  // clock's time last, and notes no step that is there already, so it is that time which is watched for.
+  const look = () => {
+    const steps = window.sensorium.cameraState().playing?.steps;
+    if (!steps) { setTimeout(look, 5); return; }
+    if (steps.resumed != null) { port2.postMessage(null); return; }
+    Object.defineProperty(steps.clock, 'resumed', {
+      configurable: true,
+      get: () => undefined,
+      set(value) { Object.defineProperty(steps.clock, 'resumed', { value, writable: true, enumerable: true, configurable: true }); port2.postMessage(null); },
+    });
+  };
+  look();
+});
 
 /** The graph now: what reaches the speakers, whether the player has an input, and whether the microphone reaches the speakers but through the gain of 0. */
 const graph = (page) => page.evaluate(() => {
@@ -995,12 +1024,17 @@ test(`in a browser: the first sound is timed by the audio clock: with the page's
     // HK-27: on CI (run 48190643184) this tick's `check` timed out after its click, before the hold. The tick is timed, and the
     // long tasks and long animation frames from it to `resumed` are printed whether or not it came back, so that a failure here
     // says what held the page's thread. Not reproduced here at a throttle of 1 to 30 on the file alone, nor in shard 1 at 1 and 8.
+    await holdOnResumed(page);
     const checkStart = Date.now();
     let checkError = null;
     try { await page.locator('#play-room').check(); } catch (error) { checkError = error; }
-    const checkTook = (Date.now() - checkStart) / 1000;
+    const checkEnd = Date.now();
+    let checkTook;
     {
-      await page.waitForFunction(() => window.sensorium.cameraState().playing?.steps?.resumed != null, null, { timeout: 60000 }).catch(() => {});
+      await page.waitForFunction(() => window.hold, null, { timeout: 60000 }).catch(() => {});
+      // The `check` may have waited for its answer behind the test's own hold, which is no part of what it took.
+      const [held, heldTo] = await page.evaluate(() => (window.hold ?? [0, 0]).map((at) => performance.timeOrigin + at));
+      checkTook = (checkEnd - checkStart - Math.max(0, Math.min(checkEnd, heldTo) - Math.max(checkStart, held))) / 1000;
       const p = (await cameraState(page)).playing;
       const resumed = p?.steps?.resumed ?? Infinity;
       const toResumed = await longTasksAfterTick(page, resumed);
@@ -1009,9 +1043,8 @@ test(`in a browser: the first sound is timed by the audio clock: with the page's
     }
     if (checkError) throw checkError;
     // The page's part of the start is done once the listener has its port and the context runs; from there the sound thread,
-    // the listener and the worker make and play the sound without the page's thread. It is then held for 4.5 seconds.
-    await page.waitForFunction(() => window.sensorium.cameraState().playing?.steps?.resumed != null);
-    await page.evaluate(() => { const end = performance.now() + 4500; while (performance.now() < end) { /* busy */ } });
+    // the listener and the worker make and play the sound without the page's thread. It is then held for 4.5 seconds (`holdOnResumed`).
+    await page.waitForFunction(() => window.hold);
     await page.waitForFunction(() => window.sensorium.cameraState().playing.first != null, null, { timeout: ONE_STEP });
     const playing = (await cameraState(page)).playing;
     const words = startWords(playing);
