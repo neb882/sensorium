@@ -1,6 +1,6 @@
 # DR-29: fewer shadow figures on the deliriants
 
-> **Status 2026-12-27:** being built by the main session on the session branch.
+> **Status 2026-12-28:** live on `main` (afb4644).
 
 **Branch:** the session branch.
 
