@@ -177,6 +177,23 @@ def test_the_page_is_published_only_after_the_tests_and_they_may_ask_for_the_rec
         assert re.search(r"(?m)^permissions:\n  contents: read\n  actions: read\s*$", text_of(WORKFLOWS / workflow)), workflow
 
 
+def test_no_job_downloads_the_reports_but_those_that_read_every_file():
+    """They are most of the repository, and on a slow line they took 17 of a job's 35 minutes (run 52245299779)."""
+    without = "        with:\n          sparse-checkout: |\n            /*\n            !/docs/reports/\n          sparse-checkout-cone-mode: false\n"
+    for name in jobs_of("whole.yml"):
+        after = job(name).split("actions/checkout@", 1)[1].split("\n", 1)[1]
+        if name in ("decide", "passed"):
+            assert after.startswith("        with:\n          sparse-checkout: tools\n"), name
+        elif name == "test":
+            assert not after.startswith("        with:"), "its tests read every file of the repository"
+        else:
+            assert after.startswith(without), name
+    assert re.search(r"fetch-depth: 0\n          sparse-checkout: tools\s*\n", job("changes", "test.yml"))
+    assert "sparse-checkout" not in job("quick", "test.yml"), "its tests read every file of the repository"
+    for text in (job("test"), job("quick", "test.yml")):
+        assert int(re.search(r"timeout-minutes: (\d+)", text).group(1)) >= 30, "no room for a slow download"
+
+
 # ---- what a job installs ----
 
 
