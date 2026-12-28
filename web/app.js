@@ -882,7 +882,7 @@ function startJump(target) {
   state.guard.jump(); // the next new frame has a step of 0; `d`, the stay and the counter's window stay (the counter runs on the guard's clock)
   dropSession();
   clearTimeout(state.jump?.timer); // a jump already waiting for its frame waits again
-  state.jump = { from: state.clip.frameTime, target, landed: false, held: false, expired: false, timer: null };
+  state.jump = { from: state.clip.frameTime, target, landed: false, held: false, refused: false, expired: false, timer: null };
 }
 
 /**
@@ -893,6 +893,7 @@ function jumpHolds(fromFrame) {
   const jump = state.jump;
   if (!jump || !state.clip) return false;
   const brought = fromFrame && !fromBefore(state.clip.frameTime, jump);
+  if (fromFrame && !brought) jump.refused = true;
   if (!jump.landed && !jump.expired) {
     if (brought) jump.held = true;
     return true;
@@ -910,12 +911,18 @@ function landJump() {
   const jump = state.jump;
   if (!jump) return;
   jump.landed = true;
+  clearTimeout(jump.timer); // two moves in a row can end twice
+  // While the video plays `scheduleDraw` leaves the draw to the next frame. In a video whose frames stand for seconds that is seconds away.
   if (jump.held) {
-    scheduleDraw();
+    if (playing()) draw(); else scheduleDraw();
   } else {
     // Either the move landed on the frame already on show, so that none comes, or the new frame is on its way, or its frame was refused
-    // wrongly (`fromBefore`). While the video plays `scheduleDraw` leaves the draw to the next frame, which can be seconds away.
-    jump.timer = setTimeout(() => { jump.expired = true; if (playing()) draw(); else scheduleDraw(); }, 300);
+    // wrongly (`fromBefore`). With none told of yet a video that plays waits for it: drawn now, the picture would have the old place's time.
+    jump.timer = setTimeout(() => {
+      jump.expired = true;
+      if (!playing()) scheduleDraw();
+      else if (jump.refused) draw();
+    }, 300);
   }
 }
 

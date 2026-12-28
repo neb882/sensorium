@@ -14,11 +14,12 @@ export class CannotPlay extends Error {
 /**
  * Whether a frame of the time `at`, told of after a jump, is from before it: `from` is the time of the last frame told of as the jump began, and
  * `target` the time moved to. It is one while it is nearer to `from`. It is none within a tenth of a second of the target, so that a slow drag is
- * drawn as it goes, and none when it is earlier than `from`: a video that plays goes back only by a move, or by its loop after a move to its end.
- * A frame that stands for seconds can be refused wrongly: the page draws it 300 ms after the move has finished.
+ * drawn as it goes, and none unless it is later than `from`: a late frame from before the jump is newer than the last one told of, and a video goes
+ * back only by a move, or by its loop after a move to its end. So a drag over a frame that stands for seconds has that frame refused at its first
+ * step at most. A frame refused wrongly is drawn 300 ms after the move has finished.
  */
 export function fromBefore(at, { from, target }) {
-  return at >= from && Math.abs(at - target) > 0.1 && Math.abs(at - from) < Math.abs(at - target);
+  return at > from && Math.abs(at - target) > 0.1 && Math.abs(at - from) < Math.abs(at - target);
 }
 
 const WAIT = 20000; // a file that neither loads nor fails in this long is taken as one that cannot be played

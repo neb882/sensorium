@@ -303,6 +303,8 @@ pageTest('a jump in the moment of a pause, with the pause\'s own redraw waiting,
  * an animation frame, in which the page makes the draws it has asked for.
  */
 function lateFrames() {
+  const later = window.setTimeout;
+  window.setTimeout = (callback, ms, ...rest) => later(callback, ms === 300 ? 10000 : ms, ...rest); // the page's own wait for a frame, which a slow step here would outlast
   const ask = HTMLVideoElement.prototype.requestVideoFrameCallback;
   const waiting = new WeakMap(); // each video's callback of the page, until a frame is told to it
   let jump = null;
@@ -381,15 +383,20 @@ test('which frames are taken for one from before a jump (fromBefore)', () => {
     [1.02, 1, 1.1, false, 'a slow drag: within a tenth of a second of the new place, though nearer to the old one'],
     [1.02, 1, 1.2, true, 'further than that'],
     [0.03, 2, 12, false, 'moved to the end of a video that loops: it goes on from its start'],
+    [2.4, 2.4, 6, false, 'a drag over a frame that stands for seconds, and has been told of already'],
   ]) assert.equal(fromBefore(at, { from, target }), before, why);
 });
 
-pageTest('a jump while the video plays, into a frame that stands for seconds: it is drawn soon after the move, and not when the next frame comes', async (page) => {
-  await countedPage(page);
-  // Ten frames a second up to 2.4 seconds, and the next one at 10, as in a recording of a screen on which nothing moves.
+/** Loads a clip of ten frames a second up to 2.4 seconds, with the next frame at 10, as in a recording of a screen on which nothing moves. */
+async function loadGapClip(page) {
   const times = [...Array.from({ length: 25 }, (_, i) => i / 10), 10, 10.1];
   const rgb = times.map((_, i) => new Uint8Array(160 * 90 * 3).fill(60 + 5 * i));
   await loadClip(page, await encodeClip(page, { count: times.length, width: 160, height: 90, rgb }, { fps: 10, times, length: 10.2 }), 'still.webm');
+}
+
+pageTest('a jump while the video plays, into a frame that stands for seconds: it is drawn soon after the move, and not when the next frame comes', async (page) => {
+  await countedPage(page);
+  await loadGapClip(page);
   await playButton(page).click();
   const drawnAt = await page.evaluate(async () => {
     const position = document.getElementById('position');
@@ -404,6 +411,87 @@ pageTest('a jump while the video plays, into a frame that stands for seconds: it
   assert.equal(await playButton(page).getAttribute('data-playing'), 'true');
   assert.ok(drawnAt > 5.9 && drawnAt < 9.5, `the frame at 6 seconds was first drawn when the video stood at ${drawnAt}: its next frame is at 10`);
 });
+
+pageTest('the same, where the frame is told of before the move has finished: it is drawn as the move ends', async (page) => {
+  await countedPage(page);
+  await loadGapClip(page);
+  await playButton(page).click();
+  const drawnAt = await page.evaluate(async () => {
+    const position = document.getElementById('position');
+    const video = window.sensorium.videoElement();
+    const next = () => new Promise(requestAnimationFrame);
+    while (!(Number(position.value) > 0.3)) await next();
+    let told = false;
+    let ended = false;
+    video.addEventListener('seeked', async (event) => { // the end of the move is kept back until the frame has been told of
+      if (told || ended) return;
+      event.stopImmediatePropagation();
+      ended = true;
+      while (!told) await next();
+      video.dispatchEvent(new Event('seeked'));
+    }, { capture: true });
+    const step = (_, meta) => { if (meta.mediaTime > 2.35) told = true; else video.requestVideoFrameCallback(step); };
+    video.requestVideoFrameCallback(step);
+    position.value = '3.5';
+    position.dispatchEvent(new Event('input', { bubbles: true }));
+    window.__frames = [];
+    while (!window.__frames.length) await next();
+    return video.currentTime;
+  });
+  assert.ok(drawnAt > 3.4 && drawnAt < 9.5, `the frame at 3.5 seconds was first drawn when the video stood at ${drawnAt}: its next frame is at 10`);
+});
+
+pageTest('a drag, paused, over a frame that stands for seconds is drawn as it goes: from the second step on nothing waits for the page\'s 300 ms', async (page) => {
+  await countedPage(page);
+  await loadGapClip(page);
+  await page.evaluate(async () => {
+    const position = document.getElementById('position');
+    const video = window.sensorium.videoElement();
+    const move = (to) => { position.value = String(to); position.dispatchEvent(new Event('input', { bubbles: true })); };
+    const told = new Promise((resolve) => { const step = (_, meta) => (meta.mediaTime > 2.35 ? resolve() : video.requestVideoFrameCallback(step)); video.requestVideoFrameCallback(step); });
+    move(6);
+    await told;
+    await new Promise((later) => { setTimeout(later, 0); }); // the page has been told too
+    window.__frames = [];
+    move(7);
+  });
+  await soon(page, () => window.__frames.length > 0, null, { within: 3 });
+}, { init: () => {
+  const later = window.setTimeout;
+  window.setTimeout = (callback, ms, ...rest) => later(callback, ms === 300 ? 60000 : ms, ...rest);
+} });
+
+pageTest('a jump while the video plays, of which no frame is told for longer than 300 ms: the first draw has the new place\'s time', async (page) => {
+  await countedPage(page);
+  await playButton(page).click();
+  await page.waitForFunction(() => window.__jumped);
+  await soon(page, () => window.__frames.length > 0, null, { within: 3 });
+  const [first] = await page.evaluate(() => window.__frames);
+  assert.ok(await page.evaluate(() => window.__waited), 'the 300 ms had run out before the page was told of a frame'); // or the case has not been met
+  assert.ok(first.seconds > 1.4, `the first frame after the jump to 1.5 is at its place (${first.seconds})`);
+}, { init: () => {
+  const later = window.setTimeout;
+  const kept = [];
+  window.setTimeout = (callback, ms, ...rest) => later(ms !== 300 ? callback : (...given) => {
+    callback(...given);
+    if (!window.__jumped) return;
+    window.__waited = true;
+    later(() => { for (const tell of kept.splice(0)) tell(); }, 0);
+  }, ms, ...rest);
+  const ask = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
+    return ask.call(this, (now, meta) => {
+      if (window.__jumped && !window.__waited) { kept.push(() => callback(now, meta)); return; }
+      callback(now, meta);
+      if (window.__jumped || this.paused || !(meta.mediaTime > 0.3 && meta.mediaTime < 0.9)) return;
+      window.__jumped = true;
+      const position = document.getElementById('position');
+      position.value = '1.5';
+      position.dispatchEvent(new Event('input', { bubbles: true }));
+      window.__frames = [];
+    });
+  };
+} });
 
 pageTest('a jump to the end while the video plays: it goes on from its start, and the first frames of the new loop are drawn', async (page) => {
   await countedPage(page);
