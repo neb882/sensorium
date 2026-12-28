@@ -1,6 +1,6 @@
 # HK-38: tests that look too late
 
-> **Status 2026-12-28:** read once by a second reader, changed after it, and sent.
+> **Status 2026-12-28:** built, reviewed once, mended after the review, and merged into the session branch. See `docs/reports/HK-38.md`.
 
 **Branch:** `hk-38`, from `ccr-3336c323-o8d9o0`. **For:** a builder in a cloud session of its own, on Opus 5.6. **Budget:** four hours. Commit after each file.
 **May change:** the test files named below, `web/tests/recordtools.mjs` and `docs/page/tests.md`. Not the page, the Python, the workflows or other tests.

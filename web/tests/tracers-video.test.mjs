@@ -537,14 +537,21 @@ pageTest('playing on from the end starts the video again from 0, which is a jump
   await countedPage(page);
   await playButton(page).click();
   await page.waitForFunction(() => Number(document.getElementById('position').value) > 1.7);
-  const creates = await page.evaluate(() => { window.__frames = []; return window.__creates; });
-  const wrapped = () => {
-    const all = window.__frames;
-    const at = all.findIndex((f, i) => i > 0 && f.seconds < all[i - 1].seconds);
-    return at >= 0 && all.length - at > 2;
-  };
-  await page.waitForFunction(wrapped);
-  await playButton(page).click();
+  // The page looks for the wrap itself from here on, and pauses in the look that finds it: the clip is 2 seconds long, and goes round again.
+  const creates = await page.evaluate(() => {
+    window.__frames = [];
+    window.__wrapped = false;
+    const look = () => {
+      const all = window.__frames;
+      const at = all.findIndex((f, i) => i > 0 && f.seconds < all[i - 1].seconds);
+      if (at < 0 || all.length - at <= 2) { requestAnimationFrame(look); return; }
+      document.getElementById('play').click();
+      window.__wrapped = true;
+    };
+    requestAnimationFrame(look);
+    return window.__creates;
+  });
+  await page.waitForFunction(() => window.__wrapped);
   const all = await page.evaluate(() => window.__frames);
   const frames = all.slice(all.findIndex((f, i) => i > 0 && f.seconds < all[i - 1].seconds));
   assert.equal(await page.evaluate(() => window.__creates), creates + 1, 'a new session');

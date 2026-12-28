@@ -45,6 +45,9 @@ drawn, and in software on CI one drawing of a heavy draft has taken 15 seconds.
   already, and the test then reads the picture before. Before the first draw there is no count: read it as 0, as `draws` does.
 - What is on show for a moment only is looked for from inside the page (`changes` in `tests/still-clip.test.mjs`). A look from outside can come
   after it on a slow machine, and then waits for good. [CI's run 52183309188: a picture that stood for half a second.]
+- What the page ends by itself, after three seconds as after half of one, is watched for from inside the page, by a watch set up before the action that
+  starts it or in the same `page.evaluate`, and the step that finds it does what comes next or notes what is judged. Where a finger must come
+  from outside, the page's own timer is held until it is down (`holdStay` in `tests/fill-screen.test.mjs`).
 - Wait for the thing that is judged, not for a length of time. After a pause use `pauseDrawn`, since the redraw of a pause can come
   after any sleep.
 - Press with `pressControl` or `useOwn` while a heavy draft plays, and read all that you judge in one `page.evaluate`. Playwright's own

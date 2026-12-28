@@ -639,10 +639,22 @@ const widestHeld = (page) => page.evaluate(() => Math.max(0, ...window.__held.va
 
 pageTest('a photo that Auto made smaller as it played is drawn at 1280 within two seconds of a pause, and plays on at the small size', async (page) => {
   await pickSlow(page);
-  await page.evaluate(() => { window.__slow = 250; });
+  // A watch from before the photo is chosen makes the drawing quick again and pauses at 960: some 3 seconds later Auto takes the next size.
+  await page.evaluate(() => {
+    window.__slow = 250;
+    window.__stopped = false;
+    const picture = document.getElementById('picture');
+    const observer = new MutationObserver(() => {
+      if (picture.width !== 960) return;
+      observer.disconnect();
+      window.__slow = 0;
+      document.getElementById('play').click();
+      window.__stopped = true;
+    });
+    observer.observe(picture, { attributes: true, attributeFilter: ['width'] });
+  });
   await choose(page, large);
-  await becomes(page, 960, 60000);
-  await page.evaluate(() => { window.__slow = 0; document.getElementById('play').click(); });
+  await page.waitForFunction(() => window.__stopped, null, { timeout: 60000 });
   await becomes(page, 1280, 2000); // judged
   assert.equal(await playWords(page), 'Play');
   const count = await draws(page);

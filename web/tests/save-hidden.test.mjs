@@ -241,17 +241,32 @@ pageTest('HK-16: a save hidden during a move, for longer than its moves and sett
   sameAsShown(hidden, shown, 'move');
 });
 
-/** Waits until the save's status line says it has drawn a few frames. */
-const savingFrames = (page) => page.waitForFunction(() => /frame ([3-9]|\d\d)/.test(document.getElementById('save-video-status').textContent), null, { timeout: 60000 });
+/**
+ * Presses "Save video" and hides the tab once the save's status line says it has drawn a few frames. The page hides it itself, by a watch from before
+ * the press: the save lasts some 2 seconds.
+ */
+async function saveAndHide(page) {
+  await page.evaluate(() => {
+    const status = document.getElementById('save-video-status');
+    window.hidAt = null;
+    const observer = new MutationObserver(() => {
+      if (!/frame ([3-9]|\d\d)/.test(status.textContent)) return;
+      observer.disconnect();
+      window.hidAt = status.textContent;
+      window.tab.hide();
+    });
+    observer.observe(status, { childList: true, characterData: true, subtree: true });
+  });
+  await page.locator('#save-video').click();
+  await page.waitForFunction(() => window.hidAt, null, { timeout: 60000, polling: 50 }); // by a timer: a hidden tab gives no animation frame
+}
 
 pageTest('HK-16: a save started with the button and hidden for 2 seconds says it waits, gives the progress back as soon as the page is shown, and ends done', async (page) => {
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await loadClip(page, discClip, 'disc.webm');
   assert.match(await page.locator('#save-video-note').textContent(), NOTE_WORDS);
-  await page.locator('#save-video').click();
-  await savingFrames(page);
-  await page.evaluate(() => window.tab.hide());
+  await saveAndHide(page);
   await page.waitForFunction((words) => new RegExp(words).test(document.getElementById('save-video-status').textContent), WAIT_WORDS.source, { timeout: 5000 }); // judged: the words come as the tab is hidden, long before the page's own 15 seconds
   await page.waitForTimeout(2000);
   const during = await page.locator('#save-video-status').textContent();
@@ -270,9 +285,7 @@ pageTest('HK-16: a save started with the button and hidden for 2 seconds says it
 async function stopWhileHidden(page) {
   let downloads = 0;
   page.on('download', () => { downloads += 1; });
-  await page.locator('#save-video').click();
-  await savingFrames(page);
-  await page.evaluate(() => window.tab.hide());
+  await saveAndHide(page);
   await page.waitForFunction((words) => new RegExp(words).test(document.getElementById('save-video-status').textContent), WAIT_WORDS.source, { timeout: 5000 }); // judged: the words come as the tab is hidden, long before the page's own 15 seconds
   await page.locator('#save-video-stop').click();
   await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 10000 }); // under the 15 seconds after which the page gives a save up by itself

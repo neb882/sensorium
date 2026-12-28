@@ -134,6 +134,29 @@ export async function cameraOn(page) {
   await page.waitForFunction(() => window.sensorium.cameraState().on);
 }
 
+/**
+ * Turns the camera on and does `act` in the page at a frame drawn while the camera warms up, once it has been on for `from` seconds. Gives what
+ * `act` gave. The watch is in the page before the camera is turned on: the warm-up lasts 3 seconds, and a look sent after it began can come too late.
+ */
+export async function whileWarming(page, act, from = 0) {
+  await page.evaluate(`(() => {
+    window.warmed = null;
+    const picture = document.getElementById('picture');
+    const observer = new MutationObserver(() => {
+      const { on, seconds } = window.sensorium.cameraState();
+      const { warm } = picture.dataset;
+      if (!warm || (warm === 'counting' && !(on && seconds >= ${from}))) return;
+      observer.disconnect();
+      window.warmed = warm === 'counting' ? { got: (${act})() } : { missed: true };
+    });
+    observer.observe(picture, { attributes: true, attributeFilter: ['data-warm', 'data-draws'] });
+  })()`);
+  await cameraOn(page);
+  const warmed = await (await page.waitForFunction(() => window.warmed)).jsonValue();
+  assert.ok(!warmed.missed, `no frame was drawn from ${from} s of the camera to the end of its warm-up`);
+  return warmed.got;
+}
+
 /** Two seconds are recorded, as the page counts them. */
 export const twoSeconds = (page) => page.waitForFunction(() => Number(document.getElementById('record-seconds').textContent) >= 2 && !document.getElementById('record-count').hidden);
 
@@ -145,7 +168,8 @@ export async function record(page) {
 /** The recording is on show: a video, and not the camera. */
 export const opened = (page, options) => page.waitForFunction(() => !window.sensorium.cameraState().on && window.sensorium.videoElement() && document.getElementById('stage').dataset.recording === 'false', null, options);
 
-export const look = (page) => page.evaluate(() => {
+/** What `look` gives, read in the page. */
+export const lookNow = () => {
   const video = window.sensorium.videoElement();
   const camera = window.sensorium.cameraState();
   const note = document.getElementById('recording-note');
@@ -164,7 +188,8 @@ export const look = (page) => page.evaluate(() => {
     profile: document.getElementById('profile-title').textContent,
     intensity: document.getElementById('intensity').value,
   };
-});
+};
+export const look = (page) => page.evaluate(lookNow);
 
 /**
  * Saves the recording as an MP4 with the tab counted as hidden from the press to the end, and gives the recording's own file and the film.

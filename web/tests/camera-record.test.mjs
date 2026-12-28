@@ -19,7 +19,7 @@ import path from 'node:path';
 import { useOwn, pressControl, ROOT, ONE_STEP } from './support.mjs';
 import { choosePicture, draws, drawnAfter } from './uitools.mjs';
 import { sceneShown } from './pagetools.mjs';
-import { useSuite, suite, spy, savedHidden, pageTest, cameraOn, record, twoSeconds, opened, look, goesOn, turning, PICTURE, WHILE, FAILED, HOLDS, OPENED } from './recordtools.mjs';
+import { useSuite, suite, spy, savedHidden, pageTest, cameraOn, record, twoSeconds, opened, look, lookNow, whileWarming, goesOn, turning, PICTURE, WHILE, FAILED, HOLDS, OPENED } from './recordtools.mjs';
 
 useSuite();
 
@@ -68,27 +68,41 @@ pageTest('ten seconds of the camera open by themselves and play, in the same sub
   await pressControl(page, '#closed-eyes');
   const was = await look(page);
   assert.notEqual(was.version, '0', 'a version of its own');
+  // A watch from before the press, since the recording ends by itself after ten seconds: the counts of both kinds of draw as it begins, and once
+  // the camera has been drawn plain five times more. In that same step all that is judged of it is read, and the key is pressed.
+  await page.evaluate(`(() => {
+    const one = (id) => document.getElementById(id);
+    const { dataset } = one('picture');
+    const counts = () => ({ effects: Number(dataset.draws), plain: Number(dataset.compareDraws ?? 0), seeing: one('seeing-line').textContent });
+    const pressed = () => one('closed-eyes').getAttribute('aria-pressed');
+    let from = null;
+    window.during = null;
+    const observer = new MutationObserver(() => {
+      if (one('stage').dataset.recording !== 'true') return;
+      from ??= counts();
+      const plain = counts();
+      if (plain.plain < from.plain + 5) return;
+      observer.disconnect();
+      const seen = Object.fromEntries(['flip-camera', 'record-length', 'closed-eyes'].map((id) => [id, one(id).checkVisibility()]));
+      const read = { from, plain, seen, look: (${lookNow})(), hidden: one('record-count').getAttribute('aria-hidden'), eyes: pressed() };
+      for (const type of ['keydown', 'keyup']) document.activeElement.dispatchEvent(new KeyboardEvent(type, { key: 'e', code: 'KeyE', bubbles: true, cancelable: true }));
+      window.during = { ...read, eyesAfterKey: pressed() };
+    });
+    observer.observe(one('stage'), { attributes: true, attributeFilter: ['data-recording'] });
+    observer.observe(one('picture'), { attributes: true, attributeFilter: ['data-compare-draws'] });
+  })()`);
   await pressControl(page, '#record');
-  // The counts of both kinds of draw in one task, now and once the camera has been drawn plain five times more.
-  const from = await page.evaluate(() => {
-    const { dataset } = document.getElementById('picture');
-    window.counts = () => ({ effects: Number(dataset.draws), plain: Number(dataset.compareDraws ?? 0), seeing: document.getElementById('seeing-line').textContent });
-    return window.counts();
-  });
-  const drawn = await page.waitForFunction((plain) => { const now = window.counts(); return now.plain >= plain + 5 && now; }, from.plain);
-  const plain = await drawn.jsonValue();
+  const { from, plain, seen: shown, look: during, hidden, eyes, eyesAfterKey } = await (await page.waitForFunction(() => window.during)).jsonValue();
   assert.equal(plain.effects, from.effects, 'no effect is drawn while it records');
   assert.equal(plain.seeing, 'What am I seeing: nothing is changed');
-  const during = await look(page);
   assert.deepEqual([during.button, during.note, during.recording], ['Stop recording', WHILE, 'true']);
   assert.match(during.count, /^\d+ of 10$/);
-  assert.equal(await page.locator('#record-count').getAttribute('aria-hidden'), 'true');
-  assert.equal(await page.locator('#flip-camera').isVisible(), false, 'no flip while it records');
-  assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'false', 'the press opened the eyes');
-  assert.equal(await page.locator('#record-length').isVisible(), false);
-  assert.equal(await page.locator('#closed-eyes').isVisible(), false, 'no closing of the eyes while it records');
-  await page.keyboard.press('e');
-  assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'false', 'nor by its key');
+  assert.equal(hidden, 'true');
+  assert.equal(shown['flip-camera'], false, 'no flip while it records');
+  assert.equal(eyes, 'false', 'the press opened the eyes');
+  assert.equal(shown['record-length'], false);
+  assert.equal(shown['closed-eyes'], false, 'no closing of the eyes while it records');
+  assert.equal(eyesAfterKey, 'false', 'nor by its key');
   assert.deepEqual(await page.evaluate(() => window.recorders.map((one) => one.bits)), [8e6]);
   await opened(page);
   assert.equal(await page.locator('#closed-eyes').isVisible(), true, 'the button is back');
@@ -195,9 +209,7 @@ pageTest('"Save picture" while it records keeps the plain frame, beside itself',
 });
 
 pageTest('the seconds beside the button are those that have passed, and while the camera warms its note does not speak of that', async (page) => {
-  await cameraOn(page);
-  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'counting');
-  const note = await page.evaluate(() => { document.getElementById('record').click(); return document.getElementById('camera-note').textContent; });
+  const note = await whileWarming(page, () => { document.getElementById('record').click(); return document.getElementById('camera-note').textContent; });
   assert.match(note, /^The camera's picture is drawn on this device/);
   await page.waitForFunction(() => window.recorders.at(-1).startedAt);
   // The page's clock stands at each time, and the number is waited for until it is another than the last. So a slow machine has
@@ -333,13 +345,19 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
       const faded = await opacity(page);
       // On the page the button to record stays, so that it can be found. In the full view it goes with the rest.
       assert.equal(faded[0], full ? 0 : 1, `without a recording: ${faded}`);
-      // A touch brings the controls back, and the button is pressed in the turn in which they take presses again.
+      // A touch brings the controls back, and the button is pressed in the turn in which they take presses again: by a watch set up before the
+      // touch, since in the full view they take them for 2.5 seconds.
+      if (full) await page.evaluate(() => {
+        const app = document.getElementById('app');
+        const observer = new MutationObserver(() => {
+          if (app.dataset.live !== 'true') return;
+          observer.disconnect();
+          document.getElementById('record').click();
+        });
+        observer.observe(app, { attributes: true, attributeFilter: ['data-live'] });
+      });
       await tap(page, '#picture');
-      await page.waitForFunction((view) => {
-        if (view && document.getElementById('app').dataset.live !== 'true') return false;
-        document.getElementById('record').click();
-        return true;
-      }, full);
+      if (!full) await page.evaluate(() => document.getElementById('record').click());
       await twoSeconds(page);
       const during = await bar(page);
       assert.ok(during.ids.includes('record-count') && !during.ids.includes('flip-camera'), during.ids.join(' '));
