@@ -86,13 +86,14 @@ def test_of_several_runs_the_middle_time_of_a_file_is_kept():
 
 
 def test_no_shard_of_the_browser_files_is_near_the_limit_of_its_job():
-    """Three quarters more than the record says, as a slow machine took, still ends inside the job's 35 minutes."""
+    """Two and a half times what the record says still ends inside the job's limit. The slowest machine seen took 1.9 times it."""
     text = (ROOT / ".github/workflows/whole.yml").read_text(encoding="utf8")
     count = int(re.search(r"run browser \$\{\{ matrix\.shard \}\}/(\d+)", text).group(1))
     assert f"shard: {list(range(1, count + 1))}" in text, "the jobs of the matrix are not the shards of the command"
     shards, seconds = split(files_of("browser"), ci_shards.recorded(), count, ci_shards.LANES["browser"])
     longest = max(ci_shards.ends_after(files, seconds, ci_shards.LANES["browser"]) for files in shards)
-    assert 1.75 * longest < 35 * 60, f"{longest:.0f} seconds on record: add a shard in whole.yml"
+    limit = int(re.search(r"(?ms)^  browser:\n.*?^    timeout-minutes: (\d+)", text).group(1))
+    assert 2.5 * longest < limit * 60, f"{longest:.0f} seconds on record, {limit} minutes allowed: add a shard in whole.yml"
 
 
 def test_the_record_names_files_that_are_there_and_was_written_by_the_tool():
