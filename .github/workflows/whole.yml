@@ -9,7 +9,7 @@ name: whole
 # What a job downloads: `docs/reports/`, the pictures of what each order measured, is most of the repository, and only
 # `test` and test.yml's `quick`, which read every file, take it. The browser's jobs leave it out (27 MB where the whole is
 # 228), and `decide` and `passed` take tools/ alone. [GitHub's line is slow now and then: twice on 2026-12-28 a job stood
-# 17 minutes in its checkout, of the 35 it has.]
+# 17 minutes in its checkout, of the 35 it had.]
 on:
   workflow_call:
 
@@ -68,7 +68,8 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
-    timeout-minutes: 35
+    # For a job that hangs, not for a slow machine: one took 1.9 times the record, 28 minutes (run 52250819048, browser 8).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
